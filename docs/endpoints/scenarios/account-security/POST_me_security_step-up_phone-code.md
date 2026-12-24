@@ -35,7 +35,9 @@ built narrow, because it is only as strong as the phone number:
   `security_step_up_phone_cooldown_hours` (24 by default, at least 1) refuses the send and the
   step-up. The window runs from the moment the number was PROVED, not from when it was typed or
   changed: a number support set stays unverified until a code to it is typed back, and a window
-  counted from the change could have run out before then. The number an account was made with,
+  counted from the change could have run out before then. A number that arrived within the window
+  with an older proof (an account merge moves one, a tracked change of `phone`) is refused as well:
+  the window is open while either moment is recent. The number an account was made with,
   proved by the sign-up's own code in the write that made the account and never changed since (no
   tracked change of `phone`), has no window.
 - **Its own code and its own tries.** Kept in Redis under the account, not in `otp_tokens`, so a
@@ -63,6 +65,7 @@ and stopped by the kill switch as every text is.
 | S11 | 🔴 a sign-in code for the same number                         | not accepted as a step-up                                                                                 | validation   |
 | S12 | 🔴 support set the number two days ago; it is proved only now | 400 `security.step_up_phone_changed_recently`: the window runs from the proof                             | validation   |
 | S13 | the number the account was made with, proved a moment ago     | 200: the sign-up's own number has no window                                                               | happy        |
+| S14 | 🔴 a number moved in now with a proof two days old (a merge)  | 400 `security.step_up_phone_changed_recently`                                                             | validation   |
 
 A number on `SMS_TEST_NUMBERS` (never in production) is sent no text: its code is the number's
 fixed one, with no gateway needed, and the send is an `auth.otp.test_number` audit entry

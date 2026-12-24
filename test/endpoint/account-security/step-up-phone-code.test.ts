@@ -182,6 +182,21 @@ describe("POST /me/security/step-up/phone-code — a code to the account's own p
     expect(notifyMock.notify).not.toHaveBeenCalled();
   });
 
+  it("🔴 refuses a number that arrived recently with an older proof, as a merge moves one", async () => {
+    await smsGateway();
+    const me = await phoneCustomer();
+    // A tracked change of the number now, carrying a proof two days old: what
+    // an account merge writes on the survivor.
+    await applyPendingPhoneChange(me.id, freshPhone());
+    await prisma.user.update({
+      where: { id: me.id },
+      data: { phoneVerifiedAt: new Date(Date.now() - 48 * 60 * 60 * 1000) },
+    });
+    expect(expectError(await send(me.cookie), 400).key).toBe(
+      "security.step_up_phone_changed_recently",
+    );
+  });
+
   it("gives no cooldown to the number the account was made with", async () => {
     await smsGateway();
     // As a first sign-in by phone makes it: the number and its proof in the

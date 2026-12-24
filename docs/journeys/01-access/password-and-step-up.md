@@ -244,8 +244,10 @@ second step, the login phone verified. The first step-up without a proof answere
 
 The window of `security_step_up_phone_changed_recently` runs from the moment the number was proved
 (`phoneVerifiedAt`), not from when it was typed or changed: a number support set stays unproved
-until a code to it is typed back, and only then does the window start. The number the account was
-made with, proved by its sign-up's own code and never changed, has none.
+until a code to it is typed back, and only then does the window start. A number that arrived
+recently with an older proof (an account merge moves one) is refused too: the window is open while
+either the proof or the last change of the number is recent. The number the account was made with,
+proved by its sign-up's own code and never changed, has none.
 
 **What else changes.** A wrong code writes a login-attempt row (`twofa_failed`, method `otp`), counted
 toward the lockout of the sign-in door. A sign-in code is not a step-up code and the other way round:

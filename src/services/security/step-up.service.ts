@@ -248,6 +248,11 @@ const PHONE_CODE_WINDOW_SECONDS = 15 * 60;
  *   PROVED, not the one it was typed or changed: a number support set stays
  *   unverified until a code to it is typed back, and a cooldown counted from
  *   the change would already have run out by then.
+ *   A number that ARRIVED recently with an older proof is refused too: an
+ *   account merge moves a verified number, with its proof's time, onto the
+ *   surviving account, and that is a tracked change of `phone`. So the
+ *   window is open while either moment is recent: the proof, or the last
+ *   change of the number.
  *   The number the account was made with, proved by the sign-up's own code
  *   and never changed since, is not a change and has no cooldown.
  */
@@ -258,7 +263,8 @@ async function assertPhoneStepUpAllowed(user: User): Promise<void> {
   const hours = await getStepUpPhoneCooldownHours();
   const since = Date.now() - hours * 60 * 60 * 1000;
   const verifiedAt = user.phoneVerifiedAt;
-  if (verifiedAt.getTime() >= since && !(await provedAtSignUp(user, verifiedAt))) {
+  const provedRecently = verifiedAt.getTime() >= since && !(await provedAtSignUp(user, verifiedAt));
+  if (provedRecently || (await phoneChangedSince(user.id, new Date(since)))) {
     throw new BadRequestError({ messageKey: "security.step_up_phone_changed_recently" });
   }
 }
