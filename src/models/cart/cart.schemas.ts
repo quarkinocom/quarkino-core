@@ -287,7 +287,8 @@ export const lineKeyParamsSchema = {
 /** A line's new quantity; `0` removes the line (#246). */
 export const setLineQuantityBodySchema = {
   type: "object",
-  minProperties: 1,
+  // A quantity, a unit to swap to, or both.
+  anyOf: [{ required: ["quantity"] }, { required: ["productUnitId"] }],
   properties: {
     quantity: { type: "integer", minimum: 0, maximum: CART_LINE_MAX_QUANTITY },
     productUnitId: {
@@ -311,7 +312,7 @@ export const removeLineQuerySchema = {
 export const giftBodySchema = {
   type: "object",
   // One of the three; `giftPackaging` is no longer required since a key may name the option.
-  minProperties: 1,
+  anyOf: [{ required: ["giftPackaging"] }, { required: ["giftPackagingKey"] }, { required: ["note"] }],
   properties: {
     giftPackaging: { type: "boolean" },
     giftPackagingKey: { type: ["string", "null"], minLength: 1, maxLength: 64 },
