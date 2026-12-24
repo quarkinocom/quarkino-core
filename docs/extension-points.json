@@ -281,6 +281,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.exportSectionBuilders",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
       "id": "kernel.exporters",
       "kind": "slot",
       "owner": "kernel",
@@ -304,6 +311,13 @@
     {
       "id": "kernel.filterPoints",
       "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.form.submitted",
+      "kind": "event",
       "owner": "kernel",
       "stability": "experimental",
       "since": "1.0.0"
@@ -339,6 +353,13 @@
     {
       "id": "kernel.locales",
       "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.media.privateFileDoors",
+      "kind": "strategy",
       "owner": "kernel",
       "stability": "experimental",
       "since": "1.0.0"
@@ -450,6 +471,13 @@
     },
     {
       "id": "kernel.references.forms",
+      "kind": "strategy",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.references.orders",
       "kind": "strategy",
       "owner": "kernel",
       "stability": "experimental",

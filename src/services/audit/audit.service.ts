@@ -785,6 +785,31 @@ export const AuditAction = {
   AccountAdminReachGranted: "account.admin_reach_granted",
   /** #181 B2 — the account's last reason to reach `/admin` ended: why. */
   AccountAdminReachRevoked: "account.admin_reach_revoked",
+  /** #182 C5b — an operator wrote to a conversation: a public reply or an internal note (never its text). */
+  HelpdeskMessagePosted: "helpdesk.message.posted",
+  /** #182 C5b — the author changed their own note within its ten minutes. */
+  HelpdeskNoteEdited: "helpdesk.message.edited",
+  /** #182 C5b — a moderator took a message's text away for good, with the reason. */
+  HelpdeskMessageRedacted: "helpdesk.message.redacted",
+  /** #182 C5b — a conversation was taken by its new owner. */
+  HelpdeskConversationClaimed: "helpdesk.conversation.claimed",
+  /** #182 C5b — a conversation went back to its team's queue: given back, or taken away. */
+  HelpdeskConversationReleased: "helpdesk.conversation.released",
+  /** #182 C5b — a conversation was given to somebody, or moved to another team. */
+  HelpdeskConversationAssigned: "helpdesk.conversation.assigned",
+  /** #182 C5b — a conversation's tags changed: before and after. */
+  HelpdeskConversationUpdated: "helpdesk.conversation.updated",
+  /** #182 C5b — an operator started or stopped following a conversation. */
+  HelpdeskConversationFollowed: "helpdesk.conversation.followed",
+  HelpdeskConversationUnfollowed: "helpdesk.conversation.unfollowed",
+  /** #182 C5b — a conversation was marked spam, or the mark was taken off. */
+  HelpdeskConversationSpamMarked: "helpdesk.conversation.spam_marked",
+  /** #182 C5b (D-011 §8.3) — `helpdesk:oversee@all_orgs` wrote into another organisation's conversation. */
+  HelpdeskConversationIntervened: "helpdesk.conversation.intervened",
+  /** #182 C5b — an operator opened a ticket on a requester's behalf. */
+  HelpdeskTicketCreated: "helpdesk.ticket.created",
+  /** #182 C5b — an operator changed a ticket's status, priority or subject: before and after. */
+  HelpdeskTicketUpdated: "helpdesk.ticket.updated",
 } as const;
 
 /**

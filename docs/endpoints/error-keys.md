@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1568 keys.
+1591 keys.
 
 ## kernel (739)
 
@@ -1527,6 +1527,34 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.you_have_already_reported_this_post`       | 409      | `CONFLICT`                |
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |
+
+## helpdesk (23)
+
+| Key                                 | Status | Code                |
+| ----------------------------------- | ------ | ------------------- |
+| `helpdesk.already_claimed`          | 409    | `CONFLICT`          |
+| `helpdesk.assignee_not_eligible`    | 422    | `VALIDATION_FAILED` |
+| `helpdesk.bulk_params_invalid`      | 422    | `VALIDATION_FAILED` |
+| `helpdesk.closed_read_only`         | 409    | `CONFLICT`          |
+| `helpdesk.conflict`                 | 409    | `CONFLICT`          |
+| `helpdesk.conversation_not_found`   | 404    | `NOT_FOUND`         |
+| `helpdesk.cross_organization_write` | 403    | `FORBIDDEN`         |
+| `helpdesk.department_inactive`      | 422    | `VALIDATION_FAILED` |
+| `helpdesk.guest_link_invalid`       | 401    | `UNAUTHORIZED`      |
+| `helpdesk.guest_tickets_off`        | 403    | `FORBIDDEN`         |
+| `helpdesk.invalid_transition`       | 409    | `CONFLICT`          |
+| `helpdesk.message_id_taken`         | 409    | `CONFLICT`          |
+| `helpdesk.message_not_found`        | 404    | `NOT_FOUND`         |
+| `helpdesk.message_not_redactable`   | 409    | `CONFLICT`          |
+| `helpdesk.not_assigned_to_you`      | 409    | `CONFLICT`          |
+| `helpdesk.not_message_author`       | 403    | `FORBIDDEN`         |
+| `helpdesk.note_not_editable`        | 409    | `CONFLICT`          |
+| `helpdesk.rate_limited`             | 429    | `RATE_LIMITED`      |
+| `helpdesk.requester_not_found`      | 422    | `VALIDATION_FAILED` |
+| `helpdesk.stale_reply`              | 409    | `CONFLICT`          |
+| `helpdesk.ticket_not_found`         | 404    | `NOT_FOUND`         |
+| `helpdesk.transfer_not_allowed`     | 403    | `FORBIDDEN`         |
+| `helpdesk.transfer_note_required`   | 422    | `VALIDATION_FAILED` |
 
 ## payments (29)
 

@@ -135,16 +135,20 @@ export function deleteUnreferencedDepartment(
  * Read off the database's own foreign keys rather than a list kept in code, so
  * a module that adds a reference later (the helpdesk's conversations) is
  * counted without the kernel knowing it exists. Only keys that would refuse the
- * delete are counted: a cascading or nulling key is not "still used".
+ * delete are counted: a cascading or nulling key is not "still used". A key of
+ * two columns (D-004 rule 7: `(organization_id, department_id)`) is read by its
+ * column that names the department's `id`.
  */
 export async function countDepartmentReferences(id: string, client: Client = prisma) {
   const keys = await client.$queryRaw<{ table: string; column: string }[]>`
     SELECT c.conrelid::regclass::text AS "table", a.attname AS "column"
     FROM pg_constraint c
-    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    CROSS JOIN LATERAL unnest(c.conkey, c.confkey) AS k(local_col, target_col)
+    JOIN pg_attribute t ON t.attrelid = c.confrelid AND t.attnum = k.target_col
+    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.local_col
     WHERE c.contype = 'f'
       AND c.confrelid = 'departments'::regclass
-      AND array_length(c.conkey, 1) = 1
+      AND t.attname = 'id'
       AND c.confdeltype IN ('r', 'a')`;
   let total = 0;
   for (const key of keys) {

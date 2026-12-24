@@ -1,4 +1,4 @@
-import { USER_ABSORBED, USER_REGISTERED } from "./public/events.js";
+import { FORM_SUBMITTED, USER_ABSORBED, USER_REGISTERED } from "./public/events.js";
 import { KERNEL_MERGE_STEPS } from "../../services/account/merge/kernel-steps.js";
 import type { Contributions } from "../contributions.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
@@ -19,6 +19,10 @@ import { MARKETING_CONSENT } from "./public/marketing-consent.js";
 import { noConsentRecord } from "../../services/notifications/consent.js";
 import { FORM_STORE } from "./public/form-store.js";
 import { noFormStore } from "../../services/organization/instance-references.js";
+import { ORDER_STORE } from "./public/order-store.js";
+import { PRIVATE_FILE_DOORS } from "./public/private-files.js";
+import { noPrivateFileDoor } from "../../services/media/private-file-doors.js";
+import { noOrderStore } from "../../services/organization/order-references.js";
 import { SETTING_INVALIDATE } from "../../services/settings/setting-invalidation.js";
 import { KERNEL_TRANSLATABLES } from "../../services/i18n/kernel.translatables.js";
 import { KERNEL_RECIPE_KINDS, KERNEL_RECIPE_RECORDS } from "../../recipes/handlers/kernel.js";
@@ -116,8 +120,9 @@ export const KERNEL_DOMAIN = {
     ADDRESS_PROVED,
   ],
   // M76 T76.3: the facts the kernel states, for a module to react to after the commit.
-  // M81 T81.12: and that two accounts became one.
-  domainEvents: [USER_REGISTERED, USER_ABSORBED],
+  // M81 T81.12: and that two accounts became one. #182 C7: and that a form
+  // was submitted, which the unit keeping forms states.
+  domainEvents: [USER_REGISTERED, USER_ABSORBED, FORM_SUBMITTED],
   // M81 T81.5: the one stream the core had, as a kind of the layer.
   streamKinds: [INBOX_STREAM],
   // M81 T81.12: the kernel's part of a merge of two accounts: what a person
@@ -127,9 +132,11 @@ export const KERNEL_DOMAIN = {
   // M76 T76.2: who keeps the record of consent to marketing, which engagement
   // answers; the kernel's own answer is that nobody has consented.
   // And who keeps the forms a record may name, which engagement answers; the
-  // kernel's own answer is that none resolves.
-  strategySlots: [MARKETING_CONSENT, FORM_STORE],
-  strategies: [noConsentRecord, noFormStore],
+  // kernel's own answer is that none resolves. #182 C6: and who keeps orders,
+  // which commerce answers, for a module asking for a buyer's own order.
+  // And whose door opens a module's private files (the helpdesk's attachments).
+  strategySlots: [MARKETING_CONSENT, FORM_STORE, ORDER_STORE, PRIVATE_FILE_DOORS],
+  strategies: [noConsentRecord, noFormStore, noOrderStore, noPrivateFileDoor],
   // M76 T76.2 (#1318): the copy of the kernel's own tables. Each module
   // contributes its types beside these.
   translatables: KERNEL_TRANSLATABLES,

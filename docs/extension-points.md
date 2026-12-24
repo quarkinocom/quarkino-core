@@ -74,6 +74,7 @@ until M77, it holds the sample's model to every model-keyed guard.
 | `assetIntents`                 | kernel      | `AssetIntentDefinition`         | `src/services/media/asset-intent.ts`              | open (M81 T81.19) | `test/contract/upload-slots.test.ts`            | `test/contract/extension-slots.test.ts`      |
 | `accountMergeSteps`            | kernel      | `AccountMergeStep`              | `src/services/account/merge/define.ts`            | open (M81 T81.12) | `test/contract/account-merge-steps.test.ts`     | `test/contract/extension-slots.test.ts`      |
 | `erasureDischargeSteps`        | kernel      | `ErasureDischargeStep`          | `src/services/privacy/discharge-steps.ts`         | open (B8)         | `test/contract/kernel-points.test.ts`           | `test/contract/extension-slots.test.ts`      |
+| `exportSectionBuilders`        | kernel      | `ExportSectionBuilder`          | `src/services/privacy/export-section-builders.ts` | open (#182)       | `test/contract/kernel-points.test.ts`           | `test/contract/extension-slots.test.ts`      |
 | `recipeSchemaDefs`             | kernel      | `RecipeSchemaDef`               | `src/recipes/define.ts`                           | open (M76 T76.2)  | `test/contract/recipe-kind-slots.test.ts`       | `test/contract/extension-slots.test.ts`      |
 | `recipeRecords`                | kernel      | `RecordSpec`                    | `src/recipes/define.ts`                           | open (M76 T76.2)  | `test/contract/recipe-kind-slots.test.ts`       | `test/contract/recipe-record-slots.test.ts`  |
 | `recipeStepKinds`              | kernel      | `StepKind`                      | `src/recipes/define.ts`                           | open (M76 T76.2)  | `test/contract/recipe-kind-slots.test.ts`       | `test/contract/extension-slots.test.ts`      |
@@ -98,9 +99,9 @@ last is not.
 
 | Rung                    | The module                                                                               | Open at                                                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. React                | handles an event after its transaction committed, and cannot change it (`eventHandlers`) | `kernel.user.registered`, `kernel.user.absorbed`, `content.entry.published`, `wallet.entry.appended`, `wallet.hold.expired`, `commerce.order.placed`, `commerce.order.stateChanged`, `engagement.form.submitted`                                                                                                                                                                         |
+| 1. React                | handles an event after its transaction committed, and cannot change it (`eventHandlers`) | `kernel.user.registered`, `kernel.user.absorbed`, `kernel.form.submitted`, `content.entry.published`, `wallet.entry.appended`, `wallet.hold.expired`, `commerce.order.placed`, `commerce.order.stateChanged`, `engagement.form.submitted`                                                                                                                                                |
 | 2. Adjust a value       | contributes a pure, ordered value filter (`valueFilters`)                                | `content.entry.beforePublish`, `commerce.price.adjust`, `commerce.cartLine.validate`                                                                                                                                                                                                                                                                                                     |
-| 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                                                                                                                      |
+| 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `kernel.references.orders`, `kernel.media.privateFileDoors`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                                                         |
 | 4. Wrap a call          | contributes a decorator that calls what it wraps (`decorators`)                          | `kernel.http.notFound`, `kernel.settings.invalidate`, `kernel.account.provision`, `kernel.auth.signIn`, `kernel.account.addressProved`, `content.search.run`, `content.entry.afterSave`, `content.entry.readVariants`, `wallet.transfer.conversionFee`, `wallet.charge.guard`, `wallet.provision.plan`, `wallet.topUp.payment`, `wallet.deposit.payments`, `payments.gateway.unrecorded` |
 | 5. Intercept or replace | changes a call's arguments or answers in its place                                       | not offered: no call is declared replaceable                                                                                                                                                                                                                                                                                                                                             |
 
@@ -172,6 +173,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `kernel.assetIntents`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`             |
 | `kernel.accountMergeSteps`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/account-merge-steps.test.ts`      |
 | `kernel.erasureDischargeSteps`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`            |
+| `kernel.exportSectionBuilders`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`            |
 | `kernel.recipeSchemaDefs`             | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
 | `kernel.recipeRecords`                | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
 | `kernel.recipeStepKinds`              | slot        | kernel     | experimental | 1.0.0 | `test/contract/recipe-kind-slots.test.ts`        |
@@ -188,6 +190,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `chat_bots.chatUpdateHandlers`        | slot        | chat_bots  | experimental | 1.0.0 | `test/contract/chat-update-handlers.test.ts`     |
 | `kernel.user.registered`              | event       | kernel     | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts` |
 | `kernel.user.absorbed`                | event       | kernel     | experimental | 2.0.0 | `test/integration/account-merge.test.ts`         |
+| `kernel.form.submitted`               | event       | kernel     | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts` |
 | `content.entry.published`             | event       | content    | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts` |
 | `wallet.entry.appended`               | event       | wallet     | experimental | 2.0.0 | `test/integration/wallet-events.test.ts`         |
 | `wallet.hold.expired`                 | event       | wallet     | experimental | 2.0.0 | `test/integration/wallet-events.test.ts`         |
@@ -199,6 +202,8 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `commerce.cartLine.validate`          | filter      | commerce   | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`       |
 | `kernel.notifications.consent`        | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
 | `kernel.references.forms`             | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
+| `kernel.references.orders`            | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
+| `kernel.media.privateFileDoors`       | strategy    | kernel     | experimental | 1.0.0 | `test/contract/kernel-points.test.ts`            |
 | `content.search.provider`             | strategy    | content    | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`           |
 | `wallet.ledger.entryKind`             | strategy    | wallet     | experimental | 2.0.0 | `test/contract/wallet-entry-kinds.test.ts`       |
 | `wallet.topUp.receiptProvider`        | strategy    | wallet     | experimental | 2.0.0 | `test/contract/wallet-receipt-providers.test.ts` |
@@ -263,6 +268,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `notifications.reminders`          | commerce   |
 | `commerce.settings`                | commerce   |
 | `engagement.settings`              | engagement |
+| `helpdesk.settings`                | helpdesk   |
 
 ## `recipes`
 
@@ -305,6 +311,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `commerce.wallet_deposits`        | wallet   |
 | `commerce.payment_transactions`   | payments |
 | `commerce.payment_methods`        | payments |
+| `engagement.helpdesk`             | helpdesk |
 
 ## `adminSearch`
 
@@ -600,6 +607,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `profile.approved`                         | engagement |
 | `profile.rejected`                         | engagement |
 | `ugc.reported.ops`                         | engagement |
+| `helpdesk.ticket_received`                 | helpdesk   |
 
 ## `fieldTypes`
 
@@ -670,41 +678,47 @@ No entries yet.
 
 ## `strategySlots`
 
-| Key                            | Owner    |
-| ------------------------------ | -------- |
-| `kernel.notifications.consent` | kernel   |
-| `kernel.references.forms`      | kernel   |
-| `content.search.provider`      | content  |
-| `wallet.ledger.entryKind`      | wallet   |
-| `wallet.topUp.receiptProvider` | wallet   |
-| `payments.payable.kind`        | payments |
-| `commerce.order.lineKind`      | commerce |
+| Key                             | Owner    |
+| ------------------------------- | -------- |
+| `kernel.notifications.consent`  | kernel   |
+| `kernel.references.forms`       | kernel   |
+| `kernel.references.orders`      | kernel   |
+| `kernel.media.privateFileDoors` | kernel   |
+| `content.search.provider`       | content  |
+| `wallet.ledger.entryKind`       | wallet   |
+| `wallet.topUp.receiptProvider`  | wallet   |
+| `payments.payable.kind`         | payments |
+| `commerce.order.lineKind`       | commerce |
 
 ## `strategies`
 
-| Key                                         | Owner      |
-| ------------------------------------------- | ---------- |
-| `kernel.notifications.consent/none`         | kernel     |
-| `kernel.references.forms/none`              | kernel     |
-| `content.search.provider/postgres`          | content    |
-| `wallet.ledger.entryKind/admin_adjust`      | wallet     |
-| `wallet.ledger.entryKind/deposit`           | wallet     |
-| `wallet.ledger.entryKind/transfer`          | wallet     |
-| `wallet.ledger.entryKind/deposit_reversal`  | wallet     |
-| `wallet.ledger.entryKind/account_merge_out` | wallet     |
-| `wallet.ledger.entryKind/account_merge_in`  | wallet     |
-| `wallet.topUp.receiptProvider/none`         | wallet     |
-| `wallet.topUp.receiptProvider/cafebazaar`   | wallet     |
-| `payments.payable.kind/wallet_deposit`      | payments   |
-| `commerce.order.lineKind/physical`          | commerce   |
-| `commerce.order.lineKind/digital`           | commerce   |
-| `commerce.order.lineKind/service`           | commerce   |
-| `wallet.ledger.entryKind/order_payment`     | commerce   |
-| `wallet.ledger.entryKind/order_refund`      | commerce   |
-| `wallet.ledger.entryKind/cashback`          | commerce   |
-| `payments.payable.kind/order`               | commerce   |
-| `kernel.notifications.consent/record`       | engagement |
-| `kernel.references.forms/store`             | engagement |
+| Key                                                 | Owner      |
+| --------------------------------------------------- | ---------- |
+| `kernel.notifications.consent/none`                 | kernel     |
+| `kernel.references.forms/none`                      | kernel     |
+| `kernel.references.orders/none`                     | kernel     |
+| `kernel.media.privateFileDoors/none`                | kernel     |
+| `content.search.provider/postgres`                  | content    |
+| `wallet.ledger.entryKind/admin_adjust`              | wallet     |
+| `wallet.ledger.entryKind/deposit`                   | wallet     |
+| `wallet.ledger.entryKind/transfer`                  | wallet     |
+| `wallet.ledger.entryKind/deposit_reversal`          | wallet     |
+| `wallet.ledger.entryKind/account_merge_out`         | wallet     |
+| `wallet.ledger.entryKind/account_merge_in`          | wallet     |
+| `wallet.topUp.receiptProvider/none`                 | wallet     |
+| `wallet.topUp.receiptProvider/cafebazaar`           | wallet     |
+| `payments.payable.kind/wallet_deposit`              | payments   |
+| `commerce.order.lineKind/physical`                  | commerce   |
+| `commerce.order.lineKind/digital`                   | commerce   |
+| `commerce.order.lineKind/service`                   | commerce   |
+| `wallet.ledger.entryKind/order_payment`             | commerce   |
+| `wallet.ledger.entryKind/order_refund`              | commerce   |
+| `wallet.ledger.entryKind/cashback`                  | commerce   |
+| `payments.payable.kind/order`                       | commerce   |
+| `kernel.references.orders/store`                    | commerce   |
+| `kernel.notifications.consent/record`               | engagement |
+| `kernel.references.forms/store`                     | engagement |
+| `kernel.media.privateFileDoors/helpdesk_attachment` | helpdesk   |
 
 ## `decoratables`
 
@@ -824,6 +838,12 @@ No entries yet.
 | `cases:manage`                  | engagement |
 | `cases:author`                  | engagement |
 | `ugc:manage`                    | engagement |
+| `helpdesk:work`                 | helpdesk   |
+| `helpdesk:assign`               | helpdesk   |
+| `helpdesk:oversee`              | helpdesk   |
+| `helpdesk:configure`            | helpdesk   |
+| `helpdesk:moderate`             | helpdesk   |
+| `helpdesk:reports`              | helpdesk   |
 
 ## `locales`
 
@@ -850,6 +870,8 @@ No entries yet.
 | `engagement/fa` | engagement |
 | `chat_bots/en`  | chat_bots  |
 | `chat_bots/fa`  | chat_bots  |
+| `helpdesk/en`   | helpdesk   |
+| `helpdesk/fa`   | helpdesk   |
 
 ## `models`
 
@@ -993,6 +1015,17 @@ No entries yet.
 | `FormFieldDefinition`       | engagement |
 | `PublicProfile`             | engagement |
 | `ChatBotUpdate`             | chat_bots  |
+| `HelpdeskConversation`      | helpdesk   |
+| `HelpdeskMessage`           | helpdesk   |
+| `HelpdeskReadState`         | helpdesk   |
+| `HelpdeskParticipant`       | helpdesk   |
+| `HelpdeskTicket`            | helpdesk   |
+| `HelpdeskCounter`           | helpdesk   |
+| `HelpdeskChatSession`       | helpdesk   |
+| `HelpdeskWidget`            | helpdesk   |
+| `HelpdeskVisitor`           | helpdesk   |
+| `HelpdeskAgentProfile`      | helpdesk   |
+| `HelpdeskGuestLink`         | helpdesk   |
 
 ## `slots`
 
@@ -1111,6 +1144,7 @@ No entries yet.
 | ----------------------------- | ---------- |
 | `kernel.user.registered`      | kernel     |
 | `kernel.user.absorbed`        | kernel     |
+| `kernel.form.submitted`       | kernel     |
 | `content.entry.published`     | content    |
 | `wallet.entry.appended`       | wallet     |
 | `wallet.hold.expired`         | wallet     |
@@ -1120,7 +1154,9 @@ No entries yet.
 
 ## `eventHandlers`
 
-No entries yet.
+| Key                       | Owner    |
+| ------------------------- | -------- |
+| `helpdesk.ticketFromForm` | helpdesk |
 
 ## `streamKinds`
 
@@ -1512,6 +1548,19 @@ No entries yet.
 | `message_override.removed`                    | kernel |
 | `account.admin_reach_granted`                 | kernel |
 | `account.admin_reach_revoked`                 | kernel |
+| `helpdesk.message.posted`                     | kernel |
+| `helpdesk.message.edited`                     | kernel |
+| `helpdesk.message.redacted`                   | kernel |
+| `helpdesk.conversation.claimed`               | kernel |
+| `helpdesk.conversation.released`              | kernel |
+| `helpdesk.conversation.assigned`              | kernel |
+| `helpdesk.conversation.updated`               | kernel |
+| `helpdesk.conversation.followed`              | kernel |
+| `helpdesk.conversation.unfollowed`            | kernel |
+| `helpdesk.conversation.spam_marked`           | kernel |
+| `helpdesk.conversation.intervened`            | kernel |
+| `helpdesk.ticket.created`                     | kernel |
+| `helpdesk.ticket.updated`                     | kernel |
 
 ## `clientScopes`
 
@@ -1565,23 +1614,25 @@ No entries yet.
 
 ## `uploadPolicies`
 
-| Key               | Owner  |
-| ----------------- | ------ |
-| `default`         | kernel |
-| `form_file`       | kernel |
-| `import_file`     | kernel |
-| `claim_evidence`  | kernel |
-| `payment_receipt` | kernel |
-| `ugc_attachment`  | kernel |
+| Key                   | Owner    |
+| --------------------- | -------- |
+| `default`             | kernel   |
+| `form_file`           | kernel   |
+| `import_file`         | kernel   |
+| `claim_evidence`      | kernel   |
+| `payment_receipt`     | kernel   |
+| `ugc_attachment`      | kernel   |
+| `helpdesk_attachment` | helpdesk |
 
 ## `assetIntents`
 
-| Key               | Owner  |
-| ----------------- | ------ |
-| `form_field`      | kernel |
-| `ugc_attachment`  | kernel |
-| `claim_evidence`  | kernel |
-| `payment_receipt` | kernel |
+| Key                | Owner    |
+| ------------------ | -------- |
+| `form_field`       | kernel   |
+| `ugc_attachment`   | kernel   |
+| `claim_evidence`   | kernel   |
+| `payment_receipt`  | kernel   |
+| `helpdesk_message` | helpdesk |
 
 ## `accountMergeSteps`
 
@@ -1607,6 +1658,14 @@ No entries yet.
 | Key                         | Owner    |
 | --------------------------- | -------- |
 | `commerce.document_renders` | commerce |
+
+## `exportSectionBuilders`
+
+| Key                    | Owner    |
+| ---------------------- | -------- |
+| `support`              | helpdesk |
+| `supportVisitors`      | helpdesk |
+| `supportAgentProfiles` | helpdesk |
 
 ## `recipeSchemaDefs`
 

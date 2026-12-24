@@ -16,6 +16,8 @@ A module's own tables are not listed. Another module references them along a `de
 | `assets`                  | `Asset`                | `id`              | `String` | The key a module's reference to a stored file points at.                                                     |
 | `assets`                  | `Asset`                | `organization_id` | `String` | With `id`, the composite key a tenant-scoped module row points at.                                           |
 | `currencies`              | `Currency`             | `code`            | `String` | The key a module's row in a currency points at: a price and its history, a price list, a campaign, a wallet. |
+| `departments`             | `Department`           | `id`              | `String` | With `organizationId`, the composite key a module's row routes to (D-004 rule 7).                            |
+| `departments`             | `Department`           | `organization_id` | `String` | With `id`, the composite key a tenant-scoped module row points at.                                           |
 | `organizations`           | `Organization`         | `id`              | `String` | The key a tenant-scoped module row carries as `organization_id`.                                             |
 | `saved_views`             | `SavedView`            | `id`              | `String` | The key a module's rule over a saved list view points at.                                                    |
 | `terms_document_versions` | `TermsDocumentVersion` | `id`              | `String` | The key a module's record of the text it was made under points at: an order's terms version.                 |
@@ -28,6 +30,7 @@ A tenant-scoped module table points at a tenant-scoped kernel row with
 database refuses a row joining one organisation's record to another's (D-004 rule 7). These
 tables carry the `UNIQUE (organization_id, id)` that needs:
 
+- `departments`
 - `assets`
 
 A kernel table that is not listed is added the day a module needs it: its columns are annotated

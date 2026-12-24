@@ -12,7 +12,7 @@ import type { ListQueryInput } from "../../utils/list-query.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { assertSpeaksForTheInstance } from "../authz/org-reach.js";
 import type { OrgReach } from "../authz/org-reach.js";
-import { declaredEvent, declaredEvents } from "../events/registry.js";
+import { publishedEvent, publishedEvents } from "../events/registry.js";
 import { isLocalName, isPrivateAddress } from "../export/destinations/endpoint.js";
 import { listDateContext } from "../settings/report-settings.js";
 import { TEST_EVENT_KEY, webhookEventEntries } from "./catalogue.js";
@@ -100,9 +100,13 @@ export function checkedWebhookUrl(raw: string): string {
   return url.toString();
 }
 
-/** Every key a domain event composed here declares, or the refusal naming the first that is not. */
+/**
+ * Every key a domain event composed here declares and a webhook may be sent,
+ * or the refusal naming the first that is not. An internal event is refused as
+ * unknown: to a receiver it does not exist.
+ */
 function checkedEvents(events: readonly string[]): string[] {
-  const unknown = events.find((key) => !declaredEvent(key));
+  const unknown = events.find((key) => !publishedEvent(key));
   if (unknown !== undefined) {
     throw new ValidationError(
       { events: "webhook.event_unknown" },
@@ -440,5 +444,5 @@ export async function sendTestWebhook(reach: OrgReach, id: string) {
  */
 export function listWebhookEvents(reach: OrgReach) {
   assertSpeaksForTheInstance(reach, SUBSCRIPTIONS_ARE_THE_INSTANCES);
-  return { events: webhookEventEntries(declaredEvents()) };
+  return { events: webhookEventEntries(publishedEvents()) };
 }

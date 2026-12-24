@@ -771,6 +771,40 @@ documents. A download goes through a short token: never a permanent link. The re
 document; status moves and assignment stay `cases.process`. An infected file is 404. A case carries
 `ownerUserId` beside `ownerEmail`.
 
+### `helpdesk-desk`
+
+**Nav** `engagement.helpdesk` (in `people` where engagement is not composed). Only where the
+`helpdesk` module runs (experimental). An operator's queues (`/admin/helpdesk/conversations`,
+`view=mine|unassigned|department|all`, with filters that only narrow) and their badges (`…/counts`,
+each equal to the open total of its view); one conversation with its ticket, its chat session that
+has not ended and the requester panel; its thread by `seq`, notes included (`afterSeq` to catch up,
+`beforeSeq` to scroll back). Mark read with `POST …/receipts { readSeq }` as the thread is shown,
+and post `POST …/presence { viewing | typing | left }` at most every 2 s while it is open (`left` on
+closing it). What the caller may see is the helpdesk's own predicate: a conversation outside it is
+the 404 of one that does not exist, so the panel shows "not found", never "no access".
+
+The writes (#182 C5b):
+
+- **Reply and note**: `POST …/messages { body, visibility, clientMessageId, basedOnSeq, setStatus? }`.
+  Send the `seq` the operator last saw as `basedOnSeq`: a 409 `helpdesk.stale_reply` means the
+  requester wrote meanwhile; show the new messages and offer "send anyway" (`force: true`). A new
+  `clientMessageId` per composed message, kept across retries: a retry answers 200 with the same
+  message. A note's own author may change it for ten minutes (`PATCH …/messages/{mid}`); a public
+  reply never. `helpdesk:moderate` redacts (`…/redact { reason }`), which cannot be undone: confirm it.
+- **Ownership**: `…/claim` (a 409 `helpdesk.already_claimed` means somebody was quicker: refresh the
+  row), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
+  needs a note. Offer only `helpdesk:work` holders of the destination team as assignees.
+- **Fields**: `PATCH /conversations/{id} { tags }` and `PATCH /tickets/{conversationId} { status,
+priority, subject }`, each with `If-Match` (the conversation's `version`, the ticket's
+  `updatedAt`); a 409 `helpdesk.conflict` means somebody else changed it: reload and re-apply.
+  Statuses the ticket cannot take are a 409 `helpdesk.invalid_transition`. SOLVED keeps the
+  conversation open (a reply is still taken); CLOSED, reached by `auto_close`, is final and read only.
+- **Follow, spam, bulk**: `POST`/`DELETE …/participants`; `…/spam { isSpam }` (`moderate`);
+  `POST /conversations/bulk { action, ids, params }` answers one result per id: show the failures
+  beside their rows, never as one error.
+- **A new ticket for somebody**: `POST /admin/helpdesk/tickets`, for an account (`userId`) or a guest
+  address. The address is never matched to an account.
+
 ### `ugc`
 
 **Nav** `engagement.ugc`, `engagement.ugc_reported`. Moderation queue, replies, reported items,

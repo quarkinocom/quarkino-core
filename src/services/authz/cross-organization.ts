@@ -33,6 +33,13 @@ export interface CrossOrganizationRead {
   actingOrganizationId: string;
   /** Which model was read, so the entry says WHAT was seen, not only that something was. */
   model: string;
+  /**
+   * The one record read, when the read was of one (#182 C5a): the entry then
+   * names it, and the organisation it belongs to, instead of the acting one.
+   */
+  target?: { type: string; id: string; organizationId: string };
+  /** Which read of the model this was (`list`, `counts`, `conversation`, …). */
+  read?: string;
 }
 
 /** True when the grant actually widened this query beyond the acting context. */
@@ -52,14 +59,16 @@ export async function auditCrossOrganizationRead(
     {
       actorId: read.actorId,
       action: AuditAction.CrossOrganizationRead,
-      targetType: AuditTargetType.Organization,
-      targetId: read.actingOrganizationId,
+      targetType: read.target?.type ?? AuditTargetType.Organization,
+      targetId: read.target?.id ?? read.actingOrganizationId,
       // Actor, permission and scope — the three things AC3 names.
       metadata: {
         permission: read.permission,
         scope: "all_orgs",
         model: read.model,
         actingOrganizationId: read.actingOrganizationId,
+        ...(read.target ? { organizationId: read.target.organizationId } : {}),
+        ...(read.read ? { read: read.read } : {}),
       },
     },
     logger,

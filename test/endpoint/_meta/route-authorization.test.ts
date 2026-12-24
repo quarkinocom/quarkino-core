@@ -26,7 +26,9 @@ let app: FastifyInstance;
 let operations: Operation[];
 
 beforeAll(async () => {
-  app = await buildApp();
+  // Every module, the opt-in ones included: an opt-in module's /admin route
+  // owes its `x-authorization` as much as the kernel's (#182 C5a).
+  app = await buildApp({ modules: "all" });
   await app.ready();
   const { paths } = app.swagger() as unknown as {
     paths: Record<string, Record<string, Record<string, string>>>;

@@ -237,6 +237,10 @@ const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
     "what a messenger posted. The `chat_bots` module runs only where an instance names it, and a " +
     "demo does not: a bot is a token, and a demo that shipped one would hand it to everybody.",
 
+  "/admin/helpdesk/conversations":
+    "an organisation's support conversations. The `helpdesk` module runs only where an instance " +
+    "names it, and a demo does not: its desk is opt-in, and a conversation is a person's message.",
+
   // --- the feature is off -------------------------------------------------
   "/admin/wallet/top-up-products/":
     "404, because the `wallet` feature is off by default and a disabled feature hides its own " +
@@ -432,7 +436,7 @@ describe("the demo instance (T62.6)", () => {
     }
 
     // Every other surface was asked.
-    expect(notServed).toEqual(["/admin/chat-bots/updates"]);
+    expect(notServed).toEqual(["/admin/chat-bots/updates", "/admin/helpdesk/conversations"]);
     expect(
       empty,
       `these admin surfaces have nothing to show in a demo. Seed them, or add them to\n` +

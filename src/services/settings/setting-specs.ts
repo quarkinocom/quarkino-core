@@ -1001,6 +1001,70 @@ export function settingSpecs(): SettingSpec[] {
       value: true,
       isPublic: false,
     },
+    // #182 C1 (D-011 O4), last so no setting above moves: how long a closed
+    // helpdesk conversation is kept, with its messages. The policy's floor (30)
+    // holds whatever is written here.
+    {
+      key: "helpdesk_retention_days",
+      group: "helpdesk",
+      label: "Days a closed helpdesk conversation is kept (30 or more)",
+      type: "NUMBER",
+      value: 730,
+      config: { integer: true, min: 30 },
+      isPublic: false,
+    },
+    // #182 C2 (D-011 §8.2), last so no setting above moves: who, besides an
+    // overseer and the assignee, sees a conversation routed to no department.
+    // `leads` keeps it to the organisation's department leads. Overridable per
+    // organisation, as each organisation runs its own helpdesk.
+    {
+      key: "helpdesk_unrouted_visible_to",
+      group: "helpdesk",
+      label: "Who sees helpdesk conversations routed to no department",
+      type: "SELECT",
+      value: "agents",
+      config: {
+        options: [
+          { value: "agents", label: "Every agent" },
+          { value: "leads", label: "Department leads only" },
+        ],
+      },
+      isPublic: false,
+    },
+    // #182 C7, last so no setting above moves: the forms whose submissions
+    // open a helpdesk ticket, by id. Not every form is a request for help (a
+    // newsletter sign-up, a survey), so none does until it is named. Per
+    // organisation, as each organisation's forms and helpdesk are its own.
+    {
+      key: "helpdesk_intake_forms",
+      group: "helpdesk",
+      label: "Forms whose submissions open a helpdesk ticket (form ids, one per line)",
+      type: "TEXTAREA",
+      value: "",
+      isPublic: false,
+    },
+    // #182 C6, last so no setting above moves: how long a guest's link to
+    // their conversation opens it. A credential's lifetime, so the instance's
+    // alone; a new link (an operator's re-send) starts a new one.
+    {
+      key: "helpdesk_guest_link_days",
+      group: "helpdesk",
+      label: "Days a helpdesk guest link opens its conversation",
+      type: "NUMBER",
+      value: 30,
+      config: { integer: true, min: 1, max: 365 },
+      isPublic: false,
+    },
+    // #182 C6: whether somebody with no account may open a ticket by giving an
+    // address. Per organisation, as each organisation runs its own helpdesk.
+    {
+      key: "helpdesk_guest_tickets_enabled",
+      group: "helpdesk",
+      label: "Visitors without an account can open a helpdesk ticket",
+      type: "BOOLEAN",
+      value: true,
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }
