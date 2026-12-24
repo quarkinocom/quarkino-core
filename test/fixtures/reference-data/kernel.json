@@ -722,6 +722,15 @@
       "label": "Form submission acknowledgement",
       "smsForm": "either"
     },
+    "helpdesk.assigned": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "A conversation was assigned to the operator, by a colleague or by routing. Never sent for one they took themselves, nor while they have it open.",
+      "isEnabled": true,
+      "key": "helpdesk.assigned",
+      "label": "Helpdesk conversation assigned to you",
+      "smsForm": "either"
+    },
     "helpdesk.guest_purge_notice": {
       "audienceAdmin": true,
       "audienceUser": false,
@@ -731,10 +740,37 @@
       "label": "Open guest conversations to be purged (ops)",
       "smsForm": "either"
     },
+    "helpdesk.reply_waiting": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An agent answered an account's ticket. Emailed after a short delay with up to three answers, unless the requester has already read them; their devices are told at once, without the words. A guest is told by `helpdesk.reply_waiting_guest`.",
+      "isEnabled": true,
+      "key": "helpdesk.reply_waiting",
+      "label": "Helpdesk answer waiting",
+      "smsForm": "either"
+    },
+    "helpdesk.reply_waiting_guest": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An agent answered a guest's ticket. Emailed after a short delay with up to three answers and a new link to the ticket, which ends the older ones, unless the guest has already read them.",
+      "isEnabled": true,
+      "key": "helpdesk.reply_waiting_guest",
+      "label": "Helpdesk answer waiting (guest)",
+      "smsForm": "either"
+    },
+    "helpdesk.requester_replied": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "The requester wrote on a ticket: told to its assignee, or, while nobody owns it, to its team's members, at most once a minute each. Never while they have it open.",
+      "isEnabled": true,
+      "key": "helpdesk.requester_replied",
+      "label": "Helpdesk requester answered",
+      "smsForm": "either"
+    },
     "helpdesk.ticket_received": {
       "audienceAdmin": false,
       "audienceUser": true,
-      "description": "Acknowledges a ticket a guest opened, with its number and the link that opens it. An account finds its tickets in the account.",
+      "description": "Acknowledges a new ticket: a guest is emailed its number and the link that opens it; an account gets an inbox row.",
       "isEnabled": true,
       "key": "helpdesk.ticket_received",
       "label": "Helpdesk ticket received",
@@ -2157,6 +2193,22 @@
       "isEnabled": true,
       "position": 0
     },
+    "helpdesk.assigned:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.assigned",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.assigned:push:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.assigned",
+      "isEnabled": true,
+      "position": 0
+    },
     "helpdesk.guest_purge_notice:email:ADMIN:0": {
       "audience": "ADMIN",
       "channel": null,
@@ -2165,10 +2217,50 @@
       "isEnabled": true,
       "position": 0
     },
+    "helpdesk.reply_waiting:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.reply_waiting",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.reply_waiting:push:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.reply_waiting",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.reply_waiting_guest:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.reply_waiting_guest",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.requester_replied:push:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.requester_replied",
+      "isEnabled": true,
+      "position": 0
+    },
     "helpdesk.ticket_received:email:USER:0": {
       "audience": "USER",
       "channel": null,
       "channelKind": "email",
+      "eventKey": "helpdesk.ticket_received",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.ticket_received:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
       "eventKey": "helpdesk.ticket_received",
       "isEnabled": true,
       "position": 0
@@ -3943,6 +4035,54 @@
       "patternRef": null,
       "subject": "{{ackSubject}}"
     },
+    "helpdesk.assigned:inbox:USER:en": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.assigned",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Request #{{ticketNumber}} is assigned to you"
+    },
+    "helpdesk.assigned:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.assigned",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست شمارهٔ {{ticketNumber}} به شما سپرده شد"
+    },
+    "helpdesk.assigned:push:USER:en": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.assigned",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Request #{{ticketNumber}} is assigned to you"
+    },
+    "helpdesk.assigned:push:USER:fa": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.assigned",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست شمارهٔ {{ticketNumber}} به شما سپرده شد"
+    },
     "helpdesk.guest_purge_notice:email:ADMIN:en": {
       "audience": "ADMIN",
       "body": "<p><strong>{{count}}</strong> open helpdesk conversations of guests have had no message for close to {{windowDays}} days and were never answered. They will be purged, with their messages and files, on <strong>{{purgeOn}}</strong>.</p><p>To keep one, answer it or close it before then: an answered or closed conversation is kept for the retention window from its close.</p>",
@@ -3955,6 +4095,102 @@
       "patternRef": null,
       "subject": "{{count}} open guest conversations will be purged on {{purgeOn}} — {{siteName}}"
     },
+    "helpdesk.reply_waiting:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>We answered your request <strong>#{{ticketNumber}}</strong>: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>To reply, open the request in your account.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.reply_waiting",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "New answer to your request #{{ticketNumber}}"
+    },
+    "helpdesk.reply_waiting:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای پاسخ دادن، درخواست را در حساب خود باز کنید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.reply_waiting",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما"
+    },
+    "helpdesk.reply_waiting:push:USER:en": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.reply_waiting",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "New answer to your request #{{ticketNumber}}"
+    },
+    "helpdesk.reply_waiting:push:USER:fa": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.reply_waiting",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما"
+    },
+    "helpdesk.reply_waiting_guest:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>We answered your request <strong>#{{ticketNumber}}</strong>: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>To read it and reply, <a href=\"{{ticketUrl}}\">open your request</a>. This link works for {{linkDays}} days and replaces the ones we sent before; don't share it, because anyone who has it can read the conversation.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.reply_waiting_guest",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "New answer to your request #{{ticketNumber}}"
+    },
+    "helpdesk.reply_waiting_guest:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای خواندن و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.reply_waiting_guest",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما"
+    },
+    "helpdesk.requester_replied:push:USER:en": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.requester_replied",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "The requester answered on #{{ticketNumber}}"
+    },
+    "helpdesk.requester_replied:push:USER:fa": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.requester_replied",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست‌کننده در شمارهٔ {{ticketNumber}} پاسخ داد"
+    },
     "helpdesk.ticket_received:email:USER:en": {
       "audience": "USER",
       "body": "<p>We received your request <strong>#{{ticketNumber}}</strong>: {{subject}}.</p><p><a href=\"{{ticketUrl}}\">Open your request</a> to read our answers and reply. The link works for {{linkDays}} days; keep it to yourself, as anyone who has it can read the conversation.</p>",
@@ -3966,6 +4202,42 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "{{siteName}} received your request #{{ticketNumber}}"
+    },
+    "helpdesk.ticket_received:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد: {{subject}}.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.ticket_received",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Quarkino Demo درخواست شمارهٔ {{ticketNumber}} شما را دریافت کرد"
+    },
+    "helpdesk.ticket_received:inbox:USER:en": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.ticket_received",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "We received your request #{{ticketNumber}}"
+    },
+    "helpdesk.ticket_received:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.ticket_received",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست شمارهٔ {{ticketNumber}} شما دریافت شد"
     },
     "inventory.back_in_stock:email:USER:en": {
       "audience": "USER",

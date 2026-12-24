@@ -1,0 +1,141 @@
+# The helpdesk desk: being on duty, and how a queue is handed out
+
+How an operator tells the desk they are working, and how a team's queue reaches them without
+anybody claiming by hand (#182 C8, D-011 §5.5). Taking and giving back by hand is told in
+[helpdesk-desk-writes.md](helpdesk-desk-writes.md).
+
+## Who, and what must be true first
+
+| Who                                     | What they may do                                                     |
+| --------------------------------------- | -------------------------------------------------------------------- |
+| Agent (`helpdesk:work`)                 | Read their own desk state, beat, declare ONLINE, AWAY or OFFLINE     |
+| Overseer (`helpdesk:oversee`) alone     | Read their own desk state; never available, no beat, no status       |
+| Configurer (`helpdesk:configure`)       | Read and set how each team's queue is routed                         |
+| Organisation operator (`departments:*`) | Deactivate a team, moving its open conversations (`reassignTo`)      |
+| The system                              | Route, every 30 s and on each trigger; give back what nobody may own |
+
+- Routing hands a conversation only to somebody who holds `helpdesk:work` in the organisation, is on
+  the conversation's team, has declared `ONLINE` there and has a live heartbeat.
+- Every hand-out goes through the assignment service, conditional on the conversation still being
+  unassigned: a claim by hand at the same moment wins, and routing passes over it.
+
+## The map
+
+```mermaid
+flowchart TD
+  OFF["OFFLINE or AWAY"] -->|"PUT /me/status ONLINE"| ON["ONLINE"]
+  ON -->|"POST /me/heartbeat every 30 s"| AV["Available: ONLINE and present"]
+  AV -->|"75 s without a beat"| ON
+  Q["Unassigned in a team's queue"] -->|"helpdesk.route: strategy picks an available member"| O["Owned"]
+  O -->|"membership or team place ends; nightly"| Q
+```
+
+## Journeys
+
+### J1. An agent goes on duty
+
+**Where they are.** The panel, signed in, acting in their organisation.
+
+1. The panel reads their state → `GET /admin/helpdesk/me` → `status`, `present`, `available`,
+   their teams, and the heartbeat's cadence (every 30 s, lives 75 s, which outlives a hidden tab's throttled timer).
+2. They switch on → `PUT /admin/helpdesk/me/status` with `ONLINE` → the same view.
+3. While the tab is open the panel beats → `POST /admin/helpdesk/me/heartbeat` → 204, every 30 s.
+
+**Result.** Available: routing may hand them conversations from each of their teams' queues. The
+beat that makes them present, while `ONLINE`, routes those queues at once.
+
+**If, and else.**
+
+| What is different                  | Answer                                | What the person sees      | Next                       |
+| ---------------------------------- | ------------------------------------- | ------------------------- | -------------------------- |
+| They beat again within 10 s        | 429 `helpdesk.heartbeat_too_frequent` | Nothing: the client waits | Beat after `Retry-After`   |
+| `ONLINE` before any beat           | 200, `available: false`               | "Connecting"              | The first beat             |
+| They switch to `AWAY` or `OFFLINE` | 200; out of routing at once           | Their switch              | What they own stays theirs |
+| The tab closes                     | No beat; absent 75 s later            | —                         | —                          |
+| No `helpdesk:work`                 | 403                                   | No desk                   | Ask for it                 |
+
+**What else changes.** The status is stored per organisation, not audited. Presence is a Redis key
+with a 75 s life, never a database row.
+
+**Order and time.** At most one beat per 10 s counts; a lost beat does not make them absent.
+
+**Can it be taken back.** Any status, any time.
+
+### J2. A configurer chooses how a team's queue is handed out
+
+**Where they are.** A team's helpdesk settings.
+
+1. They read them → `GET /admin/helpdesk/departments/{id}/settings` → `routingStrategy` and the
+   `strategies` this instance composes (`manual`, `round_robin`, `least_loaded`, and any a module
+   adds).
+2. They choose one → `PUT /admin/helpdesk/departments/{id}/settings` with `routingStrategy` → the
+   same view.
+
+**Result.** `manual`: nobody is handed anything; agents claim. `round_robin`: the available member
+assigned longest ago (or never). `least_loaded`: the one who owns the fewest open conversations, then
+as round robin. A change to a non-manual strategy routes the queue at once.
+
+**If, and else.**
+
+| What is different                      | Answer                                  | What the person sees | Next               |
+| -------------------------------------- | --------------------------------------- | -------------------- | ------------------ |
+| A key this instance does not compose   | 422 `helpdesk.routing_strategy_unknown` | The field marked     | Pick from the list |
+| Another organisation's team            | 404 `department.not_found`              | Not found            | —                  |
+| `departments:manage` without configure | 403                                     | No settings tab      | Ask for it         |
+
+**What else changes.** `helpdesk.department_settings.updated` in the audit log, with `from` and
+`to`; writing the same strategy again is not audited.
+
+**Order and time.** Routing runs on a conversation's creation with a team, on a release, when an
+agent becomes available, on a strategy change, and every 30 s. One pass per team at a time.
+
+**Can it be taken back.** Back to `manual`; what was handed out stays where it is.
+
+### J3. Somebody leaves, or a team is switched off
+
+**Where they are.** The organisation's members, or its Teams tab.
+
+1. An operator suspends or removes a member, or takes them off a team (the existing
+   `PATCH`/`DELETE /admin/organizations/{id}/members/{userId}` and
+   `DELETE /admin/departments/{id}/members/{userId}`). Each states `kernel.membership.changed`.
+2. The helpdesk sweeps that person: every open conversation they own that they may no longer work is
+   released to its team's queue, and routed there. The same sweep runs nightly for everybody.
+3. An operator deactivates a team → `PATCH /admin/departments/{id}` with `isActive: false` → 409
+   `department.has_open_work`, naming how many, while it holds open conversations.
+4. They name where they go → the same with `reassignTo` → 200: the conversations move to that team,
+   kept by their owner where the owner is on it, otherwise in its queue.
+
+**If, and else.**
+
+| What is different                              | Answer                                   | What the person sees  | Next         |
+| ---------------------------------------------- | ---------------------------------------- | --------------------- | ------------ |
+| `reassignTo` names an inactive or foreign team | 422 `department.reassign_target_invalid` | The field marked      | Another team |
+| `reassignTo` without deactivating              | 422 `department.reassign_target_invalid` | A client bug          | —            |
+| The team holds nothing open                    | 200 without `reassignTo`                 | The team switched off | —            |
+
+**What else changes.** Each move is an internal assignment event and an audit entry by the system;
+the deactivation's `department.update` entry carries `reassignedTo` and `moved`.
+
+**Order and time.** A release by the sweep is asynchronous: seconds after the change, at least once.
+
+**Can it be taken back.** Reactivate the team; the conversations stay where they were moved.
+
+## Seen as a product
+
+1. A conversation with no team (from the portal, a form, an import) is never routed: a lead assigns it.
+2. No capacity cap per agent, no skills, no business hours in routing yet.
+3. A busy pass waits for the next sweep, at most 30 s.
+4. Somebody who gives a conversation back is not handed it again by routing for ten minutes
+   (`hd:route-not:<conversationId>`), even when nobody else is available; a lead may still assign it
+   to them.
+5. Deactivating a team moves its open work in one transaction, so a very large team may time out.
+
+## Operations told here
+
+| Operation                                       | Journey | Scenario document                                                                                  |
+| ----------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `GET /admin/helpdesk/me`                        | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_me.md)                      |
+| `PUT /admin/helpdesk/me/status`                 | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/PUT_admin_helpdesk_me_status.md)               |
+| `POST /admin/helpdesk/me/heartbeat`             | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_me_heartbeat.md)           |
+| `GET /admin/helpdesk/departments/{id}/settings` | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_departments_id_settings.md) |
+| `PUT /admin/helpdesk/departments/{id}/settings` | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/PUT_admin_helpdesk_departments_id_settings.md) |

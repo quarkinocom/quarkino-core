@@ -153,6 +153,10 @@ const COLLAPSED: readonly string[] = [
   "export_destinations",
   "features",
   "forms",
+  // #182 C8: six verbs, all carried by `helpdesk:configure` and by nothing else.
+  // A role that may read a team's routing and not set it is the split an issue
+  // would ask for.
+  "helpdesk_settings",
   "membership_plans",
   "memberships",
   "menus",

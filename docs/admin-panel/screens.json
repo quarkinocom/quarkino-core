@@ -458,6 +458,20 @@
       "match": ["/admin/helpdesk/conversations", "/admin/helpdesk/tickets"]
     },
     {
+      "id": "helpdesk-agent",
+      "phase": 9,
+      "title": "The helpdesk agent's status switch and heartbeat",
+      "navigation": "engagement.helpdesk",
+      "match": ["/admin/helpdesk/me"]
+    },
+    {
+      "id": "helpdesk-settings",
+      "phase": 9,
+      "title": "A team's helpdesk settings: how its queue is routed",
+      "navigation": "engagement.helpdesk",
+      "match": ["/admin/helpdesk/departments"]
+    },
+    {
       "id": "ugc",
       "phase": 9,
       "title": "Reviews and comments",

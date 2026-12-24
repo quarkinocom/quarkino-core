@@ -125,6 +125,12 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "a conversation's ticket, keyed by a conversation the caller has already resolved through " +
     "`findVisibleConversation` (or just opened in the acting organisation); " +
     "`helpdesk-visible-loads.test.ts` fails on a handler that reaches a conversation any other way.",
+  "src/repositories/helpdesk/notify.repository.ts → findNoticeConversation":
+    "the helpdesk's notices (#182 C10): a conversation by the id of a write that just committed " +
+    "on it (resolved through `findVisibleConversation` by a desk handler, or the requester's own), " +
+    "or by the id its delayed email job was enqueued with. Nothing of it is answered to anybody; " +
+    "the recipients it names are its own requester and operators each held to `canSee` on their " +
+    "own scope (`helpdesk-notify.test.ts`).",
   "src/repositories/helpdesk/desk-write.repository.ts → hasLiveSession":
     "whether a conversation the caller has already resolved through `findVisibleConversation` has " +
     'a chat going: the assignment\'s "own chat" half. Held to the door by ' +
@@ -147,6 +153,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "its id, after the commit, and says it only on that conversation's own topics; each topic's " +
     "audience admits a reader through the desk's predicate, in the conversation's organisation. " +
     "It answers no request.",
+  // --- #182 C8: routing one conversation, in the worker ----------------------
+  "src/repositories/helpdesk/routing.repository.ts → findConversationPlace":
+    "where one conversation is queued, read by the routing worker for a job it enqueued itself " +
+    "on that conversation's create or release (#182 C8): no operator and no acting organisation, " +
+    "and what it answers is the conversation's own organisation, every later read narrowed by it.",
   // --- #181 B2: whether an account should reach the back office at all ------
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +
@@ -2011,12 +2022,15 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/reports/schedule.service.ts",
     // #182 C5b: whether an assignee can work a conversation, as mentions.ts
     // asks whether a person can read a record: the membership in the
-    // conversation's organisation chooses where their rights are read.
-    "src/services/helpdesk/routing/assignment.service.ts",
-    // #182 C9: the realtime audiences build an operator's scope in the
-    // conversation's (or the queue's) organisation, from the membership there,
-    // as the assignment service does: the caller has no acting organisation.
-    "src/services/helpdesk/realtime/audiences.ts",
+    // conversation's organisation chooses where their rights are read. Moved
+    // beside `operatorScopeFor` (#182 C10), where the helpdesk's notices ask
+    // the same of each operator they would tell.
+    "src/services/helpdesk/core/operator-scope.ts",
+    // #182 C10: whether a person's own preference page shows a group gated by
+    // a capability (`support_desk`, `helpdesk:work`): each active membership
+    // is read as acting there would read it, since the page itself has no
+    // acting organisation.
+    "src/services/account/notification-preferences.service.ts",
   ],
   "ugc-post.repository.ts → ratingBreakdown": [
     "src/services/content/content-page.service.ts",

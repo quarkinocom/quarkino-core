@@ -1,7 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import {
-  departmentIsActive,
   inDeskTransaction,
   lockDeskConversation,
   moveAssignment,
@@ -9,13 +8,13 @@ import {
 } from "../../../repositories/helpdesk/desk-write.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../../utils/app-error.js";
 import { AuditAction, recordAudit } from "../../audit/audit.service.js";
-import { resolveScopedCapabilities } from "../../authz/capability-resolver.js";
-import { pickActingOrganization } from "../../organization/acting-organization.js";
-import { resolveMemberships } from "../../organization/membership.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
-import { operatorScopeFor, type OperatorScope } from "../core/operator-scope.js";
+import { operatorScopeIn } from "../core/operator-scope.js";
+import { noticeMoved } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { publishAssignmentMoved } from "../realtime/state-events.js";
+import { departmentActiveForMove } from "../../../repositories/helpdesk/routing.repository.js";
+import { requestRouting } from "./triggers.js";
 
 /**
  * Who owns a conversation, and which team holds it (#182 C5b, D-011 §4.2,
@@ -216,28 +215,21 @@ export async function settleMove(
     },
     logger,
   );
+  await noticeMoved(move);
+  // #182 C8: a conversation back in a team's queue is routed again, not to whoever gave it back.
+  if (move.to.assigneeId === null && move.to.departmentId !== null) {
+    await requestRouting({
+      conversationId: move.conversationId,
+      ...(move.from.assigneeId ? { notTo: move.from.assigneeId } : {}),
+    });
+  }
   return { ...move, event };
 }
 
-/**
- * What one account may do in one organisation, resolved as a request of theirs
- * acting there would be: null when they hold no active membership there.
- */
-export async function operatorScopeIn(
-  userId: string,
-  organizationId: string,
-): Promise<OperatorScope | null> {
-  const [globalScoped, memberships] = await Promise.all([
-    resolveScopedCapabilities(userId),
-    resolveMemberships(userId),
-  ]);
-  const membership = memberships.find(
-    (m) => m.organizationId === organizationId && m.effective === "ACTIVE",
-  );
-  if (!membership) return null;
-  const acting = pickActingOrganization(membership.organizationKey, memberships);
-  return operatorScopeFor(userId, acting, globalScoped);
-}
+// `operatorScopeIn` lives beside `operatorScopeFor` (#182 C10), so the
+// helpdesk's notices resolve a recipient without importing this file, which
+// calls them. Re-exported here for the callers that found it here.
+export { operatorScopeIn } from "../core/operator-scope.js";
 
 /**
  * Whether `userId` can work a conversation of `organizationId` held by
@@ -326,7 +318,16 @@ export function release(
 export function unassign(
   tx: Tx | undefined,
   conversationId: string,
-  input: { by: AssignmentActor; note?: string },
+  input: {
+    by: AssignmentActor;
+    note?: string;
+    /**
+     * #182 C8: release only from this owner, read under the row lock. Somebody
+     * else's by then (reassigned since the caller read it) is left alone, and
+     * the move says it changed nothing.
+     */
+    onlyIfAssigneeIs?: string;
+  },
   logger?: FastifyBaseLogger,
 ): Promise<AssignmentMove> {
   return inMove(
@@ -334,6 +335,19 @@ export function unassign(
     async (t) => {
       const conversation = await locked(t, conversationId);
       assertMovable(conversation, input.by);
+      if (
+        input.onlyIfAssigneeIs !== undefined &&
+        conversation.assigneeId !== input.onlyIfAssigneeIs
+      ) {
+        return writeMove(
+          t,
+          conversation,
+          "unassign",
+          input.by,
+          { assigneeId: conversation.assigneeId, departmentId: conversation.departmentId },
+          undefined,
+        );
+      }
       return writeMove(
         t,
         conversation,
@@ -379,7 +393,9 @@ export function assign(
         input.departmentId === undefined ? conversation.departmentId : input.departmentId;
       const teamChanges = departmentId !== conversation.departmentId;
       if (teamChanges && departmentId !== null) {
-        if (!(await departmentIsActive(conversation.organizationId, departmentId))) {
+        // #182 C8: read under a share lock in this transaction, so a move onto a team
+        // being deactivated waits for that deactivation and then refuses.
+        if (!(await departmentActiveForMove(t, conversation.organizationId, departmentId))) {
           throw new ValidationError(
             { departmentId: "helpdesk.department_inactive" },
             { messageKey: "helpdesk.department_inactive" },

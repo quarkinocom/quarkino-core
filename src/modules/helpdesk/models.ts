@@ -277,4 +277,14 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       cascadesFrom: [{ job: "helpdesk_conversations", relation: "conversation" }],
     },
   }),
+  defineModel({
+    model: "HelpdeskDepartmentSettings",
+    // Its own `organization_id`, held to its department's by the two-column key (#182 C8).
+    scope: scoped(),
+    personalData: NO,
+    retention: retained(
+      "how a department routes its helpdesk queue: configuration, not a record of anybody. It " +
+        "goes with its department, by cascade.",
+    ),
+  }),
 ]);

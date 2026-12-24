@@ -22,6 +22,7 @@ import {
   HELPDESK_MESSAGE_BODY_MAX,
   type AppendAuthor,
 } from "../core/message.service.js";
+import { noticeTicketOpened } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { openTicket } from "./ticket.service.js";
 
@@ -152,6 +153,7 @@ async function openFromSource(opening: Opening): Promise<IntakeResult> {
   }
   // After the commit, as every append publishes; a failed publish is the sweep's.
   await publishAndMark(opened.message);
+  await noticeTicketOpened(opened.conversationId);
   return { kind: "opened", conversationId: opened.conversationId, ticketNumber: opened.number };
 }
 

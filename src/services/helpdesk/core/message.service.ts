@@ -13,6 +13,7 @@ import {
   type LockedConversation,
 } from "../../../repositories/helpdesk/message.repository.js";
 import { AppError, ConflictError, NotFoundError } from "../../../utils/app-error.js";
+import { noticeAppended } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 
 export type { HelpdeskMessageRow } from "../../../repositories/helpdesk/message.repository.js";
@@ -240,7 +241,9 @@ export async function appendMessage(input: AppendInput): Promise<AppendResult> {
 
   if (!appended) throw new NotFoundError({ messageKey: "helpdesk.conversation_not_found" });
   if (appended.kind === "replay") return { message: appended.message, created: false };
-  return { message: await publishAndMark(appended.message), created: true };
+  const published = await publishAndMark(appended.message);
+  await noticeAppended(published);
+  return { message: published, created: true };
 }
 
 /**

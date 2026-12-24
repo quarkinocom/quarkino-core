@@ -100,3 +100,38 @@ export const FORM_SUBMITTED = defineDomainEvent<FormSubmittedPayload>({
     },
   },
 });
+
+export interface MembershipChangedPayload {
+  readonly organizationId: string;
+  readonly userId: string;
+}
+
+/**
+ * What somebody may do in an organisation may have narrowed (#182 C8): an
+ * operator changed their membership's role, status or end date, removed the
+ * membership, or took them off one of the organisation's teams. Written with
+ * the change, so it is stated exactly when the change committed.
+ *
+ * Ids only: a handler asks again what the person may do now, as every reach
+ * decision does, and does not trust a description of the change. Not stated
+ * for what no operator does (an end date passing, a role's capabilities
+ * edited): a module that must notice those sweeps for them. Internal: on the
+ * domain bus only, never sent to a webhook.
+ */
+export const MEMBERSHIP_CHANGED = defineDomainEvent<MembershipChangedPayload>({
+  key: "kernel.membership.changed",
+  since: "1.0.0",
+  contractTest: "test/integration/helpdesk-departed-events.test.ts",
+  description:
+    "Somebody's membership of an organisation, or their place on one of its teams, changed or ended.",
+  internal: true,
+  schema: {
+    type: "object",
+    required: ["organizationId", "userId"],
+    additionalProperties: false,
+    properties: {
+      organizationId: { type: "string", minLength: 1, maxLength: 64 },
+      userId: { type: "string", minLength: 1, maxLength: 64 },
+    },
+  },
+});

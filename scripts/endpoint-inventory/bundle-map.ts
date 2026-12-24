@@ -4434,4 +4434,33 @@ export const BUNDLES: BundleDef[] = [
       "A revoked guest link closes the file links minted through it.",
     ],
   },
+  {
+    id: "T30.244",
+    title: "The helpdesk: an agent's status and heartbeat, and how a team's queue is routed",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /admin/helpdesk/me",
+      "PUT /admin/helpdesk/me/status",
+      "POST /admin/helpdesk/me/heartbeat",
+      "GET /admin/helpdesk/departments/{id}/settings",
+      "PUT /admin/helpdesk/departments/{id}/settings",
+    ],
+    routes: [
+      "src/routes/helpdesk/admin-agent.routes.ts",
+      "src/routes/helpdesk/admin-settings.routes.ts",
+    ],
+    focus:
+      "Routing a team's queue (#182 C8, ADR D-011 §5.5). The scenario class is ONE CONVERSATION, " +
+      "ONE OWNER: two routing passes, a claim by hand and a pass at the same moment, and a member " +
+      "who leaves while owning work must each end with one owner who may work it, or none.",
+    extraAcs: [
+      "Two routing passes on one team at once make one assignment, proved by a rendezvous.",
+      "A claim by hand between a pass's pick and its write wins; the pass assigns nothing.",
+      "Presence lives in Redis with a 30 s life and never in the database.",
+      "A member who may no longer work a conversation has it given back to its team's queue.",
+    ],
+  },
 ];

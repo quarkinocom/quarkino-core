@@ -58,6 +58,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
   bulkResponseSchema:
     "one result per id a helpdesk bulk was sent (at most 100), in the order sent: the request's " +
     "own outcome, as `runBulkAction`'s is, never a page of rows",
+  // #182 C8: the strategies a team's routing may take, beside its settings.
+  departmentSettingsResponseSchema:
+    "a team's helpdesk settings and the keys of the routing strategies this instance composes: a " +
+    "handful of keys from code (three built in, and what a module adds), never rows",
 
   applyImportResponseSchema:
     "one apply's outcome; `skips` is a bounded report inside it (a number of rows per reason, the counts whole), not a list to page",

@@ -3,7 +3,6 @@ import type { Prisma } from "../../../generated/prisma/client.js";
 import { isUniqueViolation } from "../../../database/unique-violation.js";
 import {
   accountExists,
-  departmentIsActive,
   findDeskTicket,
   findOnBehalfConversation,
   inDeskTransaction,
@@ -16,8 +15,11 @@ import { ConflictError, NotFoundError, ValidationError } from "../../../utils/ap
 import { AuditAction, recordAudit } from "../../audit/audit.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import type { OperatorScope } from "../core/operator-scope.js";
+import { noticeAppended } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { publishTicketChanged } from "../realtime/state-events.js";
+import { departmentActiveForMove } from "../../../repositories/helpdesk/routing.repository.js";
+import { requestRouting } from "../routing/triggers.js";
 import { applyTicketEvent, openTicket } from "./ticket.service.js";
 import type { SettableStatus, TicketEvent, TicketStatus } from "./ticket-status.js";
 
@@ -154,16 +156,20 @@ export async function openTicketOnBehalf(
       { messageKey: "helpdesk.requester_not_found" },
     );
   }
-  if (input.departmentId && !(await departmentIsActive(scope.orgId, input.departmentId))) {
-    throw new ValidationError(
-      { departmentId: "helpdesk.department_inactive" },
-      { messageKey: "helpdesk.department_inactive" },
-    );
-  }
-
   let written: { conversationId: string; messages: (HelpdeskMessageRow | null)[] };
   try {
     written = await inDeskTransaction(async (tx) => {
+      // #182 C8: the team read under a share lock in this transaction, so a ticket
+      // opened onto a team being deactivated waits for it and then refuses.
+      if (
+        input.departmentId &&
+        !(await departmentActiveForMove(tx, scope.orgId, input.departmentId))
+      ) {
+        throw new ValidationError(
+          { departmentId: "helpdesk.department_inactive" },
+          { messageKey: "helpdesk.department_inactive" },
+        );
+      }
       const { id: conversationId } = await insertOnBehalfConversation(tx, {
         organizationId: scope.orgId,
         channel: ON_BEHALF_CHANNEL,
@@ -206,6 +212,8 @@ export async function openTicketOnBehalf(
   }
 
   await publishAll(written.messages);
+  // The opening message is the agent's: public, it is an answer to the requester.
+  if (written.messages[0]) await noticeAppended(written.messages[0]);
   const ticket = (await findDeskTicket(written.conversationId))!;
   await recordAudit(
     {
@@ -223,6 +231,8 @@ export async function openTicketOnBehalf(
     },
     logger,
   );
+  // #182 C8: opened on a team, it waits in the team's queue for routing.
+  if (input.departmentId) await requestRouting({ conversationId: written.conversationId });
   return { created: true, conversationId: written.conversationId, ticket };
 }
 

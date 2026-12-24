@@ -174,7 +174,7 @@ again. Two acceptances racing on one account open the door once.
 | Already past date                                                | 200                                                  | Expired at once                                           | Extend it before the sweep takes the row |
 
 **What else changes.** Letters: `organization.role_changed` (carries the role's **key**, "—" for none) and
-`organization.membership_suspended`. None for reactivating, none for a date. Audit: `membership.expiry` for a date,
+`organization.membership_suspended`. None for reactivating, none for a date. Any change of the three states `kernel.membership.changed` with the write, and the helpdesk gives back what the member may no longer work ([routing](../15-data-support/helpdesk-routing.md), #182 C8). Audit: `membership.expiry` for a date,
 `organization.member_status_change` and `organization.member_role_change` for the other two. Caches dropped. The back
 office: a suspension, a date or a role taken away closes a door an invitation opened when nothing else reaches
 (`account.admin_reach_revoked`, with the cause); lifting a suspension or giving a role opens it
@@ -204,7 +204,7 @@ check, which is not under a lock (checked by reading).
 | The last administrator                                                  | 409 `organization.would_leave_no_administrator`      | —                      | Make another first      |
 | Not a member, or second click                                           | 404 `organization.member_not_found`                  | Gone already           | Reload                  |
 
-**What else changes.** Letter `organization.membership_removed`. Their work stays under their name. Audit: `organization.member_remove`. Their places on the organisation's teams go in the same transaction ([departments](departments.md)); the grant sweep does the same for a membership that expires. A back-office door an invitation opened closes when no other membership reaches (`account.admin_reach_revoked`); the sweep closes it for an expired one, with no actor.
+**What else changes.** Letter `organization.membership_removed`. Their work stays under their name. Audit: `organization.member_remove`. Their places on the organisation's teams go in the same transaction ([departments](departments.md)); the removal states `kernel.membership.changed`, and the helpdesk gives what they owned back to its teams' queues ([routing](../15-data-support/helpdesk-routing.md), #182 C8); the grant sweep does the same for a membership that expires. A back-office door an invitation opened closes when no other membership reaches (`account.admin_reach_revoked`); the sweep closes it for an expired one, with no actor.
 
 **Order and time.** A request of theirs already past the gate finishes.
 

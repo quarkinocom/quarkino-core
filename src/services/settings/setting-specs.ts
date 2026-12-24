@@ -1065,6 +1065,19 @@ export function settingSpecs(): SettingSpec[] {
       value: true,
       isPublic: false,
     },
+    // #182 C10 (D-011 §7.3), last so no setting above moves: how long an
+    // agent's answer waits before the requester is emailed about it. Answers
+    // inside the wait share one email, and none is sent for what the requester
+    // has read meanwhile. Per organisation, as each runs its own helpdesk.
+    {
+      key: "helpdesk_email_delay_seconds",
+      group: "helpdesk",
+      label: "Seconds an agent's answer waits before the requester is emailed",
+      type: "NUMBER",
+      value: 120,
+      config: { integer: true, min: 0, max: 3600 },
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

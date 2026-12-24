@@ -810,6 +810,8 @@ export const AuditAction = {
   HelpdeskTicketCreated: "helpdesk.ticket.created",
   /** #182 C5b — an operator changed a ticket's status, priority or subject: before and after. */
   HelpdeskTicketUpdated: "helpdesk.ticket.updated",
+  /** #182 C8 — how a department routes its helpdesk queue changed: the strategy before and after. */
+  HelpdeskDepartmentSettingsUpdated: "helpdesk.department_settings.updated",
   /** #182 C12 — the retention backstop purged an organisation's open guest conversations, never answered: how many. */
   HelpdeskGuestBackstopPurged: "helpdesk.conversations.backstop_purged",
 } as const;

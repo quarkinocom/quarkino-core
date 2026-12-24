@@ -1,4 +1,6 @@
 import { reconsiderAdminReach } from "./admin-reach.service.js";
+import { MEMBERSHIP_CHANGED } from "../../modules/kernel/public/events.js";
+import { emit } from "../events/emit.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { deleteDepartmentMembershipsIn } from "../../repositories/department/department.repository.js";
 import { isExpired, liveGrantFilter } from "../authz/grant-expiry.js";
@@ -318,14 +320,20 @@ export async function updateMember(
     if (losesRole || stops) await assertOrganizationKeepsAnAdmin(organizationId, userId);
   }
 
-  const updated = await prisma.membership.update({
-    where: { userId_organizationId: { userId, organizationId } },
-    data: {
-      ...(roleId !== undefined ? { roleId } : {}),
-      ...(status !== undefined ? { status } : {}),
-      ...(expiresAt !== undefined ? { expiresAt } : {}),
-    },
-    select: MEMBER_SELECT,
+  const changes = roleId !== undefined || status !== undefined || expiresAt !== undefined;
+  const updated = await prisma.$transaction(async (tx) => {
+    const row = await tx.membership.update({
+      where: { userId_organizationId: { userId, organizationId } },
+      data: {
+        ...(roleId !== undefined ? { roleId } : {}),
+        ...(status !== undefined ? { status } : {}),
+        ...(expiresAt !== undefined ? { expiresAt } : {}),
+      },
+      select: MEMBER_SELECT,
+    });
+    // #182 C8: with the change, for a module that holds work by membership.
+    if (changes) await emit(tx, MEMBERSHIP_CHANGED, { organizationId, userId });
+    return row;
   });
   await invalidateUser(userId);
   // #181 B2: a suspension, an end date or a role taken away may close `/admin`;
@@ -394,12 +402,14 @@ export async function removeMember(
   // Their places on the organisation's teams go with the membership (#181): a
   // department row stands only on a membership, and one left behind would be
   // restored by a later invitation the inviter knew nothing about.
-  await prisma.$transaction([
-    deleteDepartmentMembershipsIn(organizationId, userId, prisma),
-    prisma.membership.delete({
+  await prisma.$transaction(async (tx) => {
+    await deleteDepartmentMembershipsIn(organizationId, userId, tx);
+    await tx.membership.delete({
       where: { userId_organizationId: { userId, organizationId } },
-    }),
-  ]);
+    });
+    // #182 C8: with the removal, for a module that holds work by membership.
+    await emit(tx, MEMBERSHIP_CHANGED, { organizationId, userId });
+  });
   await invalidateUser(userId);
   await reconsiderAdminReach(userId, "membership_removed", { organizationId, actorId });
 

@@ -4,10 +4,7 @@ import {
   findDepartmentOrganization,
   type ConversationAccessRow,
 } from "../../../repositories/helpdesk/realtime.repository.js";
-import { resolveScopedCapabilities } from "../../authz/capability-resolver.js";
-import { pickActingOrganization } from "../../organization/acting-organization.js";
-import { resolveMemberships } from "../../organization/membership.service.js";
-import { operatorScopeFor, type OperatorScope } from "../core/operator-scope.js";
+import { operatorScopeIn, type OperatorScope } from "../core/operator-scope.js";
 import { canSee } from "../core/visibility.js";
 
 /**
@@ -98,23 +95,6 @@ export function forgetConversationAccess(conversationId: string): void {
   accesses.delete(conversationId);
 }
 
-/**
- * The operator's scope in one organisation, built as a request of theirs
- * acting there would build it: null when they hold no active membership there.
- */
-async function freshScope(userId: string, organizationId: string): Promise<OperatorScope | null> {
-  const [globalScoped, memberships] = await Promise.all([
-    resolveScopedCapabilities(userId),
-    resolveMemberships(userId),
-  ]);
-  const membership = memberships.find(
-    (m) => m.organizationId === organizationId && m.effective === "ACTIVE",
-  );
-  if (!membership) return null;
-  const acting = pickActingOrganization(membership.organizationKey, memberships);
-  return operatorScopeFor(userId, acting, globalScoped);
-}
-
 async function scopeOf(
   userId: string,
   organizationId: string,
@@ -126,7 +106,7 @@ async function scopeOf(
     const held = scopes.get(key, now);
     if (held !== undefined) return held;
   }
-  const scope = await freshScope(userId, organizationId);
+  const scope = await operatorScopeIn(userId, organizationId);
   scopes.set(key, scope, now);
   return scope;
 }

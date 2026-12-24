@@ -1265,6 +1265,20 @@
       "type": "NUMBER",
       "value": 20
     },
+    "helpdesk_email_delay_seconds": {
+      "config": {
+        "integer": true,
+        "max": 3600,
+        "min": 0
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_email_delay_seconds",
+      "label": "Seconds an agent's answer waits before the requester is emailed",
+      "sortOrder": 194,
+      "type": "NUMBER",
+      "value": 120
+    },
     "helpdesk_guest_link_days": {
       "config": {
         "integer": true,

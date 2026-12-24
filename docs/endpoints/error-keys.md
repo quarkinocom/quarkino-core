@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1591 keys.
+1595 keys.
 
-## kernel (739)
+## kernel (741)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -177,11 +177,13 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `dashboard.widget_title_too_long`                    | 400      | `BAD_REQUEST`                             |
 | `dashboard.widget_unknown_config_option`             | 400      | `BAD_REQUEST`                             |
 | `department.already_a_member`                        | 409      | `CONFLICT`                                |
+| `department.has_open_work`                           | 409      | `CONFLICT`                                |
 | `department.in_use`                                  | 409      | `CONFLICT`                                |
 | `department.key_taken`                               | 409      | `CONFLICT`                                |
 | `department.member_not_found`                        | 404      | `NOT_FOUND`                               |
 | `department.member_not_in_organization`              | 422      | `VALIDATION_FAILED`                       |
 | `department.not_found`                               | 404      | `NOT_FOUND`                               |
+| `department.reassign_target_invalid`                 | 422      | `VALIDATION_FAILED`                       |
 | `division_packs.busy`                                | 409      | `CONFLICT`                                |
 | `division_packs.conflicts`                           | 409      | `CONFLICT`                                |
 | `division_packs.not_found`                           | 404      | `NOT_FOUND`                               |
@@ -1528,7 +1530,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |
 
-## helpdesk (23)
+## helpdesk (25)
 
 | Key                                 | Status | Code                |
 | ----------------------------------- | ------ | ------------------- |
@@ -1542,6 +1544,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.department_inactive`      | 422    | `VALIDATION_FAILED` |
 | `helpdesk.guest_link_invalid`       | 401    | `UNAUTHORIZED`      |
 | `helpdesk.guest_tickets_off`        | 403    | `FORBIDDEN`         |
+| `helpdesk.heartbeat_too_frequent`   | 429    | `RATE_LIMITED`      |
 | `helpdesk.invalid_transition`       | 409    | `CONFLICT`          |
 | `helpdesk.message_id_taken`         | 409    | `CONFLICT`          |
 | `helpdesk.message_not_found`        | 404    | `NOT_FOUND`         |
@@ -1551,6 +1554,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.note_not_editable`        | 409    | `CONFLICT`          |
 | `helpdesk.rate_limited`             | 429    | `RATE_LIMITED`      |
 | `helpdesk.requester_not_found`      | 422    | `VALIDATION_FAILED` |
+| `helpdesk.routing_strategy_unknown` | 422    | `VALIDATION_FAILED` |
 | `helpdesk.stale_reply`              | 409    | `CONFLICT`          |
 | `helpdesk.ticket_not_found`         | 404    | `NOT_FOUND`         |
 | `helpdesk.transfer_not_allowed`     | 403    | `FORBIDDEN`         |

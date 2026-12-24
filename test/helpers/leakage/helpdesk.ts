@@ -66,4 +66,13 @@ export const HELPDESK_ROW_FACTORIES: RowFactoryKit = {
   },
   HelpdeskAgentProfile: (organizationId, _side, parents) =>
     prisma.helpdeskAgentProfile.create({ data: { organizationId, userId: parents.userId } }),
+  // How a department routes its queue, keyed by the department and its organisation (#182 C8).
+  HelpdeskDepartmentSettings: async (organizationId) => {
+    const department = await prisma.department.create({
+      data: { organizationId, key: `d_${uid()}`, name: { en: "Team" } },
+    });
+    return prisma.helpdeskDepartmentSettings.create({
+      data: { organizationId, departmentId: department.id, routingStrategy: "round_robin" },
+    });
+  },
 };
