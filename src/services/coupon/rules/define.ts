@@ -28,6 +28,12 @@ export function defineCouponRule(handler: CouponRuleHandler): CouponRuleHandler 
   if (typeof handler.config !== "object" || handler.config === null) {
     throw new Error(`${name} declares no config spec: its rules could not be validated (#828).`);
   }
+  const settings = new Set(Object.keys(handler.config));
+  for (const key of [...(handler.atLeastOneOf ?? []), ...(handler.increasing ?? []).flat()]) {
+    if (!settings.has(key)) {
+      throw new Error(`${name} relates the setting "${key}", which its config does not declare.`);
+    }
+  }
   for (const method of ["validate", "scope"] as const) {
     if (handler[method] !== undefined && typeof handler[method] !== "function") {
       throw new Error(`${name} declares a \`${method}\` that is not a function.`);

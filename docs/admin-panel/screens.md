@@ -738,7 +738,10 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 or `percent`, `currency`, `refersTo`, `labelKey`), a module's types included. Amounts are minor units of the order's currency; a
 scope rule holds entry ids (a brand is its entry's id); a customer allow-list holds user ids, shown as
 names with `GET /admin/users?ids=`. Offer no new rule of a `legacy` type; a stored one sent back
-unchanged is kept.
+unchanged is kept. `atLeastOneOf` (on a type, or on a list of rows) and `increasing` say what the settings
+owe each other. A refused rule is marked at its setting from `details.fieldKeys`
+(`rules[0].config.maxTotal`, `draftRules[…]` on publish). A rulebook says `hasUnpublishedChanges` and names
+its publisher in `publishedVersion.publishedBy`; its codes are `GET /admin/coupons/?rulebookId=`.
 
 ### `campaigns`
 

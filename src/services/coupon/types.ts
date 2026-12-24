@@ -1,4 +1,4 @@
-import type { ConfigSpec } from "./rules/spec.js";
+import type { ConfigSpec, CouponRuleProblem } from "./rules/spec.js";
 
 /**
  * Coupon engine types. The engine is a **pure, synchronous** function over an
@@ -150,6 +150,13 @@ export interface CouponRuleHandler {
    * the descriptor says so, and a coupon that carries one unchanged still saves.
    */
   legacy?: boolean;
+  /**
+   * Settings of which `validate` wants at least one (#172). None of them is
+   * `required` alone, so a form cannot tell without this.
+   */
+  atLeastOneOf?: readonly string[];
+  /** Pairs of settings of which the second must be later than the first, when both are given. */
+  increasing?: readonly (readonly [string, string])[];
   /** Catalogue keys for the type's name and a sentence on what it does; derived from the type when absent. */
   labelKey?: string;
   descriptionKey?: string;
@@ -157,8 +164,11 @@ export interface CouponRuleHandler {
    * Cross-key checks the declaration cannot express — an inverted window, a
    * tier list, "at least one of these". Runs after `config` has been checked,
    * so it can assume every key it reads is present and of the right type.
+   *
+   * A problem names a message key (#222). A plain sentence is still taken, and
+   * shown as written in every language.
    */
-  validate?(config: Record<string, unknown>): string | null;
+  validate?(config: Record<string, unknown>): CouponRuleProblem | string | null;
   evaluate?(config: Record<string, unknown>, ctx: EvalContext): GateResult;
   apply?(config: Record<string, unknown>, ctx: EvalContext): EffectResult;
   scope?(config: Record<string, unknown>, lines: CouponLine[]): CouponLine[];

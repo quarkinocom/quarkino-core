@@ -1,5 +1,6 @@
 import { defineCouponRule } from "./define.js";
 import { readInt, readString } from "./config.js";
+import { notWhole } from "./spec.js";
 import type { CouponRuleHandler, EffectResult } from "../types.js";
 
 /**
@@ -86,6 +87,7 @@ couponRule({
         percent: { kind: "int", min: 0, max: 100, unit: "percent" },
         cents: { kind: "int", min: 0, unit: "minor" },
       },
+      itemsAtLeastOneOf: ["percent", "cents"],
     },
   },
   /*
@@ -106,12 +108,16 @@ couponRule({
       const at = `tiers[${index}]`;
       const minCents = row.minCents;
       if (typeof minCents !== "number" || !Number.isInteger(minCents) || minCents < 0) {
-        return `${at}.minCents must be a whole number of at least 0.`;
+        return notWhole(`${at}.minCents`, 0);
       }
       const percent = row.percent;
       const cents = row.cents;
       if (percent === undefined && cents === undefined) {
-        return `${at} must name a percent or a cents amount.`;
+        return {
+          key: "coupon.rule_tier_empty",
+          field: at,
+          message: `${at} must name a percent or a cents amount.`,
+        };
       }
       if (percent !== undefined) {
         if (
@@ -120,17 +126,22 @@ couponRule({
           percent < 0 ||
           percent > 100
         ) {
-          return `${at}.percent must be a whole number between 0 and 100.`;
+          return notWhole(`${at}.percent`, 0, 100);
         }
       }
       if (cents !== undefined) {
         if (typeof cents !== "number" || !Number.isInteger(cents) || cents < 0) {
-          return `${at}.cents must be a whole number of at least 0.`;
+          return notWhole(`${at}.cents`, 0);
         }
       }
       for (const key of Object.keys(row)) {
         if (!["minCents", "percent", "cents"].includes(key)) {
-          return `${at}: unknown key "${key}". A tier takes: minCents, percent, cents.`;
+          return {
+            key: "coupon.rule_setting_unknown",
+            params: { field: key, known: "minCents, percent, cents" },
+            field: `${at}.${key}`,
+            message: `${at}: unknown key "${key}". A tier takes: minCents, percent, cents.`,
+          };
         }
       }
     }
@@ -193,8 +204,11 @@ couponRule({
   // Nothing turns the gift into a line of the basket or of the order, so a shop
   // that promised one sent none (F-137). Refused where a rule is written; a rule
   // stored before this keeps answering as it did, and shows in the preview.
-  validate: () =>
-    "a gift is not added to the order by itself; use BUY_X_GET_Y at 100% off for a free item.",
+  validate: () => ({
+    key: "coupon.rule_gift_not_added",
+    message:
+      "a gift is not added to the order by itself; use BUY_X_GET_Y at 100% off for a free item.",
+  }),
   apply: (config, ctx): EffectResult => {
     const giftProductId = readString(config, "giftProductId");
     const minCents = readInt(config, "minCents") ?? 0;

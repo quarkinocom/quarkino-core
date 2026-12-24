@@ -28,6 +28,7 @@ interface Setting {
   currency?: string;
   refersTo?: string;
   fields?: Setting[];
+  atLeastOneOf?: string[];
 }
 interface RuleType {
   type: string;
@@ -35,6 +36,8 @@ interface RuleType {
   labelKey: string;
   descriptionKey: string;
   legacy: boolean;
+  atLeastOneOf: string[];
+  increasing: [string, string][];
   settings: Setting[];
 }
 
@@ -114,6 +117,63 @@ describe("GET /admin/coupons/rule-types — #144: a descriptor of every rule typ
         );
       }
     }
+  });
+
+  it("S8 #172: what the settings owe each other is said, and it is what the write checks", async () => {
+    const admin = await asAdmin(app, ["coupons:manage"]);
+    const items = await ruleTypes(admin.cookie);
+    const sample = (setting: Setting): unknown =>
+      setting.unit === "datetime"
+        ? "2026-01-01T00:00:00.000Z"
+        : setting.kind === "number"
+          ? (setting.min ?? 1)
+          : setting.kind === "list"
+            ? ["x"]
+            : (setting.options?.[0] ?? "x");
+    const said: string[] = [];
+    for (const item of items) {
+      const refuses = (config: Record<string, unknown>) =>
+        validateCouponRules([{ type: item.type, config }]);
+      const optional = item.settings.filter((one) => !one.required);
+      if (item.settings.length > 0 && optional.length === item.settings.length) {
+        // With nothing required, an empty config is refused exactly when a group is named.
+        expect(refuses({}) !== null, `${item.type} {}`).toBe(item.atLeastOneOf.length > 0);
+      }
+      for (const one of optional) {
+        if (item.atLeastOneOf.length === 0) continue;
+        const enough = item.atLeastOneOf.includes(one.name);
+        expect(
+          refuses({ [one.name]: sample(one) }) === null,
+          `${item.type}.${one.name} alone`,
+        ).toBe(enough);
+        said.push(`${item.type}.${one.name}`);
+      }
+      for (const [first, second] of item.increasing) {
+        const early = "2026-01-01T00:00:00.000Z";
+        const late = "2026-02-01T00:00:00.000Z";
+        expect(refuses({ [first]: early, [second]: late })).toBeNull();
+        expect(refuses({ [first]: late, [second]: early })).not.toBeNull();
+        said.push(`${item.type}:${first}<${second}`);
+      }
+      for (const rows of item.settings.filter((one) => one.atLeastOneOf)) {
+        const row = Object.fromEntries(
+          rows.fields!.filter((one) => one.required).map((one) => [one.name, sample(one)]),
+        );
+        expect(refuses({ [rows.name]: [row] })).not.toBeNull();
+        for (const name of rows.atLeastOneOf!) {
+          expect(refuses({ [rows.name]: [{ ...row, [name]: 1 }] })).toBeNull();
+          said.push(`${item.type}.${rows.name}[].${name}`);
+        }
+      }
+    }
+    expect(said).toEqual(
+      expect.arrayContaining([
+        "USAGE_LIMIT.maxTotal",
+        "SCOPE.includeBrands",
+        "WINDOW:startsAt<endsAt",
+        "TIERED.tiers[].percent",
+      ]),
+    );
   });
 
   it("🔴 F-144.2: an amount says it is in the order's currency, a percent and a count say so too", async () => {

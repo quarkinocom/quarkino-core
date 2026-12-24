@@ -38,6 +38,8 @@ export interface CouponRuleSettingDescription {
   refersTo?: NonNullable<KeySpec["refersTo"]>;
   /** For `rows`: the settings of one row. */
   fields?: CouponRuleSettingDescription[];
+  /** For `rows`: settings of which each row holds at least one (#172). */
+  atLeastOneOf?: string[];
 }
 
 export interface CouponRuleTypeDescription {
@@ -48,6 +50,10 @@ export interface CouponRuleTypeDescription {
   descriptionKey: string;
   /** Kept for rules already stored; a new one is refused. */
   legacy: boolean;
+  /** Settings of which the rule needs at least one; none of them is `required` alone (#172). */
+  atLeastOneOf: string[];
+  /** Pairs of settings of which the second must be later than the first, when both are given. */
+  increasing: [string, string][];
   settings: CouponRuleSettingDescription[];
 }
 
@@ -81,6 +87,7 @@ function describeSettings(prefix: string, spec: ConfigSpec): CouponRuleSettingDe
       ...(key.unit === "minor" ? { currency: "order" as const } : {}),
       ...(key.refersTo ? { refersTo: key.refersTo } : {}),
       ...(key.items ? { fields: describeSettings(labelKey, key.items) } : {}),
+      ...(key.itemsAtLeastOneOf ? { atLeastOneOf: [...key.itemsAtLeastOneOf] } : {}),
     };
   });
 }
@@ -101,6 +108,8 @@ export function describeCouponRuleTypes(): CouponRuleTypeDescription[] {
       labelKey: handler.labelKey ?? `coupon.rule_type.${type}`,
       descriptionKey: handler.descriptionKey ?? `coupon.rule_type.${type}.description`,
       legacy: handler.legacy === true,
+      atLeastOneOf: [...(handler.atLeastOneOf ?? [])],
+      increasing: (handler.increasing ?? []).map(([first, second]) => [first, second]),
       settings: describeSettings(`coupon.rule_setting.${type}`, handler.config),
     };
   });

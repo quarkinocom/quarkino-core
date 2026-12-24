@@ -84,11 +84,24 @@ couponRule({
     excludeCollections: { kind: "stringArray", refersTo: "collection" },
     excludeBrands: { kind: "stringArray", refersTo: "brand" },
   },
+  atLeastOneOf: [
+    "includeProducts",
+    "includeCollections",
+    "includeBrands",
+    "excludeProducts",
+    "excludeCollections",
+    "excludeBrands",
+  ],
   // A SCOPE naming nothing restricts nothing — which is 10% off the whole cart
   // wearing the costume of a restriction. Refused at authoring time, because
   // there is no reading of an empty SCOPE that anybody meant.
   validate: (c) =>
-    Object.keys(c).length === 0 ? "name at least one include or exclude list." : null,
+    Object.keys(c).length === 0
+      ? {
+          key: "coupon.rule_scope_empty",
+          message: "name at least one include or exclude list.",
+        }
+      : null,
   scope: (config, lines) => lines.filter((l) => scopeMatches(l, config)),
   evaluate: (_config, ctx) =>
     ctx.eligibleLines.length > 0
@@ -103,10 +116,18 @@ couponRule({
     startsAt: { kind: "string", unit: "datetime" },
     endsAt: { kind: "string", unit: "datetime" },
   },
+  increasing: [["startsAt", "endsAt"]],
   validate: (c) => {
     for (const key of ["startsAt", "endsAt"]) {
       const raw = readString(c, key);
-      if (raw && Number.isNaN(Date.parse(raw))) return `${key} must be an ISO date.`;
+      if (raw && Number.isNaN(Date.parse(raw))) {
+        return {
+          key: "coupon.rule_setting_date",
+          params: { field: key },
+          field: key,
+          message: `${key} must be an ISO date.`,
+        };
+      }
     }
     // 🔴 The same refusal the CAMPAIGN side has made since T29.11
     // (`campaign.window_inverted`). Two promotion mechanisms disagreeing about
@@ -116,7 +137,11 @@ couponRule({
     const startsAt = readString(c, "startsAt");
     const endsAt = readString(c, "endsAt");
     if (startsAt && endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) {
-      return "the end of the window must come after its start.";
+      return {
+        key: "coupon.rule_window_inverted",
+        field: "endsAt",
+        message: "the end of the window must come after its start.",
+      };
     }
     return null;
   },
@@ -148,9 +173,14 @@ couponRule({
     maxPerCustomer: { kind: "int", min: 1, unit: "count" },
     scope: { kind: "string", values: ["code", "rulebook"] },
   },
+  atLeastOneOf: ["maxTotal", "maxPerCustomer"],
   validate: (c) =>
     c.maxTotal === undefined && c.maxPerCustomer === undefined
-      ? "name a maxTotal, a maxPerCustomer, or both — a USAGE_LIMIT with neither caps nothing."
+      ? {
+          key: "coupon.rule_limit_empty",
+          message:
+            "name a maxTotal, a maxPerCustomer, or both — a USAGE_LIMIT with neither caps nothing.",
+        }
       : null,
   // 🔴 The arithmetic lives in `caps.ts` because the CLAIM takes the same
   // decision under a row lock (#829). Inlining it here again would be a second
@@ -263,11 +293,14 @@ couponRule({
     currency: { kind: "string", refersTo: "currency" },
     in: { kind: "stringArray", refersTo: "currency" },
   },
+  atLeastOneOf: ["currency", "in"],
   // A CURRENCY naming no currency constrains nothing (M29 T29.12 made that the
   // honest reading of an empty config) — and a rule that constrains nothing is
   // not what anybody writes a CURRENCY rule for.
   validate: (c) =>
-    c.currency === undefined && c.in === undefined ? "name a currency, or a list in `in`." : null,
+    c.currency === undefined && c.in === undefined
+      ? { key: "coupon.rule_currency_empty", message: "name a currency, or a list in `in`." }
+      : null,
   evaluate: (config, ctx) => {
     const single = readString(config, "currency");
     const allowed = readStringArray(config, "in") ?? (single ? [single] : null);
@@ -293,8 +326,11 @@ couponRule({
     in: { kind: "stringArray", refersTo: "customer_group" },
     notIn: { kind: "stringArray", refersTo: "customer_group" },
   },
+  atLeastOneOf: ["in", "notIn"],
   validate: (c) =>
-    c.in === undefined && c.notIn === undefined ? "name a group list in `in` or `notIn`." : null,
+    c.in === undefined && c.notIn === undefined
+      ? { key: "coupon.rule_group_empty", message: "name a group list in `in` or `notIn`." }
+      : null,
   evaluate: (config, ctx) => {
     const groupKey = ctx.customer?.groupKey ?? "default";
     const inList = readStringArray(config, "in");
@@ -389,8 +425,11 @@ couponRule({
     in: { kind: "stringArray", refersTo: "country" },
     notIn: { kind: "stringArray", refersTo: "country" },
   },
+  atLeastOneOf: ["in", "notIn"],
   validate: (c) =>
-    c.in === undefined && c.notIn === undefined ? "name a country list in `in` or `notIn`." : null,
+    c.in === undefined && c.notIn === undefined
+      ? { key: "coupon.rule_country_empty", message: "name a country list in `in` or `notIn`." }
+      : null,
   evaluate: (config, ctx) => {
     // 🔴 Refused, never passed (#746).
     //
