@@ -1,3 +1,4 @@
+import { firstNameOf } from "../user/addressee.js";
 import type { FastifyBaseLogger } from "fastify";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { notify } from "../notifications/notify.js";
@@ -209,7 +210,7 @@ export async function setOwnPassword(
   await notify(
     "account.password_changed",
     {
-      firstName: user.firstName ?? "",
+      firstName: firstNameOf(user),
       at: new Date().toISOString(),
       sessionsEnded: String(sessionsRevoked),
     },
@@ -286,7 +287,7 @@ export async function removeOwnPassword(
 
   await notify(
     "account.password_removed",
-    { firstName: user.firstName ?? "", at: new Date().toISOString() },
+    { firstName: firstNameOf(user), at: new Date().toISOString() },
     { accounts: user.id, dedupeKey: `password-removed-${user.id}-${Date.now()}` },
   );
 

@@ -42,7 +42,7 @@ import {
   deliverSession,
   deviceIdOf,
 } from "../../utils/session-transport.js";
-import { getStorefrontUrl } from "../../services/settings/storefront-url.js";
+import { emailLinkLanding } from "../../services/auth/email-link-landing.js";
 
 /**
  * A completed sign-in is a fresh re-authentication, so it opens a step-up
@@ -486,12 +486,11 @@ export async function getVerifyEmail(
   request: FastifyRequest<{ Params: { token: string } }>,
   reply: FastifyReply,
 ) {
-  const { status } = await verifyEmailToken(request.params.token);
-  // Opened by a browser via the emailed link, so we redirect to a branded
-  // storefront page instead of returning JSON — mirrors newsletter confirm.
-  const target = new URL("/email-verified", await getStorefrontUrl());
-  target.searchParams.set("status", status);
-  return reply.redirect(target.toString());
+  const { status, account } = await verifyEmailToken(request.params.token);
+  // Opened by a browser via the emailed link, so it is sent on to a page
+  // instead of being answered with JSON: the panel's for an operator, their
+  // storefront's for a customer (#214).
+  return reply.redirect(await emailLinkLanding(account, status, request.server.config));
 }
 
 /**

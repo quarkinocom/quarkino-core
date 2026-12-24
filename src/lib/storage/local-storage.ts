@@ -7,6 +7,7 @@ import { createWriteStream } from "node:fs";
 import { contentKey, extFromMimeSafe, joinPublicUrl } from "./keys.js";
 import {
   IMMUTABLE_CACHE_CONTROL,
+  StoredObjectMissingError,
   type GetObjectResult,
   type MediaStorage,
   type ObjectHead,
@@ -369,7 +370,13 @@ export function createLocalStorage(config: LocalStorageConfig): MediaStorage {
 
     async getObject(key: string): Promise<GetObjectResult> {
       const path = pathFor(config.root, key);
-      const info = await stat(path);
+      const info = await stat(path).catch((error: unknown) => {
+        // Only ENOENT is "no such object", as in `headObject` below.
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+          throw new StoredObjectMissingError(key, error);
+        }
+        throw error;
+      });
       return { body: createReadStream(path), contentLength: info.size };
     },
 

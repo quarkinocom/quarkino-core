@@ -8,6 +8,8 @@ const { composeUnits } = await import("../../src/modules/composition.js");
 const { selectModules } = await import("../../src/modules/selection.js");
 const { paymentsEvents } =
   await import("../../src/services/notifications/events/payments.events.js");
+const { AMBIENT_TEMPLATE_VARIABLES } =
+  await import("../../src/services/notifications/events/define.js");
 const { collectPlaceholders } =
   await import("../../src/services/notifications/render/interpolate.js");
 const notices = await import("../../src/services/payments/payment-notify.js");
@@ -45,12 +47,12 @@ async function transaction(userId: string | null) {
 }
 
 /**
- * What a producer must send for an event: every variable it declares, except
- * `siteName`, which the definition adds to each and the renderer fills.
+ * What a producer must send for an event: every variable it declares, except the
+ * ambient ones, which the definition adds to each and the renderer fills.
  */
 const declared = (key: string) =>
   event(key)
-    .variables.filter((name) => name !== "siteName")
+    .variables.filter((name) => !(AMBIENT_TEMPLATE_VARIABLES as readonly string[]).includes(name))
     .sort();
 
 /** The one call `notify` received, as `[event, payload, options]`. */

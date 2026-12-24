@@ -8,6 +8,7 @@ import {
   type StreamFacts,
 } from "../../src/cli/doctor.js";
 import type { DatabaseFacts } from "../../src/cli/preflight/probes.js";
+import type { MissingMediaReport } from "../../src/services/media/missing-files.service.js";
 import { declaredSchedulers } from "../../src/data/installed-schedulers.js";
 import { resolveModuleSelection } from "../../src/modules/selection.js";
 
@@ -52,6 +53,7 @@ function deps(over: {
   schedulers?: { queue: string; key: string; module: string }[];
   stream?: StreamFacts;
   messages?: MessageOverrideFacts | Error;
+  media?: MissingMediaReport | Error;
 }): DoctorDeps {
   const answer = <T>(value: T | Error) =>
     value instanceof Error ? Promise.reject(value) : Promise.resolve(value);
@@ -65,6 +67,7 @@ function deps(over: {
     recordedSchedulers: () => Promise.resolve(over.schedulers ?? declared),
     stream: () => Promise.resolve(over.stream ?? { status: 200, firstEventMs: 40 }),
     messageOverrides: () => answer(over.messages ?? noOverrides),
+    missingMedia: () => answer(over.media ?? { total: 3, examined: 3, missing: [] }),
   };
 }
 
@@ -96,6 +99,7 @@ describe("quarkino doctor", () => {
       "failed jobs": "ok",
       schedulers: "ok",
       messages: "ok",
+      "media files": "ok",
       "real-time stream": "ok",
     });
     expect(report.ok).toBe(true);
@@ -181,6 +185,29 @@ describe("quarkino doctor", () => {
     });
     expect(of("failed jobs")).toMatchObject({ status: "warn", message: "domain-events: 2" });
     expect(of("failed jobs").fix).toContain("quarkino events dead");
+  });
+
+  it("warns on media records whose files are missing, naming the first few (#192)", async () => {
+    const missing = Array.from({ length: 7 }, (_, i) => ({ id: `a${i}`, name: `${i}.png` }));
+    const { report, of } = await statuses({ media: { total: 900, examined: 200, missing } });
+    // The worker waits on this command's exit code, so a lost image never fails it.
+    expect(report.ok).toBe(true);
+    expect(of("media files")).toMatchObject({
+      status: "warn",
+      message:
+        "7 of the newest 200 of 900 looked up have no file in storage: " +
+        "a0 (0.png), a1 (1.png), a2 (2.png), a3 (3.png), a4 (4.png), and 2 more",
+    });
+    expect(of("media files").fix).toContain("logo");
+  });
+
+  it("a store that does not answer is said as that, and is no failure (#192)", async () => {
+    const { report, of } = await statuses({ media: new Error("connect ECONNREFUSED") });
+    expect(report.ok).toBe(true);
+    expect(of("media files")).toMatchObject({
+      status: "warn",
+      message: "storage could not be asked: connect ECONNREFUSED",
+    });
   });
 
   it("warns on a scheduler still installed that no enabled module declares", async () => {

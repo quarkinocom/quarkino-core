@@ -21,7 +21,8 @@ import { assertDemoAllowed } from "./guard.js";
 import { inputDefaults, inputValueProblem, resolveRecipe, type InputValue } from "./inputs.js";
 import { loadFirstPartyRecipe } from "./first-party.js";
 import { contentHash } from "./records.js";
-import { RecipeStepError } from "./refs.js";
+import { isPlaceholderAsset } from "../services/media/placeholder-assets.js";
+import { assetIdOf, RecipeStepError } from "./refs.js";
 import { assertGrantable } from "./role-ceiling.js";
 import type { Recipe, RecipeStep } from "./types.js";
 import { describeProblems, validateRecipe } from "./validate.js";
@@ -813,6 +814,36 @@ async function execute(planned: Planned): Promise<ApplyReport> {
   return report;
 }
 
+/** Every placeholder image some step's data names, wherever it sits in it. */
+function placeholdersIn(data: unknown, found: Set<string>): void {
+  if (Array.isArray(data)) for (const item of data) placeholdersIn(item, found);
+  else if (data !== null && typeof data === "object") {
+    const { asset } = data as { asset?: unknown };
+    if (typeof asset === "string" && isPlaceholderAsset(asset)) found.add(asset);
+    for (const value of Object.values(data)) placeholdersIn(value, found);
+  }
+}
+
+/**
+ * The images the steps to run will name, stored before the first of them
+ * (#192). Storage is the one thing a recipe needs outside the database, and one
+ * that does not work must refuse the recipe, not stop it half-way.
+ */
+async function storePlaceholders(nodes: readonly Planned[]): Promise<void> {
+  const names = new Set<string>();
+  for (const { plan, prepared } of nodes) {
+    const toRun = new Set(plan.steps.filter((s) => s.outcome === "create").map((s) => s.key));
+    for (const step of prepared.steps) if (toRun.has(step.key)) placeholdersIn(step.data, names);
+  }
+  for (const name of names) {
+    try {
+      await assetIdOf(name);
+    } catch (error) {
+      throw new RecipeRefusedError([describeError(error)]);
+    }
+  }
+}
+
 /**
  * Apply `recipe`, and before it whatever it requires. Refuses before writing
  * anything when the plan has a conflict, a blocked or an invalid step.
@@ -827,6 +858,7 @@ export function applyRecipe(recipe: Recipe, options: ApplyOptions = {}): Promise
     const demo = { nodeEnv: options.nodeEnv ?? process.env.NODE_ENV, allowDemo: options.allowDemo };
     const every = (node: Planned): Planned[] => [node, ...node.requires.flatMap(every)];
     for (const node of every(planned)) assertDemoAllowed(node.prepared.recipe, demo);
+    await storePlaceholders(every(planned));
     return execute(planned);
   });
 }

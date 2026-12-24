@@ -12,7 +12,8 @@ is to be checked before it is believed.
 
 Sign in, the challenge, the second factor, forgotten password. [foundation.md](foundation.md#session)
 has the three answers of a sign-in. Read the instance's logo, title and direction from `GET /config/`
-first, so that the page is branded before anybody signs in. The password-reset request answers the
+first, so that the page is branded before anybody signs in; `logo` and `favicon` are null until an operator
+sets them, and the panel shows its own mark. The password-reset request answers the
 same for a known and an unknown address: say "if the account exists".
 
 ### `my-account`
@@ -24,7 +25,12 @@ true for an account whose only second factor is a passkey, and `twoFactor.hasPas
 is enrolled. Such an account steps up with its passkey: `POST /me/security/step-up/options`, then
 `POST /me/security/step-up` with `webauthn: { authToken, response }`. The operator's own email changes in
 two steps: `PATCH /admin/auth/me` `{ email }` leaves `email` as it was and answers `pendingEmail` and
-`pendingEmailExpiresAt` until the link is followed: show the pending address.
+`pendingEmailExpiresAt` until the link is followed: show the pending address. The link in the email lands
+the operator on **this page, `/account?emailStatus=…`** (#214); without a session, sign in first and keep the
+query. Show a message from it: `changed` (the new address signs in now), `verified`, `unavailable` (somebody
+took the address meanwhile: ask again with another) or `expired` (ask again). Take the address from
+`GET /admin/auth/me`, never from the query. A spent or cancelled link lands on the storefront with
+`status=invalid`: nothing says whose it was. It needs `ADMIN_APP_URL` set on the instance.
 
 ## Phase 2: Shell and shared kits
 
@@ -115,6 +121,8 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
 - Today there are sales, orders, wallet, tax, users, content, translation, leads, cases, UGC,
   security, audit and system widgets.
+- `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
+  entries, and every entry at the root.
 - The sales widgets say `unit: "minor_units"` and `currency` (the instance's default, null when none is
   set) and count only orders in that currency: format with it, and label the figure with it.
   `orders.recent` items carry their own `currency`. A layout saved with no tiles stays empty.
@@ -570,7 +578,8 @@ not enabled (422 `locale.not_enabled`), scheduling a published entry (409
 
 **Nav** `content.media`. Library with upload ([foundation.md](foundation.md#files)), focal point, video
 poster, usages (show them before a delete), orphans. Build the picker as a component: many screens use
-it. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
+it. A public file can be shown from the panel's own origin (#192). Its record may have lost its file: the
+address is then 404, so give every image a fallback. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
 the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
 feeds a folder picker. Experimental. Every asset carries `isPrivate`; a private one answers `url` null,
 and so do each size and the video's cover (#178). Branch on `isPrivate`, never build an `<img>` from a
@@ -875,6 +884,6 @@ done on their own screens.
 
 ### `audit`
 
-**Nav** `system.audit`. Read only, with support visits. One entry is `GET /admin/audit-logs/{id}` (it adds the organisation and the acting
+**Nav** `system.audit`. Read only, with support visits, which are read in the same reach as the entries. One entry is `GET /admin/audit-logs/{id}` (it adds the organisation and the acting
 operator of a support visit). The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
 acting operator and metadata are its personal columns, and it reaches what the list does.

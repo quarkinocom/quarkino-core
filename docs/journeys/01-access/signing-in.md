@@ -265,10 +265,14 @@ marketing consent, orders) is joined to the account.
 **Where they are.** In their mailbox, maybe on another device and not signed in.
 
 1. They open `GET /auth/verify-email/{token}`. No session is needed.
-2. The server answers 302 to `{storefront}/email-verified?status=…`:
+2. The server answers 302 to a page of the site the account belongs to (#214): an operator's to
+   `{ADMIN_APP_URL}/account?emailStatus=…`, the panel's account page (after a sign-in, in a browser with
+   no session), and a customer's to
+   `{storefront}/email-verified?status=…`, on the storefront of their organisation, or the instance's
+   when they are in none or in several. The address in the request never decides. `status` is
    `verified` (first confirmation), `changed` (a new sign-in email took effect), `unavailable`
    (somebody has that address now), `expired`, `invalid`.
-3. The storefront page reads `status` and says it in the reader's language.
+3. That page reads `status` and says it in the reader's language.
 
 **Result.** The address is confirmed or changed. At a first confirmation the messages sent to a guest
 under that address, that guest's marketing consent and the orders placed with it are joined to the
@@ -278,14 +282,16 @@ the same. A changed address joins nothing (see the Found item on this in
 
 **If, and else.**
 
-| What is different                             | Answer                      | What the person sees                 | Next                                                              |
-| --------------------------------------------- | --------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
-| Link opened twice, or by a mail scanner first | 302 `invalid`               | "Not a valid link", though it worked | The page should say "or already used"                             |
-| Older than 48 hours (24 for a change)         | 302 `expired`               | "Expired"                            | Sign in by code (which verifies too), or ask for the change again |
-| A change whose address is taken meanwhile     | 302 `unavailable`           | "Cannot be used"                     | Ask for another address                                           |
-| A change that was cancelled                   | 302 `invalid`               | "Not valid"                          | Nothing                                                           |
-| Storefront address not set or wrong           | 302 to a wrong page         | A foreign 404: **dead end**          | Owner fixes the setting; the link worked                          |
-| Another language                              | the 302 carries no language | The storefront's default             | Storefront decides                                                |
+| What is different                               | Answer                                                                                   | What the person sees                 | Next                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
+| Link opened twice, or by a mail scanner first   | 302 `invalid`                                                                            | "Not a valid link", though it worked | The page should say "or already used"                             |
+| Older than 48 hours (24 for a change)           | 302 `expired`                                                                            | "Expired"                            | Sign in by code (which verifies too), or ask for the change again |
+| A change whose address is taken meanwhile       | 302 `unavailable`                                                                        | "Cannot be used"                     | Ask for another address                                           |
+| A change that was cancelled                     | 302 `invalid`                                                                            | "Not valid"                          | Nothing                                                           |
+| Storefront address not set or wrong             | 302 to a wrong page                                                                      | A foreign 404: **dead end**          | Owner fixes the setting; the link worked                          |
+| An operator, and `ADMIN_APP_URL` is not set     | 302 to the instance's storefront                                                         | The outcome, on the shop             | Owner sets it                                                     |
+| A link nobody holds (spent, cancelled, made up) | 302 `invalid` to the instance's storefront, an operator's too: nothing says whose it was | "Not valid"                          | Open the panel                                                    |
+| Another language                                | the 302 carries no language                                                              | The storefront's default             | Storefront decides                                                |
 
 **What else changes.** The token is spent. Sessions are kept. For a change, audit `user.email_change`
 with both addresses, which shows in the person's [activity](account-history.md) as "email changed". The

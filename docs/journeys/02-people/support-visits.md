@@ -13,6 +13,8 @@ supervisor reads it afterwards.
 - The setting `impersonation_notify_customer` decides whether the person is told.
 - The cache store is up: whether a visit was stopped is read from it, and without it a visit is refused.
 - Reading the record: `audit.list` for the list and `audit.view` for one. `supervision:read` is not enough.
+  A visit is read in the organisation it was started in, as an audit entry is; the root organisation and a
+  permission held across organisations read every visit.
 
 ## The map
 
@@ -118,15 +120,15 @@ the person as if they had done it.
 
 **If, and else.**
 
-| What is different            | The answer                                                                                            | What the supervisor sees                           | What next                    |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------- |
-| Nobody started such a visit  | 404 `security.support_visit_not_found`                                                                | —                                                  | —                            |
-| A visit ended by the clock   | `live: false`, `endedAt` is its expiry                                                                | Ended                                              | —                            |
-| An erased person or operator | `subject` or `operator` without a name                                                                | —                                                  | —                            |
-| No acts                      | An empty list; `recording.reads` true where reads were counted, with a note in the request's language | "Nothing was done", beside a count of records read | Show `volume` as "looked at" |
-| A sort that does not exist   | 400 naming those that do                                                                              | —                                                  | —                            |
-| `supervision:read` only      | 403                                                                                                   | —                                                  | Grant `audit:read`           |
-| A denied attempt             | It is an act of the visit, `impersonation.denied`                                                     | Worth a mark                                       | —                            |
+| What is different                                                      | The answer                                                                                            | What the supervisor sees                           | What next                    |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------- |
+| Nobody started such a visit, or it was started in another organisation | 404 `security.support_visit_not_found`                                                                | —                                                  | —                            |
+| A visit ended by the clock                                             | `live: false`, `endedAt` is its expiry                                                                | Ended                                              | —                            |
+| An erased person or operator                                           | `subject` or `operator` without a name                                                                | —                                                  | —                            |
+| No acts                                                                | An empty list; `recording.reads` true where reads were counted, with a note in the request's language | "Nothing was done", beside a count of records read | Show `volume` as "looked at" |
+| A sort that does not exist                                             | 400 naming those that do                                                                              | —                                                  | —                            |
+| `supervision:read` only                                                | 403                                                                                                   | —                                                  | Grant `audit:read`           |
+| A denied attempt                                                       | It is an act of the visit, `impersonation.denied`                                                     | Worth a mark                                       | —                            |
 
 **What else changes.** Nothing; reading the record is not itself recorded.
 

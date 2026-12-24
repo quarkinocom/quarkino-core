@@ -89,7 +89,8 @@ the same function.
 3. 200 `{ admin }`, already in the new language. After a new password, every other session is out. A
    new email is not written: `admin.email` stays, and `pendingEmail` and `pendingEmailExpiresAt` (24
    hours) say a link was sent to the new address. The sign-in name moves only when that link,
-   `GET /auth/verify-email/{token}`, is followed; `DELETE /me/profile/email` calls it off (the
+   `GET /auth/verify-email/{token}`, is followed, which lands on the panel's
+   `/account?emailStatus=…` (#214); `DELETE /me/profile/email` calls it off (the
    customer's own change, [my-profile.md](../02-people/my-profile.md)). The same address as now is no
    change.
 
@@ -117,7 +118,8 @@ for an email, a pending change until its link is followed.
 
 **What else changes.** For a password: other sessions end at once, notice `account.password_changed` to
 the **old** address. For an email: notice `account.email_change_requested` to the current address, and
-`account.email_change_confirm` with the link to the new one unless another account holds it; audit
+`account.email_change_confirm` with the link to the new one unless another account holds it, both in the
+account's panel language, with the deadline as a date (#214); audit
 `user.email_change` (both addresses) when the link is followed. A wrong current password is a failed
 attempt in the sign-in ledger. Remembered browsers stay.
 

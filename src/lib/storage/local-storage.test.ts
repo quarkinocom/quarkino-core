@@ -101,6 +101,19 @@ describe("LS1/LS2 — objects, and asking storage what it holds", () => {
     // the sweep would then delete grants for objects that are really there.
     await expect(storage.getObject("media/definitely-absent.png")).rejects.toThrow();
   });
+
+  it("🔴 a missing object is the one typed 404, and any other failure is not (#192)", async () => {
+    const storage = createLocalStorage(config);
+    await expect(storage.getObject("media/definitely-absent.png")).rejects.toMatchObject({
+      name: "StoredObjectMissingError",
+      statusCode: 404,
+      storageKey: "media/definitely-absent.png",
+      cause: { code: "ENOENT" },
+    });
+    // The root is a file, so the look-up fails with ENOTDIR: a broken mount, not a lost file.
+    const broken = createLocalStorage({ ...config, root: "/dev/null" });
+    await expect(broken.getObject("media/x.png")).rejects.toMatchObject({ code: "ENOTDIR" });
+  });
 });
 
 describe("LS3 — 🔒 what a grant does and does not carry", () => {

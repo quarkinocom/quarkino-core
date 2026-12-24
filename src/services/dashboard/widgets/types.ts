@@ -1,3 +1,4 @@
+import type { OrgReach } from "../../authz/org-reach.js";
 import type {} from "../../../generated/prisma/enums.js";
 import type { Capability, CapabilitySet } from "../../authz/capabilities.js";
 import type { TinySchema, TinySchemaProperty } from "../../../utils/tiny-schema.js";
@@ -131,6 +132,12 @@ export interface WidgetResolveContext {
   config: Record<string, unknown>;
   range: DashboardRange;
   admin: { id: string; capabilities: CapabilitySet; organizationId: string };
+  /**
+   * How far this answer reaches: the acting organisation, or every one for a
+   * widget with an {@link DashboardWidgetDefinition.auditPermission} read by
+   * somebody who speaks for the instance. Part of the cache key.
+   */
+  reach: OrgReach;
   now: Date;
 }
 
@@ -170,6 +177,11 @@ export interface DashboardWidgetDefinition {
   cacheTtlSeconds?: number;
   /** When true the cache key includes the admin id (e.g. `security.my_account`). */
   selfScoped?: boolean;
+  /**
+   * The audit permission whose reach this widget reads the log with. Without
+   * it `ctx.reach` is the acting organisation, whoever asks.
+   */
+  auditPermission?: "audit.list";
   /** Pure, read-only, bounded aggregate → the typed payload. */
   resolve: (ctx: WidgetResolveContext) => Promise<WidgetData>;
 }

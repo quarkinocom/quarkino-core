@@ -9,9 +9,13 @@ import {
   expectRemovedWithoutTrace,
 } from "../helpers/recipe-parity.js";
 import { composeFirstParty } from "../helpers/composition.js";
+import { useLocalMedia } from "../helpers/local-media.js";
 
 // The features are the units' (M76 D76.4): this file reads them with no app.
 await composeFirstParty();
+
+// The recipes here name placeholder images, which are stored when they are (#192).
+useLocalMedia();
 
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 
@@ -87,8 +91,6 @@ describe("the corporate-site recipe (M71 T71.9)", () => {
         (await prisma.setting.findUniqueOrThrow({ where: { key } })).value;
       for (const key of [
         "tagline",
-        "logo",
-        "favicon",
         "og_image",
         "contact_email",
         "copyright_text",
@@ -98,7 +100,16 @@ describe("the corporate-site recipe (M71 T71.9)", () => {
       ]) {
         expect(await value(key), key).toBeTruthy();
       }
-      for (const key of ["legal_name", "governing_law", "legal_country_code", "contact_phone"]) {
+      // A stand-in is no logo (#192): until the operator uploads theirs, a client
+      // shows its own mark rather than a grey box.
+      for (const key of [
+        "logo",
+        "favicon",
+        "legal_name",
+        "governing_law",
+        "legal_country_code",
+        "contact_phone",
+      ]) {
         expect(await value(key), key).toBeFalsy();
       }
 

@@ -1,3 +1,4 @@
+import { firstNameOf } from "../user/addressee.js";
 import { signInNameOf } from "../auth/sign-in-name.js";
 import { assertFactorChangeProven } from "./factor-change.js";
 import { proofFor, type ProofRequest } from "./proof-lockout.js";
@@ -345,7 +346,7 @@ export async function removeSecondFactorForAdmin(
     });
     await notify(
       "account.second_factor_removed_by_support",
-      { firstName: user.firstName ?? "", at: new Date().toISOString() },
+      { firstName: firstNameOf(user), at: new Date().toISOString() },
       { user: contactAddressOf(user) },
     );
   }
