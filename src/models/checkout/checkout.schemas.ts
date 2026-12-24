@@ -57,7 +57,20 @@ export const startPaymentBodySchema = {
   // type object."`. Adding an optional flag would have broken every caller that
   // never sends one, which is the opposite of additive.
   type: ["object", "null"],
-  properties: { storeCard: { type: "boolean" } },
+  properties: {
+    storeCard: { type: "boolean" },
+    returnUrl: {
+      type: "string",
+      minLength: 1,
+      maxLength: 2048,
+      description:
+        "The page the payer returns to after a redirect gateway, on an origin the organisation " +
+        "allows (its storefront address, or one listed in `storefront_return_origins`); " +
+        "`payment` and `status` are set on it. Another origin: 422 " +
+        "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
+        "result page.",
+    },
+  },
   additionalProperties: false,
 } as const;
 

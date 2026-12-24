@@ -63,6 +63,15 @@ const REPO = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "
 type Row = AuthoredUrlRow;
 
 const CORE_SUBJECTS: Record<string, Row> = {
+  "PaymentTransaction.returnUrl": {
+    trust: "navigable",
+    reason:
+      "P0-5 — the page a client names for the payer's return after a gateway, and the address " +
+      "of the 303 that ends the return. `allowedReturnUrl`: `navigableLink(url, hosts)`, then " +
+      "the exact origin against the record's organisation's storefront and " +
+      "`storefront_return_origins`. Checked at the start and again on the return, so an origin " +
+      "delisted in between is not gone to; `test/endpoint/payments/return-url.test.ts`.",
+  },
   "StorageMigration.target": {
     trust: "not-authored",
     reason:

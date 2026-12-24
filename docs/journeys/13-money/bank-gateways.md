@@ -22,7 +22,8 @@ Which gateways exist, their units and their limits, is in
 - **Money**: only `IRR` and `IRT`, converted to the gateway's unit (rial or toman). Another currency is
   refused by the start before the attempt is written; an amount that does not convert exactly, or is
   outside the gateway's range, is refused after the attempt is written and before the gateway is called.
-- The storefront's address (`storefront_url`, else `PUBLIC_WEB_URL`, else `http://localhost:3000`), where the browser lands at the end.
+- The storefront's address (`storefront_url`, else `PUBLIC_WEB_URL`, else `http://localhost:3000`), where the browser lands at the end: the organisation's own when the paid record belongs to one that set it (#242), the instance's otherwise.
+- Other origins a client may name for the return, one per line (`storefront_return_origins`, empty by default, per organisation): an app's web view, a second address of the same shop.
 
 ## The map
 
@@ -104,8 +105,12 @@ step 5) or, for most banks, an auto-submitted form.
    The answer is the evidence; the form is a claim.
 5. Paid, for our amount: settled `CONFIRMED` with the bank's receipt as the attempt's charge id and its
    reference as `bankRef`, in one transaction with the record ([paying for a record](paying-for-a-record.md)).
-6. 303, `Cache-Control: no-store`, to the storefront's `/payments/result?payment=<id>&status=paid|failed|cancelled`.
-   No kind names a page of its own today, so every return lands there; the address is never the request's.
+6. 303, `Cache-Control: no-store`, with `payment=<id>&status=paid|failed|cancelled` set over the page's own,
+   to the first of: the `returnUrl` the client named when it started the attempt (P0-5); the page the kind
+   names (none does today); the storefront's `/payments/result`. All on the storefront of the
+   organisation the record belongs to (#242). A `returnUrl` is on an origin that organisation allows,
+   checked at the start and again here, so an origin taken off the list in between is not gone to. The
+   return request itself is never read for an address.
 7. The result page reads the payment (`GET /me/payments/{id}`) or the order. `status=` in the address
    is not the truth.
 

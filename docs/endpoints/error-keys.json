@@ -6457,6 +6457,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "payments.return_url_not_allowed",
+      "unit": "payments",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "price.list_currency_mismatch",
       "unit": "commerce",
       "statuses": [422],

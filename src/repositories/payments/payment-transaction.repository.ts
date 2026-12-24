@@ -24,6 +24,8 @@ export interface CreatePaymentTransactionInput {
   /** The payment method the payer chose, where one was named (M81 T81.8). */
   methodKey?: string | null;
   idempotencyKey?: string | null;
+  /** The page the payer returns to after the gateway, already checked by the caller (P0-5). */
+  returnUrl?: string | null;
 }
 
 /**
@@ -109,6 +111,7 @@ export async function createPaymentTransaction(
           reason: input.reason ?? null,
           methodKey: input.methodKey ?? null,
           idempotencyKey: input.idempotencyKey ?? null,
+          returnUrl: input.returnUrl ?? null,
           trackingCode: await nextTrackingCode(),
         },
       });

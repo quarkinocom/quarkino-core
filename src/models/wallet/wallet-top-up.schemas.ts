@@ -56,7 +56,22 @@ export const walletTopUpBodySchema = {
   // `amountMinor` keeps the bounds 1.0 published: a maximum added here would
   // refuse a request that release accepted. An amount past the ceiling is
   // refused where the deposit is opened (422 `wallet.amount_too_large`).
-  properties: { amountMinor: { type: "integer", minimum: 1 }, productKey, methodKey },
+  properties: {
+    amountMinor: { type: "integer", minimum: 1 },
+    productKey,
+    methodKey,
+    returnUrl: {
+      type: "string",
+      minLength: 1,
+      maxLength: 2048,
+      description:
+        "The page the payer returns to after a redirect gateway, on an origin the organisation " +
+        "allows (its storefront address, or one listed in `storefront_return_origins`); " +
+        "`payment` and `status` are set on it. Another origin: 422 " +
+        "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
+        "result page.",
+    },
+  },
   additionalProperties: false,
 } as const;
 

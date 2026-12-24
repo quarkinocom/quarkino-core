@@ -165,6 +165,13 @@ export interface PayableKind {
   onClosed(tx: Prisma.TransactionClient, id: string, outcome: ClosedPayment): Promise<void>;
   /** Where a browser returning from a gateway is sent. Null: the instance's default page. */
   returnUrl?(id: string, status: "paid" | "failed" | "cancelled"): Promise<string | null>;
+  /**
+   * The organisation the record belongs to, whatever state it is in (#242).
+   * `describe` answers null once nothing is owed, so it cannot say whose
+   * storefront a paid record's buyer returns to. Absent, or null: the
+   * instance's.
+   */
+  organizationOf?(id: string): Promise<string | null>;
 
   /**
    * The gateway took the attempt and named it. For a record that keeps the
@@ -229,7 +236,14 @@ export interface PayableKind {
 const KEY = /^[a-z][a-z0-9_]*$/;
 
 const REQUIRED = ["describe", "mayPay", "onConfirmed", "onClosed"] as const;
-const OPTIONAL = ["returnUrl", "onStarted", "afterConfirmed", "afterClosed", "onDeclined"] as const;
+const OPTIONAL = [
+  "returnUrl",
+  "organizationOf",
+  "onStarted",
+  "afterConfirmed",
+  "afterClosed",
+  "onDeclined",
+] as const;
 
 function isPayableKind(candidate: unknown): boolean {
   const kind = candidate as Partial<PayableKind> | null;

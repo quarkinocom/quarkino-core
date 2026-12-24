@@ -80,6 +80,17 @@ export const startPaymentBodySchema = {
       additionalProperties: false,
     },
     methodKey: { type: "string", minLength: 1, maxLength: 64 },
+    returnUrl: {
+      type: "string",
+      minLength: 1,
+      maxLength: 2048,
+      description:
+        "The page the payer returns to after a redirect gateway, on an origin the organisation " +
+        "allows (its storefront address, or one listed in `storefront_return_origins`); " +
+        "`payment` and `status` are set on it. Another origin: 422 " +
+        "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
+        "result page.",
+    },
   },
   additionalProperties: false,
 } as const;

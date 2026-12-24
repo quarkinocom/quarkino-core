@@ -32,7 +32,7 @@ stateDiagram-v2
 
 1. With products: `GET /wallet/top-up-products` (no credential) → up to 100 listed and sellable ones, ordered. In `free_amount` mode it is empty, and the page shows a field instead.
 2. The ways to pay: `GET /payments/methods?kind=wallet_deposit&currency=…` ([methods](payment-methods.md)).
-3. `POST /me/wallets/{id}/deposits` with an `Idempotency-Key` and exactly one of `amountMinor` or `productKey`, and the way → the deposit and a payment with its `next`, as in [paying](paying-for-a-record.md) J1 or J2.
+3. `POST /me/wallets/{id}/deposits` with an `Idempotency-Key` and exactly one of `amountMinor` or `productKey`, and the way → the deposit and a payment with its `next`, as in [paying](paying-for-a-record.md) J1 or J2. `returnUrl` names the page a redirect gateway sends them back to, on the instance's storefront address or one listed in `storefront_return_origins` (a deposit belongs to no organisation). Another is 422 `payments.return_url_not_allowed`, and the deposit is closed `CANCELLED`.
 4. They pay. On return the page reads `GET /me/wallets/{id}/deposits/{depositId}` until `PAID`, then the wallet again.
 
 **Result.** The credit lands in the same transaction as the payment's confirmation; email `wallet.credited`.

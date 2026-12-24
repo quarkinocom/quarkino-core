@@ -469,6 +469,8 @@ export interface StartTopUpInput {
   productKey?: string;
   /** The payment method the buyer chose (M81 T81.9). With a product: buy it by payment, not at its store. */
   methodKey?: string;
+  /** The page the buyer returns to after a gateway (P0-5), checked where the payment starts. */
+  returnUrl?: string;
 }
 
 /** The deposit a start opened, with what the client needs for the way it is paid. */
@@ -517,6 +519,7 @@ async function payFor(
   userId: string,
   deposit: WalletDeposit,
   methodKey: string | null,
+  returnUrl: string | null = null,
 ): Promise<{ payment: TopUpPaymentSession; card: Partial<TopUpStartDeposit> } | null> {
   const payment = await decorated(
     WALLET_TOP_UP_PAYMENT,
@@ -527,6 +530,7 @@ async function payFor(
     amountMinor: deposit.amountMinor,
     depositId: deposit.id,
     methodKey,
+    returnUrl,
     priceMinor: deposit.priceMinor ?? deposit.amountMinor,
     priceCurrencyCode: deposit.priceCurrencyCode ?? deposit.currencyCode,
   });
@@ -565,7 +569,7 @@ export async function startTopUp(userId: string, input: StartTopUpInput): Promis
     // Refused before a deposit is opened: nobody here takes a payment.
     if (mode === "products" || !paymentPathComposed()) throw unavailable();
     const deposit = await openWalletDeposit(userId, { walletId: input.walletId, amountMinor });
-    const paid = await payFor(userId, deposit, methodKey);
+    const paid = await payFor(userId, deposit, methodKey, input.returnUrl ?? null);
     if (!paid) throw unavailable();
     return {
       deposit: {
@@ -669,7 +673,7 @@ export async function startTopUp(userId: string, input: StartTopUpInput): Promis
       },
     };
   }
-  const paid = await payFor(userId, deposit, methodKey);
+  const paid = await payFor(userId, deposit, methodKey, input.returnUrl ?? null);
   if (!paid) {
     throw new ValidationError(
       { methodKey: "wallet.top_up_method_unavailable" },
