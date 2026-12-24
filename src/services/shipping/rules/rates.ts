@@ -106,7 +106,7 @@ shippingRule({
   kind: "rate",
   fields: ruleFields("flat", [
     { key: "amountMinor", type: "integer", unit: "minor", required: true, currencyKey: "currency" },
-    { key: "currency", type: "string" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx) => {
@@ -124,9 +124,15 @@ shippingRule({
       type: "list",
       required: true,
       fields: [
-        { key: "upToMinor", type: "integer", unit: "minor", currencyKey: "upToCurrency" },
+        {
+          key: "upToMinor",
+          type: "integer",
+          unit: "minor",
+          currencyKey: "upToCurrency",
+          bound: "up_to",
+        },
         // The bound's currency (#172): `currency` is the fee's. Left out, the bound is in the order's.
-        { key: "upToCurrency", type: "string" },
+        { key: "upToCurrency", type: "string", source: "currencies" },
         {
           key: "amountMinor",
           type: "integer",
@@ -134,7 +140,7 @@ shippingRule({
           required: true,
           currencyKey: "currency",
         },
-        { key: "currency", type: "string" },
+        { key: "currency", type: "string", source: "currencies" },
       ],
     },
   ]),
@@ -166,7 +172,7 @@ shippingRule({
       type: "list",
       required: true,
       fields: [
-        { key: "upToGrams", type: "integer", unit: "grams" },
+        { key: "upToGrams", type: "integer", unit: "grams", bound: "up_to" },
         {
           key: "amountMinor",
           type: "integer",
@@ -174,7 +180,7 @@ shippingRule({
           required: true,
           currencyKey: "currency",
         },
-        { key: "currency", type: "string" },
+        { key: "currency", type: "string", source: "currencies" },
       ],
     },
   ]),
@@ -191,7 +197,7 @@ shippingRule({
   kind: "rate",
   fields: ruleFields("per_item", [
     { key: "amountMinor", type: "integer", unit: "minor", required: true, currencyKey: "currency" },
-    { key: "currency", type: "string" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx) => {
@@ -207,7 +213,7 @@ shippingRule({
   kind: "rate",
   fields: ruleFields("per_kg", [
     { key: "amountMinor", type: "integer", unit: "minor", required: true, currencyKey: "currency" },
-    { key: "currency", type: "string" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx) => {
@@ -232,7 +238,7 @@ shippingRule({
       currencyKey: "currency",
     },
     // The threshold's currency (#172); left out, it is in the order's.
-    { key: "currency", type: "string" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) =>
     readInt(c, "thresholdMinor") == null ? requiredInConfig("thresholdMinor") : null,
@@ -254,7 +260,7 @@ shippingRule({
   buildsOnRunningFee: true,
   fields: ruleFields("handling_fee", [
     { key: "amountMinor", type: "integer", unit: "minor", required: true, currencyKey: "currency" },
-    { key: "currency", type: "string" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx, base) => {
@@ -285,7 +291,9 @@ shippingRule({
 shippingRule({
   type: "provider_quote",
   kind: "rate",
-  fields: ruleFields("provider_quote", [{ key: "carrierKey", type: "string", required: true }]),
+  fields: ruleFields("provider_quote", [
+    { key: "carrierKey", type: "string", required: true, source: "carriers" },
+  ]),
   validate: (c) =>
     typeof c.carrierKey === "string" && c.carrierKey.length > 0
       ? null
@@ -329,8 +337,9 @@ shippingRule({
       required: true,
       currencyKey: "currency",
     },
-    { key: "divisor", type: "integer", required: true, minimum: 1 },
-    { key: "currency", type: "string" },
+    // Suggested, never assumed: which divisor is right is the carrier's to say.
+    { key: "divisor", type: "integer", required: true, minimum: 1, suggested: 5000 },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => {
     if (readInt(c, "amountMinorPerKg") == null) return requiredInConfig("amountMinorPerKg");
@@ -384,7 +393,7 @@ shippingRule({
   buildsOnRunningFee: true,
   fields: ruleFields("fragile_surcharge", [
     { key: "amountMinor", type: "integer", unit: "minor", required: true, currencyKey: "currency" },
-    { key: "currency", type: "string" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   validate: (c) => (readInt(c, "amountMinor") == null ? requiredInConfig("amountMinor") : null),
   rate: (config, ctx, base) => {

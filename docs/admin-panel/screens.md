@@ -379,8 +379,9 @@ follow.
 [shipping.md](../shipping.md).
 
 - **Build the forms from `GET /admin/shipping/descriptors`** (experimental): every rule type with the
-  fields of its `config` (an amount says `currency: "order"`, a field fed by a list says `list`:
-  `productKinds` or `entries`), every carrier provider with its `configFields` (the notification
+  fields of its `config` (an amount says `currency: "order"` and, in `currencyKey`, which field beside it may name
+  another currency; `source` says what a field's values are the keys of, for a picker; `bound` which end of a band a
+  number is; `suggested` a value to start from), every carrier provider with its `configFields` (the notification
   providers' shape; `null` when it declares none), and `lists.productKinds` and `lists.timeZones`. A
   rule's `collections` are entry ids, not curated collections.
 - A rule field that is not a whole number is 422 `shipping.rule_field_not_whole`, a key the rule does

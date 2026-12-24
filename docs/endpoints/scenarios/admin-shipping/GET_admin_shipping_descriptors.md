@@ -38,6 +38,11 @@ The answer is `{ ruleTypes, carrierProviders }`, in the order the registries hol
   `free_over_threshold` and the bounds of `order_value_range`; `upToCurrency` for a price tier's
   `upToMinor`, since a tier's `currency` is its fee's. A threshold is converted at the stored rate as a
   fee is, and without a rate the method is unavailable (`shipping.rate_not_convertible`).
+- What a form used to infer from key names is said (#222). `source` is what a field's values are the keys
+  of: product kinds, entries, countries, regions, customer groups, carriers or currencies. `list` keeps
+  its two values. `bound` says which end of a band a number is (`min`, `max`, or `up_to` for a tier's
+  top). `suggested` is a value to start from, today a volumetric divisor of 5000: the rule still requires
+  it, because the right divisor is the carrier's.
 - `carrierProviders[].configFields` describes the settings a provider takes, in the notification
   providers' shape; once declared, a carrier's `settings` is checked against it (422 at `settings.<name>`).
 

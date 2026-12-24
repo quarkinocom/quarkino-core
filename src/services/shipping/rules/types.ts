@@ -151,6 +151,18 @@ export const SHIPPING_RULE_FIELD_TYPES = [
 ] as const;
 export type ShippingRuleFieldType = (typeof SHIPPING_RULE_FIELD_TYPES)[number];
 
+/** Where the values of a field come from; the descriptors' schema says which operation lists each. */
+export const SHIPPING_RULE_SOURCES = [
+  "productKinds",
+  "entries",
+  "countries",
+  "regions",
+  "customerGroups",
+  "carriers",
+  "currencies",
+] as const;
+export type ShippingRuleSource = (typeof SHIPPING_RULE_SOURCES)[number];
+
 /**
  * One key of a rule's `config`, as the admin form and the guard see it — the
  * vocabulary of the notification channels' `configFields` and the sale rules'
@@ -178,6 +190,22 @@ export interface ShippingRuleField {
    * (its collection and brand entries), found with `GET /admin/entries`.
    */
   list?: "productKinds" | "entries";
+  /**
+   * What the values are the keys of, for a picker (#222): every source, `list`'s
+   * two among them. Also on a single value (a carrier, a currency).
+   */
+  source?: ShippingRuleSource;
+  /**
+   * Which end of a band the number is, both ends included (#222): `min` and
+   * `max` of a range, or `up_to`, the top of one item of an ordered list, whose
+   * item without it is the open last one.
+   */
+  bound?: "min" | "max" | "up_to";
+  /**
+   * A value to start the input from (#222). Never applied by the server: the
+   * field is required because only the operator can know the right one.
+   */
+  suggested?: number;
   /** The closed set of values, when the rule accepts nothing else. */
   options?: readonly string[];
   /** Only where the handler really refuses a value below or above it. */

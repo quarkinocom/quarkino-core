@@ -905,6 +905,29 @@ const carrierSettingFieldSchema = {
   type: "object",
   required: ["name", "labelKey", "type", "kind", "required"],
   properties: {
+  source: {
+    type: ["string", "null"],
+    description:
+      "What the field's values are, for a picker: `productKinds` and `entries` as in `list`; " +
+      "`countries`: two-letter codes, `GET /reference/countries`; `regions`: a country's region " +
+      "codes, `GET /reference/countries/{code}/provinces`; `customerGroups`: group keys, `GET " +
+      "/admin/commerce/groups`; `carriers`: carrier keys, `GET /admin/shipping/carriers`; " +
+      "`currencies`: currency codes, `GET /admin/currencies/`. Null for a number or a free text. " +
+      "More may be added.",
+  },
+  bound: {
+    type: ["string", "null"],
+    description:
+      "On a number that ends a band, which end, always included: `min` and `max` of a range; " +
+      "`up_to`, the top of one item of a list read in order, where the item without it is the " +
+      "open last one. Null on any other field.",
+  },
+  suggested: {
+    type: ["number", "null"],
+    description:
+      "A value to start the input from. The server never applies it: a config without the field " +
+      "is still refused.",
+  },
     name: { type: "string" },
     labelKey: { type: "string" },
     type: { type: "string", enum: ["string", "number", "boolean"] },
@@ -919,6 +942,9 @@ const carrierSettingFieldSchema = {
 } as const;
 
 export const shippingDescriptorsResponseSchema = {
+  "source",
+  "bound",
+  "suggested",
   type: "object",
   required: ["ruleTypes", "carrierProviders", "lists"],
   properties: {

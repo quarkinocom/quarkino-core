@@ -93,6 +93,18 @@ describe("GET /admin/shipping/descriptors — what a rule form and a carrier for
     ]);
     const divisor = byType.get("volumetric_weight")!.fields!.find((f) => f.key === "divisor")!;
     expect(divisor).toMatchObject({ type: "integer", required: true, minimum: 1, maximum: null });
+    // #222: a value to start from, which the rule still refuses to assume.
+    expect(divisor).toMatchObject({ suggested: 5000, bound: null, source: null });
+    const field = (type: string, key: string) =>
+      byType.get(type)!.fields!.find((f) => f.key === key);
+    expect(field("destination", "countries")).toMatchObject({ list: null, source: "countries" });
+    expect(field("destination", "regions")).toMatchObject({ source: "regions" });
+    expect(field("customer_group", "groups")).toMatchObject({ source: "customerGroups" });
+    expect(field("provider_quote", "carrierKey")).toMatchObject({ source: "carriers" });
+    expect(field("weight_range", "minGrams")).toMatchObject({ bound: "min", suggested: null });
+    expect(tiers.fields).toContainEqual(
+      expect.objectContaining({ key: "upToGrams", bound: "up_to" }),
+    );
 
     expect(body.carrierProviders).toEqual([
       {

@@ -33,8 +33,8 @@ shippingRule({
   type: "destination",
   kind: "gate",
   fields: ruleFields("destination", [
-    { key: "countries", type: "string_list" },
-    { key: "regions", type: "string_list" },
+    { key: "countries", type: "string_list", source: "countries" },
+    { key: "regions", type: "string_list", source: "regions" },
   ]),
   atLeastOneOf: ["countries", "regions"],
   validate: (c) =>
@@ -59,8 +59,8 @@ shippingRule({
   type: "weight_range",
   kind: "gate",
   fields: ruleFields("weight_range", [
-    { key: "minGrams", type: "integer", unit: "grams" },
-    { key: "maxGrams", type: "integer", unit: "grams" },
+    { key: "minGrams", type: "integer", unit: "grams", bound: "min" },
+    { key: "maxGrams", type: "integer", unit: "grams", bound: "max" },
   ]),
   atLeastOneOf: ["minGrams", "maxGrams"],
   validate: (c) =>
@@ -81,7 +81,7 @@ shippingRule({
   type: "dimension_limit",
   kind: "gate",
   fields: ruleFields("dimension_limit", [
-    { key: "maxMm", type: "integer", unit: "mm", required: true },
+    { key: "maxMm", type: "integer", unit: "mm", required: true, bound: "max" },
   ]),
   validate: (c) => (readInt(c, "maxMm") == null ? requiredInConfig("maxMm") : null),
   evaluate: (config, ctx) => {
@@ -95,10 +95,10 @@ shippingRule({
   type: "order_value_range",
   kind: "gate",
   fields: ruleFields("order_value_range", [
-    { key: "minMinor", type: "integer", unit: "minor", currencyKey: "currency" },
-    { key: "maxMinor", type: "integer", unit: "minor", currencyKey: "currency" },
+    { key: "minMinor", type: "integer", unit: "minor", currencyKey: "currency", bound: "min" },
+    { key: "maxMinor", type: "integer", unit: "minor", currencyKey: "currency", bound: "max" },
     // The bounds' currency (#172); left out, they are in the order's.
-    { key: "currency", type: "string" },
+    { key: "currency", type: "string", source: "currencies" },
   ]),
   atLeastOneOf: ["minMinor", "maxMinor"],
   validate: (c) =>
@@ -129,8 +129,8 @@ shippingRule({
   type: "item_count",
   kind: "gate",
   fields: ruleFields("item_count", [
-    { key: "min", type: "integer", unit: "items" },
-    { key: "max", type: "integer", unit: "items" },
+    { key: "min", type: "integer", unit: "items", bound: "min" },
+    { key: "max", type: "integer", unit: "items", bound: "max" },
   ]),
   atLeastOneOf: ["min", "max"],
   validate: (c) =>
@@ -149,7 +149,7 @@ shippingRule({
   type: "category_allow",
   kind: "gate",
   fields: ruleFields("category_allow", [
-    { key: "collections", type: "string_list", required: true, list: "entries" },
+    { key: "collections", type: "string_list", required: true, list: "entries", source: "entries" },
   ]),
   validate: (c) => (readStringArray(c, "collections") ? null : requiredInConfig("collections")),
   evaluate: (config, ctx) => {
@@ -163,7 +163,7 @@ shippingRule({
   type: "category_deny",
   kind: "gate",
   fields: ruleFields("category_deny", [
-    { key: "collections", type: "string_list", required: true, list: "entries" },
+    { key: "collections", type: "string_list", required: true, list: "entries", source: "entries" },
   ]),
   validate: (c) => (readStringArray(c, "collections") ? null : requiredInConfig("collections")),
   evaluate: (config, ctx) => {
@@ -177,7 +177,13 @@ shippingRule({
   type: "product_kind",
   kind: "gate",
   fields: ruleFields("product_kind", [
-    { key: "kinds", type: "string_list", required: true, list: "productKinds" },
+    {
+      key: "kinds",
+      type: "string_list",
+      required: true,
+      list: "productKinds",
+      source: "productKinds",
+    },
   ]),
   validate: (c) => (readStringArray(c, "kinds") ? null : requiredInConfig("kinds")),
   evaluate: (config, ctx) => {
@@ -190,7 +196,9 @@ shippingRule({
 shippingRule({
   type: "customer_group",
   kind: "gate",
-  fields: ruleFields("customer_group", [{ key: "groups", type: "string_list", required: true }]),
+  fields: ruleFields("customer_group", [
+    { key: "groups", type: "string_list", required: true, source: "customerGroups" },
+  ]),
   validate: (c) => (readStringArray(c, "groups") ? null : requiredInConfig("groups")),
   evaluate: (config, ctx) => {
     const groups = readStringArray(config, "groups") ?? [];

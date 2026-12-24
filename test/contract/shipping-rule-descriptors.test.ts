@@ -190,6 +190,20 @@ describe("shipping rule descriptors — every shipped rule declares what it read
       }
     });
 
+    it("says what each text is a key of, and which end of a band a number is (#222)", () => {
+      const all = [fields, ...fields.map((f) => f.fields ?? [])].flat();
+      for (const f of all.filter((f) => f.type === "string" || f.type === "string_list")) {
+        expect(f.source, `rule "${type}": "${f.key}" names no source of its values`).toBeDefined();
+      }
+      for (const f of all.filter((f) => f.list)) expect(f.source).toBe(f.list);
+      // A key named as an end is declared as one, so a form never reads the name.
+      for (const f of all.filter((f) => /^(min|max|upTo)/.test(f.key) && f.type === "integer")) {
+        expect(f.bound, `rule "${type}": "${f.key}" does not say which end it is`).toBe(
+          f.key.startsWith("upTo") ? "up_to" : f.key.slice(0, 3),
+        );
+      }
+    });
+
     it("says where the currency of every amount is (#172)", () => {
       const amounts = [fields, ...fields.map((f) => f.fields ?? [])].flatMap((siblings) =>
         siblings
