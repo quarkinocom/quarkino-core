@@ -1085,6 +1085,7 @@ export const ERROR_KEYS: readonly string[] = [
   "price_list.has_prices",
   "price_list.not_found",
   "privacy.requests_instance_only",
+  "profile_field.checksum_invalid",
   "profile_field.config_invalid",
   "profile_field.config_invalid_at",
   "profile_field.config_not_supported",

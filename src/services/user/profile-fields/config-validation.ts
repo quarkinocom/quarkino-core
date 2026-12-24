@@ -3,6 +3,7 @@ import { getFieldType } from "../../fields/registry.js";
 import { FORBIDDEN_PRESENTATION_KEYS } from "../../fields/metadata.js";
 import { isValidPattern } from "../../fields/types/helpers.js";
 import { ValidationError } from "../../../utils/app-error.js";
+import { CHECKSUM_ALGORITHMS, isChecksumAlgorithm } from "../../../utils/check-digit.js";
 
 /**
  * A definition's `config`, checked against its own type's schema (M35 T34.5a).
@@ -75,6 +76,23 @@ export function assertProfileFieldConfig(typeKey: string, config: unknown): void
       throw new ValidationError(
         { "config.pattern": "profile_field.pattern_invalid" },
         { messageKey: "profile_field.pattern_invalid" },
+      );
+    }
+  }
+
+  // A check digit, likewise: named where the definition is written, and only
+  // on a type whose schema declares the setting.
+  if ("checksum" in config) {
+    const props = getFieldType(typeKey)?.configSchema?.properties as
+      Record<string, unknown> | undefined;
+    const takesChecksum = props !== undefined && "checksum" in props;
+    if (!takesChecksum || !isChecksumAlgorithm((config as { checksum?: unknown }).checksum)) {
+      throw new ValidationError(
+        { "config.checksum": "profile_field.checksum_invalid" },
+        {
+          messageKey: "profile_field.checksum_invalid",
+          params: { algorithms: CHECKSUM_ALGORITHMS.join(", ") },
+        },
       );
     }
   }

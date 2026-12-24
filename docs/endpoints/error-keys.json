@@ -6499,6 +6499,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "profile_field.checksum_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "profile_field.config_invalid",
       "unit": "kernel",
       "statuses": [422],

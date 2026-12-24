@@ -55,6 +55,7 @@ export const faField: Readonly<Record<string, string>> = {
   "field.text.must_be_text": "این مقدار باید متن باشد.",
   "field.text.too_short": "حداقل {min} نویسه لازم است.",
   "field.text.pattern": "با قالب موردنیاز مطابقت ندارد.",
+  "field.text.checksum": "این شماره معتبر نیست: رقم‌های آن را بررسی کنید.",
   "field.text.too_long": "حداکثر {max} نویسه مجاز است.",
   "field.number.invalid": "یک عدد معتبر وارد کنید.",
   "field.number.must_be_number": "این مقدار باید عدد باشد، نه متن.",
