@@ -1979,6 +1979,11 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // beside `operatorScopeFor` (#182 C10), where the helpdesk's notices ask
     // the same of each operator they would tell.
     "src/services/helpdesk/core/operator-scope.ts",
+    // #182 C10: whether a person's own preference page shows a group gated by
+    // a capability (`support_desk`, `helpdesk:work`): each active membership
+    // is read as acting there would read it, since the page itself has no
+    // acting organisation.
+    "src/services/account/notification-preferences.service.ts",
   ],
   "ugc-post.repository.ts → ratingBreakdown": [
     "src/services/content/content-page.service.ts",

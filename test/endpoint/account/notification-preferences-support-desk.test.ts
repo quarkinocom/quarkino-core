@@ -17,6 +17,8 @@ const queues = vi.hoisted(() => ({
   notificationDeliveryQueue: { add: vi.fn() },
   reservationReleaseQueue: { add: vi.fn() },
   helpdeskQueue: { add: vi.fn() },
+  HELPDESK_NOTIFY_REQUESTER_JOB: "helpdesk.notify-requester",
+  HELPDESK_NOTIFY_TEAM_JOB: "helpdesk.notify-team",
   scheduleReservationRelease: vi.fn(),
 }));
 vi.mock("../../../src/lib/queue/queues.js", () => queues);
@@ -60,7 +62,7 @@ const patch = (cookie: string, groupKey: string) =>
     payload: { preferences: [{ groupKey, channelKind: "push", enabled: false }] },
   });
 
-describe("/me/notification-preferences — the support desk's switch (#182 C10)", () => {
+describe("GET /me/notification-preferences — the support desk's switch (#182 C10)", () => {
   it("is not on a customer's page", async () => {
     const me = await asUser(app);
     const keys = await keysOf(me.cookie);
@@ -96,7 +98,9 @@ describe("/me/notification-preferences — the support desk's switch (#182 C10)"
     await invalidateUser(agent.id);
     expect(await keysOf(agent.cookie)).not.toContain(GROUP);
   });
+});
 
+describe("PATCH /me/notification-preferences — the support desk's switch (#182 C10)", () => {
   it("refuses a customer's switch as the service refuses a group it does not know", async () => {
     const me = await asUser(app);
     const res = await patch(me.cookie, GROUP);
@@ -107,5 +111,23 @@ describe("/me/notification-preferences — the support desk's switch (#182 C10)"
       "preferences.0.groupKey": en["notification.preference_unknown_group"],
     });
     expect(await prisma.notificationPreference.count({ where: { userId: me.id } })).toBe(0);
+  });
+
+  it("answers a key in no list earlier, at the schema, whose enum names every group", async () => {
+    // Side by side, so the difference is a decision someone made: an invented
+    // key is the schema's 400; the hidden group passes the schema (the
+    // published enum lists it to everyone) and the service refuses it 422.
+    const me = await asUser(app);
+    const invented = await patch(me.cookie, "invented");
+    const hidden = await patch(me.cookie, GROUP);
+    expect([invented.statusCode, hidden.statusCode]).toEqual([400, 422]);
+    for (const res of [invented, hidden]) {
+      expect(
+        Object.keys(
+          (res.json() as { error: { details: { fields: Record<string, string> } } }).error.details
+            .fields,
+        ),
+      ).toEqual(["preferences.0.groupKey"]);
+    }
   });
 });
