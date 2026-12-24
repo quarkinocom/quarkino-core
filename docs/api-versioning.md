@@ -9012,18 +9012,68 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | `PUT /admin/navigation/preferences`                           | behaviour | `pinned`, `hidden` or `order` left out of the body is kept as it is stored. It was emptied, so a save of the pins lost the order. Send an empty one to clear it |
 | `GET /admin/navigation/`, `PUT /admin/navigation/preferences` | additive  | `order`: the order the operator saved, by group key                                                                                                             |
 
+### Behaviour: sign-in attempts and address blocks are the instance's (#222)
+
+| Operation                                                                                                                                                | Change    | Detail                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/security/login-attempts`, `GET /admin/security/ip-blocks`, `GET /admin/security/ip-blocks/overview`, `GET /admin/security/sensitive-actions` | behaviour | 403 `security.instance_only` to an operator acting for one organisation, as the delivery log answers. They were served |
+| `POST /admin/security/ip-blocks`, `POST /admin/security/ip-blocks/{id}/lift`                                                                             | behaviour | The same refusal: a block stops an address for the whole instance                                                      |
+| `GET /admin/navigation`                                                                                                                                  | behaviour | `system.security` is left out for the same operator                                                                    |
+
+In the instance's own organisation, or with a grant across organisations (`:all_orgs`), nothing changes, so an
+instance with one organisation is not affected.
+
 ### Behaviour and additive: money in several currencies is never one number (#222)
 
-| Surface                                                                                           | Change    | Detail                                                                                                                                                                                                                         |
-| ------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Widget `sales.revenue`                                                                            | behaviour | `byCurrency`: a figure and its change for each currency that settled. `value` is the default currency's, or, with no default set, the only currency's; with several and no default it is null, where it was their sum          |
-| Widget `sales.timeseries`                                                                         | behaviour | `byCurrency`: a line for each currency. `series` is empty when there is no one currency to draw, where it added them                                                                                                           |
-| Stat widgets with a `delta` against the window before                                             | additive  | `percent` (null when the figure before is zero) and `direction` (`up`, `down`, `flat`)                                                                                                                                         |
-| `GET /admin/reports/tax.vat_by_period`, `GET /admin/reports/commerce.sales_by_period`             | behaviour | `meta.totalsByCurrency`, and `meta.currency`. The single totals in `meta` are null once two currencies settled in the window, where they were added                                                                            |
-| `GET /admin/reports/commerce.revenue_over_time`                                                   | behaviour | With several currencies the chart is the default's, else the one with the most orders; it was the one with the largest number. `meta.undatedRefundedByCurrency`, and `undatedRefundedMinor` is null when more than one has any |
-| `GET /admin/reports/commerce.best_sellers` by revenue, `GET /admin/reports/people.customer_value` | behaviour | The order is a place within a currency: the first of each, then the second of each. One currency: as before                                                                                                                    |
-| A report's `compare=`, and a schedule's anomaly rule                                              | behaviour | Amounts of two currencies are not compared: no delta, and the rule records `NO_BASELINE`                                                                                                                                       |
-| `GET /admin/refund-attempts/`                                                                     | additive  | `page` and `pageSize`. They were refused, so only the first page could be read                                                                                                                                                 |
+| Surface                                                                                           | Change    | Detail                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Widget `sales.revenue`                                                                            | behaviour | `byCurrency`: a figure and its change for each currency that settled. `value` is the default currency's, or, with no default set, the only currency's; with several and no default it is null, where it was their sum                  |
+| Widget `sales.timeseries`                                                                         | behaviour | `byCurrency`: a line for each currency. `series` is empty when there is no one currency to draw, where it added them                                                                                                                   |
+| Stat widgets with a `delta` against the window before                                             | additive  | `percent` (null when the figure before is zero) and `direction` (`up`, `down`, `flat`)                                                                                                                                                 |
+| `GET /admin/reports/tax.vat_by_period`, `GET /admin/reports/commerce.sales_by_period`             | behaviour | `totalsByCurrency`, a total for each currency, and `meta.currency`. The single totals in `meta` are null once two currencies settled in the window, where they were added                                                              |
+| `GET /admin/reports/commerce.revenue_over_time`                                                   | behaviour | With several currencies the chart is the default's, else the one with the most orders; it was the one with the largest number. `totalsByCurrency` as well, and `meta.undatedRefundedMinor` is null when more than one currency has any |
+| `GET /admin/reports/commerce.best_sellers` by revenue, `GET /admin/reports/people.customer_value` | behaviour | The order is a place within a currency: the first of each, then the second of each. One currency: as before                                                                                                                            |
+| A report's `compare=`, and a schedule's anomaly rule                                              | behaviour | Amounts of two currencies are not compared: no delta, and the rule records `NO_BASELINE`                                                                                                                                               |
+| `GET /admin/refund-attempts/`                                                                     | additive  | `page` and `pageSize`. They were refused, so only the first page could be read                                                                                                                                                         |
+
+### Additive: named counts over a list, and the filters they use (#222)
+
+| Surface                              | Change   | Detail                                                                    |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------- |
+| `GET /admin/campaigns/`              | additive | `counts=` with `running`, `scheduled`, `ended`, `off`; the filter `state` |
+| `GET /admin/commerce/price-lists/`   | additive | `counts=` with `running`, `scheduled`, `ended`, `off`; the filter `state` |
+| `GET /admin/orders/`                 | additive | `counts=` with `needsWork`, `drafts`; the filter `needsWork`              |
+| `GET /admin/claims/`                 | additive | `counts=` with `open`, `closed`; the filter `status`                      |
+| `GET /admin/coupons/`                | additive | `counts=` with `on`, `off`; the filter `isActive`                         |
+| `GET /admin/currencies/`             | additive | `counts=` with `active`, `inactive`; the filter `isActive`                |
+| `GET /admin/payments/transactions/`  | additive | `counts=` with `flagged`, `claimed`, `pending`; the filter `attention`    |
+| `GET /admin/wallet/top-up-products/` | additive | `counts=` with `on`, `off`; the filter `enabled`                          |
+| `GET /admin/content-types/`          | additive | `counts=` with `active`, `inactive`; the filter `isActive`                |
+| `GET /admin/cases/`                  | additive | `counts=` with `waiting`; the filter `waiting`                            |
+| `GET /admin/forms/`                  | additive | `counts=` with `drafts`, `published`, `disabled`; the filter `status`     |
+| `GET /admin/broadcasts/`             | additive | `counts=` with `drafts`, `queued`, `sending`, `sent`, `failed`            |
+| `GET /admin/users/`                  | additive | `counts=` with `customers`, `operators`, `disabled`                       |
+| `GET /admin/roles/`                  | additive | `counts=` with `system`, `custom`; the filter `isSystem`                  |
+| `GET /admin/profile-fields/`         | additive | `counts=` with `active`, `inactive`; the filter `isActive`                |
+| `GET /admin/service-clients/`        | additive | `counts=` with `withLiveKeys`, `withoutLiveKeys`; the filter `keys`       |
+| `GET /admin/report-schedules/`       | additive | `counts=` with `on`, `off`; the filter `enabled`                          |
+| `GET /admin/webhooks/`               | additive | `counts=` with `on`, `off`, `failing`; the filter `enabled`, `state`      |
+| `GET /admin/media/`                  | additive | `withSize=true` answers `totalBytes`                                      |
+
+A count is the list's own `total` for the filters its name stands for, read as the caller. `isActive=false` on
+`GET /admin/profile-fields/` answers the fields that are off, without `includeInactive`.
+
+### Additive: what a merge would move, the audit log by record, and a person's orders and wallet (#222)
+
+| Operation                                    | Change   | Detail                                                                                                                                                                                                               |
+| -------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/users/{id}/absorb`              | additive | `dryRun: true` runs the merge and rolls it back: `moved`, or the refusal it would meet. `moved`, `steps` (what a merge step moves itself, addresses among them) and `dryRun` in every answer. No longer experimental |
+| `GET /admin/audit-logs/`                     | additive | `targetId`; `impersonatorId` and `impersonator` on each row                                                                                                                                                          |
+| `GET /admin/audit-logs/actions`              | new      | The actions and kinds of record the log is filtered by                                                                                                                                                               |
+| `GET /admin/users/`, `GET /admin/users/{id}` | additive | `summaries`: what each module says about the person, for a reader of that module's page. `commerce.orders` and, on one person, `wallet.balances`, an amount per currency                                             |
+| `GET /admin/me`                              | additive | `level`, the rank of the highest role held where the operator acts                                                                                                                                                   |
+| Widget `activity.audit_feed`                 | additive | `actorName`, and `targetName` for an operator                                                                                                                                                                        |
+| Widget `system.readiness`                    | additive | `latencyMs` on each check. `GET /health/ready` does not say it                                                                                                                                                       |
 
 ## The helpdesk (D-011)
 

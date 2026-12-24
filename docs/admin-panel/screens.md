@@ -75,6 +75,9 @@ labels. They take a target type and an id. A history field with `valuesRecorded:
 say so, rather than "empty". A restore asks what an edit asks: 403, or 409
 `history.value_no_longer_valid` when the old value no longer passes its rules.
 
+- **Finding a change by value.** `POST /admin/history/search` needs `history:search`, which no role holds until
+  somebody with `instance:manage` puts it in one. Leave the page out of the menu when the operator's
+  capabilities lack it; a record's own history does not need it.
 - **Labels.** `GET /admin/labels/records/{ownerType}/{ownerId}` lists a record's labels with
   `displayName` (the caller's language) and `canApply`; a record's detail and the lists of users, orders,
   entries, submissions, coupons, taxonomies, media, forms, spec forms, cases and posts carry `labels` and
@@ -124,6 +127,9 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   security, audit and system widgets.
 - `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
   entries, and every entry at the root.
+  An event names its actor (`actorName`), and its target (`targetName`) when that is an operator: a customer
+  is not named to somebody who may only read the log.
+- `system.readiness` gives each check's `latencyMs`.
 - The sign-in tiles (`security.recent_logins`, `security.failed_logins`, `security.lockouts`),
   `system.readiness`, `system.notification_failures`, `system.model_spend` and `kernel.realtime` are the
   instance's. For an operator acting in another organisation they are in no catalogue and on no board
@@ -226,7 +232,10 @@ never be sent again. Experimental.
 
 ### `security`
 
-**Nav** `system.security`. Sign-in attempts, sensitive actions, address blocks. A block
+**Nav** `system.security`. The whole page is the instance's: `GET /admin/navigation` leaves the item out for an
+operator acting for one organisation, and every operation here is 403 `security.instance_only` to them. Show the
+page only when the menu has the item, and read the menu again after a switch of organisation.
+Sign-in attempts, sensitive actions, address blocks. A block
 needs an expiry; show the address before confirming. An address that is not IPv4 or IPv6 is 422 on
 `address`; a block lifted twice at once is 200 and 409.
 
@@ -535,13 +544,18 @@ key needs a member (400 `spec.group_requires_subfield`); a key takes `fieldSetKe
 
 **Nav** `people.users`. List with search and export; a page per person with roles, sessions, activity,
 addresses, orders by way of the orders list, wallet and groups. Deactivate, merge (`absorb`: cannot
-be undone, experimental), change email, impersonate. Deletion erases personal data: ask twice. Privacy
+be undone), change email, impersonate. Deletion erases personal data: ask twice. Privacy
 requests (exports, postponed erasures, due and overdue) are in `GET /admin/privacy/requests`, read only,
 experimental. Outside identities are in the user's detail; an operator unlinks one and can never link one.
 
 - **Remove a lost second step**: `DELETE /admin/users/{id}/second-factor` takes the authenticator, every
   passkey and every recovery code. It needs `second_factor_reset:manage` and a fresh step-up; the
   caller's own account, an operator acting for one organisation and a person of equal or higher rank are 403. The person is told by email. `changed: false` means there was nothing to remove.
+- **Before a merge**, send it with `dryRun: true` (the same permission and step-up): `moved` and `steps` say how many rows
+  of each kind would change hands, and a refusal is the one the merge would meet. Show it, then ask.
+- A row's `summaries["commerce.orders"].count` and a person's `summaries` (orders, what they spent, what their
+  wallets hold) are there only for an operator who may read those pages, and only for a module that is on:
+  draw what is there. Money is a row per currency; never add two.
 - An absorbed account answers 410 `user.merged` with `error.details.mergedIntoId`: open the survivor.
 - Impersonating a disabled account is 409 `impersonation.subject_disabled`.
 - `GET /admin/users/export` takes every filter the list takes, `label` and the date ranges included:
@@ -894,5 +908,6 @@ done on their own screens.
 ### `audit`
 
 **Nav** `system.audit`. Read only, with support visits, which are read in the same reach as the entries. One entry is `GET /admin/audit-logs/{id}` (it adds the organisation and the acting
-operator of a support visit). The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
+operator of a support visit). `targetId` answers what was done to one record: link it from every record's page.
+`GET /admin/audit-logs/actions` lists the actions and kinds of record to filter by. The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
 acting operator and metadata are its personal columns, and it reaches what the list does.

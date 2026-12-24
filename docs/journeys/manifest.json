@@ -130,6 +130,7 @@
     "title": "Roles, organisations and the record",
     "operations": [
       "GET /admin/audit-logs/",
+      "GET /admin/audit-logs/actions",
       "GET /admin/audit-logs/{id}",
       "POST /admin/bulk/{resource}",
       "GET /admin/bulk/{resource}/actions",
