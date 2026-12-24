@@ -442,6 +442,12 @@ Recorded with the registry labels (decision G), from the dashboard and the repor
   run in English, so a file's headers stay the English literal and the column's `key` joins the
   panel's word to the file's. The same holds for a report's CSV. An importer's columns inherit their
   exporter's keys, so one column has one word on both screens.
+- **A stored label is the code's while it is the literal.** A setting's label is a column the sync
+  converges to its spec, so it is answered in the reader's language while the row still carries the
+  spec's literal. The instance's own translation wins, and an operator's own setting or rewritten
+  label is answered as written. The keys are derived from the spec (`<owner>_setting.<key>.label`)
+  because several labels are computed; the test runs over every spec. A label sent back as read is
+  not written.
 
 ## Sources
 

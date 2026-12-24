@@ -129,6 +129,9 @@ phone, image, select). `overridable` and `overridden` describe an organisation's
 `version` read with a change ([foundation.md](foundation.md#writing)). A body naming another `group`
 than the row's is 422 on `group` (`settings.group_cannot_change`), and a declared key filed under a
 group with another guard 422 `settings.key_belongs_to_its_group`; `i18n_active_locales` must be a list of known codes that holds the default.
+The list answers `groups`, the headings to show, in the request's language; a label, an option's label
+and a heading carry `labelKey`, null for the operator's own words (#20 D14). Send `label` only when the
+operator edits it: a label sent back as read is not written.
 
 ### `features`
 

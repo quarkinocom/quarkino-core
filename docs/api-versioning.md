@@ -9101,3 +9101,12 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | `GET /admin/exports/`               | behaviour | Each exporter's `label`, `description` and `columns[].label` are in the request's language; they were English. New `labelKey`, `descriptionKey` and `columns[].labelKey`, null for a literal |
 | `GET /admin/imports/`               | behaviour | As `GET /admin/exports/`, for each importer's own words; a column's `labelKey` is the one of the exporter column it inherits                                                                 |
 | `GET /admin/imports/{key}/template` | unchanged | The header row stays the English labels in every language: an upload is matched on them                                                                                                      |
+
+### Behaviour and additive: the settings in the reader's language (#20 D14, D-012 G)
+
+| Surface                       | Change    | Detail                                                                                                                                                                                                              |
+| ----------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/settings/`        | behaviour | A declared setting's `label` and its options' labels are in the request's language where the instance has no translation of its own; they were the stored English. New `labelKey`, null for an operator's own words |
+| `GET /admin/settings/`        | additive  | New `groups`: the headings of the groups this admin may open, each `{ key, label, labelKey }`                                                                                                                       |
+| `GET /admin/settings/{key}`   | behaviour | As the list, for one setting                                                                                                                                                                                        |
+| `PATCH /admin/settings/{key}` | behaviour | A `label` that is the code's own word in some language is not written, so a panel sending back what it read does not store the Persian word; an organisation's such write is no longer refused                      |
