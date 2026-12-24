@@ -4,6 +4,7 @@ import {
   STUCK_AFTER_MS,
   type DoctorDeps,
   type QueueFacts,
+  type MessageOverrideFacts,
   type StreamFacts,
 } from "../../src/cli/doctor.js";
 import type { DatabaseFacts } from "../../src/cli/preflight/probes.js";
@@ -50,6 +51,7 @@ function deps(over: {
   queues?: QueueFacts[];
   schedulers?: { queue: string; key: string; module: string }[];
   stream?: StreamFacts;
+  messages?: MessageOverrideFacts | Error;
 }): DoctorDeps {
   const answer = <T>(value: T | Error) =>
     value instanceof Error ? Promise.reject(value) : Promise.resolve(value);
@@ -62,8 +64,14 @@ function deps(over: {
     queues: () => Promise.resolve(over.queues ?? [quiet("domain-events"), quiet("report-run")]),
     recordedSchedulers: () => Promise.resolve(over.schedulers ?? declared),
     stream: () => Promise.resolve(over.stream ?? { status: 200, firstEventMs: 40 }),
+    messageOverrides: () => answer(over.messages ?? noOverrides),
   };
 }
+
+const noOverrides: MessageOverrideFacts = {
+  summary: { overrides: 0, outdated: 0, orphaned: 0, invalid: 0 },
+  first: { outdated: [], orphaned: [], invalid: [] },
+};
 
 const statuses = async (over: Parameters<typeof deps>[0] = {}) => {
   const report = await runDoctor({ env }, deps(over));
@@ -87,6 +95,7 @@ describe("quarkino doctor", () => {
       worker: "ok",
       "failed jobs": "ok",
       schedulers: "ok",
+      messages: "ok",
       "real-time stream": "ok",
     });
     expect(report.ok).toBe(true);
@@ -249,5 +258,41 @@ describe("quarkino doctor", () => {
     });
     expect(by.postgres).toBe("fail");
     expect(by.redis).toBe("fail");
+  });
+
+  it("#20 D14 — overrides an upgrade left outdated, orphaned or invalid are a warning naming the first keys, never a failure", async () => {
+    const clean = await statuses({
+      messages: { ...noOverrides, summary: { ...noOverrides.summary, overrides: 4 } },
+    });
+    expect(clean.by.messages).toBe("ok");
+    expect(clean.of("messages").message).toBe(
+      "4 overrides, each written against the base it replaces",
+    );
+
+    const after = await statuses({
+      messages: {
+        summary: { overrides: 9, outdated: 2, orphaned: 1, invalid: 0 },
+        first: {
+          outdated: ["fa:cart.empty", "en:cart.empty"],
+          orphaned: ["fa:gone.key"],
+          invalid: [],
+        },
+      },
+    });
+    expect(after.by.messages).toBe("warn");
+    expect(after.of("messages").message).toBe(
+      "of 9 overrides: 2 outdated (fa:cart.empty, en:cart.empty); 1 orphaned (fa:gone.key)",
+    );
+    expect(after.of("messages").fix).toContain("Messages screen");
+    expect(after.report.ok).toBe(true);
+
+    // A table that is not there yet (a migration pending) is a warning too, and
+    // a database that is not installed is not asked at all.
+    const unread = await statuses({
+      messages: new Error('relation "message_overrides" does not exist'),
+    });
+    expect(unread.by.messages).toBe("warn");
+    const bare = await statuses({ database: { ...installed, install: null } });
+    expect(bare.by.messages).toBe("skipped");
   });
 });

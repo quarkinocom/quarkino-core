@@ -192,10 +192,14 @@ describe("M37 T37.1a — the ChangeRecord model", () => {
     // with no money moving at all — an operator grant and an operator revoke.
     // "Who extended this, and on whose authority" is asked when a member
     // complains they lost access and when an auditor asks why somebody had it.
+    //
+    // An operator's override of a catalogue message (#20 D14, D-012 C): one
+    // sentence every customer reads, so who changed it and to what is asked.
     expect([...trackedTypes()].sort()).toEqual([
       "address",
       "claim_item",
       "entry",
+      "message_override",
       "order",
       "role_assignment",
       "role_capability",

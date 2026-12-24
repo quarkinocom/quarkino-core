@@ -90,6 +90,8 @@ export const KERNEL_DOMAIN = {
     "broadcasts:manage",
     // #1246: the URLs subscribed to domain events, and their secrets.
     "webhooks:manage",
+    // #20 D14: the catalogue's sentences, overridden.
+    "messages:manage",
     "impersonation_readonly:manage",
     "features:manage",
     "audit:read",

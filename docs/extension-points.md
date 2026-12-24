@@ -774,6 +774,7 @@ No entries yet.
 | `media:private_link`            | kernel     |
 | `broadcasts:manage`             | kernel     |
 | `webhooks:manage`               | kernel     |
+| `messages:manage`               | kernel     |
 | `impersonation_readonly:manage` | kernel     |
 | `features:manage`               | kernel     |
 | `audit:read`                    | kernel     |
@@ -1507,6 +1508,8 @@ No entries yet.
 | `department.member_add`                       | kernel |
 | `department.member_update`                    | kernel |
 | `department.member_remove`                    | kernel |
+| `message_override.set`                        | kernel |
+| `message_override.removed`                    | kernel |
 
 ## `clientScopes`
 

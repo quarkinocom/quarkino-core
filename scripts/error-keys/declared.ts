@@ -57,6 +57,12 @@ export const DECLARED_SITES: readonly DeclaredSite[] = [
     why: "the settings PATCH of the default language asks the language surface's rule (`localePairProblem`, D-012 D) and refuses with the key it returns",
   },
   {
+    file: "src/services/i18n/message-admin.service.ts",
+    expression: "problem.messageKey",
+    from: [{ property: "messageKey", under: ["src/services/i18n/message-override-rules.ts"] }],
+    why: "an override is held to decision C's rules (`overrideProblem`, D-012 C), which the write, the restore and the snapshot's load all ask, and which returns the key of the problem it found",
+  },
+  {
     file: "src/repositories/content/entry.repository.ts",
     expression: "refusal.messageKey",
     from: [{ keys: [] }],
