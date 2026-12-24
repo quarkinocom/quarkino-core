@@ -79,6 +79,7 @@ against `/figure/i` as well, because "it changed" would otherwise be satisfied b
 | S5  | a report declaring no drill-through; an unknown key           | 404; 404                                                   | notfound           |
 | S6  | no `at`; no `measure`                                         | 400 ×2                                                     | validation         |
 | S7  | no cookie; a garbage token                                    | 401; 401                                                   | unauth             |
+| L1  | the records read in `fa`                                      | their columns in Persian, each with its `labelKey`         | locale             |
 
 S2's sentence is asserted three ways, because a `note` that is merely present proves little: it must
 be a string, it must be **longer than the reason it came from**, and it must not still contain an

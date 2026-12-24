@@ -270,6 +270,33 @@ async function holdCounted(
 }
 
 /**
+ * How many of a unit one cart may ask for (#246): `null` when the unit is not
+ * counted, because a single piece is one or nothing.
+ *
+ * A read, not a hold. It counts what OTHER baskets and orders keep, so a cart
+ * that already holds some of the unit is not refused its own; the stop-sell
+ * threshold stays off the shelf as it does for a hold. Checkout takes the hold
+ * under the unit's lock, so a race this read loses is refused there, not sold.
+ */
+export async function countedRoomForCart(unitId: string, cartId: string): Promise<number | null> {
+  const unit = await prisma.productUnit.findUnique({
+    where: { id: unitId },
+    select: { tracksQuantity: true, quantity: true, stopSellThreshold: true, retiredAt: true },
+  });
+  if (!unit || !unit.tracksQuantity) return null;
+  if (unit.retiredAt !== null) return 0;
+  const { _sum } = await prisma.reservation.aggregate({
+    where: {
+      productUnitId: unitId,
+      status: "ACTIVE",
+      OR: [{ cartId: null }, { cartId: { not: cartId } }],
+    },
+    _sum: { quantity: true },
+  });
+  return Math.max(0, unit.quantity - (_sum.quantity ?? 0) - (unit.stopSellThreshold ?? 0));
+}
+
+/**
  * Takes a counted unit's lock before its holds are touched, so a release and a
  * sale of the same unit take their locks in the same order (#8: F-092). A
  * one-of-one piece is guarded by its own conditional update and needs none.

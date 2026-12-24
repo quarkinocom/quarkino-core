@@ -91,6 +91,7 @@ const MEMBERSHIP_TTL = 60 * 60;
 const membershipMetrics: ReportDefinition = defineReport({
   key: "people.membership",
   label: "Membership",
+  labelKey: "commerce_report.people_membership.label",
   description:
     "Active members, churn, lifetime value and grace conversion, per plan and per currency.\n\n" +
     "Churn in a window means memberships that STOPPED entitling in it, over those entitling at " +
@@ -105,6 +106,7 @@ const membershipMetrics: ReportDefinition = defineReport({
     "Lifetime value is what the ORDERS charged, from their own snapshots, never the plan's " +
     "current price. Granted memberships have no order: they are counted as active and excluded " +
     "from the renewal and money metrics, and both exclusions have their own column.",
+  descriptionKey: "commerce_report.people_membership.description",
   category: "people",
   permission: "subscriptions.report",
   filterSchema: {
@@ -129,33 +131,110 @@ const membershipMetrics: ReportDefinition = defineReport({
   // 🔒 AC 6: no column names a member. The rows are counts and totals; who
   // holds a membership is the drill-through, behind two further permissions.
   columns: [
-    { key: "planKey", label: "Plan", type: "text" },
-    { key: "planName", label: "Name", type: "text" },
-    { key: "currency", label: "Currency", type: "text" },
-    { key: "members", label: "Members", type: "integer" },
-    { key: "activeAtStart", label: "Active at start", type: "integer" },
-    { key: "activeMembers", label: "Active members", type: "integer" },
-    { key: "started", label: "Started", type: "integer" },
-    { key: "ended", label: "Ended", type: "integer" },
-    { key: "churnRatePercent", label: "Churn", type: "percent" },
-    { key: "granted", label: "Granted", type: "integer" },
-    { key: "autoRenewing", label: "Auto-renewing", type: "integer" },
-    { key: "withMandate", label: "With a mandate", type: "integer" },
-    { key: "graceLapsed", label: "Grace lapsed", type: "integer" },
-    { key: "graceResolved", label: "Grace resolved", type: "integer" },
-    { key: "graceRecovered", label: "Grace recovered", type: "integer" },
-    { key: "graceUnresolved", label: "Grace still open", type: "integer" },
-    { key: "graceConversionPercent", label: "Grace conversion", type: "percent" },
-    { key: "payingMembers", label: "Paying members", type: "integer" },
+    { key: "planKey", label: "Plan", labelKey: "commerce_report.field.plan", type: "text" },
+    { key: "planName", label: "Name", labelKey: "commerce_report.field.name", type: "text" },
+    {
+      key: "currency",
+      label: "Currency",
+      labelKey: "commerce_report.field.currency",
+      type: "text",
+    },
+    {
+      key: "members",
+      label: "Members",
+      labelKey: "commerce_report.field.members",
+      type: "integer",
+    },
+    {
+      key: "activeAtStart",
+      label: "Active at start",
+      labelKey: "commerce_report.field.active_at_start",
+      type: "integer",
+    },
+    {
+      key: "activeMembers",
+      label: "Active members",
+      labelKey: "commerce_report.field.active_members",
+      type: "integer",
+    },
+    {
+      key: "started",
+      label: "Started",
+      labelKey: "commerce_report.field.started",
+      type: "integer",
+    },
+    { key: "ended", label: "Ended", labelKey: "commerce_report.field.ended", type: "integer" },
+    {
+      key: "churnRatePercent",
+      label: "Churn",
+      labelKey: "commerce_report.field.churn",
+      type: "percent",
+    },
+    {
+      key: "granted",
+      label: "Granted",
+      labelKey: "commerce_report.field.granted",
+      type: "integer",
+    },
+    {
+      key: "autoRenewing",
+      label: "Auto-renewing",
+      labelKey: "commerce_report.field.auto_renewing",
+      type: "integer",
+    },
+    {
+      key: "withMandate",
+      label: "With a mandate",
+      labelKey: "commerce_report.field.with_a_mandate",
+      type: "integer",
+    },
+    {
+      key: "graceLapsed",
+      label: "Grace lapsed",
+      labelKey: "commerce_report.field.grace_lapsed",
+      type: "integer",
+    },
+    {
+      key: "graceResolved",
+      label: "Grace resolved",
+      labelKey: "commerce_report.field.grace_resolved",
+      type: "integer",
+    },
+    {
+      key: "graceRecovered",
+      label: "Grace recovered",
+      labelKey: "commerce_report.field.grace_recovered",
+      type: "integer",
+    },
+    {
+      key: "graceUnresolved",
+      label: "Grace still open",
+      labelKey: "commerce_report.field.grace_still_open",
+      type: "integer",
+    },
+    {
+      key: "graceConversionPercent",
+      label: "Grace conversion",
+      labelKey: "commerce_report.field.grace_conversion",
+      type: "percent",
+    },
+    {
+      key: "payingMembers",
+      label: "Paying members",
+      labelKey: "commerce_report.field.paying_members",
+      type: "integer",
+    },
     {
       key: "lifetimeValueMinor",
       label: "Lifetime value",
+      labelKey: "commerce_report.field.lifetime_value",
       type: "money",
       currencyKey: "currency",
     },
     {
       key: "averageLifetimeValueMinor",
       label: "Average lifetime value",
+      labelKey: "commerce_report.field.average_lifetime_value",
       type: "money",
       currencyKey: "currency",
     },
@@ -173,10 +252,16 @@ const membershipMetrics: ReportDefinition = defineReport({
     recordPermission: "subscriptions.view",
     personalColumnPermission: "users.personal.export",
     columns: [
-      { key: "subscriptionId", label: "Subscription", type: "text" },
+      {
+        key: "subscriptionId",
+        label: "Subscription",
+        labelKey: "commerce_report.field.subscription",
+        type: "text",
+      },
       {
         key: "email",
         label: "Email",
+        labelKey: "commerce_report.field.email",
         type: "text",
         personal: true,
         source: { model: "User", column: "email" },
@@ -184,17 +269,39 @@ const membershipMetrics: ReportDefinition = defineReport({
       {
         key: "userId",
         label: "Account",
+        labelKey: "commerce_report.field.account",
         type: "text",
         personal: true,
         source: { model: "User", column: "id" },
       },
-      { key: "status", label: "Status", type: "text" },
-      { key: "source", label: "Source", type: "text" },
-      { key: "startsAt", label: "Started", type: "date" },
-      { key: "endsAt", label: "Ends", type: "date" },
-      { key: "autoRenew", label: "Auto-renews", type: "text" },
-      { key: "currency", label: "Currency", type: "text" },
-      { key: "paidMinor", label: "Paid", type: "money", currencyKey: "currency" },
+      { key: "status", label: "Status", labelKey: "commerce_report.field.status", type: "text" },
+      { key: "source", label: "Source", labelKey: "commerce_report.field.source", type: "text" },
+      {
+        key: "startsAt",
+        label: "Started",
+        labelKey: "commerce_report.field.started",
+        type: "date",
+      },
+      { key: "endsAt", label: "Ends", labelKey: "commerce_report.field.ends", type: "date" },
+      {
+        key: "autoRenew",
+        label: "Auto-renews",
+        labelKey: "commerce_report.field.auto_renews",
+        type: "text",
+      },
+      {
+        key: "currency",
+        label: "Currency",
+        labelKey: "commerce_report.field.currency",
+        type: "text",
+      },
+      {
+        key: "paidMinor",
+        label: "Paid",
+        labelKey: "commerce_report.field.paid",
+        type: "money",
+        currencyKey: "currency",
+      },
     ],
     async run(ctx) {
       const page = await loadMembershipMembers({

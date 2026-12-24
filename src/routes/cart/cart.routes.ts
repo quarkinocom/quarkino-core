@@ -6,6 +6,7 @@ import {
   getShippingQuote,
   postCoupon,
   postGift,
+  patchLine,
   postLine,
   postReserve,
 } from "../../controllers/cart/cart.controller.js";
@@ -15,8 +16,10 @@ import {
   cartResponseSchema,
   couponCodeParamsSchema,
   giftBodySchema,
+  lineKeyParamsSchema,
   productIdParamsSchema,
   removeLineQuerySchema,
+  setLineQuantityBodySchema,
 } from "../../models/cart/cart.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import {
@@ -67,19 +70,22 @@ export default async function cartRoutes(fastify: FastifyInstance) {
     getShippingQuote,
   );
 
-  fastify.post<{ Body: { productId: string; productUnitId?: string } }>(
+  fastify.post<{ Body: { productId: string; productUnitId?: string; quantity?: number } }>(
     "/lines",
     {
       schema: {
         tags: ["cart"],
-        summary: "Add a one-of-one piece to the cart",
+        summary: "Add a product to the cart",
         operationId: "addCartLine",
         description:
-          "The piece must be a published, in-stock product. A sold/unavailable piece → 409, a " +
-          "duplicate → 409, an unknown product → 404. Adding does not reserve. A product sold " +
-          "by variant is added one variant at a time: `productUnitId` names it, each variant is " +
-          "its own line at its own price, and leaving it out is a 422. A unit that is not one " +
-          "of the product's on sale is the same 404 as an unknown product.",
+          "The piece must be a published, in-stock product. A sold/unavailable piece → 409, an " +
+          "unknown product → 404. Adding does not reserve. A product sold by variant is added " +
+          "one variant at a time: `productUnitId` names it, each variant is its own line at its " +
+          "own price, and leaving it out is a 422. A unit that is not one of the product's on " +
+          "sale is the same 404 as an unknown product. `quantity` (default 1) may exceed 1 only " +
+          "for a counted unit with that many free; otherwise 409 `cart.quantity_unavailable`. " +
+          "Adding a unit already in the cart is a 409 `cart.piece_already_in_cart` whose " +
+          "`details.lineKey` names the line, for `PATCH /cart/lines/{lineKey}`.",
         body: addLineBodySchema,
         response: {
           201: cartResponseSchema,
@@ -92,6 +98,33 @@ export default async function cartRoutes(fastify: FastifyInstance) {
       },
     },
     postLine,
+  );
+
+  fastify.patch<{ Params: { lineKey: string }; Body: { quantity: number } }>(
+    "/lines/:lineKey",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Change a line's quantity",
+        operationId: "setCartLineQuantity",
+        description:
+          "The line is named by the `lineKey` the cart answers with. `0` removes it. More than " +
+          "1 needs a counted unit with that many free of other baskets' and orders' holds, " +
+          "else 409 `cart.quantity_unavailable`; the answer never says how many are free. A " +
+          "changed quantity releases a hold `POST /cart/reserve` placed for the line; checkout " +
+          "holds the new number. An unknown `lineKey` → 404 `cart.line_not_found`.",
+        params: lineKeyParamsSchema,
+        body: setLineQuantityBodySchema,
+        response: {
+          200: cartResponseSchema,
+          400: errorRef,
+          404: errorRef,
+          409: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    patchLine,
   );
 
   fastify.delete<{ Params: { productId: string }; Querystring: { productUnitId?: string } }>(

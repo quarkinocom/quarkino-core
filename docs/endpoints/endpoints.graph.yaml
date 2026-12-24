@@ -124,6 +124,18 @@ endpoints:
       - GET /cart/
     settings:
       - pricing_enabled
+  - id: PATCH /cart/lines/{lineKey}
+    method: PATCH
+    path: /cart/lines/{lineKey}
+    tier: 1
+    area: cart
+    auth: public
+    featureFlag: cart
+    dependsOn:
+      - GET /cart/
+      - POST /cart/lines
+    settings:
+      - pricing_enabled
   - id: DELETE /cart/lines/{productId}
     method: DELETE
     path: /cart/lines/{productId}

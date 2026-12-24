@@ -670,11 +670,22 @@
                     "null"
                   ]
                 },
+                "lineKey": {
+                  "type": "string"
+                },
+                "lineTotalMinor": {
+                  "maximum": 2147483647,
+                  "type": "integer"
+                },
                 "onSale": {
                   "type": "boolean"
                 },
                 "productId": {
                   "type": "string"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
                 },
                 "slug": {
                   "type": "string"
@@ -706,9 +717,12 @@
               },
               "required": [
                 "productId",
+                "lineKey",
                 "title",
                 "slug",
                 "unitPriceMinor",
+                "quantity",
+                "lineTotalMinor",
                 "availability"
               ],
               "type": "object"
@@ -109827,6 +109841,35 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "categories": {
+                      "description": "The headings of the reports listed, in the picker's order, each in the request's language (#20 D14).",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "key": {
+                            "description": "What a report's `category` names.",
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "reports": {
                       "items": {
                         "additionalProperties": false,
@@ -109853,6 +109896,13 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "personal": {
                                   "type": "boolean"
                                 },
@@ -109878,6 +109928,13 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "description": "The message `description` came from; null when it is a literal.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "drillThrough": {
                             "additionalProperties": false,
                             "properties": {
@@ -109893,6 +109950,13 @@
                                     },
                                     "label": {
                                       "type": "string"
+                                    },
+                                    "labelKey": {
+                                      "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
                                     },
                                     "personal": {
                                       "type": "boolean"
@@ -109967,7 +110031,15 @@
                             "type": "string"
                           },
                           "label": {
+                            "description": "In the request's language (#20 D14).",
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "openPeriodTtlSeconds": {
                             "type": "integer"
@@ -109994,6 +110066,13 @@
                                 },
                                 "label": {
                                   "type": "string"
+                                },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "minorUnits": {
                                   "type": "boolean"
@@ -110452,6 +110531,13 @@
                               "label": {
                                 "type": "string"
                               },
+                              "labelKey": {
+                                "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "personal": {
                                 "type": "boolean"
                               },
@@ -110524,6 +110610,13 @@
                                   "label": {
                                     "type": "string"
                                   },
+                                  "labelKey": {
+                                    "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
                                   "minorUnits": {
                                     "type": "boolean"
                                   },
@@ -110577,7 +110670,15 @@
                           "type": "string"
                         },
                         "label": {
+                          "description": "In the request's language (#20 D14).",
                           "type": "string"
+                        },
+                        "labelKey": {
+                          "description": "The message `label` came from; null when it is a literal.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "meta": {
                           "additionalProperties": true,
@@ -110622,6 +110723,13 @@
                               },
                               "label": {
                                 "type": "string"
+                              },
+                              "labelKey": {
+                                "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "minorUnits": {
                                 "type": "boolean"
@@ -111029,6 +111137,13 @@
                           "label": {
                             "type": "string"
                           },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "personal": {
                             "type": "boolean"
                           },
@@ -111101,6 +111216,13 @@
                               "label": {
                                 "type": "string"
                               },
+                              "labelKey": {
+                                "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "minorUnits": {
                                 "type": "boolean"
                               },
@@ -111154,7 +111276,15 @@
                       "type": "string"
                     },
                     "label": {
+                      "description": "In the request's language (#20 D14).",
                       "type": "string"
+                    },
+                    "labelKey": {
+                      "description": "The message `label` came from; null when it is a literal.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "meta": {
                       "additionalProperties": true,
@@ -111199,6 +111329,13 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "minorUnits": {
                             "type": "boolean"
@@ -111382,6 +111519,13 @@
                           "label": {
                             "type": "string"
                           },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "personal": {
                             "type": "boolean"
                           },
@@ -111454,6 +111598,13 @@
                               "label": {
                                 "type": "string"
                               },
+                              "labelKey": {
+                                "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "minorUnits": {
                                 "type": "boolean"
                               },
@@ -111507,7 +111658,15 @@
                       "type": "string"
                     },
                     "label": {
+                      "description": "In the request's language (#20 D14).",
                       "type": "string"
+                    },
+                    "labelKey": {
+                      "description": "The message `label` came from; null when it is a literal.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "meta": {
                       "additionalProperties": true,
@@ -111552,6 +111711,13 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "minorUnits": {
                             "type": "boolean"
@@ -112194,6 +112360,13 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "personal": {
                             "type": "boolean"
@@ -156678,7 +156851,7 @@
     },
     "/cart/lines": {
       "post": {
-        "description": "The piece must be a published, in-stock product. A sold/unavailable piece → 409, a duplicate → 409, an unknown product → 404. Adding does not reserve. A product sold by variant is added one variant at a time: `productUnitId` names it, each variant is its own line at its own price, and leaving it out is a 422. A unit that is not one of the product's on sale is the same 404 as an unknown product.",
+        "description": "The piece must be a published, in-stock product. A sold/unavailable piece → 409, an unknown product → 404. Adding does not reserve. A product sold by variant is added one variant at a time: `productUnitId` names it, each variant is its own line at its own price, and leaving it out is a 422. A unit that is not one of the product's on sale is the same 404 as an unknown product. `quantity` (default 1) may exceed 1 only for a counted unit with that many free; otherwise 409 `cart.quantity_unavailable`. Adding a unit already in the cart is a 409 `cart.piece_already_in_cart` whose `details.lineKey` names the line, for `PATCH /cart/lines/{lineKey}`.",
         "operationId": "addCartLine",
         "parameters": [
           {
@@ -156699,6 +156872,11 @@
                     "maxLength": 64,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "quantity": {
+                    "maximum": 999,
+                    "minimum": 1,
+                    "type": "integer"
                   }
                 },
                 "required": [
@@ -156783,7 +156961,117 @@
             "description": "Standard error envelope returned by every failing request."
           }
         },
-        "summary": "Add a one-of-one piece to the cart",
+        "summary": "Add a product to the cart",
+        "tags": [
+          "cart"
+        ],
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/cart/lines/{lineKey}": {
+      "patch": {
+        "description": "The line is named by the `lineKey` the cart answers with. `0` removes it. More than 1 needs a counted unit with that many free of other baskets' and orders' holds, else 409 `cart.quantity_unavailable`; the answer never says how many are free. A changed quantity releases a hold `POST /cart/reserve` placed for the line; checkout holds the new number. An unknown `lineKey` → 404 `cart.line_not_found`.",
+        "operationId": "setCartLineQuantity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lineKey",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "quantity": {
+                    "maximum": 999,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "quantity"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "cart": {
+                      "$ref": "#/components/schemas/Cart"
+                    }
+                  },
+                  "required": [
+                    "cart"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Change a line's quantity",
         "tags": [
           "cart"
         ],
@@ -195641,6 +195929,7 @@
     "campaign.percent_too_high",
     "cart.currency_mismatch",
     "cart.empty",
+    "cart.line_not_found",
     "cart.not_found",
     "cart.piece_already_in_cart",
     "cart.piece_no_longer_available",
@@ -195649,6 +195938,7 @@
     "cart.pieces_unavailable_to_reserve",
     "cart.pricing_disabled",
     "cart.product_not_found",
+    "cart.quantity_unavailable",
     "cart.reservations_disabled",
     "cart.sale_ended",
     "cart.sale_not_started",

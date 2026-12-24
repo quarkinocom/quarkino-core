@@ -41,6 +41,10 @@ const columnSchema = {
   properties: {
     key: { type: "string" },
     label: { type: "string" },
+    labelKey: {
+      type: ["string", "null"],
+      description: "The message `label` came from; null when it is a literal (#20 D14).",
+    },
     type: {
       type: "string",
       enum: ["text", "number", "integer", "money", "percent", "date"],
@@ -56,6 +60,10 @@ const seriesSpecSchema = {
   properties: {
     key: { type: "string" },
     label: { type: "string" },
+    labelKey: {
+      type: ["string", "null"],
+      description: "The message `label` came from; null when it is a literal (#20 D14).",
+    },
     axis: { type: "string", enum: ["time", "category"] },
     unit: { type: "string" },
     minorUnits: { type: "boolean" },
@@ -69,6 +77,10 @@ const seriesSchema = {
   properties: {
     key: { type: "string" },
     label: { type: "string" },
+    labelKey: {
+      type: ["string", "null"],
+      description: "The message `label` came from; null when it is a literal (#20 D14).",
+    },
     axis: { type: "string", enum: ["time", "category"] },
     unit: { type: "string" },
     currency: { type: "string" },
@@ -114,8 +126,16 @@ export const reportCatalogResponseSchema = {
         additionalProperties: false,
         properties: {
           key: { type: "string" },
-          label: { type: "string" },
+          label: { type: "string", description: "In the request's language (#20 D14)." },
+          labelKey: {
+            type: ["string", "null"],
+            description: "The message `label` came from; null when it is a literal.",
+          },
           description: { type: "string" },
+          descriptionKey: {
+            type: ["string", "null"],
+            description: "The message `description` came from; null when it is a literal.",
+          },
           category: { type: "string" },
           permission: { type: "string" },
           filterSchema: filterSchemaSchema,
@@ -128,6 +148,25 @@ export const reportCatalogResponseSchema = {
           openPeriodTtlSeconds: { type: "integer" },
           alertMetrics: { type: "array", items: { type: "string" } },
           drillThrough: drillThroughSpecSchema,
+        },
+      },
+    },
+    categories: {
+      type: "array",
+      description:
+        "The headings of the reports listed, in the picker's order, each in the request's " +
+        "language (#20 D14).",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["key", "label", "labelKey"],
+        properties: {
+          key: { type: "string", description: "What a report's `category` names." },
+          label: { type: "string" },
+          labelKey: {
+            type: ["string", "null"],
+            description: "The message `label` came from; null when it is a literal.",
+          },
         },
       },
     },
@@ -353,7 +392,11 @@ export const runReportResponseSchema = {
   ],
   properties: {
     key: { type: "string" },
-    label: { type: "string" },
+    label: { type: "string", description: "In the request's language (#20 D14)." },
+    labelKey: {
+      type: ["string", "null"],
+      description: "The message `label` came from; null when it is a literal.",
+    },
     window: {
       type: "object",
       additionalProperties: false,

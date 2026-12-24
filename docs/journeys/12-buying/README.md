@@ -71,16 +71,16 @@ flowchart TD
 
 ## Files
 
-| File                                             | What it tells                                                            | Operations |
-| ------------------------------------------------ | ------------------------------------------------------------------------ | ---------- |
-| [cart.md](cart.md)                               | Putting pieces in a basket, taking them out, gift wrapping, holding them | 6          |
-| [codes-in-the-cart.md](codes-in-the-cart.md)     | A discount code: entering, losing, removing                              | 3          |
-| [checkout.md](checkout.md)                       | From basket to order, and the ways to pay that are offered               | 2          |
-| [paying-an-order.md](paying-an-order.md)         | Card, gateway page, payment link, bank transfer with a receipt           | 6          |
-| [own-orders.md](own-orders.md)                   | List, page, tracker, guest lookup, cancelling                            | 5          |
-| [invoices.md](invoices.md)                       | The buyer's invoice and its file; the operator's list of all of them     | 7          |
-| [downloads.md](downloads.md)                     | The library of bought files                                              | 2          |
-| [asking-for-a-return.md](asking-for-a-return.md) | The buyer's side of a return, and the one-press withdrawal               | 7          |
-| [return-desk.md](return-desk.md)                 | The operator's side: receive, inspect, decide, finalise                  | 6          |
-| [return-reasons.md](return-reasons.md)           | The reasons and their rules                                              | 4          |
-| [terms-documents.md](terms-documents.md)         | Documents people accept: writing, scheduling, reading, accepting         | 10         |
+| File                                             | What it tells                                                                      | Operations |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------- | ---------- |
+| [cart.md](cart.md)                               | Putting pieces in a basket, how many, taking them out, gift wrapping, holding them | 7          |
+| [codes-in-the-cart.md](codes-in-the-cart.md)     | A discount code: entering, losing, removing                                        | 3          |
+| [checkout.md](checkout.md)                       | From basket to order, and the ways to pay that are offered                         | 2          |
+| [paying-an-order.md](paying-an-order.md)         | Card, gateway page, payment link, bank transfer with a receipt                     | 6          |
+| [own-orders.md](own-orders.md)                   | List, page, tracker, guest lookup, cancelling                                      | 5          |
+| [invoices.md](invoices.md)                       | The buyer's invoice and its file; the operator's list of all of them               | 7          |
+| [downloads.md](downloads.md)                     | The library of bought files                                                        | 2          |
+| [asking-for-a-return.md](asking-for-a-return.md) | The buyer's side of a return, and the one-press withdrawal                         | 7          |
+| [return-desk.md](return-desk.md)                 | The operator's side: receive, inspect, decide, finalise                            | 6          |
+| [return-reasons.md](return-reasons.md)           | The reasons and their rules                                                        | 4          |
+| [terms-documents.md](terms-documents.md)         | Documents people accept: writing, scheduling, reading, accepting                   | 10         |

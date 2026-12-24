@@ -136,13 +136,32 @@ export function addCartLine(
   unitPriceCents: number,
   /** The variant the line is for (M79 T79.5); left out, the product's own unit. */
   productUnitId?: string,
+  /** How many (#246); checked by the service against the unit before it gets here. */
+  quantity = 1,
 ) {
   return prisma.$transaction(async (tx) => {
     const unitId = productUnitId ?? (await ensureImplicitUnit(productEntryId, tx)).id;
     return tx.cartLine.create({
-      data: { cartId, productEntryId, productUnitId: unitId, unitPriceCents },
+      data: { cartId, productEntryId, productUnitId: unitId, unitPriceCents, quantity },
     });
   });
+}
+
+/**
+ * Sets one line's quantity, scoped to the cart (#246). Returns whether a row
+ * changed, so a line that went between the read and the write is a 404 and not
+ * a silent no-op.
+ */
+export async function setCartLineQuantity(
+  cartId: string,
+  lineId: string,
+  quantity: number,
+): Promise<boolean> {
+  const { count } = await prisma.cartLine.updateMany({
+    where: { id: lineId, cartId },
+    data: { quantity },
+  });
+  return count > 0;
 }
 
 /**

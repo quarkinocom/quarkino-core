@@ -69,6 +69,13 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * recorded in `docs/api-versioning.md`, and the re-capture was checked to move
  * that one surface: every other surface's section of the fixture is
  * byte-identical.
+ *
+ * **2026-12-23, #246 — `cart.after_add` re-captured: three keys, nothing else.**
+ * A cart line now answers `lineKey`, `quantity` and `lineTotalMinor`, because a
+ * line's quantity counts in the cart's money. For a one-of-one piece they say
+ * what the payload already meant: the key is the product's own id, the quantity
+ * is 1 and the line total is the unit price. The re-capture adds exactly those
+ * three lines to the fixture; every other byte is the same.
  */
 
 const FIXTURE = fileURLToPath(
