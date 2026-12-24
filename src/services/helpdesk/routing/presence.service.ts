@@ -34,11 +34,13 @@ export const HEARTBEAT_LIMIT = { limit: 1, windowSeconds: 10 } as const;
 /** The cadence a client is told to keep: two beats per lifetime, one may be lost. */
 export const HEARTBEAT_INTERVAL_SECONDS = 15;
 
-const keyOf = (organizationId: string, userId: string) => `hd:presence:${organizationId}:${userId}`;
+export const presenceKey = (organizationId: string, userId: string) =>
+  `hd:presence:${organizationId}:${userId}`;
 
 let client: Redis | null | undefined;
 
-function store(): Redis | null {
+/** The connection the presence keys are kept on; null when Redis cannot be reached. */
+export function presenceStore(): Redis | null {
   if (client === undefined) {
     try {
       client = createBoundedRedisConnection();
@@ -74,12 +76,12 @@ export async function beat(
       messageKey: "helpdesk.heartbeat_too_frequent",
     });
   }
-  const redis = store();
+  const redis = presenceStore();
   if (!redis) return { arrived: false };
   try {
     // `GET` returns what was there before the write: absent means they arrived.
     const before = await redis.set(
-      keyOf(organizationId, userId),
+      presenceKey(organizationId, userId),
       String(now),
       "EX",
       HEARTBEAT_TTL_SECONDS,
@@ -98,11 +100,11 @@ export async function presentAmong(
   userIds: readonly string[],
 ): Promise<Map<string, Date>> {
   const out = new Map<string, Date>();
-  const redis = store();
+  const redis = presenceStore();
   if (!redis || userIds.length === 0) return out;
   let values: (string | null)[];
   try {
-    values = await redis.mget(...userIds.map((id) => keyOf(organizationId, id)));
+    values = await redis.mget(...userIds.map((id) => presenceKey(organizationId, id)));
   } catch {
     return out;
   }
