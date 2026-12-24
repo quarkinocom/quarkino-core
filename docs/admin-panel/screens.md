@@ -236,7 +236,8 @@ a checkout agrees to.
 
 ### `profile-fields`
 
-**Nav** `people.profile_fields`. Extra fields on a person, with deactivate beside delete. A text field
+**Nav** `people.profile_fields`. Extra fields on a person, with deactivate beside delete. A row says how many people answered it
+(`answerCount`): above zero it can be deactivated and not deleted. A text field
 takes `config.pattern` (at most 200 characters); one that does not compile is 422
 `profile_field.pattern_invalid`. Making a field unique over answers that collide is 409
 `profile_field.existing_values_collide`.

@@ -2,6 +2,7 @@ import type { Prisma } from "../../../generated/prisma/client.js";
 import { existingRoleIds } from "../../../repositories/authz/role.repository.js";
 import {
   countUsersHoldingProfileValue,
+  countUsersHoldingProfileValues,
   createProfileField,
   deleteProfileField,
   findProfileFieldById,
@@ -75,13 +76,23 @@ export async function listProfileFieldDefs(includeInactive = false, query: ListQ
     skip: page.skip,
     take: page.take,
   });
-  return { fields: rows.map(toProfileFieldDTO), ...pageMeta(total, page) };
+  const answers = await countUsersHoldingProfileValues(rows.map((row) => row.key));
+  return {
+    fields: rows.map((row) => ({
+      ...toProfileFieldDTO(row),
+      answerCount: answers.get(row.key) ?? 0,
+    })),
+    ...pageMeta(total, page),
+  };
 }
 
 export async function getProfileFieldDef(id: string): Promise<ProfileFieldDTO> {
   const row = await findProfileFieldById(id);
   if (!row) throw new NotFoundError({ messageKey: "profile_field.not_found" });
-  return toProfileFieldDTO(row);
+  return {
+    ...toProfileFieldDTO(row),
+    answerCount: await countUsersHoldingProfileValue(row.key),
+  };
 }
 
 /**

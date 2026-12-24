@@ -159,6 +159,40 @@ describe("GET /admin/profile-fields/ — the declared questions", () => {
     expect(await list("page=1&pageSize=50&includeInactive=true")).toContain(retired.key);
   });
 
+  it("🔴 S1b 200 — each row says when it was made and how many people answered it (#222)", async () => {
+    const admin = await configurator();
+    const asked = await declare(admin.cookie!);
+    const other = await declare(admin.cookie!);
+    // Two answers; a cleared one (stored as null) and a deleted account's are not counted.
+    for (const [value, deletedAt] of [
+      ["44", null],
+      ["45", null],
+      [null, null],
+      ["46", new Date()],
+    ] as const) {
+      const person = await asUser(app);
+      await prisma.user.update({
+        where: { id: person.id },
+        data: { metadata: { [asked.key]: value }, deletedAt },
+      });
+    }
+    const get = async (url: string) =>
+      (await app.inject({ method: "GET", url, headers: { cookie: admin.cookie! } })).json();
+    const rows = (await get("/admin/profile-fields?pageSize=100")).fields as {
+      id: string;
+      createdAt: string;
+      answerCount: number;
+    }[];
+    const rowOf = (id: string) => rows.find((row) => row.id === id);
+    const stored = await prisma.profileFieldDefinition.findUniqueOrThrow({
+      where: { id: asked.id },
+    });
+    const told = { createdAt: stored.createdAt.toISOString(), answerCount: 2 };
+    expect(rowOf(asked.id)).toMatchObject(told);
+    expect(rowOf(other.id)).toMatchObject({ answerCount: 0 });
+    expect((await get(`/admin/profile-fields/${asked.id}`)).field).toMatchObject(told);
+  });
+
   it("S2 400 — a page size beyond the declared maximum is refused, not clamped", async () => {
     const admin = await configurator();
     const res = await app.inject({
