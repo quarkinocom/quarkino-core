@@ -23,6 +23,7 @@ import { useLocalMedia } from "../helpers/local-media.js";
  *        the sizes its row says, once.
  *   PA3. when storage refuses the files, no row is written, and the recipe step
  *        says which image and why.
+ *        A recipe is refused before its first step, never left half-applied.
  *   PA4. a row an older install left without files gets them, under its own keys.
  *   PA5. the doctor's look-up names exactly the rows whose files are missing,
  *        and an outage is an error and never a missing file.
@@ -105,6 +106,35 @@ describe("PA3 — storage that refuses", () => {
     }
     expect(await prisma.asset.count()).toBe(0);
   });
+
+  it("🔴 refuses a recipe before its first step, and a second run applies it", async () => {
+    const { resetMediaStorage } = await import("../../src/lib/storage/s3-storage.js");
+    const { applyRecipe } = await import("../../src/recipes/engine.js");
+    const { loadFirstPartyRecipe } = await import("../../src/recipes/first-party.js");
+    await bootstrapInstance(
+      prisma,
+      { owner: { email: "owner@install.example.test" } },
+      { modules: "all" },
+    );
+    const titleBefore = await prisma.setting.findUnique({ where: { key: "tagline" } });
+    const apply = () => applyRecipe(loadFirstPartyRecipe("corporate-site")!, { modules: "all" });
+    process.env.MEDIA_LOCAL_ROOT = "/dev/null/media";
+    resetMediaStorage();
+    try {
+      await expect(apply()).rejects.toMatchObject({
+        name: "RecipeRefusedError",
+        message: expect.stringMatching(/placeholder image "hero" could not be stored.*MEDIA_/s),
+      });
+    } finally {
+      process.env.MEDIA_LOCAL_ROOT = media.root;
+      resetMediaStorage();
+    }
+    expect(await prisma.recipeApplication.count()).toBe(0);
+    expect(await prisma.setting.findUnique({ where: { key: "tagline" } })).toEqual(titleBefore);
+    expect(await prisma.entry.count({ where: { contentType: { key: "landing" } } })).toBe(0);
+    await apply();
+    expect((await prisma.recipeApplication.findFirstOrThrow()).status).toBe("APPLIED");
+  }, 120_000);
 });
 
 describe("PA4, PA5 — a row an older install left without files", () => {

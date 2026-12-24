@@ -8969,6 +8969,17 @@ Additive unless a row says fix. A fix changes an answer that was a defect; nothi
 | Nav item `system.languages`                 | additive  | `locales:manage`, in the `system` group                                                                                                                                                                                                 |
 | Translatable surface `countWithout`         | additive  | An optional method of a type translated as rows, so its owner counts what a new default leaves without a sister; content's `entry` contributes it                                                                                       |
 
+### Behaviour and additive: pictures from any origin, and lost files (#192)
+
+| Surface                                                  | Change    | Detail                                                                                                                                                                                                                       |
+| -------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /media/{assetId}`, `GET /media/{assetId}/{variant}` | behaviour | A public file answers `Cross-Origin-Resource-Policy: cross-origin`, on a 304 too, so a panel or a storefront on another origin can show it. It said `same-origin`, and the browser dropped the picture                       |
+| `GET /media/private/{token}`                             | none      | Keeps `same-origin`. Open the link as a page or a download, as before: the header restricts embedding only                                                                                                                   |
+| The same three, and every download of a stored file      | behaviour | A file storage does not hold is 404 `media.media_not_found`, on the disk and on S3. It was 500. A store that does not answer is still 500                                                                                    |
+| `GET /config/`                                           | behaviour | On a fresh install `logo` and `favicon` are null until an operator sets them. The `corporate-site` recipe pointed them at a record with no file. An instance installed before keeps its value: choose a logo in the settings |
+| `quarkino doctor` check `media files`                    | additive  | Warns (exit 0) naming the media records whose files storage does not hold                                                                                                                                                    |
+| `quarkino recipe apply`, `install --recipe`              | behaviour | A recipe that names a placeholder image stores its files, before its first step: without working storage it is refused and nothing of it is applied. `.env.example` names `MEDIA_STORAGE_MODE=in_process` for development    |
+
 ## The helpdesk (D-011)
 
 The helpdesk module and the kernel foundations it rests on, step by step. Every row is additive

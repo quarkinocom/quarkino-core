@@ -69,6 +69,10 @@ scenario now carries an ABSOLUTE assertion as well (a PNG is `image/png`, a PDF 
 | S5  | a RAW document asked for `thumb`                              | 404 (its variant map is empty), while the same asset without a variant still streams                                                           | notfound |
 | S6  | an unknown asset id with a REAL variant name                  | 404 — the asset is resolved first, so a valid rendition name buys nothing                                                                      | notfound |
 | S7  | 🔴 every rendition of an asset marked INFECTED                | 404 for all of them and for the original — the verdict is on the ASSET, not per object                                                         | notfound |
+| S8  | 🔴 a rendition storage does not hold                          | 404 `media.media_not_found`, and no immutable cache (#192)                                                                                     | notfound |
+| S9  | 🔴 a rendition shown by a page of another origin              | `Cross-Origin-Resource-Policy: cross-origin` on the 200 **and on the 304**, whose headers replace the stored ones (#192)                       | happy    |
+
+S8 and S9 are in `test/endpoint/media/public-file.test.ts`.
 
 ## Sabotage
 

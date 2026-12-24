@@ -28,6 +28,9 @@ export const PLACEHOLDER_ASSETS = [
   { name: "product", width: 1200, height: 1500 },
 ] as const;
 
+export const isPlaceholderAsset = (key: string): boolean =>
+  PLACEHOLDER_ASSETS.some((placeholder) => placeholder.name === key);
+
 type Placeholder = (typeof PLACEHOLDER_ASSETS)[number];
 
 /** The renditions of a placeholder: what an uploaded image of that size has. */

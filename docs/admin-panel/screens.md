@@ -12,7 +12,8 @@ is to be checked before it is believed.
 
 Sign in, the challenge, the second factor, forgotten password. [foundation.md](foundation.md#session)
 has the three answers of a sign-in. Read the instance's logo, title and direction from `GET /config/`
-first, so that the page is branded before anybody signs in. The password-reset request answers the
+first, so that the page is branded before anybody signs in; `logo` and `favicon` are null until an operator
+sets them, and the panel shows its own mark. The password-reset request answers the
 same for a known and an unknown address: say "if the account exists".
 
 ### `my-account`
@@ -570,7 +571,8 @@ not enabled (422 `locale.not_enabled`), scheduling a published entry (409
 
 **Nav** `content.media`. Library with upload ([foundation.md](foundation.md#files)), focal point, video
 poster, usages (show them before a delete), orphans. Build the picker as a component: many screens use
-it. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
+it. A public file can be shown from the panel's own origin (#192). Its record may have lost its file: the
+address is then 404, so give every image a fallback. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
 the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
 feeds a folder picker. Experimental. Every asset carries `isPrivate`; a private one answers `url` null,
 and so do each size and the video's cover (#178). Branch on `isPrivate`, never build an `<img>` from a
