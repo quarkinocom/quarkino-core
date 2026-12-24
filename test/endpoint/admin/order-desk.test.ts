@@ -16,6 +16,7 @@ const { asAdminWithCapability, asOperatorIn, giveSystemRole } =
   await import("../../helpers/actors.js");
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
+const { makeCoupon } = await import("../../helpers/coupons.js");
 const { bustCurrencyCache } = await import("../../../src/services/currency/currency.service.js");
 const { bustSaleRules } = await import("../../../src/services/commerce/sale-rules/resolve.js");
 const { DRAFT_ORDER_NUMBER_PREFIX } =
@@ -758,6 +759,26 @@ describe("GET /admin/orders/drafts/{id}/shipping-options — #222: the methods a
     expect(found.pickup.map((o) => o.methodId)).toEqual([counter.id]);
 
     expect(await orderRow(draft.id)).toEqual(before);
+  });
+
+  it("🔴 S5 — a free-delivery code makes each listed fee what the order is charged: nothing", async () => {
+    await makeCoupon({
+      data: { code: "SHIPFREE", isActive: true, rules: [{ type: "FREE_SHIPPING", config: {} }] },
+    });
+    const draft = await openDraft();
+    await put(draft.id, "address", { address: ADDRESS });
+    expect((await options(draft.id)).offers).toMatchObject([{ methodId, amountMinor: 1500 }]);
+
+    const applied = await request(
+      "POST",
+      `/admin/orders/drafts/${draft.id}/coupons`,
+      { code: "SHIPFREE" },
+      await M(draft.id),
+    );
+    expect([applied.statusCode, applied.body]).toEqual([200, applied.body]);
+    expect((await options(draft.id)).offers).toMatchObject([{ methodId, amountMinor: 0 }]);
+    await put(draft.id, "shipping", { shippingMethodId: methodId });
+    expect((await orderRow(draft.id)).shippingCents).toBe(0);
   });
 
   it("S3 — a draft with nothing to send takes no method; a shop that does not ship says so", async () => {

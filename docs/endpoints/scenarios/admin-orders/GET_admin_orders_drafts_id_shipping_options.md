@@ -31,5 +31,6 @@ does not refresh the draft's money.
 | S2  | 🔴 no address yet                                                                               | `addressMissing: true`, only the counter; the order's row is unchanged             | happy                                     |
 | S3  | the shop's shipping switched off; then a draft of services only                                 | `unavailableReason: "shipping.inactive"`; then `needsShipping: false`              | happy                                     |
 | S4  | another organisation's operator; an unknown id; no cookie; an admin without the desk            | 404, 404, 401, 403                                                                 | ownership + notfound + unauth + forbidden |
+| S5  | 🔴 a free-delivery code put on the draft                                                        | the courier's fee was 15.00 and is 0, and 0 is what the order is charged           | happy                                     |
 
 **Not applicable:** `validation` (an id alone), `list` (bounded by the shop's methods, not paginated), `conflict` (a placed order is 409 `order_desk.not_a_draft`, as on every draft operation), `round-trip`, `pii`, `ratelimit`.
