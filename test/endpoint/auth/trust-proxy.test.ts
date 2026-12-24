@@ -30,6 +30,12 @@ describe("TRUST_PROXY parsing — #127", () => {
     expect(parseTrustProxy("true")).toBe(true);
     expect(parseTrustProxy(" 10.0.0.5 , 172.16.0.0/12 ")).toEqual(["10.0.0.5", "172.16.0.0/12"]);
   });
+
+  it("refuses a count of hops, which Fastify would read as no hop at all (#241)", () => {
+    expect(() => parseTrustProxy("1")).toThrow(/count of hops.*loopback,uniquelocal/s);
+    expect(() => parseTrustProxy(" 2 ")).toThrow(/count of hops/);
+    expect(parseTrustProxy("loopback, uniquelocal")).toEqual(["loopback", "uniquelocal"]);
+  });
 });
 
 describe("ADMIN_APP_URL — #127", () => {

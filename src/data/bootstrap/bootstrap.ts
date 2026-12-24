@@ -1,3 +1,4 @@
+import { INSTALL_ACCOUNT_NAMES } from "../../services/user/addressee.js";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import {
   acceptPassword,
@@ -276,7 +277,7 @@ export async function bootstrapInstance(
       tx,
       inputs.owner,
       ownerCredential,
-      { firstName: "Instance", lastName: "Owner" },
+      INSTALL_ACCOUNT_NAMES.owner,
       inputs.site.defaultLocale,
     );
     const developer = inputs.developer
@@ -284,7 +285,7 @@ export async function bootstrapInstance(
           tx,
           inputs.developer,
           developerCredential,
-          { firstName: "Instance", lastName: "Developer" },
+          INSTALL_ACCOUNT_NAMES.developer,
           inputs.site.defaultLocale,
         )
       : null;

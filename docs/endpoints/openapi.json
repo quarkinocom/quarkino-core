@@ -2966,6 +2966,13 @@
           "label": {
             "type": "string"
           },
+          "labelKey": {
+            "description": "The message `label` came from; null for an operator's own label or translation (#20 D14). Set on a read.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "overridable": {
             "type": "boolean"
           },
@@ -3623,6 +3630,7 @@
         "tags": [
           "health"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -4324,6 +4332,21 @@
                           "action": {
                             "type": "string"
                           },
+                          "actionLabel": {
+                            "examples": [
+                              "User deactivate"
+                            ],
+                            "type": "string"
+                          },
+                          "actionLabelKey": {
+                            "examples": [
+                              "kernel_audit.user.deactivate"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "actor": {
                             "$ref": "#/components/schemas/Actor"
                           },
@@ -4356,6 +4379,8 @@
                         "required": [
                           "id",
                           "action",
+                          "actionLabel",
+                          "actionLabelKey",
                           "targetType",
                           "createdAt"
                         ],
@@ -4469,6 +4494,21 @@
                         "action": {
                           "type": "string"
                         },
+                        "actionLabel": {
+                          "examples": [
+                            "User deactivate"
+                          ],
+                          "type": "string"
+                        },
+                        "actionLabelKey": {
+                          "examples": [
+                            "kernel_audit.user.deactivate"
+                          ],
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "actor": {
                           "$ref": "#/components/schemas/Actor"
                         },
@@ -4511,6 +4551,8 @@
                       "required": [
                         "id",
                         "action",
+                        "actionLabel",
+                        "actionLabelKey",
                         "targetType",
                         "createdAt",
                         "organizationId",
@@ -10089,11 +10131,19 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is the declared literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "action",
-                          "label"
+                          "label",
+                          "labelKey"
                         ],
                         "type": "object"
                       },
@@ -47565,6 +47615,13 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "personal": {
                                   "type": "boolean"
                                 },
@@ -47586,6 +47643,12 @@
                           },
                           "description": {
                             "type": "string"
+                          },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "filterSchema": {
                             "additionalProperties": true,
@@ -47627,6 +47690,12 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "mayIncludePersonal": {
                             "type": "boolean"
@@ -49348,6 +49417,12 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "enabled": {
                             "type": "boolean"
                           },
@@ -49359,6 +49434,13 @@
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "public": {
                             "type": "boolean"
@@ -49373,10 +49455,37 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "groups": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
-                    "features"
+                    "features",
+                    "groups"
                   ],
                   "type": "object"
                 }
@@ -69028,6 +69137,12 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "readOnly": {
                                   "type": "boolean"
                                 },
@@ -69042,11 +69157,23 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "key": {
                             "type": "string"
                           },
                           "label": {
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "matchColumns": {
                             "items": {
@@ -92606,6 +92733,12 @@
                                 "label": {
                                   "type": "string"
                                 },
+                                "labelKey": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "smsForm": {
                                   "enum": [
                                     "pattern",
@@ -92896,6 +93029,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -93139,6 +93278,12 @@
                     },
                     "label": {
                       "type": "string"
+                    },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "smsForm": {
                       "enum": [
@@ -93434,6 +93579,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -93723,6 +93874,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -94008,6 +94165,12 @@
                     "label": {
                       "type": "string"
                     },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "smsForm": {
                       "enum": [
                         "pattern",
@@ -94255,6 +94418,12 @@
                     },
                     "label": {
                       "type": "string"
+                    },
+                    "labelKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "smsForm": {
                       "enum": [
@@ -121560,6 +121729,22 @@
                             ],
                             "type": "string"
                           },
+                          "label": {
+                            "description": "Its name in the request's language, or the key where its unit names none (#20 D14).",
+                            "examples": [
+                              "Manage orders"
+                            ],
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "examples": [
+                              "commerce_capability.orders.manage"
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "owner": {
                             "description": "The unit that declares it: `kernel`, or the module's id.",
                             "examples": [
@@ -121570,6 +121755,8 @@
                         },
                         "required": [
                           "key",
+                          "label",
+                          "labelKey",
                           "owner",
                           "grantedTo",
                           "developerOnly"
@@ -126336,6 +126523,32 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "groups": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "page": {
                       "description": "The page actually returned.",
                       "type": "integer"
@@ -126356,6 +126569,7 @@
                     }
                   },
                   "required": [
+                    "groups",
                     "settings",
                     "total",
                     "page",
@@ -141228,7 +141442,7 @@
     },
     "/admin/support-visits/": {
       "get": {
-        "description": "One row per support session that was started, with who went in, whose account it was, which KIND of visit it was, and how many audited actions it produced. Every row carries `recording`, which states what is and is not recorded: an action count of zero means no action was recorded, never that nothing happened.",
+        "description": "One row per support session that was started, with who went in, whose account it was, which KIND of visit it was, and how many audited actions it produced. Every row carries `recording`, which states what is and is not recorded: an action count of zero means no action was recorded, never that nothing happened. The visits are those started in the acting organisation, as the audit log's rows are; the root organisation, and the permission held across organisations, read every one.",
         "operationId": "listSupportVisits",
         "parameters": [
           {
@@ -141533,7 +141747,7 @@
     },
     "/admin/support-visits/{visitId}": {
       "get": {
-        "description": "The visit's own audit rows, oldest first, bounded by the visit rather than by time — two sessions five minutes apart do not merge. An act taken by the same operator OUTSIDE any visit carries no visit id and cannot appear here.",
+        "description": "The visit's own audit rows, oldest first, bounded by the visit rather than by time — two sessions five minutes apart do not merge. An act taken by the same operator OUTSIDE any visit carries no visit id and cannot appear here. A visit outside the reach the list has is the 404 of an unknown one.",
         "operationId": "getSupportVisit",
         "parameters": [
           {
@@ -163392,7 +163606,7 @@
     },
     "/auth/verify-email/{token}": {
       "get": {
-        "description": "Opened from the emailed link. Processes the single-use token and 302-redirects to `{PUBLIC_WEB_URL}/email-verified?status=verified|changed|unavailable|invalid|expired`: `verified` an address confirmed, `changed` the account now signs in with its new address, `unavailable` the address asked for was taken in the meantime, `invalid` the link is not one (or was already used), `expired` the link ran out.",
+        "description": "Opened from the emailed link. Processes the single-use token and 302-redirects to a page that says what happened. The account the link belongs to decides which: an operator's is `{ADMIN_APP_URL}/account?emailStatus=…`, the panel's account page, when that is configured, and anybody else's `{storefront}/email-verified?status=verified|changed|unavailable|invalid|expired`, on the storefront of the one organisation they belong to or of the instance. A token nobody holds goes to the instance's storefront. The request cannot choose. Both carry the same values: `verified` an address confirmed, `changed` the account now signs in with its new address, `unavailable` the address asked for was taken in the meantime, `invalid` the link is not one (or was already used), `expired` the link ran out.",
         "operationId": "verifyEmail",
         "parameters": [
           {
@@ -163415,7 +163629,7 @@
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "summary": "Verify an email address from an admin-issued link (redirects to the storefront)",
+        "summary": "Follow an emailed address link (redirects to a page of the panel or the storefront)",
         "tags": [
           "auth"
         ],
@@ -163457,6 +163671,7 @@
         "tags": [
           "cart"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164445,6 +164660,7 @@
         "tags": [
           "cart"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164677,6 +164893,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164839,8 +165056,48 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 100,
+                            "type": "array"
                           }
                         },
+                        "required": [
+                          "variants"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -164884,6 +165141,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164995,6 +165253,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165157,8 +165416,48 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 100,
+                            "type": "array"
                           }
                         },
+                        "required": [
+                          "variants"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -165202,6 +165501,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165443,6 +165743,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165682,8 +165983,48 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 100,
+                            "type": "array"
                           }
                         },
+                        "required": [
+                          "variants"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -165716,6 +166057,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165786,6 +166128,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165929,6 +166272,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated",
         "x-stability": "experimental"
       }
@@ -165938,6 +166282,15 @@
         "description": "Requires a valid shipping option and (for home delivery) an address, plus accepted consent. A guest without `checkout_guest_enabled` → 403; an empty cart or missing address/consent → 400; a piece no longer available → 409.",
         "operationId": "placeOrder",
         "parameters": [
+          {
+            "description": "A key the client chooses for this attempt, 16 to 128 characters (a UUID is the documented choice). A repeat with the same key is answered with the first attempt's status and body and `Idempotent-Replayed: true`, and the write happens once.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "$ref": "#/components/parameters/AcceptLanguage"
           }
@@ -166073,6 +166426,7 @@
                     "type": "string"
                   },
                   "email": {
+                    "description": "The order's email. A guest's, required. A signed-in buyer whose account has no email (made by phone alone) sends one, kept on this order only and never written to the account; without one, 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
                     "format": "email",
                     "type": "string"
                   },
@@ -166408,6 +166762,7 @@
         "tags": [
           "checkout"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -166962,6 +167317,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "returnUrl": {
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
+                  },
                   "storeCard": {
                     "type": "boolean"
                   }
@@ -167292,6 +167653,7 @@
         "tags": [
           "collections"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -167508,6 +167870,7 @@
         "tags": [
           "config"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -167577,6 +167940,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -167802,6 +168166,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -167860,6 +168225,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -167978,6 +168344,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -168158,6 +168525,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -168236,6 +168604,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -168613,6 +168982,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -168878,6 +169248,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -169392,6 +169763,7 @@
         "tags": [
           "ugc"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       },
       "post": {
@@ -170168,6 +170540,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -170827,6 +171200,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -170967,6 +171341,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -171508,6 +171883,7 @@
         "tags": [
           "ugc"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       },
       "post": {
@@ -171948,6 +172324,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -172311,6 +172688,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -172418,6 +172796,7 @@
         "tags": [
           "documents"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -172626,6 +173005,7 @@
         "tags": [
           "forms"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -185788,6 +186168,12 @@
                       "id"
                     ],
                     "type": "object"
+                  },
+                  "returnUrl": {
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -194851,6 +195237,12 @@
                     "minLength": 2,
                     "pattern": "^[a-z0-9][a-z0-9_.-]*$",
                     "type": "string"
+                  },
+                  "returnUrl": {
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -196517,6 +196909,7 @@
         "tags": [
           "media"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -196595,6 +196988,7 @@
         "tags": [
           "media"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -196718,6 +197112,7 @@
         "tags": [
           "membership"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -196815,6 +197210,7 @@
         "tags": [
           "menus"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -196906,6 +197302,7 @@
         "tags": [
           "menus"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -197499,6 +197896,7 @@
         "tags": [
           "payments"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated",
         "x-stability": "experimental"
       }
@@ -197855,6 +198253,7 @@
         "tags": [
           "profiles"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -198485,6 +198884,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -198568,6 +198968,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -198751,6 +199152,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -198972,6 +199374,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199112,6 +199515,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199166,6 +199570,7 @@
         "tags": [
           "short-links"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199311,6 +199716,7 @@
         "tags": [
           "search"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199496,6 +199902,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199558,6 +199965,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199601,6 +200009,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199690,6 +200099,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199758,6 +200168,7 @@
         "tags": [
           "sitemap"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199799,6 +200210,7 @@
         "tags": [
           "sitemap"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199830,6 +200242,7 @@
         "tags": [
           "sitemap"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199874,6 +200287,7 @@
         "tags": [
           "settings"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -200228,6 +200642,7 @@
         "tags": [
           "shipping"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -200301,6 +200716,7 @@
         "tags": [
           "taxonomies"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -200471,6 +200887,7 @@
         "tags": [
           "taxonomies"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -200832,6 +201249,7 @@
         "tags": [
           "wallet"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -202842,6 +203260,7 @@
     "chat_bots.webhook.busy",
     "chat_bots.webhook.not_configured",
     "chat_bots.webhook.refused",
+    "checkout.account_email_required",
     "checkout.delivery_date_unavailable",
     "checkout.delivery_fields_invalid",
     "checkout.delivery_form_missing",
@@ -202852,7 +203271,9 @@
     "checkout.delivery_window_missing",
     "checkout.digital_requires_account",
     "checkout.email_required",
+    "checkout.in_progress",
     "checkout.order_not_payable",
+    "checkout.payment_in_flight",
     "checkout.piece_unavailable",
     "checkout.price_changed",
     "checkout.shipping_address_required",
@@ -203730,6 +204151,7 @@
     "payments.payment_not_found",
     "payments.receipt_not_found",
     "payments.reject_reason_required",
+    "payments.return_url_not_allowed",
     "price.list_currency_mismatch",
     "price.not_found",
     "price_list.exists",

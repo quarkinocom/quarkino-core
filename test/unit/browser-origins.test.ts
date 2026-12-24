@@ -80,6 +80,7 @@ describe("where it is refused", () => {
         queues: unreachable,
         recordedSchedulers: unreachable,
         messageOverrides: unreachable,
+        missingMedia: unreachable,
         stream: () => Promise.resolve({ status: null, firstEventMs: null }),
       },
     );
@@ -97,6 +98,7 @@ describe("where it is refused", () => {
         queues: unreachable,
         recordedSchedulers: unreachable,
         messageOverrides: unreachable,
+        missingMedia: unreachable,
         stream: () => Promise.resolve({ status: null, firstEventMs: null }),
       },
     );

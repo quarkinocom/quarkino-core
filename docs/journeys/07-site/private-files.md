@@ -45,7 +45,8 @@ flowchart TD
   mint -->|"201"| link["/media/private/{token}, 30 to 600 s"]
   link --> open{"GET /media/private/{token}"}
   open -->|"forged, altered, expired; file gone, quarantined, made public"| gone["404 media.private_link_invalid"]
-  open -->|"storage cannot give the bytes"| f500["500"]
+  open -->|"storage does not hold the file"| lost["404 media.media_not_found"]
+  open -->|"storage does not answer"| f500["500"]
   open -->|"200, private, no-store"| bytes["The bytes; audit row in the minter's name"]
 ```
 
@@ -121,7 +122,8 @@ They have no session here, or one that does not matter.
 | The file deleted since                                            | 404 `media.private_link_invalid`                | The same                 |                                     |
 | Quarantined, or its scan failed, since                            | 404 `media.private_link_invalid`                | The same                 |                                     |
 | Made public since, or now a case document                         | 404 `media.private_link_invalid`                | The same                 | Its public address, or its own door |
-| The object is missing at its location, or the location is down    | 500 `INTERNAL_SERVER_ERROR`; no audit row       | "Something went wrong"   | Try again; tell an operator         |
+| The object is missing at its location                             | 404 `media.media_not_found`; no audit row       | "Not found"              | Tell an operator: the file is lost  |
+| The location is down                                              | 500 `INTERNAL_SERVER_ERROR`; no audit row       | "Something went wrong"   | Try again; tell an operator         |
 | A fallback location is set and holds the object                   | 200, served from the fallback, the read counted | The file                 |                                     |
 | Opened again within its lifetime, by anybody                      | 200 again, another audit row                    | The file                 |                                     |
 | The minter lost their permission, or left, since the mint         | 200 until the expiry                            | The file                 |                                     |
@@ -148,9 +150,9 @@ link minted before it. Every failure is the same 404, so the route cannot be ask
    write [src/services/audit/audit.service.ts:1028-1044], and the bytes are sent after it
    [src/controllers/media/media.controller.ts:126-139]. D-010 F says every private download is audited;
    a database hiccup sends one unaudited.
-3. **Found:** "every failure is the same 404" is not exact. A missing object or a down location is a 500
-   [src/controllers/media/media.controller.ts:120] (_unverified_ for an S3 error: it carries no
-   `statusCode`, so the generic 500 is assumed), and a token over 512 characters is the router's 414, so
+3. **Fixed (#192), in part:** "every failure is the same 404" was not exact. An object storage does not hold
+   answered 500, and is 404 `media.media_not_found` on every driver now. **Found:** a location that does not
+   answer is still a 500, which is what it is, and a token over 512 characters is the router's 414, so
    the service's own `> 1024` check [src/services/media/private-link.service.ts:249] is never reached.
    Neither tells whether a file exists, so nothing leaks.
 4. Nothing revokes a link. A leaked address works until its expiry, at most ten minutes, for anybody.

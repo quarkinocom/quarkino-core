@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { composeFirstParty } from "../helpers/composition.js";
+import { useLocalMedia } from "../helpers/local-media.js";
 
 /**
  * A demo instance somebody can open (M62b T62.6, #28).
@@ -261,6 +262,18 @@ interface ListSurface {
 }
 
 /** Every admin GET with no path parameter whose 200 body carries an array. */
+/**
+ * Where a list's response carries a catalogue beside its records, the array
+ * that holds the records. The catalogue is what an operator may choose from,
+ * not something an operator made, and its being full says nothing about
+ * whether the demo filled the list: `/admin/service-clients/` lists the scopes
+ * a client may be given (the kernel declares `kernel:public_read`, #286) beside
+ * the clients, and a demo has no client.
+ */
+const RECORDS_OF: Readonly<Record<string, string>> = {
+  "/admin/service-clients/": "serviceClients",
+};
+
 function adminListSurfaces(): ListSurface[] {
   const spec = JSON.parse(
     readFileSync(join(process.cwd(), "docs", "endpoints", "openapi.json"), "utf8"),
@@ -279,9 +292,16 @@ function adminListSurfaces(): ListSurface[] {
     const get = operations.get;
     if (!get) continue;
     const schema = get.responses?.["200"]?.content?.["application/json"]?.schema;
-    const arrays = Object.entries(schema?.properties ?? {})
+    const all = Object.entries(schema?.properties ?? {})
       .filter(([, value]) => value?.type === "array")
       .map(([key]) => key);
+    const records = RECORDS_OF[path];
+    if (records !== undefined && !all.includes(records)) {
+      throw new Error(
+        `RECORDS_OF names \`${records}\` for ${path}, which its response has no array of`,
+      );
+    }
+    const arrays = records !== undefined ? [records] : all;
     if (arrays.length) surfaces.push({ path, arrays });
   }
   return surfaces;
@@ -296,6 +316,9 @@ describe("the demo instance (T62.6)", () => {
   let app: FastifyInstance;
   let cookie: string;
   let adminPassword: string;
+
+  // The demo recipe names placeholder images, and stores them (#192).
+  useLocalMedia();
 
   beforeAll(async () => {
     await resetDatabase();

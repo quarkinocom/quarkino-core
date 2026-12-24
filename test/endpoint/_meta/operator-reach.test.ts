@@ -141,6 +141,46 @@ interface Row {
  * control does not reach needs a row of its own below.
  */
 const BY_EXEMPTION: Record<string, Row> = {
+  "automation.repository.ts → spendByCurrencySince": {
+    control: "instance-wide",
+    reason:
+      "the instance's whole bill with its vendors, compared with the alert threshold; no figure of it reaches the caller of these routes.",
+  },
+  "automation.repository.ts → countUsageSince": {
+    control: "instance-wide",
+    reason:
+      "how many calls the instance made in the hour, compared with its limit; the caller is told only that the limit is reached.",
+  },
+  "automation.repository.ts → countUsageForActor": {
+    control: "instance-wide",
+    reason:
+      "the operator's own calls in the hour, whichever organisation they acted in: the limit is one person's.",
+  },
+  "suggestion-quality.service.ts → ownSuggestionAction": {
+    control: "instance-wide",
+    reason:
+      "keyed on the row's id and the operator who asked for the answer; anybody else's is an unknown id.",
+  },
+  "suggestion-quality.service.ts → recordAnswerVerdict": {
+    control: "instance-wide",
+    reason:
+      "an operator's own answer is keyed on its requester, and a review passes the ids recorded on an entry that `reviewableEntry` resolved in the acting organisation. It answers a verdict and nothing of the row.",
+  },
+  "suggestion-quality.service.ts → suggestionQualityByAction": {
+    control: "instance-wide",
+    reason:
+      "the instance's own vendor account; `onlyForTheInstance` refuses whoever does not speak for it before the read.",
+  },
+  "session.service.ts → liveSupportSessions": {
+    control: "instance-wide",
+    reason:
+      "the support visits running on one account, listed among that account's sessions. An account is the instance's, not an organisation's.",
+  },
+  "activity-feed.service.ts → listSecurityActivity": {
+    control: "instance-wide",
+    reason:
+      "one account's own security history, as the person sees it themselves. An account is the instance's, not an organisation's.",
+  },
   "short-link.service.ts → shortLinkQrCode": {
     control: "access-check",
     via: "getShortLink",

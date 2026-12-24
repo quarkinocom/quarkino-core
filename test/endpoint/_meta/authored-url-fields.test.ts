@@ -71,6 +71,15 @@ const CORE_SUBJECTS: Record<string, Row> = {
       "and path through `normaliseBrowserUrl`, the query stripped, before an operator's panel " +
       "renders it as a link.",
   },
+  "PaymentTransaction.returnUrl": {
+    trust: "navigable",
+    reason:
+      "#281 — the page a client names for the payer's return after a gateway, and the address " +
+      "of the 303 that ends the return. `allowedReturnUrl`: `navigableLink(url, hosts)`, then " +
+      "the exact origin against the record's organisation's storefront and " +
+      "`storefront_return_origins`. Checked at the start and again on the return, so an origin " +
+      "delisted in between is not gone to; `test/endpoint/payments/return-url.test.ts`.",
+  },
   "StorageMigration.target": {
     trust: "not-authored",
     reason:

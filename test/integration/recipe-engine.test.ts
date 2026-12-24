@@ -37,9 +37,13 @@ import { cli } from "../helpers/cli.js";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import { fingerprint as fingerprintOf } from "../helpers/table-fingerprint.js";
 import { composeFirstParty } from "../helpers/composition.js";
+import { useLocalMedia } from "../helpers/local-media.js";
 
 // The messages are the units' (M76 D76.4): this file resolves them with no app.
 await composeFirstParty();
+
+// The recipes here name placeholder images, which are stored when they are (#192).
+useLocalMedia();
 
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 

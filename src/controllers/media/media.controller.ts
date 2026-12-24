@@ -56,11 +56,15 @@ export async function streamAsset(
   const isOriginal = !variant || variant === "original";
   const etag = isOriginal || !cut ? null : variantEtag(asset, cut);
   if (etag && request.headers["if-none-match"]?.split(",").some((t) => t.trim() === etag)) {
-    return reply
-      .code(304)
-      .header("Cache-Control", REVALIDATE_CACHE_CONTROL)
-      .header("ETag", etag)
-      .send();
+    return (
+      reply
+        .code(304)
+        .header("Cache-Control", REVALIDATE_CACHE_CONTROL)
+        .header("ETag", etag)
+        // On the 304 too: its headers replace the stored response's.
+        .header(...EMBEDDABLE_ANYWHERE)
+        .send()
+    );
   }
 
   // The bucket THIS asset's bytes are in (M60 T60.9). Variants live beside
@@ -70,9 +74,21 @@ export async function streamAsset(
 
   if (etag) reply.header("Cache-Control", REVALIDATE_CACHE_CONTROL).header("ETag", etag);
   else reply.header("Cache-Control", IMMUTABLE_CACHE_CONTROL);
+  reply.header(...EMBEDDABLE_ANYWHERE);
   hardenFileResponse(reply, asset, resolvedType);
   return reply.type(resolvedType).send(object.body);
 }
+
+/**
+ * A public file may be shown by a page of any origin (#192): the panel and the
+ * storefronts are served from origins of their own, and the header's default,
+ * `same-origin`, makes a browser drop the image it has just downloaded.
+ *
+ * Only here. A private file's link is opened as a page or a download, which
+ * this header does not restrict, so it keeps the default and no other site can
+ * embed it.
+ */
+const EMBEDDABLE_ANYWHERE = ["Cross-Origin-Resource-Policy", "cross-origin"] as const;
 
 /**
  * What every response carrying a stored file's bytes says about them, public

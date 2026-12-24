@@ -4,6 +4,30 @@
  * change above this line.
  */
 import type { Readable } from "node:stream";
+import { NotFoundError } from "../../utils/app-error.js";
+
+/**
+ * Storage was asked for an object it does not hold (#192).
+ *
+ * Every driver's `getObject` rejects with this one error, whatever its own
+ * store calls the condition, and it is a 404: the record is there and its file
+ * is not, so there is nothing to serve and nothing the caller can repair. The
+ * driver's own error stays as the `cause`. A store that could not be asked (a
+ * credential, a network fault, a disk that will not be read) is never this.
+ */
+export class StoredObjectMissingError extends NotFoundError {
+  constructor(
+    readonly storageKey: string,
+    cause: unknown,
+  ) {
+    super({
+      message: `Storage holds no object under "${storageKey}".`,
+      messageKey: "media.media_not_found",
+    });
+    this.name = "StoredObjectMissingError";
+    this.cause = cause;
+  }
+}
 
 export interface PutInput {
   body: Buffer;
@@ -138,7 +162,10 @@ export interface MediaStorage {
    * would undo the flat-memory guarantee at the last step.
    */
   putStream(input: PutStreamInput): Promise<string>;
-  /** Fetch an object's bytes as a stream (used by the /media proxy). */
+  /**
+   * Fetch an object's bytes as a stream (used by the /media proxy). Rejects
+   * with {@link StoredObjectMissingError} when there is no such object.
+   */
   getObject(key: string): Promise<GetObjectResult>;
   /** Remove an object. Idempotent — deleting a missing key is a no-op. */
   delete(key: string): Promise<void>;

@@ -876,6 +876,11 @@ const DECLARED = composedDerived<AuditActionDefinition, ReadonlyMap<string, Audi
   },
 );
 
+/** The action declared under a key here, if any (#20 D14). */
+export function declaredAuditAction(key: string): AuditActionDefinition | undefined {
+  return DECLARED().get(key);
+}
+
 /** Every action declared here, the kernel's first and in its registry's order. */
 export function declaredAuditActions(): readonly AuditActionDefinition[] {
   return [...DECLARED().values()];

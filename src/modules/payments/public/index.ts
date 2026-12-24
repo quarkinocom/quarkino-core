@@ -46,6 +46,7 @@ export {
   findLatestPaymentTransactionFor,
   findPaymentTransactionByProviderRef,
   hasClaimedPaymentFor,
+  hasOpenPaymentFor,
   listPaymentTransactionsFor,
 } from "../../../repositories/payments/payment-transaction.repository.js";
 

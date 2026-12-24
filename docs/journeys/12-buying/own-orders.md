@@ -91,6 +91,8 @@ stateDiagram-v2
 
 **Result.** `cancelled`, for good. The money is on its way; the pieces can be bought by others at once.
 
+An unpaid order is also cancelled when its buyer checks the same basket out again ([checkout](checkout.md)): reason `superseded`, by the system, with no `order.cancelled` email. The list shows it as cancelled beside the order that replaced it; no response says why.
+
 **If, and else.**
 
 | What is different                             | Answer                                                     | What the person sees                            | What next                                                                                                                                                             |

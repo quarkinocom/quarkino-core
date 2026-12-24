@@ -533,6 +533,7 @@ export const divisionsImport = defineImporter(
   {
     key: "geo.divisions",
     label: "Places",
+    labelKey: "kernel_transfer.import.geo_divisions.label",
     description:
       "Load your own places from a spreadsheet: provinces, cities, towns and neighbourhoods, " +
       "each with a key of yours, its parent's key (or a country code, a province's ISO code or " +
@@ -541,6 +542,7 @@ export const divisionsImport = defineImporter(
       "leaves a place edited in the panel since as it is. A province whose ISO code is already " +
       "in the tree is bound to that province: it takes the file's names in other languages " +
       "while it has none, and keeps its own English name and coordinates.",
+    descriptionKey: "kernel_transfer.import.geo_divisions.description",
     exporterKey: "geo.divisions",
     // Creating places, which is what a file mostly does. An operator trusted to
     // add a town by hand may add a spreadsheet of them; a pack is its own right.

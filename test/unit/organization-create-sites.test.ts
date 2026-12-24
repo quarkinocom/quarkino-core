@@ -111,10 +111,10 @@ function pinnedCreatesInRepo(): { site: string; model: string }[] {
  * binding it at checkout is the decision" is.
  */
 const DELIBERATELY_ROOT: Readonly<Record<string, string>> = {
-  "src/services/media/reference-data.ts → Asset":
-    "the placeholder images are the install's reference data (M71 T71.3, D-003): the sync writes " +
-    "them before any tenant exists, settings and recipes name them, and every organisation that " +
-    "wants its own logo uploads one through the library into its own organisation.",
+  "src/services/media/placeholder-assets.ts → Asset":
+    "the placeholder images are the install's (#192): a recipe names them, run from the command " +
+    "line with no acting organisation, and the row is made once with its files. An organisation " +
+    "that wants its own images uploads them through the library into its own.",
   "src/services/inventory/reference-data.ts → InventoryCostingPolicy":
     "the instance's starting costing policy (D67.1, M71 T71.4): the root organisation's row IS " +
     "the instance's, as the model says, and the one the migration always wrote. A tenant that " +

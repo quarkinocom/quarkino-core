@@ -4,6 +4,7 @@ import { currentComposition } from "../../src/modules/composed.js";
 import { cli } from "../helpers/cli.js";
 import { inFirstParty } from "../helpers/composition.js";
 import { prisma, resetDatabase } from "../helpers/db.js";
+import { useLocalMedia } from "../helpers/local-media.js";
 
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 
@@ -13,6 +14,9 @@ vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }
  * call services that read the modules' features, events and messages, and
  * find them because the command composes them, as `install` and `upgrade` do.
  */
+
+// The recipe names placeholder images, and stores them (#192).
+useLocalMedia();
 
 beforeAll(async () => {
   await resetDatabase();

@@ -91,6 +91,7 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.from": "از",
   "notification.variable.fromVersion": "از نسخه",
   "notification.variable.graceEndsAt": "پایان مهلت",
+  "notification.variable.greeting": "خطاب آغاز پیام",
   "notification.variable.handle": "شناسه کاربری",
   "notification.variable.handlerKey": "پردازشگر",
   "notification.variable.heading": "سرتیتر",

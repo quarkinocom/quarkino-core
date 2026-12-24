@@ -33,7 +33,7 @@ type KeyParams = { key: string };
 export async function postWalletDeposit(
   request: FastifyRequest<{
     Params: { id: string };
-    Body: { amountMinor?: number; productKey?: string; methodKey?: string };
+    Body: { amountMinor?: number; productKey?: string; methodKey?: string; returnUrl?: string };
   }>,
   reply: FastifyReply,
 ) {
@@ -42,6 +42,7 @@ export async function postWalletDeposit(
     amountMinor: request.body.amountMinor,
     productKey: request.body.productKey,
     methodKey: request.body.methodKey,
+    returnUrl: request.body.returnUrl,
   });
   // `{ deposit }`, and `payment` beside it where the instance takes the money.
   return reply.header("cache-control", "private, no-store").code(201).send(started);

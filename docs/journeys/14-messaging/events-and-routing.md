@@ -32,8 +32,8 @@ flowchart TD
 
 ### J1. An operator reads what the instance says
 
-1. `GET /admin/notifications/events/` (search by key or label, filters, sort, pages) → **groups**, not events, are paged: each with a localised label, `mandatory`, `marketing`, `digestWindowMinutes`, and its events with their routes.
-2. They open one: `GET /admin/notifications/events/{key}` → variables (with `variableInfo`: label key and example of each), audiences, kinds it may use, `smsForm`, every step with its channel and position.
+1. `GET /admin/notifications/events/` (search by key or label, filters, sort, pages) → **groups**, not events, are paged: each with a localised label, `mandatory`, `marketing`, `digestWindowMinutes`, and its events with their routes. Each event's `label` is in their language too, with its `labelKey` (#20 D14); its `description` is the code's note, in English. The search matches the English label.
+2. They open one: `GET /admin/notifications/events/{key}` → its name in their language, variables (with `variableInfo`: label key and example of each), audiences, kinds it may use, `smsForm`, every step with its channel and position.
 
 **Result.** The screen of switches.
 

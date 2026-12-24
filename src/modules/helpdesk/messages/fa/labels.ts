@@ -1,0 +1,26 @@
+/** Persian catalogue: the helpdesk's settings, capabilities, event and feature, as the panel names them (#20 D14). */
+export const faHelpdeskLabels: Readonly<Record<string, string>> = {
+  "helpdesk_capability.helpdesk.assign": "واگذاری گفتگوهای پشتیبانی",
+  "helpdesk_capability.helpdesk.configure": "پیکربندی میز پشتیبانی",
+  "helpdesk_capability.helpdesk.moderate": "نظارت بر محتوای میز پشتیبانی",
+  "helpdesk_capability.helpdesk.oversee": "دیدن همهٔ گفتگوهای پشتیبانی",
+  "helpdesk_capability.helpdesk.reports": "خواندن گزارش‌های میز پشتیبانی",
+  "helpdesk_capability.helpdesk.work": "کار در صف‌های میز پشتیبانی",
+  "helpdesk_event.helpdesk.ticket_received.label": "تیکت پشتیبانی دریافت شد",
+  "helpdesk_feature.helpdesk_tickets.description":
+    "درخواست‌کنندگان تیکت‌های پشتیبانی خود را باز می‌کنند، می‌خوانند و پاسخ می‌دهند: با ورود، در حساب خود، و به‌عنوان مهمان با پیوندی که برایشان ایمیل شده است.",
+  "helpdesk_feature.helpdesk_tickets.label": "تیکت‌های پشتیبانی",
+  "helpdesk_setting.group.helpdesk": "میز پشتیبانی",
+  "helpdesk_setting.helpdesk_guest_link_days.label":
+    "روزهایی که پیوند مهمان پشتیبانی گفتگویش را باز می‌کند",
+  "helpdesk_setting.helpdesk_guest_tickets_enabled.label":
+    "بازدیدکنندگان بدون حساب می‌توانند تیکت پشتیبانی باز کنند",
+  "helpdesk_setting.helpdesk_intake_forms.label":
+    "فرم‌هایی که ارسالشان تیکت پشتیبانی باز می‌کند (شناسهٔ فرم‌ها، هر کدام در یک خط)",
+  "helpdesk_setting.helpdesk_retention_days.label":
+    "روزهایی که گفتگوی بستهٔ پشتیبانی نگه داشته می‌شود (۳۰ یا بیشتر)",
+  "helpdesk_setting.helpdesk_unrouted_visible_to.label":
+    "چه کسی گفتگوهای پشتیبانیِ بدون واحد را می‌بیند",
+  "helpdesk_setting.helpdesk_unrouted_visible_to.option.agents": "همهٔ کارشناسان",
+  "helpdesk_setting.helpdesk_unrouted_visible_to.option.leads": "فقط سرپرستان واحد",
+};

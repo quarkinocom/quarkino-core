@@ -3,6 +3,8 @@ export const enCheckout: Readonly<Record<string, string>> = {
   "checkout.signin_required": "Please sign in to complete your order.",
   "checkout.terms_required": "You must accept the terms to place an order.",
   "checkout.email_required": "An email address is required to check out.",
+  "checkout.account_email_required":
+    "Your account has no email address. Enter one for this order's receipt and updates.",
   "checkout.shipping_option_invalid": "Choose a valid shipping option.",
   "checkout.field_required": "This detail is required to check out.",
   "checkout.digital_requires_account":
@@ -15,6 +17,10 @@ export const enCheckout: Readonly<Record<string, string>> = {
   "checkout.shipping_option_unavailable":
     "That shipping option isn't available for your destination.",
   "checkout.piece_unavailable": "A piece in your cart is no longer available.",
+  // A second checkout of a basket whose earlier order is being paid (#275).
+  "checkout.payment_in_flight":
+    "Your earlier order from this cart is being paid. Finish or withdraw that payment first.",
+  "checkout.in_progress": "This cart is being checked out right now. Please try again.",
   // Delivery windows, slots & per-method fields (T29.22).
   "checkout.delivery_window_missing":
     "This method needs a delivery window that hasn't been set up.",

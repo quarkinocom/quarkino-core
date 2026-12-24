@@ -436,11 +436,13 @@ export const customersImport = defineImporter(
   {
     key: "people.customers",
     label: "Customers",
+    labelKey: "commerce_transfer.import.people_customers.label",
     description:
       "Correct customer names, phone numbers and language from a spreadsheet, and bring new " +
       "customers in. An account's status is not written: block or unblock it in the panel. The email address identifies the account and is never written; a row " +
       "with no email is identified by its phone number. Newsletter consent is carried in the file " +
       "and never written either.",
+    descriptionKey: "commerce_transfer.import.people_customers.description",
     exporterKey: "people.customers",
     // The WRITE permission. `users.export` lets an operator take the list out;
     // putting one back changes what the shop knows about its people.

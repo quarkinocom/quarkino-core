@@ -61,3 +61,36 @@ credential), `list`, `locale`.
 
 The staged race for S2, with the first settlement held open inside its transaction, is
 `test/integration/payment-settle-once.test.ts`.
+
+## Where the browser is sent: the organisation's storefront, and the client's page (#242 and #281)
+
+The 303 goes to the first of these, with `payment` and `status` set over any the page carried:
+
+1. The `returnUrl` the client named when it started the attempt (`POST /checkout/{orderId}/pay`,
+   `POST /me/payments/`, `POST /me/wallets/{id}/deposits`), stored on the attempt.
+2. The page the payable kind names for its record (none does today).
+3. The storefront's `/payments/result`.
+
+**The storefront is the paid record's organisation's** (#242). It used to be the instance's, so a
+second shop's buyers came back to the first shop's domain, where their session and basket are not.
+The organisation is asked of the kind (`organizationOf`), not of `describe`, which answers nothing for
+a record that is paid. A record of no organisation (a wallet deposit), and an instance with
+organisations off, use the instance's address, as before.
+
+**Never an open redirect.** A `returnUrl` is accepted only on the organisation's storefront origin or
+one listed in `storefront_return_origins`. Only the origin is compared, exactly: a look-alike host,
+another scheme or port, credentials in the address, a scheme-relative or relative address, and a
+non-web scheme are all refused at the start (422 `payments.return_url_not_allowed`, no attempt). It
+is checked again on the return, so an origin taken off the list after the start falls back to the
+result page. The return request is never read for an address.
+
+| #   | Scenario                                                                                    | Expected                                                                    | Test                                                   |
+| --- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ |
+| R1  | a page on a listed origin                                                                   | 303 to it, its own query kept, `payment` and `status` set over a forged one | `test/endpoint/payments/return-url.test.ts`            |
+| R2  | a page on the storefront's own origin                                                       | accepted without being listed                                               | `test/endpoint/payments/return-url.test.ts`            |
+| R3  | no `returnUrl`                                                                              | the result page, as before                                                  | `test/endpoint/payments/return-url.test.ts`            |
+| R4  | another origin, look-alike host, scheme, port, credentials, `//host`, a path, `javascript:` | 422 at the start; no attempt; a deposit `CANCELLED`                         | `test/endpoint/payments/return-url.test.ts`            |
+| R5  | the origin delisted between start and return                                                | the result page                                                             | `test/endpoint/payments/return-url.test.ts`            |
+| O1  | a paid order of a second organisation with its own `storefront_url`                         | 303 to that address                                                         | `test/integration/payment-return-organization.test.ts` |
+| O2  | an order of the root organisation                                                           | the instance's address                                                      | `test/integration/payment-return-organization.test.ts` |
+| O4  | an order of a second organisation, `returnUrl` on the instance's address                    | 422 at the start; its own address passes                                    | `test/integration/payment-return-organization.test.ts` |

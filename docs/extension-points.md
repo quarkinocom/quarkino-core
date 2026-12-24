@@ -239,7 +239,6 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `notifications.default-channel`    | kernel     |
 | `reference.countries`              | kernel     |
 | `reference.divisions`              | kernel     |
-| `media.placeholder-assets`         | kernel     |
 | `media.upload-policies`            | kernel     |
 | `media.upload-policy-translations` | kernel     |
 | `media.attachment-field-sets`      | kernel     |
@@ -1564,7 +1563,9 @@ No entries yet.
 
 ## `clientScopes`
 
-No entries yet.
+| Key                  | Owner  |
+| -------------------- | ------ |
+| `kernel:public_read` | kernel |
 
 ## `broadcastAudiences`
 

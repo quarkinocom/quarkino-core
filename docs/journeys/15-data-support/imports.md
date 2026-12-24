@@ -45,16 +45,16 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                | Answer                                         | What the person sees                                                                               | Next                 |
-| -------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------- |
-| Nothing allowed                  | `200`, empty                                   | Empty page                                                                                         | Ask for a permission |
-| Unknown importer, or not theirs  | `404 transfer.unknown_definition`              | One answer for both                                                                                |                      |
-| `params` is not a JSON object    | `400 transfer.import.params_malformed`         |                                                                                                    | Correct the client   |
-| A required parameter is missing  | `400 transfer.missing_filter`                  | "typeKey"                                                                                          | Choose the type      |
-| An undeclared parameter          | `400 transfer.unknown_filter`                  |                                                                                                    |                      |
-| Without the cost permission      | `200`, no cost columns                         | A colleague's template has more columns                                                            |                      |
-| `format=json`                    | accepted for the template                      | A file that cannot be uploaded back                                                                | Use jsonl            |
-| A right-to-left or Persian panel | English headers, and only those are recognised | A translated header is a missing column: the preview is `400 transfer.import.file.missing_columns` | Keep the headers     |
+| What is different                | Answer                                                                                                 | What the person sees                                                                               | Next                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | -------------------- |
+| Nothing allowed                  | `200`, empty                                                                                           | Empty page                                                                                         | Ask for a permission |
+| Unknown importer, or not theirs  | `404 transfer.unknown_definition`                                                                      | One answer for both                                                                                |                      |
+| `params` is not a JSON object    | `400 transfer.import.params_malformed`                                                                 |                                                                                                    | Correct the client   |
+| A required parameter is missing  | `400 transfer.missing_filter`                                                                          | "typeKey"                                                                                          | Choose the type      |
+| An undeclared parameter          | `400 transfer.unknown_filter`                                                                          |                                                                                                    |                      |
+| Without the cost permission      | `200`, no cost columns                                                                                 | A colleague's template has more columns                                                            |                      |
+| `format=json`                    | accepted for the template                                                                              | A file that cannot be uploaded back                                                                | Use jsonl            |
+| A right-to-left or Persian panel | The catalogue in Persian (`GET /admin/imports/`); the template and the recognised headers stay English | A translated header is a missing column: the preview is `400 transfer.import.file.missing_columns` | Keep the headers     |
 
 ### J2. Bring the file in: look first, then apply
 

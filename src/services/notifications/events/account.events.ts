@@ -13,7 +13,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     variables: ["firstName"],
     defaults: {
       subject: "Welcome to {{siteName}}",
-      body: "<p>Dear {{firstName}},</p><p>Welcome to {{siteName}}. Your account is ready.</p>",
+      body: "<p>{{greeting}}</p><p>Welcome to {{siteName}}. Your account is ready.</p>",
     },
   }),
   defineNotificationEvent({
@@ -32,7 +32,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "Support accessed your {{siteName}} account",
       body:
-        "<p>Dear {{firstName}},</p><p>A member of our support team signed in to your " +
+        "<p>{{greeting}}</p><p>A member of our support team signed in to your " +
         "{{siteName}} account to help with a request. This happened at {{at}}.</p>" +
         "<p>They cannot change your password, your second factor or your email address.</p>" +
         "<p>If you were not expecting this, please contact us.</p>",
@@ -55,7 +55,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "Your {{siteName}} password was changed",
       body:
-        "<p>Dear {{firstName}},</p><p>The password on your {{siteName}} account was changed at " +
+        "<p>{{greeting}}</p><p>The password on your {{siteName}} account was changed at " +
         "{{at}}. Other sign-in sessions on the account were ended ({{sessionsEnded}}), so any " +
         "device still signed in will need the new password.</p>" +
         "<p>If this was not you, contact us immediately — whoever did it can still read your " +
@@ -80,7 +80,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "The password on your {{siteName}} account was removed",
       body:
-        "<p>Dear {{firstName}},</p><p>The password on your {{siteName}} account was removed at " +
+        "<p>{{greeting}}</p><p>The password on your {{siteName}} account was removed at " +
         "{{at}}. The account now signs in with a one-time code only. Nobody was signed out: " +
         "every device that was signed in still is.</p>" +
         "<p>If this was not you, sign in, end the sessions you do not recognise and contact " +
@@ -113,7 +113,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "The sign-in address on your {{siteName}} account was changed",
       body:
-        "<p>Dear {{firstName}},</p><p>A member of our team changed the email address on your " +
+        "<p>{{greeting}}</p><p>A member of our team changed the email address on your " +
         "{{siteName}} account to {{newEmail}} at {{at}}. From now on that address signs in to this " +
         "account, and this one does not.</p>" +
         "<p>If you did not ask for this, contact us immediately from this address — it is the one " +
@@ -136,7 +136,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "The second sign-in step on your {{siteName}} account was removed",
       body:
-        "<p>Dear {{firstName}},</p><p>A member of our team removed the second sign-in step " +
+        "<p>{{greeting}}</p><p>A member of our team removed the second sign-in step " +
         "(authenticator app, passkeys and recovery codes) from your {{siteName}} account at " +
         "{{at}}. Signing in now asks for your password only until you set a new one up.</p>" +
         "<p>If you did not ask for this, change your password and contact us immediately.</p>",
@@ -159,7 +159,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "The phone number on your {{siteName}} account was changed",
       body:
-        "<p>Dear {{firstName}},</p><p>A member of our team changed the mobile number on your " +
+        "<p>{{greeting}}</p><p>A member of our team changed the mobile number on your " +
         "{{siteName}} account at {{at}}. The number is now: <strong>{{newPhone}}</strong> " +
         "(empty if it was removed).</p>" +
         "<p>If you did not ask for this, contact us immediately.</p>",
@@ -180,7 +180,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "A sign-in session was ended — {{siteName}}",
       body:
-        "<p>Dear {{firstName}},</p><p>A member of our team ended a sign-in session on your " +
+        "<p>{{greeting}}</p><p>A member of our team ended a sign-in session on your " +
         "{{siteName}} account at {{at}}. You may need to sign in again.</p>" +
         "<p>If you were not expecting this, please contact us.</p>",
     },
@@ -204,7 +204,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "Another account was merged into your {{siteName}} account",
       body:
-        "<p>Dear {{firstName}},</p><p>Another account was merged into your {{siteName}} account " +
+        "<p>{{greeting}}</p><p>Another account was merged into your {{siteName}} account " +
         "at {{at}}. What it held is on your account now, and the ways of signing in that came " +
         "with it now sign in to yours: {{identities}}.</p>" +
         "<p>If that other account was not yours, contact us immediately: somebody else may now " +
@@ -236,7 +236,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "Someone asked to change your {{siteName}} email address",
       body:
-        "<p>Dear {{firstName}},</p><p>A request was made to change the email address on your " +
+        "<p>{{greeting}}</p><p>A request was made to change the email address on your " +
         "{{siteName}} account to <strong>{{newEmail}}</strong>. The request expires on " +
         "{{expiresAt}}.</p><p><strong>Nothing has changed yet.</strong> This address still signs " +
         "you in and still receives your messages until the new one is confirmed.</p>" +
@@ -260,7 +260,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "Confirm your new {{siteName}} email address",
       body:
-        "<p>Dear {{firstName}},</p><p>Please confirm this address by visiting " +
+        "<p>{{greeting}}</p><p>Please confirm this address by visiting " +
         '<a href="{{verifyUrl}}">this link</a> before {{expiresAt}}. Until you do, your account ' +
         "keeps its current address.</p><p>If you did not ask for this, ignore this message — " +
         "nothing will change.</p>",
@@ -284,7 +284,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "Someone asked to change the phone number on your {{siteName}} account",
       body:
-        "<p>Dear {{firstName}},</p><p>A request was made to change the mobile number on your " +
+        "<p>{{greeting}}</p><p>A request was made to change the mobile number on your " +
         "{{siteName}} account to <strong>{{newPhone}}</strong>. A code was sent to that number, " +
         "and the request expires on {{expiresAt}}.</p><p><strong>Nothing has changed yet.</strong> " +
         "Your account keeps its current number until that code is entered.</p>" +
@@ -333,7 +333,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     defaults: {
       subject: "Your {{siteName}} data is ready to download",
       body:
-        "<p>Dear {{firstName}},</p><p>The copy of your data you asked for is ready. You can " +
+        "<p>{{greeting}}</p><p>The copy of your data you asked for is ready. You can " +
         'collect it <a href="{{downloadUrl}}">here</a> until {{expiresAt}}, while signed in to ' +
         "your account.</p><p>The link works once. If you did not ask for this, contact us — " +
         "somebody with access to your account did.</p>",
@@ -350,7 +350,7 @@ export const accountEvents: NotificationEventDefinition[] = [
     variables: ["firstName", "verifyUrl"],
     defaults: {
       subject: "Verify your {{siteName}} email address",
-      body: '<p>Dear {{firstName}},</p><p>Please confirm your email address by visiting <a href="{{verifyUrl}}">this link</a>.</p>',
+      body: '<p>{{greeting}}</p><p>Please confirm your email address by visiting <a href="{{verifyUrl}}">this link</a>.</p>',
     },
   }),
 ];

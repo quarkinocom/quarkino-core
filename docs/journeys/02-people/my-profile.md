@@ -127,7 +127,7 @@ A code lives on the row after its time until something touches it.
    ([`POST /me/security/step-up`](../../endpoints/scenarios/account-security/POST_me_security_step-up.md), `01-access`), then → `POST /me/profile/email` `{ email }` →
    200 `{ pending: { email, expiresAt } }`.
 2. The old address is told at once (`account.email_change_requested`). The new one gets a link, if nobody
-   has it.
+   has it. Both are written in the account's language, and the deadline is a date in it (#214).
 3. They open the link on any device, signed in or not → [`GET /auth/verify-email/{token}`](../../endpoints/scenarios/auth/GET_auth_verify_email_token.md) (`01-access`) →
    moved.
 4. Or → `DELETE /me/profile/email`, with the proof → 200 `{ pending: null }`. An administrator's own

@@ -63,6 +63,11 @@ export const settingSchema = {
     key: { type: "string" },
     group: { type: "string" },
     label: { type: "string" },
+    labelKey: {
+      type: ["string", "null"],
+      description:
+        "The message `label` came from; null for an operator's own label or translation (#20 D14). Set on a read.",
+    },
     type: { type: "string", enum: SETTING_TYPES },
     /** As the ACTING context sees it: an organisation's override, or the instance's (#153). */
     value: settingValueSchema,
@@ -104,8 +109,25 @@ export const settingResponseSchema = {
 
 export const settingListResponseSchema = {
   type: "object",
-  required: ["settings", "total", "page", "pageSize"],
-  properties: { settings: { type: "array", items: settingRef }, ...paginationMetaProperties },
+  required: ["groups", "settings", "total", "page", "pageSize"],
+  properties: {
+    /** The headings of the groups this admin may open, in the reader's language (#20 D14). */
+    groups: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["key", "label", "labelKey"],
+        properties: {
+          key: { type: "string" },
+          label: { type: "string" },
+          labelKey: { type: ["string", "null"] },
+        },
+      },
+    },
+    settings: { type: "array", items: settingRef },
+    ...paginationMetaProperties,
+  },
 } as const;
 
 // A machine key: lowercase, digits, underscores.

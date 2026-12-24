@@ -1249,6 +1249,12 @@
       "codes": ["BAD_GATEWAY"]
     },
     {
+      "key": "checkout.account_email_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "checkout.delivery_date_unavailable",
       "unit": "commerce",
       "statuses": [400],
@@ -1309,7 +1315,19 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "checkout.in_progress",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "checkout.order_not_payable",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "checkout.payment_in_flight",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -6572,6 +6590,12 @@
     },
     {
       "key": "payments.reject_reason_required",
+      "unit": "payments",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "payments.return_url_not_allowed",
       "unit": "payments",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]

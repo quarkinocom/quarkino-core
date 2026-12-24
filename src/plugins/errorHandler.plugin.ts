@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { AppError, BadGatewayError, LimitReachedError } from "../utils/app-error.js";
 import { ProviderError } from "../services/automation/providers/types.js";
 import type { FieldParams } from "../utils/app-error.js";
+import { StoredObjectMissingError } from "../lib/storage/media-storage.js";
 import { ERROR_CODES } from "../i18n/error-codes.js";
 import { resolveErrorMessage } from "../i18n/error-catalog.js";
 import { keyExists, resolveMessage } from "../i18n/message-catalog.js";
@@ -446,6 +447,11 @@ export default fp(function errorHandlerPlugin(fastify: FastifyInstance) {
       // the envelope like any refusal, and it is logged like any 500, because
       // it is precisely the thing somebody should be paged about.
       if (error.statusCode >= 500) request.log.error({ err: error }, error.message);
+      // A lost file is a 404 to the caller and news to whoever runs the
+      // instance (#192): the record says it is there.
+      else if (error instanceof StoredObjectMissingError) {
+        request.log.warn({ storageKey: error.storageKey }, error.message);
+      }
       // A granular messageKey localizes precisely; otherwise the coarse code is
       // used as the key with the throw's English string as fallback.
       const message = error.messageKey

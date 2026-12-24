@@ -1,5 +1,6 @@
 import { openResponse } from "../common.schemas.js";
 import { priceSchema } from "../commerce/price.schemas.js";
+import { MAX_LIVE_VARIANTS } from "../../services/inventory/variant-limits.js";
 import { ATTRIBUTE_SCHEMA } from "../../services/content/filters/catalog.filters.js";
 
 const SORTS = ["newest", "price_asc", "price_desc", "featured"] as const;
@@ -67,8 +68,24 @@ const imageSchema = {
   properties: { url: { type: "string" }, alt: { type: "string" } },
 } as const;
 
+/** One variant, key for key as a product's page lists it under `variants`. */
+const publicVariantSchema = {
+  type: "object",
+  required: ["id", "code", "options", "price", "availability"],
+  properties: {
+    id: { type: "string" },
+    code: { type: ["string", "null"] },
+    options: openResponse(
+      "a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+    ),
+    price: priceSchema,
+    availability: { type: "string" },
+  },
+} as const;
+
 export const productCardSchema = {
   type: "object",
+  required: ["variants"],
   properties: {
     id: { type: "string" },
     slug: { type: "string" },
@@ -93,6 +110,15 @@ export const productCardSchema = {
         "`price.currency`. Present only where they differ.",
       required: ["minMinor", "maxMinor"],
       properties: { minMinor: { type: "integer" }, maxMinor: { type: "integer" } },
+    },
+    variants: {
+      type: "array",
+      items: publicVariantSchema,
+      maxItems: MAX_LIVE_VARIANTS,
+      description:
+        "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` " +
+        "`POST /cart/lines` takes. Empty for a product without variants, which is added by its id. " +
+        `At most ${MAX_LIVE_VARIANTS}: a product has no more on sale at once.`,
     },
     onSale: { type: "boolean" },
     availability: { type: ["string", "null"] },
@@ -175,21 +201,6 @@ export const productVariantQuerySchema = {
       description: "A chosen option as `key:value`; repeat it for each option of the product.",
     },
     currency: productCurrencyQuerySchema.properties.currency,
-  },
-} as const;
-
-/** One variant, key for key as a product's page lists it under `variants`. */
-const publicVariantSchema = {
-  type: "object",
-  required: ["id", "code", "options", "price", "availability"],
-  properties: {
-    id: { type: "string" },
-    code: { type: ["string", "null"] },
-    options: openResponse(
-      "a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
-    ),
-    price: priceSchema,
-    availability: { type: "string" },
   },
 } as const;
 
