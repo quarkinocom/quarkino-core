@@ -438,11 +438,6 @@ export const AuditAction = {
   /// single subscription being touched.
   MembershipPlanCategoryCreated: "membership_plan_category.create",
   MembershipPlanCategoryDeleted: "membership_plan_category.delete",
-  /// The gift wrapping a shop offers, and its prices: a price written here is
-  /// what every basket that chooses the option is then charged.
-  GiftPackagingOptionCreated: "gift_packaging_option.create",
-  GiftPackagingOptionUpdated: "gift_packaging_option.update",
-  GiftPackagingOptionDeleted: "gift_packaging_option.delete",
   /// M52 T52.3/T52.4/T52.5 — curated rails. Reordering gets its own line rather
   /// than riding on `update`: rearranging what a storefront shows first is the
   /// act an operator will be asked about, and folding it into a generic update
@@ -815,6 +810,11 @@ export const AuditAction = {
   HelpdeskTicketCreated: "helpdesk.ticket.created",
   /** #182 C5b — an operator changed a ticket's status, priority or subject: before and after. */
   HelpdeskTicketUpdated: "helpdesk.ticket.updated",
+  /// The gift wrapping a shop offers, and its prices: a price written here is
+  /// what every basket that chooses the option is then charged.
+  GiftPackagingOptionCreated: "gift_packaging_option.create",
+  GiftPackagingOptionUpdated: "gift_packaging_option.update",
+  GiftPackagingOptionDeleted: "gift_packaging_option.delete",
 } as const;
 
 /**

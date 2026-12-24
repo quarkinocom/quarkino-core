@@ -236,8 +236,11 @@ describe("the kernel's registry, through the slot", () => {
     // `.updated`, `.followed`, `.unfollowed`, `.spam_marked`, `.intervened`;
     // `helpdesk.ticket.created`, `.updated`), appended after B2's. The 356 before them are held
     // to B2's digest.
-    expect(values).toHaveLength(369);
-    expect(new Set(values).size).toBe(369);
+    //
+    // Gift packaging: + `gift_packaging_option.create`, `.update` and `.delete`, appended after
+    // C5b's. The 369 before them are held to C5b's digest.
+    expect(values).toHaveLength(372);
+    expect(new Set(values).size).toBe(372);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -355,8 +358,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 356).join("\n")).digest("hex")).toBe(
       "f323e6d9bae280968bc1b187ca3d083ad17bf7a2d8b325d3741966decdae9dc7",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 369).join("\n")).digest("hex")).toBe(
       "a0572c9676b168e8df9179047580f24dfce68e3557bb0395dd3565d9a91c3995",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "adc49266faefa91167142e628597562872469ff2c48701f16e04475a3998d130",
     );
   });
 
