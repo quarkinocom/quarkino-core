@@ -7,7 +7,8 @@
 // answered; the repeat is served from this row and the handler does not run
 // again. A row with no `completed_at` is a first attempt still running.
 //
-// Keyed by the person, or by the service client (M81 T81.13): the same key
+// Keyed by the person, the service client (M81 T81.13), or a guest on the
+// checkout (by a hash of the cart token): the same key
 // from two owners is two rows, and one never reads the other's answer. Rows are pruned by the retention sweep.
 // ---------------------------------------------------------------------
 model IdempotencyRecord {
@@ -18,10 +19,16 @@ model IdempotencyRecord {
   user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   /// Whose request, when a service client's (M81 T81.13). Exactly one of the
-  /// two owners is set, which a CHECK constraint holds: a row nobody owns
+  /// owners is set, which a CHECK constraint holds: a row nobody owns
   /// would be an answer anybody's repeat could be served.
   clientId String?        @map("client_id")
   client   ServiceClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  /// Whose request, when a guest's on a route that takes one (the checkout):
+  /// the SHA-256 of the guest's cart token, never the token. No account to go
+  /// with, so the row goes with the retention sweep. One of the three owners
+  /// is set, which the CHECK constraint holds.
+  guestKeyHash String? @map("guest_key_hash")
 
   /// The `Idempotency-Key` header as the client sent it: 16 to 128 characters.
   key String
@@ -44,6 +51,7 @@ model IdempotencyRecord {
 
   @@unique([userId, key])
   @@unique([clientId, key])
+  @@unique([guestKeyHash, key])
   @@index([createdAt])
   @@map("idempotency_records")
 }

@@ -19,6 +19,7 @@ import { findProvider, transportTypeForKind } from "./providers/registry.js";
 import { patternsForRoute } from "./patterns/resolve.js";
 import type { ChannelMessage, RenderContract } from "./render/contracts.js";
 import { renderForContract, RenderContractError } from "./render/for-contract.js";
+import { contextForReader, readerFormat } from "./render/reader.js";
 import { resolveTemplateForSend } from "./render/resolve-template.js";
 
 /**
@@ -171,10 +172,14 @@ export async function testSendTemplateForAdmin(
   // caller supplies it — so it is ambient here too, and spread the same way
   // round: a declared variable of that name still wins.
   const brand = await getEmailBrand();
-  const context: Record<string, string> = {
-    siteName: brand.name,
-    ...Object.fromEntries(definition.variables.map((name) => [name, `[${name}]`])),
-  };
+  const context = contextForReader(
+    {
+      siteName: brand.name,
+      ...Object.fromEntries(definition.variables.map((name) => [name, `[${name}]`])),
+    },
+    template.locale ?? locale,
+    await readerFormat(),
+  );
 
   const rendered: Partial<Record<RenderContract, ChannelMessage>> = {};
   let renderFailure: string | null = null;

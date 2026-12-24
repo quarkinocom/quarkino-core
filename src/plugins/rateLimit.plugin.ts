@@ -13,6 +13,7 @@ import {
   type RateLimitTierName,
 } from "../config/rate-limit-tiers.js";
 import { RateLimitedError, ServiceUnavailableError } from "../utils/app-error.js";
+import { serviceAwareKey, serviceAwareMax } from "../services/clients/service-reader.js";
 
 /**
  * Which headers a 429 carries (#683 AC1/AC3).
@@ -75,6 +76,15 @@ const sharedOptions = {
  * store to avoid a Redis dependency.
  */
 export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
+  // A service key that was sent and refused is answered here, after the route's
+  // limiter has counted the request by address (#286): a caller sending junk
+  // keys is limited as any anonymous caller is, and never reaches the handler.
+  fastify.addHook("preValidation", function (request): Promise<void> {
+    return request.serviceKeyRefusal
+      ? Promise.reject(request.serviceKeyRefusal)
+      : Promise.resolve();
+  });
+
   // The ceiling is deployment config, not a hardcoded constant (M30 T30.5): a
   // benchmark raises it explicitly, and whatever a deployment runs with is
   // visible in its config rather than hidden behind a mode flag.
@@ -187,6 +197,36 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
     // what the first version of this did and what the generated report showed.
     const bespoke = bespokeOf(routeOptions.config);
     const limit = effectiveLimit(tier, bespoke, max);
+
+    // A storefront's server reading for its visitors (#286): an anonymous read
+    // with no limit of its own is counted against a service client that proves
+    // itself in `X-Service-Key`, at its higher number, and against the address
+    // otherwise, a refused key included (it is answered after it was counted).
+    // Nothing else: not a write, not a route with a number of its own (a code
+    // sent by SMS, a sign-in), not a signed-in route, and not a link a browser
+    // follows (`NOT_SERVICE_READ`): a shop's server never reads those for its
+    // visitors, so a client's larger number has no business on them.
+    const serviceReadable =
+      chosen === "public-unauthenticated" &&
+      !bespoke &&
+      methods.every((method) => ["GET", "HEAD"].includes(method.toUpperCase())) &&
+      !NOT_SERVICE_READ.some((pattern) => pattern.test(path));
+    if (serviceReadable) {
+      routeOptions.config = {
+        ...(routeOptions.config as Record<string, unknown> | undefined),
+        rateLimit: {
+          ...limit,
+          max: serviceAwareMax(limit.max),
+          keyGenerator: serviceAwareKey,
+        },
+      };
+      if (describesAnOperation) {
+        schema["x-rate-limit-tier"] = chosen;
+        schema["x-rate-limit-service-read"] = true;
+      }
+      return;
+    }
+
     routeOptions.config = {
       ...(routeOptions.config as Record<string, unknown> | undefined),
       rateLimit: {
@@ -333,6 +373,26 @@ function isStricterTier(a: RateLimitTierName, b: RateLimitTierName): boolean {
 }
 
 /** Fastify's `/admin/users/:id` → the spec's `/admin/users/{id}`. */
+/**
+ * The anonymous reads a service client's `X-Service-Key` never counts (#286),
+ * by spec path: the links a browser follows, not a page a shop's server
+ * renders. A gateway's return and redirect, an emailed or signed token, a
+ * draft's preview, a sign-in's link, a guest's own helpdesk ticket (read with
+ * the guest's credential, from the guest's browser), and the probes. These stay keyed by the
+ * address at the anonymous number whatever the header says.
+ */
+const NOT_SERVICE_READ: readonly RegExp[] = [
+  /^\/auth\//,
+  /^\/payments\/(return|redirect)\//,
+  /^\/checkout\/return\//,
+  /^\/newsletter\//,
+  /^\/helpdesk\/guest\//,
+  /^\/media\/private\//,
+  /\{token\}/,
+  /\/preview$/,
+  /^\/(health|metrics)$/,
+];
+
 function specPath(url: string): string {
   return url.replace(/:([A-Za-z0-9_]+)/g, "{$1}");
 }

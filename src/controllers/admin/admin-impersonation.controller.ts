@@ -1,3 +1,4 @@
+import { firstNameOf } from "../../services/user/addressee.js";
 import { contactAddressOf } from "../../services/notifications/contact-address.js";
 import { prisma } from "../../database/prisma.js";
 import { notify } from "../../services/notifications/notify.js";
@@ -176,13 +177,13 @@ async function notifySupportAccess(subjectUserId: string): Promise<boolean> {
   if (!(await shouldNotifyOnSupportAccess())) return false;
   const user = await prisma.user.findUnique({
     where: { id: subjectUserId },
-    select: { email: true, phone: true, firstName: true },
+    select: { email: true, phone: true, firstName: true, lastName: true },
   });
   if (!user) return false;
 
   await notify(
     "account.support_access",
-    { firstName: user.firstName ?? "", at: new Date().toISOString() },
+    { firstName: firstNameOf(user), at: new Date().toISOString() },
     { user: contactAddressOf(user), dedupeKey: `support-access-${subjectUserId}-${Date.now()}` },
   );
   return true;

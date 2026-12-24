@@ -23,6 +23,7 @@ import { ACCOUNT_PROVISION, ADDRESS_PROVED, SIGN_IN_COMPLETE } from "./public/ac
 import { MARKETING_CONSENT } from "./public/marketing-consent.js";
 import { noConsentRecord } from "../../services/notifications/consent.js";
 import { FORM_STORE } from "./public/form-store.js";
+import { PUBLIC_READ_SCOPE } from "../../services/clients/service-reader.js";
 import { noFormStore } from "../../services/organization/instance-references.js";
 import { ORDER_STORE } from "./public/order-store.js";
 import { DEPARTMENT_WORK } from "./public/department-work.js";
@@ -63,6 +64,8 @@ export const KERNEL_DOMAIN = {
   // and the four upload intents, listed as a module's own are and under the
   // names they are stored with.
   auditActions: KERNEL_AUDIT_ACTIONS,
+  // #286: a storefront's server's public reads, counted as the client.
+  clientScopes: [PUBLIC_READ_SCOPE],
   uploadPolicies: KERNEL_UPLOAD_POLICIES,
   assetIntents: KERNEL_ASSET_INTENTS,
   // M72 T72.5: every capability a kernel route or registry checks. The content

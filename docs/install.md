@@ -113,6 +113,12 @@ docker compose run --rm install --recipe corporate-site --recipe shop
 | `divisions-ir`                       | Iran's 1,274 cities under the kernel's 31 provinces, named in Persian and English: the division pack `ir`                                                                      | —                                       |
 | `divisions-ir-tehran-neighbourhoods` | The 138 neighbourhoods of the city of Tehran: the division pack `ir-tehran-neighbourhoods`                                                                                     | `divisions-ir`, applied first           |
 
+`corporate-site`, `shop` and `showcase` name placeholder images, and their files are stored when the recipe
+is applied, so the media storage has to work by then: `MEDIA_LOCAL_ROOT` a directory this container can
+write (the `media` volume of this file), or `MEDIA_STORAGE_MODE=direct` with real `S3_*` values. They are
+stored before the recipe's first step. If storage refuses, nothing of the recipe is applied and the command
+names the image and the reason: fix the storage and run it again. The instance itself is installed either way.
+
 A division pack can also be installed later, from the panel or the command line, without a recipe:
 `quarkino division-pack list`, then `quarkino division-pack install ir` (it runs in that process, and
 needs no worker). `quarkino division-pack uninstall ir --dry-run` says what removing it would delete
@@ -165,18 +171,27 @@ an upgrade tells nobody, and its log says which.
 
 The API is published on `127.0.0.1:4000` only, for a proxy on the same host. With Nginx, a server
 block for the API's name passes every request to `http://127.0.0.1:4000` with the `Host`,
-`X-Forwarded-For` and `X-Forwarded-Proto` headers; `TRUST_PROXY=true` in `.env` (the default)
-makes the API read the client's address from them. `certbot --nginx -d <api-domain>` issues the
+`X-Forwarded-For` and `X-Forwarded-Proto` headers; `TRUST_PROXY=loopback,uniquelocal` in `.env`
+(the default) makes the API read the client's address from them, believed only from a peer on this
+host or the private network, which is where the proxy reaches it from through Docker's bridge. `certbot --nginx -d <api-domain>` issues the
 certificate and installs its renewal; the domain's A record must point at the host first.
 
 `TRUST_PROXY` also takes a comma-separated list of addresses or CIDRs (`TRUST_PROXY=10.0.0.5,172.16.0.0/12`):
 `X-Forwarded-For` is then believed only from a peer in the list, which is what an API called by the
 admin panel's own server needs, so that the per-IP limits, the lockout and the sign-in log see the
-operator's address and not the panel server's. `true` trusts every hop, `false` none.
+operator's address and not the panel server's. `false` trusts none. A count of hops (`1`) is
+refused at boot: Fastify cannot check the peer against a count, believes no hop at all, and every
+client would share the proxy's address.
+
+`true` trusts every hop, which means the left-most `X-Forwarded-For` address, and the caller writes
+that. Unless the edge proxy overwrites the header, anybody then chooses the address the API sees:
+their own rate-limit bucket, the address in the audit log, every guard keyed on it (#241). Use it
+only behind an edge that overwrites `X-Forwarded-For`.
 
 The admin password-reset link lands on the panel. It is built from `ADMIN_APP_URL` when that is set
 (the panel's public address, for a panel served from another origin) and from `PUBLIC_APP_URL`
-otherwise.
+otherwise. The link that confirms an operator's new email address lands on the panel too, at
+`{ADMIN_APP_URL}/account`; without `ADMIN_APP_URL` it lands on the storefront.
 
 To publish the API without a proxy, set `QUARKINO_BIND_ADDRESS` and `QUARKINO_HTTP_PORT`, and set
 `TRUST_PROXY=false`.

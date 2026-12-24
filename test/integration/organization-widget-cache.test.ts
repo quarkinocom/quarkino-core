@@ -63,9 +63,9 @@ beforeEach(async () => {
 });
 
 /** Resolve one widget as an all-capability admin acting for `organizationId`. */
-async function resolveFor(organizationId: string, key: string) {
+async function resolveFor(organizationId: string, key: string, grants: string[] = []) {
   return resolveSingleWidget(
-    { id: "admin-1", capabilities: new Set(CAPABILITIES), organizationId },
+    { id: "admin-1", capabilities: new Set(CAPABILITIES), organizationId, grants },
     key,
     null,
     resolveRange(30, NOW, "UTC"),

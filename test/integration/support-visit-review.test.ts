@@ -36,6 +36,9 @@ const { issueTokenPair } = await import("../../src/services/auth/token.service.j
 const { listSupportVisits, supportVisit } =
   await import("../../src/services/security/support-visit.service.js");
 
+/** The root reads every visit; what a tenant reads is `support-visits.test.ts`. */
+const EVERY_VISIT = { organizationId: "org_root", orgScope: "all_orgs" } as const;
+
 let app: FastifyInstance;
 
 beforeAll(async () => {
@@ -123,7 +126,7 @@ describe("one visit's acts, in order (AC 1)", () => {
       await app.inject({ method: "POST", url, headers: { cookie: visit.cookie }, payload: {} });
     }
 
-    const detail = await supportVisit(visit.visitId);
+    const detail = await supportVisit(visit.visitId, EVERY_VISIT);
     expect(detail.visit.visitId).toBe(visit.visitId);
     expect(detail.actions.length).toBeGreaterThanOrEqual(2);
     expect(detail.total).toBe(detail.actions.length);
@@ -137,7 +140,7 @@ describe("one visit's acts, in order (AC 1)", () => {
     const customer = await asUser(app);
     const op = await operator();
     const visit = await startVisit(op, customer.id, "readonly");
-    const detail = await supportVisit(visit.visitId);
+    const detail = await supportVisit(visit.visitId, EVERY_VISIT);
     expect(detail.visit.operator?.id).toBe(op.id);
     expect(detail.visit.subject?.id).toBe(customer.id);
     expect(detail.visit.kind).toBe("readonly");
@@ -165,7 +168,7 @@ describe("🔴 an empty visit does not claim nothing happened (AC 3)", () => {
     // has landed: on a loaded runner it had not, and `reads` was false.
     const detail = await vi.waitFor(
       async () => {
-        const found = await supportVisit(visit.visitId);
+        const found = await supportVisit(visit.visitId, EVERY_VISIT);
         if (!found.visit.recording.reads) throw new Error("the read is not counted yet");
         return found;
       },
@@ -207,8 +210,8 @@ describe("🔴 two visits do not merge (AC 4)", () => {
     });
 
     expect(first.visitId).not.toBe(second.visitId);
-    const a = await supportVisit(first.visitId);
-    const b = await supportVisit(second.visitId);
+    const a = await supportVisit(first.visitId, EVERY_VISIT);
+    const b = await supportVisit(second.visitId, EVERY_VISIT);
     expect(a.total).toBe(1);
     expect(b.total).toBe(1);
     expect(a.actions[0]!.id).not.toBe(b.actions[0]!.id);
@@ -235,7 +238,7 @@ describe("an act outside any visit never appears (AC 6)", () => {
     expect(outside, "the fixture must produce an act outside the visit").not.toBeNull();
     expect(outside!.impersonationVisitId).toBeNull();
 
-    const detail = await supportVisit(visit.visitId);
+    const detail = await supportVisit(visit.visitId, EVERY_VISIT);
     expect(detail.actions.map((a) => a.action)).not.toContain("user.sessions_read");
   });
 });
@@ -248,7 +251,7 @@ describe("a running visit reads, and says it is running (AC 7)", () => {
     const op = await operator();
     const visit = await startVisit(op, customer.id);
 
-    const during = await supportVisit(visit.visitId);
+    const during = await supportVisit(visit.visitId, EVERY_VISIT);
     expect(during.visit.live).toBe(true);
     expect(during.visit.endedAt).toBeNull();
 
@@ -260,7 +263,7 @@ describe("a running visit reads, and says it is running (AC 7)", () => {
     });
     expect(stopped.statusCode).toBe(200);
 
-    const after = await supportVisit(visit.visitId);
+    const after = await supportVisit(visit.visitId, EVERY_VISIT);
     expect(after.visit.live).toBe(false);
     expect(after.visit.endedAt).not.toBeNull();
     // The stop is a BOUNDARY, not an act inside the visit — counting it would
@@ -284,7 +287,7 @@ describe("the visit list", () => {
     });
     const second = await startVisit(op, customer.id);
 
-    const page = await listSupportVisits({});
+    const page = await listSupportVisits({}, EVERY_VISIT);
     expect(page.total).toBe(2);
     expect(page.visits.map((v) => v.visitId)).toEqual([second.visitId, first.visitId]);
     expect(page.visits.find((v) => v.visitId === first.visitId)!.actionCount).toBe(1);
@@ -297,10 +300,10 @@ describe("the visit list", () => {
     const mine = await startVisit(op, one.id);
     await startVisit(op, two.id);
 
-    const bySubject = await listSupportVisits({ subjectId: one.id });
+    const bySubject = await listSupportVisits({ subjectId: one.id }, EVERY_VISIT);
     expect(bySubject.visits.map((v) => v.visitId)).toEqual([mine.visitId]);
 
-    const byOther = await listSupportVisits({ operatorId: "nobody" });
+    const byOther = await listSupportVisits({ operatorId: "nobody" }, EVERY_VISIT);
     expect(byOther.total).toBe(0);
   });
 
@@ -310,7 +313,7 @@ describe("the visit list", () => {
     const customer = await asUser(app);
     const op = await operator();
     await startVisit(op, customer.id);
-    const page = await listSupportVisits({});
+    const page = await listSupportVisits({}, EVERY_VISIT);
     expect(page.visits[0]!.recording.reads).toBe(false);
   });
 });

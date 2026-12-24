@@ -12,7 +12,8 @@ is to be checked before it is believed.
 
 Sign in, the challenge, the second factor, forgotten password. [foundation.md](foundation.md#session)
 has the three answers of a sign-in. Read the instance's logo, title and direction from `GET /config/`
-first, so that the page is branded before anybody signs in. The password-reset request answers the
+first, so that the page is branded before anybody signs in; `logo` and `favicon` are null until an operator
+sets them, and the panel shows its own mark. The password-reset request answers the
 same for a known and an unknown address: say "if the account exists".
 
 ### `my-account`
@@ -24,7 +25,12 @@ true for an account whose only second factor is a passkey, and `twoFactor.hasPas
 is enrolled. Such an account steps up with its passkey: `POST /me/security/step-up/options`, then
 `POST /me/security/step-up` with `webauthn: { authToken, response }`. The operator's own email changes in
 two steps: `PATCH /admin/auth/me` `{ email }` leaves `email` as it was and answers `pendingEmail` and
-`pendingEmailExpiresAt` until the link is followed: show the pending address.
+`pendingEmailExpiresAt` until the link is followed: show the pending address. The link in the email lands
+the operator on **this page, `/account?emailStatus=…`** (#214); without a session, sign in first and keep the
+query. Show a message from it: `changed` (the new address signs in now), `verified`, `unavailable` (somebody
+took the address meanwhile: ask again with another) or `expired` (ask again). Take the address from
+`GET /admin/auth/me`, never from the query. A spent or cancelled link lands on the storefront with
+`status=invalid`: nothing says whose it was. It needs `ADMIN_APP_URL` set on the instance.
 
 ## Phase 2: Shell and shared kits
 
@@ -56,7 +62,7 @@ for a report favourite): show it as a badge, and nothing where it is null.
 
 ### `bulk`
 
-`GET /admin/bulk/{resource}/actions`, then `POST` with `dryRun` first: it answers, per id, whether it would succeed and the refusal key, and writes nothing. Resources today include users,
+`GET /admin/bulk/{resource}/actions` (each `label` in the request's language, with `labelKey`, #20 D14), then `POST` with `dryRun` first: it answers, per id, whether it would succeed and the refusal key, and writes nothing. Resources today include users,
 entries, orders, coupons, media (delete, never forced), submissions, cases and case documents, UGC,
 labels and customer groups. Stock is counted in bulk by a stocktake, and a balance is adjusted one
 wallet at a time on purpose.
@@ -115,6 +121,8 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
 - Today there are sales, orders, wallet, tax, users, content, translation, leads, cases, UGC,
   security, audit and system widgets.
+- `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
+  entries, and every entry at the root.
 - The sales widgets say `unit: "minor_units"` and `currency` (the instance's default, null when none is
   set) and count only orders in that currency: format with it, and label the figure with it.
   `orders.recent` items carry their own `currency`. A layout saved with no tiles stays empty.
@@ -129,12 +137,16 @@ phone, image, select). `overridable` and `overridden` describe an organisation's
 `version` read with a change ([foundation.md](foundation.md#writing)). A body naming another `group`
 than the row's is 422 on `group` (`settings.group_cannot_change`), and a declared key filed under a
 group with another guard 422 `settings.key_belongs_to_its_group`; `i18n_active_locales` must be a list of known codes that holds the default.
+The list answers `groups`, the headings to show, in the request's language; a label, an option's label
+and a heading carry `labelKey`, null for the operator's own words (#20 D14). Send `label` only when the
+operator edits it: a label sent back as read is not written.
 
 ### `features`
 
 **Nav** `system.features`. Switches with dependencies (`dependsOn`, `dependents`) and a `core` flag for those that stay on. Warn
 before switching one off: its routes become 404, and navigation must be read again. A refused row of
 `PUT /admin/features/` carries `errorKey` and `details` (`dependents` or `dependencies`): name them.
+Labels, descriptions and `groups` (the headings, in order) come in the request's language (#20 D14).
 
 ### `roles`
 
@@ -144,7 +156,9 @@ role's name and description are editable, its `level`, `sortOrder` and grants ar
 `role.system_role_edit_would_be_undone`): disable those controls. A role still held is deleted with
 `reassignTo`, which moves its members in the same step; each moved grant keeps its end date and a lapsed
 one is not moved. Handing out a role is 403 when it carries a capability the operator lacks, or when
-the operator does not outrank what the account keeps.
+the operator does not outrank what the account keeps. Name a capability by its `label`, in the
+request's language (`GET /admin/roles/capabilities`, #20 D14); `labelKey` null means a module named
+none, and the label is the key.
 
 ### `organizations`
 
@@ -179,6 +193,9 @@ returned: leave it out of the PATCH to keep it, and ask for it again when a fiel
 SMTP's `host`, changes, which is otherwise 422), verify and test; events
 with their channels, order and fallback steps; templates per channel and language with preview, reset
 and test send (the preview's `collapseKey` is declared for a push and never filled: it is set at send); reminders. **Test send delivers for real.**
+An event's `label` comes in the request's language, with `labelKey` (null for a row the code no longer
+declares); every response that returns an event does so, the PATCH and route echoes included. Its
+`description` stays English, and the list's search matches the English label (#20 D14).
 
 - **Build the channel form from `GET /admin/notifications/providers/`**: per channel kind, each provider's
   `configFields` (`kind` text, secret, number, boolean or select; `required`, `min`/`max`, `options`,
@@ -573,7 +590,8 @@ not enabled (422 `locale.not_enabled`), scheduling a published entry (409
 
 **Nav** `content.media`. Library with upload ([foundation.md](foundation.md#files)), focal point, video
 poster, usages (show them before a delete), orphans. Build the picker as a component: many screens use
-it. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
+it. A public file can be shown from the panel's own origin (#192). Its record may have lost its file: the
+address is then 404, so give every image a fallback. Alt text, title and caption (a map per locale) and the folder are edited with `PATCH /admin/media/{id}`;
 the library is searched with `q`, `folder`, `unfiled` and `mimeFamily`, and `GET /admin/media/folders`
 feeds a folder picker. Experimental. Every asset carries `isPrivate`; a private one answers `url` null,
 and so do each size and the video's cover (#178). Branch on `isPrivate`, never build an `<img>` from a
@@ -884,7 +902,9 @@ the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403
 `transfer.download_refused`, a file past its seven days 404 `transfer.download_expired`. A job left
 running by a dead worker ends `FAILED` (`transfer.failed_stalled`). A weekly or monthly schedule needs
-`dayOfWeek` or `dayOfMonth`.
+`dayOfWeek` or `dayOfMonth`. The catalogue's names, descriptions and column labels come in the
+request's language, each with its `labelKey` or `descriptionKey` (null for a literal); the file's
+headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
@@ -893,7 +913,9 @@ A preview once the job started is 409 `transfer.import.preview.not_previewable`.
 refused rows": `GET /admin/imports/jobs/{id}/failures` answers the operator's own file, only the failed
 rows, with a column saying why (XLSX for a spreadsheet, CSV otherwise), to correct and upload again; 404
 when nothing failed. An import writes no status: a customer's block and an entry's publication are
-done on their own screens.
+done on their own screens. The catalogue's words come in the request's language (#20 D14); the template's
+headers and the ones an upload is matched on stay English, so show the column's English label beside
+the translated one where the operator prepares a file.
 
 - **Places** (`geo.divisions`, gate `divisions.create`): the template has one `name_<locale>` column
   per enabled language beyond English, so fetch it again after a language is enabled. A skipped row
@@ -917,6 +939,8 @@ done on their own screens.
 
 ### `audit`
 
-**Nav** `system.audit`. Read only, with support visits. One entry is `GET /admin/audit-logs/{id}` (it adds the organisation and the acting
-operator of a support visit). The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
+**Nav** `system.audit`. Read only, with support visits, which are read in the same reach as the entries. One entry is `GET /admin/audit-logs/{id}` (it adds the organisation and the acting
+operator of a support visit). Show a row's `actionLabel`, its action named in the request's language
+(`actionLabelKey`, null for an action no unit declares any more); filter by `action`, the code (#20 D14).
+The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
 acting operator and metadata are its personal columns, and it reaches what the list does.

@@ -284,7 +284,7 @@ describe("POST /admin/service-clients/ — a client is made", () => {
     const list = await call("GET", BASE, admin.stale);
     expect(
       list.json<{ availableScopes: { key: string }[] }>().availableScopes.map((scope) => scope.key),
-    ).toEqual([probeRead.key, probeWrite.key]);
+    ).toEqual(["kernel:public_read", probeRead.key, probeWrite.key]);
     const given = await call("PATCH", `${BASE}/${existing.id}`, admin.fresh, {
       scopes: [probeRead.key, probeWrite.key],
     });
@@ -440,7 +440,7 @@ describe("GET /admin/service-clients/ — the list", () => {
     expect(none.json()).toMatchObject({ serviceClients: [], total: 0, page: 1 });
     expect(
       none.json<{ availableScopes: { key: string }[] }>().availableScopes.map((scope) => scope.key),
-    ).toEqual([probeRead.key, probeWrite.key]);
+    ).toEqual(["kernel:public_read", probeRead.key, probeWrite.key]);
 
     await aServiceClient({ key: "only" });
     const past = await call("GET", `${BASE}?page=2&pageSize=1`, admin.stale);

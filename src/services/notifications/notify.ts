@@ -39,6 +39,7 @@ import { channelsAccepting, destinationPrefix } from "./channels/destination-mat
 import { findProvider, transportTypeForKind, typesOfKind } from "./providers/registry.js";
 import type { ChannelMessage, RenderContract } from "./render/contracts.js";
 import { renderForContract, RenderContractError } from "./render/for-contract.js";
+import { contextForReader, readerFormat, type ReaderFormat } from "./render/reader.js";
 import { resolveTemplateForSend } from "./render/resolve-template.js";
 import {
   hasMarketingConsent,
@@ -827,6 +828,7 @@ async function dispatchRouteGroup(
   context: RenderContext,
   options: NotifyOptions,
   brand: EmailBrand,
+  format: ReaderFormat,
   outcome: NotifyOutcome,
 ): Promise<void> {
   const createDelivery = recording(outcome);
@@ -986,6 +988,11 @@ async function dispatchRouteGroup(
         recipientContext = { ...context, [UNSUBSCRIBE_VARIABLE]: url };
       }
 
+      // What the template is rendered with; `recipientContext` stays as the
+      // producer stated it, for what a program reads and for a digest, which
+      // renders later (#214).
+      const shown = contextForReader(recipientContext, template.locale ?? locale, format);
+
       // One render per contract the candidates declare — normally one, because
       // a kind's providers usually agree on their shape.
       const rendered: Partial<Record<RenderContract, ChannelMessage>> = {};
@@ -994,7 +1001,7 @@ async function dispatchRouteGroup(
         const provider = findProvider(channel.type);
         if (!provider || rendered[provider.renderContract]) continue;
         try {
-          rendered[provider.renderContract] = renderForContract(template, recipientContext, {
+          rendered[provider.renderContract] = renderForContract(template, shown, {
             contract: provider.renderContract,
             to: recipient.destination,
             ...(options.collapseKey !== undefined ? { collapseKey: options.collapseKey } : {}),
@@ -1120,7 +1127,7 @@ async function dispatchRouteGroup(
                 locales: [...new Set([locale, defaultLocale])],
                 channels,
                 to: recipient.destination,
-                context: recipientContext,
+                context: shown,
                 template,
               }),
             }
@@ -1185,6 +1192,7 @@ export async function notify(
     // brand (#1275), resolved once for every route below.
     const brand = await getEmailBrand();
     const withSiteName: RenderContext = { siteName: brand.name, ...context };
+    const format = await readerFormat(options.organization);
 
     for (const group of groupRoutes(event.channels)) {
       if (options.onlyKinds && !options.onlyKinds.includes(group.kind)) continue;
@@ -1196,6 +1204,7 @@ export async function notify(
           withSiteName,
           options,
           brand,
+          format,
           outcome,
         );
       } catch (err) {

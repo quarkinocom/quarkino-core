@@ -76,6 +76,11 @@ const DELIBERATELY_UNFILTERED: Record<string, string> = {
     "the member list shows each member's membership as `effectiveStatus` computes it, EXPIRED " +
     "included, so an operator can see why a member is not in force. It grants nothing: the reach " +
     "read is `findDepartmentIdsOf`, which filters on the expiry.",
+  // --- #182 T1: an organisation's desk opens a ticket only for its own customer
+  "desk-write.repository.ts → requesterTiesTo":
+    "opening a ticket on someone's behalf reads their membership in the acting organisation as " +
+    "stored; `desk-ticket.service.ts → mayOpenFor` applies `effectiveStatus` to it and counts only " +
+    "an ACTIVE one, so an expired membership ties nobody to the organisation.",
   // --- M81 T81.12: a merge refuses on the safe side of an expiry -------------
   // The read moved out of `absorb.ts → refuseAdministrators` with the M81
   // review's A5, which asks the same question of a session hand-off.

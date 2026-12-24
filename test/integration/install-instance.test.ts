@@ -33,9 +33,13 @@ import {
 import { shippedSettings } from "../helpers/shipped-settings.js";
 import { fingerprint, tableDigests } from "../helpers/table-fingerprint.js";
 import { composeFirstParty } from "../helpers/composition.js";
+import { useLocalMedia } from "../helpers/local-media.js";
 
 // The features are the units' (M76 D76.4): this file reads them with no app.
 await composeFirstParty();
+
+// The recipes here name placeholder images, which are stored when they are (#192).
+useLocalMedia();
 
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 
@@ -73,24 +77,6 @@ function migrationsWith(edit: (dir: string) => void): string {
   return dir;
 }
 
-/** The image settings, which hold an asset id: different in every database, for the same file. */
-const IMAGE_SETTINGS = ["favicon", "logo", "og_image"];
-
-/** The reference tables, with an image setting's asset named by its placeholder key. */
-async function referenceSnapshot(keys: string[]) {
-  const snapshot = await snapshotTables(prisma, TABLES, keys);
-  for (const key of IMAGE_SETTINGS) {
-    const row = snapshot.settings?.[key];
-    if (!row || typeof row.value !== "string") continue;
-    const asset = await prisma.asset.findUnique({
-      where: { id: row.value },
-      select: { checksum: true },
-    });
-    row.value = `asset:${asset?.checksum ?? "missing"}`;
-  }
-  return snapshot;
-}
-
 const scratch: string[] = [];
 afterAll(() => {
   for (const dir of scratch) rmSync(dir, { recursive: true, force: true });
@@ -123,7 +109,7 @@ describe("installInstance (M71 T71.10)", () => {
       bootstrap: { owner: { email: OWNER }, site: { name: "Quarkino Demo" } },
     });
     expect(report.recipes).toEqual([]);
-    const installed = JSON.parse(pinText(await referenceSnapshot(keys))) as Record<
+    const installed = JSON.parse(pinText(await snapshotTables(prisma, TABLES, keys))) as Record<
       string,
       Record<string, unknown>
     >;

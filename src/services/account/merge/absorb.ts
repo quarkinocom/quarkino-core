@@ -1,3 +1,4 @@
+import { firstNameOf } from "../../user/addressee.js";
 import type { FastifyBaseLogger } from "fastify";
 import { prisma } from "../../../database/prisma.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
@@ -255,14 +256,14 @@ async function tellTheSurvivor(
 ): Promise<void> {
   const survivor = await prisma.user.findUnique({
     where: { id: intoUserId },
-    select: { firstName: true },
+    select: { firstName: true, lastName: true },
   });
   await notify(
     "account.absorbed_another",
     {
-      firstName: survivor?.firstName ?? "",
+      firstName: survivor ? firstNameOf(survivor) : "",
       at: new Date().toISOString(),
-      identities: identitiesMoved.length > 0 ? identitiesMoved.join(", ") : "none",
+      identities: identitiesMoved.length > 0 ? identitiesMoved.join(", ") : "—",
     },
     // An account is absorbed once, so the absorbed id is the whole key.
     { accounts: intoUserId, dedupeKey: `account-absorbed-${fromUserId}` },

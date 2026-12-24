@@ -20,7 +20,12 @@ const NOW = new Date("2026-08-12T12:00:00Z");
 const ctx = (): WidgetResolveContext => ({
   config: {},
   range: resolveRange(30, NOW, "UTC"),
-  admin: { id: "a", capabilities: NO_CAPABILITIES, organizationId: ROOT_ORGANIZATION_ID },
+  admin: {
+    id: "a",
+    capabilities: NO_CAPABILITIES,
+    organizationId: ROOT_ORGANIZATION_ID,
+  },
+  reach: { organizationId: ROOT_ORGANIZATION_ID, orgScope: "all_orgs" },
   now: NOW,
 });
 const resolve = (key: string): Promise<WidgetData> => getWidget(key)!.resolve(ctx());

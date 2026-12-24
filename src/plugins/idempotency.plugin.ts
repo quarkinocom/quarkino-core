@@ -11,6 +11,7 @@ import {
   claimKey,
   completeKey,
   fingerprintOf,
+  guestOwnerOf,
   releaseKey,
   type IdempotencyOwner,
   type StoredAnswer,
@@ -43,6 +44,14 @@ export interface IdempotencyRouteConfig {
   readonly required: boolean;
   /** The answer is stored secret-boxed, for a body that must not be readable at rest. */
   readonly sensitive?: boolean;
+  /**
+   * What names a guest on a route that serves one (`authenticateOptional`):
+   * an opaque credential the request carries, such as the guest cart's token.
+   * Only its hash is kept. A guest who carries none is served unclaimed: there
+   * is nobody to answer a repeat to, and nothing they could repeat was theirs.
+   * Without it, a route that is not authenticated cannot opt in.
+   */
+  readonly guestOwner?: (request: FastifyRequest) => string | null;
 }
 
 declare module "fastify" {
@@ -83,6 +92,23 @@ function replay(reply: FastifyReply, answer: StoredAnswer) {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Whose record a request's key is. A service client's request has no
+ * `request.user` (M81 T81.13): the record is the client's, and its key never
+ * meets a person's. A guest is the route's to name, and a guest it cannot name
+ * has no record: `null`, and the request runs as one without a key.
+ */
+function ownerOf(request: FastifyRequest, config: IdempotencyRouteConfig): IdempotencyOwner | null {
+  if (request.client) return { clientId: request.client.id };
+  if (!config.guestOwner) return { userId: request.user.userId };
+  // 🔴 On a route that serves guests, `request.user` may hold a token that is
+  // no session (a two-factor challenge, an ended session) while the guard has
+  // cleared `authUserId`: that request is a guest, and its record is a guest's.
+  if (request.authUserId) return { userId: request.authUserId };
+  const guest = config.guestOwner(request);
+  return guest ? guestOwnerOf(guest) : null;
+}
+
 export default fp(function idempotencyPlugin(fastify: FastifyInstance) {
   async function preHandler(request: FastifyRequest, reply: FastifyReply) {
     const config = request.routeOptions.config.idempotency;
@@ -101,17 +127,16 @@ export default fp(function idempotencyPlugin(fastify: FastifyInstance) {
       throw new BadRequestError({ messageKey: "idempotency.key_invalid" });
     }
 
-    // A service client's request has no `request.user` (M81 T81.13): the
-    // record is the client's, and its key never meets a person's.
-    const owner: IdempotencyOwner = request.client
-      ? { clientId: request.client.id }
-      : { userId: request.user.userId };
+    const owner = ownerOf(request, config);
+    if (!owner) return;
     const requestHash = fingerprintOf({
       method: request.method,
       route: request.routeOptions.url ?? request.url,
       params: request.params,
       body: request.body,
-      organizationId: currentOrganizationId() ?? null,
+      // An operator's organisation, else the storefront a customer's request
+      // named: one person's key on two storefronts is two attempts.
+      organizationId: currentOrganizationId() ?? request.storefront?.organizationId ?? null,
     });
     const sensitive = config.sensitive === true;
 
@@ -184,12 +209,16 @@ export default fp(function idempotencyPlugin(fastify: FastifyInstance) {
       guards.includes(fastify.authenticate) ||
       guards.includes(fastify.authenticateAdmin) ||
       scopeRequiredBy(routeOptions) !== undefined;
-    if (!authenticated) {
+    // A route that serves guests too opts in only by naming the guest.
+    const namesItsGuest =
+      guards.includes(fastify.authenticateOptional) && typeof config.guestOwner === "function";
+    if (!authenticated && !namesItsGuest) {
       throw new Error(
         `idempotency: ${String(routeOptions.method)} ${routeOptions.url} opts in to ` +
-          "Idempotency-Key and is not authenticated. The store is keyed by the person or the " +
-          "service client, so a route with no `fastify.authenticate` and no " +
-          "`fastify.requireScope` in its onRequest cannot be idempotent this way.",
+          "Idempotency-Key and is not authenticated. The store is keyed by the person, the " +
+          "service client or a guest the route names, so a route needs `fastify.authenticate` " +
+          "or `fastify.requireScope` in its onRequest, or `fastify.authenticateOptional` with " +
+          "`idempotency.guestOwner`.",
       );
     }
 

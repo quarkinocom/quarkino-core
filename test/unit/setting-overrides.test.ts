@@ -136,7 +136,10 @@ describe("the override classification (#153)", () => {
     // sibling `helpdesk_guest_link_days` is a credential's lifetime and stays
     // the instance's.
     //
-    // #182 C10 raises it from 47 to 48 with `helpdesk_email_delay_seconds`.
+    // #281 raises it from 47 to 48 with `storefront_return_origins`: the other origins a shop's payers
+    // may be sent back to, which is the shop's to name as its address is.
+    //
+    // #182 C10 raises it from 48 to 49 with `helpdesk_email_delay_seconds`.
     // How long an agent's answer waits before the requester is emailed is the
     // organisation's own pace of work; the requester email reads it for the
     // conversation's organisation.
@@ -180,6 +183,7 @@ describe("the override classification (#153)", () => {
       "seo_title_template",
       "seo_twitter_handle",
       "site_title",
+      "storefront_return_origins",
       "storefront_url",
       "tagline",
       "text_direction",

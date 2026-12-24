@@ -1,3 +1,4 @@
+import { firstNameOf } from "../user/addressee.js";
 import {
   deletePushSubscriptionsForSession,
   deletePushSubscriptionsForUser,
@@ -339,7 +340,7 @@ export async function verifyOtpAndLogin(
     // Deduped per user so a retried verify can't send two welcome emails.
     await notify(
       "account.welcome",
-      { firstName: user.firstName ?? "there" },
+      { firstName: firstNameOf(user) },
       {
         user: contactAddressOf(user),
         dedupeKey: `welcome-${user.id}`,

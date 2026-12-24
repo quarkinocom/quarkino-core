@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1595 keys.
+1599 keys.
 
 ## kernel (741)
 
@@ -768,7 +768,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (340)
+## commerce (343)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -792,6 +792,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `cart.sale_not_started`                     | 409           | `CONFLICT`                                               |
 | `cart.variant_required`                     | 422           | `VALIDATION_FAILED`                                      |
 | `cart.variant_retired`                      | 409           | `CONFLICT`                                               |
+| `checkout.account_email_required`           | 422           | `VALIDATION_FAILED`                                      |
 | `checkout.delivery_date_unavailable`        | 400           | `BAD_REQUEST`                                            |
 | `checkout.delivery_fields_invalid`          | 422           | `VALIDATION_FAILED`                                      |
 | `checkout.delivery_form_missing`            | 400           | `BAD_REQUEST`                                            |
@@ -802,7 +803,9 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `checkout.delivery_window_missing`          | 400           | `BAD_REQUEST`                                            |
 | `checkout.digital_requires_account`         | 400           | `BAD_REQUEST`                                            |
 | `checkout.email_required`                   | 400           | `BAD_REQUEST`                                            |
+| `checkout.in_progress`                      | 409           | `CONFLICT`                                               |
 | `checkout.order_not_payable`                | 409           | `CONFLICT`                                               |
+| `checkout.payment_in_flight`                | 409           | `CONFLICT`                                               |
 | `checkout.piece_unavailable`                | 409           | `CONFLICT`                                               |
 | `checkout.price_changed`                    | 409           | `CONFLICT`                                               |
 | `checkout.shipping_address_required`        | 400           | `BAD_REQUEST`                                            |
@@ -1560,7 +1563,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.transfer_not_allowed`     | 403    | `FORBIDDEN`         |
 | `helpdesk.transfer_note_required`   | 422    | `VALIDATION_FAILED` |
 
-## payments (29)
+## payments (30)
 
 | Key                                      | Status        | Code                                                    |
 | ---------------------------------------- | ------------- | ------------------------------------------------------- |
@@ -1593,6 +1596,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `payments.payment_not_found`             | 404           | `NOT_FOUND`                                             |
 | `payments.receipt_not_found`             | 404           | `NOT_FOUND`                                             |
 | `payments.reject_reason_required`        | 422           | `VALIDATION_FAILED`                                     |
+| `payments.return_url_not_allowed`        | 422           | `VALIDATION_FAILED`                                     |
 
 ## wallet (45)
 

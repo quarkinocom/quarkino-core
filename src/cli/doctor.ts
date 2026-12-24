@@ -8,6 +8,7 @@ import {
   type ModuleChoice,
   type ModuleSelection,
 } from "../modules/selection.js";
+import type { MissingMediaReport } from "../services/media/missing-files.service.js";
 import { buildVersion } from "../version.js";
 import { parse, UsageError, type Command } from "./command.js";
 import { PROBES, type DatabaseFacts, type PreflightProbes } from "./preflight/probes.js";
@@ -71,6 +72,8 @@ export interface DoctorDeps {
   stream(url: string): Promise<StreamFacts>;
   /** The message overrides that need an operator, against this build's catalogues (#20 D14). */
   messageOverrides(): Promise<MessageOverrideFacts>;
+  /** The media records whose files storage does not hold (#192). */
+  missingMedia(): Promise<MissingMediaReport>;
 }
 
 /** What `messageOverrides` found: the counts, and the first `<locale>:<key>` of each state. */
@@ -100,6 +103,9 @@ const DEFAULT_PUBLIC_APP_URL = "http://localhost:4000";
 
 /** A job waiting this long has no worker taking it. */
 export const STUCK_AFTER_MS = 10 * 60 * 1000;
+
+/** How many media records without a file are named; the rest are counted. */
+const MISSING_MEDIA_NAMED = 5;
 
 export interface DoctorInput {
   env: NodeJS.ProcessEnv;
@@ -320,7 +326,38 @@ export async function runDoctor(input: DoctorInput, deps: DoctorDeps): Promise<D
     }
   }
 
-  // 7. A stream, read through the address clients use (M81 T81.4). Never a
+  // 7. The library's records against storage (#192). Never a `fail`: the
+  // instance runs, and each such address answers 404.
+  if (!facts?.state || !facts.install) {
+    skip("media files", "needs an installed instance (see schema)");
+  } else {
+    try {
+      const { total, examined, missing } = await deps.missingMedia();
+      const scope = examined < total ? `the newest ${examined} of ${total}` : `${total}`;
+      if (missing.length === 0) {
+        ok("media files", total === 0 ? "no media" : `${scope} looked up, every file is there`);
+      } else {
+        const named = missing.slice(0, MISSING_MEDIA_NAMED).map((m) => `${m.id} (${m.name})`);
+        const more = missing.length - named.length;
+        warn(
+          "media files",
+          `${missing.length} of ${scope} looked up have no file in storage: ` +
+            named.join(", ") +
+            (more > 0 ? `, and ${more} more` : ""),
+          "restore the files if they were lost. Otherwise choose another image wherever one is " +
+            "used (the logo and the favicon are settings), then delete it in the media library",
+        );
+      }
+    } catch (error) {
+      warn(
+        "media files",
+        `storage could not be asked: ${(error as Error).message}`,
+        "check the storage settings, and that the store is reachable from here",
+      );
+    }
+  }
+
+  // 8. A stream, read through the address clients use (M81 T81.4). Never a
   // `fail`: the worker waits on this command's exit code while the API is still
   // starting, and an API that is not up yet is not an instance that is broken.
   const base = (env.PUBLIC_APP_URL || DEFAULT_PUBLIC_APP_URL).replace(/\/+$/, "");
@@ -452,6 +489,8 @@ export const doctorCommand: Command = async (args, context) => {
           overridesNeedingAttention(),
         );
       },
+      missingMedia: async () =>
+        (await import("../services/media/missing-files.service.js")).findMissingMediaFiles(),
       recordedSchedulers: async () =>
         (await context.client()).installedScheduler.findMany({
           select: { queue: true, key: true, module: true },

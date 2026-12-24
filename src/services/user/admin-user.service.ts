@@ -1,3 +1,4 @@
+import { addresseeOf, firstNameOf } from "./addressee.js";
 import { assertHoldsRequiredIdentifiers } from "../auth/required-identifiers.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { acceptPassword } from "../auth/password-policy.js";
@@ -297,7 +298,7 @@ export async function updateUserForAdmin(
     await notify(
       "account.phone_changed_by_support",
       {
-        firstName: user.firstName ?? "",
+        firstName: firstNameOf(user),
         newPhone: body.phone ?? "",
         at: new Date().toISOString(),
       },
@@ -373,7 +374,7 @@ export async function createUserForAdmin(
   // can't double-send.
   await notify(
     "account.welcome",
-    { firstName: user.firstName ?? "there" },
+    { firstName: firstNameOf(user) },
     { user: contactAddressOf(user), dedupeKey: `welcome-${user.id}` },
   );
 
@@ -381,7 +382,7 @@ export async function createUserForAdmin(
     await issueEmailVerification({
       userId: user.id,
       email: user.email,
-      firstName: user.firstName,
+      firstName: firstNameOf(user),
       baseUrl,
     });
   }
@@ -504,18 +505,20 @@ export async function changeUserEmailForAdmin(
   // The OLD address is the last place the real owner can be reached, and it is
   // told now that the account has moved: after the write and after the record
   // of it, so a notice that fails to queue loses neither.
+  const { firstName, locale } = addresseeOf(user);
   await notify(
     "account.email_changed_by_support",
     {
-      firstName: user.firstName ?? "",
+      firstName,
       newEmail: email ?? "",
       at: new Date().toISOString(),
     },
-    { user: leftBehind, dedupeKey: `email-moved-${id}-${Date.now()}` },
+    // The address left behind is no account's any more, so the language is said (#214).
+    { user: leftBehind, dedupeKey: `email-moved-${id}-${Date.now()}`, locale },
   );
 
   if (!verified && email !== null) {
-    await issueEmailVerification({ userId: id, email, firstName: user.firstName, baseUrl });
+    await issueEmailVerification({ userId: id, email, firstName, baseUrl });
   }
 
   return getUserForAdmin(id);

@@ -516,9 +516,11 @@ export const pricesImport = defineImporter(
   {
     key: "catalog.prices",
     label: "Prices",
+    labelKey: "commerce_transfer.import.catalog_prices.label",
     description:
       "Reprice a catalogue from a spreadsheet. Amounts are integer minor units of the row's own " +
       "currency, which is what makes the round trip lossless.",
+    descriptionKey: "commerce_transfer.import.catalog_prices.description",
     exporterKey: "catalog.prices",
     // The WRITE permission, never the exporter's read one: being allowed to take
     // a file of prices out is not being allowed to put one back.

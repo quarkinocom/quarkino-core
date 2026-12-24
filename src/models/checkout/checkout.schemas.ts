@@ -57,7 +57,20 @@ export const startPaymentBodySchema = {
   // type object."`. Adding an optional flag would have broken every caller that
   // never sends one, which is the opposite of additive.
   type: ["object", "null"],
-  properties: { storeCard: { type: "boolean" } },
+  properties: {
+    storeCard: { type: "boolean" },
+    returnUrl: {
+      type: "string",
+      minLength: 1,
+      maxLength: 2048,
+      description:
+        "The page the payer returns to after a redirect gateway, on an origin the organisation " +
+        "allows (its storefront address, or one listed in `storefront_return_origins`); " +
+        "`payment` and `status` are set on it. Another origin: 422 " +
+        "`payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's " +
+        "result page.",
+    },
+  },
   additionalProperties: false,
 } as const;
 
@@ -144,7 +157,15 @@ export const checkoutBodySchema = {
      * nothing and sends no `address` must send it.
      */
     billingCountry: { type: "string", minLength: 2, maxLength: 2, pattern: "^[A-Za-z]{2}$" },
-    email: { type: "string", format: "email" },
+    email: {
+      type: "string",
+      format: "email",
+      description:
+        "The order's email. A guest's, required. A signed-in buyer whose account has no email " +
+        "(made by phone alone) sends one, kept on this order only and never written to the " +
+        "account; without one, 422 `checkout.account_email_required`. Ignored for an account " +
+        "that has an email: the order uses the account's.",
+    },
     deliveryRequest: { type: "string", maxLength: 1000 },
     consentAccepted: { type: "boolean" },
     /**

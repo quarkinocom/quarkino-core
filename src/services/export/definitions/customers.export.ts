@@ -46,13 +46,21 @@ const IMPERSONAL_COLUMNS: ExportColumn[] = [
   {
     key: "createdAt",
     label: "Registered at",
+    labelKey: "commerce_transfer.field.registered_at",
     type: "text",
     source: { model: "User", column: "createdAt" },
   },
-  { key: "status", label: "Status", type: "text", source: { model: "User", column: "status" } },
+  {
+    key: "status",
+    label: "Status",
+    labelKey: "commerce_transfer.field.status",
+    type: "text",
+    source: { model: "User", column: "status" },
+  },
   {
     key: "locale",
     label: "Language",
+    labelKey: "commerce_transfer.field.language",
     type: "text",
     // Deliberately impersonal, and `personal-data.ts` says so: `locale` is
     // absent from `User`'s scrub list because a language preference on a row
@@ -62,6 +70,7 @@ const IMPERSONAL_COLUMNS: ExportColumn[] = [
   {
     key: "consentStatus",
     label: "Newsletter consent",
+    labelKey: "commerce_transfer.field.newsletter_consent",
     type: "text",
     computed:
       "the state the instance's consent record holds for the account, or `none` where it holds " +
@@ -70,18 +79,21 @@ const IMPERSONAL_COLUMNS: ExportColumn[] = [
   {
     key: "consentSource",
     label: "Consent source",
+    labelKey: "commerce_transfer.field.consent_source",
     type: "text",
     computed: "where the consent record says the consent was given",
   },
   {
     key: "orderCount",
     label: "Orders",
+    labelKey: "commerce_transfer.field.orders",
     type: "integer",
     computed: "how many orders this account has placed",
   },
   {
     key: "orderTotalMinor",
     label: "Lifetime total (minor units)",
+    labelKey: "commerce_transfer.field.lifetime_total_minor_units",
     type: "money",
     currencyKey: "orderTotalCurrency",
     computed: "the sum of this account's order totals",
@@ -89,6 +101,7 @@ const IMPERSONAL_COLUMNS: ExportColumn[] = [
   {
     key: "orderTotalCurrency",
     label: "Currency",
+    labelKey: "commerce_transfer.field.currency",
     type: "text",
     computed: "the currency the lifetime total is counted in",
   },
@@ -96,20 +109,34 @@ const IMPERSONAL_COLUMNS: ExportColumn[] = [
 
 /** Who the account belongs to. Every one of these is in `User`'s scrub list. */
 const PERSONAL_COLUMNS: ExportColumn[] = [
-  { key: "email", label: "Email", type: "text", source: { model: "User", column: "email" } },
+  {
+    key: "email",
+    label: "Email",
+    labelKey: "commerce_transfer.field.email",
+    type: "text",
+    source: { model: "User", column: "email" },
+  },
   {
     key: "firstName",
     label: "First name",
+    labelKey: "commerce_transfer.field.first_name",
     type: "text",
     source: { model: "User", column: "firstName" },
   },
   {
     key: "lastName",
     label: "Last name",
+    labelKey: "commerce_transfer.field.last_name",
     type: "text",
     source: { model: "User", column: "lastName" },
   },
-  { key: "phone", label: "Phone", type: "text", source: { model: "User", column: "phone" } },
+  {
+    key: "phone",
+    label: "Phone",
+    labelKey: "commerce_transfer.field.phone",
+    type: "text",
+    source: { model: "User", column: "phone" },
+  },
 ];
 
 /**
@@ -198,9 +225,11 @@ async function aggregatesFor(
 export const customersExport = defineExporter({
   key: "people.customers",
   label: "Customers",
+  labelKey: "commerce_transfer.export.people_customers.label",
   description:
     "Customer accounts with their consent state and order aggregates. The columns that identify " +
     "a person need the additional personal-data permission.",
+  descriptionKey: "commerce_transfer.export.people_customers.description",
   permission: "users.export",
   personalColumnPermission: "users.personal.export",
   fileStem: "customers",

@@ -24,6 +24,8 @@ export interface CreatePaymentTransactionInput {
   /** The payment method the payer chose, where one was named (M81 T81.8). */
   methodKey?: string | null;
   idempotencyKey?: string | null;
+  /** The page the payer returns to after the gateway, already checked by the caller (#281). */
+  returnUrl?: string | null;
 }
 
 /**
@@ -109,6 +111,7 @@ export async function createPaymentTransaction(
           reason: input.reason ?? null,
           methodKey: input.methodKey ?? null,
           idempotencyKey: input.idempotencyKey ?? null,
+          returnUrl: input.returnUrl ?? null,
           trackingCode: await nextTrackingCode(),
         },
       });
@@ -484,6 +487,17 @@ export async function hasClaimedPaymentFor(
     where: { relatedType, relatedId, direction: "IN", status: "CLAIMED" },
   });
   return claimed > 0;
+}
+
+/**
+ * Whether money for this record may still arrive (#275): an IN attempt nobody
+ * has settled, PENDING at a gateway or CLAIMED with a receipt.
+ */
+export async function hasOpenPaymentFor(relatedType: string, relatedId: string): Promise<boolean> {
+  const open = await prisma.paymentTransaction.count({
+    where: { relatedType, relatedId, direction: "IN", status: { in: [...IN_FLIGHT] } },
+  });
+  return open > 0;
 }
 
 /**

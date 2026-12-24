@@ -55,13 +55,17 @@ own endpoint), `list`, `feature-gate`, `locale` (a byte stream has none), `ratel
 `public-unauthenticated` tier's, whose behaviour belongs to
 `test/endpoint/_meta/rate-limit-policy.test.ts`).
 
-| #   | Given / When                                           | Then                                                                                      | Class    |
-| --- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------- | -------- |
-| S1  | an uploaded PNG                                        | 200, `image/png`, the immutable cache, `nosniff`, and the stored bytes unchanged          | happy    |
-| S2  | 🔴 an uploaded PDF                                     | 200, forced `attachment`, `default-src 'none'; sandbox` — a document cannot render inline | happy    |
-| S3  | 🔴 an unknown id, a PRIVATE asset, and an INFECTED one | three identical 404s, no disposition, no immutable cache                                  | notfound |
-| S4  | an uploaded SVG                                        | 200 under `default-src 'none'; style-src 'unsafe-inline'; sandbox`, with `nosniff`        | happy    |
-| S5  | a tokenless read                                       | 200 and no `Set-Cookie` — the proxy is cacheable and identifies nobody                    | pii      |
+| #   | Given / When                                           | Then                                                                                                                | Class    |
+| --- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | -------- |
+| S1  | an uploaded PNG                                        | 200, `image/png`, the immutable cache, `nosniff`, and the stored bytes unchanged                                    | happy    |
+| S2  | 🔴 an uploaded PDF                                     | 200, forced `attachment`, `default-src 'none'; sandbox` — a document cannot render inline                           | happy    |
+| S3  | 🔴 an unknown id, a PRIVATE asset, and an INFECTED one | three identical 404s, no disposition, no immutable cache                                                            | notfound |
+| S4  | an uploaded SVG                                        | 200 under `default-src 'none'; style-src 'unsafe-inline'; sandbox`, with `nosniff`                                  | happy    |
+| S5  | a tokenless read                                       | 200 and no `Set-Cookie` — the proxy is cacheable and identifies nobody                                              | pii      |
+| S6  | 🔴 a record whose file storage does not hold           | 404 `media.media_not_found` on every driver, no immutable cache, and a warning in the log that names the key (#192) | notfound |
+| S7  | 🔴 an `<img>` on a page of another origin              | `Cross-Origin-Resource-Policy: cross-origin`; a JSON answer and a private file keep `same-origin` (#192)            | happy    |
+
+S6 and S7 are in `test/endpoint/media/public-file.test.ts`.
 
 ## Sabotage
 

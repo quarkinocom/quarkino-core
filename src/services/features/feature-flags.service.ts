@@ -1,3 +1,4 @@
+import { featureText } from "./labels.js";
 import { prisma } from "../../database/prisma.js";
 import {
   deleteFeatureFlag,
@@ -277,12 +278,11 @@ export async function enabledPublicFeatures(): Promise<string[]> {
  * The full feature catalog with live state + computed dependents — the payload
  * the admin feature-management screen renders (T23.3).
  */
-export async function getFeatureCatalog(): Promise<FeatureView[]> {
+export async function getFeatureCatalog(locale: string): Promise<FeatureView[]> {
   const states = await getFeatureStates();
   return allFeatures().map((def) => ({
     key: def.key,
-    label: def.label,
-    description: def.description,
+    ...featureText(def, locale),
     group: def.group,
     core: def.core === true,
     enabled: states[def.key] ?? false,
