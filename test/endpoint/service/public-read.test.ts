@@ -115,6 +115,20 @@ describe("GET /settings/ — a storefront server's reads, counted against its se
     expect((await read(address(), "not-a-key", "/auth/config")).statusCode).toBe(200);
   });
 
+  it.each([
+    ["a checkout's return from a gateway", "/checkout/return/test"],
+    ["an emailed token link", "/newsletter/confirm/abc"],
+  ])(
+    "K12 %s is a browser's link: a valid key reads it on the address's count",
+    async (_what, url) => {
+      const client = await reader();
+      const from = address();
+      // Three anonymous reads use the address's three; the key does not buy a fourth.
+      await statuses(3, () => read(from, undefined, url));
+      expect((await read(from, client.secretKey, url)).statusCode).toBe(429);
+    },
+  );
+
   it("K9 a key reaches nothing a visitor could not: /me/identities is still a 401", async () => {
     const client = await reader();
     const res = await app.inject({

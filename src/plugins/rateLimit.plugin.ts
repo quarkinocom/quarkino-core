@@ -203,11 +203,14 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
     // itself in `X-Service-Key`, at its higher number, and against the address
     // otherwise, a refused key included (it is answered after it was counted).
     // Nothing else: not a write, not a route with a number of its own (a code
-    // sent by SMS, a sign-in), not a signed-in route.
+    // sent by SMS, a sign-in), not a signed-in route, and not a link a browser
+    // follows (`NOT_SERVICE_READ`): a shop's server never reads those for its
+    // visitors, so a client's larger number has no business on them.
     const serviceReadable =
       chosen === "public-unauthenticated" &&
       !bespoke &&
-      methods.every((method) => ["GET", "HEAD"].includes(method.toUpperCase()));
+      methods.every((method) => ["GET", "HEAD"].includes(method.toUpperCase())) &&
+      !NOT_SERVICE_READ.some((pattern) => pattern.test(path));
     if (serviceReadable) {
       routeOptions.config = {
         ...(routeOptions.config as Record<string, unknown> | undefined),
@@ -215,10 +218,12 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
           ...limit,
           max: serviceAwareMax(limit.max),
           keyGenerator: serviceAwareKey,
-          ...(routeOptions.url === "/health" ? { skipOnError: true } : {}),
         },
       };
-      if (describesAnOperation) schema["x-rate-limit-tier"] = chosen;
+      if (describesAnOperation) {
+        schema["x-rate-limit-tier"] = chosen;
+        schema["x-rate-limit-service-read"] = true;
+      }
       return;
     }
 
@@ -368,6 +373,24 @@ function isStricterTier(a: RateLimitTierName, b: RateLimitTierName): boolean {
 }
 
 /** Fastify's `/admin/users/:id` → the spec's `/admin/users/{id}`. */
+/**
+ * The anonymous reads a service client's `X-Service-Key` never counts (#286),
+ * by spec path: the links a browser follows, not a page a shop's server
+ * renders. A gateway's return and redirect, an emailed or signed token, a
+ * draft's preview, a sign-in's link, and the probes. These stay keyed by the
+ * address at the anonymous number whatever the header says.
+ */
+const NOT_SERVICE_READ: readonly RegExp[] = [
+  /^\/auth\//,
+  /^\/payments\/(return|redirect)\//,
+  /^\/checkout\/return\//,
+  /^\/newsletter\//,
+  /^\/media\/private\//,
+  /\{token\}/,
+  /\/preview$/,
+  /^\/(health|metrics)$/,
+];
+
 function specPath(url: string): string {
   return url.replace(/:([A-Za-z0-9_]+)/g, "{$1}");
 }

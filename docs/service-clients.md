@@ -140,8 +140,13 @@ X-Service-Key: qsk_<prefix>_<secret>
 ```
 
 - **Which requests.** An anonymous `GET` or `HEAD` that has no limit of its own (the
-  `public-unauthenticated` tier at `RATE_LIMIT_MAX`). Anything else, a write, a sign-in, a code
-  sent by SMS, a route with a number of its own, a signed-in route, does not read the header at all.
+  `public-unauthenticated` tier at `RATE_LIMIT_MAX`) and is a page a shop's server renders. Anything
+  else, a write, a sign-in, a code sent by SMS, a route with a number of its own, a signed-in route,
+  does not read the header at all. Neither does a link a browser follows: a gateway's return or
+  redirect, an emailed or signed token, a draft's preview, a sign-in's link, the probes. Those stay
+  counted by address at the anonymous number, key or not. The spec marks each route that reads it
+  with `x-rate-limit-service-read`, and `test/endpoint/_meta/service-read-routes.test.ts` pins the
+  list.
 - **Counted against the client**, not the address: the client's `ratePerMinute`, or 300 a minute
   where it sets none (never below `RATE_LIMIT_MAX`). Like the anonymous limit, the number is per
   route. One key from several addresses is one bucket. **Still counted: no key is an exemption.**

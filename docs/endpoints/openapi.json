@@ -3623,6 +3623,7 @@
         "tags": [
           "health"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -156533,6 +156534,7 @@
         "tags": [
           "cart"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -157521,6 +157523,7 @@
         "tags": [
           "cart"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -157753,6 +157756,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -158000,6 +158004,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -158111,6 +158116,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -158358,6 +158364,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -158599,6 +158606,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -158912,6 +158920,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -158982,6 +158991,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -159125,6 +159135,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated",
         "x-stability": "experimental"
       }
@@ -159614,6 +159625,7 @@
         "tags": [
           "checkout"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -160504,6 +160516,7 @@
         "tags": [
           "collections"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -160720,6 +160733,7 @@
         "tags": [
           "config"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -160789,6 +160803,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -161014,6 +161029,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -161072,6 +161088,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -161190,6 +161207,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -161370,6 +161388,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -161448,6 +161467,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -161825,6 +161845,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -162090,6 +162111,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -162604,6 +162626,7 @@
         "tags": [
           "ugc"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       },
       "post": {
@@ -163380,6 +163403,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164039,6 +164063,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164179,6 +164204,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164720,6 +164746,7 @@
         "tags": [
           "ugc"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       },
       "post": {
@@ -165160,6 +165187,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165523,6 +165551,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165630,6 +165659,7 @@
         "tags": [
           "documents"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165838,6 +165868,7 @@
         "tags": [
           "forms"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -186950,6 +186981,7 @@
         "tags": [
           "media"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -187028,6 +187060,7 @@
         "tags": [
           "media"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -187151,6 +187184,7 @@
         "tags": [
           "membership"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -187248,6 +187282,7 @@
         "tags": [
           "menus"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -187339,6 +187374,7 @@
         "tags": [
           "menus"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -187932,6 +187968,7 @@
         "tags": [
           "payments"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated",
         "x-stability": "experimental"
       }
@@ -188288,6 +188325,7 @@
         "tags": [
           "profiles"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -188918,6 +188956,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -189001,6 +189040,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -189184,6 +189224,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -189405,6 +189446,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -189545,6 +189587,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -189599,6 +189642,7 @@
         "tags": [
           "short-links"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -189744,6 +189788,7 @@
         "tags": [
           "search"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -189929,6 +189974,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -189991,6 +190037,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -190034,6 +190081,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -190123,6 +190171,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -190191,6 +190240,7 @@
         "tags": [
           "sitemap"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -190232,6 +190282,7 @@
         "tags": [
           "sitemap"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -190263,6 +190314,7 @@
         "tags": [
           "sitemap"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -190307,6 +190359,7 @@
         "tags": [
           "settings"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -190661,6 +190714,7 @@
         "tags": [
           "shipping"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -190734,6 +190788,7 @@
         "tags": [
           "taxonomies"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -190904,6 +190959,7 @@
         "tags": [
           "taxonomies"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -191265,6 +191321,7 @@
         "tags": [
           "wallet"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
