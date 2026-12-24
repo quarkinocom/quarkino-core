@@ -115,7 +115,8 @@ export function inDepartmentTransaction<T>(
 /**
  * Lock the organisation's department `FOR UPDATE` in `tx` and say whether it is
  * active, or null when it is not the organisation's. A row routed to it
- * meanwhile waits on the lock (its foreign key takes a share of the row).
+ * meanwhile waits on the lock (its foreign key takes a share of the row), and
+ * is written once the transaction commits.
  */
 export async function lockDepartment(
   tx: Pick<Prisma.TransactionClient, "$queryRaw">,

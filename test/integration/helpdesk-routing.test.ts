@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { makeQueueMocks } from "../helpers/queue-mocks.js";
 
@@ -223,6 +224,37 @@ describe("helpdesk.route — who is a candidate", () => {
     await available(a, y.id);
     await runRouteJob(target);
     expect(await ownerOf(c.id)).toBe(y.id);
+  });
+});
+
+describe("helpdesk.route — what asks for a pass", () => {
+  it("a ticket an operator opens on a team asks for one; one opened with no team does not", async () => {
+    const { t, x } = await world();
+    const open = (over: object) =>
+      app.inject({
+        method: "POST",
+        url: "/admin/helpdesk/tickets",
+        headers: x.headers,
+        payload: {
+          requester: { email: "caller@x.test" },
+          subject: "Cannot log in",
+          body: "The code never arrives.",
+          clientMessageId: randomUUID(),
+          ...over,
+        },
+      });
+    const onTeam = await open({ departmentId: t.id });
+    expect(onTeam.statusCode, onTeam.body).toBe(201);
+    const id = onTeam.json().conversationId as string;
+    expect(add).toHaveBeenCalledWith(
+      "helpdesk.route",
+      { conversationId: id },
+      expect.objectContaining({ jobId: `route-${id}` }),
+    );
+    add.mockClear();
+    const unrouted = await open({});
+    expect(unrouted.statusCode, unrouted.body).toBe(201);
+    expect(add.mock.calls.filter((c) => c[0] === "helpdesk.route")).toHaveLength(0);
   });
 });
 

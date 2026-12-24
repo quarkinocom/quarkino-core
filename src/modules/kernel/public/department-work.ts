@@ -8,9 +8,10 @@ import { defineStrategySlot } from "../../../services/strategies/define.js";
  * deactivates one and the module answers from these types alone.
  *
  * Both calls run inside the kernel's transaction, with the department's row
- * locked `FOR UPDATE`: a row routed to it meanwhile waits on that lock (its
- * foreign key takes a share of the row), so the count holds until the
- * deactivation commits.
+ * locked `FOR UPDATE`. A row routed to it before the lock is counted (the lock
+ * waits for its commit); one routed to it after waits on the lock (its foreign
+ * key takes a share of the row) and lands once the deactivation commits, in a
+ * team that is now inactive. That residue is the module's to notice.
  */
 export interface DepartmentWork {
   /** How many open items this module holds in the department. */

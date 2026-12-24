@@ -209,7 +209,8 @@ const reassignInvalid = () =>
  * transaction, by the module that holds it. Refused before, a deactivated team
  * would hold conversations nobody on it is shown any more (its members' scope
  * leaves inactive teams out). The department's row is locked for the length of
- * it, so work routed to it meanwhile waits and is counted.
+ * it: work routed to it before is counted; work routed to it during waits and
+ * then lands in the inactive team (`kernel.departments.work`).
  *
  * `reassignTo` without a deactivation, naming this same department, or one that
  * is not the organisation's active department is 422
