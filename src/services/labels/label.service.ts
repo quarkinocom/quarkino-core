@@ -25,7 +25,7 @@ import { validateTranslationValue, writeTranslation } from "../i18n/translate.se
 import { translatableField } from "../i18n/translatable-registry.js";
 import { assertEnabledLocale, getDefaultLocale } from "../i18n/locale-settings.js";
 import { resolveField } from "../../i18n/translatable.js";
-import type { Label } from "../../generated/prisma/client.js";
+import type { Label, Prisma } from "../../generated/prisma/client.js";
 
 /** The translation store's key for a label's name (#133). */
 const LABEL_ENTITY = "label";
@@ -215,17 +215,40 @@ async function toLabelViews(
  * its name. Hiding it from the list did not protect anything: applying and
  * removing are still refused by `assertLabelUsable`.
  */
-export async function listLabels(actor: LabelActor, query: ListQueryInput = {}, locale = "en") {
+export async function listLabels(
+  actor: LabelActor,
+  query: ListQueryInput & { ownerType?: string } = {},
+  locale = "en",
+) {
   assertMayListLabels(actor.capabilities);
   // One `where` for the rows and the count, from the contract — a total
   // computed from a different predicate than the rows is #531's leak.
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
-  const { where, orderBy, page } = labelListContract.resolve(query, dateContext);
+  const { where: asked, orderBy, page } = labelListContract.resolve(query, dateContext);
+  // A label that names no kind is for every kind, as `assertLabelApplicable` reads it.
+  const where: Prisma.LabelWhereInput =
+    query.ownerType === undefined
+      ? asked
+      : {
+          AND: [
+            asked,
+            {
+              OR: [
+                { applicableOwnerTypes: { isEmpty: true } },
+                { applicableOwnerTypes: { has: query.ownerType } },
+              ],
+            },
+          ],
+        };
   const [rows, total] = await prisma.$transaction([
     prisma.label.findMany({ where, orderBy, skip: page.skip, take: page.take }),
     prisma.label.count({ where }),
   ]);
-  return { labels: await toLabelViews(rows, actor.id, locale), ...pageMeta(total, page) };
+  return {
+    labels: await toLabelViews(rows, actor.id, locale),
+    ownerTypes: LABEL_OWNER_TYPES,
+    ...pageMeta(total, page),
+  };
 }
 
 /**

@@ -1,3 +1,4 @@
+import { LABEL_OWNER_TYPES } from "../../services/labels/label-owner.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 
@@ -49,6 +50,13 @@ export const labelListQuerySchema = {
   type: "object",
   properties: {
     ...labelListContract.queryProperties,
+    ownerType: {
+      type: "string",
+      enum: LABEL_OWNER_TYPES,
+      description:
+        "Only the labels a record of this kind may carry: those made for it and those made for " +
+        "every kind. `ownerTypes` in the answer lists the kinds.",
+    },
     page: { type: "integer", minimum: 1, default: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
   },
@@ -57,9 +65,16 @@ export const labelListQuerySchema = {
 
 export const labelListResponseSchema = {
   type: "object",
-  required: ["labels", "total", "page", "pageSize"],
+  required: ["labels", "ownerTypes", "total", "page", "pageSize"],
   properties: {
     labels: { type: "array", items: labelSchema },
+    ownerTypes: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "Every kind of record that can carry a label: the values `applicableOwnerTypes`, the " +
+        "`ownerType` filter and the paths that apply a label take.",
+    },
     total: { type: "integer" },
     page: { type: "integer" },
     pageSize: { type: "integer" },
