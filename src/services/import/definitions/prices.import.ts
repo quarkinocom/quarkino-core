@@ -1,6 +1,7 @@
 import { pricesExport } from "../../export/definitions/prices.export.js";
 import { prisma } from "../../../database/prisma.js";
 import { findTermIdsForEntries } from "../../../repositories/catalog/campaign.repository.js";
+import { statePriceChanged } from "../../../repositories/catalog/entry-price.repository.js";
 import {
   groupAuthoredByEntry,
   resolvePrice,
@@ -543,7 +544,14 @@ export const pricesImport = defineImporter(
       if (existing) {
         const current = await context.tx.entryPrice.findUniqueOrThrow({
           where: { id: existing.id },
-          select: { amountMinor: true, compareAtMinor: true, validFrom: true, validTo: true },
+          select: {
+            amountMinor: true,
+            compareAtMinor: true,
+            validFrom: true,
+            validTo: true,
+            entryId: true,
+            currencyCode: true,
+          },
         });
         // AC1's mechanism, and the reason it is a SKIP rather than a no-op
         // update: re-importing an unmodified export must report zero updates and
@@ -559,6 +567,9 @@ export const pricesImport = defineImporter(
           where: { id: existing.id },
           data: { amountMinor, compareAtMinor, validFrom, validTo },
         });
+        // One event per product however many of its rows the file holds: each
+        // row folds its currency into the product's waiting event.
+        await statePriceChanged(context.tx, current.entryId, [current.currencyCode]);
         return { action: "update", recordId: existing.id, model: "EntryPrice" };
       }
 
@@ -587,6 +598,7 @@ export const pricesImport = defineImporter(
           validTo,
         },
       });
+      await statePriceChanged(context.tx, entry.id, [created.currencyCode]);
       return { action: "create", recordId: created.id, model: "EntryPrice" };
     },
   },

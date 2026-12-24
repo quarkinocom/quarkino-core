@@ -1,7 +1,42 @@
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { PRICE_CHANGED } from "../../modules/commerce/public/events.js";
+import { emitMerged } from "../../services/events/emit.js";
 
 /** Persistence for authored per-currency prices (M29 T29.9). */
+
+/**
+ * States `commerce.price.changed` for a product whose price was written on its
+ * own, in the transaction of the write. Folded into the product's event while
+ * it waits, so one import names each product once.
+ */
+export async function statePriceChanged(
+  tx: Prisma.TransactionClient,
+  entryId: string,
+  currencies: readonly string[],
+): Promise<void> {
+  const entry = await tx.entry.findUniqueOrThrow({
+    where: { id: entryId },
+    select: { organizationId: true, slug: true },
+  });
+  await emitMerged(
+    tx,
+    PRICE_CHANGED,
+    {
+      entryId,
+      organizationId: entry.organizationId,
+      slug: entry.slug,
+      currencies: [...new Set(currencies)].sort(),
+    },
+    {
+      subject: "entryId",
+      combine: (waiting, next) => ({
+        ...next,
+        currencies: [...new Set([...waiting.currencies, ...next.currencies])].sort(),
+      }),
+    },
+  );
+}
 
 export interface EntryPriceWrite {
   amountMinor: number;
@@ -75,8 +110,13 @@ export async function saveEntryPrice(
   });
 }
 
+/** Removes one authored price, and states it for its product in the same transaction. */
 export function deleteEntryPrice(id: string) {
-  return prisma.entryPrice.delete({ where: { id } });
+  return prisma.$transaction(async (tx) => {
+    const removed = await tx.entryPrice.delete({ where: { id } });
+    await statePriceChanged(tx, removed.entryId, [removed.currencyCode]);
+    return removed;
+  });
 }
 
 /**

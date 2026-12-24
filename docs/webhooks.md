@@ -50,10 +50,10 @@ exactly when its data committed.
 
 | Event                         | `data`                                                                                                                 | When                                                                                                                                                                                                                       |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content.entry.published`     | `entryId`, `organizationId`, `republished`, `typeKey`, `slug`, `entryLocale`                                              | An entry is published, by an editor or its schedule. The address fields are always sent now, and optional in the schema: a re-send carries the payload stored when the delivery was first made.                            |
-| `content.entry.unpublished`   | `entryId`, `organizationId`, `typeKey`, `slug`, `entryLocale`                                                             | A published entry goes back to draft, by an editor or its schedule. Not for a draft unpublished again.                                                                                                                     |
+| `content.entry.published`     | `entryId`, `organizationId`, `republished`, `typeKey`, `slug`, `entryLocale`                                           | An entry is published, by an editor or its schedule. The address fields are always sent now, and optional in the schema: a re-send carries the payload stored when the delivery was first made.                            |
+| `content.entry.unpublished`   | `entryId`, `organizationId`, `typeKey`, `slug`, `entryLocale`                                                          | A published entry goes back to draft, by an editor or its schedule. Not for a draft unpublished again.                                                                                                                     |
 | `content.entry.updated`       | the same, and `previousSlug` when the save changed the slug                                                            | An editor saves an entry that is published, or was until that save. A draft's saves are not told.                                                                                                                          |
-| `content.entry.deleted`       | `entryId`, `organizationId`, `typeKey`, `slug`, `entryLocale`                                                             | A published entry is moved to the trash. A trashed draft is not told; a restore brings it back as a draft, and states nothing.                                                                                             |
+| `content.entry.deleted`       | `entryId`, `organizationId`, `typeKey`, `slug`, `entryLocale`                                                          | A published entry is moved to the trash. A trashed draft is not told; a restore brings it back as a draft, and states nothing.                                                                                             |
 | `content.collection.changed`  | `collectionId`, `key`, `organizationId`, `change` (`created`, `updated`, `deleted`, `items`)                           | A hand-picked collection is made, renamed or deleted, or a member is added, removed or moved. A member's own edits are its entry's events.                                                                                 |
 | `content.taxonomy.changed`    | `taxonomyId`, `key`, `change` (`created`, `updated`, `deleted`, `reordered`)                                           | A taxonomy is made, changed or deleted, or its terms are put in a new order.                                                                                                                                               |
 | `content.term.changed`        | `termId`, `taxonomyKey`, `slug`, `previousSlug` when it changed, `change` (`created`, `updated`, `deleted`)            | A term is made, edited, moved under another parent, or deleted (with its subtree).                                                                                                                                         |
@@ -62,10 +62,23 @@ exactly when its data committed.
 | `commerce.campaign.changed`   | `campaignId`, `key`, `scope`, `isActive`, `startsAt` and `endsAt` when set, `change` (`created`, `updated`, `deleted`) | An operator makes, changes or deletes a campaign. Its window opening or closing writes nothing and states nothing: a campaign's price is worked out when it is read. Rebuild at `startsAt` and `endsAt` by your own clock. |
 | `kernel.setting.changed`      | `key`, `group`, and `organizationId` when an organisation's override moved                                             | A setting `GET /settings/public` serves changes, at the instance or as one organisation's override (written or removed). Never a secret or a private key, and never the value: read it back.                               |
 
-Taxonomies, terms, menus and campaigns are the instance's, shared by every organisation, so their
-events name none. Not stated yet: a unit's stock moving between in stock, reserved and sold; a price
-saved on its own; the sitemap's rebuild. Until they are, the frontend revalidation hook
-(`revalidate_webhook_url`) still calls on a price saved or deleted.
+**`commerce.price.changed`** carries `entryId`, `organizationId`, `slug` and `currencies` (each
+currency whose price moved, once, sorted), and never an amount: the receiver reads the price it shows
+from the catalogue. It is stated when a product's own price, a unit's or a price list's row is saved
+or removed on its own, from the panel or by a price import, in the transaction of the write. Writes of
+one product fold into its event while the event waits to be sent: a file that reprices a product in
+five currencies is one event naming the five, whether the import commits once or row by row. A write
+after the event left starts a new one. A product made with its prices (a duplicate) is told by its
+entry's events, not this one.
+
+**The instance's own records name no organisation.** Taxonomies, terms, menus and campaigns are
+shared by every organisation, so `content.taxonomy.changed`, `content.term.changed`,
+`content.menu.changed` and `commerce.campaign.changed` carry no `organizationId`, and a receiver that
+serves one shop takes them all.
+
+Not stated: a unit's stock moving between in stock, reserved and sold, and the sitemap's rebuild (not
+to be built). The frontend revalidation hook (`revalidate_webhook_url`) still calls on a price saved
+or deleted, as before.
 
 ## Verifying a request
 

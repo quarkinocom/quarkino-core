@@ -109,3 +109,44 @@ export const CAMPAIGN_CHANGED = defineDomainEvent<CampaignChangedPayload>({
     },
   },
 });
+
+export interface PriceChangedPayload {
+  /** The product's entry. */
+  readonly entryId: string;
+  readonly organizationId: string;
+  /** Its slug, the address a storefront rebuilds. */
+  readonly slug: string;
+  /** The currencies whose prices moved, each once. Never an amount. */
+  readonly currencies: readonly string[];
+}
+
+/**
+ * A product's own price was saved, changed or removed on its own: by an
+ * operator, or by a price import. Written in the transaction of the write. A
+ * write that names several currencies of one product, as an import does, is
+ * one event: a later write of the same product folds its currencies into the
+ * event while it is still waiting to be sent. The amount is never sent: a
+ * receiver reads the price it shows from the catalogue.
+ */
+export const PRICE_CHANGED = defineDomainEvent<PriceChangedPayload>({
+  key: "commerce.price.changed",
+  since: "1.0.0",
+  contractTest: "test/integration/price-changed-event.test.ts",
+  description: "A product's price was saved or removed on its own; the currencies it moved in.",
+  schema: {
+    type: "object",
+    required: ["entryId", "organizationId", "slug", "currencies"],
+    additionalProperties: false,
+    properties: {
+      entryId: ID,
+      organizationId: ID,
+      slug: { type: "string", minLength: 1, maxLength: 2048 },
+      currencies: {
+        type: "array",
+        minItems: 1,
+        maxItems: 64,
+        items: { type: "string", minLength: 1, maxLength: 8 },
+      },
+    },
+  },
+});
