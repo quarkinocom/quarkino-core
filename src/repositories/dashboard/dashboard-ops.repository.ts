@@ -92,3 +92,13 @@ export async function auditFeed(limit: number, reach: OrgReach): Promise<AuditEv
     targetId: r.targetId,
   }));
 }
+
+/** Which of these accounts are operators'. */
+export async function operatorIdsAmong(ids: readonly string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const users = await prisma.user.findMany({
+    where: { id: { in: [...ids] }, role: "ADMIN" },
+    select: { id: true },
+  });
+  return users.map((user) => user.id);
+}

@@ -45,7 +45,17 @@ export const createPlanCategoryBodySchema = {
  */
 export const planResponseSchema = {
   type: "object",
-  required: ["id", "key", "name", "categoryId", "volumeType", "visibility", "active"],
+  required: [
+    "id",
+    "key",
+    "name",
+    "categoryId",
+    "categoryName",
+    "productTitle",
+    "volumeType",
+    "visibility",
+    "active",
+  ],
   properties: {
     id: { type: "string" },
     key: { type: "string" },
@@ -53,12 +63,18 @@ export const planResponseSchema = {
     description: { type: ["string", "null"] },
     categoryId: { type: "string" },
     categoryKey: { type: "string" },
+    categoryName: { type: "string" },
     volumeType: { type: "string", enum: ["TIME", "QUOTA", "BOTH"] },
     termUnit: { type: ["string", "null"], enum: ["DAY", "WEEK", "MONTH", "YEAR", null] },
     termCount: { type: ["integer", "null"] },
     quotaAmount: { type: ["integer", "null"] },
     quotaUnit: { type: ["string", "null"] },
     productEntryId: { type: ["string", "null"] },
+    productTitle: {
+      type: ["string", "null"],
+      description:
+        "What the product is called. Null with no product, and for one the reader is not shown.",
+    },
     customerGroupId: { type: ["string", "null"] },
     entitlements: { type: "array", items: { type: "string" } },
     visibility: { type: "string", enum: ["PUBLIC", "INVITE_ONLY"] },

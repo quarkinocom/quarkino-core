@@ -16,5 +16,6 @@ export {
   defineBroadcastAudience,
   type BroadcastAudience,
   type BroadcastAudiencePage,
+  type BroadcastAudienceParamOption,
   type DeclaredBroadcastAudience,
 } from "../../../services/notifications/broadcasts/define.js";

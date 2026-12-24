@@ -20,6 +20,7 @@ export const i18nWidgets: DashboardWidgetDefinition[] = [
     icon: "languages",
     category: "content",
     capability: "content:manage",
+    answersFor: { kind: "organization" },
     kind: "list",
     sizes: ["S", "M"],
     configurable: false,

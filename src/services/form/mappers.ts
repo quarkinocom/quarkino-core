@@ -53,6 +53,8 @@ export function toFormDTO(form: FormWithFields): FormDTO {
     ackBody: form.ackBody,
     honeypotKey: form.honeypotKey,
     notifyEmails: form.notifyEmails,
+    createdAt: form.createdAt.toISOString(),
+    updatedAt: form.updatedAt.toISOString(),
     fields: form.fields.map((a) => ({
       id: a.id,
       fieldId: a.fieldId,

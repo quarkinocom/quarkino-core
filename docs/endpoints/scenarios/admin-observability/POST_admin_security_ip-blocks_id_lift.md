@@ -36,9 +36,10 @@ lift that lifted anyway is the failure this class exists to catch, and the statu
 
 ## Scenarios
 
-| #   | Class              | Expect                                                 |
-| --- | ------------------ | ------------------------------------------------------ |
-| S1  | happy · round-trip | 200 — lifted, still present, gone from the active list |
-| S2  | notfound           | 404 — an id that is not a block                        |
-| S3  | forbidden          | 403 — and the block survives unlifted                  |
-| S4  | unauth             | 401 — and the block survives unlifted                  |
+| #   | Class              | Expect                                                                                                                |
+| --- | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy · round-trip | 200 — lifted, still present, gone from the active list                                                                |
+| S2  | notfound           | 404 — an id that is not a block                                                                                       |
+| S3  | forbidden          | 403 — and the block survives unlifted                                                                                 |
+| S4  | unauth             | 401 — and the block survives unlifted                                                                                 |
+| S5  | ownership 🔴       | 403 `security.instance_only` — an operator acting for one organisation (`test/endpoint/admin/security-reach.test.ts`) |

@@ -53,7 +53,8 @@ flowchart TD
    with `privateLocationSet` false when the private one only follows the active one. It also gives the
    environment's location (`MEDIA_STORAGE_MODE`, where a row that names no location lives), the fallback, the
    mirror, every location with `source` (`panel` or `environment`), `kind` (`disk` or `s3`), `isPublic`,
-   `reachable` and `objects` per kind (table), `unrecorded` (rows that name no location yet) and the latest
+   `reachable`, `objects` per kind (table) and the upload rules that point at it (`uploadPolicies`: id, key
+   and name), `unrecorded` (rows that name no location yet) and the latest
    `migration`. The answer is `no-store`. Each location is probed in parallel, three seconds at most each.
 2. The panel's own settings: `GET /admin/storage/locations` lists only the locations made here, each with
    `credentialsSet: true` and a `credentialsFingerprint` (12 characters of a digest of the access key id),

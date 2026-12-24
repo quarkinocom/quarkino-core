@@ -30,9 +30,9 @@ flowchart TD
 
 ### J1. Open delivery to a new part of the world
 
-**Where they are.** Commerce → Shipping, the Zones tab: `GET /admin/shipping/zones`, by `sortOrder` then name; `q` searches the name. Each row has its five kinds of place and `matchable`. A screen opened by link reads one zone with `GET /admin/shipping/zones/{id}`, and one fee with `GET /admin/shipping/rates/{id}`.
+**Where they are.** Commerce → Shipping, the Zones tab: `GET /admin/shipping/zones`, by `sortOrder` then name; `q` searches the key and the name. Each row has its `key`, its five kinds of place and `matchable`. The zones the shop recipe installs are `european_union` and `home_country`, so the panel can name them in the reader's language. A screen opened by link reads one zone with `GET /admin/shipping/zones/{id}`, and one fee with `GET /admin/shipping/rates/{id}`.
 
-1. New zone "Islands" → `POST /admin/shipping/zones` `{name, countryCodes: ["XX"], postcodePatterns: ["07*", "08*"], sortOrder: 10}` → `201` with `matchable: true`.
+1. New zone "Islands" → `POST /admin/shipping/zones` `{name, countryCodes: ["XX"], postcodePatterns: ["07*", "08*"], sortOrder: 10}` → `201` with `matchable: true` and its `key`: one may be sent (`409` `shipping.zone_key_exists` when taken), else it is written from the name. It is fixed afterwards.
    - `countryCodes` fence the zone: when there are any, nothing outside them matches, whatever else is listed [src/services/shipping/zone-match.ts].
    - A pattern is a glob: `*` any run, `?` one character.
    - `divisionIds` up to 200; an address inside a listed place matches, however deep.

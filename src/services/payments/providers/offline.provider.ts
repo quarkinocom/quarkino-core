@@ -21,6 +21,7 @@ import type {
 export const offlinePaymentProvider: PaymentProvider = {
   key: "offline",
   label: "Offline / bank transfer",
+  registrations: [],
 
   startPayment(input: PaymentStartInput): Promise<PaymentStartResult> {
     // Our own transaction id is the reference; there is no gateway to mint one.

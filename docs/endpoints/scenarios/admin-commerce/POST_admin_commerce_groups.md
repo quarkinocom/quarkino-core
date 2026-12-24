@@ -32,7 +32,7 @@ which is the failure this invariant exists to prevent. Sabotaging the demotion (
 | #   | Class  | Scenario                          | Expect                                            |
 | --- | ------ | --------------------------------- | ------------------------------------------------- |
 | 1   | 201    | create a group                    | 201, and the row carries the flags that were sent |
-| 2   | 409    | a duplicate key                   | 409                                               |
+| 2   | 409    | a duplicate key                   | 409, `details.fieldKeys.key` naming it (#222)     |
 | 3   | 409 🔴 | the same key in upper case        | 409 — normalised, not a second segment            |
 | 4   | 4xx    | a malformed key                   | refused                                           |
 | 5   | 400    | no `name`                         | 400 `REQUEST_VALIDATION`                          |

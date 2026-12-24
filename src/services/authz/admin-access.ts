@@ -41,6 +41,21 @@ export function adminAccess(admin: AdminIdentity, permission: string): AdminAcce
 }
 
 /**
+ * Whether an operator, with one permission, speaks for the instance: a row that
+ * carries no organisation (a sign-in, a delivery, the vendor bill) is theirs to
+ * see, or there is nothing they can be shown of it.
+ */
+export function grantsSpeakForTheInstance(
+  admin: { organizationId: string; grants: Iterable<string> },
+  permission: string,
+): boolean {
+  return speaksForTheInstance({
+    organizationId: admin.organizationId,
+    orgScope: orgScopeFor(admin.grants, permission),
+  });
+}
+
+/**
  * How far an operator reads the audit log with one permission (#1113): every
  * row for whoever speaks for the instance (the root organisation, or the
  * permission held with `:all_orgs`), and the acting organisation's otherwise.

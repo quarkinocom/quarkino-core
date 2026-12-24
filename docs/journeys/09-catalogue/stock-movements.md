@@ -201,6 +201,10 @@ delete's question and its write keeps the reason: the database refuses, and the 
 1. The pickers → `GET /admin/inventory/locations` → `{locations: [{id, organizationId, key, name, isDefault}]}`, the
    default first, then by key: the locations of the organisations the operator's `inventory.view` reaches, and no
    other, since a transfer refuses a location of another organisation. Not paginated; experimental in the contract.
+   What each holds → `GET /admin/inventory/units/{id}/locations` → `{productUnitId, locations: [{id, key, name,
+isDefault, quantity}]}`: every location of the unit's own organisation, the empty ones with 0, each quantity summed
+   from the ledger as the transfer sums its source [src/services/inventory/stock-location.service.ts]. A unit says its
+   `organizationId`, so an operator who reaches several organisations offers the right one's locations.
 2. Four from the shop floor to the store room → `POST /admin/inventory/transfers`
    `{productUnitId, fromLocationId, toLocationId, quantity: 4, note}` with an `Idempotency-Key` header → `201`
    `{transfer: {id, productUnitId, fromLocationId, toLocationId, quantity, balances: {from, to}}}`. `id` is the document
@@ -258,8 +262,9 @@ again.
 4. **Fixed (F-474):** the loser of two creates of one key is `409` `inventory.reason_key_taken`; a delete that loses to
    a new line is `409` `inventory.reason_in_use`, and one that loses to another delete `404`
    `inventory.reason_not_found` (`src/services/inventory/reason-admin.service.ts`).
-5. A unit's own lines are listed (`GET /admin/inventory/units/{id}/movements`, J2), but not by location: what each
-   location holds is said only in a transfer's answer, and in reports and exports (15-data-support).
+5. A unit's own lines are listed (`GET /admin/inventory/units/{id}/movements`, J2), and what each location holds of
+   it (`GET /admin/inventory/units/{id}/locations`, J5). What one location holds of every unit is said only in reports
+   and exports (15-data-support).
 6. A movement and a transfer are the writes here where a second press does lasting harm. Both take an optional
    `Idempotency-Key`; a screen that does not send one is unguarded. The expected balance in the body would guard a
    client that forgets.
@@ -284,7 +289,7 @@ again.
     [src/services/inventory/stock-transfer.service.ts:121-133], and `recordAudit` warns only through the logger it is
     given [src/services/audit/audit.service.ts:1042-1044]: a failed write of `stock.transfer` is lost without a
     trace.
-14. To decide: a location screen (make, rename, retire) and a stock-by-location read, before transfers are offered.
+14. To decide: a location screen (make, rename, retire), before transfers are offered.
 
 ## Operations told here
 
@@ -300,4 +305,5 @@ again.
 | `PATCH /admin/inventory/reasons/{id}`          | J4      | [scenario](../../endpoints/scenarios/admin-inventory/PATCH_admin_inventory_reasons_id.md)          |
 | `DELETE /admin/inventory/reasons/{id}`         | J4      | [scenario](../../endpoints/scenarios/admin-inventory/DELETE_admin_inventory_reasons_id.md)         |
 | `GET /admin/inventory/locations`               | J5      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_locations.md)             |
+| `GET /admin/inventory/units/{id}/locations`    | J5      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_units_id_locations.md)    |
 | `POST /admin/inventory/transfers`              | J5      | [scenario](../../endpoints/scenarios/admin-inventory/POST_admin_inventory_transfers.md)            |

@@ -1,0 +1,24 @@
+meta {
+  name: Change the admin's own email, password, and/or panel language
+  type: http
+  seq: 24
+}
+
+patch {
+  url: {{baseUrl}}/admin/auth/me
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/auth/me
+  Tier: authenticated-write · Auth: admin
+}

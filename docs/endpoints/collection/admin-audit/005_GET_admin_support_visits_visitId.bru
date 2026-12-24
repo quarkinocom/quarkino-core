@@ -1,0 +1,24 @@
+meta {
+  name: Every audited action taken during one support visit, in order
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/support-visits/:visitId
+  body: none
+  auth: none
+}
+
+params:path {
+  visitId: replace-me-visitId
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/support-visits/{visitId}
+  Tier: authenticated-read · Auth: admin
+}

@@ -12,6 +12,7 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { bustCurrencyCache } = await import("../../../src/services/currency/currency.service.js");
 const { expectValidationError } = await import("../../helpers/contract.js");
 const { seedShop, guestCartWith, makeProduct } = await import("../checkout/_fixtures.js");
 
@@ -70,6 +71,34 @@ describe("GET /cart/shipping-quote — F-494: the basket's own shipping price", 
       payload: { productId: second.id },
     });
     expect(price((await quote(cookie, "?country=IT")).json())).toBe(1000);
+  });
+
+  it("🔴 S4 #172 — a threshold in another currency is compared at the stored rate, and refuses the method without one", async () => {
+    // 200.00 dollars at 0.5 is 100.00 euros: a basket of 100.00 is free, one of 99.99 pays.
+    await prisma.currency.create({
+      data: { code: "USD", name: "Dollar", symbol: "$", minorUnit: 2, isActive: true },
+    });
+    await bustCurrencyCache();
+    await prisma.shippingMethod.update({
+      where: { id: expressId },
+      data: {
+        rules: [
+          { type: "flat", config: { amountMinor: 700 } },
+          { type: "free_over_threshold", config: { thresholdMinor: 20_000, currency: "USD" } },
+        ],
+      },
+    });
+    const enough = await guestCartWith(app, "bag-a", 10_000);
+    const less = await guestCartWith(app, "bag-b", 9_999);
+
+    // No rate yet: the method is not offered at all.
+    expect(price((await quote(enough.cookie, "?country=IT")).json())).toBeUndefined();
+
+    await prisma.exchangeRate.create({
+      data: { fromCode: "USD", toCode: "EUR", rate: "0.5", effectiveAt: new Date(0) },
+    });
+    expect(price((await quote(enough.cookie, "?country=IT")).json())).toBe(0);
+    expect(price((await quote(less.cookie, "?country=IT")).json())).toBe(700);
   });
 
   it("S2 — never cached, and an empty basket is priced as an empty basket", async () => {

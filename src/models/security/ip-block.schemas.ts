@@ -127,6 +127,22 @@ export const ipBlockOverviewResponseSchema = {
     automaticThisWeek: { type: "integer" },
     manualThisWeek: { type: "integer" },
     weeklyDailyAverage: { type: "number" },
+    timeZone: { type: "string", description: "The zone the days of `daily` are counted in." },
+    daily: {
+      type: "array",
+      description:
+        "Blocks made on each of the last 30 days, oldest first, today last. A day with none is " +
+        "there with zeros. `createdToday` counts the last 24 hours, so it is not today's row.",
+      items: {
+        type: "object",
+        required: ["date", "automatic", "manual"],
+        properties: {
+          date: { type: "string", format: "date" },
+          automatic: { type: "integer" },
+          manual: { type: "integer" },
+        },
+      },
+    },
   },
 } as const;
 

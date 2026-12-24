@@ -265,13 +265,8 @@ describe("M30 bundle map covers the whole surface", () => {
       "T30.207",
       // T30.211 (the real-time transports) left this list with M81 T81.4: the
       // probe and the operator's view made it six endpoints.
-      // M81 T81.10: the purchase history. FOUR endpoints, one under the floor,
-      // because the bundles they could join cannot take them: T30.19 and T30.51
-      // claim the wallet's areas by rule and are at the ten-endpoint cap, and
-      // T30.210 is the products and the receipt that confirms one, which these
-      // four would fill to the cap with reads that ask a different question
-      // (what became of a purchase, not what can be bought).
-      "T30.213",
+      // T30.213 (the purchase history) left this list with #222: the count of
+      // the deposits its filters match made it five endpoints.
       // M81 T81.11: the hand-off door and a person's own identities. THREE
       // endpoints, because the bundles they could join are other lanes' and
       // ask other questions: the auth bundle is the doors a person knocks on
@@ -343,6 +338,12 @@ describe("M30 bundle map covers the whole surface", () => {
       // #20 D14 (D-012 C): the system's messages, overridden. Four endpoints on the same
       // i18n route file; they ask whether a sentence can lose the data it carries.
       "T30.239",
+      // #222: the terms of every vocabulary. One endpoint: T30.34, the
+      // vocabularies' own bundle, is at the ten-endpoint cap.
+      "T30.244",
+      // #222: the actions the audit log can hold. One endpoint: T30.64, the log's own
+      // bundle, is at the ten-endpoint cap.
+      "T30.245",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

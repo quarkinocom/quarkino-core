@@ -1,7 +1,7 @@
 /** Request/response schemas for campaigns (M29 T29.11). */
 
 import { paginationMetaProperties } from "../common.schemas.js";
-import { defineListContract } from "../../utils/list-query.js";
+import { defineListContract, windowSituations } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 
@@ -13,6 +13,13 @@ export const campaignListContract = defineListContract({
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["key", "name"],
+  situations: {
+    state: {
+      description:
+        "`running` now, `scheduled` for later, `ended`, or `off` (switched off, whatever its dates).",
+      values: windowSituations("startsAt", "endsAt"),
+    },
+  },
 });
 
 export const campaignListQuerySchema = {
@@ -36,6 +43,23 @@ const campaignSchema = {
     currencyCode: { type: ["string", "null"] },
     scope: { type: "string", enum: SCOPES },
     targets: { type: "array", items: { type: "string" } },
+    targetNames: {
+      type: "array",
+      description:
+        "What each of `targets` is called, in their order: a content type's or a price list's name, " +
+        "a term's name, an entry's title.",
+      items: {
+        type: "object",
+        required: ["id", "name"],
+        properties: {
+          id: { type: "string" },
+          name: {
+            type: ["string", "null"],
+            description: "Null for a record that is gone, or that the reader is not shown.",
+          },
+        },
+      },
+    },
     startsAt: { type: ["string", "null"] },
     endsAt: { type: ["string", "null"] },
     priority: { type: "integer" },
@@ -44,7 +68,7 @@ const campaignSchema = {
     badgeLabel: { type: ["string", "null"] },
     active: { type: "boolean" },
   },
-  required: ["id", "key", "name", "discountKind", "value", "scope", "active"],
+  required: ["id", "key", "name", "discountKind", "value", "scope", "targetNames", "active"],
 } as const;
 
 export const campaignListResponseSchema = {

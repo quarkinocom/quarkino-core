@@ -7,6 +7,10 @@ one by hand and lifts a block that hurts an innocent person.
 
 - An administrator with `security.list` to read and `security.edit` to block and lift; otherwise 403
   `auth.you_do_not_have_permission_to`. The menu item is `system.security`.
+- They act for the **instance**: in its own organisation, or with a grant across organisations. An attempt names
+  an account and an address and belongs to no organisation, and a block stops an address for everybody. To an
+  operator acting for one organisation every operation here is 403 `security.instance_only`, whatever their role
+  there grants. An instance with one organisation is not affected.
 - Where the operator's second-step policy is `required`, the two writes also need a recent
   [step-up](password-and-step-up.md).
 - Addresses are kept as a keyed hash, never as text. A range (CIDR) is kept as text, because somebody has
@@ -37,7 +41,8 @@ flowchart TD
 
 1. `GET /admin/security/ip-blocks/overview`: `active`, `createdToday`, `createdThisWeek`,
    `automaticThisWeek`, `manualThisWeek`, `weeklyDailyAverage`. Today against the average is the figure to
-   act on.
+   act on. `daily` is the chart: blocks made on each of the last 30 days, `automatic` and `manual`, in the
+   instance's time zone (`timeZone`).
 2. `GET /admin/security/login-attempts`: newest first, filtered by `email` (what was typed), `success`,
    `context` (`admin`, `customer`) and dates. Each row: reason, method, address, browser, signals.
 3. `GET /admin/security/sensitive-actions`: the actions the system counts, with threshold, window,
@@ -48,16 +53,17 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                           | Answer                                   | What the person sees                              | Next                          |
-| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------- | ----------------------------- |
-| Nobody ever failed                          | 200, empty lists, zeros                  | "Quiet"                                           | Nothing                       |
-| Reads only                                  | 403 on the writes                        | No block button                                   | Ask a colleague               |
-| No permission                               | 403 `auth.you_do_not_have_permission_to` | No menu item                                      | 03-governance                 |
-| Page size or field out of bounds            | 400 `REQUEST_VALIDATION`                 | A screen's bug                                    | Fix                           |
-| A row's address is wanted in the block list | not possible: the list has hashes        | Two screens that cannot be joined by eye          | Type the address into a block |
-| Sign-ins by code                            | 200: in the list, method `otp`           | Right and wrong codes, as for passwords           | Nothing                       |
-| `countersDegraded: true`                    | 200                                      | A warning: counts are too low                     | Look at the server            |
-| Persian panel                               | 200                                      | Right to left; addresses and hashes left to right | Nothing                       |
+| What is different                           | Answer                                            | What the person sees                                               | Next                                                                    |
+| ------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Nobody ever failed                          | 200, empty lists, zeros                           | "Quiet"                                                            | Nothing                                                                 |
+| Reads only                                  | 403 on the writes                                 | No block button                                                    | Ask a colleague                                                         |
+| No permission                               | 403 `auth.you_do_not_have_permission_to`          | No menu item                                                       | 03-governance                                                           |
+| They act for one organisation               | 403 `security.instance_only`, reading and writing | No menu item: `GET /admin/navigation` leaves `system.security` out | Switch to the instance's own organisation, for whoever has a role there |
+| Page size or field out of bounds            | 400 `REQUEST_VALIDATION`                          | A screen's bug                                                     | Fix                                                                     |
+| A row's address is wanted in the block list | not possible: the list has hashes                 | Two screens that cannot be joined by eye                           | Type the address into a block                                           |
+| Sign-ins by code                            | 200: in the list, method `otp`                    | Right and wrong codes, as for passwords                            | Nothing                                                                 |
+| `countersDegraded: true`                    | 200                                               | A warning: counts are too low                                      | Look at the server                                                      |
+| Persian panel                               | 200                                               | Right to left; addresses and hashes left to right                  | Nothing                                                                 |
 
 **What else changes.** Nothing; reading is not audited.
 

@@ -43,6 +43,7 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
       // #560 — naming somebody other than yourself in `?ownerId=` needs the
       // supervisory permission. A preHandler, so it reads the validated query.
       preHandler: fastify.requireSupervisionToNameAnother("GET /admin/cases"),
+      config: { listCounts: { waiting: { waiting: true } } },
       schema: {
         tags: ["admin-cases"],
         summary: "List cases (filter by status / type / assignee / owner)",

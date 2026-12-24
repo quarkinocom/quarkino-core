@@ -176,6 +176,7 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         path: "/system/security",
         capability: null,
         permission: "security.list",
+        instanceOnly: "security.list",
         order: 30,
       },
       {

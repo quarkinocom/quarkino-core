@@ -58,6 +58,7 @@ Two facts an operator would reasonably expect are absent:
 | S5  | `?sort=code` then `?sort=-code`                                           | the two pages are exact reverses of each other                                                              | list               |
 | S6  | 🔴 one coupon back-dated to 2020, one today; `?createdFrom=2021-01-01`    | 200 with one row **and** `total: 1` — the count is narrowed with the rows (#531)                            | list               |
 | S7  | no cookie; a garbage token; a customer; an admin without `coupons:manage` | 401, 401, 403, 403                                                                                          | unauth + forbidden |
+| S8  | `?rulebookId=` of one promotion, then of another organisation's           | 200 with that promotion's codes and their total; none of the other shop's (#222)                            | list + ownership   |
 
 **Not applicable:** `round-trip` (no write), `conflict`, `ownership` (organisation-scoped, not
 per-operator), `feature-gate` (instance-wide, unflagged), `locale` (a coupon's description is authored

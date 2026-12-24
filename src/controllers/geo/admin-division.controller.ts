@@ -3,9 +3,9 @@ import type { DivisionLevel } from "../../generated/prisma/client.js";
 import {
   createDivisionForAdmin,
   deleteDivisionForAdmin,
-  getDivisionForAdmin,
   listDivisionsForAdmin,
   moveDivisionForAdmin,
+  readDivisionForAdmin,
   reorderDivisionsForAdmin,
   searchDivisionsForAdmin,
   translateDivisionForAdmin,
@@ -19,6 +19,7 @@ import {
   recordAudit,
   type AuditActionValue,
 } from "../../services/audit/audit.service.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 
 /** Every write to the gazetteer is an audited act: it moves what zones match. */
@@ -43,7 +44,8 @@ export async function getDivisions(
   }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await listDivisionsForAdmin(request.query));
+  const locale = await resolveRequestLocale(request);
+  return reply.code(200).send(await listDivisionsForAdmin(request.query, locale));
 }
 
 export async function getDivisionSearch(
@@ -58,14 +60,16 @@ export async function getDivisionSearch(
   }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await searchDivisionsForAdmin(request.query));
+  const locale = await resolveRequestLocale(request);
+  return reply.code(200).send(await searchDivisionsForAdmin(request.query, locale));
 }
 
 export async function getDivisionById(
   request: FastifyRequest<{ Params: Id }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send({ division: await getDivisionForAdmin(request.params.id) });
+  const locale = await resolveRequestLocale(request);
+  return reply.code(200).send({ division: await readDivisionForAdmin(request.params.id, locale) });
 }
 
 export async function postDivision(

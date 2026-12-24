@@ -5,6 +5,7 @@ import {
 } from "../../../repositories/media/attachment.repository.js";
 import { CLAIM_EVIDENCE_GROUP, CLAIM_OWNER_TYPE } from "../../media/attachments/groups.js";
 import type { ClaimWithDetail } from "./claim-types.js";
+import { claimRefundIfAccepted, type ClaimRefundIfAccepted } from "./effects.js";
 
 /**
  * The claim as an API caller sees it (M40 T40.1c).
@@ -121,6 +122,22 @@ export async function toClaimDTO(
       lineGrossMinor: item.lineGrossMinor,
       decidedAt: iso(item.decidedAt),
     })),
+  };
+}
+
+/**
+ * The claim on the operator's own page: with what it would give back if it were
+ * accepted (#172), null once the claim is over and `refundedMinor` says what
+ * moved. Kept off the shared shape, which the customer reads: a figure nobody
+ * has decided is not a promise to make them.
+ */
+export async function toAdminClaimDetailDTO(
+  claim: ClaimWithDetail,
+): Promise<ClaimDTO & { refundIfAccepted: ClaimRefundIfAccepted | null }> {
+  const state = await resolveClaimState(claim.stateKey);
+  return {
+    ...(await toClaimDTO(claim)),
+    refundIfAccepted: state?.isTerminal ? null : await claimRefundIfAccepted(claim),
   };
 }
 

@@ -203,6 +203,21 @@ describe("acting-organisation resolution (M33 T33.4b)", () => {
       // renders one without the other is showing an unverifiable claim.
       expect(atAcme.capabilities).toEqual(["users:manage"]);
     });
+
+    it("GET /admin/me says the rank held here, a membership's role included (#222)", async () => {
+      const actor = await admin(["content:manage"]);
+      const acme = await organization("acme");
+      await join(actor.id, acme.id, { capabilities: ["users:manage"] });
+      const { role } = await prisma.membership.findFirstOrThrow({
+        where: { userId: actor.id, organizationId: acme.id },
+        include: { role: true },
+      });
+      await prisma.role.update({ where: { id: role!.id }, data: { level: 77 } });
+      const level = async (key?: string) =>
+        ((await get("/admin/me", actor.cookie, key)).json() as { level: number }).level;
+      expect(await level()).toBeLessThan(77);
+      expect(await level("acme")).toBe(77);
+    });
   });
 
   describe("an organisation you may not act in (AC2)", () => {

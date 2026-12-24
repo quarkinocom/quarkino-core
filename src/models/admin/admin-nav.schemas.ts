@@ -80,23 +80,34 @@ export const navigationResponseSchema = {
         "What the admin hid and may still reach, so a panel can offer it again. Never an item " +
         "the admin's capabilities or the instance's features exclude.",
     },
+    order: {
+      type: "object",
+      additionalProperties: { type: "array", items: { type: "string" } },
+      description:
+        "The order the admin saved, by group key: item keys in the order they asked for. A group " +
+        "they did not arrange is absent, and an item they may not reach is never named. `groups` " +
+        "already stands in this order; an arranging screen edits this and sends it back.",
+    },
   },
 } as const;
 
 /**
  * Per-admin preference save (T21.2). All entries are nav **item** keys except
  * the `order` map keys, which are **group** keys. Unknown/forbidden keys are
- * rejected by the service (400), so the schema only enforces the shape.
+ * rejected by the service (400), so the schema only enforces the shape. No
+ * defaults: a field left out is one the admin did not touch, and is kept.
  */
 export const navPreferencesBodySchema = {
   type: "object",
+  description:
+    "Each field replaces what is stored for it. A field left out is kept as it is; an empty one " +
+    "clears it.",
   properties: {
-    pinned: { type: "array", items: { type: "string" }, default: [] },
-    hidden: { type: "array", items: { type: "string" }, default: [] },
+    pinned: { type: "array", items: { type: "string" } },
+    hidden: { type: "array", items: { type: "string" } },
     order: {
       type: "object",
       additionalProperties: { type: "array", items: { type: "string" } },
-      default: {},
     },
   },
   additionalProperties: false,

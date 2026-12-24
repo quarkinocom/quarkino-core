@@ -120,7 +120,7 @@ stateDiagram-v2
 
 1. The store says "refunded". If the credit is still there, an entry takes it back, the deposit is `REVERSED`, operators are told `wallet.top_up_reversed`.
 2. If it was spent: nothing is taken below zero. The wallet becomes `FROZEN`, the deposit stays `PAID` with the refund noted, operators are told `wallet.top_up_refund_uncovered` once.
-3. The operator opens "Deposits": `GET /admin/wallet/deposits/?userId=…` (also by status, product, way, from, to), then `GET /admin/wallet/deposits/{id}`, and goes to [the wallet desk](wallet-desk.md) to settle it by hand.
+3. The operator opens "Deposits": `GET /admin/wallet/deposits/?userId=…` (also by status, product, way, from, to; `GET /admin/wallet/deposits/count` with the same filters says how many, to an operator who speaks for the instance; others are 403 `wallet.instance_only`), then `GET /admin/wallet/deposits/{id}`, and goes to [the wallet desk](wallet-desk.md) to settle it by hand.
 
 **Result.** Either square, or a frozen wallet with a debt nobody records.
 
@@ -165,4 +165,5 @@ stateDiagram-v2
 | `GET /me/wallets/{id}/deposits/{depositId}`          | J1, J2  | [scenario](../../endpoints/scenarios/wallet/GET_me_wallets_id_deposits_depositId.md)          |
 | `POST /me/wallets/{id}/deposits/{depositId}/confirm` | J3      | [scenario](../../endpoints/scenarios/wallet/POST_me_wallets_id_deposits_depositId_confirm.md) |
 | `GET /admin/wallet/deposits/`                        | J4      | [scenario](../../endpoints/scenarios/admin/GET_admin_wallet_deposits.md)                      |
+| `GET /admin/wallet/deposits/count`                   | J4      | [scenario](../../endpoints/scenarios/admin/GET_admin_wallet_deposits_count.md)                |
 | `GET /admin/wallet/deposits/{id}`                    | J4      | [scenario](../../endpoints/scenarios/admin/GET_admin_wallet_deposits_id.md)                   |

@@ -710,6 +710,53 @@ describe("GET /admin/membership-plans/{id} — one plan", () => {
     }
   });
 
+  it("names its category and its product, a product kept from the reader excepted (#222)", async () => {
+    const operator = await operatorActor();
+    const category = await makeCategory("reading");
+    const type = await prisma.contentType.create({
+      data: { key: "product", name: "Product", kind: "COLLECTION" },
+    });
+    const role = await prisma.role.create({ data: { key: `vault-${next()}`, name: "Vault" } });
+    const product = (title: string, visibleToRoleIds: string[] = []) =>
+      prisma.entry.create({
+        data: {
+          contentTypeId: type.id,
+          title,
+          slug: title.toLowerCase().replace(" ", "-"),
+          data: {},
+          visibleToRoleIds,
+        },
+      });
+    const plans = {
+      shown: await makePlan({ categoryId: category.id }),
+      kept: await makePlan({ categoryId: category.id }),
+      bare: await makePlan({ categoryId: category.id }),
+    };
+    const link = async (planId: string, productEntryId: string) =>
+      prisma.membershipPlan.update({ where: { id: planId }, data: { productEntryId } });
+    await link(plans.shown.id, (await product("A year")).id);
+    await link(plans.kept.id, (await product("Secret year", [role.id])).id);
+
+    const read = async (id: string) =>
+      (await request(operator.cookie, "GET", `${BASE}/${id}`)).json().plan;
+    expect(await read(plans.shown.id)).toMatchObject({
+      categoryName: "Category reading",
+      productTitle: "A year",
+    });
+    expect((await read(plans.kept.id)).productTitle).toBeNull();
+    expect((await read(plans.bare.id)).productTitle).toBeNull();
+    // The list says the same.
+    const listed = (await request(operator.cookie, "GET", `${BASE}/`)).json().plans as {
+      id: string;
+      productTitle: string | null;
+      categoryName: string;
+    }[];
+    expect(listed.find((one) => one.id === plans.shown.id)).toMatchObject({
+      categoryName: "Category reading",
+      productTitle: "A year",
+    });
+  });
+
   it("answers 404 for an id that was never issued, in the standard envelope", async () => {
     const operator = await operatorActor();
 

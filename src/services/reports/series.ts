@@ -188,6 +188,34 @@ export interface ComparisonDelta {
   percent: number | null;
 }
 
+/** The currency a report states its own totals in, when its `meta` names one. */
+function totalsCurrency(meta: Record<string, unknown>): string | null {
+  const code = meta.currency ?? meta.windowCurrency;
+  return typeof code === "string" ? code : null;
+}
+
+/**
+ * The numeric half of two runs' `meta`, as far as the two can be set against
+ * each other. Amounts are left out of both when the runs state them in two
+ * currencies, or when one settled in several and has no single total: euros
+ * against dollars is a percentage of nothing. Counts are compared either way.
+ */
+export function comparableMeta(
+  current: Record<string, unknown>,
+  previous: Record<string, unknown>,
+): { current: Record<string, number>; previous: Record<string, number> } {
+  const [now, before] = [totalsCurrency(current), totalsCurrency(previous)];
+  const twoCurrencies = now !== null && before !== null && now !== before;
+  const out = { current: {} as Record<string, number>, previous: {} as Record<string, number> };
+  for (const [key, value] of Object.entries(current)) {
+    if (typeof value !== "number") continue;
+    if (key.endsWith("Minor") && (twoCurrencies || previous[key] === null)) continue;
+    out.current[key] = value;
+    if (typeof previous[key] === "number") out.previous[key] = previous[key];
+  }
+  return out;
+}
+
 /**
  * Compute the delta HERE rather than leaving it to the panel.
  *

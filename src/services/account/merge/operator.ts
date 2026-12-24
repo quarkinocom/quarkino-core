@@ -13,7 +13,7 @@ import { mergeRefused } from "./define.js";
 export async function absorbAccountForOperator(
   operatorId: string,
   intoUserId: string,
-  input: { fromUserId: string; reason: string },
+  input: { fromUserId: string; reason: string; dryRun?: boolean },
   logger?: FastifyBaseLogger,
 ): Promise<AbsorbResult> {
   if (operatorId === intoUserId || operatorId === input.fromUserId) {
@@ -24,6 +24,7 @@ export async function absorbAccountForOperator(
     intoUserId,
     actor: { kind: "admin", userId: operatorId },
     reason: input.reason,
+    ...(input.dryRun ? { dryRun: true } : {}),
     ...(logger ? { logger } : {}),
   });
 }

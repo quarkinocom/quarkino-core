@@ -177,6 +177,7 @@ export async function requestExport(
     requestedIp: input.requestedIp,
     organizationId: scope.organizationId,
     filters: filters as Prisma.InputJsonValue,
+    savedViewId: input.savedViewId,
     columnKeys: columns.map((column) => column.key),
     includesPersonal,
     reason,

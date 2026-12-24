@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { errorRef } from "../../models/common.schemas.js";
+import { resolveActorAuthorityIn } from "../../services/authz/guards.js";
 
 /**
  * The signed-in admin's own identity + capabilities — so the back-office panel
@@ -32,6 +33,12 @@ export default function adminMeRoutes(fastify: FastifyInstance) {
               lastName: { type: ["string", "null"] },
               role: { type: "string" },
               roles: { type: "array", maxItems: 50, items: { type: "string" } },
+              level: {
+                type: "integer",
+                description:
+                  "The rank of the highest role held here. An act on a role, or on somebody who " +
+                  "holds one, asks for a rank above theirs (`level` of the roles list).",
+              },
               capabilities: { type: "array", items: { type: "string" } },
               permissions: {
                 type: "array",
@@ -60,6 +67,7 @@ export default function adminMeRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       const admin = request.adminUser!;
+      const { level } = await resolveActorAuthorityIn(admin.id, admin.organization.id);
       return reply.code(200).send({
         id: admin.id,
         email: admin.email,
@@ -67,6 +75,7 @@ export default function adminMeRoutes(fastify: FastifyInstance) {
         lastName: admin.lastName,
         role: "ADMIN",
         roles: admin.roleKeys,
+        level,
         capabilities: [...admin.capabilities],
         permissions: [...admin.grants],
         organization: {

@@ -57,6 +57,17 @@ export function countAssetsForPolicy(id: string) {
   return prisma.asset.count({ where: { uploadPolicyId: id } });
 }
 
+/** The same count for a page of policies at once; a policy with no asset is absent. */
+export async function countAssetsByPolicy(ids: string[]): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.asset.groupBy({
+    by: ["uploadPolicyId"],
+    where: { uploadPolicyId: { in: ids } },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((row) => [row.uploadPolicyId!, row._count._all]));
+}
+
 /** One configuration naming a policy — what a deletion has to name back. */
 export interface PolicyReference {
   /** `content_field`, `form_field` or `ugc_context`. */

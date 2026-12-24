@@ -3,7 +3,7 @@ import {
   countLockouts,
   failedLoginsPerDay,
 } from "../../../repositories/dashboard/dashboard-security.repository.js";
-import { buildDaySeries, previousRange } from "../range.js";
+import { buildDaySeries, changeFrom, previousRange } from "../range.js";
 import { defineDashboardWidget } from "./define.js";
 import type { DashboardWidgetDefinition } from "./types.js";
 
@@ -22,6 +22,7 @@ export const securityWidgets: DashboardWidgetDefinition[] = [
     icon: "shield-alert",
     category: "security",
     capability: "audit:read",
+    answersFor: { kind: "instance", permission: "security.list" },
     kind: "stat",
     sizes: ["M", "L"],
     configurable: false,
@@ -37,7 +38,7 @@ export const securityWidgets: DashboardWidgetDefinition[] = [
       return {
         kind: "stat",
         value: current,
-        delta: current - previous,
+        ...changeFrom(current, previous),
         deltaLabel: `vs previous ${ctx.range.days}d`,
         spark: series.map((p) => p.v),
       };
@@ -53,6 +54,7 @@ export const securityWidgets: DashboardWidgetDefinition[] = [
     icon: "lock",
     category: "security",
     capability: "audit:read",
+    answersFor: { kind: "instance", permission: "security.list" },
     kind: "stat",
     sizes: ["S", "M"],
     configurable: false,
@@ -66,7 +68,7 @@ export const securityWidgets: DashboardWidgetDefinition[] = [
       return {
         kind: "stat",
         value: current,
-        delta: current - previous,
+        ...changeFrom(current, previous),
         deltaLabel: `vs previous ${ctx.range.days}d`,
       };
     },

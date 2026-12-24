@@ -46,6 +46,13 @@ export default function adminPaymentTransactionRoutes(fastify: FastifyInstance) 
     "/transactions",
     {
       onRequest: can_list,
+      config: {
+        listCounts: {
+          flagged: { attention: "flagged" },
+          claimed: { status: "CLAIMED" },
+          pending: { status: "PENDING" },
+        },
+      },
       schema: {
         tags,
         summary: "The transactions grid — filtered, paginated payment ledger",

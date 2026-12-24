@@ -22,7 +22,9 @@ import {
   isSensitiveAction,
   sensitiveActionPolicy,
 } from "./sensitive-actions.js";
-import { listDateContext } from "../settings/report-settings.js";
+import { getReportTimeZone, listDateContext } from "../settings/report-settings.js";
+import { civilDayKey } from "../reports/period.js";
+import { countIpBlocksByDay } from "../../repositories/security/ip-block.repository.js";
 
 /**
  * Persistent blocks (M47 T47.3a, T47.3b).
@@ -586,6 +588,36 @@ export async function listIpBlocks(query: IpBlockListQuery = {}) {
   return { ipBlocks: await withBlockActors(rows), ...pageMeta(total, page) };
 }
 
+/** How far back the daily series goes: the shortest an instance may keep a block that is over. */
+const DAILY_SERIES_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Blocks made on each of the last thirty days, today included and oldest first
+ * (#222). Days are the instance's own, as a report's are; a day with none is a
+ * row of zeros, so a chart needs no gaps filled.
+ */
+async function blocksPerDay(now: Date) {
+  const timeZone = await getReportTimeZone();
+  // Noon of today's civil date, counted back in whole UTC days: no change of
+  // clocks can skip or repeat a day.
+  const today = Date.parse(`${civilDayKey(now, timeZone)}T12:00:00Z`);
+  const days = new Map(
+    Array.from({ length: DAILY_SERIES_DAYS }, (_, index) => {
+      const at = new Date(today - (DAILY_SERIES_DAYS - 1 - index) * DAY_MS);
+      const date = at.toISOString().slice(0, 10);
+      return [date, { date, automatic: 0, manual: 0 }];
+    }),
+  );
+  // One day more than is shown, so the first day is whole in any zone.
+  const since = new Date(now.getTime() - (DAILY_SERIES_DAYS + 1) * DAY_MS);
+  for (const row of await countIpBlocksByDay(since, timeZone)) {
+    const day = days.get(row.date);
+    if (day) day[row.createdByKind === "OPERATOR" ? "manual" : "automatic"] += row.count;
+  }
+  return { timeZone, daily: [...days.values()] };
+}
+
 /**
  * How many blocks are live, and how that is trending (T47.3d AC6).
  *
@@ -614,5 +646,6 @@ export async function ipBlockOverview() {
     manualThisWeek: manual,
     /** The week's daily average, so "today" has something to be compared with. */
     weeklyDailyAverage: Math.round((createdThisWeek / 7) * 10) / 10,
+    ...(await blocksPerDay(now)),
   };
 }

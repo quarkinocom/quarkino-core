@@ -20,6 +20,9 @@ export interface ProfileFieldDTO {
   groupKey: string | null;
   sortOrder: number;
   isActive: boolean;
+  createdAt: string;
+  /** Live accounts that answered it. On the reads only, not on a write's answer. */
+  answerCount?: number;
 }
 
 export interface CreateProfileFieldBody {

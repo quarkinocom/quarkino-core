@@ -261,6 +261,48 @@ describe("GET /admin/navigation (M21 T21.1)", () => {
       expect((after.json().groups as NavGroup[])[0]!.key).toBe("pinned");
     });
 
+    it("🔴 a save of the pins alone keeps the order and what is hidden, and the read says the order", async () => {
+      const cookie = `access_token=${app.jwt.sign({ userId: (await adminRow(null)).id })}`;
+      const people = (await get(cookie)).json().groups as NavGroup[];
+      const group = people.find((g) => g.items.length > 2)!;
+      const reversed = group.items.map((item) => item.key).reverse();
+      const hidden = ["engagement.newsletter"];
+      expect(
+        (await putPrefs(cookie, { hidden, order: { [group.key]: reversed } })).json().order,
+      ).toEqual({ [group.key]: reversed });
+
+      const pinned = await putPrefs(cookie, { pinned: [reversed[0]!] });
+      expect(pinned.statusCode).toBe(200);
+      const read = (await get(cookie)).json() as {
+        groups: NavGroup[];
+        hidden: { key: string }[];
+        order: Record<string, string[]>;
+      };
+      expect(read.order).toEqual({ [group.key]: reversed });
+      expect(read.hidden.map((item) => item.key)).toEqual(hidden);
+      expect(read.groups.find((g) => g.key === group.key)!.items.map((i) => i.key)).toEqual(
+        reversed.slice(1),
+      );
+      // An empty one clears it, and nothing beside it.
+      const cleared = (await putPrefs(cookie, { order: {} })).json();
+      expect(cleared.order).toEqual({});
+      expect((cleared.groups as NavGroup[])[0]!.key).toBe("pinned");
+    });
+
+    it("🔒 the order names nothing the admin no longer reaches", async () => {
+      const editor = await adminRow("EDITOR");
+      await prisma.adminNavPref.create({
+        data: {
+          adminId: editor.id,
+          pinned: [],
+          hidden: [],
+          order: { people: ["people.users"], content: ["people.users", "content.entries"] },
+        },
+      });
+      const res = await get(`access_token=${app.jwt.sign({ userId: editor.id })}`);
+      expect(res.json().order).toEqual({ content: ["content.entries"] });
+    });
+
     it("rejects an unknown or forbidden item key with 400", async () => {
       const cookie = `access_token=${app.jwt.sign({ userId: (await adminRow(null)).id })}`;
       expect((await putPrefs(cookie, { hidden: ["nope.item"] })).statusCode).toBe(400);

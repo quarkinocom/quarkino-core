@@ -2,7 +2,8 @@ import { NotFoundError } from "../../utils/app-error.js";
 import type { CapabilitySet } from "../authz/capabilities.js";
 import { assertEnabledLocale } from "./locale-settings.js";
 import { loadEntityTranslations } from "./translation-store.js";
-import { entitySource, translatableFields } from "./translatable-registry.js";
+import { entitySource, translatableFields, type SourceRow } from "./translatable-registry.js";
+import type { TranslatableField } from "../../i18n/translatable.js";
 
 /**
  * Translation-coverage reporting for the admin dashboard (M28 T28.9): for one
@@ -15,6 +16,8 @@ const DEFAULT_MISSING_LIMIT = 200;
 
 export interface CoverageGap {
   id: string;
+  /** What an operator knows the record by, in the language it was written in. */
+  name: string | null;
   missingFields: string[];
 }
 
@@ -25,6 +28,19 @@ export interface CoverageReport {
   translated: number;
   /** Entities missing at least one field, capped at `limit` (high-cardinality). */
   missing: CoverageGap[];
+}
+
+/**
+ * A record's own name: the first of its type's text fields that holds words
+ * (a term's `name`, a field's `label`), or its key where none does. Read off
+ * the row the report has loaded, so naming a gap costs no read.
+ */
+function nameOf(row: SourceRow, textFields: readonly TranslatableField[]): string | null {
+  for (const { field } of textFields) {
+    const value = row[field];
+    if (typeof value === "string" && value.trim() !== "") return value;
+  }
+  return typeof row.key === "string" ? row.key : null;
 }
 
 /**
@@ -70,7 +86,7 @@ export async function getCoverage(
       }
     }
     if (missingFields.length === 0) translated += 1;
-    else missing.push({ id, missingFields });
+    else missing.push({ id, name: nameOf(row, textFields), missingFields });
   }
 
   return { entityType, locale, total: rows.length, translated, missing: missing.slice(0, limit) };

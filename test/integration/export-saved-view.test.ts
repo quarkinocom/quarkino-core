@@ -200,7 +200,8 @@ describe("AC1, AC2 — the filters are dereferenced and recorded", () => {
     // The grid's paging and sort are dropped: an export is not one screen of
     // the answer, and a sort is the file's own business.
     expect(created.json().job.filters).toEqual({ typeKey: "article" });
-    expect(JSON.stringify(created.json().job)).not.toContain(view.id);
+    // The view is named beside the filters (#222) and is no part of them.
+    expect(JSON.stringify(created.json().job.filters)).not.toContain(view.id);
     void type;
   });
 
@@ -220,6 +221,49 @@ describe("AC1, AC2 — the filters are dereferenced and recorded", () => {
     // Recording "saved view 7" would stop explaining anything the moment
     // somebody edited view 7. This is what "resolved" buys.
     expect(job.filters).toEqual({ typeKey: "article" });
+  });
+});
+
+describe("an export says which saved view it came from (#222)", () => {
+  it("🔴 on the 202, the list and the single read; the name goes when the view does", async () => {
+    const owner = await operator(["content:manage"]);
+    const who = await operator(["content:manage"]);
+    await contentType("article");
+    const mine = await savedView(who.id, { typeKey: "article" });
+    const shared = await savedView(owner.id, { typeKey: "article" }, { scope: "ALL" });
+
+    const read = async () => {
+      const get = async (url: string) =>
+        (await app.inject({ method: "GET", url, headers: { cookie: who.cookie } })).json();
+      const listed = (await get("/admin/exports/jobs")).jobs as {
+        id: string;
+        savedView: { id: string; name: string | null } | null;
+      }[];
+      for (const job of listed) {
+        const one = (await get(`/admin/exports/jobs/${job.id}`)).job;
+        expect(one.savedView).toEqual(job.savedView);
+      }
+      return new Map(listed.map((job) => [job.id, job.savedView]));
+    };
+
+    const first = await ask(who, { savedViewId: mine.id });
+    expect(first.json().job.savedView).toEqual({ id: mine.id, name: mine.name });
+    const second = await ask(who, { savedViewId: shared.id });
+    const plain = await ask(who, { filters: { typeKey: "article" } });
+    expect(plain.json().job.savedView).toBeNull();
+
+    const [a, b, c] = [first, second, plain].map((res) => res.json().job.id as string);
+    let views = await read();
+    expect(views.get(a!)).toEqual({ id: mine.id, name: mine.name });
+    expect(views.get(b!)).toEqual({ id: shared.id, name: shared.name });
+    expect(views.get(c!)).toBeNull();
+
+    // Deleted, and no longer shared: both came from a view all the same.
+    await prisma.savedView.delete({ where: { id: mine.id } });
+    await prisma.savedView.update({ where: { id: shared.id }, data: { scope: "PRIVATE" } });
+    views = await read();
+    expect(views.get(a!)).toEqual({ id: mine.id, name: null });
+    expect(views.get(b!)).toEqual({ id: shared.id, name: null });
   });
 });
 

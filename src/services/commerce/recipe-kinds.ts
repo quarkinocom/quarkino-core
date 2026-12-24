@@ -79,6 +79,8 @@ export interface ShippingMethodData {
 }
 
 export interface ShippingZoneData {
+  /** The zone's own key (#222); left out, it is written from the name. */
+  key?: string;
   name: string;
   countryCodes?: string[];
   regionCodes?: string[];
@@ -315,11 +317,17 @@ export const shippingZoneKind = defineStepKind<ShippingZoneData>({
   kind: "shippingZone",
   schema: {
     description:
-      "Where a customer is, and what each method costs there. A zone has no key of its own; the step's key is how the recipe finds it again.",
+      "Where a customer is, and what each method costs there. With a `key`, a zone that already holds it is left as it is.",
     type: "object",
     required: ["name"],
     additionalProperties: false,
     properties: {
+      key: {
+        description: "The zone's own key. Left out, it is written from the name.",
+        type: "string",
+        pattern: "^[a-z0-9][a-z0-9_-]*$",
+        maxLength: 64,
+      },
       name: {
         type: "string",
         minLength: 1,
@@ -380,6 +388,7 @@ export const shippingZoneKind = defineStepKind<ShippingZoneData>({
     },
   },
   fields: fieldsOf<ShippingZoneData>()([
+    "key",
     "name",
     "countryCodes",
     "regionCodes",
@@ -390,9 +399,14 @@ export const shippingZoneKind = defineStepKind<ShippingZoneData>({
   ]),
   creates: ["ShippingZone", "ShippingRate"],
   changes: [],
-  // A zone has no key of its own: the ledger's step key is the only thing that
-  // finds it again, so it can never collide with a zone somebody else made.
-  find: () => Promise.resolve(null),
+  // By the key the step names, as a method and a tax zone are found: a zone that
+  // already holds it is left as it is. A step without one is found again by the
+  // ledger alone, so its zone can never collide with one somebody else made.
+  async find({ key }) {
+    if (key === undefined) return null;
+    const row = await prisma.shippingZone.findUnique({ where: { key }, select: { id: true } });
+    return row ? { model: "ShippingZone", id: row.id } : null;
+  },
   async apply({ rates, ...data }, context) {
     const zone = await createShippingZone(data);
     context.created("ShippingZone", zone.id);
@@ -523,7 +537,10 @@ export const COMMERCE_RECIPE_RECORDS: readonly RecordSpec[] = [
   }),
   defineRecordSpec({
     model: "ShippingZone",
-    snapshot: async (id) => without(await prisma.shippingZone.findUnique({ where: { id } })),
+    snapshot: async (id) =>
+      // The key never changes, and the zones installed before it existed were
+      // recorded without one (#222): it says nothing about an operator's edit.
+      without(await prisma.shippingZone.findUnique({ where: { id } }), ["key"]),
     dependents: async (id, removal) => {
       const rates = await prisma.shippingRate.findMany({
         where: { zoneId: id },

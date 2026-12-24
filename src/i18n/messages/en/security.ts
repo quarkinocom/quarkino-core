@@ -59,6 +59,8 @@ export const enSecurity: Readonly<Record<string, string>> = {
   "security.activity.account_reactivated": "Account reactivated",
   "security.activity.account_deactivated": "Account deactivated",
   "security.support_visit_not_found": "No such support visit.",
+  "security.instance_only":
+    "Sign-in attempts and address blocks are the whole instance's. Act in the instance's own organisation to work with them.",
   "security.support_visit.recording_counted":
     "Actions taken during the visit are recorded. What support READ is only counted (how many records, of which kinds), never kept as content. An empty list means no action was recorded, not that nothing happened.",
   "security.support_visit.recording_none":

@@ -266,6 +266,37 @@ describe("POST /admin/shipping/zones — naming a place the shop serves", () => 
     );
   });
 
+  it("🔴 S13 201 — #222: a zone has a key, given or written from its name; a taken one is 409", async () => {
+    const admin = await asAdmin(app, ["shipping:manage"]);
+    const create = (body: Record<string, unknown>) =>
+      post("/admin/shipping/zones", admin.cookie, { countryCodes: ["IT"], ...body });
+
+    const given = await create({ key: "italy", name: "Anything" });
+    expect(given.json().zone.key).toBe("italy");
+    await expectPersisted("shippingZone", { key: "italy" }, { name: "Anything" });
+    const taken = expectError(await create({ key: "italy", name: "Again" }), 409, "CONFLICT");
+    expect(taken.details).toMatchObject({ fieldKeys: { key: "shipping.zone_key_exists" } });
+    expectValidationError(await create({ key: "Italy!", name: "Bad" }), "key");
+
+    // Written from the name; a second of the same name, and a Persian one, still get theirs.
+    expect((await create({ name: "European  Union (2)" })).json().zone.key).toBe(
+      "european_union_2",
+    );
+    const twin = await create({ name: "European Union 2" });
+    expect(twin.statusCode).toBe(201);
+    expect(twin.json().zone.key).toMatch(/^european_union_2_[0-9a-f]{16}$/);
+    expect((await create({ name: "تهران" })).json().zone.key).toMatch(/^zone_[0-9a-f]{16}$/);
+
+    // Fixed after, and read back on the list and by search.
+    const { id } = given.json().zone;
+    expectValidationError(
+      await patch(`/admin/shipping/zones/${id}`, admin.cookie, { key: "other" }),
+      "key",
+    );
+    const found = (await get("/admin/shipping/zones?q=italy", admin.cookie)).json().zones;
+    expect(found.map((z: { key: string }) => z.key)).toEqual(["italy"]);
+  });
+
   it("S2 201 — a differently-shaped zone: the customs union, with a postcode carve-out", async () => {
     const admin = await asAdmin(app, ["shipping:manage"]);
     const res = await post("/admin/shipping/zones", admin.cookie, {

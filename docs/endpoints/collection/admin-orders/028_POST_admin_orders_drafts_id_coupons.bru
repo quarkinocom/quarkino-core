@@ -1,0 +1,28 @@
+meta {
+  name: Attach a code to a draft
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{baseUrl}}/admin/orders/drafts/:id/coupons
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/orders/drafts/{id}/coupons
+  Tier: authenticated-write · Auth: admin
+}

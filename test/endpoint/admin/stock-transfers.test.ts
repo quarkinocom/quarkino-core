@@ -16,7 +16,8 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdminWithCapability, giveSystemRole } = await import("../../helpers/actors.js");
+const { asAdminWithCapability, asAdminWithout, asOperatorIn, giveSystemRole } =
+  await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { ensureImplicitUnit } =
   await import("../../../src/repositories/catalog/product-unit.repository.js");
@@ -274,5 +275,71 @@ describe("POST /admin/inventory/transfers — #132", () => {
       payload: { quantity: 1, reasonKey: "transfer" },
     });
     expect(res.statusCode).toBe(422);
+  });
+});
+
+describe("GET /admin/inventory/units/{id}/locations — #172", () => {
+  const locations = (unitId: string, headers: Record<string, string> = { cookie }) =>
+    app.inject({ method: "GET", url: `/admin/inventory/units/${unitId}/locations`, headers });
+  const held = async (unitId: string, headers?: Record<string, string>) => {
+    const res = await locations(unitId, headers);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().productUnitId).toBe(unitId);
+    return Object.fromEntries(
+      (res.json().locations as { id: string; quantity: number }[]).map((l) => [l.id, l.quantity]),
+    );
+  };
+
+  it("🔴 S1 200 — every location of the unit's organisation with what it holds, before and after a move", async () => {
+    const { unit, from, to } = await world(10);
+    // Another unit at the same location is not counted in.
+    await world(3);
+    expect(await held(unit.id)).toMatchObject({ [from.id]: 10, [to.id]: 0 });
+
+    const moved = await transfer({
+      productUnitId: unit.id,
+      fromLocationId: from.id,
+      toLocationId: to.id,
+      quantity: 4,
+    });
+    expect(moved.json().transfer.balances).toEqual({ from: 6, to: 4 });
+    expect(await held(unit.id)).toMatchObject({ [from.id]: 6, [to.id]: 4 });
+    const [first] = (await locations(unit.id)).json().locations;
+    expect(first).toMatchObject({ id: from.id, isDefault: true });
+  });
+
+  it("🔴 S2 — a unit of another organisation is not found, and its own operator sees its locations only", async () => {
+    const { unit, from } = await world(2);
+    const acme = await prisma.organization.create({ data: { key: "acme", name: "Acme" } });
+    const theirs = await prisma.stockLocation.create({
+      data: { organizationId: acme.id, key: "van", name: "Van", isDefault: true },
+    });
+    const operator = await asOperatorIn(app, acme, ["settings:manage"]);
+    expectError(await locations(unit.id, operator.headers), 404, "NOT_FOUND");
+
+    await prisma.stockMovement.create({
+      data: {
+        productUnitId: unit.id,
+        stockLocationId: theirs.id,
+        quantity: 2,
+        kind: "stock_in",
+        reasonId: (await prisma.stockReason.findUniqueOrThrow({ where: { key: "delivery" } })).id,
+      },
+    });
+    await prisma.productUnit.update({
+      where: { id: unit.id },
+      data: { organizationId: acme.id },
+    });
+    const seen = await held(unit.id, operator.headers);
+    expect(seen).toEqual({ [theirs.id]: 2 });
+    expect(seen).not.toHaveProperty(from.id);
+  });
+
+  it("S3 404, S4 401 and 403 — an id nobody has, no session, no permission", async () => {
+    const { unit } = await world(1);
+    expectError(await locations("no-such-unit"), 404, "NOT_FOUND");
+    expect((await locations(unit.id, {})).statusCode).toBe(401);
+    const without = await asAdminWithout(app, "settings:manage");
+    expect((await locations(unit.id, { cookie: without.cookie! })).statusCode).toBe(403);
   });
 });

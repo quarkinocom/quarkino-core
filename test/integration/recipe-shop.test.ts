@@ -187,9 +187,9 @@ describe("the shop recipe, with its defaults (M71 T71.9)", () => {
 
       // One delivery method, the EU free, and one tax rate for every destination.
       const zones = await prisma.shippingZone.findMany({ include: { rates: true } });
-      expect(zones.map((zone) => [zone.name, zone.matchesUnion, zone.rates.length])).toEqual([
-        ["European Union", true, 1],
-      ]);
+      expect(
+        zones.map((zone) => [zone.key, zone.name, zone.matchesUnion, zone.rates.length]),
+      ).toEqual([["european_union", "European Union", true, 1]]);
       expect(zones[0]!.rates[0]!.amountMinor).toBe(0);
       const tax = await prisma.taxZone.findUniqueOrThrow({
         where: { key: "world" },

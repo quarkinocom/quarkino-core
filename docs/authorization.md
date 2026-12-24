@@ -635,6 +635,17 @@ against "rows that exist". If the second count is not organisation-narrowed too,
 organisation's row shows up as a row _you may not see_ — a 403 that confirms the id is real, where
 the honest answer is that it does not exist here.
 
+### A role on people or wallets reaches every account
+
+🔴 **An account is a person, not a tenant's record** (`User` in `scoped-tables.ts`), and a wallet belongs to an
+account. So the users list, a person's page and the wallet pages are the same for every operator who may open
+them. A role that carries `users:manage`, `users:read` or a wallet capability, given to somebody **inside one
+organisation**, reaches every account of the instance, also of people who never dealt with that organisation.
+Give such a role inside an organisation only to somebody who may see them all.
+
+The sign-in attempts and the address blocks are the instance's as well, and are refused there: `/admin/security`
+answers 403 `security.instance_only` to whoever acts for one organisation.
+
 ### Aggregates that must NOT narrow
 
 Three kinds, each recorded in `DELIBERATELY_UNSCOPED` with its reason:

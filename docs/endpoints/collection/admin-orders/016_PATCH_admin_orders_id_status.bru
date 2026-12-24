@@ -1,0 +1,28 @@
+meta {
+  name: Move an order to another state in the configured workflow
+  type: http
+  seq: 16
+}
+
+patch {
+  url: {{baseUrl}}/admin/orders/:id/status
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/orders/{id}/status
+  Tier: authenticated-write · Auth: admin
+}
