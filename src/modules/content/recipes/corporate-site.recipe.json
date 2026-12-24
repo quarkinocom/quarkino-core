@@ -33,16 +33,6 @@
       "data": { "key": "tagline", "value": "Clear work, done well." }
     },
     {
-      "key": "site-logo",
-      "kind": "setting",
-      "data": { "key": "logo", "value": { "asset": "logo" } }
-    },
-    {
-      "key": "site-favicon",
-      "kind": "setting",
-      "data": { "key": "favicon", "value": { "asset": "logo" } }
-    },
-    {
       "key": "site-share-image",
       "kind": "setting",
       "data": { "key": "og_image", "value": { "asset": "hero" } }

@@ -3,6 +3,7 @@ import { orgScopeFor } from "./scope.js";
 import type { Capability } from "./capabilities.js";
 import { viewerForAdmin } from "./visibility.js";
 import type { OrgScope } from "./actions.js";
+import { speaksForTheInstance, type OrgReach } from "./org-reach.js";
 import type { Viewer } from "./visibility.js";
 
 /**
@@ -37,6 +38,27 @@ export function adminAccess(admin: AdminIdentity, permission: string): AdminAcce
     orgScope: orgScopeFor(admin.grants, permission),
     viewer: viewerForAdmin(admin),
   };
+}
+
+/**
+ * How far an operator reads the audit log with one permission (#1113): every
+ * row for whoever speaks for the instance (the root organisation, or the
+ * permission held with `:all_orgs`), and the acting organisation's otherwise.
+ *
+ * One function for every read of the log, whatever it is shaped as: the list,
+ * one entry, the support visits and the dashboard's activity tile. The log is
+ * the instance's record, so the root's view does not depend on how its role was
+ * granted; a second copy of the rule is a second answer to who sees what.
+ */
+export function auditReachOf(
+  admin: { organizationId: string; grants: Iterable<string> },
+  permission: string,
+): OrgReach {
+  const reach: OrgReach = {
+    organizationId: admin.organizationId,
+    orgScope: orgScopeFor(admin.grants, permission),
+  };
+  return speaksForTheInstance(reach) ? { ...reach, orgScope: "all_orgs" } : reach;
 }
 
 /**

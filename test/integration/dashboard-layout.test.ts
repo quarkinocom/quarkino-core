@@ -83,6 +83,7 @@ async function createAdmin(email: string, roleName: string | null): Promise<Acti
     id: row.id,
     capabilities: new Set(capabilitiesOfSystemRole(roleKey)),
     organizationId: ROOT_ORGANIZATION_ID,
+    grants: [],
   };
 }
 

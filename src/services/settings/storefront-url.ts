@@ -53,9 +53,9 @@ import { resolveSettingValue, type OrganizationContext } from "./setting-resolut
  *
  * What still reads the INSTANCE's address, on purpose: the sitemap and
  * robots.txt, which describe the one crawlable site (`robots_*` stays
- * instance-only); and the messages sent to a person — a newsletter
- * confirmation, an email-verification redirect — which belong to an account
- * rather than to a shop.
+ * instance-only); and a newsletter confirmation, which belongs to an address
+ * rather than to a shop. An address link of an account lands on the storefront
+ * of the one organisation the account belongs to (`email-link-landing.ts`).
  *
  * Nothing in this file changed for that. Whether a key may be overridden is
  * decided INSIDE `resolveSettingValue`, by `isOverridable`, in one place; this

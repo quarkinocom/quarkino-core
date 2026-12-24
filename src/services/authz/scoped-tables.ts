@@ -154,8 +154,9 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
     reason:
       "the instance's own record of who did what. Scoping it would let a tenant's actions leave " +
       "the instance's audit — the one record whose value is that nobody can edit it.",
-    // Stamped with the organisation the act happened in, so an operator can
-    // filter one tenant's activity. Never used to narrow a read.
+    // Stamped with the organisation the act happened in. The root reads every
+    // row; anybody else reads the log in the reach of their grant (#1113), so a
+    // read of it narrows or says why not (`organization-scope-reads.test.ts`).
     filterColumn: true,
   },
   // M64 T64.3 — what a support visit read, and how much of it. Instance-wide on

@@ -32,6 +32,9 @@ const { issueTokenPair } = await import("../../src/services/auth/token.service.j
 const { flushVisitReads, witnessRead } =
   await import("../../src/services/security/support-visit-recording.js");
 
+/** The root reads every visit; what a tenant reads is `support-visits.test.ts`. */
+const EVERY_VISIT = { organizationId: "org_root", orgScope: "all_orgs" } as const;
+
 let app: FastifyInstance;
 
 beforeAll(async () => {
@@ -340,16 +343,16 @@ describe("🔴 the counters are what the supervision view sorts by (AC 2)", () =
       skipDuplicates: true,
     });
 
-    const newestFirst = await listSupportVisits({});
+    const newestFirst = await listSupportVisits({}, EVERY_VISIT);
     expect(newestFirst.visits[0]!.visitId).toBe(visits[2]!.visitId);
 
-    const busiestFirst = await listSupportVisits({ sort: "-recordsRead" });
+    const busiestFirst = await listSupportVisits({ sort: "-recordsRead" }, EVERY_VISIT);
     expect(busiestFirst.visits[0]!.visitId).toBe(visits[0]!.visitId);
     expect(busiestFirst.visits[0]!.volume?.recordsRead).toBe(300);
 
     // And the other counter orders independently — a visit that read a LOT of
     // rows and a visit that read a lot of PEOPLE are different concerns.
-    const mostPeople = await listSupportVisits({ sort: "-personalRecordsRead" });
+    const mostPeople = await listSupportVisits({ sort: "-personalRecordsRead" }, EVERY_VISIT);
     expect(mostPeople.visits[0]!.visitId).toBe(visits[2]!.visitId);
   });
 
@@ -361,7 +364,7 @@ describe("🔴 the counters are what the supervision view sorts by (AC 2)", () =
     await app.inject({ method: "GET", url: "/auth/me", headers: { cookie: visit.cookie } });
     await settled(() => prisma.supportVisitStat.findUnique({ where: { visitId: visit.visitId } }));
 
-    const detail = await supportVisit(visit.visitId);
+    const detail = await supportVisit(visit.visitId, EVERY_VISIT);
     expect(detail.visit.volume).not.toBeNull();
     expect(detail.visit.volume!.recordsRead).toBeGreaterThan(0);
     expect(detail.visit.volume!.distinctModels).toBeGreaterThan(0);
@@ -370,7 +373,7 @@ describe("🔴 the counters are what the supervision view sorts by (AC 2)", () =
     // nothing" and "recording failed" are the same shape, and the view must not
     // pretend to tell them apart (AC 8's corollary).
     const untouched = await startVisit(op, customer.id);
-    const quiet = await supportVisit(untouched.visitId);
+    const quiet = await supportVisit(untouched.visitId, EVERY_VISIT);
     expect(quiet.visit.volume).toBeNull();
   });
 });

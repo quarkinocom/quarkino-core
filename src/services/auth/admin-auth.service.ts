@@ -1,3 +1,4 @@
+import { firstNameOf } from "../user/addressee.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { proofFor, type ProofRequest } from "../security/proof-lockout.js";
 import { acceptPassword } from "./password-policy.js";
@@ -377,7 +378,7 @@ async function endOtherSessionsAfterPasswordChange(
   await notify(
     "account.password_changed",
     {
-      firstName: user.firstName ?? "",
+      firstName: firstNameOf(user),
       at: new Date().toISOString(),
       sessionsEnded: String(revoked),
     },

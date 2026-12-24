@@ -2800,7 +2800,7 @@
   "notificationTemplates": {
     "account.absorbed_another:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>Another account was merged into your {{siteName}} account at {{at}}. What it held is on your account now, and the ways of signing in that came with it now sign in to yours: {{identities}}.</p><p>If that other account was not yours, contact us immediately: somebody else may now be able to act as you.</p>",
+      "body": "<p>{{greeting}}</p><p>Another account was merged into your {{siteName}} account at {{at}}. What it held is on your account now, and the ways of signing in that came with it now sign in to yours: {{identities}}.</p><p>If that other account was not yours, contact us immediately: somebody else may now be able to act as you.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.absorbed_another",
@@ -2809,6 +2809,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Another account was merged into your {{siteName}} account"
+    },
+    "account.absorbed_another:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>حساب دیگری در حساب {{siteName}} شما ادغام شد. زمان ادغام: {{at}}. هر چه در آن حساب بود اکنون در حساب شماست و راه‌های ورودش اکنون به حساب شما وارد می‌شوند: {{identities}}.</p><p>اگر آن حساب از آنِ شما نبوده است، همین حالا با ما تماس بگیرید: شاید کس دیگری بتواند به جای شما وارد شود.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.absorbed_another",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "حساب دیگری در حساب {{siteName}} شما ادغام شد"
     },
     "account.absorbed_another:inbox:USER:en": {
       "audience": "USER",
@@ -2822,9 +2834,21 @@
       "patternRef": null,
       "subject": "Another account was merged into yours"
     },
+    "account.absorbed_another:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "حساب دیگری در حساب شما ادغام شد. زمان ادغام: {{at}}. راه‌های ورود اضافه‌شده: {{identities}}. اگر آن حساب از آنِ شما نبوده است، با ما تماس بگیرید.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "account.absorbed_another",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "حساب دیگری در حساب شما ادغام شد"
+    },
     "account.data_export_ready:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>The copy of your data you asked for is ready. You can collect it <a href=\"{{downloadUrl}}\">here</a> until {{expiresAt}}, while signed in to your account.</p><p>The link works once. If you did not ask for this, contact us — somebody with access to your account did.</p>",
+      "body": "<p>{{greeting}}</p><p>The copy of your data you asked for is ready. You can collect it <a href=\"{{downloadUrl}}\">here</a> until {{expiresAt}}, while signed in to your account.</p><p>The link works once. If you did not ask for this, contact us — somebody with access to your account did.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.data_export_ready",
@@ -2834,9 +2858,21 @@
       "patternRef": null,
       "subject": "Your {{siteName}} data is ready to download"
     },
+    "account.data_export_ready:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>نسخه‌ای از داده‌های شما که خواسته بودید آماده است. می‌توانید آن را پس از ورود به حساب از <a href=\"{{downloadUrl}}\">این پیوند</a> دریافت کنید. مهلت دریافت: {{expiresAt}}.</p><p>این پیوند فقط یک بار کار می‌کند. اگر شما این را نخواسته‌اید، با ما تماس بگیرید: کسی که به حساب شما دسترسی دارد آن را خواسته است.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.data_export_ready",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "داده‌های {{siteName}} شما آمادهٔ دریافت است"
+    },
     "account.email_change_confirm:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>Please confirm this address by visiting <a href=\"{{verifyUrl}}\">this link</a> before {{expiresAt}}. Until you do, your account keeps its current address.</p><p>If you did not ask for this, ignore this message — nothing will change.</p>",
+      "body": "<p>{{greeting}}</p><p>Please confirm this address by visiting <a href=\"{{verifyUrl}}\">this link</a> before {{expiresAt}}. Until you do, your account keeps its current address.</p><p>If you did not ask for this, ignore this message — nothing will change.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.email_change_confirm",
@@ -2846,9 +2882,21 @@
       "patternRef": null,
       "subject": "Confirm your new {{siteName}} email address"
     },
+    "account.email_change_confirm:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>لطفاً با باز کردن <a href=\"{{verifyUrl}}\">این پیوند</a> نشانی ایمیل جدید خود را تأیید کنید. مهلت تأیید: {{expiresAt}}. تا آن زمان حساب شما نشانی کنونی را نگه می‌دارد.</p><p>اگر شما این را نخواسته‌اید، این پیام را نادیده بگیرید؛ چیزی تغییر نمی‌کند.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.email_change_confirm",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "نشانی ایمیل جدید {{siteName}} خود را تأیید کنید"
+    },
     "account.email_change_requested:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>A request was made to change the email address on your {{siteName}} account to <strong>{{newEmail}}</strong>. The request expires on {{expiresAt}}.</p><p><strong>Nothing has changed yet.</strong> This address still signs you in and still receives your messages until the new one is confirmed.</p><p>If you did not ask for this, sign in and cancel the request, and change how you sign in.</p>",
+      "body": "<p>{{greeting}}</p><p>A request was made to change the email address on your {{siteName}} account to <strong>{{newEmail}}</strong>. The request expires on {{expiresAt}}.</p><p><strong>Nothing has changed yet.</strong> This address still signs you in and still receives your messages until the new one is confirmed.</p><p>If you did not ask for this, sign in and cancel the request, and change how you sign in.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.email_change_requested",
@@ -2858,9 +2906,21 @@
       "patternRef": null,
       "subject": "Someone asked to change your {{siteName}} email address"
     },
+    "account.email_change_requested:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>درخواست شده است که نشانی ایمیل حساب {{siteName}} شما به <strong>{{newEmail}}</strong> تغییر کند. مهلت تأیید این درخواست: {{expiresAt}}.</p><p><strong>هنوز چیزی تغییر نکرده است.</strong> تا زمانی که نشانی جدید تأیید نشود، ورود و پیام‌های شما با همین نشانی است.</p><p>اگر شما این را نخواسته‌اید، وارد حساب شوید، درخواست را لغو کنید و روش ورود خود را تغییر دهید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.email_change_requested",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست تغییر نشانی ایمیل حساب {{siteName}} شما"
+    },
     "account.email_changed_by_support:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>A member of our team changed the email address on your {{siteName}} account to {{newEmail}} at {{at}}. From now on that address signs in to this account, and this one does not.</p><p>If you did not ask for this, contact us immediately from this address — it is the one we know is yours.</p>",
+      "body": "<p>{{greeting}}</p><p>A member of our team changed the email address on your {{siteName}} account to {{newEmail}} at {{at}}. From now on that address signs in to this account, and this one does not.</p><p>If you did not ask for this, contact us immediately from this address — it is the one we know is yours.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.email_changed_by_support",
@@ -2870,9 +2930,21 @@
       "patternRef": null,
       "subject": "The sign-in address on your {{siteName}} account was changed"
     },
+    "account.email_changed_by_support:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>یکی از اعضای تیم ما نشانی ایمیل حساب {{siteName}} شما را به {{newEmail}} تغییر داد. زمان تغییر: {{at}}. از این پس ورود با آن نشانی انجام می‌شود، نه با این نشانی.</p><p>اگر شما این را نخواسته‌اید، همین حالا از همین نشانی با ما تماس بگیرید؛ این نشانی را از آنِ شما می‌شناسیم.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.email_changed_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "نشانی ورود حساب {{siteName}} شما تغییر کرد"
+    },
     "account.email_verify:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>Please confirm your email address by visiting <a href=\"{{verifyUrl}}\">this link</a>.</p>",
+      "body": "<p>{{greeting}}</p><p>Please confirm your email address by visiting <a href=\"{{verifyUrl}}\">this link</a>.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.email_verify",
@@ -2884,7 +2956,7 @@
     },
     "account.email_verify:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>{{firstName}} عزیز،</p><p>لطفاً نشانی ایمیل خود را با مراجعه به <a href=\"{{verifyUrl}}\">این پیوند</a> تأیید کنید.</p>",
+      "body": "<p>{{greeting}}</p><p>لطفاً نشانی ایمیل خود را با مراجعه به <a href=\"{{verifyUrl}}\">این پیوند</a> تأیید کنید.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.email_verify",
@@ -2896,7 +2968,7 @@
     },
     "account.password_changed:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>The password on your {{siteName}} account was changed at {{at}}. Other sign-in sessions on the account were ended ({{sessionsEnded}}), so any device still signed in will need the new password.</p><p>If this was not you, contact us immediately — whoever did it can still read your account.</p>",
+      "body": "<p>{{greeting}}</p><p>The password on your {{siteName}} account was changed at {{at}}. Other sign-in sessions on the account were ended ({{sessionsEnded}}), so any device still signed in will need the new password.</p><p>If this was not you, contact us immediately — whoever did it can still read your account.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.password_changed",
@@ -2906,9 +2978,21 @@
       "patternRef": null,
       "subject": "Your {{siteName}} password was changed"
     },
+    "account.password_changed:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>رمز عبور حساب {{siteName}} شما تغییر کرد. زمان تغییر: {{at}}. نشست‌های دیگر این حساب پایان یافتند و دستگاه‌های دیگر برای ورود به رمز جدید نیاز دارند.</p><p>اگر این تغییر کار شما نبوده است، همین حالا با ما تماس بگیرید: کسی که آن را انجام داده هنوز به حساب شما دسترسی دارد.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.password_changed",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "رمز عبور {{siteName}} شما تغییر کرد"
+    },
     "account.password_removed:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>The password on your {{siteName}} account was removed at {{at}}. The account now signs in with a one-time code only. Nobody was signed out: every device that was signed in still is.</p><p>If this was not you, sign in, end the sessions you do not recognise and contact us: somebody else is signed in to your account.</p>",
+      "body": "<p>{{greeting}}</p><p>The password on your {{siteName}} account was removed at {{at}}. The account now signs in with a one-time code only. Nobody was signed out: every device that was signed in still is.</p><p>If this was not you, sign in, end the sessions you do not recognise and contact us: somebody else is signed in to your account.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.password_removed",
@@ -2917,6 +3001,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "The password on your {{siteName}} account was removed"
+    },
+    "account.password_removed:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>رمز عبور حساب {{siteName}} شما حذف شد. زمان حذف: {{at}}. از این پس ورود به این حساب فقط با کد یک‌بارمصرف انجام می‌شود. هیچ دستگاهی از حساب خارج نشده است.</p><p>اگر این کار شما نبوده است، وارد حساب شوید، نشست‌هایی را که نمی‌شناسید پایان دهید و با ما تماس بگیرید: کس دیگری وارد حساب شماست.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.password_removed",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "رمز عبور حساب {{siteName}} شما حذف شد"
     },
     "account.password_removed:inbox:USER:en": {
       "audience": "USER",
@@ -2930,6 +3026,18 @@
       "patternRef": null,
       "subject": "Your password was removed"
     },
+    "account.password_removed:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "رمز عبور حساب شما حذف شد. زمان حذف: {{at}}. ورود از این پس فقط با کد یک‌بارمصرف است و هیچ دستگاهی از حساب خارج نشده است. اگر کار شما نبوده است، نشست‌هایی را که نمی‌شناسید پایان دهید و با ما تماس بگیرید.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "account.password_removed",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "رمز عبور شما حذف شد"
+    },
     "account.phone_change_confirm:sms:USER:en": {
       "audience": "USER",
       "body": "{{code}} is your {{siteName}} phone confirmation code. It expires shortly. If you did not ask to change your number, ignore this message.",
@@ -2942,9 +3050,21 @@
       "patternRef": null,
       "subject": "Confirm your new {{siteName}} phone number"
     },
+    "account.phone_change_confirm:sms:USER:fa": {
+      "audience": "USER",
+      "body": "کد تأیید شمارهٔ جدید شما در {{siteName}}: {{code}}",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_change_confirm",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "شمارهٔ تلفن جدید {{siteName}} خود را تأیید کنید"
+    },
     "account.phone_change_requested:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>A request was made to change the mobile number on your {{siteName}} account to <strong>{{newPhone}}</strong>. A code was sent to that number, and the request expires on {{expiresAt}}.</p><p><strong>Nothing has changed yet.</strong> Your account keeps its current number until that code is entered.</p><p>If you did not ask for this, sign in and cancel the request, and change your password.</p>",
+      "body": "<p>{{greeting}}</p><p>A request was made to change the mobile number on your {{siteName}} account to <strong>{{newPhone}}</strong>. A code was sent to that number, and the request expires on {{expiresAt}}.</p><p><strong>Nothing has changed yet.</strong> Your account keeps its current number until that code is entered.</p><p>If you did not ask for this, sign in and cancel the request, and change your password.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.phone_change_requested",
@@ -2954,9 +3074,21 @@
       "patternRef": null,
       "subject": "Someone asked to change the phone number on your {{siteName}} account"
     },
+    "account.phone_change_requested:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>درخواست شده است که شمارهٔ موبایل حساب {{siteName}} شما به <strong>{{newPhone}}</strong> تغییر کند. کدی به آن شماره فرستاده شده است. مهلت این درخواست: {{expiresAt}}.</p><p><strong>هنوز چیزی تغییر نکرده است.</strong> تا زمانی که آن کد وارد نشود، حساب شما شمارهٔ کنونی را نگه می‌دارد.</p><p>اگر شما این را نخواسته‌اید، وارد حساب شوید، درخواست را لغو کنید و رمز عبور خود را تغییر دهید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_change_requested",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست تغییر شمارهٔ تلفن حساب {{siteName}} شما"
+    },
     "account.phone_changed_by_support:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>A member of our team changed the mobile number on your {{siteName}} account at {{at}}. The number is now: <strong>{{newPhone}}</strong> (empty if it was removed).</p><p>If you did not ask for this, contact us immediately.</p>",
+      "body": "<p>{{greeting}}</p><p>A member of our team changed the mobile number on your {{siteName}} account at {{at}}. The number is now: <strong>{{newPhone}}</strong> (empty if it was removed).</p><p>If you did not ask for this, contact us immediately.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.phone_changed_by_support",
@@ -2966,9 +3098,21 @@
       "patternRef": null,
       "subject": "The phone number on your {{siteName}} account was changed"
     },
+    "account.phone_changed_by_support:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>یکی از اعضای تیم ما شمارهٔ موبایل حساب {{siteName}} شما را تغییر داد. زمان تغییر: {{at}}. شمارهٔ کنونی: <strong>{{newPhone}}</strong> (اگر حذف شده باشد، خالی است).</p><p>اگر شما این را نخواسته‌اید، همین حالا با ما تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_changed_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "شمارهٔ تلفن حساب {{siteName}} شما تغییر کرد"
+    },
     "account.second_factor_removed_by_support:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>A member of our team removed the second sign-in step (authenticator app, passkeys and recovery codes) from your {{siteName}} account at {{at}}. Signing in now asks for your password only until you set a new one up.</p><p>If you did not ask for this, change your password and contact us immediately.</p>",
+      "body": "<p>{{greeting}}</p><p>A member of our team removed the second sign-in step (authenticator app, passkeys and recovery codes) from your {{siteName}} account at {{at}}. Signing in now asks for your password only until you set a new one up.</p><p>If you did not ask for this, change your password and contact us immediately.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.second_factor_removed_by_support",
@@ -2980,7 +3124,7 @@
     },
     "account.second_factor_removed_by_support:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>{{firstName}} عزیز،</p><p>یکی از اعضای تیم ما در {{at}} مرحلهٔ دوم ورود (برنامهٔ احرازگر، کلیدهای عبور و کدهای بازیابی) را از حساب Quarkino Demo شما حذف کرد. تا زمانی که مرحلهٔ دوم جدیدی تنظیم نکنید، ورود فقط با رمز عبور انجام می‌شود.</p><p>اگر این درخواست از طرف شما نبوده است، همین حالا رمز عبور خود را تغییر دهید و با ما تماس بگیرید.</p>",
+      "body": "<p>{{greeting}}</p><p>یکی از اعضای تیم ما در {{at}} مرحلهٔ دوم ورود (برنامهٔ احرازگر، کلیدهای عبور و کدهای بازیابی) را از حساب Quarkino Demo شما حذف کرد. تا زمانی که مرحلهٔ دوم جدیدی تنظیم نکنید، ورود فقط با رمز عبور انجام می‌شود.</p><p>اگر این درخواست از طرف شما نبوده است، همین حالا رمز عبور خود را تغییر دهید و با ما تماس بگیرید.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.second_factor_removed_by_support",
@@ -2992,7 +3136,7 @@
     },
     "account.session_revoked:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>A member of our team ended a sign-in session on your {{siteName}} account at {{at}}. You may need to sign in again.</p><p>If you were not expecting this, please contact us.</p>",
+      "body": "<p>{{greeting}}</p><p>A member of our team ended a sign-in session on your {{siteName}} account at {{at}}. You may need to sign in again.</p><p>If you were not expecting this, please contact us.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.session_revoked",
@@ -3002,9 +3146,21 @@
       "patternRef": null,
       "subject": "A sign-in session was ended — {{siteName}}"
     },
+    "account.session_revoked:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>یکی از اعضای تیم ما به یک نشست حساب {{siteName}} شما پایان داد. زمان: {{at}}. شاید لازم باشد دوباره وارد شوید.</p><p>اگر انتظارش را نداشتید، با ما تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.session_revoked",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "یک نشست حساب {{siteName}} شما پایان یافت"
+    },
     "account.support_access:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>A member of our support team signed in to your {{siteName}} account to help with a request. This happened at {{at}}.</p><p>They cannot change your password, your second factor or your email address.</p><p>If you were not expecting this, please contact us.</p>",
+      "body": "<p>{{greeting}}</p><p>A member of our support team signed in to your {{siteName}} account to help with a request. This happened at {{at}}.</p><p>They cannot change your password, your second factor or your email address.</p><p>If you were not expecting this, please contact us.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.support_access",
@@ -3014,9 +3170,21 @@
       "patternRef": null,
       "subject": "Support accessed your {{siteName}} account"
     },
+    "account.support_access:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>یکی از اعضای تیم پشتیبانی برای رسیدگی به یک درخواست وارد حساب {{siteName}} شما شد. زمان ورود: {{at}}.</p><p>پشتیبانی نمی‌تواند رمز عبور، مرحلهٔ دوم ورود یا نشانی ایمیل شما را تغییر دهد.</p><p>اگر انتظار این ورود را نداشتید، با ما تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.support_access",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "پشتیبانی وارد حساب {{siteName}} شما شد"
+    },
     "account.welcome:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>Welcome to {{siteName}}. Your account is ready.</p>",
+      "body": "<p>{{greeting}}</p><p>Welcome to {{siteName}}. Your account is ready.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.welcome",
@@ -3028,7 +3196,7 @@
     },
     "account.welcome:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>{{firstName}} عزیز،</p><p>به Quarkino Demo خوش آمدید. حساب شما آماده است.</p>",
+      "body": "<p>{{greeting}}</p><p>به Quarkino Demo خوش آمدید. حساب شما آماده است.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "account.welcome",
@@ -3134,6 +3302,18 @@
       "patternRef": null,
       "subject": "Two-factor authentication was disabled"
     },
+    "auth.2fa_disabled:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>ورود دومرحله‌ای برای حساب شما غیرفعال شد. زمان: {{at}}.</p><p>اگر کار شما نبوده است، حساب خود را ایمن کنید و همین حالا با پشتیبانی تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "auth.2fa_disabled",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "ورود دومرحله‌ای غیرفعال شد"
+    },
     "auth.2fa_enabled:email:USER:en": {
       "audience": "USER",
       "body": "<p>Two-factor authentication was enabled on your account at {{at}}.</p><p>If this wasn't you, contact support immediately.</p>",
@@ -3146,9 +3326,21 @@
       "patternRef": null,
       "subject": "Two-factor authentication was enabled"
     },
+    "auth.2fa_enabled:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>ورود دومرحله‌ای برای حساب شما فعال شد. زمان: {{at}}.</p><p>اگر کار شما نبوده است، همین حالا با پشتیبانی تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "auth.2fa_enabled",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "ورود دومرحله‌ای فعال شد"
+    },
     "auth.admin_password_reset:email:USER:en": {
       "audience": "USER",
-      "body": "<p>Dear {{firstName}},</p><p>Somebody asked to reset the password on your {{siteName}} administrator account. Follow this link to choose a new one: <a href=\"{{resetUrl}}\">{{resetUrl}}</a></p><p>The link stops working at {{expiresAt}} and can be used once. Every device signed in to the account will be signed out when it is used.</p><p>If this was not you, nothing has changed yet and you can ignore this message.</p>",
+      "body": "<p>{{greeting}}</p><p>Somebody asked to reset the password on your {{siteName}} administrator account. Follow this link to choose a new one: <a href=\"{{resetUrl}}\">{{resetUrl}}</a></p><p>The link stops working at {{expiresAt}} and can be used once. Every device signed in to the account will be signed out when it is used.</p><p>If this was not you, nothing has changed yet and you can ignore this message.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "auth.admin_password_reset",
@@ -3157,6 +3349,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "Reset your {{siteName}} administrator password"
+    },
+    "auth.admin_password_reset:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>درخواست شده است که رمز عبور حساب مدیریت شما در {{siteName}} بازنشانی شود. برای انتخاب رمز جدید این پیوند را باز کنید: <a href=\"{{resetUrl}}\">{{resetUrl}}</a></p><p>مهلت استفاده از پیوند: {{expiresAt}}. پیوند فقط یک بار کار می‌کند و با استفاده از آن همهٔ دستگاه‌ها از حساب خارج می‌شوند.</p><p>اگر شما این را نخواسته‌اید، هنوز چیزی تغییر نکرده است و می‌توانید این پیام را نادیده بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "auth.admin_password_reset",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "بازنشانی رمز عبور مدیریت {{siteName}}"
     },
     "auth.login.locked:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -3181,6 +3385,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "A new device signed in to your account"
+    },
+    "auth.new_device:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>یک دستگاه جدید وارد حساب شما شد. زمان: {{at}} (نشانی {{ip}}، {{device}}).</p><p>اگر کار شما نبوده است، حساب خود را ایمن کنید و همین حالا با پشتیبانی تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "auth.new_device",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "ورود به حساب شما از یک دستگاه جدید"
     },
     "auth.otp_code:email:USER:en": {
       "audience": "USER",
@@ -3242,6 +3458,18 @@
       "patternRef": null,
       "subject": "A passkey was added to your account"
     },
+    "auth.passkey_added:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>یک کلید عبور به حساب شما اضافه شد. زمان: {{at}}.</p><p>اگر کار شما نبوده است، حساب خود را ایمن کنید و همین حالا با پشتیبانی تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "auth.passkey_added",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "یک کلید عبور به حساب شما اضافه شد"
+    },
     "auth.passkey_removed:email:USER:en": {
       "audience": "USER",
       "body": "<p>A passkey was removed from your account at {{at}}.</p><p>If this wasn't you, secure your account and contact support immediately.</p>",
@@ -3253,6 +3481,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "A passkey was removed from your account"
+    },
+    "auth.passkey_removed:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>یک کلید عبور از حساب شما حذف شد. زمان: {{at}}.</p><p>اگر کار شما نبوده است، حساب خود را ایمن کنید و همین حالا با پشتیبانی تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "auth.passkey_removed",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "یک کلید عبور از حساب شما حذف شد"
     },
     "auth.recovery_code_used:email:USER:en": {
       "audience": "USER",
@@ -3266,6 +3506,18 @@
       "patternRef": null,
       "subject": "A recovery code was used to sign in"
     },
+    "auth.recovery_code_used:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>برای ورود به حساب شما از یک کد بازیابی استفاده شد. زمان: {{at}}.</p><p>اگر کار شما نبوده است، حساب خود را ایمن کنید و همین حالا با پشتیبانی تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "auth.recovery_code_used",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "با یک کد بازیابی وارد حساب شما شدند"
+    },
     "auth.suspicious_sign_in:email:USER:en": {
       "audience": "USER",
       "body": "<p>A sign-in to your account at {{at}} (IP {{ip}}) did not look like your usual sign-ins: {{signals}}.</p><p>If this was you, nothing more is needed. <strong>If it was not, end every session on your account now</strong> from Security settings, and change your password.</p>",
@@ -3277,6 +3529,18 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "A sign-in to your account did not look like you"
+    },
+    "auth.suspicious_sign_in:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>ورودی به حساب شما انجام شد که شبیه ورودهای همیشگی شما نبود. زمان: {{at}} (نشانی {{ip}}).</p><p>اگر خودتان بوده‌اید، کار دیگری لازم نیست. <strong>اگر نبوده‌اید، همین حالا از تنظیمات امنیت همهٔ نشست‌های حساب را پایان دهید</strong> و رمز عبور خود را تغییر دهید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "auth.suspicious_sign_in",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "ورودی به حساب شما که شبیه ورودهای همیشگی نبود"
     },
     "automation.provider_down:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -4921,170 +5185,6 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "A webhook subscription was switched off — {{host}}"
-    }
-  },
-  "placeholderAssets": {
-    "seed-hero": {
-      "altText": {},
-      "caption": {},
-      "checksum": "seed-hero",
-      "createdById": null,
-      "durationSec": null,
-      "focalX": null,
-      "focalY": null,
-      "folder": null,
-      "height": 900,
-      "isPrivate": false,
-      "kind": "IMAGE",
-      "mimeType": "image/png",
-      "organizationId": "org_root",
-      "originalName": "hero.png",
-      "posterAssetId": null,
-      "scanDetail": null,
-      "scanStatus": "SKIPPED",
-      "scannedAt": null,
-      "sizeBytes": 1024,
-      "storageKey": "media/seed-hero.png",
-      "storageTarget": null,
-      "title": {},
-      "uploadIntent": "",
-      "uploadIntentUsedAt": null,
-      "uploadPolicyId": null,
-      "variants": {
-        "card": {
-          "height": 450,
-          "key": "media/seed-hero/card.webp",
-          "url": "",
-          "width": 800
-        },
-        "full": {
-          "height": 900,
-          "key": "media/seed-hero/full.webp",
-          "url": "",
-          "width": 1600
-        },
-        "thumb": {
-          "height": 180,
-          "key": "media/seed-hero/thumb.webp",
-          "url": "",
-          "width": 320
-        },
-        "webp": {
-          "height": 900,
-          "key": "media/seed-hero/webp.webp",
-          "url": "",
-          "width": 1600
-        }
-      },
-      "width": 1600
-    },
-    "seed-logo": {
-      "altText": {},
-      "caption": {},
-      "checksum": "seed-logo",
-      "createdById": null,
-      "durationSec": null,
-      "focalX": null,
-      "focalY": null,
-      "folder": null,
-      "height": 120,
-      "isPrivate": false,
-      "kind": "IMAGE",
-      "mimeType": "image/png",
-      "organizationId": "org_root",
-      "originalName": "logo.png",
-      "posterAssetId": null,
-      "scanDetail": null,
-      "scanStatus": "SKIPPED",
-      "scannedAt": null,
-      "sizeBytes": 1024,
-      "storageKey": "media/seed-logo.png",
-      "storageTarget": null,
-      "title": {},
-      "uploadIntent": "",
-      "uploadIntentUsedAt": null,
-      "uploadPolicyId": null,
-      "variants": {
-        "card": {
-          "height": 60,
-          "key": "media/seed-logo/card.webp",
-          "url": "",
-          "width": 200
-        },
-        "full": {
-          "height": 120,
-          "key": "media/seed-logo/full.webp",
-          "url": "",
-          "width": 400
-        },
-        "thumb": {
-          "height": 24,
-          "key": "media/seed-logo/thumb.webp",
-          "url": "",
-          "width": 80
-        },
-        "webp": {
-          "height": 120,
-          "key": "media/seed-logo/webp.webp",
-          "url": "",
-          "width": 400
-        }
-      },
-      "width": 400
-    },
-    "seed-product": {
-      "altText": {},
-      "caption": {},
-      "checksum": "seed-product",
-      "createdById": null,
-      "durationSec": null,
-      "focalX": null,
-      "focalY": null,
-      "folder": null,
-      "height": 1500,
-      "isPrivate": false,
-      "kind": "IMAGE",
-      "mimeType": "image/png",
-      "organizationId": "org_root",
-      "originalName": "product.png",
-      "posterAssetId": null,
-      "scanDetail": null,
-      "scanStatus": "SKIPPED",
-      "scannedAt": null,
-      "sizeBytes": 1024,
-      "storageKey": "media/seed-product.png",
-      "storageTarget": null,
-      "title": {},
-      "uploadIntent": "",
-      "uploadIntentUsedAt": null,
-      "uploadPolicyId": null,
-      "variants": {
-        "card": {
-          "height": 750,
-          "key": "media/seed-product/card.webp",
-          "url": "",
-          "width": 600
-        },
-        "full": {
-          "height": 1500,
-          "key": "media/seed-product/full.webp",
-          "url": "",
-          "width": 1200
-        },
-        "thumb": {
-          "height": 300,
-          "key": "media/seed-product/thumb.webp",
-          "url": "",
-          "width": 240
-        },
-        "webp": {
-          "height": 1500,
-          "key": "media/seed-product/webp.webp",
-          "url": "",
-          "width": 1200
-        }
-      },
-      "width": 1200
     }
   },
   "roles": {

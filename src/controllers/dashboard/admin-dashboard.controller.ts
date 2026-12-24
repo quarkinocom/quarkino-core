@@ -26,6 +26,7 @@ function actingAdmin(request: FastifyRequest): ActingAdmin {
     id: admin.id,
     capabilities: admin.capabilities,
     organizationId: admin.organization.id,
+    grants: admin.grants,
   };
 }
 
