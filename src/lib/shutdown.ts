@@ -34,7 +34,7 @@ interface ClosingApp {
  * Node's `server.close()` closes the connections that are idle at that moment
  * and no other: one that was answering a request then, and finishes a moment
  * later, is a keep-alive connection again, and the server waits for its client
- * to let go of it, for as long as the keep-alive timeout (72 seconds here).
+ * to let go of it, for as long as the keep-alive timeout (`server-timeouts.ts`).
  * T81.1 measured exactly that on an ended stream. Looking again four times a
  * second ends each such connection as it comes to rest, so `close()` returns
  * when the last request in flight has been answered, and not a minute later.
