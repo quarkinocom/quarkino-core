@@ -31,7 +31,7 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
     "Only a note can be changed, and only for ten minutes after it was written.",
   "helpdesk.message_not_redactable":
     "This message has no text to redact: it is an event, or already redacted.",
-  "helpdesk.requester_not_found": "There is no account with this id.",
+  "helpdesk.requester_not_found": "No customer known here has this id.",
   "helpdesk.bulk_params_invalid": "The {action} action needs this value.",
   // #182 C5b: the desk's sidebar entry.
   "helpdesk.nav.desk": "Helpdesk",

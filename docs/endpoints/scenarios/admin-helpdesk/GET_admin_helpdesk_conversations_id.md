@@ -23,20 +23,22 @@ One conversation (#182 C5a, §9.1): `{ conversation, ticket, session, requester 
 
 The requester panel's `previousCount` is a number about other conversations. Counted over the table it would tell an agent how many conversations a person has with another team. It is counted through the same predicate (S5), and a conversation of somebody else that the caller can see is not counted either.
 
-The requester's name, email, phone and locale are the snapshot the conversation was opened with; where the snapshot is empty, the account's.
+The requester's name, email, phone and locale are the snapshot the conversation was opened with: what the person gave the organisation they wrote to (#182 T1). Only an operator who speaks for the instance (acting at the root, or holding `helpdesk:oversee@all_orgs` there; the kernel's `speaksForTheInstance`) sees the account fill an empty field. A seller's operator in a marketplace never does: a customer's account is the instance's, not the seller's, so a portal ticket opened in organisation A shows A's operators the name copied onto it and no email or phone (S9), while what the conversation itself holds, a form's contact details for one, they see (S10). Orders add nothing: the kernel's order port says whose order it is, never its contact details. Every desk write that answers with this detail (claim, release, assign, PATCH, spam) answers the same panel.
 
 Operators appear by `{ id, firstName, lastName }` only: the assignee and the session's agent. Participants come with the participants' routes (C5b).
 
-| #   | Given / When                                                             | Then                                                                           | Class      |
-| --- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ---------- |
-| S1  | a ticket of a signed-in requester with an empty snapshot, and one other  | 200; ticket fields, `unread`, the account's name and email, `previousCount: 1` | happy      |
-| S2  | a chat with an ended and an active session, as an overseer               | the active session with its agent by name only; `ticket: null`                 | happy      |
-| S3  | a missing id, another team's, another organisation's                     | 404 `NOT_FOUND`, the three bodies identical                                    | notfound   |
-| S4  | `leads`: the unrouted for an agent; `@own`: a queued and an assigned one | 404, 200; 404, 200                                                             | ownership  |
-| S5  | the requester's conversation with another team and another organisation  | `previousCount: 0`, and no secret in the body                                  | pii        |
-| S6  | an id of 65 characters                                                   | 400 `REQUEST_VALIDATION` on `id`                                               | validation |
-| S7  | no session                                                               | 401 `UNAUTHORIZED`                                                             | unauth     |
-| S8  | `helpdesk:reports` only, on a conversation assigned to them              | 403 `FORBIDDEN`: the assignment gives visibility, not the right to read        | forbidden  |
+| #   | Given / When                                                                                  | Then                                                                                                               | Class      |
+| --- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------- |
+| S1  | the instance's operator: a signed-in requester's ticket with an empty snapshot, and one other | 200; ticket fields, `unread`, the account's name and email, `previousCount: 1`                                     | happy      |
+| S2  | a chat with an ended and an active session, as an overseer                                    | the active session with its agent by name only; `ticket: null`                                                     | happy      |
+| S3  | a missing id, another team's, another organisation's                                          | 404 `NOT_FOUND`, the three bodies identical                                                                        | notfound   |
+| S4  | `leads`: the unrouted for an agent; `@own`: a queued and an assigned one                      | 404, 200; 404, 200                                                                                                 | ownership  |
+| S5  | the requester's conversation with another team and another organisation                       | `previousCount: 0`, and no secret in the body                                                                      | pii        |
+| S6  | an id of 65 characters                                                                        | 400 `REQUEST_VALIDATION` on `id`                                                                                   | validation |
+| S7  | no session                                                                                    | 401 `UNAUTHORIZED`                                                                                                 | unauth     |
+| S8  | `helpdesk:reports` only, on a conversation assigned to them                                   | 403 `FORBIDDEN`: the assignment gives visibility, not the right to read                                            | forbidden  |
+| S9  | a customer with another seller opens a portal ticket in A; A's operator, then the instance's  | A's: the name on the ticket, email, phone and locale null, also in a PATCH's answer; the instance's: the account's | pii        |
+| S10 | a conversation in A holding a name, an address, a phone and a language; A's operator          | those, never the account's                                                                                         | pii        |
 
 **Not applicable.** `round-trip`, `conflict`: a read. `locale`: nothing translated. `list`: one record. `feature-gate`: the module's, held by the list's S11. `ratelimit`: the admin surface's general limit.
 

@@ -63,8 +63,8 @@ list's view of the same name with `isOpen=true`.
 | The module is not on this instance               | 404                              | No desk in the menu                  | —                  |
 | A conversation with no public message yet        | 200, last under the default sort | At the bottom                        | —                  |
 
-**What else changes.** Nothing, in the acting organisation. With `helpdesk:oversee@all_orgs` both
-span every organisation, and each request writes one audit entry naming the scope
+**What else changes.** Nothing, in the acting organisation. With `helpdesk:oversee@all_orgs`, held
+by an operator of the instance (acting at the root), both span every organisation, and each request writes one audit entry naming the scope
 (`authz.cross_organization_read`, `read: list` or `counts`), never one per conversation.
 
 **Order and time.** The badges are read live, not cached. Between two reads a conversation may be
@@ -79,15 +79,21 @@ realtime reset.
 
 1. The conversation → `GET /admin/helpdesk/conversations/{id}` → the conversation, its ticket or
    null, its chat session that has not ended or null, and the requester panel (name, email, phone,
-   locale and how many other conversations of theirs the operator may see).
+   locale and how many other conversations of theirs the operator may see). The panel shows what
+   the conversation holds: what the person gave this organisation when they wrote. An operator of
+   the instance (acting at the root, or with `helpdesk:oversee@all_orgs`) also sees the person's
+   account fill what is missing; a seller's operator in a marketplace never sees the account.
 2. The thread → `GET /admin/helpdesk/conversations/{id}/messages` → the newest 50 by `seq`, oldest
-   first, notes marked `INTERNAL`, with `lastSeq` and `hasMore`. Scrolling back →
-   `?beforeSeq=<first shown>`; after a reconnect → `?afterSeq=<last seen>` until `hasMore` is false.
+   first, notes marked `INTERNAL`, with `lastSeq` and `hasMore`. An operator's message names them
+   (`author`); a requester's message has `author: null`, and the panel names them by the
+   conversation's `requesterName`. Scrolling back → `?beforeSeq=<first shown>`; after a
+   reconnect → `?afterSeq=<last seen>` until `hasMore` is false.
 3. As the thread is shown → `POST …/receipts { readSeq: <last shown> }` → 204.
 4. While it is open, it stays current by itself → subscribe `helpdesk.desk:<id>`, beside their
    `helpdesk.agent:<org id>_<their id>` and one `helpdesk.queue:<team id>` per team
    ([real-time](../../realtime.md#the-helpdesk)): every message, notes included, as `message` by
-   `seq`; who has it and its tags as `conversation`; the ticket as `ticket`. They are let in by the
+   `seq`, a requester's with `author: null` as on REST; who has it and its tags as `conversation`;
+   the ticket as `ticket`. They are let in by the
    same rule as step 1, in the conversation's organisation: what step 1 answers 404 the socket
    refuses (`rt.denied`), and a grant taken away loses the topic within 90 s.
 
@@ -96,12 +102,14 @@ conversation's fall to what came after it.
 
 **If, and else.**
 
-| What is different                               | Answer                                | What the person sees | Next              |
-| ----------------------------------------------- | ------------------------------------- | -------------------- | ----------------- |
-| Another team's, another organisation's, or gone | 404 `helpdesk.conversation_not_found` | "Not found"          | Back to the queue |
-| A `readSeq` older than the one stored           | 204, nothing lowered                  | Nothing changes      | —                 |
-| A `readSeq` past the last message               | 204, held at `lastSeq`                | Nothing changes      | —                 |
-| A `limit` over 100                              | 400 `REQUEST_VALIDATION`              | —                    | A client bug      |
+| What is different                               | Answer                                | What the person sees                                                           | Next              |
+| ----------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------ | ----------------- |
+| Another team's, another organisation's, or gone | 404 `helpdesk.conversation_not_found` | "Not found"                                                                    | Back to the queue |
+| A `readSeq` older than the one stored           | 204, nothing lowered                  | Nothing changes                                                                | —                 |
+| A `readSeq` past the last message               | 204, held at `lastSeq`                | Nothing changes                                                                | —                 |
+| A `limit` over 100                              | 400 `REQUEST_VALIDATION`              | —                                                                              | A client bug      |
+| A seller's operator, a signed-in customer       | 200, the conversation's own details   | The name the customer gave; no email or phone unless they gave this seller one | —                 |
+| An operator of the instance, the same customer  | 200, the account behind the gaps      | The account's email, phone and language                                        | —                 |
 
 **What else changes.** One read-state row of the operator's own, and no event. Opening or reading
 another organisation's conversation through `helpdesk:oversee@all_orgs` writes one audit entry per
@@ -144,7 +152,10 @@ live desk kind (D7) exists; C9's kinds are the logged ones.
 
 1. The badges have no `mentioned` and no `slaAtRisk` yet: mentions and SLA are later steps.
 2. There is no "mark as unread"; a receipt only rises.
-3. The detail does not list participants or who is viewing. Following answers the participants
+3. A seller's operator cannot see a customer's account email or phone, even when the customer
+   wrote without giving one: the account is the instance's (#182 T1). Contact details a seller
+   holds on its own orders do not reach the panel yet: the kernel's order port carries none.
+4. The detail does not list participants or who is viewing. Following answers the participants
    ([helpdesk-desk-writes.md](helpdesk-desk-writes.md), J4); who is viewing comes with C9.
 
 ## Operations told here

@@ -30,7 +30,7 @@ Outside the root organisation the scope is the membership's role, and the accoun
 ## The lenses
 
 - **Operator.** Four views (`mine`, `unassigned`, `department`, `all`) and the filters a desk narrows by (`isOpen`, `departmentId`, `assigneeId`, `tag`, `channel`, `kind`, ticket `status` and `priority`, chat `sessionState`, `q` over the requester's name and the preview). `following`, `mentioned`, SLA and category filters come with the steps that build them.
-- **Super-admin.** 🔒 Another organisation's conversation is never a row (S1, S5). `helpdesk:oversee@all_orgs` reads every organisation's; its rows carry `organizationId`.
+- **Super-admin.** 🔒 Another organisation's conversation is never a row (S1, S5). `helpdesk:oversee@all_orgs`, held by an operator of the instance (acting at the root), reads every organisation's; its rows carry `organizationId`. Held through an organisation's role it is that organisation's `oversee` and reaches no other (#182 T1; `cross-organization-audit.test.ts` S7).
 - **UI.** Each row carries its ticket summary, its chat session that has not ended, the assignee by name, and `unread`, so a row renders without a second call. A conversation with no public message yet sorts last under `-lastMessageAt`.
 - **Customer.** A requester never reaches this route; the operator's shapes carry notes and `seq`, which the requester's never do (§8.4).
 - **UX.** Dismissed: one call per queue; the counts route gives the badges.

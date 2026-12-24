@@ -31,7 +31,7 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.note_not_editable": "فقط یادداشت را می‌توان تغییر داد، و فقط تا ده دقیقه پس از نوشتنش.",
   "helpdesk.message_not_redactable":
     "این پیام متنی برای حذف ندارد: یک رویداد است، یا پیش‌تر حذف شده است.",
-  "helpdesk.requester_not_found": "حسابی با این شناسه وجود ندارد.",
+  "helpdesk.requester_not_found": "هیچ مشتری شناخته‌شده‌ای در این‌جا این شناسه را ندارد.",
   "helpdesk.bulk_params_invalid": "اقدام {action} به این مقدار نیاز دارد.",
   // #182 C5b: the desk's sidebar entry.
   "helpdesk.nav.desk": "پشتیبانی",
