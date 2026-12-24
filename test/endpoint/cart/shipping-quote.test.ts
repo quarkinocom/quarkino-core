@@ -95,7 +95,7 @@ describe("GET /cart/shipping-quote — F-494: the basket's own shipping price", 
     expect(price((await quote(enough.cookie, "?country=IT")).json())).toBeUndefined();
 
     await prisma.exchangeRate.create({
-      data: { base: "USD", quote: "EUR", rate: "0.5", source: "MANUAL", effectiveAt: new Date(0) },
+      data: { fromCode: "USD", toCode: "EUR", rate: "0.5", effectiveAt: new Date(0) },
     });
     expect(price((await quote(enough.cookie, "?country=IT")).json())).toBe(0);
     expect(price((await quote(less.cookie, "?country=IT")).json())).toBe(700);

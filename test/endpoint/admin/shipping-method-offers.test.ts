@@ -39,7 +39,7 @@ beforeEach(async () => {
     ],
   });
   await prisma.exchangeRate.create({
-    data: { base: "USD", quote: "EUR", rate: "0.9", source: "MANUAL", effectiveAt: new Date(0) },
+    data: { fromCode: "USD", toCode: "EUR", rate: "0.9", effectiveAt: new Date(0) },
   });
   await prisma.contentType.create({
     data: { key: "product", name: "Product", kind: "COLLECTION", config: {} },

@@ -121,7 +121,12 @@ export async function withMethodOffers<T extends ShippingMethod>(
     active: sale.values.shipping_active !== false,
     allowed,
   };
-  const byMethod = Map.groupBy(rates, (rate) => rate.methodId);
+  const byMethod = new Map<string, typeof rates>();
+  for (const rate of rates) {
+    const known = byMethod.get(rate.methodId);
+    if (known) known.push(rate);
+    else byMethod.set(rate.methodId, [rate]);
+  }
   return methods.map((method) => ({
     ...method,
     ...offerOf(method, byMethod.get(method.id) ?? [], shop),
