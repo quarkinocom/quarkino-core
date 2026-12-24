@@ -609,6 +609,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `ugc.reported.ops`                         | engagement |
 | `helpdesk.ticket_received`                 | helpdesk   |
 | `helpdesk.reply_waiting`                   | helpdesk   |
+| `helpdesk.reply_waiting_guest`             | helpdesk   |
 | `helpdesk.assigned`                        | helpdesk   |
 | `helpdesk.requester_replied`               | helpdesk   |
 
