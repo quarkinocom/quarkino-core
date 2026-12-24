@@ -29,12 +29,20 @@ export interface OrderStore {
    */
   buyersOrder(orderId: string, userId: string): Promise<BuyersOrder | null>;
   /**
-   * Which of `userIds` have a paid order holding the product `entryId`, in
-   * any of its languages: the "bought this item" a review may say. It answers
-   * only for the people asked about, and only yes or no: never an order, an
-   * amount, a date or a count.
+   * Which of `userIds` have a paid order holding `product`, in any of its
+   * languages, placed with the product's own organisation: the "bought this
+   * item" a review may say. It answers only for the people asked about, and
+   * only yes or no: never an order, an amount, a date or a count.
    */
-  paidBuyersOf(entryId: string, userIds: readonly string[]): Promise<ReadonlySet<string>>;
+  paidBuyersOf(product: PurchasedProduct, userIds: readonly string[]): Promise<ReadonlySet<string>>;
+}
+
+/** A product as the asker already holds it: the store reads no entry of its own. */
+export interface PurchasedProduct {
+  /** Every language of the product shares it: an order line names the one bought. */
+  readonly translationGroupId: string;
+  /** The seller: an order counts when it was placed with them. */
+  readonly organizationId: string;
 }
 
 /**

@@ -30,8 +30,8 @@ export const commerceOrderStore = defineStrategy(ORDER_STORE, {
         throw error;
       }
     },
-    paidBuyersOf(entryId, userIds) {
-      return paidBuyersOfEntry(entryId, userIds);
+    paidBuyersOf(product, userIds) {
+      return paidBuyersOfEntry(product, userIds);
     },
   },
 });

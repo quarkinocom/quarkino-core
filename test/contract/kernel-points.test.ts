@@ -671,12 +671,17 @@ describe("kernel.references.orders (#182 C6)", () => {
         },
       });
     }
+    const seller = await prisma.organization.create({ data: { key: "kp-other", name: "Other" } });
     await runInComposition(withCommerce, async () => {
-      expect([...(await findPaidBuyers(product.id, [paid!.id, unpaid!.id]))]).toEqual([paid!.id]);
-      expect([...(await findPaidBuyers(product.id, []))]).toEqual([]);
+      expect([...(await findPaidBuyers(product, [paid!.id, unpaid!.id]))]).toEqual([paid!.id]);
+      expect([...(await findPaidBuyers(product, []))]).toEqual([]);
+      // Another seller's product of the same group is not what these orders bought from.
+      expect([
+        ...(await findPaidBuyers({ ...product, organizationId: seller.id }, [paid!.id])),
+      ]).toEqual([]);
     });
     await runInComposition(withoutCommerce, async () => {
-      expect([...(await findPaidBuyers(product.id, [paid!.id]))]).toEqual([]);
+      expect([...(await findPaidBuyers(product, [paid!.id]))]).toEqual([]);
     });
   });
 });

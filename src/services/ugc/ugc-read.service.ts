@@ -258,7 +258,7 @@ export async function getPublicReviews(
       // author's id is the question and never leaves this layer.
       const { verifiedPurchase: badge } = await getReviewSettings();
       const authors = [...new Set(reviews.flatMap((r) => (r.userId ? [r.userId] : [])))];
-      const buyers = badge ? await findPaidBuyers(entry.id, authors) : new Set<string>();
+      const buyers = badge ? await findPaidBuyers(entry, authors) : new Set<string>();
       const items = reviews.map((r) => ({
         ...nestThread(r, descendants as RawPost[], config.maxDepth, myReactions),
         verifiedPurchase: r.userId !== null && buyers.has(r.userId),

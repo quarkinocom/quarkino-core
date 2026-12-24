@@ -83,8 +83,9 @@ keys it apart from a signed-in one. Proved in `test/endpoint/ugc/ugc-comments.te
 ## "Bought this item" (`reviews_verified_purchase`, off by default)
 
 Every review at the top of its thread carries `verifiedPurchase`, always present. It is true only
-when the setting is on and the review's author has a PAID order with a line for this product, in any
-of its languages (an order line names the entry in the language it was bought in). A pending,
+when the setting is on and the review's author has a PAID order, placed with the product's own
+organisation, with a line for this product in any of its languages (an order line names the entry in
+the language it was bought in). A pending,
 failed or refunded order is not a purchase, and a guest's review is never marked. The badge says
 that and nothing more: no order, date, amount or author id leaves. The question is asked through the
 kernel's order store (`kernel.references.orders`), for this page's authors only, so the reviews

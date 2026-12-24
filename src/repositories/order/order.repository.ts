@@ -601,25 +601,22 @@ export async function hasPaidOrderForUser(userId: string): Promise<boolean> {
 }
 
 /**
- * Which of `userIds` placed a PAID order with a line for the product `entryId`
- * or any translation of it (an order line names the entry in the language it
- * was bought in, and a review is read in another). PAID and nothing else: an
- * unpaid, failed or refunded order is not a purchase the shop vouches for.
+ * Which of `userIds` placed a PAID order, with the product's own organisation,
+ * holding a line for the product in any of its languages (an order line names
+ * the entry in the language it was bought in, and a review is read in
+ * another). PAID and nothing else: an unpaid, failed or refunded order is not a
+ * purchase the shop vouches for.
  */
 export async function paidBuyersOfEntry(
-  entryId: string,
+  product: { translationGroupId: string; organizationId: string },
   userIds: readonly string[],
 ): Promise<Set<string>> {
-  const entry = await prisma.entry.findUnique({
-    where: { id: entryId },
-    select: { translationGroupId: true },
-  });
-  if (!entry) return new Set();
   const rows = await prisma.order.findMany({
     where: {
+      ...whereForOrg("own_org", product.organizationId),
       userId: { in: [...userIds] },
       paymentStatus: "PAID",
-      lines: { some: { productEntry: { translationGroupId: entry.translationGroupId } } },
+      lines: { some: { productEntry: { translationGroupId: product.translationGroupId } } },
     },
     select: { userId: true },
     distinct: ["userId"],
