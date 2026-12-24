@@ -192,10 +192,7 @@ export async function absorbAccounts(
     const after = await tx.user.update({
       where: { id: fromUserId },
       data: {
-        ...erasureDataFor(personalData().User as HoldsPersonalData, {
-          id: fromUserId,
-          email: from.email,
-        }),
+        ...erasureDataFor(personalData().User as HoldsPersonalData, { id: fromUserId }),
         deletedAt: new Date(),
         status: "DISABLED",
         mergedIntoId: intoUserId,

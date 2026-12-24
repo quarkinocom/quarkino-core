@@ -699,7 +699,9 @@ describe("what the survivor is reached by", () => {
     // A row that stays with the absorbed account on purpose: its ended session.
     expect(await prisma.refreshToken.count({ where: { userId: from.userId } })).toBe(1);
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: into.userId, email: null }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: into.userId, email: null, verifiedEmail: null }),
+    );
 
     // `RefreshToken` is erased by deletion: the absorbed account's went too.
     expect(await prisma.refreshToken.count({ where: { userId: from.userId } })).toBe(0);

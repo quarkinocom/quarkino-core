@@ -155,6 +155,53 @@ describe("admin user repository (T4.1)", () => {
     ).toMatchObject({ contactPhone: "+989121110002", contactName: "Sofia" });
   });
 
+  it("🔒 erasing reaches a guest's lead and subscription by a verified email only", async () => {
+    const form = await prisma.form.create({
+      data: { slug: "write-to-us", title: "Write to us", status: "PUBLISHED" },
+    });
+    const lead = (email: string) =>
+      prisma.formSubmission.create({
+        data: {
+          formId: form.id,
+          contactEmail: email,
+          contactName: "Sofia",
+          valuesJson: [{ key: "message", value: "hello" }],
+        },
+      });
+    const subscriber = (email: string) =>
+      prisma.newsletterSubscriber.create({
+        data: { email, consentStatus: "SUBSCRIBED", source: "FOOTER" },
+      });
+    const proved = await prisma.user.create({
+      data: { email: "proved.mail@example.com", emailVerifiedAt: new Date() },
+    });
+    const unproved = await prisma.user.create({
+      data: { email: "unproved.mail@example.com", emailVerifiedAt: null },
+    });
+    const provedLead = await lead("proved.mail@example.com");
+    const strangersLead = await lead("unproved.mail@example.com");
+    await subscriber("proved.mail@example.com");
+    await subscriber("unproved.mail@example.com");
+
+    expect(await softDeleteUserIfAllowed(proved.id)).toBe("ok");
+    expect(await softDeleteUserIfAllowed(unproved.id)).toBe("ok");
+
+    expect(
+      await prisma.formSubmission.findUniqueOrThrow({ where: { id: provedLead.id } }),
+    ).toMatchObject({ contactName: null, valuesJson: {} });
+    expect(
+      await prisma.newsletterSubscriber.count({ where: { email: "proved.mail@example.com" } }),
+    ).toBe(0);
+    expect(
+      await prisma.formSubmission.findUniqueOrThrow({ where: { id: strangersLead.id } }),
+      "an address nobody proved erases nobody else's lead",
+    ).toMatchObject({ contactEmail: "unproved.mail@example.com", contactName: "Sofia" });
+    expect(
+      await prisma.newsletterSubscriber.count({ where: { email: "unproved.mail@example.com" } }),
+      "nor their subscription",
+    ).toBe(1);
+  });
+
   it("demoteAdminIfAllowed protects the last active admin (T4.14)", async () => {
     const admin = await prisma.user.findFirst({ where: { email: "admin@example.com" } });
     // Sole active admin → demotion blocked.

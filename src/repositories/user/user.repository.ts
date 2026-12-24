@@ -464,6 +464,7 @@ export async function softDeleteUserIfAllowed(id: string): Promise<AdminGuardOut
     const report = await eraseUserData(tx, {
       id,
       email: user.email,
+      verifiedEmail: user.emailVerifiedAt ? user.email : null,
       phone: user.phone,
       verifiedPhone: user.phoneVerifiedAt ? user.phone : null,
     });

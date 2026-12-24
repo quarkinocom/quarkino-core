@@ -210,7 +210,9 @@ describe("an erasure", () => {
     const agent = await person();
     const thread = await threadOf(org.id, sara.id, agent.id);
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: sara.id, email: sara.email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: sara.id, email: sara.email, verifiedEmail: sara.email }),
+    );
 
     const after = await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: thread.id } });
     expect(after.requesterUserId).toBeNull();
@@ -277,7 +279,9 @@ describe("an erasure", () => {
     const agent = await person();
     const thread = await threadOf(org.id, sara.id, agent.id);
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: agent.id, email: agent.email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: agent.id, email: agent.email, verifiedEmail: agent.email }),
+    );
 
     const replies = await prisma.helpdeskMessage.findMany({
       where: { conversationId: thread.id, authorType: "AGENT" },

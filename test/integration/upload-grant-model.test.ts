@@ -151,7 +151,7 @@ describe("UG3/UG4 — 🔒 what a person is handed", () => {
     const mine = await person();
     const created = await grant(mine.id);
 
-    await prisma.$transaction((tx) => eraseUserData(tx, mine));
+    await prisma.$transaction((tx) => eraseUserData(tx, { ...mine, verifiedEmail: mine.email }));
 
     const after = await prisma.uploadGrant.findUniqueOrThrow({ where: { id: created.id } });
     // The row survives — it is the record of a capability this server issued,
