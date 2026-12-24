@@ -343,6 +343,9 @@ describe("M30 bundle map covers the whole surface", () => {
       // #20 D14 (D-012 C): the system's messages, overridden. Four endpoints on the same
       // i18n route file; they ask whether a sentence can lose the data it carries.
       "T30.239",
+      // #222: the terms of every vocabulary. One endpoint: T30.34, the
+      // vocabularies' own bundle, is at the ten-endpoint cap.
+      "T30.244",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

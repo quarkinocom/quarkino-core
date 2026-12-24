@@ -4434,4 +4434,20 @@ export const BUNDLES: BundleDef[] = [
       "A revoked guest link closes the file links minted through it.",
     ],
   },
+  {
+    id: "T30.244",
+    title: "The terms of every vocabulary",
+    lane: "L5",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/terms/"],
+    routes: ["src/routes/admin/terms.routes.ts"],
+    focus:
+      "A picker's list (#222): a term found by a part of its name without knowing its vocabulary.",
+    extraAcs: [
+      "`isActive=true` keeps a term only while its vocabulary is in use too.",
+      "`displayName` is in the reader's language and `name` as it was written; only the second is searched.",
+    ],
+  },
 ];

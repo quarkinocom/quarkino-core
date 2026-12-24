@@ -511,7 +511,9 @@ its Save button when `panels` is empty.
 
 ### `taxonomies`
 
-**Nav** `content.taxonomy`. Trees of terms, drag to reorder, translation per language. A vocabulary in use
+**Nav** `content.taxonomy`. Trees of terms, drag to reorder, translation per language. `hierarchical` filters
+the list to trees or flat vocabularies. Any picker of a term uses `GET /admin/terms/` (`q`, `ids`,
+`isActive=true`) and shows each term's vocabulary. A vocabulary in use
 is 409 `taxonomy.in_use` with the counts of fields and entries. Vocabularies, spec forms, layout
 templates, sale rules and form questions are the instance's: writing them from one organisation is 403
 with the area's `…_are_the_instances` key.

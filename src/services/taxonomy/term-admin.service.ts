@@ -10,6 +10,7 @@ import {
   findTaxonomyById,
   findTermById,
   listTerms,
+  listTermsPage,
   reorderTerms,
   updateTermInTree,
   type TermScalarData,
@@ -21,6 +22,13 @@ import {
   type TaxonomyDetail,
   type TermNode,
 } from "../../models/taxonomy/taxonomy.mappers.js";
+import { termListContract } from "../../models/taxonomy/taxonomy.schemas.js";
+import { resolveField } from "../../i18n/translatable.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
+import { loadEntityTranslations } from "../i18n/translation-store.js";
+import { listDateContext } from "../settings/report-settings.js";
+import type { ListQueryInput } from "../../utils/list-query.js";
+import { pageMeta } from "../../utils/pagination.js";
 import { bustTaxonomy } from "../../lib/cache/taxonomy-cache.js";
 import { writeTranslation } from "../i18n/translate.service.js";
 import { bustPageDependency } from "../content/content-page.service.js";
@@ -57,6 +65,63 @@ export interface CreateTermInput {
 }
 
 export type UpdateTermInput = Partial<CreateTermInput>;
+
+export interface ListTermsQuery extends ListQueryInput {
+  taxonomyId?: string;
+  isActive?: boolean;
+}
+
+/**
+ * The terms of every vocabulary in one list (#222): what a picker searches when
+ * a collection's member or a campaign's target may be a term of any of them.
+ * The tree of one vocabulary is its own read; this is flat and paged.
+ *
+ * `isActive` asks for both flags, as every reader of a term does: a term of a
+ * retired vocabulary is as unusable as a retired term.
+ */
+export async function listTermsForAdmin(query: ListTermsQuery, locale: string) {
+  const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
+  const { where, orderBy, page } = termListContract.resolve(query, dateContext);
+  const inUse: Prisma.TermWhereInput = { isActive: true, taxonomy: { isActive: true } };
+  const { rows, total } = await listTermsPage({
+    where: {
+      AND: [
+        where,
+        query.taxonomyId === undefined ? {} : { taxonomyId: query.taxonomyId },
+        query.isActive === undefined ? {} : query.isActive ? inUse : { NOT: inUse },
+      ],
+    },
+    orderBy,
+    skip: page.skip,
+    take: page.take,
+  });
+  const [translations, defaultLocale] = await Promise.all([
+    loadEntityTranslations(
+      "term",
+      rows.map((row) => row.id),
+    ),
+    getDefaultLocale(),
+  ]);
+  return {
+    terms: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      displayName: resolveField(
+        row.name,
+        translations.get(row.id) ?? {},
+        "name",
+        locale,
+        defaultLocale,
+      ),
+      slug: row.slug,
+      parentId: row.parentId,
+      depth: row.depth,
+      isActive: row.isActive,
+      taxonomy: row.taxonomy,
+    })),
+    ...pageMeta(total, page),
+  };
+}
 
 async function loadTaxonomy(taxonomyId: string) {
   const taxonomy = await findTaxonomyById(taxonomyId);

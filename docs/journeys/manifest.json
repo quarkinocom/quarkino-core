@@ -347,6 +347,7 @@
       "DELETE /admin/taxonomies/{id}",
       "GET /admin/taxonomies/{id}",
       "PATCH /admin/taxonomies/{id}",
+      "GET /admin/terms/",
       "POST /admin/taxonomies/{id}/terms",
       "PATCH /admin/taxonomies/{id}/terms/reorder",
       "DELETE /admin/taxonomies/{id}/terms/{termId}",

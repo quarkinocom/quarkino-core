@@ -24,7 +24,7 @@ and what expires and overtakes what ([order and time](00-whole-journeys/order-an
 | [`02-people`](02-people/README.md)                                   | People and profiles                             | 61         |
 | [`03-governance`](03-governance/README.md)                           | Roles, organisations and the record             | 70         |
 | [`04-instance`](04-instance/README.md)                               | The shell, settings, languages and the instance | 85         |
-| [`05-content-model`](05-content-model/README.md)                     | Content modelling                               | 61         |
+| [`05-content-model`](05-content-model/README.md)                     | Content modelling                               | 62         |
 | [`06-editorial`](06-editorial/README.md)                             | Writing and publishing                          | 69         |
 | [`07-site`](07-site/README.md)                                       | Media, menus, links and SEO                     | 79         |
 | [`08-engagement`](08-engagement/README.md)                           | Community, forms, newsletter and collections    | 57         |

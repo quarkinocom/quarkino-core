@@ -37,6 +37,7 @@ import adminAssistRoutes from "../../routes/admin/assist.routes.js";
 import adminAutomationProviderRoutes from "../../routes/admin/automation-providers.routes.js";
 import adminMenuRoutes from "../../routes/admin/menus.routes.js";
 import adminTaxonomyRoutes from "../../routes/admin/taxonomies.routes.js";
+import adminTermRoutes from "../../routes/admin/terms.routes.js";
 import adminSpecRoutes from "../../routes/admin/spec-forms.routes.js";
 import adminLinkRoutes from "../../routes/admin/links.routes.js";
 import adminBulkTranslateRoutes from "../../routes/admin/bulk-translate.routes.js";
@@ -113,6 +114,7 @@ export const contentModule = defineModule({
     { scope: "admin", prefix: "/automation", plugin: adminAutomationProviderRoutes },
     { scope: "admin", prefix: "/menus", feature: "menus", plugin: adminMenuRoutes },
     { scope: "admin", prefix: "/taxonomies", plugin: adminTaxonomyRoutes },
+    { scope: "admin", prefix: "/terms", plugin: adminTermRoutes },
     { scope: "admin", prefix: "/spec-forms", feature: "specs", plugin: adminSpecRoutes },
     // Where URLs go and which ones are broken (M47) — the not-found queue,
     // redirects and short links, which are one operator's job rather than three.

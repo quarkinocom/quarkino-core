@@ -51,5 +51,6 @@ parameter and, for `sort`, the permitted set.
 | S4  | Three taxonomies, `?page=2&pageSize=2`             | 200, one row, `total: 3`                                                              | `list`                |
 | S5  | `?sort=-key`, then `?sort=nope`, then `?order=asc` | 200 descending, then 400 naming `sort` and the permitted set, then 400 naming `order` | `list` · `validation` |
 | S6  | A deactivated taxonomy                             | 200 and **present** — the admin list is not the public one                            | `happy`               |
+| S9  | `?hierarchical=true`, then `false`                 | only the trees, then only the flat ones; `total` counts the same                      | `list`                |
 | S7  | No cookie, then a garbage token                    | 401 both, standard envelope                                                           | `unauth`              |
 | S8  | An admin holding `media:manage` only               | 403                                                                                   | `forbidden`           |

@@ -54,6 +54,10 @@ const OWN: Readonly<Record<string, { why: string; empty?: true }>> = {
   "GET /admin/export-presets/": { why: "the caller's own presets", empty: true },
   "GET /admin/export-schedules/": { why: "the caller's own schedules", empty: true },
   "GET /admin/imports/": { why: "the importers the caller may run", empty: true },
+  "GET /admin/i18n/translatable": {
+    why: "the kinds of record the caller may translate",
+    empty: true,
+  },
   "GET /admin/assist/actions": { why: "the assist actions the caller may run", empty: true },
   "GET /admin/content-types/{key}/sale-rules": {
     why: "the form with only the panels the caller may see: none, so no value",

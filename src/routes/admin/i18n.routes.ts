@@ -78,6 +78,7 @@ export default function adminI18nRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "The kinds of record the caller may translate",
         operationId: "listTranslatableTypes",
+        "x-stability": "experimental",
         description:
           "Every kind the translation surface opens for this operator, with its fields. A kind " +
           "left out is one they lack the capability for (403 on every other operation here) or " +
