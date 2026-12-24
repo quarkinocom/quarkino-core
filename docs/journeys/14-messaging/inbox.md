@@ -18,8 +18,9 @@ email goes to the address the order holds, the text to the account's own phone a
 the account, one each; a guest order is the email alone, with no skipped row for the other two. The
 row's `data` holds `orderNumber` (and `trackingCode`, `stateKey`, `reference`, `shopUrl` where the
 notice has one). The text kill switch (`sms_notifications`) stops the text and nothing else. On a
-gateway that sends only approved patterns, a text needs a pattern bound to the event, as for every
-other text.
+gateway that sends approved patterns, these texts are a pattern or nothing (`smsForm: pattern`,
+seeded): with none bound the delivery fails, saying why ([approved patterns](approved-patterns.md)).
+The text and inbox copy ship in English and Persian.
 
 Two lists read the same rows. `/me/inbox` is the general one (filters, plain read). `/me/notifications` is the older feed of the customer's home: unread count in the same answer, `read` as a yes or no, at most 50 a page.
 

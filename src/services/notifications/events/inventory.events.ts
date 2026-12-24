@@ -22,6 +22,9 @@ export const inventoryEvents: NotificationEventDefinition[] = [
     // notices: it is metered). Only an account is reached on them.
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    // A pattern or nothing on a gateway that sends them, as the order notices
+    // (`order.events.ts`): with none bound the delivery fails, saying so.
+    smsForm: "pattern",
     // `shopUrl` and `leaveUrl` are absolute (F-219); `unsubscribeToken` stays
     // for a template customised before they existed.
     variables: ["product", "shopUrl", "leaveUrl", "unsubscribeToken"],

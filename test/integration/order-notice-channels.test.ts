@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import type { Job as BullJob } from "bullmq";
 import { makeQueueMocks } from "../helpers/queue-mocks.js";
+import type { NotificationDeliveryJobData } from "../../src/services/notifications/notify.js";
 
 const queues = vi.hoisted(() => ({}) as ReturnType<typeof makeQueueMocks>);
 vi.mock("../../src/lib/queue/queues.js", () => queues);
@@ -12,6 +14,8 @@ const { setFeature } = await import("../helpers/features.js");
 const { syncReferenceData } = await import("../../src/data/reference/sync.js");
 const { notify } = await import("../../src/services/notifications/notify.js");
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
+const { processNotificationDelivery } =
+  await import("../../src/lib/queue/workers/notification-delivery.worker.js");
 
 /**
  * The order and stock notices as a text and an inbox row, through the real
@@ -194,5 +198,108 @@ describe("order and stock notices by text and inbox", () => {
     });
     expect(jobs().map((job) => [job.channelKind, job.to])).toEqual([["email", address]]);
     expect((await deliveries(SHIPPED)).filter((row) => row.status === "SKIPPED")).toEqual([]);
+  });
+});
+
+describe("order and stock texts on a gateway that sends approved patterns", () => {
+  /** The only text gateway: one that sends patterns. Never reached by these tests. */
+  async function patternGateway() {
+    await prisma.notificationChannel.updateMany({
+      where: { type: "SMS_TWILIO" },
+      data: { isActive: false },
+    });
+    return prisma.notificationChannel.create({
+      data: {
+        name: "IPPanel",
+        type: "SMS_IPPANEL",
+        isActive: true,
+        destinationMatch: [],
+        config: { apiKey: encryptSecret("a-key"), fromNumber: "+983000505" },
+      },
+    });
+  }
+  async function shippedText() {
+    await prisma.notificationEventChannel.update({
+      where: { id: (await smsRoute(SHIPPED)).id },
+      data: { isEnabled: true },
+    });
+    const account = await customer();
+    await notify(SHIPPED, VARS, {
+      user: orderEmail(),
+      accounts: account.id,
+      accountKinds: ORDER_KINDS,
+      dedupeKey: `t-${n}`,
+    });
+    const call = queues.notificationDeliveryQueue.add.mock.calls.find(
+      (args) => (args[1] as Job).channelKind === "sms",
+    );
+    if (!call) throw new Error("no text was queued");
+    return call[1] as NotificationDeliveryJobData;
+  }
+
+  it("🔴 every order and stock notice is seeded to go as a pattern", async () => {
+    for (const key of [
+      "order.confirmation",
+      "order.edited",
+      "order.handed_to_courier",
+      "order.shipped",
+      "order.out_for_delivery",
+      "order.delivered",
+      "order.cancelled",
+      "order.state_changed",
+      "order.withdrawal",
+      "reservation.expiring",
+      "inventory.back_in_stock",
+    ]) {
+      const event = await prisma.notificationEvent.findUniqueOrThrow({ where: { key } });
+      expect(event.smsForm, key).toBe("pattern");
+    }
+  });
+
+  it("🔴 with no pattern registered, the text fails on the delivery log saying why, and nothing is sent", async () => {
+    const gateway = await patternGateway();
+    const data = await shippedText();
+    expect(data.patterns).toEqual({ form: "pattern", byChannel: {} });
+
+    await processNotificationDelivery({
+      data,
+      attemptsMade: 0,
+      opts: { attempts: 3 },
+    } as unknown as BullJob<NotificationDeliveryJobData>).catch(() => undefined);
+
+    const delivery = await prisma.notificationDelivery.findUniqueOrThrow({
+      where: { id: data.deliveryId },
+      include: { attemptLog: true },
+    });
+    expect(delivery.status).toBe("FAILED");
+    expect(delivery.error).toBe(
+      "this event is sent as a pattern and none is bound on this channel",
+    );
+    expect(delivery.attemptLog).toMatchObject([
+      { channelId: gateway.id, outcome: "REFUSED", error: delivery.error },
+    ]);
+  });
+
+  it("with a pattern registered, the text is that pattern, fed by the event's variables", async () => {
+    const gateway = await patternGateway();
+    await prisma.notificationChannelPattern.create({
+      data: {
+        channelId: gateway.id,
+        eventKey: SHIPPED,
+        audience: "USER",
+        locale: "en",
+        patternRef: "shipped-code",
+        params: [
+          { param: "order", variable: "orderNumber" },
+          { param: "tracking", variable: "trackingCode" },
+        ],
+      },
+    });
+    const data = await shippedText();
+    expect(data.patterns?.byChannel[gateway.id]).toMatchObject({
+      shape: "pattern",
+      patternRef: "shipped-code",
+      values: { order: "Q-1", tracking: "T-1" },
+    });
   });
 });

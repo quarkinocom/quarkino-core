@@ -11,6 +11,15 @@ import { defineNotificationEvent, type NotificationEventDefinition } from "./def
  * operator switches it on per event. The text is short on purpose: it bills by
  * segment.
  *
+ * On a gateway that sends approved patterns, the text is a pattern or nothing
+ * (`smsForm: "pattern"`), as the sign-in code is: a transactional text to a
+ * customer is what such a gateway's lines are approved for, and a free text in
+ * its place would be refused by the gateway, or sent where it should not be.
+ * With no pattern bound for the event and the locale, the attempt is refused
+ * before anything is paid for and the delivery ends FAILED, saying so: never a
+ * silent skip. A gateway without patterns sends the text as written. The
+ * operator may change the form per event.
+ *
  * Producer-formatted presentational vars (`formattedTotal`, `estimatedDelivery`,
  * `refundNote`) keep the render pure. Pure data.
  */
@@ -33,6 +42,7 @@ export const orderEvents: NotificationEventDefinition[] = [
     guestCapable: true,
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "summary"],
     defaults: {
       subject: "Your {{siteName}} order {{orderNumber}} has been updated",
@@ -60,6 +70,7 @@ export const orderEvents: NotificationEventDefinition[] = [
     guestCapable: true,
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "formattedTotal"],
     defaults: {
       subject: "Your {{siteName}} order is confirmed",
@@ -104,6 +115,7 @@ export const orderEvents: NotificationEventDefinition[] = [
     guestCapable: true,
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "courier"],
     defaults: {
       subject: "Your {{siteName}} order is on its way",
@@ -131,6 +143,7 @@ export const orderEvents: NotificationEventDefinition[] = [
     guestCapable: true,
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "trackingCode", "courier", "estimatedDelivery"],
     defaults: {
       subject: "Your {{siteName}} order has shipped",
@@ -161,6 +174,7 @@ export const orderEvents: NotificationEventDefinition[] = [
     guestCapable: true,
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "trackingCode"],
     defaults: {
       subject: "Your {{siteName}} order is out for delivery",
@@ -191,6 +205,7 @@ export const orderEvents: NotificationEventDefinition[] = [
     guestCapable: true,
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber"],
     defaults: {
       subject: "Your {{siteName}} order has been delivered",
@@ -218,6 +233,7 @@ export const orderEvents: NotificationEventDefinition[] = [
     guestCapable: true,
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "refundNote"],
     defaults: {
       subject: "Your {{siteName}} order has been cancelled",
@@ -246,6 +262,7 @@ export const orderEvents: NotificationEventDefinition[] = [
     guestCapable: true,
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "stateName", "stateKey"],
     defaults: {
       subject: "Your {{siteName}} order is now {{stateName}}",
@@ -276,6 +293,7 @@ export const orderEvents: NotificationEventDefinition[] = [
     guestCapable: true,
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber"],
     defaults: {
       subject: "We've received your withdrawal request",

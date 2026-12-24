@@ -53,6 +53,9 @@ export const commerceEvents: NotificationEventDefinition[] = [
     transactional: true,
     channels: ["EMAIL_SMTP", "sms", "inbox"],
     routedOffByDefault: ["sms"],
+    // A pattern or nothing on a gateway that sends them, as the order notices
+    // (`order.events.ts`): with none bound the delivery fails, saying so.
+    smsForm: "pattern",
     variables: ["title", "reference", "expiresAt", "hoursLeft"],
     defaults: {
       subject: "{{title}} is reserved for you until {{expiresAt}}",

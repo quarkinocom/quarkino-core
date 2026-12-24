@@ -187,6 +187,32 @@ and test send (the preview's `collapseKey` is declared for a push and never fill
 - **Templates**: `variableInfo` (`name`, `labelKey`, `example` or null) labels the variables in the
   order of `variables`. An audience the event is not sent to, and a consent-gated text without its
   unsubscribe variable, are 422. Reset restores the copy of the kind.
+- **Patterns the order and stock texts need.** On a gateway that sends approved patterns, these events
+  go as a pattern or not at all (`smsForm: "pattern"`, seeded; the text route itself is seeded off).
+  Switched on with no pattern bound for the event and the recipient's language (or the instance's), each
+  text is a `FAILED` delivery whose `error` and attempt name the reason (the event "is sent as a
+  pattern and none is bound on this channel"), never a silent skip. Show, on the channel's pattern
+  list, which of these have none yet. Register the pattern at the gateway, then bind it
+  (`PUT …/channels/{id}/patterns`), each of its parameters fed by one of the event's variables (the
+  instance's name is not a variable: write it into the pattern's text):
+
+  | Event                     | Variables a parameter may take                                |
+  | ------------------------- | ------------------------------------------------------------- |
+  | `order.confirmation`      | `orderNumber`, `formattedTotal`                               |
+  | `order.edited`            | `orderNumber`, `summary`                                      |
+  | `order.handed_to_courier` | `orderNumber`, `courier`                                      |
+  | `order.shipped`           | `orderNumber`, `trackingCode`, `courier`, `estimatedDelivery` |
+  | `order.out_for_delivery`  | `orderNumber`, `trackingCode`                                 |
+  | `order.delivered`         | `orderNumber`                                                 |
+  | `order.cancelled`         | `orderNumber`, `refundNote`                                   |
+  | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                        |
+  | `order.withdrawal`        | `orderNumber`                                                 |
+  | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                |
+  | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`          |
+
+  A gateway without patterns sends the written text. An operator who wants free text on a pattern
+  gateway sets the event's form to `either` or `text` (`PATCH /admin/notifications/events/{key}`).
+
 - **Refusals to expect**: switching off an event of a mandatory group, or its last enabled route, is 409
   (`notification.event_mandatory_cannot_switch_off`, `…event_last_route_cannot_switch_off`); removing
   the last pattern of an event sent by pattern is 409 `notification.pattern_last_of_pattern_event`; a
