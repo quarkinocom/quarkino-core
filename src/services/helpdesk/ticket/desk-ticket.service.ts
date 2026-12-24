@@ -16,7 +16,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../../../utils/ap
 import { AuditAction, recordAudit } from "../../audit/audit.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import { speaksForInstance, type OperatorScope } from "../core/operator-scope.js";
-import { resolveMemberships } from "../../organization/membership.service.js";
+import { effectiveStatus } from "../../organization/membership.service.js";
 import { noticeAppended } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { publishTicketChanged } from "../realtime/state-events.js";
@@ -255,14 +255,11 @@ export async function openTicketOnBehalf(
 async function mayOpenFor(scope: OperatorScope, userId: string): Promise<boolean> {
   if (speaksForInstance(scope)) return accountExists(userId);
   // When panel-gaps' kernel relation slot (organisation and person) lands on main, this asks it instead.
-  const [ties, memberships] = await Promise.all([
-    requesterTiesTo(scope.orgId, userId),
-    resolveMemberships(userId),
-  ]);
+  const ties = await requesterTiesTo(scope.orgId, userId);
   if (ties.wroteHere) return true;
-  const member = memberships.some(
-    (m) => m.organizationId === scope.orgId && m.effective === "ACTIVE",
-  );
+  const m = ties.membership;
+  const member =
+    m !== null && effectiveStatus(m.status, m.organizationStatus, m.expiresAt) === "ACTIVE";
   return member && ties.acceptedInvitation;
 }
 

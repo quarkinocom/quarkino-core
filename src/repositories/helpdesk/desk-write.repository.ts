@@ -299,19 +299,27 @@ export async function accountExists(userId: string): Promise<boolean> {
  * cannot make alone (#182 T1), for a ticket one of them opens on the person's
  * behalf:
  *
+ * - `membership`: the person's membership in it, as stored, with the
+ *   organisation's status, for the caller to read through the kernel's
+ *   `effectiveStatus`; null when there is none;
  * - `acceptedInvitation`: the person accepted an invitation into it (the only
  *   record of a membership the person agreed to; a membership row by itself
  *   may have been made by an operator);
  * - `wroteHere`: the person wrote a message, as the requester, in one of its
  *   conversations.
  *
- * Both false for an account that does not exist.
+ * Each read is of this one organisation; nothing of another's is read. All
+ * empty for an account that does not exist.
  */
 export async function requesterTiesTo(organizationId: string, userId: string) {
-  const [invitation, message] = await Promise.all([
+  const [membership, invitation, message] = await Promise.all([
+    prisma.membership.findFirst({
+      where: { userId, ...whereForOrg("own_org", organizationId) },
+      select: { status: true, expiresAt: true, organization: { select: { status: true } } },
+    }),
     prisma.organizationInvitation.findFirst({
       where: {
-        organizationId,
+        ...whereForOrg("own_org", organizationId),
         acceptedByUserId: userId,
         acceptedAt: { not: null },
         revokedAt: null,
@@ -323,7 +331,17 @@ export async function requesterTiesTo(organizationId: string, userId: string) {
       select: { id: true },
     }),
   ]);
-  return { acceptedInvitation: invitation !== null, wroteHere: message !== null };
+  return {
+    membership: membership
+      ? {
+          status: membership.status,
+          expiresAt: membership.expiresAt,
+          organizationStatus: membership.organization.status,
+        }
+      : null,
+    acceptedInvitation: invitation !== null,
+    wroteHere: message !== null,
+  };
 }
 
 /** Whether the conversation has a chat session that has not ended. */
