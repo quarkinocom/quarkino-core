@@ -23,6 +23,7 @@ import { pageMeta } from "../../../utils/pagination.js";
 import { listDateContext } from "../../settings/report-settings.js";
 import type { FastifyBaseLogger } from "fastify";
 import { auditConversationRead, auditWideRead } from "./cross-org-audit.js";
+import { staffAuthorId } from "./message-author.js";
 import { speaksForInstance, type OperatorScope } from "./operator-scope.js";
 import { setPresence } from "./presence.service.js";
 
@@ -325,7 +326,7 @@ export async function listMessages(
       kind: m.kind,
       visibility: m.visibility,
       authorType: m.authorType,
-      author: operatorView(m.authorUser),
+      author: staffAuthorId(m) ? operatorView(m.authorUser) : null,
       body: m.body,
       event: m.event,
       channel: m.channel,

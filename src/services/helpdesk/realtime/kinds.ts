@@ -152,6 +152,7 @@ const DESK_MESSAGE = object(
     visibility: { type: "string", enum: ["PUBLIC", "INTERNAL"] },
     authorType: { type: "string", enum: ["REQUESTER", "AGENT", "SYSTEM"] },
     authorUserId: NULLABLE_ID,
+    // A staff author's name; null for every requester (#182 T1).
     author: {
       anyOf: [
         object({

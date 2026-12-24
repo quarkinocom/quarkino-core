@@ -16,6 +16,7 @@ const {
   auditOf,
   conversation,
   eventsOf,
+  formTicket,
   operator,
   organization,
   rootOperator,
@@ -158,6 +159,22 @@ describe("POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact — take
       organizationId: b.id,
       metadata: { actingOrganizationId: ROOT_ORGANIZATION_ID },
     });
+  });
+
+  it("S10 200 · pii — a signed-in requester's redacted message answers no account name", async () => {
+    const a = await organization();
+    const moderator = await operator(app, a, ["helpdesk:oversee", "helpdesk:moderate"]);
+    const u = await prisma.user.create({
+      data: { email: "u@x.test", firstName: "Global", lastName: "Account" },
+    });
+    const id = await formTicket(a.id, u.id, "Local");
+    const first = await prisma.helpdeskMessage.findFirstOrThrow({
+      where: { conversationId: id, seq: 1 },
+    });
+    const res = await redact(id, first.id, moderator.headers);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().message).toMatchObject({ authorType: "REQUESTER", author: null });
+    expect(res.body).not.toMatch(/Global|Account/);
   });
 
   it("S8 400 · validation — no reason, an empty one", async () => {

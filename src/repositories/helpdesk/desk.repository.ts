@@ -224,7 +224,10 @@ export function countOtherConversationsOf(
   });
 }
 
-/** What the message page needs, by `seq`. */
+/**
+ * What the message page needs, by `seq`. `authorUser` is joined for every
+ * row; the service shows it only for a staff author (`staffAuthorId`).
+ */
 const messageSelect = {
   id: true,
   seq: true,
@@ -232,6 +235,7 @@ const messageSelect = {
   kind: true,
   visibility: true,
   authorType: true,
+  authorUserId: true,
   authorUser: OPERATOR,
   body: true,
   event: true,

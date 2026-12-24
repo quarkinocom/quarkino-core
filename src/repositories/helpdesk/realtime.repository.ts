@@ -59,7 +59,10 @@ export type ConversationSnapshot = NonNullable<
   Awaited<ReturnType<typeof findConversationSnapshot>>
 >;
 
-/** An operator's name as the desk shows it: `{ id, firstName, lastName }`, nothing else. */
+/**
+ * An operator's name as the desk shows it: `{ id, firstName, lastName }`,
+ * nothing else. Asked only for a staff author, never for a requester (#182 T1).
+ */
 export function findAuthorName(userId: string) {
   return prisma.user.findUnique({
     where: { id: userId },

@@ -113,6 +113,36 @@ export async function wroteIn(organizationId: string, userId: string) {
   return c;
 }
 
+/**
+ * What C7's intake writes when `userId`, signed in, sends `organizationId`'s
+ * contact form as `contactName` (`ticketFromFormSubmission`): the conversation
+ * under the name they gave, no address of the account's, and their first
+ * message as the requester, through the real append (which publishes it).
+ * Written here rather than through the form store, which the desk's
+ * composition (the helpdesk alone) does not have. Answers the conversation's id.
+ */
+export async function formTicket(organizationId: string, userId: string, contactName: string) {
+  const c = await prisma.helpdeskConversation.create({
+    data: {
+      organizationId,
+      channel: "form",
+      externalThreadId: crypto.randomUUID(),
+      requesterUserId: userId,
+      requesterName: contactName,
+      requesterLocale: "en",
+    },
+  });
+  await appendMessage({
+    conversationId: c.id,
+    kind: "TEXT",
+    visibility: "PUBLIC",
+    author: { type: "REQUESTER", userId },
+    body: "Topic: Where is my parcel?",
+    channel: "form",
+  });
+  return c.id;
+}
+
 /** Write `n` messages through the real append: odd ones from the requester, even ones notes. */
 export async function thread(conversationId: string, n: number, agentId: string) {
   for (let i = 1; i <= n; i += 1) {
