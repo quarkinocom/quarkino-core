@@ -123,6 +123,12 @@ export interface StartedPayment {
    * method they chose, or the provider's key where they chose none.
    */
   readonly methodKey: string;
+  /**
+   * The signed-in account that started it, as the kind's `mayPay` admitted it.
+   * Null for a guest, and for the bearer of a payment link, whom nothing proves
+   * to be anybody.
+   */
+  readonly payerUserId?: string | null;
 }
 
 /**

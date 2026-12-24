@@ -343,6 +343,7 @@ model User {
   couponRulebookVersions    CouponRulebookVersion[]
   collectionItems           CollectionItem[] // M52 T52.2
   warrantyRegistrations     WarrantyRegistration[]
+  introductions             PersonIntroduction[]
   instanceBootstrap         InstanceBootstrap[] // M71 T71.6
 
   /// Profile-field values live in `metadata`, and this is what makes them
@@ -939,4 +940,32 @@ model UserPhone {
   @@unique([userId, number])
   @@index([userId])
   @@map("user_phones")
+}
+
+/// An account one organisation's operator made: who brought the person in.
+///
+/// An account is the person's and carries no organisation, and an operator of
+/// one organisation sees the people who have done something there
+/// (`src/services/user/person-reach.ts`). Somebody they have just entered has
+/// done nothing yet and would vanish from the operator who entered them. So the
+/// create that makes an account records whose operator made it, and nothing else
+/// writes here: never for an account that was already there, or typing an
+/// address would open the page of whoever holds it.
+model PersonIntroduction {
+  id String @id @default(cuid())
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The operator, as an id: their account may go and this stays true.
+  introducedById String @map("introduced_by_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+  @@map("person_introductions")
 }

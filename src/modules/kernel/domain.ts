@@ -1,3 +1,4 @@
+import { KERNEL_PERSON_RELATIONS } from "../../services/organization/person-relations.js";
 import { FORM_SUBMITTED, USER_ABSORBED, USER_REGISTERED } from "./public/events.js";
 import { KERNEL_MERGE_STEPS } from "../../services/account/merge/kernel-steps.js";
 import type { Contributions } from "../contributions.js";
@@ -132,6 +133,8 @@ export const KERNEL_DOMAIN = {
   // is reached by, their choices and records, and the end of the absorbed
   // account's credentials.
   accountMergeSteps: KERNEL_MERGE_STEPS,
+  // Who works in an organisation, and whom its operators entered.
+  personRelations: KERNEL_PERSON_RELATIONS,
   // M76 T76.2: who keeps the record of consent to marketing, which engagement
   // answers; the kernel's own answer is that nobody has consented.
   // And who keeps the forms a record may name, which engagement answers; the

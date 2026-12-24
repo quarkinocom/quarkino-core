@@ -1,3 +1,4 @@
+import { ENGAGEMENT_PERSON_RELATIONS } from "./person-relations.js";
 import { ENGAGEMENT_MERGE_STEPS } from "./account-merge.js";
 import { FORM_SUBMITTED } from "./public/events.js";
 import type { Contributions } from "../contributions.js";
@@ -38,6 +39,8 @@ export const ENGAGEMENT_DOMAIN = {
   // M81 T81.12: what a merge of two accounts does to the rows of this module
   // that exist once per person.
   accountMergeSteps: ENGAGEMENT_MERGE_STEPS,
+  // Who has written to an organisation.
+  personRelations: ENGAGEMENT_PERSON_RELATIONS,
   // M76 D76.9: a recipe's form fields, forms and posts, and how a recipe's
   // rows of each are taken back.
   recipeStepKinds: [...FORM_RECIPE_KINDS, ...UGC_RECIPE_KINDS],
