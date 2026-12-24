@@ -144,7 +144,15 @@ export const checkoutBodySchema = {
      * nothing and sends no `address` must send it.
      */
     billingCountry: { type: "string", minLength: 2, maxLength: 2, pattern: "^[A-Za-z]{2}$" },
-    email: { type: "string", format: "email" },
+    email: {
+      type: "string",
+      format: "email",
+      description:
+        "The order's email. A guest's, required. A signed-in buyer whose account has no email " +
+        "(made by phone alone) sends one, kept on this order only and never written to the " +
+        "account; without one, 422 `checkout.account_email_required`. Ignored for an account " +
+        "that has an email: the order uses the account's.",
+    },
     deliveryRequest: { type: "string", maxLength: 1000 },
     consentAccepted: { type: "boolean" },
     /**

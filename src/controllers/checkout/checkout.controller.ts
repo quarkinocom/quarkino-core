@@ -11,6 +11,14 @@ import { edgeCountry } from "../../services/commerce/tax/edge-country.js";
 import { deviceIdOf } from "../../utils/session-transport.js";
 import { toOrderDTO } from "../../models/order/order.mappers.js";
 
+/**
+ * Who a guest's checkout is, for its `Idempotency-Key`: this storefront's cart
+ * token. A guest without one has an empty cart, so nothing to repeat.
+ */
+export function checkoutGuestOwner(request: FastifyRequest): string | null {
+  return cartTokenOf(request);
+}
+
 export async function postCheckout(
   request: FastifyRequest<{ Body: CheckoutBody }>,
   reply: FastifyReply,

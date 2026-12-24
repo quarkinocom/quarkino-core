@@ -5,7 +5,11 @@ import {
   type CartWithLines,
 } from "../../repositories/cart/cart.repository.js";
 import { findUnitsForLines } from "../../repositories/catalog/product-unit.repository.js";
-import { createOrder, type OrderWithDetail } from "../../repositories/order/order.repository.js";
+import {
+  appendOrderEvent,
+  createOrder,
+  type OrderWithDetail,
+} from "../../repositories/order/order.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import {
   holdCartForCheckout,
@@ -37,6 +41,7 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { cancelRemindersFor } from "../notifications/reminders/scheduler.js";
+import { supersedeUnpaidOrders, SUPERSEDED_REASON } from "./supersede.js";
 import { prisma } from "../../database/prisma.js";
 import { plansOnOrder } from "../membership/subscription.service.js";
 
@@ -164,10 +169,25 @@ export async function createOrderFromCart(
     throw new BadRequestError({ messageKey: "checkout.terms_required" });
   }
 
-  const email = userId
-    ? ((await findUserById(userId))?.email ?? null)
-    : (body.email?.trim().toLowerCase() ?? null);
-  if (!email) throw new BadRequestError({ messageKey: "checkout.email_required" });
+  // The order's email (P0-7). A signed-in buyer's is the account's. An account
+  // with none, one made by phone alone, sends one in the body: it is used for
+  // this order and kept on the order only, never written to the account, which
+  // stays as its owner made it. An account that has an email keeps it: a body
+  // `email` beside it is ignored, so a request cannot send another person's
+  // receipts somewhere else. A guest's is the body's, as before.
+  const typed = body.email?.trim().toLowerCase() || null;
+  const email = userId ? ((await findUserById(userId))?.email ?? typed) : typed;
+  if (!email) {
+    if (userId) {
+      // An account without an email that sent none: a field to fill in, not a
+      // malformed request (422, naming the field).
+      throw new ValidationError(
+        { email: "checkout.account_email_required" },
+        { messageKey: "checkout.account_email_required" },
+      );
+    }
+    throw new BadRequestError({ messageKey: "checkout.email_required" });
+  }
 
   // An address typed at checkout names its place when the shop says it must
   // (`address_division_required`), refused before any pricing. A saved
@@ -216,6 +236,13 @@ export async function createOrderFromCart(
       params: { title: row?.title ?? retired.productEntryId },
     });
   }
+
+  // --- the earlier unpaid order from this basket gives way (P0-4) ------------
+  // After the refusals above, which the earlier order does not change, and
+  // BEFORE the basket is priced: the earlier order is still holding its pieces
+  // and its coupon uses, and a code limited to one use, priced while that use
+  // is held, is dropped from the basket. `supersede.ts` says what is refused.
+  const superseded = await supersedeUnpaidOrders(cart, userId);
 
   const view = await buildCartView(cart);
   if (view.lines.length === 0) throw new BadRequestError({ messageKey: "cart.empty" });
@@ -602,6 +629,16 @@ export async function createOrderFromCart(
   // until payment, which is why this cannot be inferred from the cart being
   // gone — it is a fact only this path knows.
   await cancelRemindersFor("cart", cart.id, "the basket was checked out");
+
+  // Each order this one replaced says which (P0-4): an operator who opens the
+  // cancelled one finds the order the buyer placed instead.
+  for (const earlierId of superseded) {
+    await appendOrderEvent(earlierId, {
+      type: SUPERSEDED_REASON,
+      message: `Replaced by order ${order.orderNumber}.`,
+      metadata: { supersededBy: order.id, orderNumber: order.orderNumber },
+    });
+  }
 
   // Full wallet coverage: there is nothing to charge, so settle straight through
   // the workflow — the `settle_payment` transition's `effect.settle_wallet_hold`

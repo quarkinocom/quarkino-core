@@ -159015,6 +159015,15 @@
         "operationId": "placeOrder",
         "parameters": [
           {
+            "description": "A key the client chooses for this attempt, 16 to 128 characters (a UUID is the documented choice). A repeat with the same key is answered with the first attempt's status and body and `Idempotent-Replayed: true`, and the write happens once.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           }
         ],
@@ -159149,6 +159158,7 @@
                     "type": "string"
                   },
                   "email": {
+                    "description": "The order's email. A guest's, required. A signed-in buyer whose account has no email (made by phone alone) sends one, kept on this order only and never written to the account; without one, 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
                     "format": "email",
                     "type": "string"
                   },
@@ -193127,6 +193137,7 @@
     "chat_bots.webhook.busy",
     "chat_bots.webhook.not_configured",
     "chat_bots.webhook.refused",
+    "checkout.account_email_required",
     "checkout.delivery_date_unavailable",
     "checkout.delivery_fields_invalid",
     "checkout.delivery_form_missing",
@@ -193137,7 +193148,9 @@
     "checkout.delivery_window_missing",
     "checkout.digital_requires_account",
     "checkout.email_required",
+    "checkout.in_progress",
     "checkout.order_not_payable",
+    "checkout.payment_in_flight",
     "checkout.piece_unavailable",
     "checkout.price_changed",
     "checkout.shipping_address_required",
