@@ -89,13 +89,6 @@ export const KERNEL_TABLES: Record<
       (row) => `${String(row.level)}:${String(row.isoCode ?? row.countryCode ?? row.name)}`,
     );
   },
-  placeholderAssets: async (prisma) =>
-    byKey(
-      (await prisma.asset.findMany({ where: { checksum: { startsWith: "seed-" } } })).map((row) =>
-        omit(row, ...STAMPS),
-      ),
-      (row) => String(row.checksum),
-    ),
   uploadPolicies: async (prisma) =>
     byKey(
       (await prisma.uploadPolicy.findMany({ where: { isSystem: true } })).map((row) =>

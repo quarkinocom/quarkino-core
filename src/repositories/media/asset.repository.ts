@@ -492,3 +492,35 @@ export function countOtherAssetsWithChecksum(
     },
   });
 }
+
+/** What a file check needs of a media record: where its original and its renditions are. */
+const ASSET_FILES = {
+  id: true,
+  originalName: true,
+  storageKey: true,
+  storageTarget: true,
+  variants: true,
+} as const;
+
+/** Every media record of the instance. */
+export function countAssets(): Promise<number> {
+  return prisma.asset.count();
+}
+
+/** The newest media records of the instance, with where their files are (#192). */
+export function listAssetFilesNewestFirst(take: number) {
+  return prisma.asset.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take,
+    select: ASSET_FILES,
+  });
+}
+
+/** The placeholder rows an install before #192 wrote, which name no location: they had no files. */
+export function listUnstampedPlaceholders() {
+  return prisma.asset.findMany({
+    where: { checksum: { startsWith: "seed-" }, storageTarget: null },
+    orderBy: { id: "asc" },
+    select: ASSET_FILES,
+  });
+}
