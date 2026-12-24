@@ -37,7 +37,7 @@ model GiftPackagingOption {
 
   @@unique([organizationId, key])
   @@index([organizationId, isActive, position])
-  @@map("gift_packaging_options")
+  @@map("commerce_gift_packaging_options")
 }
 
 /// What an option costs in one currency. Exact: no conversion is ever charged.
@@ -53,7 +53,7 @@ model GiftPackagingPrice {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@unique([optionId, currencyCode])
-  @@map("gift_packaging_prices")
+  @@map("commerce_gift_packaging_prices")
 }
 
 /// The packaging a basket chose. A table rather than a column on `Cart`, with
@@ -77,5 +77,5 @@ model CartGiftPackaging {
 
   @@unique([cartId, scope])
   @@index([optionId])
-  @@map("cart_gift_packagings")
+  @@map("commerce_cart_gift_packagings")
 }
