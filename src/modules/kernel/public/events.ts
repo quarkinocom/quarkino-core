@@ -48,7 +48,7 @@ export interface UserAbsorbedPayload {
  */
 export const USER_ABSORBED = defineDomainEvent<UserAbsorbedPayload>({
   key: "kernel.user.absorbed",
-  since: "2.0.0",
+  since: "1.0.0",
   contractTest: "test/integration/account-merge.test.ts",
   description: "One account was absorbed into another, which now holds what was the person's.",
   schema: {
