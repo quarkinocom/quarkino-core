@@ -75,7 +75,7 @@ const audits = () =>
     orderBy: { createdAt: "asc" },
   });
 
-describe("SMS_TEST_NUMBERS", () => {
+describe("POST /auth/otp/request — test phone numbers (SMS_TEST_NUMBERS)", () => {
   it("🔴 signs a listed number in by its fixed code, sends no text, and audits both steps", async () => {
     // No gateway at all: a test number needs none.
     const asked = await request(TEST_NUMBER);
@@ -95,7 +95,7 @@ describe("SMS_TEST_NUMBERS", () => {
 
   it("keeps the real tries: a wrong code is refused like any other", async () => {
     const asked = await request(TEST_NUMBER);
-    const wrong = FIXED === "000000" ? "111111" : "000000";
+    const wrong = "000000" === (FIXED as string) ? "111111" : "000000";
     expectError(await verify(asked.json().challengeId, wrong), 400);
   });
 

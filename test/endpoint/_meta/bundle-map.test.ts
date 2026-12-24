@@ -343,6 +343,10 @@ describe("M30 bundle map covers the whole surface", () => {
       // #20 D14 (D-012 C): the system's messages, overridden. Four endpoints on the same
       // i18n route file; they ask whether a sentence can lose the data it carries.
       "T30.239",
+      // An account made by a phone number: the step-up's phone code (T30.16 is at the cap)
+      // and its own back-in-stock requests. Three endpoints that ask one thing, whether the
+      // session alone decides whose they are.
+      "T30.244",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

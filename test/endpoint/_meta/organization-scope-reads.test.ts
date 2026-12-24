@@ -921,6 +921,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "then that product's own unit by its translation group. Both addressed, neither a list.",
   "waitlist.ts → notifyWaitlistForUnit":
     "reads the unit whose waiters it is about to write to, addressed by id, from a scheduled sweep that has no acting context at all.",
+  "waitlist.ts → listOwnWaitlist":
+    "the titles of the products the account's own requests name, addressed by the translation " +
+    "groups those rows hold; the rows themselves are the account's, `where: { userId }`.",
   "waitlist.ts → productTitleFor":
     "the product's own title for the email body, addressed by the translation group the unit named.",
 

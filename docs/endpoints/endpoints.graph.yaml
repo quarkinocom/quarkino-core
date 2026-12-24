@@ -679,6 +679,7 @@ endpoints:
       - auth_required_identifiers
       - OTP_REQUEST_MAX_PER_WINDOW
       - OTP_REQUEST_WINDOW_MINUTES
+      - SMS_TEST_NUMBERS
   - id: POST /auth/otp/verify
     method: POST
     path: /auth/otp/verify
@@ -707,6 +708,7 @@ endpoints:
       - security_max_failures
       - security_lockout_minutes
       - pow_after_failures
+      - auth_default_calling_code
   - id: POST /auth/refresh
     method: POST
     path: /auth/refresh
@@ -719,6 +721,7 @@ endpoints:
     settings:
       - auth_session_idle_days
       - auth_session_max_days
+      - auth_refresh_reuse_seconds
   - id: GET /auth/verify-email/{token}
     method: GET
     path: /auth/verify-email/{token}
@@ -2262,6 +2265,7 @@ endpoints:
       - GET /auth/me
     settings:
       - two_factor_policy
+      - security_step_up_phone_cooldown_hours
   - id: POST /me/security/step-up/options
     method: POST
     path: /me/security/step-up/options
@@ -2272,6 +2276,20 @@ endpoints:
     dependsOn:
       - POST /me/security/webauthn/register/verify
     settings: []
+  - id: POST /me/security/step-up/phone-code
+    method: POST
+    path: /me/security/step-up/phone-code
+    tier: 2
+    area: account-security
+    auth: user
+    featureFlag: —
+    dependsOn:
+      - POST /auth/otp/verify
+    settings:
+      - security_step_up_phone_cooldown_hours
+      - auth_otp_code_length
+      - auth_otp_code_ttl_seconds
+      - auth_otp_max_attempts
   - id: GET /me/security/trusted-devices
     method: GET
     path: /me/security/trusted-devices
@@ -2396,6 +2414,26 @@ endpoints:
     featureFlag: —
     dependsOn:
       - GET /me/ugc/
+    settings: []
+  - id: GET /me/waitlist
+    method: GET
+    path: /me/waitlist
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: catalog
+    dependsOn:
+      - POST /inventory/waitlist
+    settings: []
+  - id: DELETE /me/waitlist/{productUnitId}
+    method: DELETE
+    path: /me/waitlist/{productUnitId}
+    tier: 2
+    area: profile
+    auth: user
+    featureFlag: catalog
+    dependsOn:
+      - POST /inventory/waitlist
     settings: []
   - id: GET /me/wallets/
     method: GET

@@ -1,0 +1,24 @@
+meta {
+  name: Create / update my public profile (re-enters moderation)
+  type: http
+  seq: 55
+}
+
+put {
+  url: {{baseUrl}}/me/profile/public
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /me/profile/public
+  Tier: authenticated-write · Auth: user
+}

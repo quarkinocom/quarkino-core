@@ -68,11 +68,11 @@ Generated from the manifests by `npm run gen:modules`; the gate fails when it is
 | `content`    | —                               | 6        | 30           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
-| `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
+| `commerce`   | `content`, `wallet`, `payments` | 5        | 36           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
 | `helpdesk`   | —                               | 1        | 4            | 1       | 1         |
-| **all**      |                                 | 38       | 185          | 31      | 31        |
+| **all**      |                                 | 38       | 186          | 31      | 31        |
 
 Every route group, worker, schedule and feature, per unit: [the inventory](modules-inventory.md).
 

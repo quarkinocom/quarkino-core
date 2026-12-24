@@ -1561,6 +1561,7 @@ No entries yet.
 | `helpdesk.conversation.intervened`            | kernel |
 | `helpdesk.ticket.created`                     | kernel |
 | `helpdesk.ticket.updated`                     | kernel |
+| `auth.otp.test_number`                        | kernel |
 
 ## `clientScopes`
 

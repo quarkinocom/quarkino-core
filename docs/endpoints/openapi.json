@@ -162812,7 +162812,7 @@
     },
     "/auth/otp/verify": {
       "post": {
-        "description": "Verifies the code, named by the `challengeId` the request answered with or by the `email` it was sent to. Creates the user on first successful verification where the instance lets one be made, then starts the session. An account made by a phone sign-in has that phone, verified, and no email. With a `challengeId` each failure has its own key: 400 `auth.otp.wrong_code` and `auth.otp.expired`, 429 `auth.otp.too_many_attempts`, 422 `auth.otp.code_length`.",
+        "description": "Verifies the code, named by the `challengeId` the request answered with or by the `email` it was sent to. Creates the user on first successful verification where the instance lets one be made, then starts the session. An account made by a phone sign-in has that phone, verified, and no email. With a `challengeId` each failure has its own key: 400 `auth.otp.wrong_code` (with `details.attemptsLeft`, the tries this code has left) and `auth.otp.expired`, 429 `auth.otp.too_many_attempts`, 422 `auth.otp.code_length`.",
         "operationId": "verifyOtp",
         "parameters": [
           {
@@ -174250,7 +174250,7 @@
     },
     "/inventory/waitlist": {
       "post": {
-        "description": "Idempotent, and deliberately uninformative: joining an address that is already on the list gives the same reply as joining a new one. Saying otherwise would tell whoever asked that the address is on it.",
+        "description": "Idempotent, and deliberately uninformative: joining an address that is already on the list gives the same reply as joining a new one. Saying otherwise would tell whoever asked that the address is on it. A signed-in caller may leave `email` out: the account's address is taken, and an account with none waits as the account, told by text and inbox. A guest without `email` is 422 `inventory.waitlist_email_required`.",
         "operationId": "joinWaitlist",
         "parameters": [
           {
@@ -174298,7 +174298,6 @@
                   }
                 },
                 "required": [
-                  "email",
                   "consent"
                 ],
                 "type": "object"
@@ -192460,7 +192459,7 @@
     },
     "/me/security/step-up": {
       "post": {
-        "description": "Proves a recent factor (a TOTP/recovery code or a passkey assertion for 2FA users, or the password for a non-2FA admin) and sets a short-lived step-up cookie the admin write-surface guard honors.",
+        "description": "Proves a recent factor (a TOTP/recovery code or a passkey assertion for 2FA users, or the password for a non-2FA admin) and sets a short-lived step-up cookie the admin write-surface guard honors. A customer with no password and no second step proves `phoneCode`, sent by POST /me/security/step-up/phone-code: 400 `security.step_up_phone_code_required` without one, `security.step_up_phone_code_invalid` (with `details.attemptsLeft`) or `security.step_up_phone_code_expired`.",
         "operationId": "stepUpMySession",
         "parameters": [
           {
@@ -192479,6 +192478,12 @@
                     "type": "string"
                   },
                   "password": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "phoneCode": {
+                    "description": "The code POST /me/security/step-up/phone-code sent to the account's own phone: the proof of a customer account with no password and no second step.",
+                    "maxLength": 16,
                     "minLength": 1,
                     "type": "string"
                   },
@@ -192648,6 +192653,97 @@
         "tags": [
           "account-security"
         ],
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/me/security/step-up/phone-code": {
+      "post": {
+        "description": "For a customer account with no password and no second step: sends a code to the account's verified login phone, to submit to POST /me/security/step-up as `phoneCode`. 400 `security.step_up_phone_not_offered` for an account with a password or a second step, `security.step_up_nothing_to_prove` with no verified phone, `security.step_up_phone_changed_recently` within `security_step_up_phone_cooldown_hours` of a phone change; 429 `security.step_up_phone_code_too_often` past three in fifteen minutes; 503 `security.step_up_phone_unavailable` where no text can reach the number.",
+        "operationId": "sendMyStepUpPhoneCode",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "codeLength": {
+                      "examples": [
+                        6
+                      ],
+                      "type": "integer"
+                    },
+                    "expiresInSeconds": {
+                      "examples": [
+                        600
+                      ],
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "codeLength",
+                    "expiresInSeconds"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Send a step-up code to the account's own phone",
+        "tags": [
+          "account-security"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 10,
+          "timeWindow": "10 minutes"
+        },
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -194219,6 +194315,165 @@
         "summary": "Edit my post (only while pending + within the edit window)",
         "tags": [
           "ugc"
+        ],
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/me/waitlist": {
+      "get": {
+        "description": "The account's open requests (not bought, not left), newest first, at most 200. A request an address made before signing in is not here: nothing ties it to the account but the address, and it is left by the link in its mail.",
+        "operationId": "listMyWaitlist",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "email": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "joinedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "notifiedAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "productUnitId": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "productUnitId",
+                          "title",
+                          "email",
+                          "joinedAt",
+                          "notifiedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The products this account asked to be told about",
+        "tags": [
+          "profile"
+        ],
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/me/waitlist/{productUnitId}": {
+      "delete": {
+        "description": "Every open request of the account for that unit, whatever address it holds, is left. Idempotent: a unit the account was not waiting for is the same 204.",
+        "operationId": "leaveMyWaitlist",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productUnitId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stop waiting for a product",
+        "tags": [
+          "profile"
         ],
         "x-rate-limit-tier": "authenticated-write"
       }
@@ -203576,6 +203831,7 @@
     "inventory.variant_limit",
     "inventory.variant_required",
     "inventory.variant_too_many_axes",
+    "inventory.waitlist_email_required",
     "inventory.warranty_not_found",
     "invoice.credit_exceeds_invoice",
     "invoice.document_not_found",
@@ -203945,6 +204201,7 @@
     "price_list.has_prices",
     "price_list.not_found",
     "privacy.requests_instance_only",
+    "profile_field.checksum_invalid",
     "profile_field.config_invalid",
     "profile_field.config_invalid_at",
     "profile_field.config_not_supported",
@@ -204056,6 +204313,13 @@
     "security.session_not_found",
     "security.step_up_nothing_to_prove",
     "security.step_up_passkey_only",
+    "security.step_up_phone_changed_recently",
+    "security.step_up_phone_code_expired",
+    "security.step_up_phone_code_invalid",
+    "security.step_up_phone_code_required",
+    "security.step_up_phone_code_too_often",
+    "security.step_up_phone_not_offered",
+    "security.step_up_phone_unavailable",
     "security.support_visit_not_found",
     "security.trusted_device_not_found",
     "security.webauthn_challenge_expired",
