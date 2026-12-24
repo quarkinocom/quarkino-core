@@ -22,10 +22,7 @@ import {
   requestMarketingConsent,
 } from "../notifications/consent.js";
 import { eventSilencedFor } from "./preferences.service.js";
-import {
-  parseScopedCapability,
-  resolveScopedCapabilities,
-} from "../authz/capability-resolver.js";
+import { parseScopedCapability, resolveScopedCapabilities } from "../authz/capability-resolver.js";
 import {
   pickActingOrganization,
   scopedCapabilitiesForContext,
