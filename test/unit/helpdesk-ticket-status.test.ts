@@ -29,6 +29,7 @@ const EVENTS: Record<string, TicketEvent> = {
   requester_solved: { type: "requester_solved" },
   auto_solve: { type: "auto_solve" },
   auto_close: { type: "auto_close" },
+  requester_erased: { type: "requester_erased" },
 };
 
 type Row = Record<keyof typeof EVENTS, string>;
@@ -49,6 +50,7 @@ const TABLE: Record<TicketStatus, Row> = {
     requester_solved: "SOLVED set keep",
     auto_solve: "refused",
     auto_close: "refused",
+    requester_erased: "CLOSED keep set",
   },
   OPEN: {
     agent_acted: "same",
@@ -65,6 +67,7 @@ const TABLE: Record<TicketStatus, Row> = {
     requester_solved: "SOLVED set keep",
     auto_solve: "refused",
     auto_close: "refused",
+    requester_erased: "CLOSED keep set",
   },
   PENDING: {
     agent_acted: "same",
@@ -81,6 +84,7 @@ const TABLE: Record<TicketStatus, Row> = {
     requester_solved: "SOLVED set keep",
     auto_solve: "SOLVED set keep",
     auto_close: "refused",
+    requester_erased: "CLOSED keep set",
   },
   ON_HOLD: {
     agent_acted: "same",
@@ -97,6 +101,7 @@ const TABLE: Record<TicketStatus, Row> = {
     requester_solved: "SOLVED set keep",
     auto_solve: "refused",
     auto_close: "refused",
+    requester_erased: "CLOSED keep set",
   },
   SOLVED: {
     agent_acted: "same",
@@ -115,6 +120,8 @@ const TABLE: Record<TicketStatus, Row> = {
     auto_solve: "refused",
     // Solved when it was solved: the time stays.
     auto_close: "CLOSED keep set",
+    // Erased: closed from wherever it stands; solved when it was solved.
+    requester_erased: "CLOSED keep set",
   },
   // Terminal. What asks for no status changes nothing; what asks for one is refused.
   CLOSED: {
@@ -132,6 +139,7 @@ const TABLE: Record<TicketStatus, Row> = {
     requester_solved: "refused",
     auto_solve: "refused",
     auto_close: "refused",
+    requester_erased: "same",
   },
 };
 

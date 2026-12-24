@@ -779,6 +779,18 @@ export async function scheduleHelpdeskRepublish(everyMs: number): Promise<void> 
   );
 }
 
+/** The nightly retention of conversations (#182 C12): the closed purge and the guest backstop. */
+export const HELPDESK_RETENTION_JOB = "helpdesk.retention";
+
+/** Install the nightly retention run (idempotent). */
+export async function scheduleHelpdeskRetention(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-retention",
+    { every: everyMs },
+    { name: HELPDESK_RETENTION_JOB },
+  );
+}
+
 /**
  * Remove one job scheduler (M70 T70.5). A scheduler is state in Redis, not in
  * the process that installed it: one installed while a module was enabled keeps

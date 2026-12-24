@@ -1,6 +1,9 @@
-import { HELPDESK_REPUBLISH_INTERVAL_MS } from "../../config/constants.js";
+import {
+  HELPDESK_REPUBLISH_INTERVAL_MS,
+  HELPDESK_RETENTION_INTERVAL_MS,
+} from "../../config/constants.js";
 import { QueueName } from "../../lib/queue/queue-names.js";
-import { scheduleHelpdeskRepublish } from "../../lib/queue/queues.js";
+import { scheduleHelpdeskRepublish, scheduleHelpdeskRetention } from "../../lib/queue/queues.js";
 import { startHelpdeskWorker } from "../../lib/queue/workers/helpdesk.worker.js";
 import adminHelpdeskConversationRoutes from "../../routes/helpdesk/admin-conversations.routes.js";
 import adminHelpdeskTicketRoutes from "../../routes/helpdesk/admin-tickets.routes.js";
@@ -44,6 +47,16 @@ export const helpdeskModule = defineModule({
       alwaysRuns:
         "a message already written is owed its publish whatever the switches say; the publisher " +
         "itself answers `skipped` for a kind whose feature is off, and the sweep stamps it so.",
+    },
+    // #182 C12 (D-011 §4.8): what has outlived `helpdesk_retention_days`.
+    {
+      key: "helpdesk-retention",
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskRetention(HELPDESK_RETENTION_INTERVAL_MS),
+      alwaysRuns:
+        "a window the instance promised is kept whatever the switches say: a conversation " +
+        "closed past it, or a guest's left open and unanswered past it, goes with its files " +
+        "while the tickets and the chat are off, as it would with them on.",
     },
   ],
 });

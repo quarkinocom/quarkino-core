@@ -17,11 +17,13 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       // The conversation is the organisation's record of what it was asked and
       // what it answered; the person stops being named in it.
       erase: "detach",
-      columns: ["requesterName", "requesterPhone", "requesterLocale"],
+      // `lastPreview` is up to 140 characters of the last public message, which
+      // may be what the person wrote (#182 C12); the next message rewrites it.
+      columns: ["requesterName", "requesterPhone", "requesterLocale", "lastPreview"],
       // NOT NULL in effect: a CHECK wants a requester, so the address becomes
       // the account row's own non-routable tombstone rather than null.
       replace: { requesterEmail: "@tombstone" },
-      note: "a guest's conversation names an address and no account; it is not reached by an account's erasure. `assigneeId` and `createdById` name operators, who acted.",
+      note: "a guest's conversation names an address and no account; an account reaches it in its copy and its erasure only by an address it PROVED (#182 C12, F-089), the erasure step naming the account on it so this detach takes it. `assigneeId` and `createdById` name operators, who acted.",
     },
     merge: "moves",
     mergeColumns: ["requesterUserId"],
@@ -42,6 +44,13 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
         "Helpdesk conversations closed longer ago than the retention window, with their messages, " +
         "read states and participants. An open conversation has no `closedAt` and is never taken.",
       settingKey: "helpdesk_retention_days",
+      // A message's files are `Attachment` rows no cascade reaches (#182 C12):
+      // the helpdesk's executor deletes exactly these rows with their files.
+      // Imported when first run, so the registries' light half loads no storage.
+      execute: async (cutoff) =>
+        (await import("../../services/helpdesk/lifecycle/retention.js")).purgeClosedConversations(
+          cutoff,
+        ),
     },
   }),
   defineModel({
@@ -62,8 +71,11 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       },
       note: "what the person wrote as the requester becomes empty and stops naming them; the row and both sequence numbers stay, so the thread keeps its shape. Internal notes are not exported.",
     },
-    merge: "moves",
-    mergeColumns: ["authorUserId"],
+    // #182 C12 (D-011 §4.9): only what the absorbed account wrote as the
+    // requester moves; a reply it wrote as an operator stays its own.
+    merge: { step: "helpdesk.requester_messages" },
+    mergeBecause:
+      "one column names both a requester and an operator: what the absorbed account wrote as the requester moves with its conversations, and what it wrote as an operator stays, the act of the person who answered.",
     retention: retained(
       "a message of a conversation. It has no lifetime of its own: it cascades with the " +
         "conversation, which is what retention ages.",
@@ -81,9 +93,9 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
         "how far an operator has read a conversation: two counters that drive an unread badge. It says nothing about the person a copy of their data would be for.",
       erase: "delete",
     },
-    merge: "stays",
+    merge: { step: "helpdesk.read_states" },
     mergeBecause:
-      "a reader's place is keyed by the account in `readerKey`; the survivor's own place is the one that counts, and the absorbed account's is left with it.",
+      "a reader's place is keyed by the account in `readerKey` as well as `userId`: it moves, renamed, where the survivor has none in that conversation, and where both have one the survivor's stands.",
     retention: retained(
       "a reader's place in a conversation. It cascades with the conversation, and with the " +
         "operator's account.",
@@ -100,9 +112,9 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
         "that an operator follows or was mentioned in a conversation: a working marker of the organisation's, which grants nothing.",
       erase: "delete",
     },
-    merge: "stays",
+    merge: { step: "helpdesk.participants" },
     mergeBecause:
-      "one row per operator per conversation, and an operator's working marker: the survivor follows what it follows already, and the absorbed account's markers stay with it.",
+      "one row per operator per conversation: it moves where the survivor has none in that conversation, and where both have one the survivor's stands.",
     retention: retained(
       "an operator's place among a conversation's followers. It cascades with the conversation.",
     ),
@@ -196,7 +208,7 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       // no requester at all, which the database refuses.
       erase: "detach",
       columns: ["externalId", "name", "email", "phone", "locale", "ipHash", "userAgent"],
-      note: "the row stays as a nameless browser until retention takes it, 30 days after no conversation names it. Its token hash is a random value's and identifies nobody. A conversation held only through the visitor names no account and is not reached by an account's erasure or export (the guest gap, #182 C12).",
+      note: "the row stays as a nameless browser until retention takes it, 30 days after no conversation names it. Its token hash is a random value's and identifies nobody; the erasure step replaces it with another nobody holds and stamps `revokedAt`, so the browser that kept the token reads none of its threads again (#182 C12). A conversation held only through the visitor names no account until linking stamps it (D2).",
     },
     merge: "moves",
     retention: purgeable(
@@ -247,7 +259,7 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       reason:
         "a credential for one conversation: an address and the digest of a token. The conversation it opens is the record of what the guest asked and was told; a copy of the link itself would hand a person a digest that opens nothing.",
       erase: "delete",
-      note: "the token is never stored, only its SHA-256. A guest's conversation names an address and no account, and is not reached by an account's erasure or export (the guest gap, #182 C12); its links are, by the address.",
+      note: "the token is never stored, only its SHA-256. A link to the account's address is deleted here; one sent to a proved address written differently (another case) is revoked by the erasure step after the commit (#182 C12).",
     },
     retention: purgeable(
       "a guest's credential for one conversation. It opens nothing after it expires, so it is kept " +

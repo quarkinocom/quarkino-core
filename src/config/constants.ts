@@ -401,3 +401,10 @@ export const PAYMENT_RECHECK_INTERVAL_MS = 3 * 60_000;
  * of such a message within this, plus the sweep's 5 s grace.
  */
 export const HELPDESK_REPUBLISH_INTERVAL_MS = 30 * 1000;
+
+/**
+ * #182 C12 (D-011 §4.8): how often `helpdesk.retention` runs, nightly: the
+ * purge of closed conversations past `helpdesk_retention_days`, and the guest
+ * backstop's notices and purge, whose own clock is counted in days.
+ */
+export const HELPDESK_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;

@@ -8,6 +8,10 @@ import {
 import { ticketFromFormHandler } from "../../services/helpdesk/ticket/intake.service.js";
 import { helpdeskRequesterEvents } from "../../services/helpdesk/guest/events.js";
 import { HELPDESK_STREAM_KINDS } from "../../services/helpdesk/realtime/kinds.js";
+import { helpdeskRequesterErased } from "../../services/helpdesk/lifecycle/erasure.js";
+import { helpdeskRetentionEvents } from "../../services/helpdesk/lifecycle/events.js";
+import { HELPDESK_MERGE_STEPS } from "../../services/helpdesk/lifecycle/merge.js";
+import { helpdeskFilesRemoved } from "../../services/helpdesk/lifecycle/organization-delete.js";
 import {
   helpdeskAttachmentDoor,
   helpdeskAttachmentPolicy,
@@ -45,11 +49,18 @@ export const HELPDESK_DOMAIN = {
   // #182 C6: what a guest is emailed (their link), and a message's files: the
   // policy they are accepted under, what an upload is for, and the door that
   // decides who reads one.
-  notificationEvents: [...helpdeskRequesterEvents],
+  notificationEvents: [...helpdeskRequesterEvents, ...helpdeskRetentionEvents],
   uploadPolicies: [helpdeskAttachmentPolicy],
   assetIntents: [helpdeskMessageIntent],
   strategies: [helpdeskAttachmentDoor],
   // #182 C9: what the open screens are told (D-011 §5.3): the requester's
   // thread, the desk's conversation, an operator's own list, and the queues.
   streamKinds: [...HELPDESK_STREAM_KINDS],
+  // #182 C12 (D-011 §4.8, §4.9): the data lifecycle. What an erasure does
+  // beyond the map, what a merge cannot do in one statement, the files an
+  // organisation's delete would leave behind, and the notice before the guest
+  // backstop purges.
+  accountErasureSteps: [helpdeskRequesterErased],
+  accountMergeSteps: HELPDESK_MERGE_STEPS,
+  organizationDeleteSteps: [helpdeskFilesRemoved],
 } satisfies Contributions;
