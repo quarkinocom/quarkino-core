@@ -9110,3 +9110,10 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | `GET /admin/settings/`        | additive  | New `groups`: the headings of the groups this admin may open, each `{ key, label, labelKey }`                                                                                                                       |
 | `GET /admin/settings/{key}`   | behaviour | As the list, for one setting                                                                                                                                                                                        |
 | `PATCH /admin/settings/{key}` | behaviour | A `label` that is the code's own word in some language is not written, so a panel sending back what it read does not store the Persian word; an organisation's such write is no longer refused                      |
+
+### Behaviour and additive: the feature catalogue in the reader's language (#20 D14, D-012 G)
+
+| Surface                | Change    | Detail                                                                                                                                         |
+| ---------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/features/` | behaviour | Each feature's `label` and `description` in the request's language; they were English. New `labelKey` and `descriptionKey`, null for a literal |
+| `GET /admin/features/` | additive  | New `groups`: the headings of the features' groups, in their order, each `{ key, label, labelKey }`                                            |

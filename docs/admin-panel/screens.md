@@ -138,6 +138,7 @@ operator edits it: a label sent back as read is not written.
 **Nav** `system.features`. Switches with dependencies (`dependsOn`, `dependents`) and a `core` flag for those that stay on. Warn
 before switching one off: its routes become 404, and navigation must be read again. A refused row of
 `PUT /admin/features/` carries `errorKey` and `details` (`dependents` or `dependencies`): name them.
+Labels, descriptions and `groups` (the headings, in order) come in the request's language (#20 D14).
 
 ### `roles`
 

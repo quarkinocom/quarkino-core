@@ -1,5 +1,7 @@
 import { defineCatalogue, type MessageCatalogue } from "../../../i18n/catalogue.js";
 import { mergeCatalog } from "../../../i18n/merge-catalog.js";
+import { faPaymentsFeatureLabels } from "./fa/feature-labels.js";
+import { enPaymentsFeatureLabels } from "./en/feature-labels.js";
 import { faPaymentsSettingLabels } from "./fa/setting-labels.js";
 import { enPaymentsSettingLabels } from "./en/setting-labels.js";
 import { enPayment } from "./en/payment.js";
@@ -25,6 +27,7 @@ export const PAYMENTS_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     unit: "payments",
     locale: "en",
     messages: mergeCatalog([
+      enPaymentsFeatureLabels,
       enPaymentsSettingLabels,
       enPaymentsNav,
       enPayment,
@@ -37,6 +40,7 @@ export const PAYMENTS_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
     unit: "payments",
     locale: "fa",
     messages: mergeCatalog([
+      faPaymentsFeatureLabels,
       faPaymentsSettingLabels,
       faPaymentsNav,
       faPayment,
