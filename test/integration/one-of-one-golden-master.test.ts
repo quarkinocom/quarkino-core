@@ -94,6 +94,10 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * differ. A one-of-one piece has no variants, so its `priceFrom` is its `price`,
  * key for key, and `pricesVary` is false; the re-capture adds exactly those two
  * keys to each card.
+ *
+ * **The product cards re-captured: `fields`, nothing else.** A card carries the
+ * fields its product type names for it; this instance's type names none, so
+ * each card gains `fields: {}` and no other line moves.
  */
 
 const FIXTURE = fileURLToPath(

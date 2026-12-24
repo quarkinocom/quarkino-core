@@ -331,7 +331,22 @@ export interface ContentTypeConfig {
    * the API could not set it and any config or sale-rule save erased it.
    */
   autoShortLink?: boolean;
+  /**
+   * What a list card of this type carries besides its fixed keys: the fields
+   * named here, under `fields` on the card. An allow-list, because a card is
+   * read twenty-four at a time and a whole document per card is what the page
+   * read is for. Read by the catalogue's product card.
+   */
+  card?: CardTypeConfig;
 }
+
+/** The fields a list card carries (see `ContentTypeConfig.card`). */
+export interface CardTypeConfig {
+  fields: string[];
+}
+
+/** At most this many fields on a card: a card is a summary, and each one is bytes on every row. */
+export const MAX_CARD_FIELDS = 12;
 
 const KEY_RE = /^[a-z][a-z0-9_-]*$/i;
 const STATUS_KEY_RE = /^[a-z][a-z0-9_]*$/;
@@ -415,6 +430,11 @@ export function readContentTypeConfig(value: unknown): ContentTypeConfig {
   }
   if (typeof value.autoShortLink === "boolean") {
     out.autoShortLink = value.autoShortLink;
+  }
+  if (isObject(value.card) && Array.isArray(value.card.fields)) {
+    out.card = {
+      fields: value.card.fields.filter((key): key is string => typeof key === "string"),
+    };
   }
   if (isObject(value.case) && typeof value.case.enabled === "boolean") {
     out.case = readCaseConfig(value.case);
@@ -714,6 +734,28 @@ export function normalizeContentTypeConfig(input: unknown): ContentTypeConfig {
         refuse("config.autoShortLink", "config.auto_short_link_not_boolean");
       }
       out.autoShortLink = input.autoShortLink;
+    }
+  });
+
+  section(() => {
+    if (input.card !== undefined && input.card !== null) {
+      if (!isObject(input.card) || !Array.isArray(input.card.fields)) {
+        refuse("config.card", "config.card_must_be_an_object");
+      }
+      if (input.card.fields.length > MAX_CARD_FIELDS) {
+        refuse("config.card.fields", "config.card_too_many_fields", { max: MAX_CARD_FIELDS });
+      }
+      const seen = new Set<string>();
+      input.card.fields.forEach((key, i) => {
+        if (typeof key !== "string" || !STATUS_KEY_RE.test(key)) {
+          refuse(`config.card.fields[${i}]`, "config.card_field_invalid_key", { i });
+        }
+        if (seen.has(key)) {
+          refuse(`config.card.fields[${i}]`, "config.card_field_duplicate", { key });
+        }
+        seen.add(key);
+      });
+      out.card = { fields: [...seen] };
     }
   });
 

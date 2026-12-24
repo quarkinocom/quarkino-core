@@ -73,6 +73,12 @@ export interface ProductCard {
   /** Whether the variants on sale are sold at more than one price: `priceRange` is present exactly then. */
   pricesVary: boolean;
   /**
+   * The fields the product type names for its cards (`config.card.fields`),
+   * each under its key, null where the product holds none; a REFERENCE as the
+   * published entry's summary. Empty where the type names none.
+   */
+  fields: Record<string, unknown>;
+  /**
    * The product's variants on sale, key for key as its own page lists them
    * (#248): a list can put a size in the cart without opening the product,
    * because `id` is the `productUnitId` the cart takes. Empty for a product
@@ -158,6 +164,7 @@ export function toProductCard(
   priceRange: { minMinor: number; maxMinor: number } | null = null,
   variants: ProductCardVariant[] = [],
   priceFrom: ResolvedPrice | null = price,
+  fields: Record<string, unknown> = {},
 ): ProductCard {
   const d = row.data;
   // Without a resolved price (an unpriced type, or `pricing_enabled = false`)
@@ -176,6 +183,7 @@ export function toProductCard(
     ...(priceRange ? { priceRange } : {}),
     priceFrom: priceFrom ? toCardPrice(priceFrom) : null,
     pricesVary: priceRange !== null,
+    fields,
     variants,
     onSale: price?.onSale === true,
     availability: str(d.availability),

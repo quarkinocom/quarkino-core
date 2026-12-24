@@ -1675,6 +1675,30 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "config.card_field_duplicate",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.card_field_invalid_key",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.card_must_be_an_object",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.card_too_many_fields",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "config.case_awaits_customer_status_unknown",
       "unit": "content",
       "statuses": [422],
@@ -2087,6 +2111,24 @@
       "unit": "content",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "content.card_field_not_public",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "content.card_field_type_not_allowed",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "content.card_field_unknown",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "content.case_form_slug_unpublished",

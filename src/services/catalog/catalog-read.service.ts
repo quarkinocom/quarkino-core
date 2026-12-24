@@ -8,6 +8,7 @@ import { toProductCard, type ProductCard, type ProductImage } from "./catalog-vi
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
 import { getPublishedEntry, listPublishedEntries } from "../content/content-read.service.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
+import { cardFieldsOf, findContentTypeByKey } from "../../modules/content/public/content-types.js";
 import { findAssetsByIds } from "../../repositories/media/asset.repository.js";
 import { mediaPath } from "../../lib/storage/keys.js";
 import type { PublicEntry } from "../content/content-view.js";
@@ -110,11 +111,31 @@ export async function listProductCards(
       };
     });
 
+  // The fields the product type puts on its cards, and the entries the
+  // REFERENCE ones among them point at, resolved with the brands in one read.
+  const cardFields = cardFieldsOf(await findContentTypeByKey(PRODUCT_TYPE_KEY));
+  const referenceKeys = cardFields.filter((f) => f.type === "REFERENCE").map((f) => f.key);
   const brandIds = [
     ...new Set(rows.map((r) => r.data.brand).filter((b): b is string => typeof b === "string")),
   ];
-  const summaries = await findPublishedEntrySummaries(brandIds);
+  const referenceIds = rows.flatMap((row) =>
+    referenceKeys.flatMap((key) => (typeof row.data[key] === "string" ? [row.data[key]] : [])),
+  );
+  const summaries = await findPublishedEntrySummaries([...new Set([...brandIds, ...referenceIds])]);
   const nameById = new Map(summaries.map((s) => [s.id, s.title]));
+  const summaryById = new Map(summaries.map((s) => [s.id, s]));
+  const cardFieldsOfRow = (data: Record<string, unknown>): Record<string, unknown> =>
+    Object.fromEntries(
+      cardFields.map(({ key, type }) => {
+        const value = data[key];
+        // A reference names an entry; it is shown only while that entry is
+        // published, as on the product's page, and as its summary.
+        if (type === "REFERENCE") {
+          return [key, typeof value === "string" ? (summaryById.get(value) ?? null) : null];
+        }
+        return [key, value ?? null];
+      }),
+    );
 
   // Resolve each card's featured image (asset-backed) to a proxied WebP URL.
   const assetIds = [
@@ -139,6 +160,7 @@ export async function listProductCards(
       rangeOf(row.id),
       variantsOf(row.id),
       priceFromOf(row.id),
+      cardFieldsOfRow(row.data),
     );
   });
   return { products, total, page, pageSize };

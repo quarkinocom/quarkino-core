@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1595 keys.
+1602 keys.
 
 ## kernel (739)
 
@@ -1114,7 +1114,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
-## content (340)
+## content (347)
 
 | Key                                                    | Status   | Code                               |
 | ------------------------------------------------------ | -------- | ---------------------------------- |
@@ -1156,6 +1156,10 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `collection.version_conflict`                          | 409      | `CONFLICT`                         |
 | `collection.version_invalid`                           | 400      | `BAD_REQUEST`                      |
 | `config.auto_short_link_not_boolean`                   | 422      | `VALIDATION_FAILED`                |
+| `config.card_field_duplicate`                          | 422      | `VALIDATION_FAILED`                |
+| `config.card_field_invalid_key`                        | 422      | `VALIDATION_FAILED`                |
+| `config.card_must_be_an_object`                        | 422      | `VALIDATION_FAILED`                |
+| `config.card_too_many_fields`                          | 422      | `VALIDATION_FAILED`                |
 | `config.case_awaits_customer_status_unknown`           | 422      | `VALIDATION_FAILED`                |
 | `config.case_doc_type_duplicate`                       | 422      | `VALIDATION_FAILED`                |
 | `config.case_doc_type_invalid_key`                     | 422      | `VALIDATION_FAILED`                |
@@ -1221,6 +1225,9 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `content.breadcrumb_via_term_unknown`                  | 400      | `BAD_REQUEST`                      |
 | `content.breadcrumb_via_type_invalid`                  | 400      | `BAD_REQUEST`                      |
 | `content.breadcrumb_via_type_unknown`                  | 400      | `BAD_REQUEST`                      |
+| `content.card_field_not_public`                        | 422      | `VALIDATION_FAILED`                |
+| `content.card_field_type_not_allowed`                  | 422      | `VALIDATION_FAILED`                |
+| `content.card_field_unknown`                           | 422      | `VALIDATION_FAILED`                |
 | `content.case_form_slug_unpublished`                   | 422      | `VALIDATION_FAILED`                |
 | `content.field_album_access`                           | 422      | `VALIDATION_FAILED`                |
 | `content.field_album_asset_kind`                       | 422      | `VALIDATION_FAILED`                |

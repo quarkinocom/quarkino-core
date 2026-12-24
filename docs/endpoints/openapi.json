@@ -23435,6 +23435,23 @@
                   "config": {
                     "additionalProperties": true,
                     "properties": {
+                      "card": {
+                        "description": "What a list card of this type carries besides its own keys: the fields named, under `fields` on the card, in this order. At most 12; each an active field of this type holding text, a number, a choice, a date, a URL or a reference, with no read permission and no members-only gate. Read by the catalogue's product card.",
+                        "properties": {
+                          "fields": {
+                            "items": {
+                              "maxLength": 128,
+                              "type": "string"
+                            },
+                            "maxItems": 50,
+                            "type": "array"
+                          }
+                        },
+                        "type": [
+                          "object",
+                          "null"
+                        ]
+                      },
                       "inheritsFrom": {
                         "properties": {
                           "fieldKey": {
@@ -164804,6 +164821,11 @@
                           "featured": {
                             "type": "boolean"
                           },
+                          "fields": {
+                            "additionalProperties": true,
+                            "description": "Open by design — the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+                            "type": "object"
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -164907,7 +164929,8 @@
                         "required": [
                           "variants",
                           "priceFrom",
-                          "pricesVary"
+                          "pricesVary",
+                          "fields"
                         ],
                         "type": "object"
                       },
@@ -165180,6 +165203,11 @@
                           "featured": {
                             "type": "boolean"
                           },
+                          "fields": {
+                            "additionalProperties": true,
+                            "description": "Open by design — the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+                            "type": "object"
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -165283,7 +165311,8 @@
                         "required": [
                           "variants",
                           "priceFrom",
-                          "pricesVary"
+                          "pricesVary",
+                          "fields"
                         ],
                         "type": "object"
                       },
@@ -165756,6 +165785,11 @@
                           "featured": {
                             "type": "boolean"
                           },
+                          "fields": {
+                            "additionalProperties": true,
+                            "description": "Open by design — the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+                            "type": "object"
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -165859,7 +165893,8 @@
                         "required": [
                           "variants",
                           "priceFrom",
-                          "pricesVary"
+                          "pricesVary",
+                          "fields"
                         ],
                         "type": "object"
                       },
@@ -203167,6 +203202,10 @@
     "common.changed_since_read",
     "common.temporarily_unavailable",
     "config.auto_short_link_not_boolean",
+    "config.card_field_duplicate",
+    "config.card_field_invalid_key",
+    "config.card_must_be_an_object",
+    "config.card_too_many_fields",
     "config.case_awaits_customer_status_unknown",
     "config.case_doc_type_duplicate",
     "config.case_doc_type_invalid_key",
@@ -203236,6 +203275,9 @@
     "content.breadcrumb_via_term_unknown",
     "content.breadcrumb_via_type_invalid",
     "content.breadcrumb_via_type_unknown",
+    "content.card_field_not_public",
+    "content.card_field_type_not_allowed",
+    "content.card_field_unknown",
     "content.case_form_slug_unpublished",
     "content.field_album_access",
     "content.field_album_asset_kind",

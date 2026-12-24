@@ -18,6 +18,11 @@ export const enConfig: Readonly<Record<string, string>> = {
   "config.hierarchy_urls_need_hierarchy":
     "config.hierarchy.composedUrls has nothing to compose from while the hierarchy is off.",
   "config.auto_short_link_not_boolean": "config.autoShortLink must be true or false.",
+  "config.card_must_be_an_object": 'config.card must be an object with a "fields" list.',
+  "config.card_too_many_fields": "config.card.fields names at most {max} fields.",
+  "config.card_field_invalid_key":
+    "config.card.fields[{i}] must be a field key: lower-case letters, digits and _.",
+  "config.card_field_duplicate": 'config.card.fields names "{key}" twice.',
   "config.config_layout_must_be_an_object":
     'config.layout must be an object with an "enabled" key.',
   "config.config_ugc_must_be_an_object": "config.ugc must be an object.",

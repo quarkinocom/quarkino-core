@@ -73,7 +73,10 @@ shows more than one, and a grid.
 
 A campaign then changes the figure and names itself in the reader's language. A product whose variants differ has
 `priceRange` as well, and `pricesVary: true`. Every card carries `priceFrom`, the figure to say "from": the cheapest of
-its variants on sale, or its own price without variants. A product sold by weight is drawn "from" it. Every card carries `variants`, the same list the product's page has (`id`, `code`, `options`,
+its variants on sale, or its own price without variants. A product sold by weight is drawn "from" it. Every card
+carries `fields`, the fields the product type names for its cards (`config.card.fields`, set on the type's screen),
+each under its key: a selling unit, a badge, a reference shown as its published entry's `{id, type, slug, title}`.
+A field with a read permission or a members-only gate is never one of them; `{}` where the type names none. Every card carries `variants`, the same list the product's page has (`id`, `code`, `options`,
 `price`, `availability`), empty for a product without variants: a grid can show the sizes and put one in the basket
 with `POST /cart/lines {productId, productUnitId: variants[n].id}` without opening the product. Option labels are
 the page's alone. A unit's own typed price beats its product's. A group may be shown prices without tax

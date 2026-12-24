@@ -17,6 +17,7 @@
             "transactionCurrency": "EUR",
             "displayMode": "INCLUSIVE"
           },
+          "fields": {},
           "pricesVary": false,
           "variants": [],
           "id": "<id:0>",
@@ -61,6 +62,7 @@
             "transactionCurrency": "EUR",
             "displayMode": "INCLUSIVE"
           },
+          "fields": {},
           "pricesVary": false,
           "variants": [],
           "id": "<id:2>",
@@ -118,6 +120,7 @@
             "transactionCurrency": "EUR",
             "displayMode": "INCLUSIVE"
           },
+          "fields": {},
           "pricesVary": false,
           "variants": [],
           "id": "<id:0>",
@@ -162,6 +165,7 @@
             "transactionCurrency": "EUR",
             "displayMode": "INCLUSIVE"
           },
+          "fields": {},
           "pricesVary": false,
           "variants": [],
           "id": "<id:2>",
@@ -219,6 +223,7 @@
             "transactionCurrency": "EUR",
             "displayMode": "INCLUSIVE"
           },
+          "fields": {},
           "pricesVary": false,
           "variants": [],
           "id": "<id:2>",

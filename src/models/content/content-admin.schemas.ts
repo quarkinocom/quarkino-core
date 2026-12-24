@@ -210,6 +210,17 @@ const typeConfigSchema = {
       type: ["object", "null"],
       properties: { fieldKey: { type: "string" } },
     },
+    card: {
+      type: ["object", "null"],
+      description:
+        "What a list card of this type carries besides its own keys: the fields named, under " +
+        "`fields` on the card, in this order. At most 12; each an active field of this type " +
+        "holding text, a number, a choice, a date, a URL or a reference, with no read " +
+        "permission and no members-only gate. Read by the catalogue's product card.",
+      properties: {
+        fields: { type: "array", maxItems: 50, items: { type: "string", maxLength: 128 } },
+      },
+    },
   },
 } as const;
 

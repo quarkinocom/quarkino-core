@@ -22,6 +22,7 @@ import { findInstanceFormBySlug } from "../organization/instance-references.js";
 import { assertUploadPolicyExists } from "../media/policy-resolution.js";
 import { toContentTypeDTO } from "./mappers.js";
 import { resolveFields } from "./entry-mappers.js";
+import { cardFieldRefusal, type CardFieldRefusal } from "./card-fields.js";
 import { assertConditionsResolvable, parseFieldCondition } from "../fields/visibility.js";
 import { assertFieldPermissionsGrantable } from "../fields/permission.js";
 import { assertComputationsValid, computationInputs, parseComputation } from "../fields/compute.js";
@@ -202,6 +203,13 @@ function refuse(path: string, messageKey: string, params: Record<string, string 
  * failure, and this runs after the schema passed, enforcing a rule AJV cannot
  * express because it depends on rows in the database.
  */
+/** The message for each reason a field may not be on a list card. */
+const CARD_FIELD_REFUSALS: Record<CardFieldRefusal, string> = {
+  unknown: "content.card_field_unknown",
+  type: "content.card_field_type_not_allowed",
+  not_public: "content.card_field_not_public",
+};
+
 async function assertRelationConfigRefs(
   ownType: ContentTypeWithFields,
   config: ContentTypeConfig,
@@ -245,6 +253,14 @@ async function assertRelationConfigRefs(
       }
     }
   });
+  for (const [index, key] of (config.card?.fields ?? []).entries()) {
+    await check(() => {
+      const refusal = cardFieldRefusal(ownType, key);
+      if (refusal) {
+        refuse(`config.card.fields[${index}]`, CARD_FIELD_REFUSALS[refusal], { fieldKey: key });
+      }
+    });
+  }
   await check(async () => {
     if (config.specFormKey) {
       const form = await findFormByKey(config.specFormKey);

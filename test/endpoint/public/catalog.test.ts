@@ -599,6 +599,72 @@ describe("GET /catalog/brands — the houses", () => {
   });
 });
 
+describe("a card carries the fields its product type names for it", () => {
+  async function cardField(key: string, type: string, config: Record<string, unknown> = {}) {
+    const field = await prisma.contentFieldDefinition.create({
+      data: { key, label: key, type: type as "TEXT", config: config as object },
+    });
+    await prisma.contentTypeField.create({
+      data: { contentTypeId: ids.productTypeId, fieldId: field.id, sortOrder: 50 },
+    });
+  }
+  async function nameOnCard(fields: string[]) {
+    const type = await prisma.contentType.findUniqueOrThrow({ where: { id: ids.productTypeId } });
+    const config = (type.config ?? {}) as Record<string, unknown>;
+    await prisma.contentType.update({
+      where: { id: ids.productTypeId },
+      data: { config: { ...config, card: { fields } } as object },
+    });
+  }
+
+  it("S2a 200 — the named fields, a reference as its published entry, null where empty; none by default", async () => {
+    await cardField("selling_unit", "TEXT");
+    await cardField("edit", "REFERENCE", { refContentTypeKey: "collection" });
+    const edit = await publishedCollection(ids, "spring-edit", "The Spring Edit");
+    await publishedProduct(ids, {
+      slug: "birch-30",
+      data: { selling_unit: "500 g", edit: edit.id },
+    });
+    await publishedProduct(ids, { slug: "kite-28" });
+
+    type Fielded = Card & { fields: Record<string, unknown> };
+    const before = (await get("/catalog/products")).json() as { products: Fielded[] };
+    expect(before.products.map((p) => p.fields)).toEqual([{}, {}]);
+
+    await nameOnCard(["selling_unit", "edit"]);
+    const after = (await get("/catalog/products")).json() as { products: Fielded[] };
+    const by = (slug: string) => after.products.find((p) => p.slug === slug)!.fields;
+    expect(by("birch-30")).toEqual({
+      selling_unit: "500 g",
+      edit: { id: edit.id, type: "collection", slug: "spring-edit", title: "The Spring Edit" },
+    });
+    expect(by("kite-28")).toEqual({ selling_unit: null, edit: null });
+
+    // A reference to an entry that is no longer published reads as nothing.
+    await prisma.entry.update({ where: { id: edit.id }, data: { status: "DRAFT" } });
+    const hidden = (await get("/catalog/products")).json() as { products: Fielded[] };
+    expect(hidden.products.find((p) => p.slug === "birch-30")!.fields.edit).toBeNull();
+  });
+
+  it("S2b 🔒 a field with a read permission or a members-only gate never reaches a card", async () => {
+    await cardField("cost_note", "TEXT");
+    await cardField("members_note", "TEXT", { requiresEntitlement: "vip" });
+    await prisma.contentTypeField.updateMany({
+      where: { contentTypeId: ids.productTypeId, field: { key: "cost_note" } },
+      data: { readPermission: "content.edit" },
+    });
+    await publishedProduct(ids, {
+      slug: "birch-30",
+      data: { cost_note: "SECRET-COST", members_note: "SECRET-MEMBERS" },
+    });
+    await nameOnCard(["cost_note", "members_note"]);
+
+    const res = await get("/catalog/products");
+    expect((res.json() as { products: { fields: object }[] }).products[0]!.fields).toEqual({});
+    expect(res.body).not.toContain("SECRET-");
+  });
+});
+
 describe("a collection's and a brand's card carry the id the product list filters by", () => {
   it("S21a 200 — a brand card's `id` is what `?brand=` takes", async () => {
     const other = await publishedBrand(ids, "Alpine Goods");

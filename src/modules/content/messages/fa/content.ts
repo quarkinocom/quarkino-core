@@ -187,6 +187,12 @@ export const faContent: Readonly<Record<string, string>> = {
     "قوانین فروش از مسیر قوانین فروشِ همان نوع محتوا تغییر می‌کنند که هر قانون را بررسی و تغییر را ثبت می‌کند.",
   "content.inherits_from_not_reference":
     'config.inheritsFrom.fieldKey "{fieldKey}" باید یک فیلد REFERENCE از این نوع باشد.',
+  "content.card_field_unknown":
+    "config.card.fields فیلد «{fieldKey}» را نام برده که فیلد فعالی از این نوع نیست.",
+  "content.card_field_type_not_allowed":
+    "config.card.fields: «{fieldKey}» تصویر، گروه، آلبوم، طبقه‌بندی یا متن غنی است و کارت آن را نمی‌آورد.",
+  "content.card_field_not_public":
+    "config.card.fields: «{fieldKey}» مجوز خواندن دارد یا فقط برای اعضاست، و کارت را همه می‌خوانند.",
   "content.breadcrumb_parent_not_reference":
     'config.breadcrumbParentField "{fieldKey}" باید یک فیلد REFERENCE از این نوع باشد.',
   "content.spec_form_key_unknown":

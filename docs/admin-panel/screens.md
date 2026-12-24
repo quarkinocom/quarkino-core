@@ -490,6 +490,11 @@ options from a list with `config.optionsFrom`: offer the sources of
   computed input, inheritance, the breadcrumb or a reverse relation names is 409
   `content.field_referenced_by_type`; a type its layout templates use is 409 `content.type_in_use`
   (`templates`). A field answer carries `fieldSetKey`.
+- What a list card shows is `config.card.fields`, at most 12 field keys in order: offer only the
+  type's active fields holding text, a number, a choice, a date, a URL or a reference, with no read
+  permission and no members-only gate. Anything else is 422 on `config.card.fields[n]`
+  (`content.card_field_unknown`, `content.card_field_type_not_allowed`,
+  `content.card_field_not_public`). The product type's cards carry them as `fields`.
 
 The sale rules tab is read-only for an operator whose view has no panels: their save is 403 (#181), so hide the tab or
 its Save button when `panels` is empty.

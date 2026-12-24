@@ -85,7 +85,7 @@ const publicVariantSchema = {
 
 export const productCardSchema = {
   type: "object",
-  required: ["variants", "priceFrom", "pricesVary"],
+  required: ["variants", "priceFrom", "pricesVary", "fields"],
   properties: {
     id: { type: "string" },
     slug: { type: "string" },
@@ -115,6 +115,9 @@ export const productCardSchema = {
     // is, or the product's own price where it has no priced variant; null where
     // nothing is priced. A `$ref` takes no description beside it.
     priceFrom: priceSchema,
+    fields: openResponse(
+      "the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+    ),
     pricesVary: {
       type: "boolean",
       description:

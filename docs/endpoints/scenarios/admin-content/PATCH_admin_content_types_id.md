@@ -70,17 +70,18 @@ endpoints through this one.
 - **ui** — claimed the panel needs the full type back to re-render. Served.
 - **customer / ux** — dismissed. No user object; single call.
 
-| #   | Given / When                                                                          | Then                                                                            | Class              |
-| --- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------ |
-| S1  | `{ name: "…", description: "…" }`                                                     | 200; both persisted, `key` and `kind` untouched                                 | happy + round-trip |
-| S2  | `{ isRoutable: true, isActive: false }` — a different payload                         | 200; both flags persisted, and the type still appears in `GET /`                | happy + round-trip |
-| S3  | 🔴 `{ searchable: false }` on a type with a published entry                           | 200; the same `GET /search/?q=…` goes from one result to none                   | round-trip         |
-| S4  | 🔴 `config.inheritsFrom.fieldKey` naming a field that is not a REFERENCE of this type | 422 `VALIDATION_FAILED` naming `config.inheritsFrom.fieldKey`; config unchanged | validation         |
-| S5  | 🔴 `{ key: "renamed" }`; then `{ kind: "SINGLETON" }`                                 | 400 `REQUEST_VALIDATION` naming each; the row keeps its original key and kind   | validation         |
-| S6  | an unknown property; then `{ name: "" }`                                              | 400 naming the property, then `name`                                            | validation         |
-| S7  | an id that does not exist; then one that is not a cuid                                | 404 `NOT_FOUND` both times                                                      | notfound           |
-| S8  | no cookie; then a garbage token                                                       | 401 both times, and the row is byte-identical afterwards                        | unauth             |
-| S9  | an admin holding `media:manage` instead of `content:manage`                           | 403, and the row is byte-identical                                              | forbidden          |
+| #   | Given / When                                                                                                      | Then                                                                                                                     | Class                   |
+| --- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| S1  | `{ name: "…", description: "…" }`                                                                                 | 200; both persisted, `key` and `kind` untouched                                                                          | happy + round-trip      |
+| S2  | `{ isRoutable: true, isActive: false }` — a different payload                                                     | 200; both flags persisted, and the type still appears in `GET /`                                                         | happy + round-trip      |
+| S3  | 🔴 `{ searchable: false }` on a type with a published entry                                                       | 200; the same `GET /search/?q=…` goes from one result to none                                                            | round-trip              |
+| S4  | 🔴 `config.inheritsFrom.fieldKey` naming a field that is not a REFERENCE of this type                             | 422 `VALIDATION_FAILED` naming `config.inheritsFrom.fieldKey`; config unchanged                                          | validation              |
+| S4c | `config.card.fields` naming an unknown field and an image; then one field twice; then two fields a card can carry | 422 naming `config.card.fields[1]` and `[2]`, then `[1]`, config unchanged; then 200 and the list persisted in its order | validation + round-trip |
+| S5  | 🔴 `{ key: "renamed" }`; then `{ kind: "SINGLETON" }`                                                             | 400 `REQUEST_VALIDATION` naming each; the row keeps its original key and kind                                            | validation              |
+| S6  | an unknown property; then `{ name: "" }`                                                                          | 400 naming the property, then `name`                                                                                     | validation              |
+| S7  | an id that does not exist; then one that is not a cuid                                                            | 404 `NOT_FOUND` both times                                                                                               | notfound                |
+| S8  | no cookie; then a garbage token                                                                                   | 401 both times, and the row is byte-identical afterwards                                                                 | unauth                  |
+| S9  | an admin holding `media:manage` instead of `content:manage`                                                       | 403, and the row is byte-identical                                                                                       | forbidden               |
 
 **Not applicable:** `conflict` (`key` is the only unique column and it cannot be written here),
 `list`, `ownership` (no owner column), `feature-gate` (unflagged), `locale` (the record echoes the
