@@ -28,6 +28,11 @@ export interface NavBadgeDefinition {
    * organisation, so one key is one count wherever it is shown.
    */
   key: string;
+  /**
+   * The page's permission, for a count of rows that carry no organisation: the
+   * badge is left out for whoever does not speak for the instance under it.
+   */
+  instanceOnly?: string;
   /** The count within the acting organisation. */
   count: (organizationId: string) => Promise<number>;
 }
@@ -151,6 +156,8 @@ export interface NavigationResponse {
    * filter dropped (F-228).
    */
   hidden: HiddenNavItem[];
+  /** The order they saved, by group, naming only what they may still reach. */
+  order: Record<string, string[]>;
 }
 
 /**

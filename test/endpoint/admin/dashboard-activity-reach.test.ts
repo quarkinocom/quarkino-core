@@ -98,6 +98,74 @@ describe("GET /admin/dashboard/widgets/{key} — the activity tile", () => {
   });
 });
 
+describe("GET /admin/dashboard/ — a tile about the instance", () => {
+  const SIGN_INS = "security.recent_logins";
+  const inject = (method: "GET" | "PUT", url: string, headers: object, payload?: object) =>
+    app.inject({ method, url, headers: headers as Record<string, string>, payload });
+  const keysOf = (res: { json: () => unknown }) =>
+    (res.json() as { widgets: { key: string }[] }).widgets.map((widget) => widget.key);
+
+  it("🔴 does not exist for an operator acting in one organisation, at any door", async () => {
+    const { a } = await twoOrganizations();
+    await prisma.loginAttempt.create({
+      data: {
+        email: "somebody@example.test",
+        ipAddress: "203.0.113.9",
+        success: false,
+        method: "password",
+        context: "admin",
+      },
+    });
+    const inA = await asOperatorIn(app, a, ["audit:read", "notifications:manage"]);
+
+    expect(keysOf(await inject("GET", "/admin/dashboard/widgets", inA.headers))).not.toContain(
+      SIGN_INS,
+    );
+    const one = await inject("GET", `/admin/dashboard/widgets/${SIGN_INS}`, inA.headers);
+    const none = await inject("GET", "/admin/dashboard/widgets/no.such", inA.headers);
+    expect([one.statusCode, one.json().error.code]).toEqual([404, none.json().error.code]);
+    const save = await inject("PUT", "/admin/dashboard/layout", inA.headers, {
+      widgets: [{ widgetKey: SIGN_INS, size: "M" }],
+    });
+    expect(save.statusCode).toBe(422);
+    const board = await inject("GET", "/admin/dashboard/", inA.headers);
+    expect(board.body).not.toContain("203.0.113.9");
+    expect(keysOf(board)).not.toContain("system.notification_failures");
+
+    const menu = await inject("GET", "/admin/navigation/", inA.headers);
+    const item = (menu.json() as { groups: { items: { key: string; badge?: number }[] }[] }).groups
+      .flatMap((group) => group.items)
+      .find((candidate) => candidate.key === "system.notifications");
+    expect(item, "the item is in the menu, or the row proves nothing").toBeDefined();
+    expect(item).not.toHaveProperty("badge");
+  });
+
+  it("🔴 is hidden on a saved board, kept through a save there, and back at the root", async () => {
+    const { a } = await twoOrganizations();
+    const operator = await asOperatorIn(app, a, ["audit:read"]);
+    const atRoot = { cookie: operator.cookie };
+    const saved = await inject("PUT", "/admin/dashboard/layout", atRoot, {
+      widgets: [
+        { widgetKey: SIGN_INS, size: "M" },
+        { widgetKey: "activity.audit_feed", size: "M" },
+      ],
+    });
+    expect(saved.statusCode, saved.body.slice(0, 200)).toBe(200);
+
+    const inA = await inject("GET", "/admin/dashboard/", operator.headers);
+    expect(keysOf(inA)).toEqual(["activity.audit_feed"]);
+    expect((inA.json() as { unavailable: unknown[] }).unavailable).toEqual([]);
+    const again = await inject("PUT", "/admin/dashboard/layout", operator.headers, {
+      widgets: [{ widgetKey: "security.my_account", size: "M" }],
+    });
+    expect(again.statusCode, again.body.slice(0, 200)).toBe(200);
+    expect(keysOf(await inject("GET", "/admin/dashboard/", atRoot)).sort()).toEqual([
+      "security.my_account",
+      SIGN_INS,
+    ]);
+  });
+});
+
 describe("GET /admin/support-visits/ — the visits of the acting organisation", () => {
   async function visitIn(organizationId: string) {
     const operator = await asAdmin(app);

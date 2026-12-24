@@ -134,12 +134,32 @@ export interface WidgetResolveContext {
   admin: { id: string; capabilities: CapabilitySet; organizationId: string };
   /**
    * How far this answer reaches: the acting organisation, or every one for a
-   * widget with an {@link DashboardWidgetDefinition.auditPermission} read by
-   * somebody who speaks for the instance. Part of the cache key.
+   * widget that {@link WidgetAudience answers for} the audit log or the
+   * instance, read by somebody who speaks for it. Part of the cache key.
    */
   reach: OrgReach;
   now: Date;
 }
+
+/**
+ * Whose rows a widget shows, under one rule: a tile shows no more than the page
+ * behind it would show the same person.
+ *
+ * - `organization`: the acting organisation's, narrowed by `ctx.admin.organizationId`.
+ * - `audit`: the audit log's, narrowed by `ctx.reach`, as the audit list is.
+ * - `instance`: rows that carry no organisation to narrow by. `permission` is
+ *   the page's; whoever does not speak for the instance under it is told of no
+ *   such widget, in the catalogue, on a saved board or by its key.
+ * - `shared`: one answer for every operator who may place it, because the page
+ *   behind it gives them all the same rows. `because` names that page.
+ * - `self`: the operator's own (with `selfScoped`).
+ */
+export type WidgetAudience =
+  | { kind: "organization" }
+  | { kind: "audit"; permission: string }
+  | { kind: "instance"; permission: string }
+  | { kind: "shared"; because: string }
+  | { kind: "self" };
 
 /** A code-owned widget definition — the single source of truth. */
 export interface DashboardWidgetDefinition {
@@ -178,10 +198,11 @@ export interface DashboardWidgetDefinition {
   /** When true the cache key includes the admin id (e.g. `security.my_account`). */
   selfScoped?: boolean;
   /**
-   * The audit permission whose reach this widget reads the log with. Without
-   * it `ctx.reach` is the acting organisation, whoever asks.
+   * Whose rows it shows. Every widget of the core says so
+   * (`test/contract/widget-audience.test.ts`); one of a module outside it that
+   * does not is held to the acting organisation: `ctx.reach` is that one.
    */
-  auditPermission?: "audit.list";
+  answersFor?: WidgetAudience;
   /** Pure, read-only, bounded aggregate → the typed payload. */
   resolve: (ctx: WidgetResolveContext) => Promise<WidgetData>;
 }

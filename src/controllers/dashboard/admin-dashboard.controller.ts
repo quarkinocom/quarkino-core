@@ -47,7 +47,7 @@ interface DashboardQuery {
 export async function getWidgetCatalog(request: FastifyRequest, reply: FastifyReply) {
   const admin = actingAdmin(request);
   const locale = await resolveRequestLocale(request);
-  const widgets = widgetsForAdmin([...admin.capabilities], await getFeatureStates()).map((def) =>
+  const widgets = widgetsForAdmin(admin, await getFeatureStates()).map((def) =>
     toCatalogItem(def, locale),
   );
   const used = new Set<string>(widgets.map((widget) => widget.category));

@@ -39,7 +39,8 @@ took the address meanwhile: ask again with another) or `expired` (ask again). Ta
 - **Sidebar**: render what `GET /admin/navigation` returns: groups, items, badges, `quickCreate`. Do
   not write a menu by hand. Items carry a panel `path`: **use these as the panel's routes**, since
   search results use the same (`/commerce/orders/{id}`). `PUT /admin/navigation/preferences` pins,
-  hides and reorders per operator; `hidden` lists the items the operator hid, to offer them again.
+  hides and reorders per operator; `hidden` lists the items the operator hid, to offer them again, and `order` is the order
+  they saved, by group. Send only the fields that changed: one left out is kept.
 - Icons are names, for the panel to map. Labels come in the language of the request (English and
   Persian today). An item the operator can open and not write to is returned without `creatable`.
 - A badge that could not be counted is left out. `?badges=false` skips them.
@@ -123,6 +124,11 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   security, audit and system widgets.
 - `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
   entries, and every entry at the root.
+- The sign-in tiles (`security.recent_logins`, `security.failed_logins`, `security.lockouts`),
+  `system.readiness`, `system.notification_failures`, `system.model_spend` and `kernel.realtime` are the
+  instance's. For an operator acting in another organisation they are in no catalogue and on no board
+  (by key, 404), and come back when they act for the instance. The `system.notifications` badge is left out
+  in the same way.
 - The sales widgets say `unit: "minor_units"` and `currency` (the instance's default, null when none is
   set) and count only orders in that currency: format with it, and label the figure with it.
   `orders.recent` items carry their own `currency`. A layout saved with no tiles stays empty.
