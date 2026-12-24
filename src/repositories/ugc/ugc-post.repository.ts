@@ -392,7 +392,13 @@ export async function hasRecentDuplicate(params: {
  */
 export async function listPostAuthorIdsOnEntry(entryId: string): Promise<string[]> {
   const rows = await prisma.ugcPost.findMany({
-    where: { entryId, status: "APPROVED", isPrivate: false, deletedAt: null, userId: { not: null } },
+    where: {
+      entryId,
+      status: "APPROVED",
+      isPrivate: false,
+      deletedAt: null,
+      userId: { not: null },
+    },
     distinct: ["userId"],
     select: { userId: true },
   });

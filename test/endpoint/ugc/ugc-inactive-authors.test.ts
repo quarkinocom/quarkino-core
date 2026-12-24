@@ -142,7 +142,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
 });
 
-describe("GET /content/{typeKey}/{slug}/reviews, /comments and /page — an inactive author's posts are not public (#251)", () => {
+describe("GET /content/{typeKey}/{slug}/reviews — an inactive author's posts are not public, nor in /comments or /page (#251)", () => {
   it("🔴 a deactivated author's review and comment leave the lists, the counts and the average, and come back on reactivation", async () => {
     const { typeKey, slug, author } = await scene();
     const operator = await asAdmin(app);
