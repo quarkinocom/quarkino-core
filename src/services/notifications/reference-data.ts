@@ -196,7 +196,7 @@ export const notificationTemplates = defineReferenceData({
 interface FaTemplate {
   eventKey: string;
   /** The kind this copy is for. Email, unless it says otherwise. */
-  channelKind?: "email" | "sms";
+  channelKind?: "email" | "sms" | "inbox" | "push";
   audience: "USER" | "ADMIN";
   subject: string;
   body: string;
@@ -259,6 +259,56 @@ export function faTemplates(siteName: string): FaTemplate[] {
       audience: "ADMIN",
       subject: "انتشار بدون نسخهٔ زبان پیش‌فرض",
       body: "<p><strong>{{entryTitle}}</strong> ({{entryType}}) در زبان <strong>{{locale}}</strong> منتشر شد، اما نسخهٔ <strong>{{defaultLocale}}</strong> (زبان اصلی) موجود یا منتشر نیست.</p><p>لطفاً نسخهٔ {{defaultLocale}} را منتشر کنید تا موتورهای جست‌وجو و کاربران زبان اصلی را ببینند.</p>",
+    },
+    // #182 C6 and C10: the helpdesk's requester and operator messages. Written
+    // only where the helpdesk is composed: a row is kept only beside its
+    // English base, which an instance without the module does not have.
+    {
+      eventKey: "helpdesk.ticket_received",
+      audience: "USER",
+      subject: `${siteName} درخواست شمارهٔ {{ticketNumber}} شما را دریافت کرد`,
+      body: '<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد: {{subject}}.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+    },
+    {
+      eventKey: "helpdesk.ticket_received",
+      channelKind: "inbox",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} شما دریافت شد",
+      body: "{{subject}}",
+    },
+    {
+      eventKey: "helpdesk.reply_waiting",
+      audience: "USER",
+      subject: "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما",
+      body: "<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای پاسخ دادن، درخواست را در حساب خود باز کنید، یا از پیوندی که در ایمیل تأیید آن آمده است.</p>",
+    },
+    {
+      eventKey: "helpdesk.reply_waiting",
+      channelKind: "push",
+      audience: "USER",
+      subject: "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما",
+      body: "{{subject}}",
+    },
+    {
+      eventKey: "helpdesk.assigned",
+      channelKind: "inbox",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} به شما سپرده شد",
+      body: "{{subject}}",
+    },
+    {
+      eventKey: "helpdesk.assigned",
+      channelKind: "push",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} به شما سپرده شد",
+      body: "{{subject}}",
+    },
+    {
+      eventKey: "helpdesk.requester_replied",
+      channelKind: "push",
+      audience: "USER",
+      subject: "درخواست‌کننده در شمارهٔ {{ticketNumber}} پاسخ داد",
+      body: "{{subject}}",
     },
   ];
 }

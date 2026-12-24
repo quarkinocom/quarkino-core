@@ -16,6 +16,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../../../utils/ap
 import { AuditAction, recordAudit } from "../../audit/audit.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import type { OperatorScope } from "../core/operator-scope.js";
+import { noticeAppended } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { applyTicketEvent, openTicket } from "./ticket.service.js";
 import type { SettableStatus, TicketEvent, TicketStatus } from "./ticket-status.js";
@@ -205,6 +206,8 @@ export async function openTicketOnBehalf(
   }
 
   await publishAll(written.messages);
+  // The opening message is the agent's: public, it is an answer to the requester.
+  if (written.messages[0]) await noticeAppended(written.messages[0]);
   const ticket = (await findDeskTicket(written.conversationId))!;
   await recordAudit(
     {

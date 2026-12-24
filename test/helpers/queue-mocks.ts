@@ -110,6 +110,7 @@ export function makeQueueMocks() {
     helpdeskQueue: { add: vi.fn(), upsertJobScheduler: vi.fn() },
     scheduleHelpdeskRepublish: vi.fn(),
     HELPDESK_REPUBLISH_JOB: "helpdesk.republish",
+    HELPDESK_NOTIFY_REQUESTER_JOB: "helpdesk.notify-requester",
     unscheduleJob: vi.fn(),
   };
 }

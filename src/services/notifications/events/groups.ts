@@ -436,6 +436,27 @@ export const NOTIFICATION_GROUPS = {
     labelKey: "notification.group.ops_inbox",
     descriptionKey: "notification.group.ops_inbox_hint",
   },
+
+  /**
+   * The support desk's work, told to the operator who does it, by account (D-011
+   * §7.2, #182 C10): a conversation assigned to them, a requester answering one
+   * of theirs.
+   *
+   * Its own group, not `ops_inbox` or `ops_collaboration`, because these events
+   * are addressed to a PERSON by account id and that person may switch them off.
+   * Every member of an `ops_*` group goes to a recipient list an organisation
+   * names, which is why the preference surface hides those groups; one
+   * user-audience event among them would put an operator group on every
+   * customer's preference screen. This is the design's named fallback for that
+   * case.
+   */
+  support_desk: {
+    mandatory: false,
+    marketing: false,
+    digestible: false,
+    labelKey: "notification.group.support_desk",
+    descriptionKey: "notification.group.support_desk_hint",
+  },
 } as const satisfies Record<string, NotificationGroupDefinition>;
 
 export type NotificationGroupKey = keyof typeof NOTIFICATION_GROUPS;

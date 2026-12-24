@@ -40,6 +40,7 @@ import {
   type AppendInput,
   type HelpdeskMessageRow,
 } from "./message.service.js";
+import { noticeAppended } from "../notify/dispatcher.js";
 import type { OperatorScope } from "./operator-scope.js";
 import type { BULK_ACTION_NAMES } from "../../../models/helpdesk/admin-conversations.schemas.js";
 
@@ -233,6 +234,7 @@ export async function postMessage(
 
   if (written.created) {
     await publishAll([written.message, written.status]);
+    await noticeAppended(written.message);
     await recordAudit(
       {
         actorId: scope.userId,

@@ -1,9 +1,14 @@
-import { parseScopedCapability } from "../../authz/capability-resolver.js";
+import {
+  parseScopedCapability,
+  resolveScopedCapabilities,
+} from "../../authz/capability-resolver.js";
 import { departmentsOf } from "../../department/department.service.js";
 import {
+  pickActingOrganization,
   scopedCapabilitiesForContext,
   type ActingOrganization,
 } from "../../organization/acting-organization.js";
+import { resolveMemberships } from "../../organization/membership.service.js";
 import { organizationById, resolveSettingValue } from "../../settings/setting-resolution.js";
 
 /**
@@ -92,4 +97,24 @@ export async function operatorScopeFor(
     // Anything but `leads`, a missing row included, is the default: `agents`.
     unroutedVisible: unroutedTo !== "leads" || leads,
   };
+}
+
+/**
+ * What one account may do in one organisation, resolved as a request of theirs
+ * acting there would be: null when they hold no active membership there.
+ */
+export async function operatorScopeIn(
+  userId: string,
+  organizationId: string,
+): Promise<OperatorScope | null> {
+  const [globalScoped, memberships] = await Promise.all([
+    resolveScopedCapabilities(userId),
+    resolveMemberships(userId),
+  ]);
+  const membership = memberships.find(
+    (m) => m.organizationId === organizationId && m.effective === "ACTIVE",
+  );
+  if (!membership) return null;
+  const acting = pickActingOrganization(membership.organizationKey, memberships);
+  return operatorScopeFor(userId, acting, globalScoped);
 }

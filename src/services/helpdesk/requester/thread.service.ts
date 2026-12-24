@@ -15,6 +15,7 @@ import {
 } from "../../../repositories/helpdesk/requester.repository.js";
 import { ConflictError, NotFoundError } from "../../../utils/app-error.js";
 import { appendMessageInTransaction, type AppendAuthor } from "../core/message.service.js";
+import { noticeAppended } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { applyTicketEvent } from "../ticket/ticket.service.js";
 import { attachmentsOfMessages, linkAttachments } from "./attachments.service.js";
@@ -129,6 +130,7 @@ export async function replyAsRequester(
 
   // After the commit, as every append publishes; a failed publish is the sweep's.
   await publishAndMark(appended);
+  await noticeAppended(appended, now);
   const visible = await findPublicMessage(conversation.id, appended.id);
   const [message] = await viewsOf(conversation, [visible!]);
   return { message: message!, created: true };

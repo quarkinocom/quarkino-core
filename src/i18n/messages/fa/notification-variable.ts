@@ -227,4 +227,6 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.ticketNumber": "شمارهٔ درخواست",
   "notification.variable.ticketUrl": "پیوند درخواست",
   "notification.variable.linkDays": "روزهای اعتبار پیوند",
+  // #182 C10: the helpdesk's answer and operator notices link to a conversation by id.
+  "notification.variable.conversationId": "شناسهٔ گفت‌وگو",
 };

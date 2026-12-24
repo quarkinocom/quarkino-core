@@ -105,6 +105,8 @@ export async function issueGuestLink(
       organizationId: conversation.organizationId,
     },
     {
+      // The link goes by email only: the event's inbox row is an account's (#182 C10).
+      onlyKinds: ["email"],
       // The address is the conversation's, read here: never one a request posted.
       anonymous: {
         address: conversation.requesterEmail,

@@ -9,11 +9,9 @@ import {
 } from "../../../repositories/helpdesk/desk-write.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../../utils/app-error.js";
 import { AuditAction, recordAudit } from "../../audit/audit.service.js";
-import { resolveScopedCapabilities } from "../../authz/capability-resolver.js";
-import { pickActingOrganization } from "../../organization/acting-organization.js";
-import { resolveMemberships } from "../../organization/membership.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
-import { operatorScopeFor, type OperatorScope } from "../core/operator-scope.js";
+import { operatorScopeIn } from "../core/operator-scope.js";
+import { noticeMoved } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 
 /**
@@ -214,28 +212,14 @@ export async function settleMove(
     },
     logger,
   );
+  await noticeMoved(move);
   return { ...move, event };
 }
 
-/**
- * What one account may do in one organisation, resolved as a request of theirs
- * acting there would be: null when they hold no active membership there.
- */
-export async function operatorScopeIn(
-  userId: string,
-  organizationId: string,
-): Promise<OperatorScope | null> {
-  const [globalScoped, memberships] = await Promise.all([
-    resolveScopedCapabilities(userId),
-    resolveMemberships(userId),
-  ]);
-  const membership = memberships.find(
-    (m) => m.organizationId === organizationId && m.effective === "ACTIVE",
-  );
-  if (!membership) return null;
-  const acting = pickActingOrganization(membership.organizationKey, memberships);
-  return operatorScopeFor(userId, acting, globalScoped);
-}
+// `operatorScopeIn` lives beside `operatorScopeFor` (#182 C10), so the
+// helpdesk's notices resolve a recipient without importing this file, which
+// calls them. Re-exported here for the callers that found it here.
+export { operatorScopeIn } from "../core/operator-scope.js";
 
 /**
  * Whether `userId` can work a conversation of `organizationId` held by

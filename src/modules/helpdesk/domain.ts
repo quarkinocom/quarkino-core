@@ -7,6 +7,7 @@ import {
 } from "../../services/helpdesk/lifecycle/export.js";
 import { ticketFromFormHandler } from "../../services/helpdesk/ticket/intake.service.js";
 import { helpdeskRequesterEvents } from "../../services/helpdesk/guest/events.js";
+import { helpdeskThreadEvents } from "../../services/helpdesk/notify/events.js";
 import {
   helpdeskAttachmentDoor,
   helpdeskAttachmentPolicy,
@@ -44,7 +45,9 @@ export const HELPDESK_DOMAIN = {
   // #182 C6: what a guest is emailed (their link), and a message's files: the
   // policy they are accepted under, what an upload is for, and the door that
   // decides who reads one.
-  notificationEvents: [...helpdeskRequesterEvents],
+  // #182 C10: an agent's answer to the requester, and the operator's notices
+  // (assigned to them, the requester answered).
+  notificationEvents: [...helpdeskRequesterEvents, ...helpdeskThreadEvents],
   uploadPolicies: [helpdeskAttachmentPolicy],
   assetIntents: [helpdeskMessageIntent],
   strategies: [helpdeskAttachmentDoor],

@@ -769,6 +769,11 @@ export async function scheduleDomainEventDispatch(everyMs: number): Promise<void
 export const helpdeskQueue = defineQueue(QueueName.Helpdesk);
 /** The job that publishes again what the append could not publish (D-011 §5.6). */
 export const HELPDESK_REPUBLISH_JOB = "helpdesk.republish";
+/**
+ * The delayed email to a requester about an agent's answers (#182 C10, D-011
+ * §7.3): one job per conversation at a time, its id `nr-<conversationId>`.
+ */
+export const HELPDESK_NOTIFY_REQUESTER_JOB = "helpdesk.notify-requester";
 
 /** Install the recurring republish sweep (idempotent). */
 export async function scheduleHelpdeskRepublish(everyMs: number): Promise<void> {
