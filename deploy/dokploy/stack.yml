@@ -54,7 +54,10 @@ x-app-environment: &app-environment
   CORS_ORIGIN: ${CORS_ORIGIN}
   COOKIE_DOMAIN: ${COOKIE_DOMAIN}
   COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
-  TRUST_PROXY: ${TRUST_PROXY:-true}
+  # Traefik reaches the API on the private overlay network: believed from
+  # there and from nobody else (#241). A CDN in front of Traefik: add its
+  # ranges. `true` lets a caller choose its own address.
+  TRUST_PROXY: ${TRUST_PROXY:-loopback,uniquelocal}
   DOCS_ENABLED: ${DOCS_ENABLED:-true}
   EXPOSE_VERSION: ${EXPOSE_VERSION:-false}
   METRICS_TOKEN: ${METRICS_TOKEN:-}

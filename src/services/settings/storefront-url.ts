@@ -1,3 +1,4 @@
+import { LinkRefusedError, navigableLink } from "../../lib/navigable-link.js";
 import { resolveSettingValue, type OrganizationContext } from "./setting-resolution.js";
 
 /**
@@ -102,4 +103,58 @@ export function asOrigin(raw: unknown): string | null {
 export async function getStorefrontUrl(organization?: OrganizationContext | null): Promise<string> {
   const configured = asOrigin(await resolveSettingValue(STOREFRONT_URL_KEY, organization));
   return configured ?? asOrigin(process.env.PUBLIC_WEB_URL) ?? DEV_FALLBACK;
+}
+
+/**
+ * The other origins a buyer may be sent back to after a gateway (#281), one per
+ * line: a storefront served on a second address (an app's web view, a
+ * preview). Read per organisation, as `storefront_url` is.
+ */
+export const STOREFRONT_RETURN_ORIGINS_KEY = "storefront_return_origins";
+
+/** Every origin a return may go to for this organisation: its storefront's, and the listed ones. */
+export async function allowedReturnOrigins(
+  organization?: OrganizationContext | null,
+): Promise<Set<string>> {
+  const allowed = new Set<string>([await getStorefrontUrl(organization)]);
+  const listed = await resolveSettingValue(STOREFRONT_RETURN_ORIGINS_KEY, organization);
+  if (typeof listed === "string") {
+    for (const line of listed.split(/\r?\n/)) {
+      const origin = asOrigin(line);
+      if (origin) allowed.add(origin);
+    }
+  }
+  return allowed;
+}
+
+/**
+ * The address a client asked its buyer to be sent back to, when it is one this
+ * organisation allows (#281); null when it is not, or is not an address. Only
+ * its origin is checked against the list: the path and query are the client's
+ * own page. Never an open redirect: an origin nobody listed is refused.
+ *
+ * It goes through the shared link validator first (`navigableLink`, #939):
+ * what a browser strips, control bytes, a scheme that does not navigate,
+ * credentials, a path or a scheme-relative address, a host off the list. Then
+ * the exact origin, scheme and port included, which the host list alone does
+ * not pin.
+ */
+export async function allowedReturnUrl(
+  raw: string,
+  organization?: OrganizationContext | null,
+): Promise<string | null> {
+  const origins = await allowedReturnOrigins(organization);
+  const hosts = [...origins].map((origin) => new URL(origin).hostname);
+  let url: URL;
+  try {
+    const link = navigableLink(raw, hosts);
+    if (link.kind !== "external") return null;
+    url = new URL(link.target);
+  } catch (error) {
+    if (error instanceof LinkRefusedError || error instanceof TypeError) return null;
+    throw error;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  url.hash = "";
+  return origins.has(url.origin) ? url.toString() : null;
 }

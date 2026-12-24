@@ -179,6 +179,14 @@ const CORE_ANSWERS: Record<string, Row> = {
       "reads the row that won and is answered from it by `src/plugins/idempotency.plugin.ts`; no " +
       "statement fails.",
   },
+  "IdempotencyRecord[guestKeyHash+key]": {
+    answers: "race-resolved",
+    why:
+      "a guest's record on the checkout, named by the hash of the cart token, and the same " +
+      "mechanism as a person's above: the insert uses `skipDuplicates` under the guest's own " +
+      "index, and the request that loses reads the row that won and is answered from it by " +
+      "`src/plugins/idempotency.plugin.ts`; no statement fails.",
+  },
   "Label[key]": { answers: "409", decidedIn: `${S}labels/label.service.ts` },
   "LayoutTemplate[key]": {
     answers: "409",

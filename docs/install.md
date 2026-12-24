@@ -171,14 +171,22 @@ an upgrade tells nobody, and its log says which.
 
 The API is published on `127.0.0.1:4000` only, for a proxy on the same host. With Nginx, a server
 block for the API's name passes every request to `http://127.0.0.1:4000` with the `Host`,
-`X-Forwarded-For` and `X-Forwarded-Proto` headers; `TRUST_PROXY=true` in `.env` (the default)
-makes the API read the client's address from them. `certbot --nginx -d <api-domain>` issues the
+`X-Forwarded-For` and `X-Forwarded-Proto` headers; `TRUST_PROXY=loopback,uniquelocal` in `.env`
+(the default) makes the API read the client's address from them, believed only from a peer on this
+host or the private network, which is where the proxy reaches it from through Docker's bridge. `certbot --nginx -d <api-domain>` issues the
 certificate and installs its renewal; the domain's A record must point at the host first.
 
 `TRUST_PROXY` also takes a comma-separated list of addresses or CIDRs (`TRUST_PROXY=10.0.0.5,172.16.0.0/12`):
 `X-Forwarded-For` is then believed only from a peer in the list, which is what an API called by the
 admin panel's own server needs, so that the per-IP limits, the lockout and the sign-in log see the
-operator's address and not the panel server's. `true` trusts every hop, `false` none.
+operator's address and not the panel server's. `false` trusts none. A count of hops (`1`) is
+refused at boot: Fastify cannot check the peer against a count, believes no hop at all, and every
+client would share the proxy's address.
+
+`true` trusts every hop, which means the left-most `X-Forwarded-For` address, and the caller writes
+that. Unless the edge proxy overwrites the header, anybody then chooses the address the API sees:
+their own rate-limit bucket, the address in the audit log, every guard keyed on it (#241). Use it
+only behind an edge that overwrites `X-Forwarded-For`.
 
 The admin password-reset link lands on the panel. It is built from `ADMIN_APP_URL` when that is set
 (the panel's public address, for a panel served from another origin) and from `PUBLIC_APP_URL`

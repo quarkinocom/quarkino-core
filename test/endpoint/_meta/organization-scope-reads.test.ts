@@ -1162,6 +1162,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the Stripe webhook, which acts as the system and knows only the intent id.",
   "order.repository.ts → listOrdersForUserPage": "the caller's own orders.",
   "order.repository.ts → hasPaidOrderForUser": "a fact about the caller's own history.",
+  "order.repository.ts → findUnpaidOrdersFromCart":
+    "the caller's own unpaid orders from the basket the request holds (#275): narrowed by that " +
+    "basket's id and by its owner (the account, or the hash of the guest's cart token), both " +
+    "facts of this request, so nothing of another buyer or another storefront can match.",
   "order-payment-record.service.ts → reconcilePaidCents":
     "the drift report between an order's stored `paidCents` and its transactions (M39 T39.5d). " +
     "It is an OPERATIONAL check run by the instance, not a read on anybody's behalf: narrowing " +
@@ -1852,6 +1856,7 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   ],
   "transition.service.ts → transitionOrder": [
     "src/services/checkout/checkout.service.ts",
+    "src/services/checkout/supersede.ts",
     "src/services/checkout/stripe-webhook.service.ts",
     "src/services/order/order-admin.service.ts",
     "src/services/order/order-cancel.service.ts",

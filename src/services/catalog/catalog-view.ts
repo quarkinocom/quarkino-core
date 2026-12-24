@@ -1,5 +1,6 @@
 import type { ProductRow } from "../../repositories/catalog/product-query.repository.js";
 import type { ResolvedPrice } from "./price-resolver.js";
+import type { toPublicPrice } from "./price.service.js";
 
 /**
  * The compact product **card** the storefront listing consumes. Derived from a
@@ -63,6 +64,13 @@ export interface ProductCard {
    * one price: a product without variants, or variants all sold at one.
    */
   priceRange?: { minMinor: number; maxMinor: number };
+  /**
+   * The product's variants on sale, key for key as its own page lists them
+   * (#248): a list can put a size in the cart without opening the product,
+   * because `id` is the `productUnitId` the cart takes. Empty for a product
+   * without variants, which is added by its own id.
+   */
+  variants: ProductCardVariant[];
   onSale: boolean;
   availability: string | null;
   image: ProductImage | null;
@@ -125,12 +133,22 @@ export function toCardPrice(price: ResolvedPrice): ProductCardPrice {
   };
 }
 
+/** One variant on a card: the same keys as under `variants` on the product's page. */
+export interface ProductCardVariant {
+  id: string;
+  code: string | null;
+  options: Record<string, unknown>;
+  price: ReturnType<typeof toPublicPrice> | null;
+  availability: string;
+}
+
 export function toProductCard(
   row: ProductRow,
   brandName: string | null,
   featuredImage: ProductImage | null = null,
   price: ResolvedPrice | null = null,
   priceRange: { minMinor: number; maxMinor: number } | null = null,
+  variants: ProductCardVariant[] = [],
 ): ProductCard {
   const d = row.data;
   // Without a resolved price (an unpriced type, or `pricing_enabled = false`)
@@ -147,6 +165,7 @@ export function toProductCard(
     compareAtCents,
     price: price ? toCardPrice(price) : null,
     ...(priceRange ? { priceRange } : {}),
+    variants,
     onSale: price?.onSale === true,
     availability: str(d.availability),
     // Prefer the asset-backed featured image (resolved by the caller); fall back

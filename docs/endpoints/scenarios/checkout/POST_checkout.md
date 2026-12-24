@@ -10,7 +10,7 @@ settings:
   - checkout_guest_enabled
   - reserve_ttl_hours
 i18n: n/a
-notes: "🔴 Issue #863 — a repeated checkout on the same cart makes a SECOND order for the same one-of-one piece. Count orders FOR THE CART; a global count is a different question wearing the same shape."
+notes: "🔴 Issue #863 — a repeated checkout on the same cart now supersedes the first, unpaid order (cancelled as superseded) instead of making a SECOND one; with the same Idempotency-Key, the repeat is answered with the first order. Count orders FOR THE CART; a global count is a different question wearing the same shape."
 perf:
   notBenchable: "places an order from a cart: every request changes what the next one finds (the cart, its reservations, each piece's availability), so no two requests measure the same operation; the placement's cost is held by the query and write budgets"
 ---
@@ -25,6 +25,9 @@ The single most consequential write in the product: it takes money's word for it
 that produced the total, and holds the stock.
 
 ## 🔴 A repeated checkout makes a second order — issue #863
+
+_History. A held piece is now claimed by one order (the holds move to it), and a later checkout
+of the same basket supersedes the unpaid one (below). What follows is the defect as it was found._
 
 The cart is never cleared by a successful checkout, and nothing asks whether the cart has already
 produced an order. So a second `POST /checkout` on the same cart creates a second `pending_payment`
@@ -45,6 +48,96 @@ if (active) {
 That `continue` is right for a customer resuming a checkout that failed at the payment step, and
 wrong once the first one succeeded — then the hold means "an order already exists for this", not
 "you may proceed".
+
+## A repeat with an `Idempotency-Key` is answered with the order it placed
+
+A client may send `Idempotency-Key` (16 to 128 characters; a UUID per press of "Place order"). A
+repeat with the same key and the same body is answered with the first answer, `201` and the same
+order, with `Idempotent-Replayed: true`, and places nothing. The same key with another body is 422
+`idempotency.key_reused`. A repeat that arrives while the first is still running waits for it, up to
+two seconds, then 409 `idempotency.in_progress`. A 5xx is not kept, so a retry after one runs again.
+
+This answers a repeat with the first order for a client that sends the key. A client that sends none
+is answered as below: its second checkout supersedes the first order.
+
+- **Whose record.** A signed-in buyer's is the account's, as on every other route. A guest's is named
+  by the SHA-256 of this storefront's cart token; the token is in no column. A guest without a cart
+  cookie has no cart to check out and is served without a record. The route opts in by naming its
+  guest (`idempotency.guestOwner`); the plugin refuses any other route that is not authenticated.
+- **The storefront is part of the attempt.** The fingerprint carries the storefront's organisation,
+  so one person's key sent again on another storefront is refused, never answered with the first
+  shop's order.
+- **The answer is kept secret-boxed**: it is an order with an address, an email and a phone.
+- **Known hole, left on purpose:** a guest who signs in between the two presses is a new owner, so the
+  second press runs. Signing in merges the guest's basket into the account's and deletes it, while
+  the guest's order keeps holding its pieces: the second press is refused on them (409
+  `checkout.piece_unavailable`) until that order is paid, cancelled or expires. Nothing here reaches
+  that order from the account's basket.
+
+K1 to K6 are held by `test/endpoint/checkout/idempotency.test.ts`; the registration rule and the
+storefront by `test/integration/idempotency-key.test.ts`.
+
+## A new checkout of a basket supersedes its unpaid order (#275)
+
+A buyer who goes back and changes the delivery, the address or a quantity checks out again. The
+first order was holding the basket's pieces, so the second was refused on the buyer's own piece
+(409 `checkout.piece_unavailable`), and a basket holding nothing got a second order beside the first.
+
+Now each unpaid order of this buyer from this basket is cancelled first, through the workflow's own
+route to a cancelled state, as the system with the reason `superseded`
+(`src/services/checkout/supersede.ts`):
+
+- **What it gives back:** what that route returns: its pieces, its delivery seat, its store-credit
+  hold and its coupon uses. The new order then holds and claims them as any checkout does.
+- **What is written:** the move on the order's timeline (actor `system`, from, to) and in its
+  history, and once the new order exists, a `superseded` event naming it.
+- **Who is told:** nobody. The buyer is placing the order that replaces it.
+
+The match is the basket's id and its owner: the account, or the hash of the guest's cart token.
+
+**Refused, with the earlier order's id and number, nothing cancelled:** 409
+`checkout.payment_in_flight` when money for it may still arrive (an IN attempt PENDING at a gateway
+or CLAIMED with a receipt, or a deposit taken), and when its workflow has no route to cancel it or a
+guard refuses. The buyer finishes or withdraws that payment, then checks out again.
+
+**When it runs.** After the refusals that need nothing the earlier order holds: consent, email, the
+address's place, a membership, a retired variant. A checkout refused for those leaves it as it was.
+It runs before the basket is priced, because a code limited to one use, priced while the earlier
+order still holds that use, is dropped from the basket. So a refusal that comes from pricing (the
+total changed, a delivery method that no longer fits) comes after the earlier order is cancelled;
+the basket is untouched and the buyer checks out again.
+
+**Two at once.** Two second checkouts both find the earlier order. The workflow's move is a
+conditional write, so one cancels it and the other is answered 409 `checkout.in_progress`. Left as
+they were:
+
+- **A basket's first two checkouts at once**, which find no earlier order. A piece is claimed once
+  (S4b); a basket holding nothing can still get two orders, which the `Idempotency-Key` covers.
+- **A payment started on the earlier order** in the moment between this check and its cancellation.
+  A gateway's confirmation for a cancelled order is not applied: the attempt is marked and the
+  operators are told (`afterConfirmed` in `src/services/order/order-payable-kind.ts`), as for an order
+  the 48-hour sweep cancelled while its payer was at the gateway.
+- **A guest who signed in.** The guest basket is merged into the account's and deleted, and its
+  order keeps holding the pieces, so it is not found from the account's basket.
+
+A replay of the earlier checkout's `Idempotency-Key` still answers its first `201`, the order now
+cancelled. U1 to U7 are held by `test/endpoint/checkout/supersede.test.ts`.
+
+## The email of an account that has none (#279, F-205)
+
+A signed-in buyer's order takes the account's email. An account made by phone alone has none, and the
+body's `email` was ignored, so such a buyer could not check out (400 `checkout.email_required`). Now:
+
+- **The body's `email` stands in for the account's** when the account has none. It is kept on the
+  order only. The account is never given an email its owner did not give it; adding one to the
+  account, verified, is the account's own route.
+- **Without one, 422 `checkout.account_email_required`**, with the `email` field named: a field to
+  fill in, not a malformed request.
+- **An account that has an email keeps it.** A body `email` beside it is ignored, so a request cannot
+  send another person's receipts somewhere else.
+- **A guest is answered as before:** 400 `checkout.email_required` without one.
+
+E1 to E4 are held by `test/endpoint/checkout/account-email.test.ts`.
 
 ## 🔴 Count orders FOR THE CART — the acceptance criterion's phrasing is load-bearing
 
@@ -84,29 +177,46 @@ rule change is held by `test/integration/order-rules-snapshot.test.ts`, which mo
 to 10% and re-reads the order, its invoice and its refund. Not restated here: two tests of one rule
 disagree the day the rule changes.
 
-| #   | Given / When                                                                     | Then                                                                                                  | Class              |
-| --- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------ |
-| S1  | guest checkout off, then on                                                      | **403**, no order; then 201 and exactly one order for the cart                                        | feature-gate       |
-| S2  | a guest basket with an address and consent                                       | 201; email, state and line on the rows                                                                | happy + round-trip |
-| S3  | a second input — private pickup, no address                                      | 201; one order                                                                                        | happy              |
-| S4  | 🔴 the same cart checked out twice                                               | **two orders for one piece** — issue #863, asserted as it behaves                                     | conflict           |
-| S5  | an empty cart                                                                    | 400; no order                                                                                         | validation         |
-| S6  | consent withheld; then home delivery with no address                             | refused both times; no order and no hold                                                              | validation         |
-| S7  | no `shippingMethodId` on a physical basket; a stray property                     | 400 `BAD_REQUEST` (service) then 400 `REQUEST_VALIDATION` (schema); no order                          | validation         |
-| S8  | 🔴 a successful order                                                            | `rulesSnapshot` is on the row and **not** on the wire                                                 | round-trip + pii   |
-| S9  | 🔴 a piece already reserved by ANOTHER cart                                      | 409, and **no order** — a one-of-one piece cannot be sold twice                                       | conflict           |
-| S10 | the response body                                                                | `no-store`; no credential material, no internal annotations, no shop configuration                    | pii                |
-| S11 | a download, and nothing said about where the customer is (#1324)                 | 422 naming `billingCountry`; no order                                                                 | validation         |
-| S12 | a download, `billingCountry` FR, an Italian shop                                 | 201; taxed at the French rate                                                                         | happy              |
-| S13 | a download, the country from the header the shop named; then from one it did not | 201 at the French rate; 422 for the header nobody named                                               | happy + validation |
-| S14 | a download, a shop that has not declared where it sells from                     | 201, as before                                                                                        | happy              |
-| S15 | `billingCountry` that is not two letters                                         | 400 `REQUEST_VALIDATION`                                                                              | validation         |
-| S20 | sizes M and L of one product in the cart                                         | 201; two order lines, each with its unit and its own money; both sizes held for the order             | happy              |
-| S21 | M bought, paid, then cancelled, with L beside it                                 | M is held, sold, restocked; L is `in_stock` throughout and has no movement                            | round-trip         |
-| S22 | M held by one checkout; another cart takes L                                     | 201 for both; one hold on each size                                                                   | conflict           |
-| S23 | M with its own price, L at the product's                                         | each order line carries the price its cart line showed                                                | happy              |
-| S24 | a variant retired while it is in the cart                                        | 409 `cart.variant_retired`, naming the product; no order; the cart then drops the line and checks out | conflict           |
-| S25 | an order placed before its product was given variants, then paid and cancelled   | settles and restocks on the unit the line named, which the first variant promoted                     | round-trip         |
+| #   | Given / When                                                                     | Then                                                                                                                                 | Class              |
+| --- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| S1  | guest checkout off, then on                                                      | **403**, no order; then 201 and exactly one order for the cart                                                                       | feature-gate       |
+| S2  | a guest basket with an address and consent                                       | 201; email, state and line on the rows                                                                                               | happy + round-trip |
+| S3  | a second input — private pickup, no address                                      | 201; one order                                                                                                                       | happy              |
+| S4  | the same cart checked out twice                                                  | 201; the first order cancelled as `superseded`, one live order, the piece held once, by the second                                   | conflict           |
+| S5  | an empty cart                                                                    | 400; no order                                                                                                                        | validation         |
+| S6  | consent withheld; then home delivery with no address                             | refused both times; no order and no hold                                                                                             | validation         |
+| S7  | no `shippingMethodId` on a physical basket; a stray property                     | 400 `BAD_REQUEST` (service) then 400 `REQUEST_VALIDATION` (schema); no order                                                         | validation         |
+| S8  | 🔴 a successful order                                                            | `rulesSnapshot` is on the row and **not** on the wire                                                                                | round-trip + pii   |
+| S9  | 🔴 a piece already reserved by ANOTHER cart                                      | 409, and **no order** — a one-of-one piece cannot be sold twice                                                                      | conflict           |
+| S10 | the response body                                                                | `no-store`; no credential material, no internal annotations, no shop configuration                                                   | pii                |
+| S11 | a download, and nothing said about where the customer is (#1324)                 | 422 naming `billingCountry`; no order                                                                                                | validation         |
+| S12 | a download, `billingCountry` FR, an Italian shop                                 | 201; taxed at the French rate                                                                                                        | happy              |
+| S13 | a download, the country from the header the shop named; then from one it did not | 201 at the French rate; 422 for the header nobody named                                                                              | happy + validation |
+| S14 | a download, a shop that has not declared where it sells from                     | 201, as before                                                                                                                       | happy              |
+| S15 | `billingCountry` that is not two letters                                         | 400 `REQUEST_VALIDATION`                                                                                                             | validation         |
+| S20 | sizes M and L of one product in the cart                                         | 201; two order lines, each with its unit and its own money; both sizes held for the order                                            | happy              |
+| S21 | M bought, paid, then cancelled, with L beside it                                 | M is held, sold, restocked; L is `in_stock` throughout and has no movement                                                           | round-trip         |
+| S22 | M held by one checkout; another cart takes L                                     | 201 for both; one hold on each size                                                                                                  | conflict           |
+| S23 | M with its own price, L at the product's                                         | each order line carries the price its cart line showed                                                                               | happy              |
+| S24 | a variant retired while it is in the cart                                        | 409 `cart.variant_retired`, naming the product; no order; the cart then drops the line and checks out                                | conflict           |
+| S25 | an order placed before its product was given variants, then paid and cancelled   | settles and restocks on the unit the line named, which the first variant promoted                                                    | round-trip         |
+| K1  | a guest's checkout, then the same request with the same key                      | 201 twice, the same order, `Idempotent-Replayed: true`; one order; the token in no column                                            | happy + round-trip |
+| K2  | a signed-in buyer, the same                                                      | the same order; the record is the account's                                                                                          | happy              |
+| K3  | the same key with another email                                                  | 422 `idempotency.key_reused`; one order                                                                                              | validation         |
+| K4  | another guest with the same key                                                  | 201, their own order, nothing of the first in the answer                                                                             | ownership          |
+| K5  | a key with no cart cookie                                                        | 400 for the empty cart, and no record                                                                                                | validation         |
+| K6  | 🔴 two presses with one key at once, met at a rendezvous                         | one order; both answered with it, the second replayed                                                                                | conflict           |
+| U1  | a guest checks out again with another email                                      | 201; the first cancelled as `superseded` by the system, its timeline names the second; one hold, the second's; no cancellation email | happy + round-trip |
+| U2  | a signed-in buyer with a code that can be used once                              | 201; the second order has the discount, the first's use released                                                                     | round-trip         |
+| U3  | an attempt PENDING at a gateway for the first order                              | 409 `checkout.payment_in_flight`, `details.orderId`; nothing cancelled, no second order                                              | conflict           |
+| U4  | a receipt CLAIMED for the first order                                            | 409 `checkout.payment_in_flight`; nothing cancelled                                                                                  | conflict           |
+| U5  | the second checkout without consent                                              | 400 `checkout.terms_required`; the first order and its hold as they were                                                             | validation         |
+| U6  | another basket's unpaid order                                                    | left as it was                                                                                                                       | ownership          |
+| U7  | 🔴 two second checkouts at once, met at a rendezvous                             | 201 and 409 `checkout.in_progress`; the first cancelled once, one live order, one hold                                               | conflict           |
+| E1  | a phone-only account sends `email`                                               | 201; the order has it, lower-cased; the account still has no email                                                                   | happy              |
+| E2  | a phone-only account sends none                                                  | 422 `checkout.account_email_required`, `fieldKeys.email`; no order                                                                   | validation         |
+| E3  | an account with an email sends another                                           | 201; the order has the account's                                                                                                     | happy              |
+| E4  | a guest sends none                                                               | 400 `checkout.email_required`, as before                                                                                             | validation         |
 
 **Not applicable:** `unauth` (public by design — a guest checkout is the point; S1 is the shop's own
 gate), `forbidden` in the capability sense, `notfound` (no id in the path), `ownership` (the cart

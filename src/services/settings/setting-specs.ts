@@ -643,6 +643,18 @@ export function settingSpecs(): SettingSpec[] {
       isPublic: false,
     },
     {
+      // #281: the other origins a payer may be sent back to after a gateway,
+      // beside `storefront_url`'s own, one per line. Empty: only the
+      // storefront's. Per organisation, as `storefront_url` is, so each shop
+      // names its own. A client's `returnUrl` on another origin is refused.
+      key: "storefront_return_origins",
+      group: "seo",
+      label: "Other addresses a payer may return to after paying (one origin per line)",
+      type: "TEXTAREA",
+      value: "",
+      isPublic: false,
+    },
+    {
       // F-625: where a taxonomy term's page lives. One pattern for the sitemap
       // and for search; `{slug}` is required, `{key}` is the vocabulary's key.
       key: "term_path_pattern",

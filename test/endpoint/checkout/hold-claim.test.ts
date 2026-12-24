@@ -189,16 +189,22 @@ describe("POST /checkout/ — the holds a checkout claims (#1083)", () => {
     expect(await ordersForProduct(productId), "an order for a piece it was not holding").toBe(0);
   });
 
-  it("🔴 non-vacuity — with nothing blocked, the same two checkouts give 201 then 409", async () => {
+  it("🔴 non-vacuity — with nothing blocked, the same two checkouts give 201 then 201, one live", async () => {
     // Without this, the scenario above passes against a checkout that refuses
     // everything, and against a gate that never let its caller through at all.
+    // The second checkout supersedes the first (#275): it is cancelled and gives
+    // its hold back, and the second claims it, so one order is live for the piece.
     await setSetting("checkout_guest_enabled", true);
     const { cookie, productId } = await guestCartWith(app, "claim-sequential");
 
     const first = await checkout(cookie, anIp());
     expect(first.statusCode, first.body.slice(0, 200)).toBe(201);
     const second = await checkout(cookie, anIp());
-    expect(second.statusCode, second.body.slice(0, 200)).toBe(409);
-    expect(await ordersForProduct(productId)).toBe(1);
+    expect(second.statusCode, second.body.slice(0, 200)).toBe(201);
+    expect(
+      await prisma.order.count({
+        where: { stateKey: "pending_payment", lines: { some: { productEntryId: productId } } },
+      }),
+    ).toBe(1);
   });
 });
