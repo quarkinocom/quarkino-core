@@ -144,7 +144,8 @@ of the site that calls it.
 
 **When they are told (J2).** The email goes to the address the request holds, and the text and inbox row (each on its
 route: the text route seeded off) to the account. A person waiting by account and also favouriting the product gets the
-waitlist's message only.
+waitlist's message only. On a gateway that sends approved patterns the text is a pattern or nothing (`smsForm: pattern`,
+seeded): with none bound the delivery fails, saying why ([approved patterns](../14-messaging/approved-patterns.md)).
 
 ## Seen as a product
 
