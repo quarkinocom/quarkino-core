@@ -9131,3 +9131,10 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | `GET /admin/notifications/events/`, `GET .../events/{key}`                              | behaviour | Each event's `label` in the request's language; it was the stored English word. New `labelKey`, null for a row the code no longer declares |
 | `PATCH .../events/{key}`, `.../channels/{channelKind}`, the route steps and their order | behaviour | The event they answer is named the same way; the stored label and the audit keep the English word                                          |
 | The list's `search`                                                                     | unchanged | Still matches the stored English label                                                                                                     |
+
+### Additive: the bulk actions' message keys (#20 D14, D-012 G)
+
+| Surface                              | Change   | Detail                                                                                                                                  |
+| ------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/bulk/{resource}/actions` | additive | Each action gains `labelKey`, the message its `label` came from (already in the request's language, F-588); null for a declared literal |
+| A module's bulk action               | additive | It may name its own message with `labelKey`, from its catalogue; the core's stay `admin.bulk_label.<resource>.<action>`                 |
