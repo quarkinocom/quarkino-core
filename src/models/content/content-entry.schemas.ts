@@ -308,6 +308,17 @@ export const entryComponentSchema = {
     publishedAt: { type: ["string", "null"] },
     scheduledPublishAt: { type: ["string", "null"] },
     scheduledUnpublishAt: { type: ["string", "null"] },
+    pinnedAt: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "When the piece was pinned, in every language of it. Null: it is not pinned.",
+    },
+    pinnedOrder: { type: ["integer", "null"] },
+    pinnedUntil: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "When the pin ends. Null: it does not, or there is none.",
+    },
     // Null on every live entry. Set only on the rows the trash view lists
     // (`?deleted=`), so a panel can say when each one went (#1103).
     deletedAt: { type: ["string", "null"] },

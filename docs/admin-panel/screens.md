@@ -572,7 +572,7 @@ left or the plan has none), experimental.
 
 1. list per type with `GET /admin/entries/filters` driving the filters;
 2. create and edit, rendered from field metadata, with `data` errors per field (422);
-3. publish, unpublish, schedule, duplicate, restore, pin, parent;
+3. publish, unpublish, schedule, duplicate, restore, pin (offer "unpin" when `pinnedAt` is set), parent;
 4. terms, specs, prices;
 5. blocks, rows and layout;
 6. versions with rollback, incoming references before a delete, a preview token;
