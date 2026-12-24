@@ -1274,7 +1274,7 @@
       "isPublic": false,
       "key": "helpdesk_retention_days",
       "label": "Days a closed helpdesk conversation is kept (30 or more)",
-      "sortOrder": 187,
+      "sortOrder": 189,
       "type": "NUMBER",
       "value": 730
     },

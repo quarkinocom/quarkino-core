@@ -30150,12 +30150,21 @@
                             "type": "boolean"
                           },
                           "title": {
+                            "description": "The tile's own title, else the widget's in the request's language.",
                             "type": "string"
+                          },
+                          "titleKey": {
+                            "description": "The message `title` came from; null when it is the tile's own title or a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "key",
                           "title",
+                          "titleKey",
                           "size",
                           "category",
                           "kind",
@@ -30443,6 +30452,34 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "categories": {
+                      "description": "The headings the widgets above stand under, in the picker's order, each in the request's language (#20 D14).",
+                      "items": {
+                        "properties": {
+                          "key": {
+                            "description": "What a widget's `category` names.",
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The message `label` came from; null when it is a literal.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "labelKey"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "widgets": {
                       "items": {
                         "properties": {
@@ -30483,6 +30520,13 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "description": "The message `description` came from; null when it is a literal.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "icon": {
                             "type": "string"
                           },
@@ -30505,12 +30549,21 @@
                             "type": "array"
                           },
                           "title": {
+                            "description": "In the request's language where `titleKey` has a message.",
                             "type": "string"
+                          },
+                          "titleKey": {
+                            "description": "The message `title` came from; null when it is a literal (#20 D14).",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "key",
                           "title",
+                          "titleKey",
                           "icon",
                           "category",
                           "kind",
@@ -30524,7 +30577,8 @@
                     }
                   },
                   "required": [
-                    "widgets"
+                    "widgets",
+                    "categories"
                   ],
                   "type": "object"
                 }
@@ -30686,12 +30740,21 @@
                       "type": "boolean"
                     },
                     "title": {
+                      "description": "The tile's own title, else the widget's in the request's language.",
                       "type": "string"
+                    },
+                    "titleKey": {
+                      "description": "The message `title` came from; null when it is the tile's own title or a literal (#20 D14).",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "key",
                     "title",
+                    "titleKey",
                     "size",
                     "category",
                     "kind",

@@ -8,6 +8,7 @@ import { getFeatureStates } from "../features/feature-flags.service.js";
 import { getWidget, widgetFeatureOn } from "./widgets/registry.js";
 import type { ActingAdmin, ResolvedPlacement, UnavailablePlacement } from "./layout.service.js";
 import { readLayout } from "./layout.service.js";
+import { localiseWidgetData, widgetTitle } from "./widgets/labels.js";
 import type {
   DashboardRange,
   DashboardWidgetDefinition,
@@ -24,7 +25,10 @@ const RESOLVE_TIMEOUT_MS = 4000;
 /** One widget composed for the panel — metadata + resolved data + cache stamps. */
 export interface ComposedWidget {
   key: string;
+  /** The tile's own title as the admin saved it, else the widget's in the request's language. */
   title: string;
+  /** The message `title` came from; null for the admin's own title or a literal one (#20 D14). */
+  titleKey: string | null;
   color: string | null;
   size: WidgetSize;
   category: string;
@@ -128,18 +132,31 @@ async function resolveWidgetData(
   }
 }
 
-function toComposed(placement: ResolvedPlacement, resolved: ResolvedData): ComposedWidget {
+/**
+ * One tile for the panel. The words are put in the reader's language here,
+ * after the cache (`resolved` came from it or went into it), so one cached
+ * answer serves every language (#20 D14, D-012 G).
+ */
+function toComposed(
+  placement: ResolvedPlacement,
+  resolved: ResolvedData,
+  locale: string,
+): ComposedWidget {
   const def = placement.definition;
+  const own = placement.title;
+  const { title, titleKey } =
+    own !== null && own !== undefined ? { title: own, titleKey: null } : widgetTitle(def, locale);
   return {
     key: def.key,
-    title: placement.title ?? def.title,
+    title,
+    titleKey,
     color: placement.color,
     size: placement.size,
     category: def.category,
     kind: def.kind,
     icon: def.icon,
     config: placement.config,
-    data: resolved.data,
+    data: localiseWidgetData(resolved.data, locale),
     error: resolved.error,
     cachedAt: resolved.cachedAt,
     stale: resolved.stale,
@@ -158,19 +175,24 @@ export async function composeDashboard(
   range: DashboardRange,
   refresh: RefreshMode,
   now: Date,
+  locale: string,
 ): Promise<{ widgets: ComposedWidget[]; unavailable: UnavailablePlacement[] }> {
   const { placements, unavailable } = await readLayout(admin);
   const settled = await Promise.allSettled(
     placements.map(async (p) => {
       const resolved = await resolveWidgetData(p.definition, p.config, range, admin, refresh, now);
-      return toComposed(p, resolved);
+      return toComposed(p, resolved, locale);
     }),
   );
   const widgets = settled.map((r, i) => {
     if (r.status === "fulfilled") return r.value;
     // Belt-and-suspenders: resolveWidgetData already catches, but never 500.
     const p = placements[i]!;
-    return toComposed(p, { data: null, error: true, cachedAt: now.toISOString(), stale: false });
+    return toComposed(
+      p,
+      { data: null, error: true, cachedAt: now.toISOString(), stale: false },
+      locale,
+    );
   });
   return { widgets, unavailable };
 }
@@ -192,6 +214,7 @@ export async function resolveSingleWidget(
   range: DashboardRange,
   refresh: RefreshMode,
   now: Date,
+  locale: string,
 ): Promise<ComposedWidget> {
   const def = getWidget(key);
   if (!def || !widgetFeatureOn(def, await getFeatureStates())) {
@@ -214,5 +237,6 @@ export async function resolveSingleWidget(
       config,
     },
     resolved,
+    locale,
   );
 }
