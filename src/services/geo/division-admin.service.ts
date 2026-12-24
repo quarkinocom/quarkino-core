@@ -2,6 +2,7 @@ import type { Division, Prisma } from "../../generated/prisma/client.js";
 import { DivisionLevel } from "../../generated/prisma/client.js";
 import {
   countChildren,
+  countChildrenOf,
   createDivision,
   deleteDivision,
   findChildLevels,
@@ -21,6 +22,7 @@ import { countryExists } from "../../repositories/reference/reference.repository
 import {
   toDivisionDTO,
   withAncestors,
+  type AncestorDTO,
   type DivisionDTO,
   type DivisionWithAncestorsDTO,
 } from "../../models/geo/division.mappers.js";
@@ -31,7 +33,10 @@ import { isUniqueViolation } from "../../database/unique-violation.js";
 import { pageMeta, resolvePage } from "../../utils/pagination.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { ancestorIdsFromPath, childPathDepth } from "../tree/materialized-path.js";
+import { resolveField } from "../../i18n/translatable.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { writeTranslation } from "../i18n/translate.service.js";
+import { loadEntityTranslations } from "../i18n/translation-store.js";
 import { listDateContext } from "../settings/report-settings.js";
 import {
   assertChildLevelIsDeeper,
@@ -139,6 +144,34 @@ async function attachAncestors(rows: Division[]): Promise<DivisionWithAncestorsD
   return rows.map((row) => withAncestors(row, byId));
 }
 
+/**
+ * What a reader needs beside the row (#222): its name in their language, its
+ * ancestors' too, and how many places are directly under it, retired ones
+ * included, as the list by `parentId` shows them. `name` stays as it was
+ * written: it is what an edit changes. Two reads for a page, whatever its size.
+ */
+async function forReader<T extends DivisionDTO & { ancestors?: AncestorDTO[] }>(
+  rows: T[],
+  locale: string,
+) {
+  const ids = rows.map((row) => row.id);
+  const named = [...ids, ...rows.flatMap((row) => (row.ancestors ?? []).map((a) => a.id))];
+  const [bundle, defaultLocale, children] = await Promise.all([
+    loadEntityTranslations("division", [...new Set(named)]),
+    getDefaultLocale(),
+    countChildrenOf(ids),
+  ]);
+  const withName = <R extends { id: string; name: string }>(row: R) => ({
+    ...row,
+    displayName: resolveField(row.name, bundle.get(row.id) ?? {}, "name", locale, defaultLocale),
+  });
+  return rows.map((row) => ({
+    ...withName(row),
+    childCount: children.get(row.id) ?? 0,
+    ...(row.ancestors ? { ancestors: row.ancestors.map(withName) } : {}),
+  }));
+}
+
 export async function listDivisionsForAdmin(
   query: ListQueryInput & {
     parentId?: string;
@@ -146,7 +179,8 @@ export async function listDivisionsForAdmin(
     countryCode?: string;
     isActive?: boolean;
     packKey?: string;
-  } = {},
+  },
+  locale: string,
 ) {
   const { parentId, level, countryCode, isActive, packKey, ...listQuery } = query;
   // Built only when the request declares a calendar — one settings read saved on
@@ -171,7 +205,10 @@ export async function listDivisionsForAdmin(
     skip: page.skip,
     take: page.take,
   });
-  return { divisions: rows.map(toDivisionDTO), ...pageMeta(total, page) };
+  return {
+    divisions: await forReader(rows.map(toDivisionDTO), locale),
+    ...pageMeta(total, page),
+  };
 }
 
 /**
@@ -183,13 +220,16 @@ export async function listDivisionsForAdmin(
  * parents is the case the test asserts, because it is the case that makes this
  * necessary.
  */
-export async function searchDivisionsForAdmin(query: {
-  q: string;
-  level?: DivisionLevel;
-  isActive?: boolean;
-  page?: number;
-  pageSize?: number;
-}) {
+export async function searchDivisionsForAdmin(
+  query: {
+    q: string;
+    level?: DivisionLevel;
+    isActive?: boolean;
+    page?: number;
+    pageSize?: number;
+  },
+  locale: string,
+) {
   const page = resolvePage(query);
   const { rows, total } = await searchDivisionsPage({
     q: query.q,
@@ -198,7 +238,16 @@ export async function searchDivisionsForAdmin(query: {
     skip: page.skip,
     take: page.take,
   });
-  return { divisions: await attachAncestors(rows), ...pageMeta(total, page) };
+  return {
+    divisions: await forReader(await attachAncestors(rows), locale),
+    ...pageMeta(total, page),
+  };
+}
+
+/** One place as the panel's own page reads it. */
+export async function readDivisionForAdmin(id: string, locale: string) {
+  const [division] = await forReader([await getDivisionForAdmin(id)], locale);
+  return division!;
 }
 
 export async function getDivisionForAdmin(id: string): Promise<DivisionWithAncestorsDTO> {

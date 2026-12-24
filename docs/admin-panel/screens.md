@@ -307,7 +307,8 @@ is 409 `currency.already_exists`. A rate is a plain positive decimal (422 on `ra
 
 ### `divisions`
 
-**Nav** `system.divisions`. Countries to cities, as a tree with move, reorder and translation. A place a
+**Nav** `system.divisions`. Countries to cities, as a tree with move, reorder and translation. Show
+`displayName`, edit `name`, and open a row only when `childCount` is above zero. A place a
 shipping zone lists is not deleted (409 `geo.named_by_shipping_zone`, naming the zones); a move onto a
 name taken at the new parent is 409 `geo.sibling_name_taken`. A reorder may list some siblings: the rest
 follow.

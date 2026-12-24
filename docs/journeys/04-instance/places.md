@@ -38,7 +38,9 @@ flowchart TD
 
 **Where they are.** Places, nothing open.
 
-1. → `GET /admin/divisions/?parentId=` (empty: the roots) → by their order, then name.
+1. → `GET /admin/divisions/?parentId=` (empty: the roots) → by their order, then name. Each row has
+   its name as written (`name`) and in the reader's language (`displayName`), and how many places are directly
+   under it (`childCount`, retired ones too).
 2. They open Iran → `GET /admin/divisions/?parentId=<id>` → provinces. They open one →
    `GET /admin/divisions/{id}` → the place with its ancestors from the root.
 3. They are looking for a town they do not know the province of → `GET /admin/divisions/search?q=...`
