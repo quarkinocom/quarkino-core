@@ -35,32 +35,34 @@ A requester's conversation as they read it: each public message as it is written
 - **Kept:** up to 500 events, for 86400 seconds
 - **A reader that cannot keep up:** is disconnected, and resumes from its cursor
 
-| Event     | Data                                                                                                                                                                                      | Ends the topic |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `message` | `id`: string, `seq`: integer, `rev`: integer, `author`: object, `body`: any, `redacted`: boolean, `truncated`: boolean, `attachments`: array, `clientMessageId`: any, `createdAt`: string | no             |
-| `ticket`  | `number`: integer, `statusCategory`: string                                                                                                                                               | no             |
+| Event             | Data                                                                                                                                                                                      | Ends the topic |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `message`         | `id`: string, `seq`: integer, `rev`: integer, `author`: object, `body`: any, `redacted`: boolean, `truncated`: boolean, `attachments`: array, `clientMessageId`: any, `createdAt`: string | no             |
+| `message_updated` | `id`: string, `seq`: integer, `rev`: integer, `author`: object, `body`: any, `redacted`: boolean, `truncated`: boolean, `attachments`: array, `clientMessageId`: any, `createdAt`: string | no             |
+| `ticket`          | `number`: integer, `statusCategory`: string                                                                                                                                               | no             |
 
 ## `helpdesk.desk`
 
 One conversation as the operator desk reads it: every message, public and internal, its assignment, team, tags and whether it is open, and its ticket's status and priority. The topic's id is the conversation's; the operators who can see it read it.
 
-- **Owner:** helpdesk · **Since:** 1.0.0 · **Feature:** `helpdesk_tickets`
+- **Owner:** helpdesk · **Since:** 1.0.0
 - **Who may subscribe:** whoever the module lets in, asked per topic
 - **Delivery:** logged: kept, and handed to a reader who comes back with its cursor
 - **Kept:** up to 1000 events, for 86400 seconds
 - **A reader that cannot keep up:** is disconnected, and resumes from its cursor
 
-| Event          | Data                                                                                                                                                                                                                                                                                                 | Ends the topic |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `message`      | `id`: string, `seq`: integer, `publicSeq`: any, `rev`: integer, `kind`: string, `visibility`: string, `authorType`: string, `authorUserId`: any, `author`: any, `body`: any, `redacted`: boolean, `truncated`: boolean, `event`: any, `channel`: string, `clientMessageId`: any, `createdAt`: string | no             |
-| `conversation` | `assigneeId`: any, `departmentId`: any, `isOpen`: boolean, `tags`: array                                                                                                                                                                                                                             | no             |
-| `ticket`       | `number`: integer, `status`: string, `priority`: string                                                                                                                                                                                                                                              | no             |
+| Event             | Data                                                                                                                                                                                                                                                                                                 | Ends the topic |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `message`         | `id`: string, `seq`: integer, `publicSeq`: any, `rev`: integer, `kind`: string, `visibility`: string, `authorType`: string, `authorUserId`: any, `author`: any, `body`: any, `redacted`: boolean, `truncated`: boolean, `event`: any, `channel`: string, `clientMessageId`: any, `createdAt`: string | no             |
+| `message_updated` | `id`: string, `seq`: integer, `publicSeq`: any, `rev`: integer, `kind`: string, `visibility`: string, `authorType`: string, `authorUserId`: any, `author`: any, `body`: any, `redacted`: boolean, `truncated`: boolean, `event`: any, `channel`: string, `clientMessageId`: any, `createdAt`: string | no             |
+| `conversation`    | `assigneeId`: any, `departmentId`: any, `isOpen`: boolean, `tags`: array                                                                                                                                                                                                                             | no             |
+| `ticket`          | `number`: integer, `status`: string, `priority`: string                                                                                                                                                                                                                                              | no             |
 
 ## `helpdesk.agent`
 
 One operator's own stream in one organisation: a summary of every change to a conversation assigned to them, and conversations given to them or taken away. The topic's id is `<organizationId>_<userId>`; that operator reads it while they hold helpdesk:work there.
 
-- **Owner:** helpdesk · **Since:** 1.0.0 · **Feature:** `helpdesk_tickets`
+- **Owner:** helpdesk · **Since:** 1.0.0
 - **Who may subscribe:** whoever the module lets in, asked per topic
 - **Delivery:** logged: kept, and handed to a reader who comes back with its cursor
 - **Kept:** up to 500 events, for 86400 seconds
@@ -76,7 +78,7 @@ One operator's own stream in one organisation: a summary of every change to a co
 
 One queue: a team's (the topic's id is the department's) or an organisation's unrouted conversations (`org_<organizationId>`). A summary of each conversation there as it changes, and the ones that left it. Read by whoever would see a conversation waiting there.
 
-- **Owner:** helpdesk · **Since:** 1.0.0 · **Feature:** `helpdesk_tickets`
+- **Owner:** helpdesk · **Since:** 1.0.0
 - **Who may subscribe:** whoever the module lets in, asked per topic
 - **Delivery:** logged: kept, and handed to a reader who comes back with its cursor
 - **Kept:** up to 1000 events, for 86400 seconds
