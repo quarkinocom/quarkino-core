@@ -236,6 +236,30 @@ from the moment of connecting) and cannot resume. A socket on it is one of the p
 and is counted with the others; it is not ended for its age, because an old client does not know
 `rt.reauth`.
 
+## The helpdesk
+
+Where the `helpdesk` module runs, with `helpdesk_tickets` on, four kinds carry the desk and the
+requester's thread ([the list](realtime-kinds.md)):
+
+| Topic                                                                    | Who may read it                                                                         |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `helpdesk.thread:<conversation id>`                                      | The conversation's signed-in requester. Never an operator                               |
+| `helpdesk.desk:<conversation id>`                                        | The operators who can see the conversation, as `GET /admin/helpdesk/conversations/{id}` |
+| `helpdesk.agent:<organization id>_<user id>`                             | That operator, while they hold `helpdesk:work` in that organisation                     |
+| `helpdesk.queue:<department id>`, `helpdesk.queue:org_<organization id>` | Whoever would see an unassigned conversation waiting in that team, or unrouted          |
+
+An operator follows their `agent` topic, one `queue` per team, and the `desk` of the conversation
+they have open; the others assigned to them arrive as `agent` `conversation` lines, so five chats cost
+no extra topic. Who may read is asked in the conversation's organisation, from your membership there:
+the same answer as the desk's REST routes, re-asked at every recheck (a lost grant loses the topic
+within 90 s).
+
+Every message is said after it is stored, at least once: keep the highest `seq` you have per
+conversation (on `thread`, it is the `publicSeq`), drop an `id` you already have unless its `rev` is
+higher, and on a gap wait a second, then read `GET …/messages?afterSeq=<last>`. A `message` whose
+`truncated` is true carries only the first 8 KB of its body: read the message by REST. After
+`rt.reset`, or a first open, read the messages and the lists by REST, then go on live.
+
 ## Reconnecting without losing or repeating anything
 
 Keep the `id` of the last event you received. On reconnecting, send it back:

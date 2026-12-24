@@ -376,6 +376,7 @@ describe("what the publisher answers (D-011 §5.6)", () => {
     expect(message.publishedAt).not.toBeNull();
     for (const topic of [threadTopic(c.id), deskTopic(c.id)]) {
       const [event] = (await logOf(topic)).filter((e) => e.name === "message");
+      expect(event, `${topic}: the long message was refused by the layer, not cut`).toBeDefined();
       const data = event!.data as { body: string; truncated: boolean };
       expect(data.truncated).toBe(true);
       expect(Buffer.byteLength(data.body, "utf8")).toBeLessThanOrEqual(8 * 1024);
@@ -411,7 +412,9 @@ describe("what the desk's writes tell the open screens (D-011 §5.4)", () => {
     });
     expect(res.statusCode).toBe(200);
 
-    expect((await logOf(deskTopic(c.id))).find((e) => e.name === "conversation")!.data).toEqual({
+    const moved = (await logOf(deskTopic(c.id))).find((e) => e.name === "conversation");
+    expect(moved, "the move said no desk.conversation").toBeDefined();
+    expect(moved!.data).toEqual({
       assigneeId: agent2.id,
       departmentId: t2.id,
       isOpen: true,

@@ -69,7 +69,9 @@ later request). The delivery row records the address and the conversation, not t
 | The conversation became an account's | 401                                         | The same                              | Sign in                     |
 | A closed ticket                      | 409                                         | "Closed"                              | Open a new one              |
 
-**What else changes.** Each use stamps the link's `lastUsedAt`, at most once a minute.
+**What else changes.** Each use stamps the link's `lastUsedAt`, at most once a minute. A reply is
+published to the desk after the commit, as a signed-in requester's is; a guest reads no stream (the
+thread topic is a signed-in requester's), and follows the answer by reading the messages.
 
 **Can it be taken back.** The team revokes or re-sends the link (C5b calls `revokeGuestLinks` /
 `issueGuestLink`); erasing the address (C12) revokes every link to it. A revoked link also closes the

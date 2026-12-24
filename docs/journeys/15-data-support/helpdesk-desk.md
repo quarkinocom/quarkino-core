@@ -84,6 +84,12 @@ realtime reset.
    first, notes marked `INTERNAL`, with `lastSeq` and `hasMore`. Scrolling back →
    `?beforeSeq=<first shown>`; after a reconnect → `?afterSeq=<last seen>` until `hasMore` is false.
 3. As the thread is shown → `POST …/receipts { readSeq: <last shown> }` → 204.
+4. While it is open, it stays current by itself → subscribe `helpdesk.desk:<id>`, beside their
+   `helpdesk.agent:<org id>_<their id>` and one `helpdesk.queue:<team id>` per team
+   ([real-time](../../realtime.md#the-helpdesk)): every message, notes included, as `message` by
+   `seq`; who has it and its tags as `conversation`; the ticket as `ticket`. They are let in by the
+   same rule as step 1, in the conversation's organisation: what step 1 answers 404 the socket
+   refuses (`rt.denied`), and a grant taken away loses the topic within 90 s.
 
 **Result.** The operator's `readSeq` is the last `seq` shown; the row's `unread` and the
 conversation's fall to what came after it.
@@ -116,7 +122,8 @@ never moves this operator's `unread`.
 2. On closing it → `POST …/presence { state: "left" }` → 204.
 
 **Result.** Their state is held for 30 s in Redis, never in the database; `left` removes it at once.
-The live desk (C9) will tell colleagues who is looking; push suppression reads the same hash.
+The live desk kind (`helpdesk.deskLive`, D7) will tell colleagues who is looking; push suppression
+reads the same hash.
 
 **If, and else.**
 
@@ -127,7 +134,7 @@ The live desk (C9) will tell colleagues who is looking; push suppression reads t
 | Redis is away                            | 204, nothing held                          | Nobody sees them     | —             |
 
 **What else changes.** Nothing stored. `publishPresence` is called and answers `skipped` until the
-live desk kind exists.
+live desk kind (D7) exists; C9's kinds are the logged ones.
 
 **Order and time.** A state not posted again lapses after 30 s: a closed laptop shows nobody.
 
