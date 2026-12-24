@@ -40,6 +40,12 @@ flowchart TD
   PQ["Profile queue"] --> PD["Decision on a profile"] --> PA["Owner's message"]
 ```
 
+**What else it tells.** A decision that moves a review's status, one by one or in bulk, and the
+community's reports putting an approved review back on hold, state `engagement.review.moderated`
+(the post, its entry, its organisation and the new status) in the same transaction. A decision that
+leaves the status as it was, or one on a comment, states nothing
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Clear the morning's queue

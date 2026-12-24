@@ -279,6 +279,9 @@ export const ENV: Readonly<Record<string, Mark>> = {
   COOKIE_SAMESITE: stable("the cookies' SameSite attribute"),
   OTP_PEPPER: stable("peppers one-time codes at rest"),
   ENCRYPTION_KEY: stable("the secret box's key"),
+  SMS_TEST_NUMBERS: experimental(
+    "test phone numbers with a fixed sign-in code, for a stage; refused in production, and its use on a stage is still for the maintainer to settle",
+  ),
   CORS_ORIGIN: stable("the origins allowed to call with credentials"),
   PUBLIC_APP_URL: stable("the API's public address"),
   ADMIN_APP_URL: stable("the admin panel's public address, where the reset link lands"),

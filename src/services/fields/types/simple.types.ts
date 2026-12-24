@@ -1,4 +1,10 @@
 import { DEFAULT_MAX_INPUT } from "../../../utils/safe-regex.js";
+import { asciiDigits } from "../../../utils/phone.js";
+import {
+  CHECKSUM_ALGORITHMS,
+  isChecksumAlgorithm,
+  passesCheckDigit,
+} from "../../../utils/check-digit.js";
 import { defineFieldType } from "../define.js";
 import { sanitizeRichText } from "../rich-text.js";
 import {
@@ -85,6 +91,22 @@ function checkLength(spec: FieldSpec, value: string, patterned = false): FieldVa
 }
 
 /**
+ * A text field whose value ends in a check digit (`config.checksum`).
+ *
+ * The value is a number written in digits, so Persian and Arabic digits are
+ * read as ASCII and stored that way (one identifier, one stored form, however
+ * the keyboard typed it), and then checked by the named algorithm. Checked
+ * before the length and the pattern, on the folded value, so a `maxLength` or
+ * a `^\d{10}$` written for ASCII digits holds for a Persian keyboard too.
+ */
+function checkDigitOf(spec: FieldSpec, value: string): string | FieldValueResult {
+  const algorithm = configOf(spec).checksum;
+  if (!isChecksumAlgorithm(algorithm)) return value;
+  const digits = asciiDigits(value);
+  return passesCheckDigit(algorithm, digits) ? digits : reject("field.text.checksum");
+}
+
+/**
  * A string, read strictly or coercively per the definition (D1).
  *
  * `trim` is false for rich text only: whitespace inside authored HTML is the
@@ -124,7 +146,10 @@ function stringType(
         minLength: { type: "integer" },
         maxLength: { type: "integer" },
         ...(patterned
-          ? { pattern: { type: "string", minLength: 1, maxLength: MAX_PATTERN_LENGTH } }
+          ? {
+              pattern: { type: "string", minLength: 1, maxLength: MAX_PATTERN_LENGTH },
+              checksum: { type: "string", enum: [...CHECKSUM_ALGORITHMS] },
+            }
           : {}),
       },
       additionalProperties: true,
@@ -134,7 +159,10 @@ function stringType(
       if (context.strictness === "strict" && typeof raw !== "string") {
         return reject("field.text.must_be_text");
       }
-      return checkLength(spec, clean(trim ? String(raw).trim() : String(raw)), patterned);
+      const value = clean(trim ? String(raw).trim() : String(raw));
+      if (!patterned) return checkLength(spec, value);
+      const checked = checkDigitOf(spec, value);
+      return typeof checked === "string" ? checkLength(spec, checked, true) : checked;
     },
   });
 }

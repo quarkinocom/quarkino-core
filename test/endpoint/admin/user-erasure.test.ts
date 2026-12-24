@@ -95,7 +95,10 @@ const client = prisma as unknown as Record<
  * delete rows the map explicitly spares, and the only way to pass would be to
  * take a colleague's shared workspace away.
  */
-const remaining = (model: string, subject: { id: string; email: string }) => {
+const remaining = (
+  model: string,
+  subject: { id: string; email: string; verifiedEmail: string | null },
+) => {
   const entry = personalData()[model];
   const only = entry && entry.holds === "personal" ? entry.eraseOnly?.where : undefined;
   const where = whereForSubject(model, subject);
@@ -118,7 +121,8 @@ async function populatedCustomer() {
     phone: `+3933311${String(100000 + fixtureCounter).slice(-5)}`,
     username: `sara.ahmadi.${fixtureCounter}`,
   });
-  const subject = { id: user.id, email: user.email };
+  // A test account proved its address (`asUser`), so its guest rows are reached by it.
+  const subject = { id: user.id, email: user.email, verifiedEmail: user.email };
 
   await prisma.user.update({
     where: { id: user.id },
@@ -561,14 +565,28 @@ describe("the order the map derives", () => {
   });
 
   it("builds a nested where for a grandchild", () => {
-    const where = whereForSubject("CaseDownloadToken", { id: "u1", email: "a@b.test" });
+    const where = whereForSubject("CaseDownloadToken", {
+      id: "u1",
+      email: "a@b.test",
+      verifiedEmail: "a@b.test",
+    });
     // document → case → userId, which is exactly how the rows are reached.
     expect(where).toEqual({ document: { case: { userId: "u1" } } });
   });
 
   it("reaches a row by address where there is no account link", () => {
-    expect(whereForSubject("DownloadGrant", { id: "u1", email: "a@b.test" })).toEqual({
-      email: "a@b.test",
-    });
+    expect(
+      whereForSubject("DownloadGrant", { id: "u1", email: "a@b.test", verifiedEmail: "a@b.test" }),
+    ).toEqual({ email: "a@b.test" });
+  });
+
+  it("🔒 never reaches a row by an address the account did not prove", () => {
+    // The address is the account's, and nobody confirmed it is theirs: a row a
+    // guest left under it is that guest's, and stays (F-089 for the erasure).
+    const unproven = { id: "u1", email: "a@b.test", verifiedEmail: null };
+    expect(whereForSubject("DownloadGrant", unproven)).toEqual({ email: { in: [] } });
+    for (const model of ["Order", "NewsletterSubscriber", "StockWaitlistEntry", "FormSubmission"]) {
+      expect(JSON.stringify(whereForSubject(model, unproven)), model).not.toContain("a@b.test");
+    }
   });
 });

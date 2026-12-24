@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { faTemplates } from "./reference-data.js";
+import { orderEvents } from "./events/order.events.js";
+import { commerceEvents } from "./events/commerce.events.js";
+import { inventoryEvents } from "./events/inventory.events.js";
+
+/**
+ * The Persian copy of the order and stock notices' text and inbox row.
+ *
+ * Every notice that may go as a text has its Persian text and inbox copy, and
+ * each says exactly what its English copy says: the same placeholders, no
+ * fewer (a fact left out) and no more (a placeholder the event never fills).
+ */
+const placeholders = (text: string) =>
+  [...text.matchAll(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g)].map((m) => m[1]).sort();
+
+const notices = [...orderEvents, ...commerceEvents, ...inventoryEvents].filter((event) =>
+  event.channels.includes("sms"),
+);
+const fa = faTemplates("Site");
+
+describe("the Persian order and stock notices", () => {
+  it("covers the notices that go as a text", () => {
+    expect(notices.map((event) => event.key).sort()).toEqual(
+      [
+        "inventory.back_in_stock",
+        "order.cancelled",
+        "order.confirmation",
+        "order.delivered",
+        "order.edited",
+        "order.handed_to_courier",
+        "order.out_for_delivery",
+        "order.shipped",
+        "order.state_changed",
+        "order.withdrawal",
+        "reservation.expiring",
+      ].sort(),
+    );
+  });
+
+  const cases = notices.flatMap((event) =>
+    (["sms", "inbox"] as const).map((kind) => [event, kind] as const),
+  );
+  it.each(cases)(
+    "%# has a Persian copy with the English one's placeholders",
+    (event, kind) => {
+      const english = event.defaultsByKind?.[kind];
+      const persian = fa.find(
+        (template) => template.eventKey === event.key && template.channelKind === kind,
+      );
+      expect(english, `${event.key} ${kind}`).toBeDefined();
+      expect(persian, `${event.key} ${kind} has no Persian copy`).toBeDefined();
+      expect(placeholders(persian!.subject), `${event.key} ${kind} subject`).toEqual(
+        placeholders(english!.subject),
+      );
+      expect(placeholders(persian!.body), `${event.key} ${kind} body`).toEqual(
+        placeholders(english!.body),
+      );
+      // Written in Persian, not the English copied across.
+      expect(`${persian!.subject} ${persian!.body}`).toMatch(/[\u0600-\u06FF]/);
+    },
+  );
+});

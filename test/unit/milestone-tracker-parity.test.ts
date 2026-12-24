@@ -112,6 +112,13 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the actions the audit log can hold (#222) are the filter values of the audit log T30.64 " +
       "covers; the work is tracked on the new tracker's #222.",
   },
+  "T30.246": {
+    by: "T30.16",
+    reason:
+      "the step-up's phone code is account security, which T30.16 covers and which is at the " +
+      "ten-endpoint cap; an account's own back-in-stock requests ride with it as the same " +
+      "passwordless customer. The work is tracked on the new tracker, in the storefront work's pull request.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:

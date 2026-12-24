@@ -884,6 +884,8 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
       id: user.id,
       email: user.email,
       emailVerifiedAt: user.emailVerifiedAt,
+      phone: user.phone,
+      phoneVerifiedAt: user.phoneVerifiedAt,
     }),
   );
 

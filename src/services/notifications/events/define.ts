@@ -71,6 +71,13 @@ export interface NotificationEventDefinition {
    * a pattern is what the gateway expects. An operator may change it.
    */
   smsForm?: SmsForm;
+  /**
+   * Kinds among {@link channels} whose route an install or an upgrade seeds
+   * switched OFF. For a metered kind on an event that fires per order: an
+   * instance that never chose to pay for a text per order does not start to
+   * because it upgraded. The operator switches the route on.
+   */
+  routedOffByDefault?: ChannelKind[];
   /** Allowed placeholder names — drives template validation + the admin UI. */
   variables: string[];
   /** Seeded default copy (an admin edit overrides it; a re-sync won't). */
@@ -238,6 +245,13 @@ export function defineNotificationEvent(
       );
     }
     if (!channels.includes(kind)) channels.push(kind);
+  }
+  for (const kind of def.routedOffByDefault ?? []) {
+    if (!channels.includes(kind)) {
+      throw new Error(
+        `Notification event "${def.key}" seeds the ${kind} route off, and declares no ${kind} channel.`,
+      );
+    }
   }
   if (typeof def.transactional !== "boolean") {
     throw new Error(

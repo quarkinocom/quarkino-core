@@ -30,6 +30,7 @@ import {
 import {
   beginStepUpWebAuthn,
   performStepUp,
+  requestStepUpPhoneCode,
   verifyStepUpToken,
   type StepUpInput,
 } from "../../services/security/step-up.service.js";
@@ -210,7 +211,22 @@ export async function postRevokeAllTrustedDevices(request: FastifyRequest, reply
 export interface StepUpBody {
   code?: string;
   password?: string;
+  phoneCode?: string;
   webauthn?: { authToken: string; response: unknown };
+}
+
+/** `POST /me/security/step-up/phone-code`: a code to the account's own phone. */
+export async function postStepUpPhoneCode(request: FastifyRequest, reply: FastifyReply) {
+  noStore(reply);
+  return reply
+    .code(200)
+    .send(
+      await requestStepUpPhoneCode(
+        request.user.userId,
+        { ipAddress: request.ip, userAgent: request.headers["user-agent"] },
+        request.log,
+      ),
+    );
 }
 
 export async function postStepUpOptions(request: FastifyRequest, reply: FastifyReply) {
@@ -229,6 +245,7 @@ export async function postStepUp(
     {
       code: request.body.code,
       password: request.body.password,
+      phoneCode: request.body.phoneCode,
       webauthn: request.body.webauthn as StepUpInput["webauthn"],
     },
     { ipAddress: request.ip, userAgent: request.headers["user-agent"] },

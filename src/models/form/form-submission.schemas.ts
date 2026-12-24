@@ -88,7 +88,9 @@ const submissionListItemSchema = {
     formSlug: { type: "string" },
     formTitle: { type: "string" },
     contactName: { type: ["string", "null"] },
-    contactEmail: { type: "string" },
+    // Null when the sender gave only a phone; one of the two is always set.
+    contactEmail: { type: ["string", "null"] },
+    contactPhone: { type: ["string", "null"] },
     isRead: { type: "boolean" },
     status: { type: "string", enum: SUBMISSION_STATUSES },
     replyCount: { type: "integer" },
@@ -170,7 +172,8 @@ const submissionDetailSchema = {
     // two are not the same question.
     user: actorSchema,
     contactName: { type: ["string", "null"] },
-    contactEmail: { type: "string" },
+    // Null when the sender gave only a phone: a reply cannot then be emailed.
+    contactEmail: { type: ["string", "null"] },
     contactPhone: { type: ["string", "null"] },
     values: { type: "array", items: submissionValueSchema },
     isRead: { type: "boolean" },

@@ -3,6 +3,7 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { claimed, StaleRecordError } from "../../database/record-version.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { whereForOrg } from "../../services/authz/scope.js";
+import { stateSettingChanged } from "../../services/settings/setting-changed.js";
 
 /**
  * The organisation settings overlay (#153, M34).
@@ -34,10 +35,14 @@ export function upsertOverride(
   value: Prisma.InputJsonValue | null,
 ) {
   const data = { value: value === null ? Prisma.JsonNull : value };
-  return prisma.organizationSetting.upsert({
-    where: { organizationId_key: { organizationId, key } },
-    create: { organizationId, key, ...data },
-    update: data,
+  return prisma.$transaction(async (tx) => {
+    const written = await tx.organizationSetting.upsert({
+      where: { organizationId_key: { organizationId, key } },
+      create: { organizationId, key, ...data },
+      update: data,
+    });
+    await stateSettingChanged(tx, key, organizationId);
+    return written;
   });
 }
 
@@ -65,12 +70,17 @@ export async function writeOverrideAt(
           data,
         }),
       );
+      await stateSettingChanged(tx, key, organizationId);
       return tx.organizationSetting.findUniqueOrThrow({ where: id });
     });
   }
   if (instanceVersion.getTime() !== expected.getTime()) throw new StaleRecordError();
   try {
-    return await prisma.organizationSetting.create({ data: { organizationId, key, ...data } });
+    return await prisma.$transaction(async (tx) => {
+      const made = await tx.organizationSetting.create({ data: { organizationId, key, ...data } });
+      await stateSettingChanged(tx, key, organizationId);
+      return made;
+    });
   } catch (error) {
     // Somebody answered it first, between the read above and this.
     if (isUniqueViolation(error)) throw new StaleRecordError();
@@ -80,8 +90,10 @@ export async function writeOverrideAt(
 
 /** Remove an override, returning whether there was one. */
 export async function deleteOverride(organizationId: string, key: string): Promise<boolean> {
-  const { count } = await prisma.organizationSetting.deleteMany({
-    where: { organizationId, key },
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.organizationSetting.deleteMany({ where: { organizationId, key } });
+    // The organisation reads the instance's value again: its answer changed.
+    if (count > 0) await stateSettingChanged(tx, key, organizationId);
+    return count > 0;
   });
-  return count > 0;
 }

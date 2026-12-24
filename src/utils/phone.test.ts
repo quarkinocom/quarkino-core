@@ -66,6 +66,15 @@ describe("completePhoneNumber (a number as somebody wrote it)", () => {
     expect(completePhoneNumber("(0912) 123-4567", "98")).toBe("+989121234567");
   });
 
+  it("reads Persian and Arabic digits as the digits they are", () => {
+    expect(completePhoneNumber("۰۹۱۲ ۱۲۳ ۴۵۶۷", "98")).toBe("+989121234567");
+    expect(completePhoneNumber("٠٩١٢١٢٣٤٥٦٧", "98")).toBe("+989121234567");
+    expect(completePhoneNumber("+۹۸۹۱۲۱۲۳۴۵۶۷", null)).toBe("+989121234567");
+    // A number copied out of a right-to-left contacts app carries direction marks.
+    expect(completePhoneNumber("\u200e+98 912 123 4567\u200f", null)).toBe("+989121234567");
+    expect(normalisePhoneNumber("۰۰۹۸۹۱۲۱۲۳۴۵۶۷")).toBe("+989121234567");
+  });
+
   it("guesses no country: with no calling code a national number is not a number", () => {
     expect(completePhoneNumber("0912 123 4567", null)).toBeNull();
   });
@@ -76,5 +85,13 @@ describe("completePhoneNumber (a number as somebody wrote it)", () => {
     expect(completePhoneNumber("9121234567", "98")).toBeNull();
     expect(completePhoneNumber("", "98")).toBeNull();
     expect(completePhoneNumber("not a number", "98")).toBeNull();
+  });
+});
+
+describe('normalise("phone") (the lookup form) folds the digits too', () => {
+  it("reads Persian and Arabic digits as ASCII", () => {
+    expect(normalise("phone", "۰۹۱۲۱۲۳۴۵۶۷")).toBe("09121234567");
+    expect(normalise("phone", "٠٩١٢-١٢٣-٤٥٦٧")).toBe("09121234567");
+    expect(normalise("phone", "+۹۸ ۹۱۲ ۱۲۳ ۴۵۶۷")).toBe("+989121234567");
   });
 });

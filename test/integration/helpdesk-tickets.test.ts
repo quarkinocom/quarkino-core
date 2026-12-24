@@ -329,7 +329,9 @@ describe("the data lifecycle", () => {
       }),
     ]);
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: sara.id, email: sara.email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: sara.id, email: sara.email, verifiedEmail: sara.email }),
+    );
     const after = await prisma.helpdeskTicket.findUniqueOrThrow({
       where: { conversationId: thread.id },
     });

@@ -1,0 +1,28 @@
+meta {
+  name: Update a saved address
+  type: http
+  seq: 32
+}
+
+patch {
+  url: {{baseUrl}}/me/addresses/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /me/addresses/{id}
+  Tier: authenticated-write · Auth: user
+}

@@ -166,6 +166,9 @@ export default function adminSubmissionRoutes(fastify: FastifyInstance) {
       schema: {
         tags: ["admin"],
         summary: "Reply to a submission (saved + emailed to the submitter)",
+        description:
+          "409 `form.reply_needs_an_email` when the sender gave a phone and no email: there is no " +
+          "address to mail, and nothing is saved.",
         operationId: "replyToSubmission",
         security: [{ cookieAuth: [] }],
         params: submissionIdParamsSchema,
@@ -176,6 +179,7 @@ export default function adminSubmissionRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          409: errorRef,
         },
       },
     },

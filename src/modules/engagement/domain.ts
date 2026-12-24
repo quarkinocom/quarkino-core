@@ -1,5 +1,5 @@
 import { ENGAGEMENT_MERGE_STEPS } from "./account-merge.js";
-import { FORM_SUBMITTED } from "./public/events.js";
+import { FORM_SUBMITTED, REVIEW_MODERATED } from "./public/events.js";
 import type { Contributions } from "../contributions.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
 import { caseEvents } from "../../services/notifications/events/case.events.js";
@@ -15,7 +15,7 @@ import { UGC_RECIPE_KINDS, UGC_RECIPE_RECORDS } from "../../services/ugc/recipe-
 /** Engagement's domain registries (M72 T72.3): forms, the newsletter, cases and posts. */
 export const ENGAGEMENT_DOMAIN = {
   notificationEvents: [...newsletterEvents, ...formEvents, ...caseEvents, ...ugcEvents],
-  domainEvents: [FORM_SUBMITTED],
+  domainEvents: [FORM_SUBMITTED, REVIEW_MODERATED],
   // M72 T72.5: the capabilities its inboxes, the newsletter, cases and posts.
   // M76 T76.2 (#1288): and `forms:manage`, once the form field metadata was
   // its route.

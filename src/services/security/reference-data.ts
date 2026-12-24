@@ -6,6 +6,7 @@ import {
   DEFAULT_POW_AFTER_FAILURES,
   DEFAULT_POW_DIFFICULTY,
   DEFAULT_STEP_UP_MAX_AGE_MINUTES,
+  DEFAULT_STEP_UP_PHONE_COOLDOWN_HOURS,
   DEFAULT_TRUSTED_DEVICE_DAYS,
   DEFAULT_TWO_FACTOR_ISSUER,
 } from "../settings/security-settings.js";
@@ -99,6 +100,13 @@ export function securitySettingSpecs(): SettingSpec[] {
       label: "Step-up proof lifetime (minutes)",
       type: "NUMBER",
       value: DEFAULT_STEP_UP_MAX_AGE_MINUTES,
+    },
+    {
+      key: "security_step_up_phone_cooldown_hours",
+      label:
+        "Step-up by a code to the phone: hours from when the number was confirmed, or last changed if later, before it counts",
+      type: "NUMBER",
+      value: DEFAULT_STEP_UP_PHONE_COOLDOWN_HOURS,
     },
     // M64 T64.5 (D64.5, D64.5a) — how hard the instance looks at a sign-in that
     // does not resemble the account's own past. One key per context, because

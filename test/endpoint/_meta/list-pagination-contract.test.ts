@@ -430,6 +430,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "`pushDeviceListResponseSchema` precedent: a property of that account rather than a page of " +
     "things. It is bounded by how many cards one person has given us, and the screen it feeds is " +
     "a revoke list where seeing all of them at once is the point.",
+  ownWaitlistResponseSchema:
+    "the products ONE account is waiting for, on the `subscriptionListResponseSchema` precedent: " +
+    "a property of that account rather than a page of things, bounded by what one person asked " +
+    "to be told about and capped at 200 newest. The screen it feeds is a list of stop buttons.",
   subscriptionListResponseSchema:
     "the memberships ONE person holds (M48 T48.1b AC4), on the `pushDeviceListResponseSchema` " +
     "precedent: a property of that account rather than a page of things. It is bounded by how " +

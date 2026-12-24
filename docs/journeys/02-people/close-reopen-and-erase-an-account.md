@@ -128,7 +128,9 @@ years the instance keeps such documents, fixed now and not moved by a later chan
 one `privacy.erasure_deferred` to the address the account had, with the count, the numbers and the
 earliest date; in every other case the person gets **no** word that it was done. The postponed ones
 appear on the privacy desk. Search and lists drop the person at once. Files already exported are
-outside.
+outside. Erasure now matches guest records by verified contact only: what a guest left under the
+account's address or phone goes with the account only once the account proved that address
+(`emailVerifiedAt`) or phone (`phoneVerifiedAt`), as the data copy reads it (F-089).
 
 **Order and time.** The keys of the stored copies are read first, then one transaction under the floor
 lock for the database, then the files are removed (only once the erasure went through) and the notice

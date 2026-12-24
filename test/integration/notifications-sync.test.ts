@@ -27,20 +27,22 @@ describe("syncNotificationEvents (M10 T10.4)", () => {
     const events = await prisma.notificationEvent.count();
     expect(events).toBe(everyNotificationEvent().length);
 
-    // A user-audience event gets a USER email route + template.
+    // A user-audience event gets a USER route + template per kind it declares:
+    // the email and the inbox on, the metered text off.
     const conf = await prisma.notificationEvent.findUnique({
       where: { key: "order.confirmation" },
-      include: { channels: true, templates: true },
+      include: { channels: { orderBy: { channelKind: "asc" } }, templates: true },
     });
     expect(conf?.audienceUser).toBe(true);
-    expect(conf?.channels).toHaveLength(1);
-    expect(conf?.channels[0]).toMatchObject({
-      channelKind: "email",
-      audience: "USER",
-      position: 0,
-    });
-    expect(conf?.templates[0]).toMatchObject({ audience: "USER", isCustomized: false });
-    expect(conf?.templates[0]?.subject).toContain("confirmed");
+    const routes = conf?.channels.map((c) => [c.channelKind, c.audience, c.position, c.isEnabled]);
+    expect(routes).toEqual([
+      ["email", "USER", 0, true],
+      ["inbox", "USER", 0, true],
+      ["sms", "USER", 0, false],
+    ]);
+    const email = conf?.templates.find((t) => t.channelKind === "email");
+    expect(email).toMatchObject({ audience: "USER", isCustomized: false });
+    expect(email?.subject).toContain("confirmed");
   });
 
   it("routes the lead notification to the ADMIN audience", async () => {
@@ -70,6 +72,35 @@ describe("syncNotificationEvents (M10 T10.4)", () => {
     );
     expect(routes).toBe(expected);
     expect(templates).toBe(expected);
+  });
+
+  it("🔴 seeds a route the event declares off as off, as the install does, and keeps an operator's answer", async () => {
+    await syncNotificationEvents(prisma);
+    const declaredOff = everyNotificationEvent().filter(
+      (def) => (def.routedOffByDefault ?? []).length > 0,
+    );
+    expect(declaredOff.length).toBeGreaterThan(0);
+    for (const def of declaredOff) {
+      for (const channelKind of def.channels) {
+        const route = await prisma.notificationEventChannel.findFirstOrThrow({
+          where: { eventKey: def.key, channelKind, audience: "USER", position: 0 },
+        });
+        expect(route.isEnabled, `${def.key} ${channelKind}`).toBe(
+          !def.routedOffByDefault!.includes(channelKind),
+        );
+      }
+    }
+
+    // The operator switches one on; a re-sync does not switch it back off.
+    await prisma.notificationEventChannel.updateMany({
+      where: { eventKey: "order.shipped", channelKind: "sms", position: 0 },
+      data: { isEnabled: true },
+    });
+    await syncNotificationEvents(prisma);
+    const sms = await prisma.notificationEventChannel.findFirstOrThrow({
+      where: { eventKey: "order.shipped", channelKind: "sms", position: 0 },
+    });
+    expect(sms.isEnabled).toBe(true);
   });
 
   it("preserves an admin's isEnabled toggle and customized template on re-sync", async () => {

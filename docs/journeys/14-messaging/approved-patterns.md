@@ -8,6 +8,15 @@ Some SMS gateways send codes only in a text approved beforehand: the operator re
 - The channel is of a provider that sends patterns. Others answer 409.
 - The text was approved at the gateway, in the gateway's own panel.
 
+**The events that ship as a pattern.** Besides the sign-in code (`auth.otp_code_sms`), the order
+and stock texts are seeded `smsForm: pattern`: `order.confirmation`, `order.edited`,
+`order.handed_to_courier`, `order.shipped`, `order.out_for_delivery`, `order.delivered`,
+`order.cancelled`, `order.state_changed`, `order.withdrawal`, `reservation.expiring` and
+`inventory.back_in_stock` (their text route is seeded off). Switched on with nothing bound, each text
+is a `FAILED` delivery whose error names the reason, never free text and never a silent skip. The
+variables each one offers a parameter are listed on the panel's notifications screen
+([screens.md](../../admin-panel/screens.md#notifications)).
+
 ## The map
 
 ```mermaid

@@ -29,8 +29,12 @@ const { asUser } = await import("../../helpers/actors.js");
 const { hashPassword } = await import("../../../src/utils/password.js");
 const { normalise, findUserByIdentifier } =
   await import("../../../src/services/auth/identifiers.js");
-const { AUTH_SETTINGS_GROUP, AUTH_IDENTIFIERS_KEY, AUTH_METHODS_KEY } =
-  await import("../../../src/services/settings/auth-settings.js");
+const {
+  AUTH_SETTINGS_GROUP,
+  AUTH_IDENTIFIERS_KEY,
+  AUTH_METHODS_KEY,
+  AUTH_DEFAULT_CALLING_CODE_KEY,
+} = await import("../../../src/services/settings/auth-settings.js");
 
 let app: FastifyInstance;
 
@@ -198,6 +202,39 @@ describe("an identifier is read the same way in and out (M34 T34.4b AC2)", () =>
     expect((await signIn(customer.email)).statusCode).toBe(200);
     const row = await prisma.user.findUniqueOrThrow({ where: { id: customer.id } });
     expect(row.phone).toBe("+393337776655");
+  });
+
+  it("signs in by a NATIONAL number when the account was stored in E.164 by a code", async () => {
+    // A one-time code completes `0912…` with the calling code before the
+    // account is made, so the account is under `+98912…`. The password box
+    // must find it under what the person actually types.
+    await setAuth(AUTH_METHODS_KEY, "otp,password");
+    await setAuth(AUTH_IDENTIFIERS_KEY, "email,phone");
+    await setAuth(AUTH_DEFAULT_CALLING_CODE_KEY, "98");
+    const customer = await customerWithPassword({ phone: "+989121234567" });
+
+    for (const typed of ["09121234567", "0912 123 4567", "۰۹۱۲۱۲۳۴۵۶۷", "٠٩١٢١٢٣٤٥٦٧"]) {
+      const res = await signIn(typed);
+      expect(res.statusCode, typed).toBe(200);
+      expect((res.json() as { user: { id: string } }).user.id).toBe(customer.id);
+    }
+  });
+
+  it("guesses no country: with no calling code a national number finds no E.164 account", async () => {
+    await setAuth(AUTH_METHODS_KEY, "otp,password");
+    await setAuth(AUTH_IDENTIFIERS_KEY, "email,phone");
+    await customerWithPassword({ phone: "+989121234568" });
+    expect((await signIn("09121234568")).statusCode).toBe(401);
+  });
+
+  it("still finds an account stored under the national form as typed", async () => {
+    await setAuth(AUTH_METHODS_KEY, "otp,password");
+    await setAuth(AUTH_IDENTIFIERS_KEY, "email,phone");
+    await setAuth(AUTH_DEFAULT_CALLING_CODE_KEY, "98");
+    const customer = await customerWithPassword({ phone: "09121234569" });
+    const res = await signIn("۰۹۱۲ ۱۲۳ ۴۵۶۹");
+    expect(res.statusCode).toBe(200);
+    expect((res.json() as { user: { id: string } }).user.id).toBe(customer.id);
   });
 
   it("does not resolve an identifier the instance has not enabled", async () => {
