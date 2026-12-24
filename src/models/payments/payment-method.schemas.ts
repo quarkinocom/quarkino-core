@@ -20,7 +20,7 @@ export const paymentMethodListContract = defineListContract({
 
 const paymentMethodSchema = {
   type: "object",
-  required: ["id", "key", "title", "providerKey", "enabled"],
+  required: ["id", "key", "title", "providerKey", "enabled", "configured", "missingFields"],
   properties: {
     id: { type: "string" },
     key: { type: "string" },
@@ -34,6 +34,19 @@ const paymentMethodSchema = {
     logoAssetId: { type: ["string", "null"] },
     settings: openResponse(OPEN_REASON.providerSettings),
     credentialFields: { type: "array", items: { type: "string" } },
+    configured: {
+      type: "boolean",
+      description:
+        "It holds every credential and setting its provider requires. A method that does not is " +
+        "saved, and never offered to a payer. False too when the build no longer has its provider.",
+    },
+    missingFields: {
+      type: "array",
+      items: { type: "string", examples: ["credentials.merchant_id"] },
+      description:
+        "The required fields it does not hold, as places in the body: `credentials.<key>` or " +
+        "`settings.<key>`.",
+    },
     sortOrder: { type: "integer" },
     transactionCount: { type: "integer" },
     createdAt: { type: "string", format: "date-time" },
@@ -81,6 +94,7 @@ export const paymentMethodListResponseSchema = {
           "localizedLabel",
           "credentialFields",
           "settingFields",
+          "registrations",
         ],
         properties: {
           key: { type: "string" },
@@ -97,6 +111,16 @@ export const paymentMethodListResponseSchema = {
             description: "The non-secret `settings` keys it reads; null where it declares nothing.",
             anyOf: [{ type: "array", items: providerFieldSchema }, { type: "null" }],
           },
+          registrations: {
+            description:
+              "What the shop registers with the gateway before it works: `server_ip` (the address " +
+              "this server calls from), `callback_domain` (the domain a payer comes back to). An " +
+              "empty list for nothing, null where the gateway's documentation does not say.",
+            anyOf: [
+              { type: "array", items: { type: "string", examples: ["server_ip"] } },
+              { type: "null" },
+            ],
+          },
         },
       },
     },
@@ -109,7 +133,12 @@ export const paymentMethodListQuerySchema = {
   properties: {
     ...paymentMethodListContract.queryProperties,
     offline: { type: "boolean" },
-    trashed: { type: "boolean" },
+    trashed: {
+      type: "boolean",
+      description:
+        "`true` answers ONLY the trashed methods, so its `total` is the size of the trash; left out " +
+        "or `false`, only the live ones. Never both together.",
+    },
     ...paginationQueryProperties,
   },
   additionalProperties: false,

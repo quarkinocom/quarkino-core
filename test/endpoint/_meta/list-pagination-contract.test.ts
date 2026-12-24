@@ -618,6 +618,9 @@ const EXEMPT: Readonly<Record<string, string>> = {
   // #172: the locations a stock transfer picks from, a handful per organisation.
   stockLocationListResponseSchema:
     "the locations of the operator's organisations, a handful each, read whole by the transfer form's two pickers",
+  // #172: the same locations, with what each holds of one unit.
+  unitLocationListResponseSchema:
+    "the locations of the unit's own organisation, a handful, each with its balance: the transfer form shows them all at once",
   stockReasonListResponseSchema:
     "the reason vocabulary (M38 T38.3a) — a closed list an operator keeps in their head, a " +
     "dozen rows bounded by what they chose to define rather than by data. It is rendered as a " +

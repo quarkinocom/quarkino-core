@@ -384,8 +384,11 @@ follow.
   keeps the stored value. Something shaped like a credential in `settings` is 422
   `validation.credential_in_plaintext_settings`.
 - **A method missing a required credential or setting is saved but not offered to payers.** Mark such a
-  method "incomplete" beside "enabled", from the descriptor's `required` and the method's
-  `credentialFields` and `settings`.
+  method "incomplete" beside "enabled" when `configured` is false, and point at its `missingFields`
+  (`credentials.<key>`, `settings.<key>`).
+- A provider's `registrations` says what the shop registers with the gateway first (`server_ip`,
+  `callback_domain`): show it as a step of the form. `null` means not known, so say nothing.
+- `?trashed=true` answers only the trashed methods; its `total` is the count for the trash tab.
 - A provider and `isOffline` that disagree are 422 on `isOffline` (`payment.offline_provider_mismatch`);
   a currency the instance does not list is 422 on `currencyCodes`.
 - None of the redirect gateways refunds through the gateway (`payment_gateway.refund_not_supported`).
@@ -397,13 +400,19 @@ follow.
 [shipping.md](../shipping.md).
 
 - **Build the forms from `GET /admin/shipping/descriptors`** (experimental): every rule type with the
-  fields of its `config` (an amount says `currency: "order"`, a field fed by a list says `list`:
-  `productKinds` or `entries`), every carrier provider with its `configFields` (the notification
+  fields of its `config` (an amount says `currency: "order"` and, in `currencyKey`, which field beside it may name
+  another currency; `source` says what a field's values are the keys of, for a picker; `bound` which end of a band a
+  number is; `suggested` a value to start from), every carrier provider with its `configFields` (the notification
   providers' shape; `null` when it declares none), and `lists.productKinds` and `lists.timeZones`. A
   rule's `collections` are entry ids, not curated collections.
 - A rule field that is not a whole number is 422 `shipping.rule_field_not_whole`, a key the rule does
   not read 422 `shipping.rule_field_unknown`, at the field (`rules[0]…`). A carrier's `settings` are an
   allow-list where its provider declares them.
+- **The methods list**: "price from … in N zones" is `priceFrom` (one per currency, never added or compared) and
+  `zoneCount`; the "no price" chip is `notOfferedReason: "no_price"`, and `offerable: false` with any other reason is
+  the "never offered" warning. `pricedBy: "rules"` has no "from": say that the price depends on the basket.
+- A shipping zone has a fixed `key`, as a tax zone has: name the shipped ones (`european_union`, `home_country`) in the
+  reader's language by it, and show any other by its `name`. A create may send one; left out, it is written from the name.
 - A zone, a method and a rate are each read by id (experimental). A method's read carries `uses` (what
   its delete takes with it; deliveries still to come refuse it, 409) and `rulesPreview` (the fee after
   each rule for a sample parcel; `replacesRunningFee` flags a rate rule that does not build on the fee before it): show
@@ -416,7 +425,7 @@ follow.
 
 **Nav** `commerce.tax`. Classes, zones, rates, a customer's tax profile, VAT id check; `resolve` shows which rate applies and
 is worth a small calculator. A class, a zone and a rate are each read by id; a rate is retired by `isActive` or an end date;
-a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`, experimental).
+a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 
 - **A class is retired** with `PATCH` and `isActive: false` (the default class cannot be: 409
   `tax.default_class_required`). A retired class stays on what names it, and a product that does not
@@ -580,7 +589,9 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 A group (with `memberCount`) and a price list are each read by id (experimental). Deleting a price list
 that holds prices is 409 `price_list.has_prices` with the count: confirm, then send `?force=true`, which
 deletes the prices too. A group a membership plan gives is 409 `customer_group.in_use` (counting
-`plans`). Use of a member's allowance outside the product is recorded with
+`plans`). A person's page shows `effective`, the group in force: with `implicit: true` it is the shop's
+default and they are in no group. A taken key is 409 marked at `key`. Use of a member's allowance outside
+the product is recorded with
 `POST …/memberships/{subscriptionId}/usage` (`amount`, a reason, an `idempotencyKey`; 409 when less is
 left or the plan has none), experimental.
 
@@ -684,13 +695,17 @@ They are guarded by the orders' own permissions. Experimental.
 - **Refunds.** While a refund attempt is left unanswered, a move that refunds is 409
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
   it.
+- **Lines.** Show `lineTotalCents` in the total column, on an order and on a draft: a line with an agreed price is not
+  `unitPriceCents` times `quantity`.
 - **The desk.** A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
   Its `problems` (`key`, `fields`, `message`) say why it could not be priced again; the draft is still
   answered 200 so that shipping can be changed: show them above the totals. Every draft answer carries
   `couponsDropped`, the codes the change took off: say which. A status move on a draft is 409
   `order_desk.finalise_required`: finalise it instead. The placed order's line and
   address routes refuse a draft (409 `order_desk.edit_draft`): edit a draft with the draft routes. A
-  stale `If-Match` is 409 `order_desk.version_stale`.
+  stale `If-Match` is 409 `order_desk.version_stale`. Fill the courier picker from
+  `GET /admin/orders/drafts/{id}/shipping-options` (experimental), asked again after the address or a line changes, and
+  send the option's `methodId` and `methodKey`: any other method is refused.
 - **Retries.** Opening a draft, adding a line or a free line, setting a line's price, adding a line to
   a placed order, a refund and a status move take an optional `Idempotency-Key`: send one per attempt
   and repeat with it after a timeout (`Idempotent-Replayed: true` on the replay).
@@ -716,7 +731,9 @@ finalised order's hold 409 `order_desk.hold_ends_with_order`; a draft's own expi
 **Nav** `commerce.claims`. Returns: list, inspect, decide, transition. An operator opens one for a customer, and
 the reasons are edited. Gap D6, what is left: the flow's states and moves are the code's, with no
 route to read or edit them; a claim says only its `stateKey` and `stateName`, so the panel cannot list the
-moves a claim may make. A claim carries `currency` and `customerUserId` (null for a guest). A move to `rejected` needs a reason, the move's `note` or a rejected item's (422
+moves a claim may make. A claim carries `currency` and `customerUserId` (null for a guest). `GET /admin/claims/{id}`
+also has `refundIfAccepted`: show it beside the decision (pieces, delivery, payment, store credit); it is null once the
+claim is over, when `refundedMinor` says what moved. A move to `rejected` needs a reason, the move's `note` or a rejected item's (422
 `claim.move_rejection_reason_required`): ask for it in the dialog. Decide and transition take an
 optional `Idempotency-Key`; every move is audited (`claim.moved`). Opening a claim counts quantities:
 more than is left on a line is 409 `claim.quantity_exceeds_unclaimed` (`item`, `remaining`), an unpaid
@@ -732,7 +749,9 @@ Stock across every product, and stocktakes: open, count, close, abandon.
   with reason, who recorded it (null for the system) and the document; `balance` is the total whatever
   the filter.
 - **Move stock between locations**: a form with unit, from, to and quantity, the locations from
-  `GET /admin/inventory/locations` (experimental, the default first). `POST /admin/inventory/transfers`
+  `GET /admin/inventory/locations` (experimental, the default first), narrowed to the unit's `organizationId`.
+  `GET /admin/inventory/units/{id}/locations` (experimental) says what each of them holds of the unit: show it beside
+  the source, and offer no more. `POST /admin/inventory/transfers`
   (`inventory.config`) writes the movement out and the movement in at once (reason `transfer`); the
   unit's total does not change. More than the source holds is 422 `inventory.stock_below_zero`, the same
   location twice 422. Send an `Idempotency-Key`.
@@ -755,7 +774,10 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 or `percent`, `currency`, `refersTo`, `labelKey`), a module's types included. Amounts are minor units of the order's currency; a
 scope rule holds entry ids (a brand is its entry's id); a customer allow-list holds user ids, shown as
 names with `GET /admin/users?ids=`. Offer no new rule of a `legacy` type; a stored one sent back
-unchanged is kept.
+unchanged is kept. `atLeastOneOf` (on a type, or on a list of rows) and `increasing` say what the settings
+owe each other. A refused rule is marked at its setting from `details.fieldKeys`
+(`rules[0].config.maxTotal`, `draftRules[…]` on publish). A rulebook says `hasUnpublishedChanges` and names
+its publisher in `publishedVersion.publishedBy`; its codes are `GET /admin/coupons/?rulebookId=`.
 
 ### `campaigns`
 
@@ -776,7 +798,12 @@ balance is its own capability and is audited. Deposits (experimental) and top-up
 [wallet.md](../wallet.md). An adjustment takes an `Idempotency-Key` header or the body's
 `idempotencyKey`; both, differing, are 422 `wallet.idempotency_key_mismatch`. Creating a wallet that
 exists answers 200 with it (201 is a new one), or 409 `wallet.code_taken_other_currency`. A customer's
-wallets list is empty until one is made.
+wallets list is empty until one is made. `GET /admin/wallets/` without `userId` browses every wallet, each
+with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
+(experimental). Both are for an operator who speaks for the instance (the root organisation, or a grant
+with `:all_orgs`): for anyone else they are 403 `wallet.instance_only`, so ask for a person first and show
+no number. Offer a top-up product's `providerKey` from `receiptProviders` in the products list, with
+`ready` false shown as "not connected".
 
 ## Phase 9: Engagement
 

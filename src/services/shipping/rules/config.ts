@@ -26,9 +26,15 @@ export interface Tier {
   upTo: number | null;
   amountMinor: number;
   currency: string | null;
+  /** The currency of `upTo` where the bound is an amount (#172); null is the order's. */
+  upToCurrency: string | null;
 }
 
-export function readTiers(config: Record<string, unknown>, boundKey: string): Tier[] | null {
+export function readTiers(
+  config: Record<string, unknown>,
+  boundKey: string,
+  boundCurrencyKey?: string,
+): Tier[] | null {
   const raw = config.tiers;
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const tiers: Tier[] = [];
@@ -42,6 +48,7 @@ export function readTiers(config: Record<string, unknown>, boundKey: string): Ti
       upTo: typeof bound === "number" && Number.isFinite(bound) ? bound : null,
       amountMinor: amount,
       currency: typeof row.currency === "string" ? row.currency : null,
+      upToCurrency: boundCurrencyKey ? readString(row, boundCurrencyKey) : null,
     });
   }
   return tiers;

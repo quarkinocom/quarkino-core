@@ -642,6 +642,7 @@
       "POST /inventory/warranty/register",
       "GET /admin/inventory/items/{serial}/warranty",
       "GET /admin/inventory/locations",
+      "GET /admin/inventory/units/{id}/locations",
       "POST /admin/inventory/transfers"
     ]
   },
@@ -746,6 +747,7 @@
       "PUT /admin/orders/drafts/{id}/lines/{lineId}/price",
       "PUT /admin/orders/drafts/{id}/price-lock",
       "PUT /admin/orders/drafts/{id}/provenance",
+      "GET /admin/orders/drafts/{id}/shipping-options",
       "PUT /admin/orders/drafts/{id}/shipping",
       "PUT /admin/orders/drafts/{id}/suppression",
       "GET /admin/orders/{id}",
@@ -861,6 +863,7 @@
       "GET /admin/payments/transactions/{id}/receipt",
       "POST /admin/payments/transactions/{id}/reject",
       "GET /admin/wallet/deposits/",
+      "GET /admin/wallet/deposits/count",
       "GET /admin/wallet/deposits/{id}",
       "GET /admin/wallet/top-up-products/",
       "POST /admin/wallet/top-up-products/",

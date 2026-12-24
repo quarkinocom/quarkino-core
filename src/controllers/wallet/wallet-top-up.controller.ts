@@ -13,14 +13,18 @@ import {
   type TopUpProductPatch,
 } from "../../services/wallet/wallet-top-up.service.js";
 import {
+  countDepositsForStaff,
   getDepositForStaff,
   getDepositHistoryForCustomer,
   listDepositsForCustomer,
   listDepositsForStaff,
   type MyDepositsQuery,
+  type StaffDepositFilter,
   type StaffDepositsQuery,
 } from "../../services/wallet/wallet-deposit-history.service.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
+import { adminAccess } from "../../services/authz/admin-access.js";
+import { assertSpeaksForTheInstance } from "../../services/authz/org-reach.js";
 
 /**
  * Topping a wallet up (M80 T80.5): a customer's start and confirm, the list of
@@ -169,6 +173,23 @@ export async function adminGetWalletDeposits(
   reply: FastifyReply,
 ) {
   return reply.header("cache-control", "no-store").send(await listDepositsForStaff(request.query));
+}
+
+/**
+ * GET /admin/wallet/deposits/count — how many deposits the list's filters match,
+ * for whoever speaks for the instance: the wallets are its money.
+ */
+export async function adminCountWalletDeposits(
+  request: FastifyRequest<{ Querystring: StaffDepositFilter }>,
+  reply: FastifyReply,
+) {
+  assertSpeaksForTheInstance(
+    adminAccess(request.adminUser!, "wallet_deposits.list"),
+    "wallet.instance_only",
+  );
+  return reply
+    .header("cache-control", "no-store")
+    .send({ count: await countDepositsForStaff(request.query) });
 }
 
 /** GET /admin/wallet/deposits/:id — one deposit of any wallet, for staff. */

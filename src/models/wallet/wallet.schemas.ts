@@ -1,5 +1,9 @@
 /** JSON schemas for the customer + admin wallet API (M29 T29.17). */
-import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
+import {
+  actorSchema,
+  paginationMetaProperties,
+  paginationQueryProperties,
+} from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 import { cursorPageSchema, cursorQueryProperties } from "../../utils/cursor.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
@@ -92,6 +96,27 @@ export const walletListResponseSchema = {
   },
 } as const;
 
+/** A wallet in the staff's list, with whose it is (#222). */
+export const staffWalletListResponseSchema = {
+  type: "object",
+  required: ["wallets", "total", "page", "pageSize"],
+  properties: {
+    wallets: {
+      type: "array",
+      items: {
+        type: "object",
+        required: [...walletSummarySchema.required, "userId", "user"],
+        properties: {
+          ...walletSummarySchema.properties,
+          userId: { type: ["string", "null"] },
+          user: actorSchema,
+        },
+      },
+    },
+    ...paginationMetaProperties,
+  },
+} as const;
+
 export const walletDetailResponseSchema = {
   type: "object",
   required: ["wallet", "entries", "total", "page", "pageSize"],
@@ -122,10 +147,14 @@ export const walletHistoryQuerySchema = {
 
 export const adminUserWalletsQuerySchema = {
   type: "object",
-  required: ["userId"],
   properties: {
     ...walletListContract.queryProperties,
-    userId: { type: "string", minLength: 1 },
+    userId: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Only this person's wallets. Left out, every wallet of the instance, for an operator who speaks for it.",
+    },
     ...paginationQueryProperties,
   },
   additionalProperties: false,

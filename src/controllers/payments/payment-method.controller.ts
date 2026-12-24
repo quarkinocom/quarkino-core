@@ -107,6 +107,7 @@ function providerList(locale: string) {
       localizedLabel: t(labelKey),
       credentialFields: describe(p.credentialFields),
       settingFields: describe(p.settingFields),
+      registrations: p.registrations ? [...p.registrations] : null,
     };
   });
 }

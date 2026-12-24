@@ -278,6 +278,11 @@ describe("M55 T55.4c — a draft may be invalid, a version may not (AC5)", () =>
     const reason = String((error as { messageParams?: { reason?: string } }).messageParams?.reason);
     expect(reason).toContain("rules[1]");
     expect(reason).toContain("NOT_A_RULE");
+    // And by key, at its place in the draft (#222).
+    expect((error as { details?: unknown }).details).toEqual({
+      fields: { "draftRules[1].type": "coupon.rule_type_unknown" },
+      fieldParams: { "draftRules[1].type": { index: 1, type: "NOT_A_RULE" } },
+    });
   });
 });
 

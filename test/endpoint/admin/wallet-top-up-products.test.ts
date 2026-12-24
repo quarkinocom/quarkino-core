@@ -180,6 +180,25 @@ describe("GET /admin/wallet/top-up-products — list", () => {
     expect(paged.json()).toMatchObject({ total: 3, page: 2, pageSize: 1 });
   });
 
+  it("S4 — names the stores a product may be sold at, and which are connected (#222)", async () => {
+    const { receiptProviders } = (await call("GET", "/")).json() as {
+      receiptProviders: { key: string; label: string; ready: boolean }[];
+    };
+    expect(receiptProviders).toContainEqual({
+      key: "probe_store",
+      label: "The probe's store",
+      ready: true,
+    });
+    // It ships with the core and nobody connected it here.
+    expect(receiptProviders).toContainEqual({
+      key: "cafebazaar",
+      label: "Cafe Bazaar",
+      ready: false,
+    });
+    // The wallet's own empty provider is no store.
+    expect(receiptProviders.map((one) => one.key)).not.toContain("none");
+  });
+
   it("S2 — an unknown sort or a stray query is 400", async () => {
     expectError(await call("GET", "/?sort=creditMinor"), 400);
     expectError(await call("GET", "/?enabled=true"), 400);

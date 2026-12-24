@@ -18,8 +18,8 @@ import {
 } from "../../models/coupon/coupon.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import { couponListQuerySchema } from "../../models/coupon/coupon.schemas.js";
-import type { ListQueryInput } from "../../utils/list-query.js";
 import type {
+  CouponListQuery,
   CreateCouponBody,
   UpdateCouponBody,
 } from "../../services/coupon/coupon-admin.service.js";
@@ -37,7 +37,7 @@ export default function adminCouponRoutes(fastify: FastifyInstance) {
   const can_edit = fastify.requirePermission("coupons.edit", "coupons.edit");
   const can_destroy = fastify.requirePermission("coupons.destroy", "coupons.destroy");
 
-  fastify.get<{ Querystring: ListQueryInput }>(
+  fastify.get<{ Querystring: CouponListQuery }>(
     "/",
     {
       onRequest: can_list,

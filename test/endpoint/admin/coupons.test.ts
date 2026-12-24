@@ -226,6 +226,34 @@ describe("GET /admin/coupons/ — the code list an operator works from", () => {
     expect(body.total).toBe(1);
   });
 
+  it("S8 200 — `rulebookId` lists the codes of one promotion, and counts them (#222)", async () => {
+    const admin = await asAdmin(app, ["coupons:manage"]);
+    const mine = await makeCoupon(admin.cookie);
+    await makeCoupon(admin.cookie);
+    const { rulebookId } = await prisma.coupon.findUniqueOrThrow({ where: { id: mine.id } });
+
+    const body = (await get(`/admin/coupons?rulebookId=${rulebookId}`, admin.cookie)).json();
+    expect(body.coupons.map((one: { id: string }) => one.id)).toEqual([mine.id]);
+    expect(body.total).toBe(1);
+
+    // Another shop's promotion: its codes stay its own, by the same narrowing.
+    const other = await prisma.organization.create({
+      data: { key: `other-${unique()}`, name: "Other" },
+    });
+    await prisma.couponRulebook.create({
+      data: {
+        id: "rb_elsewhere",
+        organizationId: other.id,
+        name: "Theirs",
+        coupons: {
+          create: { code: `X${unique()}`.toUpperCase(), rules: [], organizationId: other.id },
+        },
+      },
+    });
+    const theirs = (await get("/admin/coupons?rulebookId=rb_elsewhere", admin.cookie)).json();
+    expect(theirs).toMatchObject({ coupons: [], total: 0 });
+  });
+
   it("S7 401 then 403 — no cookie, a garbage token, a customer, and an admin without the capability", async () => {
     expectError(await get("/admin/coupons"), 401);
     expectError(await get("/admin/coupons", "access_token=not-a-jwt"), 401);
@@ -1112,6 +1140,20 @@ describe("POST /admin/coupons/ — a mistyped rule is refused, not obeyed (#828)
       });
       const error = expectError(res, 400, "BAD_REQUEST");
       expect(error.message, `${type} ${JSON.stringify(config)}`).toMatch(message);
+      // By key as well, at its place in the body, so a form marks the setting and
+      // the sentence is in the reader's language (#222).
+      const details = (
+        error as {
+          details?: { fieldKeys?: Record<string, string>; fields?: Record<string, string> };
+        }
+      ).details;
+      // One wording: the English catalogue says what the message says.
+      expect(
+        String(error.message).endsWith(Object.values(details?.fields ?? {})[0] ?? "none"),
+      ).toBe(true);
+      const [field, key] = Object.entries(details?.fieldKeys ?? {})[0] ?? [];
+      expect(field, `${type} ${JSON.stringify(config)}`).toMatch(/^rules\[0\]\.config/);
+      expect(key, `${type} ${JSON.stringify(config)}`).toMatch(/^coupon\.rule_/);
       // The rule INDEX is in the message, because a rule list is ordered and
       // "one of your rules is wrong" is not a correctable sentence.
       expect(error.message, `${type} ${JSON.stringify(config)}`).toMatch(/rules\[0\]/);

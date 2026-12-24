@@ -89,7 +89,6 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
     {
       onRequest: can_list,
       schema: {
-        "x-stability": "experimental",
         tags: [tag],
         summary: "One tax class",
         operationId: "getTaxClass",
@@ -176,7 +175,6 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
     {
       onRequest: can_list,
       schema: {
-        "x-stability": "experimental",
         tags: [tag],
         summary: "One tax zone",
         operationId: "getTaxZone",
@@ -193,7 +191,6 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
     {
       onRequest: can_edit,
       schema: {
-        "x-stability": "experimental",
         tags: [tag],
         summary: "Delete a tax zone no rate names",
         operationId: "deleteTaxZone",
@@ -264,7 +261,6 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
     {
       onRequest: can_list,
       schema: {
-        "x-stability": "experimental",
         tags: [tag],
         summary: "One tax rate",
         operationId: "getTaxRate",

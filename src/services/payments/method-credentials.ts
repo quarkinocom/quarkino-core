@@ -20,15 +20,31 @@ export function isMethodConfigured(
   method: Pick<PaymentMethod, "credentials" | "settings">,
   provider: PaymentProvider | undefined,
 ): boolean {
-  if (!provider) return false;
+  return provider !== undefined && missingMethodFields(method, provider).length === 0;
+}
+
+/**
+ * The required fields a method does not hold, each as its place in the method's
+ * body (`credentials.merchant_id`, `settings.callback_url`), so the panel marks
+ * them (#172). One rule with {@link isMethodConfigured}: a method that misses
+ * none is offered.
+ */
+export function missingMethodFields(
+  method: Pick<PaymentMethod, "credentials" | "settings">,
+  provider: PaymentProvider,
+): string[] {
   const credentials = (method.credentials ?? {}) as Record<string, unknown>;
   const settings = (method.settings ?? {}) as Record<string, unknown>;
   const held = (value: unknown) =>
     typeof value === "string" ? value.trim() !== "" : value !== undefined && value !== null;
-  return (
-    (provider.credentialFields ?? []).every((f) => !f.required || held(credentials[f.key])) &&
-    (provider.settingFields ?? []).every((f) => !f.required || held(settings[f.key]))
-  );
+  return [
+    ...(provider.credentialFields ?? [])
+      .filter((f) => f.required && !held(credentials[f.key]))
+      .map((f) => `credentials.${f.key}`),
+    ...(provider.settingFields ?? [])
+      .filter((f) => f.required && !held(settings[f.key]))
+      .map((f) => `settings.${f.key}`),
+  ];
 }
 
 /** Decrypt a method's stored credentials for provider use (never exposed). */

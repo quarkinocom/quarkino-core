@@ -28,11 +28,12 @@ is quoted as an empty basket, not refused.
 
 The answer is read-only and never cached: it depends on a cookie and on the basket.
 
-| #   | Given / When                                                 | Then                                                                 | Class              |
-| --- | ------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------ |
-| S1  | 🔴 one piece, then two, in a zone with a per-item method     | 200; the method's price is 5.00, then 10.00 — it follows the basket  | happy + round-trip |
-| S2  | no cart at all, then any read                                | 200; `cache-control: private, no-store`; an empty basket priced at 0 | happy              |
-| S3  | a country that is not two letters, and no destination at all | 400 naming `country`                                                 | validation         |
+| #   | Given / When                                                                                             | Then                                                                                                                          | Class              |
+| --- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | 🔴 one piece, then two, in a zone with a per-item method                                                 | 200; the method's price is 5.00, then 10.00 — it follows the basket                                                           | happy + round-trip |
+| S2  | no cart at all, then any read                                                                            | 200; `cache-control: private, no-store`; an empty basket priced at 0                                                          | happy              |
+| S4  | 🔴 a free-over threshold in dollars, a basket in euros; no rate stored, then a rate; just under and over | the method is not offered without a rate; with one the threshold is compared converted: free over it, the fee under it (#172) | happy              |
+| S3  | a country that is not two letters, and no destination at all                                             | 400 naming `country`                                                                                                          | validation         |
 
 **Not applicable:** `forbidden` and `unauth` (public: the cookie only selects whose basket is
 priced, and a basket that is not the caller's cannot be named), `notfound` (an unknown cart token is

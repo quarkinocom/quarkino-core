@@ -89,6 +89,7 @@ export const asanpardakhtPaymentProvider = defineIranGateway({
   label: "Asan Pardakht (AP)",
   unit: "IRR",
   minAmount: 1_000,
+  registrations: ["server_ip"],
   credentialFields: [
     credential("username"),
     credential("password"),

@@ -35,7 +35,7 @@ export const shippingZoneListContract = defineListContract({
   defaultSort: ["sortOrder", "name"],
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
-  search: ["name"],
+  search: ["key", "name"],
 });
 
 export const shippingZoneListQuerySchema = {
@@ -102,9 +102,15 @@ const DELIVERY_TYPES = ["HOME_DELIVERY", "PRIVATE_PICKUP", "DIGITAL"] as const;
 
 const zoneSchema = {
   type: "object",
-  required: ["id", "name", "countryCodes", "matchesUnion", "sortOrder"],
+  required: ["id", "key", "name", "countryCodes", "matchesUnion", "sortOrder"],
   properties: {
     id: { type: "string" },
+    key: {
+      type: "string",
+      description:
+        "Unique and fixed. The zones the shop recipe installs are `european_union` and " +
+        "`home_country`, so a panel can name them in the reader's language.",
+    },
     name: { type: "string" },
     countryCodes: { type: "array", items: { type: "string" } },
     regionCodes: { type: "array", items: { type: "string" } },
@@ -179,6 +185,46 @@ const methodSchema = {
     formId: { type: ["string", "null"] },
     enabled: { type: "boolean" },
     sortOrder: { type: "integer" },
+    offerable: {
+      type: "boolean",
+      description:
+        "False when no order can be offered the method as things stand; `notOfferedReason` says " +
+        "why. True does not promise it to every order: its rules, or its carrier, may refuse one.",
+    },
+    notOfferedReason: {
+      type: ["string", "null"],
+      description:
+        "`disabled`: switched off. `shipping_inactive`: the shop does not ship. `not_allowed`: " +
+        "left out of the shop's allowed methods. `unknown_rule`: it has a rule no enabled module " +
+        "answers to. `no_zone`: no shipping zone matches any destination. `no_price`: no rate " +
+        "rule, and no rate in a matching zone in a currency that can be quoted. Null when it is " +
+        "offerable. More may be added.",
+    },
+    pricedBy: {
+      type: ["string", "null"],
+      description:
+        "What sets the fee: `zones` (the rate of the destination's zone), `rules` (its own rate " +
+        "rules, which replace the zones' rates) or `free` (collected, or charges nothing). Null " +
+        "for a method with no price.",
+    },
+    rateCount: { type: "integer", description: "Its rates, one per zone at most." },
+    zoneCount: {
+      type: "integer",
+      description:
+        "The zones it is priced in: for `zones` those with a usable rate, for `rules` every zone " +
+        "a destination can match, 0 for `free` and for no price.",
+    },
+    priceFrom: {
+      type: "array",
+      description:
+        "The lowest usable zone rate in each currency, by currency code; no two currencies are " +
+        "compared. Empty unless `pricedBy` is `zones`.",
+      items: {
+        type: "object",
+        required: ["currencyCode", "amountMinor"],
+        properties: { currencyCode: { type: "string" }, amountMinor: { type: "integer" } },
+      },
+    },
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
@@ -277,7 +323,17 @@ const zoneMatchProps = {
 export const createZoneBodySchema = {
   type: "object",
   required: ["name"],
-  properties: { name: { type: "string", minLength: 1, maxLength: 120 }, ...zoneMatchProps },
+  properties: {
+    key: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      pattern: "^[a-z0-9][a-z0-9_-]*$",
+      description: "Written from the name when left out. It cannot be changed afterwards.",
+    },
+    name: { type: "string", minLength: 1, maxLength: 120 },
+    ...zoneMatchProps,
+  },
   additionalProperties: false,
 } as const;
 
@@ -304,8 +360,11 @@ const methodWriteProps = {
     type: "array",
     items: { type: "object", additionalProperties: true },
     description:
-      "Rules from `GET /admin/shipping/descriptors`. Amounts (`thresholdMinor`, `minMinor`, " +
-      "`maxMinor` and every other `...Minor`) are in minor units of the ORDER's currency. " +
+      "Rules from `GET /admin/shipping/descriptors`. An amount (every `...Minor`) is in minor " +
+      "units of the currency the key beside it names (`currency`, or `upToCurrency` for a " +
+      "tier's `upToMinor`), converted to the order's currency at the stored rate; without that " +
+      "key it is in the ORDER's currency. No rate for a named currency makes the method " +
+      "unavailable. " +
       "`kinds` values come from `lists.productKinds`; `collections` holds entry ids of the " +
       "entries a product refers to (its collection and brand entries: `GET /admin/entries`), " +
       "which are not the curated collections of `/admin/collections`.",
@@ -798,6 +857,25 @@ export const offersResponseSchema = {
   },
 } as const;
 
+/** `GET /admin/orders/drafts/{id}/shipping-options` (#222): the offers, for a draft. */
+export const draftShippingOptionsResponseSchema = {
+  type: "object",
+  required: ["needsShipping", "addressMissing", "offers", "pickup", "unavailableReason"],
+  properties: {
+    needsShipping: {
+      type: "boolean",
+      description: "False when nothing on the draft is sent: it takes no method.",
+    },
+    addressMissing: {
+      type: "boolean",
+      description:
+        "True while the draft has no whole address (street, city, postal code, country): only " +
+        "the methods that need none are listed.",
+    },
+    ...offersResponseSchema.properties,
+  },
+} as const;
+
 /**
  * What a method's rules and a carrier's provider are made of (#94).
  *
@@ -818,14 +896,22 @@ const ruleFieldProperties = {
     type: ["string", "null"],
     enum: [...SHIPPING_RULE_UNITS, null],
     description:
-      "`minor` and `minor_per_kg` are minor units of the ORDER's currency: `thresholdMinor`, " +
-      "`minMinor`, `maxMinor` and every other `...Minor` amount are read in the currency the " +
-      "cart is priced in, not in a currency of their own.",
+      "`minor` and `minor_per_kg` are minor units: of the currency held by the key `currencyKey` " +
+      "names, or of the ORDER's currency, the one the cart is priced in.",
   },
   currency: {
     type: ["string", "null"],
     enum: ["order", null],
-    description: "`order` on an amount: it is in the currency of the order being quoted.",
+    description:
+      "`order` on an amount: it is in the currency of the order being quoted, unless the config " +
+      "holds another under `currencyKey`.",
+  },
+  currencyKey: {
+    type: ["string", "null"],
+    description:
+      "On an amount: the key beside it, in the same object, that holds the currency it is " +
+      "written in. When the config leaves that key out, the amount is in the order's currency. " +
+      "Null for a field that is no amount, and for an amount that has no such key.",
   },
   list: {
     type: ["string", "null"],
@@ -834,6 +920,29 @@ const ruleFieldProperties = {
       "What supplies the values of a `string_list`: `productKinds` is `lists.productKinds`; " +
       "`entries` is entry ids, of the entries a product refers to (its collection and brand " +
       "entries, not the curated collections of `/admin/collections`), listed by `GET /admin/entries`.",
+  },
+  source: {
+    type: ["string", "null"],
+    description:
+      "What the field's values are, for a picker: `productKinds` and `entries` as in `list`; " +
+      "`countries`: two-letter codes, `GET /reference/countries`; `regions`: a country's region " +
+      "codes, `GET /reference/countries/{code}/provinces`; `customerGroups`: group keys, `GET " +
+      "/admin/commerce/groups`; `carriers`: carrier keys, `GET /admin/shipping/carriers`; " +
+      "`currencies`: currency codes, `GET /admin/currencies/`. Null for a number or a free text. " +
+      "More may be added.",
+  },
+  bound: {
+    type: ["string", "null"],
+    description:
+      "On a number that ends a band, which end, always included: `min` and `max` of a range; " +
+      "`up_to`, the top of one item of a list read in order, where the item without it is the " +
+      "open last one. Null on any other field.",
+  },
+  suggested: {
+    type: ["number", "null"],
+    description:
+      "A value to start the input from. The server never applies it: a config without the field " +
+      "is still refused.",
   },
   options: { type: ["array", "null"], items: { type: "string" } },
   minimum: { type: ["number", "null"] },
@@ -847,7 +956,11 @@ const ruleFieldRequired = [
   "required",
   "unit",
   "currency",
+  "currencyKey",
   "list",
+  "source",
+  "bound",
+  "suggested",
   "options",
   "minimum",
   "maximum",

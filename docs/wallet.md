@@ -508,7 +508,7 @@ Store credit can only be **minted by staff**, and every mutation is audited.
 
 **Every wallet's deposits** (`/admin/wallet/deposits`, M81 T81.10, `experimental`):
 `GET /admin/wallet/deposits` lists the deposits of the whole instance, newest first, by cursor, and
-`GET /admin/wallet/deposits/{id}` reads one. `GET /admin/wallets` needs a `userId`, so until 2.0.0
+`GET /admin/wallet/deposits/{id}` reads one. `GET /admin/wallets` needed a `userId`, so until 2.0.0
 a deposit could be found only by somebody who knew whose it was. A row is what its owner reads,
 and `userId`. Filters: `status`, `userId`, `productKey` (the key the product had then), `method`
 (the payment method's key; a store is not one, and a deposit opened before 2.0.0 recorded none),

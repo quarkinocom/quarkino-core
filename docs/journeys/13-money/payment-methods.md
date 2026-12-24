@@ -34,13 +34,13 @@ stateDiagram-v2
 
 **Where they are.** "Payment methods", empty or with a few rows: key, title, provider, offline mark, enabled mark, currencies, order, and how many payments.
 
-1. The screen opens: `GET /admin/payments/methods` with `page`, `pageSize`, perhaps `search` (key and title), `sort` (`sortOrder` or `createdAt`). It also brings `providers`, so the form can offer a list instead of a free text: each with `labelKey`, `localizedLabel` in the request's language, and the `credentialFields` and `settingFields` a method of it holds (`key`, `labelKey`, `label`, `required`, `type`), `null` where it declares none.
+1. The screen opens: `GET /admin/payments/methods` with `page`, `pageSize`, perhaps `search` (key and title), `sort` (`sortOrder` or `createdAt`). It also brings `providers`, so the form can offer a list instead of a free text: each with `labelKey`, `localizedLabel` in the request's language, and the `credentialFields` and `settingFields` a method of it holds (`key`, `labelKey`, `label`, `required`, `type`), `null` where it declares none; and `registrations`: what the gateway must be told first, `server_ip` (this server's address) or `callback_domain` (where a payer comes back), `null` where its documentation does not say.
 2. They press "New", choose the provider "offline" ("offline" follows the provider), type the key `bank-transfer`, the title, and in the description the account and the reference a payer must write. The description is what a payer reads as instructions, so it is written for them, not for the desk.
 3. They choose currencies. Leaving them empty means every currency the provider supports.
 4. `POST /admin/payments/methods` → 201 with the method. Left out: `isOffline` follows the provider (true only for "offline"), `enabled` true, `currencyCodes` empty. Currency codes are stored in capitals, each once.
 5. They check the site's payment step: `GET /payments/methods?currency=EUR` now lists it, ordered by `sortOrder`, then by age.
 
-**Result.** The way is offered at once. Nothing is cached: the public list is `no-store`.
+**Result.** The way is offered at once. Nothing is cached: the public list is `no-store`. A gateway method saved without a field its provider requires is kept and not offered: `configured` is false and `missingFields` names what is missing.
 
 **If, and else.**
 
@@ -100,7 +100,7 @@ stateDiagram-v2
 
 1. The safe way: `PATCH …/{id}` `enabled: false`. It leaves the public list; payments already begun go on, and a receipt is still accepted.
 2. The other way: `DELETE /admin/payments/methods/{id}` → 200, moved to the trash. A second delete also answers 200.
-3. Later, the trash: `GET /admin/payments/methods?trashed=true`, then `POST /admin/payments/methods/{id}/restore` → 200, live again with the same key and whatever `enabled` it had.
+3. Later, the trash: `GET /admin/payments/methods?trashed=true` (only the trashed ones; `total` is their number), then `POST /admin/payments/methods/{id}/restore` → 200, live again with the same key and whatever `enabled` it had.
 
 **Result.** New payers cannot choose it. A payer who had it on screen meets 422 `payments.method_unavailable` at `POST /me/payments/`.
 

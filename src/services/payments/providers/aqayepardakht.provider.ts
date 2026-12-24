@@ -71,6 +71,7 @@ export const aqayepardakhtPaymentProvider = defineIranGateway({
   unit: "IRT",
   minAmount: 1_000,
   maxAmount: 400_000_000,
+  registrations: ["callback_domain"],
   credentialFields: [credential("pin")],
   hasSandbox: true,
 

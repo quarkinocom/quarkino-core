@@ -144,41 +144,58 @@ export const walletDepositResponseSchema = {
 
 // ── The staff's ──────────────────────────────────────────────────────────────
 
+/** What narrows the staff's deposits: the list's filters, and its count's. */
+const depositFilterProperties = {
+  status: { ...status, description: "Only deposits in this status." },
+  userId: {
+    type: "string",
+    minLength: 1,
+    maxLength: 64,
+    description: "Only deposits into the wallets of this person.",
+  },
+  productKey: {
+    type: "string",
+    minLength: 1,
+    maxLength: 64,
+    description: "Only deposits that bought this product, by the key it had then.",
+  },
+  method: {
+    type: "string",
+    minLength: 1,
+    maxLength: 64,
+    description:
+      "Only deposits paid through this payment method, by its key (the provider's key where " +
+      "the payer chose no method). A deposit opened before 2.0.0 recorded none and is not " +
+      "matched.",
+  },
+  from: {
+    ...INSTANT,
+    description: "Deposits opened at or after this instant (ISO 8601, with its offset).",
+  },
+  to: {
+    ...INSTANT,
+    description: "Deposits opened before this instant (ISO 8601, with its offset).",
+  },
+} as const;
+
 export const adminWalletDepositListQuerySchema = {
   type: "object",
   additionalProperties: false,
+  properties: { ...cursorQueryProperties, ...depositFilterProperties },
+} as const;
+
+export const adminWalletDepositCountQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: depositFilterProperties,
+} as const;
+
+export const adminWalletDepositCountResponseSchema = {
+  type: "object",
+  required: ["count"],
+  additionalProperties: false,
   properties: {
-    ...cursorQueryProperties,
-    status: { ...status, description: "Only deposits in this status." },
-    userId: {
-      type: "string",
-      minLength: 1,
-      maxLength: 64,
-      description: "Only deposits into the wallets of this person.",
-    },
-    productKey: {
-      type: "string",
-      minLength: 1,
-      maxLength: 64,
-      description: "Only deposits that bought this product, by the key it had then.",
-    },
-    method: {
-      type: "string",
-      minLength: 1,
-      maxLength: 64,
-      description:
-        "Only deposits paid through this payment method, by its key (the provider's key where " +
-        "the payer chose no method). A deposit opened before 2.0.0 recorded none and is not " +
-        "matched.",
-    },
-    from: {
-      ...INSTANT,
-      description: "Deposits opened at or after this instant (ISO 8601, with its offset).",
-    },
-    to: {
-      ...INSTANT,
-      description: "Deposits opened before this instant (ISO 8601, with its offset).",
-    },
+    count: { type: "integer", description: "How many deposits the filters match, on every page." },
   },
 } as const;
 

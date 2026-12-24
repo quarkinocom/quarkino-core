@@ -9,7 +9,11 @@ import {
   requireClaim,
   type ClaimScope,
 } from "../../services/order/claim/claim.service.js";
-import { toClaimDTO, toClaimDTOs } from "../../services/order/claim/claim.mappers.js";
+import {
+  toAdminClaimDetailDTO,
+  toClaimDTO,
+  toClaimDTOs,
+} from "../../services/order/claim/claim.mappers.js";
 import { transitionClaim } from "../../services/order/claim/claim-transition.service.js";
 import {
   createClaimReason,
@@ -107,7 +111,7 @@ export async function getClaimForAdmin(
   reply: FastifyReply,
 ) {
   const claim = await requireClaim(request.params.id, actor(request, "claims.list"));
-  return reply.code(200).send({ claim: await toClaimDTO(claim) });
+  return reply.code(200).send({ claim: await toAdminClaimDetailDTO(claim) });
 }
 
 interface InspectBody {

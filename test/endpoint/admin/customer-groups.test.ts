@@ -135,7 +135,12 @@ describe("POST /admin/commerce/groups — creating a segment", () => {
 
   it("409s on a duplicate key", async () => {
     await makeGroup();
-    expectError(await makeGroup({ name: "Again" }), 409);
+    const error = expectError(await makeGroup({ name: "Again" }), 409);
+    // At its field, as other conflicts are, so the form marks the key (#222).
+    expect(error.details).toMatchObject({ fieldKeys: { key: "customer_group.exists" } });
+    await makeList();
+    const list = expectError(await makeList({ name: "Again" }), 409);
+    expect(list.details).toMatchObject({ fieldKeys: { key: "price_list.exists" } });
   });
 
   it("normalises the key rather than creating a second group", async () => {
@@ -256,6 +261,33 @@ describe("GET /admin/commerce/customers/{userId}/groups — a buyer's segments",
     const res = await request("GET", `/customers/${customerId}/groups`);
     expect(res.statusCode).toBe(200);
     expect(res.json().groups).toEqual([]);
+  });
+
+  it("says which group is in force: the default, marked implicit, until somebody assigns one (#222)", async () => {
+    const effective = async () =>
+      (await request("GET", `/customers/${customerId}/groups`)).json().effective;
+    // No group at all in the shop: what every price is read with, and no id to link to.
+    expect(await effective()).toMatchObject({ id: null, key: "default", implicit: true });
+
+    const everyone = await prisma.customerGroup.create({
+      data: { key: "everyone", name: "Everyone", isDefault: true },
+    });
+    expect(await effective()).toMatchObject({
+      id: everyone.id,
+      name: "Everyone",
+      isDefault: true,
+      implicit: true,
+    });
+
+    await makeGroup({ sortOrder: 5 });
+    const put = (groupKey: string, member: boolean) =>
+      request("PUT", `/customers/${customerId}/groups`, { groupKey, member });
+    const assigned = await put("wholesale", true);
+    expect(assigned.json().effective).toMatchObject({ key: "wholesale", implicit: false });
+    // Put in the default by hand, they are a member of it: nothing implicit.
+    await put("wholesale", false);
+    await put("everyone", true);
+    expect(await effective()).toMatchObject({ key: "everyone", implicit: false });
   });
 
   it("returns the groups after an assignment", async () => {
