@@ -705,7 +705,9 @@ Stock across every product, and stocktakes: open, count, close, abandon.
   with reason, who recorded it (null for the system) and the document; `balance` is the total whatever
   the filter.
 - **Move stock between locations**: a form with unit, from, to and quantity, the locations from
-  `GET /admin/inventory/locations` (experimental, the default first). `POST /admin/inventory/transfers`
+  `GET /admin/inventory/locations` (experimental, the default first), narrowed to the unit's `organizationId`.
+  `GET /admin/inventory/units/{id}/locations` (experimental) says what each of them holds of the unit: show it beside
+  the source, and offer no more. `POST /admin/inventory/transfers`
   (`inventory.config`) writes the movement out and the movement in at once (reason `transfer`); the
   unit's total does not change. More than the source holds is 422 `inventory.stock_below_zero`, the same
   location twice 422. Send an `Idempotency-Key`.
