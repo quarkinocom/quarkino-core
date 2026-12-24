@@ -92,6 +92,10 @@ const RESOLVED_WRITERS: Readonly<Record<string, string>> = {
     "makes a conversation; reads none",
   "src/repositories/helpdesk/desk-write.repository.ts::findOnBehalfConversation":
     "the caller's own earlier request, by its key in the acting organisation, for its retry",
+  "src/repositories/helpdesk/realtime.repository.ts::findConversationSnapshot":
+    "the realtime publisher (#182 C9), after the write committed: the state of the conversation " +
+    "it changed, said only on that conversation's own topics, whose audiences admit a reader " +
+    "through the same predicate; it answers no request",
 };
 
 /** Routes that make a conversation rather than name one (rule 3), with why that is not a door. */

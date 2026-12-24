@@ -105,6 +105,24 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "whether a conversation the caller has already resolved through `findVisibleConversation` has " +
     'a chat going: the assignment\'s "own chat" half. Held to the door by ' +
     "`helpdesk-visible-loads.test.ts`.",
+  // --- #182 C9: the helpdesk's stream kinds --------------------------------
+  "src/repositories/helpdesk/realtime.repository.ts → findConversationAccess":
+    "the realtime audiences (#182 C9, D-011 §5.3) read a conversation's organisation, team, " +
+    "assignee and requester BY ITS ID to decide whether a subscriber may read its topic, as a " +
+    "private link reads its asset and then compares the organisation: the organisation it returns " +
+    "is the one the operator's scope is built in (their membership there), and `canSee` compares " +
+    "it. Nothing it returns reaches the subscriber. `helpdesk-realtime.test.ts` proves another " +
+    "organisation's operator is refused.",
+  "src/repositories/helpdesk/realtime.repository.ts → findDepartmentOrganization":
+    "the realtime queue audience (#182 C9) reads which organisation a department belongs to, by " +
+    "the topic's department id, to build the subscriber's scope in that organisation; the answer " +
+    "decides, and reaches nobody. Another organisation's operator is refused its queue " +
+    "(`helpdesk-realtime.test.ts`).",
+  "src/repositories/helpdesk/realtime.repository.ts → findConversationSnapshot":
+    "the realtime publisher (#182 C9) reads the conversation a write or an append just changed, by " +
+    "its id, after the commit, and says it only on that conversation's own topics; each topic's " +
+    "audience admits a reader through the desk's predicate, in the conversation's organisation. " +
+    "It answers no request.",
   // --- #181 B2: whether an account should reach the back office at all ------
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +
@@ -1971,6 +1989,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // asks whether a person can read a record: the membership in the
     // conversation's organisation chooses where their rights are read.
     "src/services/helpdesk/routing/assignment.service.ts",
+    // #182 C9: the realtime audiences build an operator's scope in the
+    // conversation's (or the queue's) organisation, from the membership there,
+    // as the assignment service does: the caller has no acting organisation.
+    "src/services/helpdesk/realtime/audiences.ts",
   ],
   "ugc-post.repository.ts → ratingBreakdown": [
     "src/services/content/content-page.service.ts",

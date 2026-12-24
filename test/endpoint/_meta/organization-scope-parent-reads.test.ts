@@ -147,7 +147,9 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "the files of messages the caller has already read through their conversation (#182 C6): " +
     "the ids come from `listPublicMessages` on a conversation reached by the requester's own id " +
     "or their guest link, and an attachment is keyed by its message. Joining the asset's " +
-    "organisation again would narrow nothing the message has not.",
+    "organisation again would narrow nothing the message has not. The realtime publisher (#182 " +
+    "C9) reads the files of the one public message it is about to say on its own conversation's " +
+    "thread, found by `findPublicMessage` in that conversation.",
   "src/repositories/helpdesk/attachment.repository.ts → findMessagesCarryingAsset":
     "the helpdesk's door to a private file (#182 C6): every message that carries one asset, " +
     "with its conversation's requester and organisation, so the door can compare them with the " +
