@@ -1,12 +1,18 @@
-import { HELPDESK_REPUBLISH_INTERVAL_MS } from "../../config/constants.js";
+import {
+  HELPDESK_REPUBLISH_INTERVAL_MS,
+  HELPDESK_ROUTE_INTERVAL_MS,
+  HELPDESK_UNASSIGN_DEPARTED_INTERVAL_MS,
+} from "../../config/constants.js";
 import { QueueName } from "../../lib/queue/queue-names.js";
-import { scheduleHelpdeskRepublish } from "../../lib/queue/queues.js";
+import {
+  scheduleHelpdeskDepartedSweep,
+  scheduleHelpdeskRepublish,
+  scheduleHelpdeskRouteSweep,
+} from "../../lib/queue/queues.js";
 import { startHelpdeskWorker } from "../../lib/queue/workers/helpdesk.worker.js";
 import {
   HELPDESK_ROUTE_SCHEDULE,
   HELPDESK_UNASSIGN_DEPARTED_SCHEDULE,
-  scheduleHelpdeskDepartedSweep,
-  scheduleHelpdeskRouteSweep,
 } from "../../services/helpdesk/routing/triggers.js";
 import adminHelpdeskConversationRoutes from "../../routes/helpdesk/admin-conversations.routes.js";
 import adminHelpdeskTicketRoutes from "../../routes/helpdesk/admin-tickets.routes.js";
@@ -60,7 +66,7 @@ export const helpdeskModule = defineModule({
     {
       key: HELPDESK_ROUTE_SCHEDULE,
       queue: QueueName.Helpdesk,
-      install: () => scheduleHelpdeskRouteSweep(),
+      install: () => scheduleHelpdeskRouteSweep(HELPDESK_ROUTE_INTERVAL_MS),
       alwaysRuns:
         "a conversation already waiting in a team's queue is owed its hand-out while the module " +
         "runs; a department that routes by hand (`manual`, the default) is never passed over.",
@@ -69,10 +75,10 @@ export const helpdeskModule = defineModule({
     {
       key: HELPDESK_UNASSIGN_DEPARTED_SCHEDULE,
       queue: QueueName.Helpdesk,
-      install: () => scheduleHelpdeskDepartedSweep(),
+      install: () => scheduleHelpdeskDepartedSweep(HELPDESK_UNASSIGN_DEPARTED_INTERVAL_MS),
       alwaysRuns:
         "an operator whose membership ended or whose team they left must not keep a requester " +
-        "waiting on them; an end date passing announces itself to nobody, so this runs nightly.",
+        "waiting on them; an end date passing announces itself to nobody, so this runs once a day.",
     },
   ],
 });

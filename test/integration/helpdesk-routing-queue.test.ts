@@ -1,5 +1,13 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { helpdeskQueue } from "../../src/lib/queue/queues.js";
+import {
+  HELPDESK_ROUTE_INTERVAL_MS,
+  HELPDESK_UNASSIGN_DEPARTED_INTERVAL_MS,
+} from "../../src/config/constants.js";
+import {
+  helpdeskQueue,
+  scheduleHelpdeskDepartedSweep,
+  scheduleHelpdeskRouteSweep,
+} from "../../src/lib/queue/queues.js";
 import {
   HELPDESK_ROUTE_JOB,
   HELPDESK_ROUTE_SCHEDULE,
@@ -7,8 +15,6 @@ import {
   HELPDESK_UNASSIGN_DEPARTED_SCHEDULE,
   enqueueDepartedSweep,
   requestRouting,
-  scheduleHelpdeskDepartedSweep,
-  scheduleHelpdeskRouteSweep,
 } from "../../src/services/helpdesk/routing/triggers.js";
 
 /**
@@ -60,11 +66,14 @@ describe("helpdesk.route and helpdesk.unassign-departed on the real queue", () =
   });
 
   it("the two schedules install, with their keys and job names", async () => {
-    await scheduleHelpdeskRouteSweep();
-    await scheduleHelpdeskDepartedSweep();
+    await scheduleHelpdeskRouteSweep(HELPDESK_ROUTE_INTERVAL_MS);
+    await scheduleHelpdeskDepartedSweep(HELPDESK_UNASSIGN_DEPARTED_INTERVAL_MS);
     const route = await helpdeskQueue.getJobScheduler(HELPDESK_ROUTE_SCHEDULE);
     const departed = await helpdeskQueue.getJobScheduler(HELPDESK_UNASSIGN_DEPARTED_SCHEDULE);
     expect(route).toMatchObject({ name: HELPDESK_ROUTE_JOB, every: 30_000 });
-    expect(departed).toMatchObject({ name: HELPDESK_UNASSIGN_DEPARTED_JOB, pattern: "20 3 * * *" });
+    expect(departed).toMatchObject({
+      name: HELPDESK_UNASSIGN_DEPARTED_JOB,
+      every: 24 * 60 * 60 * 1000,
+    });
   });
 });

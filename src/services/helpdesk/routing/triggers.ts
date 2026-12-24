@@ -1,5 +1,6 @@
 import { helpdeskQueue } from "../../../lib/queue/queues.js";
 import { logger } from "../../../lib/logger.js";
+import { HELPDESK_ROUTE_INTERVAL_MS } from "../../../config/constants.js";
 import { rememberReleaser } from "./presence.service.js";
 
 /**
@@ -18,13 +19,11 @@ export const HELPDESK_ROUTE_JOB = "helpdesk.route";
 /** Take back what somebody who may no longer work it still owns. */
 export const HELPDESK_UNASSIGN_DEPARTED_JOB = "helpdesk.unassign-departed";
 
-/** The safety net: every routing department is passed over this often. */
-export const HELPDESK_ROUTE_SWEEP_MS = 30 * 1000;
+/** The safety net: every routing department is passed over this often (its schedule is in `queues.ts`). */
+export const HELPDESK_ROUTE_SWEEP_MS = HELPDESK_ROUTE_INTERVAL_MS;
 /** The scheduler keys, as the module's manifest names them. */
 export const HELPDESK_ROUTE_SCHEDULE = "helpdesk-route";
 export const HELPDESK_UNASSIGN_DEPARTED_SCHEDULE = "helpdesk-unassign-departed";
-/** Nightly, at 03:20 in the server's zone, away from the hour's other sweeps. */
-export const HELPDESK_UNASSIGN_DEPARTED_CRON = "20 3 * * *";
 
 /** What one `helpdesk.route` job passes over. */
 export type RouteTarget =
@@ -88,22 +87,4 @@ export async function enqueueDepartedSweep(target: {
     ...ONE_SHOT,
     jobId: `departed-${target.organizationId}-${target.userId}`,
   });
-}
-
-/** Install the 30 s routing sweep (idempotent). */
-export async function scheduleHelpdeskRouteSweep(everyMs = HELPDESK_ROUTE_SWEEP_MS): Promise<void> {
-  await helpdeskQueue.upsertJobScheduler(
-    HELPDESK_ROUTE_SCHEDULE,
-    { every: everyMs },
-    { name: HELPDESK_ROUTE_JOB, data: {}, opts: { removeOnComplete: true, removeOnFail: 100 } },
-  );
-}
-
-/** Install the nightly departed-member sweep (idempotent). */
-export async function scheduleHelpdeskDepartedSweep(): Promise<void> {
-  await helpdeskQueue.upsertJobScheduler(
-    HELPDESK_UNASSIGN_DEPARTED_SCHEDULE,
-    { pattern: HELPDESK_UNASSIGN_DEPARTED_CRON },
-    { name: HELPDESK_UNASSIGN_DEPARTED_JOB, data: {} },
-  );
 }

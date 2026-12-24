@@ -135,6 +135,11 @@ describe("the override classification (#153)", () => {
     // answer; the guest intake reads it for the ticket's organisation. Its
     // sibling `helpdesk_guest_link_days` is a credential's lifetime and stays
     // the instance's.
+    //
+    // #182 C10 raises it from 47 to 48 with `helpdesk_email_delay_seconds`.
+    // How long an agent's answer waits before the requester is emailed is the
+    // organisation's own pace of work; the requester email reads it for the
+    // conversation's organisation.
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -145,6 +150,7 @@ describe("the override classification (#153)", () => {
       "favicon",
       "font_family",
       "governing_law",
+      "helpdesk_email_delay_seconds",
       "helpdesk_guest_tickets_enabled",
       "helpdesk_intake_forms",
       "helpdesk_unrouted_visible_to",

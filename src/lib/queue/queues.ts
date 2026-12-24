@@ -786,6 +786,24 @@ export async function scheduleHelpdeskRepublish(everyMs: number): Promise<void> 
   );
 }
 
+/** #182 C8: every routing department passed over, the net under each trigger. */
+export async function scheduleHelpdeskRouteSweep(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-route",
+    { every: everyMs },
+    { name: "helpdesk.route", data: {}, opts: { removeOnComplete: true, removeOnFail: 100 } },
+  );
+}
+
+/** #182 C8: what somebody who may no longer work a conversation still owns, given back. */
+export async function scheduleHelpdeskDepartedSweep(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-unassign-departed",
+    { every: everyMs },
+    { name: "helpdesk.unassign-departed", data: {} },
+  );
+}
+
 /**
  * Remove one job scheduler (M70 T70.5). A scheduler is state in Redis, not in
  * the process that installed it: one installed while a module was enabled keeps

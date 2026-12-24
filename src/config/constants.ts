@@ -401,3 +401,7 @@ export const PAYMENT_RECHECK_INTERVAL_MS = 3 * 60_000;
  * of such a message within this, plus the sweep's 5 s grace.
  */
 export const HELPDESK_REPUBLISH_INTERVAL_MS = 30 * 1000;
+/** #182 C8: the routing sweep, the safety net under every routing trigger. */
+export const HELPDESK_ROUTE_INTERVAL_MS = 30 * 1000;
+/** #182 C8: the departed-owner sweep, once a day beside the membership event. */
+export const HELPDESK_UNASSIGN_DEPARTED_INTERVAL_MS = 24 * 60 * 60 * 1000;
