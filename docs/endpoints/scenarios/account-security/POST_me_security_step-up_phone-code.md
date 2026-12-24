@@ -11,7 +11,7 @@ settings:
   - auth_otp_code_ttl_seconds
   - auth_otp_max_attempts
 i18n: error messages only
-notes: "The step-up of a customer with no password and no second step: a code to the account's own verified phone, kept apart from sign-in codes, refused for a number that changed recently."
+notes: "The step-up of a customer with no password and no second step: a code to the account's own verified phone, kept apart from sign-in codes, refused for a number verified recently."
 perf:
   notBenchable: "sends a metered text message per call, three per account in fifteen minutes"
 ---
@@ -31,9 +31,13 @@ built narrow, because it is only as strong as the phone number:
   stolen session and a swapped SIM are never a way around a password the owner chose.
 - **Only a customer.** The step-up token also opens the back office's write wall.
 - **Only the account's own verified login number.** Nothing in the request names where it goes.
-- **Not a number that changed recently.** The account's change history is read: a change of `phone`
-  within `security_step_up_phone_cooldown_hours` (24 by default, at least 1) refuses the send and the
-  step-up. The number an account was made with is not a change.
+- **Not a number verified recently.** A number whose `phoneVerifiedAt` falls within
+  `security_step_up_phone_cooldown_hours` (24 by default, at least 1) refuses the send and the
+  step-up. The window runs from the moment the number was PROVED, not from when it was typed or
+  changed: a number support set stays unverified until a code to it is typed back, and a window
+  counted from the change could have run out before then. The number an account was made with,
+  proved by the sign-up's own code in the write that made the account and never changed since (no
+  tracked change of `phone`), has no window.
 - **Its own code and its own tries.** Kept in Redis under the account, not in `otp_tokens`, so a
   sign-in code by challenge can never be spent as a step-up nor the other way round. A new send
   replaces the earlier code; each code has `auth_otp_max_attempts` tries, counted in one script, and
@@ -57,6 +61,8 @@ and stopped by the kill switch as every text is.
 | S9  | 🔴 five wrong codes, then the right one                       | 400 `step_up_phone_code_invalid` with `attemptsLeft` 4…1, then `expired` for both; failures in the ledger | conflict     |
 | S10 | 🔴 the number moved after the code was sent                   | 400 `security.step_up_phone_changed_recently`                                                             | validation   |
 | S11 | 🔴 a sign-in code for the same number                         | not accepted as a step-up                                                                                 | validation   |
+| S12 | 🔴 support set the number two days ago; it is proved only now | 400 `security.step_up_phone_changed_recently`: the window runs from the proof                             | validation   |
+| S13 | the number the account was made with, proved a moment ago     | 200: the sign-up's own number has no window                                                               | happy        |
 
 A number on `SMS_TEST_NUMBERS` (never in production) is sent no text: its code is the number's
 fixed one, with no gateway needed, and the send is an `auth.otp.test_number` audit entry

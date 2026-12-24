@@ -29,7 +29,7 @@ const { encryptSecret } = await import("../../../src/lib/crypto/secret-box.js");
 const { generateTotpSecret } = await import("../../../src/lib/security/totp.js");
 const { hashOtpCode } = await import("../../../src/utils/crypto.js");
 const { requireEnv } = await import("../../../src/config/load-env.js");
-const { applyPendingPhoneChange } =
+const { applyPendingPhoneChange, recordSuccessfulPhoneLogin, updateUserProfile } =
   await import("../../../src/repositories/user/user.repository.js");
 
 let app: FastifyInstance;
@@ -151,13 +151,45 @@ describe("POST /me/security/step-up/phone-code — a code to the account's own p
     );
     expect(notifyMock.notify).not.toHaveBeenCalled();
 
-    // Outside the window it counts again.
+    // Outside the window, counted from when the number was proved, it counts again.
+    const dayAndAnHourAgo = new Date(Date.now() - 25 * 60 * 60 * 1000);
     await prisma.changeRecord.updateMany({
       where: { targetType: "user", targetId: me.id },
-      data: { occurredAt: new Date(Date.now() - 25 * 60 * 60 * 1000) },
+      data: { occurredAt: dayAndAnHourAgo },
     });
+    await prisma.user.update({ where: { id: me.id }, data: { phoneVerifiedAt: dayAndAnHourAgo } });
     expect((await send(me.cookie)).statusCode).toBe(200);
     expect(lastSent().to).toBe(moved);
+  });
+
+  it("🔴 counts the window from when the number was proved, not from when it was changed", async () => {
+    await smsGateway();
+    const me = await phoneCustomer();
+    // Support sets a number two days ago; it stays unproved until a code to it
+    // is typed back, which happens only now.
+    const moved = freshPhone();
+    await updateUserProfile(me.id, { phone: moved });
+    await prisma.changeRecord.updateMany({
+      where: { targetType: "user", targetId: me.id },
+      data: { occurredAt: new Date(Date.now() - 48 * 60 * 60 * 1000) },
+    });
+    expect(expectError(await send(me.cookie), 400).key).toBe("security.step_up_nothing_to_prove");
+    await recordSuccessfulPhoneLogin(me.id, false);
+
+    expect(expectError(await send(me.cookie), 400).key).toBe(
+      "security.step_up_phone_changed_recently",
+    );
+    expect(notifyMock.notify).not.toHaveBeenCalled();
+  });
+
+  it("gives no cooldown to the number the account was made with", async () => {
+    await smsGateway();
+    // As a first sign-in by phone makes it: the number and its proof in the
+    // one write that makes the account, and no email.
+    const phone = freshPhone();
+    const me = await asUser(app, { email: null, phone, phoneVerifiedAt: new Date() });
+    expect((await send(me.cookie)).statusCode).toBe(200);
+    expect(lastSent().to).toBe(phone);
   });
 
   it("refuses with 503 where text messages are switched off, and sends nothing", async () => {

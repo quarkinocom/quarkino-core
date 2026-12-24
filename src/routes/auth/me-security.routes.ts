@@ -386,7 +386,8 @@ export default function meSecurityRoutes(fastify: FastifyInstance) {
           "`phoneCode`. 400 `security.step_up_phone_not_offered` for an account with a password " +
           "or a second step, `security.step_up_nothing_to_prove` with no verified phone, " +
           "`security.step_up_phone_changed_recently` within " +
-          "`security_step_up_phone_cooldown_hours` of a phone change; 429 " +
+          "`security_step_up_phone_cooldown_hours` of the number being verified (the number the " +
+          "account was made with has no window); 429 " +
           "`security.step_up_phone_code_too_often` past three in fifteen minutes; 503 " +
           "`security.step_up_phone_unavailable` where no text can reach the number.",
         security: [{ cookieAuth: [] }],

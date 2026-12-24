@@ -242,19 +242,40 @@ const PHONE_CODE_WINDOW_SECONDS = 15 * 60;
  *   wall, and an operator's proof is their password and second factor.
  * - **Only the account's own verified login number**, never a contact number
  *   or one typed in the request.
- * - **Not a number changed recently** (`security_step_up_phone_cooldown_hours`,
- *   from the account's change history): the number an attacker moved the
- *   account to is the one they hold. The number the account was made with is
- *   not a change.
+ * - **Not a number verified recently** (`security_step_up_phone_cooldown_hours`,
+ *   measured from `phoneVerifiedAt`): the number an attacker moved the account
+ *   to is the one they hold. The moment that counts is the one the number was
+ *   PROVED, not the one it was typed or changed: a number support set stays
+ *   unverified until a code to it is typed back, and a cooldown counted from
+ *   the change would already have run out by then.
+ *   The number the account was made with, proved by the sign-up's own code
+ *   and never changed since, is not a change and has no cooldown.
  */
 async function assertPhoneStepUpAllowed(user: User): Promise<void> {
   if (user.role !== "CUSTOMER" || !user.phone || !user.phoneVerifiedAt) {
     throw new BadRequestError({ messageKey: "security.step_up_nothing_to_prove" });
   }
   const hours = await getStepUpPhoneCooldownHours();
-  if (await phoneChangedSince(user.id, new Date(Date.now() - hours * 60 * 60 * 1000))) {
+  const since = Date.now() - hours * 60 * 60 * 1000;
+  const verifiedAt = user.phoneVerifiedAt;
+  if (verifiedAt.getTime() >= since && !(await provedAtSignUp(user, verifiedAt))) {
     throw new BadRequestError({ messageKey: "security.step_up_phone_changed_recently" });
   }
+}
+
+/** How close to the account's creation a proof still counts as the sign-up's own. */
+const SIGN_UP_PROOF_MS = 60 * 1000;
+
+/**
+ * Whether the verified number is the one the account was made with: proved as
+ * the account was made (a first sign-in by phone writes both at once,
+ * `createUserByPhone`), and never written since, by any tracked change.
+ */
+async function provedAtSignUp(user: User, verifiedAt: Date): Promise<boolean> {
+  if (Math.abs(verifiedAt.getTime() - user.createdAt.getTime()) > SIGN_UP_PROOF_MS) {
+    return false;
+  }
+  return !(await phoneChangedSince(user.id, new Date(0)));
 }
 
 export interface SentStepUpPhoneCode {

@@ -231,16 +231,21 @@ second step, the login phone verified. The first step-up without a proof answere
 
 **If, and else.**
 
-| What is different                                                                | Answer                                                                     | What the person sees      | Next                                      |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------- | ----------------------------------------- |
-| The account has a password or a second step                                      | 400 `security.step_up_phone_not_offered` on the send                       | Offer that proof          | J1 or J5                                  |
-| No verified phone, or an operator                                                | 400 `security.step_up_nothing_to_prove`                                    | "Nothing to confirm with" | Sign in again                             |
-| The login phone changed in the last `security_step_up_phone_cooldown_hours` (24) | 400 `security.step_up_phone_changed_recently`, on the send and the step-up | "Number changed recently" | Sign in again: a sign-in opens the window |
-| A fourth code in fifteen minutes, or the step-up locked out by wrong tries       | 429 `security.step_up_phone_code_too_often`, `Retry-After`                 | A countdown               | Wait                                      |
-| Texts are off, or no gateway reaches the number                                  | 503 `security.step_up_phone_unavailable`, nothing sent                     | "Cannot text you now"     | Sign in again                             |
-| A wrong code                                                                     | 400 `security.step_up_phone_code_invalid`, `details.attemptsLeft`, counted | "n tries left"            | Type again                                |
-| The last wrong try (`auth_otp_max_attempts`), an old, spent or never-sent code   | 400 `security.step_up_phone_code_expired`, counted                         | "Ask for a new code"      | Step 1 again                              |
-| The number moved after the code was sent                                         | 400 `security.step_up_phone_changed_recently`                              | "Number changed recently" | Sign in again                             |
+| What is different                                                                   | Answer                                                                     | What the person sees        | Next                                      |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------- | ----------------------------------------- |
+| The account has a password or a second step                                         | 400 `security.step_up_phone_not_offered` on the send                       | Offer that proof            | J1 or J5                                  |
+| No verified phone, or an operator                                                   | 400 `security.step_up_nothing_to_prove`                                    | "Nothing to confirm with"   | Sign in again                             |
+| The login phone was proved in the last `security_step_up_phone_cooldown_hours` (24) | 400 `security.step_up_phone_changed_recently`, on the send and the step-up | "Number confirmed recently" | Sign in again: a sign-in opens the window |
+| A fourth code in fifteen minutes, or the step-up locked out by wrong tries          | 429 `security.step_up_phone_code_too_often`, `Retry-After`                 | A countdown                 | Wait                                      |
+| Texts are off, or no gateway reaches the number                                     | 503 `security.step_up_phone_unavailable`, nothing sent                     | "Cannot text you now"       | Sign in again                             |
+| A wrong code                                                                        | 400 `security.step_up_phone_code_invalid`, `details.attemptsLeft`, counted | "n tries left"              | Type again                                |
+| The last wrong try (`auth_otp_max_attempts`), an old, spent or never-sent code      | 400 `security.step_up_phone_code_expired`, counted                         | "Ask for a new code"        | Step 1 again                              |
+| The number moved after the code was sent                                            | 400 `security.step_up_phone_changed_recently`                              | "Number changed recently"   | Sign in again                             |
+
+The window of `security_step_up_phone_changed_recently` runs from the moment the number was proved
+(`phoneVerifiedAt`), not from when it was typed or changed: a number support set stays unproved
+until a code to it is typed back, and only then does the window start. The number the account was
+made with, proved by its sign-up's own code and never changed, has none.
 
 **What else changes.** A wrong code writes a login-attempt row (`twofa_failed`, method `otp`), counted
 toward the lockout of the sign-in door. A sign-in code is not a step-up code and the other way round:

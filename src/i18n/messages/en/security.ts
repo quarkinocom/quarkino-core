@@ -13,7 +13,7 @@ export const enSecurity: Readonly<Record<string, string>> = {
   "security.step_up_phone_code_too_often":
     "Too many codes asked for. Wait a little, then try again.",
   "security.step_up_phone_changed_recently":
-    "Your phone number changed recently, so a code to it cannot confirm it is you yet. Sign in again instead.",
+    "Your phone number was confirmed only recently, so a code to it cannot confirm it is you yet. Sign in again instead.",
   "security.step_up_phone_not_offered":
     "This account confirms with its password or second step, not with a code to its phone.",
   "security.step_up_phone_unavailable": "We cannot send a code to your phone right now.",
