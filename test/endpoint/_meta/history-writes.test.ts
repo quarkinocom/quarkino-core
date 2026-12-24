@@ -67,6 +67,9 @@ const CORE_CAPTURING: Readonly<Record<string, string>> = {
     "transaction client; the later `update` only re-points references inside `data`, which is " +
     "not tracked.",
   "src/repositories/order/order.repository.ts": "order edits, as opposed to workflow transitions.",
+  "src/repositories/cart/cart.repository.ts":
+    "the sign-in's merge claiming a guest's unpaid order for the account (#277): `userId` and " +
+    "`cartId`, captured before and after in the merge's own transaction.",
   "src/services/authz/role-admin.service.ts": "both halves of the grant path.",
   "src/services/authz/reference-data.ts":
     "the system roles' grants as reference data (M71 T71.3): a grant the sync adds or removes " +
