@@ -139974,9 +139974,18 @@
                       "items": {
                         "properties": {
                           "contactEmail": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "contactName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "contactPhone": {
                             "type": [
                               "string",
                               "null"
@@ -140138,7 +140147,10 @@
                     "submission": {
                       "properties": {
                         "contactEmail": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "contactName": {
                           "type": [
@@ -140388,7 +140400,10 @@
                     "submission": {
                       "properties": {
                         "contactEmail": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "contactName": {
                           "type": [
@@ -140697,6 +140712,7 @@
     },
     "/admin/submissions/{id}/replies": {
       "post": {
+        "description": "409 `form.reply_needs_an_email` when the sender gave a phone and no email: there is no address to mail, and nothing is saved.",
         "operationId": "replyToSubmission",
         "parameters": [
           {
@@ -140745,7 +140761,10 @@
                     "submission": {
                       "properties": {
                         "contactEmail": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "contactName": {
                           "type": [
@@ -140938,6 +140957,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -141013,7 +141042,10 @@
                     "submission": {
                       "properties": {
                         "contactEmail": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "contactName": {
                           "type": [
@@ -199385,7 +199417,7 @@
             }
           },
           {
-            "description": "Locale to scope entry results to (default `en`).",
+            "description": "Locale to scope entry results to. Omitted, it is the instance's default locale (`i18n_default_locale`).",
             "in": "query",
             "name": "locale",
             "required": false,
@@ -201864,6 +201896,140 @@
     }
   ],
   "webhooks": {
+    "commerce.campaign.changed": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "campaignId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "change": {
+                        "enum": [
+                          "created",
+                          "updated",
+                          "deleted"
+                        ],
+                        "maxLength": 7,
+                        "type": "string"
+                      },
+                      "endsAt": {
+                        "maxLength": 40,
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                        "type": "string"
+                      },
+                      "isActive": {
+                        "type": "boolean"
+                      },
+                      "key": {
+                        "maxLength": 100,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "scope": {
+                        "enum": [
+                          "ALL",
+                          "CONTENT_TYPE",
+                          "TERM",
+                          "ENTRY",
+                          "PRICE_LIST"
+                        ],
+                        "maxLength": 12,
+                        "type": "string"
+                      },
+                      "startsAt": {
+                        "maxLength": 40,
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "campaignId",
+                      "key",
+                      "scope",
+                      "isActive",
+                      "change"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "commerce.campaign.changed",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "An operator made, changed or deleted a campaign; its window is in the payload.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
     "commerce.order.placed": {
       "post": {
         "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
@@ -202078,6 +202244,237 @@
         "x-stability": "experimental"
       }
     },
+    "content.collection.changed": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "change": {
+                        "enum": [
+                          "created",
+                          "updated",
+                          "deleted",
+                          "items"
+                        ],
+                        "maxLength": 7,
+                        "type": "string"
+                      },
+                      "collectionId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "key": {
+                        "maxLength": 191,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "collectionId",
+                      "key",
+                      "organizationId",
+                      "change"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "content.collection.changed",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A hand-picked collection was made, changed or deleted, or its members moved.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "content.entry.deleted": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "entryId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "entryLocale": {
+                        "maxLength": 35,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "typeKey": {
+                        "maxLength": 191,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "entryId",
+                      "organizationId",
+                      "typeKey",
+                      "slug",
+                      "entryLocale"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "content.entry.deleted",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A published entry was moved to the trash; its page is gone.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
     "content.entry.published": {
       "post": {
         "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
@@ -202124,6 +202521,11 @@
                         "minLength": 1,
                         "type": "string"
                       },
+                      "entryLocale": {
+                        "maxLength": 35,
+                        "minLength": 1,
+                        "type": "string"
+                      },
                       "organizationId": {
                         "maxLength": 64,
                         "minLength": 1,
@@ -202131,6 +202533,16 @@
                       },
                       "republished": {
                         "type": "boolean"
+                      },
+                      "slug": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "typeKey": {
+                        "maxLength": 191,
+                        "minLength": 1,
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -202174,6 +202586,580 @@
           }
         },
         "summary": "An entry was published, by an editor or by its schedule.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "content.entry.unpublished": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "entryId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "entryLocale": {
+                        "maxLength": 35,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "typeKey": {
+                        "maxLength": 191,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "entryId",
+                      "organizationId",
+                      "typeKey",
+                      "slug",
+                      "entryLocale"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "content.entry.unpublished",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A published entry went back to draft, by an editor or by its schedule.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "content.entry.updated": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "entryId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "entryLocale": {
+                        "maxLength": 35,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "previousSlug": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "typeKey": {
+                        "maxLength": 191,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "entryId",
+                      "organizationId",
+                      "typeKey",
+                      "slug",
+                      "entryLocale"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "content.entry.updated",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "An editor saved a published entry; previousSlug says when its slug changed.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "content.menu.changed": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "change": {
+                        "enum": [
+                          "created",
+                          "updated",
+                          "deleted",
+                          "items"
+                        ],
+                        "maxLength": 7,
+                        "type": "string"
+                      },
+                      "menuId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "menuId",
+                      "slug",
+                      "change"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "content.menu.changed",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A menu was made, changed or deleted, or one of its links changed.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "content.taxonomy.changed": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "change": {
+                        "enum": [
+                          "created",
+                          "updated",
+                          "deleted",
+                          "reordered"
+                        ],
+                        "maxLength": 9,
+                        "type": "string"
+                      },
+                      "key": {
+                        "maxLength": 191,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "taxonomyId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "taxonomyId",
+                      "key",
+                      "change"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "content.taxonomy.changed",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A taxonomy was made, changed or deleted, or its terms were reordered.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "content.term.changed": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "change": {
+                        "enum": [
+                          "created",
+                          "updated",
+                          "deleted"
+                        ],
+                        "maxLength": 7,
+                        "type": "string"
+                      },
+                      "previousSlug": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "taxonomyKey": {
+                        "maxLength": 191,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "termId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "termId",
+                      "taxonomyKey",
+                      "slug",
+                      "change"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "content.term.changed",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A term was made, changed, moved or deleted; previousSlug says when its slug changed.",
         "tags": [
           "webhooks-sent"
         ],
@@ -202284,9 +203270,227 @@
         "x-stability": "experimental"
       }
     },
+    "engagement.review.moderated": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "entryId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "postId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "status": {
+                        "enum": [
+                          "PENDING",
+                          "APPROVED",
+                          "REJECTED",
+                          "SPAM"
+                        ],
+                        "maxLength": 8,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "postId",
+                      "entryId",
+                      "organizationId",
+                      "status"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "engagement.review.moderated",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A review was approved, rejected, marked spam, or put back on hold.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "kernel.setting.changed": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "group": {
+                        "maxLength": 191,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "key": {
+                        "maxLength": 191,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "group"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "kernel.setting.changed",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A publicly readable setting, or an organisation's override of it, changed.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
     "kernel.user.absorbed": {
       "post": {
-        "description": "Sent since 2.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
         "parameters": [
           {
             "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
@@ -202476,7 +203680,7 @@
     },
     "wallet.entry.appended": {
       "post": {
-        "description": "Sent since 2.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
         "parameters": [
           {
             "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
@@ -202615,7 +203819,7 @@
     },
     "wallet.hold.expired": {
       "post": {
-        "description": "Sent since 2.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
         "parameters": [
           {
             "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
@@ -202729,7 +203933,7 @@
     },
     "webhook.test": {
       "post": {
-        "description": "Sent since 2.0.0, when an operator tests a subscription; nobody subscribes to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "description": "Sent since 1.0.0, when an operator tests a subscription; nobody subscribes to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
         "parameters": [
           {
             "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
@@ -203447,7 +204651,7 @@
     "form.a_field_can_only_be_added",
     "form.a_field_with_that_key_already",
     "form.a_form_with_that_slug_already",
-    "form.an_email_address_is_required_to",
+    "form.contact_required",
     "form.field_in_use",
     "form.field_inactive",
     "form.field_key_in_use",
@@ -203458,6 +204662,7 @@
     "form.invalid_email",
     "form.one_or_more_field_ids_do",
     "form.questions_are_the_instances",
+    "form.reply_needs_an_email",
     "form.submission_file_not_found",
     "form.submission_not_found",
     "form.this_form_has_no_such_file",

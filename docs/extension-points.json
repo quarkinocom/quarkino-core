@@ -8,6 +8,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "commerce.campaign.changed",
+      "kind": "event",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "commerce.cartLine.validate",
       "kind": "filter",
       "owner": "commerce",
@@ -92,6 +99,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "content.collection.changed",
+      "kind": "event",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "content.contentFilters",
       "kind": "slot",
       "owner": "content",
@@ -113,6 +127,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "content.entry.deleted",
+      "kind": "event",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "content.entry.published",
       "kind": "event",
       "owner": "content",
@@ -122,6 +143,27 @@
     {
       "id": "content.entry.readVariants",
       "kind": "decoratable",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.entry.unpublished",
+      "kind": "event",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.entry.updated",
+      "kind": "event",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.menu.changed",
+      "kind": "event",
       "owner": "content",
       "stability": "experimental",
       "since": "1.0.0"
@@ -148,7 +190,28 @@
       "since": "1.0.0"
     },
     {
+      "id": "content.taxonomy.changed",
+      "kind": "event",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "content.term.changed",
+      "kind": "event",
+      "owner": "content",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "engagement.form.submitted",
+      "kind": "event",
+      "owner": "engagement",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "engagement.review.moderated",
       "kind": "event",
       "owner": "engagement",
       "stability": "experimental",
@@ -512,6 +575,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.setting.changed",
+      "kind": "event",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "kernel.settings.invalidate",
       "kind": "decoratable",
       "owner": "kernel",
@@ -579,7 +649,7 @@
       "kind": "event",
       "owner": "kernel",
       "stability": "experimental",
-      "since": "2.0.0"
+      "since": "1.0.0"
     },
     {
       "id": "kernel.user.registered",
@@ -649,14 +719,14 @@
       "kind": "event",
       "owner": "wallet",
       "stability": "experimental",
-      "since": "2.0.0"
+      "since": "1.0.0"
     },
     {
       "id": "wallet.hold.expired",
       "kind": "event",
       "owner": "wallet",
       "stability": "experimental",
-      "since": "2.0.0"
+      "since": "1.0.0"
     },
     {
       "id": "wallet.ledger.entryKind",
