@@ -341,6 +341,35 @@ describe("the header", () => {
   });
 });
 
+describe("the storefront is part of the attempt", () => {
+  it("one person's key, sent again on another storefront, is refused, never answered with the first shop's answer", async () => {
+    const { generateStorefrontKey } =
+      await import("../../src/services/organization/storefront-key.service.js");
+    const organization = await prisma.organization.create({
+      data: { key: `second-${Date.now()}`, name: "Second shop" },
+    });
+    const storefront = await prisma.storefrontKey.create({
+      data: { organizationId: organization.id, key: generateStorefrontKey(), label: "second" },
+    });
+    const user = await asUser(app);
+
+    const onRoot = await post(user.cookie, "/_idem/write/a", KEY);
+    const onSecond = await app.inject({
+      method: "POST",
+      url: "/_idem/write/a",
+      headers: { cookie: user.cookie, "idempotency-key": KEY, "x-storefront-key": storefront.key },
+      payload: { a: 1 },
+    });
+    expect(onRoot.statusCode).toBe(201);
+    // The record is one per person and key, so the second shop cannot have an
+    // attempt of its own under it. What matters is that it is not served the
+    // first shop's answer: the storefront is part of the fingerprint.
+    expectError(onSecond, 422, "VALIDATION_FAILED");
+    expect(onSecond.headers["idempotent-replayed"]).toBeUndefined();
+    expect(runs.write).toBe(1);
+  });
+});
+
 describe("who may opt in", () => {
   it("AC8: a route with no authentication cannot opt in, and is refused when it is registered", async () => {
     const fresh = await buildApp();
@@ -352,6 +381,33 @@ describe("who may opt in", () => {
           async () => ({}),
         ),
       ).toThrow(/opts in to Idempotency-Key and is not authenticated/);
+    } finally {
+      await fresh.close();
+    }
+  });
+
+  it("a route that also serves guests opts in only by naming the guest", async () => {
+    const fresh = await buildApp();
+    try {
+      // `authenticateOptional` alone is not an owner: a guest's repeat would
+      // have nowhere to be kept, or would be kept under nobody.
+      expect(() =>
+        fresh.post(
+          "/_idem/optional",
+          { onRequest: fresh.authenticateOptional, config: { idempotency: { required: false } } },
+          async () => ({}),
+        ),
+      ).toThrow(/opts in to Idempotency-Key and is not authenticated/);
+      expect(() =>
+        fresh.post(
+          "/_idem/optional-named",
+          {
+            onRequest: fresh.authenticateOptional,
+            config: { idempotency: { required: false, guestOwner: () => "a-guest" } },
+          },
+          async () => ({}),
+        ),
+      ).not.toThrow();
     } finally {
       await fresh.close();
     }
@@ -396,6 +452,9 @@ describe("who may opt in", () => {
       "POST /admin/reservations/{id}/convert",
       "POST /admin/reservations/{id}/extend",
       "POST /admin/wallets/{id}/adjust",
+      // The checkout. Optional, and the one route that serves guests: a
+      // guest is named by a hash of the storefront's cart token.
+      "POST /checkout/",
       // M81 T81.8: the start of a payment. Optional: a client that sends none
       // opens a new attempt each time, as it would have asked to.
       "POST /me/payments/",

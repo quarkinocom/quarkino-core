@@ -45,7 +45,7 @@ export async function getPayableMethods(
 
 export async function postMyPayment(
   request: FastifyRequest<{
-    Body: { payable: { kind: string; id: string }; methodKey: string };
+    Body: { payable: { kind: string; id: string }; methodKey: string; returnUrl?: string };
   }>,
   reply: FastifyReply,
 ) {
@@ -59,6 +59,7 @@ export async function postMyPayment(
     payable: request.body.payable,
     methodKey: request.body.methodKey,
     actor: { userId },
+    returnUrl: request.body.returnUrl ?? null,
     idempotencyKey: key ? `me-pay:${userId}:${key}` : null,
   });
   return reply.header("cache-control", PRIVATE).code(201).send({ payment });

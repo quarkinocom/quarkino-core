@@ -93,13 +93,22 @@ function answerOf(row: {
  * Whose a record is: a person's, or a service client's (M81 T81.13). Exactly
  * one, which the type says here and a CHECK constraint holds in the table.
  */
-export type IdempotencyOwner = { readonly userId: string } | { readonly clientId: string };
+export type IdempotencyOwner =
+  | { readonly userId: string }
+  | { readonly clientId: string }
+  /** A guest, on a route that names one: a hash of what identifies them, never the thing. */
+  | { readonly guestKeyHash: string };
 
-/** The one row an owner's key names. A person and a client never share one. */
+/** The one row an owner's key names. A person, a client and a guest never share one. */
 function ownedKey(owner: IdempotencyOwner, key: string) {
-  return "userId" in owner
-    ? { userId_key: { userId: owner.userId, key } }
-    : { clientId_key: { clientId: owner.clientId, key } };
+  if ("userId" in owner) return { userId_key: { userId: owner.userId, key } };
+  if ("clientId" in owner) return { clientId_key: { clientId: owner.clientId, key } };
+  return { guestKeyHash_key: { guestKeyHash: owner.guestKeyHash, key } };
+}
+
+/** The owner a guest's opaque identifier stands for: its SHA-256, so the row holds no credential. */
+export function guestOwnerOf(identifier: string): IdempotencyOwner {
+  return { guestKeyHash: createHash("sha256").update(identifier).digest("hex") };
 }
 
 /**

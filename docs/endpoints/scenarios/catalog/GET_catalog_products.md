@@ -85,6 +85,8 @@ next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
 | S32 | 🔒 the colour field given a read permission                                                             | not a filter (400) and not a facet, and the value appears nowhere in the facets                                                    | pii        |
 | V6  | a product whose variants are sold at two prices; one whose variants share a price; one without variants | the first card carries `priceRange` with the lowest and highest; the other two carry no such key                                   | `happy`    |
 | V7  | a page of products, with and without variants                                                           | the same number of reads: one for the page's variants and one for its prices, whatever the page holds                              | `happy`    |
+| V12 | a product with sizes S, M and L, M retired, L at its own price; a product without variants              | the card's `variants` equal the page's, in its order, without M; the other card has `variants: []`                                 | `happy`    |
+| V13 | a card's variant id sent to `POST /cart/lines` with no read of the product                              | 201, and the cart row names that unit                                                                                              | `happy`    |
 | V8  | 🔒 the same URL as a guest, then signed in (F-057)                                                      | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both                      | `happy`    |
 
 **Not applicable:** `round-trip` (read-only), `unauth` and `forbidden` (public by design — a session
@@ -98,6 +100,19 @@ default).
 A card states one price, the product's. Where a product's variants are sold at different prices the
 card also carries `priceRange`, in minor units of `price.currency`, so a storefront can say "from".
 The key is absent where there is one price. V6 and V7 are held by `test/endpoint/public/product-variants.test.ts`.
+
+## A card's variants (#248)
+
+A card also carries `variants`, always: the product's variants on sale, key for key as its page lists them, and an
+empty list for a product sold by its own id. `id` is the `productUnitId` the cart takes, so a list can add a size
+without a read of the product. They are the variants and prices the card's range was already computed from, so the
+page costs no read more (V7 holds). The page's `options`, with their labels and pictures, are not on the card: they
+cost the type's fields and translations, and a card that shows chips reads them from the type once, not per card.
+A card has at most 100 variants (`maxItems`): a product has no more on sale at once, and creations of one product run
+one at a time so two at the boundary cannot pass it (`test/integration/variant-limit.test.ts`).
+V12 and V13 are held by `test/endpoint/public/product-variants.test.ts`; `GET /catalog/brands/{slug}` and
+`GET /catalog/collections/{slug}` serve the
+same cards.
 
 ## A variant option as a facet (M79 IDEA-79.1, #1346)
 

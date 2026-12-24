@@ -3623,6 +3623,7 @@
         "tags": [
           "health"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -163457,6 +163458,7 @@
         "tags": [
           "cart"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164445,6 +164447,7 @@
         "tags": [
           "cart"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164677,6 +164680,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164839,8 +164843,48 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 100,
+                            "type": "array"
                           }
                         },
+                        "required": [
+                          "variants"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -164884,6 +164928,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -164995,6 +165040,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165157,8 +165203,48 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 100,
+                            "type": "array"
                           }
                         },
+                        "required": [
+                          "variants"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -165202,6 +165288,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165443,6 +165530,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165682,8 +165770,48 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 100,
+                            "type": "array"
                           }
                         },
+                        "required": [
+                          "variants"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -165716,6 +165844,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165786,6 +165915,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -165929,6 +166059,7 @@
         "tags": [
           "catalog"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated",
         "x-stability": "experimental"
       }
@@ -165938,6 +166069,15 @@
         "description": "Requires a valid shipping option and (for home delivery) an address, plus accepted consent. A guest without `checkout_guest_enabled` → 403; an empty cart or missing address/consent → 400; a piece no longer available → 409.",
         "operationId": "placeOrder",
         "parameters": [
+          {
+            "description": "A key the client chooses for this attempt, 16 to 128 characters (a UUID is the documented choice). A repeat with the same key is answered with the first attempt's status and body and `Idempotent-Replayed: true`, and the write happens once.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "$ref": "#/components/parameters/AcceptLanguage"
           }
@@ -166073,6 +166213,7 @@
                     "type": "string"
                   },
                   "email": {
+                    "description": "The order's email. A guest's, required. A signed-in buyer whose account has no email (made by phone alone) sends one, kept on this order only and never written to the account; without one, 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
                     "format": "email",
                     "type": "string"
                   },
@@ -166408,6 +166549,7 @@
         "tags": [
           "checkout"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -166962,6 +167104,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "returnUrl": {
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
+                  },
                   "storeCard": {
                     "type": "boolean"
                   }
@@ -167292,6 +167440,7 @@
         "tags": [
           "collections"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -167508,6 +167657,7 @@
         "tags": [
           "config"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -167577,6 +167727,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -167802,6 +167953,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -167860,6 +168012,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -167978,6 +168131,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -168158,6 +168312,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -168236,6 +168391,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -168613,6 +168769,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -168878,6 +169035,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -169392,6 +169550,7 @@
         "tags": [
           "ugc"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       },
       "post": {
@@ -170168,6 +170327,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -170827,6 +170987,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -170967,6 +171128,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -171508,6 +171670,7 @@
         "tags": [
           "ugc"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       },
       "post": {
@@ -171948,6 +172111,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -172311,6 +172475,7 @@
         "tags": [
           "content"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -172418,6 +172583,7 @@
         "tags": [
           "documents"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -172626,6 +172792,7 @@
         "tags": [
           "forms"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -185788,6 +185955,12 @@
                       "id"
                     ],
                     "type": "object"
+                  },
+                  "returnUrl": {
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -194851,6 +195024,12 @@
                     "minLength": 2,
                     "pattern": "^[a-z0-9][a-z0-9_.-]*$",
                     "type": "string"
+                  },
+                  "returnUrl": {
+                    "description": "The page the payer returns to after a redirect gateway, on an origin the organisation allows (its storefront address, or one listed in `storefront_return_origins`); `payment` and `status` are set on it. Another origin: 422 `payments.return_url_not_allowed`, and no attempt is started. Absent: the storefront's result page.",
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -196517,6 +196696,7 @@
         "tags": [
           "media"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -196595,6 +196775,7 @@
         "tags": [
           "media"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -196718,6 +196899,7 @@
         "tags": [
           "membership"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -196815,6 +196997,7 @@
         "tags": [
           "menus"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -196906,6 +197089,7 @@
         "tags": [
           "menus"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -197499,6 +197683,7 @@
         "tags": [
           "payments"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated",
         "x-stability": "experimental"
       }
@@ -197855,6 +198040,7 @@
         "tags": [
           "profiles"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -198485,6 +198671,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -198568,6 +198755,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -198751,6 +198939,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -198972,6 +199161,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199112,6 +199302,7 @@
         "tags": [
           "reference"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199166,6 +199357,7 @@
         "tags": [
           "short-links"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199311,6 +199503,7 @@
         "tags": [
           "search"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199496,6 +199689,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199558,6 +199752,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199601,6 +199796,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199690,6 +199886,7 @@
         "tags": [
           "seo"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199758,6 +199955,7 @@
         "tags": [
           "sitemap"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199799,6 +199997,7 @@
         "tags": [
           "sitemap"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199830,6 +200029,7 @@
         "tags": [
           "sitemap"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -199874,6 +200074,7 @@
         "tags": [
           "settings"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -200228,6 +200429,7 @@
         "tags": [
           "shipping"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -200301,6 +200503,7 @@
         "tags": [
           "taxonomies"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -200471,6 +200674,7 @@
         "tags": [
           "taxonomies"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -200832,6 +201036,7 @@
         "tags": [
           "wallet"
         ],
+        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -202842,6 +203047,7 @@
     "chat_bots.webhook.busy",
     "chat_bots.webhook.not_configured",
     "chat_bots.webhook.refused",
+    "checkout.account_email_required",
     "checkout.delivery_date_unavailable",
     "checkout.delivery_fields_invalid",
     "checkout.delivery_form_missing",
@@ -202852,7 +203058,9 @@
     "checkout.delivery_window_missing",
     "checkout.digital_requires_account",
     "checkout.email_required",
+    "checkout.in_progress",
     "checkout.order_not_payable",
+    "checkout.payment_in_flight",
     "checkout.piece_unavailable",
     "checkout.price_changed",
     "checkout.shipping_address_required",
@@ -203730,6 +203938,7 @@
     "payments.payment_not_found",
     "payments.receipt_not_found",
     "payments.reject_reason_required",
+    "payments.return_url_not_allowed",
     "price.list_currency_mismatch",
     "price.not_found",
     "price_list.exists",

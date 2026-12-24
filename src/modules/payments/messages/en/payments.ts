@@ -9,6 +9,7 @@ export const enPayments: Readonly<Record<string, string>> = {
   "payments.payable_expired": "The time to pay for this has passed.",
   "payments.method_unavailable": "That payment method isn't available.",
   "payments.currency_not_supported": "That payment method can't take {currency}.",
+  "payments.return_url_not_allowed": "That return address is not one this shop allows.",
   "payments.already_paid": "This has already been paid.",
   "payments.attempt_closed": "That payment attempt has ended. Start a new payment.",
   "payments.payment_not_found": "Payment not found.",

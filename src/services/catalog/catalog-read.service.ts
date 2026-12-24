@@ -11,7 +11,7 @@ import { findPublishedEntrySummaries } from "../../repositories/content/entry.re
 import { findAssetsByIds } from "../../repositories/media/asset.repository.js";
 import { mediaPath } from "../../lib/storage/keys.js";
 import type { PublicEntry } from "../content/content-view.js";
-import { buildPriceContext, resolvePricesFor } from "./price.service.js";
+import { buildPriceContext, resolvePricesFor, toPublicPrice } from "./price.service.js";
 import { inReaderLanguage } from "./campaign-badge.js";
 import {
   liveVariantsForEntries,
@@ -83,6 +83,20 @@ export async function listProductCards(
       }),
     );
 
+  // The variants a card offers, priced in the pass above (#248): what the
+  // product's page lists, so a list can add a size without another read.
+  const variantsOf = (entryId: string) =>
+    (variantsByEntry.get(entryId) ?? []).map((variant) => {
+      const price = prices.get(variantPriceKey(entryId, variant.id));
+      return {
+        id: variant.id,
+        code: variant.code,
+        options: variant.optionValues,
+        price: price ? toPublicPrice(price) : null,
+        availability: variant.availability,
+      };
+    });
+
   const brandIds = [
     ...new Set(rows.map((r) => r.data.brand).filter((b): b is string => typeof b === "string")),
   ];
@@ -110,6 +124,7 @@ export async function listProductCards(
       featuredImage,
       prices.get(row.id) ?? null,
       rangeOf(row.id),
+      variantsOf(row.id),
     );
   });
   return { products, total, page, pageSize };

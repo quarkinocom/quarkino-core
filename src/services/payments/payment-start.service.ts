@@ -7,6 +7,8 @@ import {
 import type { PayActor, Payable, PayableKind } from "../../modules/payments/public/payables.js";
 import { ConflictError, GoneError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { payableKind } from "./payable-registry.js";
+import { allowedReturnUrl } from "../settings/storefront-url.js";
+import { organizationById } from "../settings/setting-resolution.js";
 import { resolveDefaultPaymentProvider } from "./payment-provider.service.js";
 import { getPaymentProvider } from "./providers/registry.js";
 import type { PaymentProvider, PaymentStartResult } from "./providers/types.js";
@@ -61,6 +63,14 @@ export interface StartPaymentInput {
    * Never set from a request.
    */
   readonly authorised?: boolean;
+  /**
+   * Where the payer's browser goes after the gateway (#281): a page of the
+   * client's, on an origin the payable's organisation allows (its
+   * `storefront_url`, or one in `storefront_return_origins`). Another origin is
+   * refused, 422 `payments.return_url_not_allowed`. Absent: the kind's page,
+   * or the storefront's result page.
+   */
+  readonly returnUrl?: string | null;
   /** What the caller needs the gateway told beside the amount. */
   readonly gateway?: {
     /** Passed to the gateway so a retried start never charges twice. Default: the attempt's own key. */
@@ -162,6 +172,15 @@ export function methodLabel(method: PaymentMethod | null, provider: PaymentProvi
 
 export async function startPayment(input: StartPaymentInput): Promise<PaymentSession> {
   const { kind, payable } = await payableFor(input);
+  const returnUrl = input.returnUrl
+    ? await allowedReturnUrl(input.returnUrl, organizationById(payable.organizationId))
+    : null;
+  if (input.returnUrl && !returnUrl) {
+    throw new ValidationError(
+      { returnUrl: "payments.return_url_not_allowed" },
+      { messageKey: "payments.return_url_not_allowed" },
+    );
+  }
   const { provider, method } = await providerFor(input.methodKey, payable.currencyCode);
 
   const transaction = await createPaymentTransaction({
@@ -176,6 +195,7 @@ export async function startPayment(input: StartPaymentInput): Promise<PaymentSes
     userId: payable.userId ?? input.actor.userId,
     methodKey: method?.key ?? null,
     idempotencyKey: input.idempotencyKey ?? null,
+    returnUrl,
   });
 
   // The key may name an attempt that already exists, and `createPaymentTransaction`

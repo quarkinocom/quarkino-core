@@ -126,6 +126,50 @@ every call appears to come from the proxy.
 **A service client is the instance's, not an organisation's.** Where organisations are in use, a
 scope does not say whose data a route reads: the module's route decides and documents that.
 
+## A storefront's server: public reads counted as the client (#286)
+
+A storefront rendered by its own server reads the public API for every visitor, from the server's
+one address. The anonymous limit is keyed by address, so all of its visitors were one caller, and
+the busiest page refused them together.
+
+A client given the kernel's scope **`kernel:public_read`** sends its key in its own header:
+
+```http
+GET /catalog/products HTTP/1.1
+X-Service-Key: qsk_<prefix>_<secret>
+```
+
+- **Which requests.** An anonymous `GET` or `HEAD` that has no limit of its own (the
+  `public-unauthenticated` tier at `RATE_LIMIT_MAX`) and is a page a shop's server renders. Anything
+  else, a write, a sign-in, a code sent by SMS, a route with a number of its own, a signed-in route,
+  does not read the header at all. Neither does a link a browser follows: a gateway's return or
+  redirect, an emailed or signed token, a draft's preview, a sign-in's link, a guest's own helpdesk
+  ticket, the probes. Those stay
+  counted by address at the anonymous number, key or not. The spec marks each route that reads it
+  with `x-rate-limit-service-read`, and `test/endpoint/_meta/service-read-routes.test.ts` pins the
+  list.
+- **Counted against the client**, not the address: the client's `ratePerMinute`, or 300 a minute
+  where it sets none (never below `RATE_LIMIT_MAX`). Like the anonymous limit, the number is per
+  route. One key from several addresses is one bucket. **Still counted: no key is an exemption.**
+- **It grants nothing.** The header is read only by the limiter. It is not the client's
+  authentication for a `/service` route (that is `Authorization`), it does not make the request
+  the client's in the audit log, and it reaches no route an anonymous visitor could not.
+- **Not `Authorization`**, because a storefront's server forwards its visitor's session, and a key
+  beside it must not take the session's place.
+- **A refused key is refused after it is counted by address**: a revoked, expired, unknown or
+  malformed key is 401 `client.key_invalid`, a disabled client or an address outside the client's
+  ranges 403, a key without the scope 403 `client.scope_required`. A caller sending junk keys is
+  limited as any anonymous caller is. A request without the header costs no lookup.
+- **The key is a secret.** The header is redacted from the logs. Keep it on the server: a key
+  sent from a browser is a key anybody has. Pin the client to the server's egress ranges.
+- **Rotate it without a gap.** A revoked key stops the shop's public reads counting as the client
+  (they are refused 401), so rotate as above: issue the second key, move the server to it, then
+  revoke the first. The two are live together for as long as the move takes.
+
+The alternatives were weighed and refused: exempting a request that names a storefront
+(`x-storefront-key` is public, anybody can send it), an allow-list of addresses (static, and it
+leaks to whoever shares the egress), and raising `RATE_LIMIT_MAX` (it raises it for everybody).
+
 ## For a module's author
 
 Declare the scope, and put a route behind it:
