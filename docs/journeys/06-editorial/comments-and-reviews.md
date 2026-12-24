@@ -188,9 +188,10 @@ moderator can reject or remove it.
 
 1. Pick a rating, write, send → `POST /content/{typeKey}/{slug}/reviews` → 201. Where the shop turns on
    `reviews_rating_only` (public in `GET /settings`, so the form knows), a signed-in customer may send
-   the stars alone, with no text and no title: that review is shown at once, since there is nothing for
-   a moderator to read.
-2. Pending or shown, as in J3. A review with text is moderated as the type says, whichever setting is on.
+   the stars alone, with no text and no title. It is moderated as a review with text is: where reviews
+   wait for approval it waits too, since it moves the average all the same, and where they are
+   published as they come it is shown at once. Only the text checks have nothing to read on it.
+2. Pending or shown, as in J3, as the type's moderation says, whichever setting is on.
 
 **Result.** One review; once approved and public it counts in the average and the breakdown.
 

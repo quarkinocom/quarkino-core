@@ -811,7 +811,7 @@ export function settingSpecs(): SettingSpec[] {
       key: "reviews_rating_only",
       group: "ugc",
       label:
-        "Accept a review that is only a rating, from a signed-in customer (a review with text is still moderated)",
+        "Accept a review that is only a rating, from a signed-in customer (moderated as a review with text is)",
       type: "BOOLEAN",
       value: false,
       // The review form reads it, to know whether the text box may stay empty.

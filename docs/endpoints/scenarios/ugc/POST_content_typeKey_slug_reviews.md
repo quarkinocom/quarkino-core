@@ -83,18 +83,21 @@ too. Same gate as the read of the list, which `test/endpoint/public/members-only
 ## A rating with no text (`reviews_rating_only`, off by default)
 
 With the setting on, a signed-in customer may send only a `rating`, with no `bodySource` and no
-`title`. That review is published at once, whatever the type's moderation says, because it has no
-words for a moderator to read; it is counted in the average and the breakdown, and it is one review
-per account as any other. A review with text is moderated as the type says. A guest's rating, a
+`title`. That review is moderated as the type says, as one with text is: it moves the average all
+the same, so where reviews wait for approval it waits too, and is in neither the list, the average
+nor the breakdown until a moderator approves it; where they are published as they come, it is live
+at once. Only the content checks (banned words, links, a duplicate text) have nothing to read on it.
+It is one review per account as any other. A guest's rating, a
 rating with a title, and a rating while the setting is off are refused 422 `validation.failed`
 naming `bodySource`. A body with neither text nor rating is the schema's 400, as it always was.
 Held in `test/endpoint/ugc/ugc-reviews-purchase.test.ts`.
 
-| #   | Given / When                                                                                            | Then                                                                                      | Class        |
-| --- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------ |
-| R1  | setting off; a member sends only a rating; then nothing                                                 | 422 naming `bodySource`; 400 `REQUEST_VALIDATION`                                         | `validation` |
-| R2  | setting on, manual moderation; a member sends only a rating, another a rating and text; the first again | the first `APPROVED` with an empty body and counted, the second `PENDING`; the repeat 409 | `happy`      |
-| R3  | setting on; a guest's rating, a member's rating with a title, nothing                                   | 422 naming `bodySource` twice; 400                                                        | `validation` |
+| #   | Given / When                                                                                                                            | Then                                                                                                                                                                    | Class                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| R1  | setting off; a member sends only a rating; then nothing                                                                                 | 422 naming `bodySource`; 400 `REQUEST_VALIDATION`                                                                                                                       | `validation`           |
+| R2  | setting on, manual moderation; a member sends only a rating, another a rating and text; a moderator approves the first; the first again | both `PENDING`, the rating with an empty body, and the product shows no review and no average; once approved, the rating is listed and the average is 4; the repeat 409 | `happy` · `round-trip` |
+| R3  | setting on; a guest's rating, a member's rating with a title, nothing                                                                   | 422 naming `bodySource` twice; 400                                                                                                                                      | `validation`           |
+| R4  | setting on, auto moderation; a member sends only a rating                                                                               | `APPROVED`, listed and counted at once                                                                                                                                  | `happy`                |
 
 **Not applicable:** `ownership` — nothing here is addressed by id; `list` — not a collection;
 `locale` — the locale selects the entry, asserted on the read side.

@@ -12,7 +12,8 @@ vi.mock("../../../src/services/notifications/notify.js", () => mockNotify);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asUser } = await import("../../helpers/actors.js");
+const { asAdmin, asUser } = await import("../../helpers/actors.js");
+const { expectPersisted } = await import("../../helpers/round-trip.js");
 const { expectError, expectFieldValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 
@@ -26,7 +27,7 @@ const { expectError, expectFieldValidationError, expectNoPii } =
 let app: FastifyInstance;
 const unique = () => Math.random().toString(36).slice(2, 10);
 
-/** Held for a moderator, so a review that skips moderation shows it. */
+/** Held for a moderator: a review that waits shows it, and so would one that skipped it. */
 const MANUAL = {
   enabled: true,
   moderation: "manual",
@@ -237,7 +238,7 @@ describe("POST /content/{typeKey}/{slug}/reviews — a rating with no text", () 
     expectError(await post(typeKey, slug, {}, member.cookie), 400, "REQUEST_VALIDATION");
   });
 
-  it("R2 201 — on: a signed-in customer's rating alone is published at once and counted; a review with text is still held", async () => {
+  it("R2 201 — on, reviews held for approval: a rating alone waits like a review with text, and moves the average only once approved", async () => {
     const { typeKey, slug, entry } = await ugcEntry();
     await setSwitch("reviews_rating_only", true);
     const [rater, writer] = await Promise.all([asUser(app), asUser(app)]);
@@ -257,15 +258,41 @@ describe("POST /content/{typeKey}/{slug}/reviews — a rating with no text", () 
       orderBy: { rating: "desc" },
     });
     expect(rows.map((r) => [r.rating, r.status, r.bodySource, r.bodyHtml])).toEqual([
-      [4, "APPROVED", "", ""],
+      [4, "PENDING", "", ""],
       [2, "PENDING", "too small", expect.any(String)],
     ]);
+    // Waiting, it is nowhere on the product: not listed, not in the average.
+    const waiting = (await read(typeKey, slug)).json();
+    expect(waiting.summary).toMatchObject({ count: 0 });
+    expect(waiting.items).toHaveLength(0);
+
+    const mod = await asAdmin(app, ["ugc:manage"]);
+    const approved = await app.inject({
+      method: "PATCH",
+      url: `/admin/ugc/${rows[0]!.id}/moderate`,
+      headers: { cookie: mod.cookie },
+      payload: { status: "APPROVED" },
+    });
+    expect(approved.statusCode, approved.body).toBe(200);
     const listed = (await read(typeKey, slug)).json();
     expect(listed.summary).toMatchObject({ average: 4, count: 1 });
     expect(listed.items).toHaveLength(1);
 
     // Once per account, as any review.
     expectError(await post(typeKey, slug, { rating: 5 }, rater.cookie), 409);
+  });
+
+  it("R4 201 — on, reviews published as they come: a rating alone is live and counted at once", async () => {
+    const { typeKey, slug, entry } = await ugcEntry({ ...MANUAL, moderation: "auto" });
+    await setSwitch("reviews_rating_only", true);
+    const rater = await asUser(app);
+
+    const rated = await post(typeKey, slug, { rating: 3 }, rater.cookie);
+    expect(rated.statusCode, rated.body).toBe(201);
+    await expectPersisted("ugcPost", { entryId: entry.id }, { status: "APPROVED", bodySource: "" });
+    const listed = (await read(typeKey, slug)).json();
+    expect(listed.summary).toMatchObject({ average: 3, count: 1 });
+    expect(listed.items).toHaveLength(1);
   });
 
   it("R3 on: a guest's rating, a rating with only a title, and a comment-free nothing are still refused", async () => {

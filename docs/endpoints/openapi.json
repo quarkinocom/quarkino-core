@@ -172472,7 +172472,7 @@
                     "type": "string"
                   },
                   "bodySource": {
-                    "description": "The review's text. Required, unless `reviews_rating_only` is on and a signed-in customer sends only a `rating` (no `title`): that review is published without moderation.",
+                    "description": "The review's text. Required, unless `reviews_rating_only` is on and a signed-in customer sends only a `rating` (no `title`): that review is moderated as the type says, as one with text is.",
                     "maxLength": 20000,
                     "minLength": 1,
                     "type": "string"

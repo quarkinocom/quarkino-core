@@ -1593,7 +1593,7 @@
       "group": "ugc",
       "isPublic": true,
       "key": "reviews_rating_only",
-      "label": "Accept a review that is only a rating, from a signed-in customer (a review with text is still moderated)",
+      "label": "Accept a review that is only a rating, from a signed-in customer (moderated as a review with text is)",
       "sortOrder": 77,
       "type": "BOOLEAN",
       "value": false

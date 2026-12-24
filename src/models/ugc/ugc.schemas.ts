@@ -56,7 +56,8 @@ export const createReviewBodySchema = {
       maxLength: 20000,
       description:
         "The review's text. Required, unless `reviews_rating_only` is on and a signed-in " +
-        "customer sends only a `rating` (no `title`): that review is published without moderation.",
+        "customer sends only a `rating` (no `title`): that review is moderated as the type says, " +
+        "as one with text is.",
     },
     bodyFormat: { type: "string", enum: ["plain", "markdown", "html"] },
     title: { type: "string", maxLength: 300 },

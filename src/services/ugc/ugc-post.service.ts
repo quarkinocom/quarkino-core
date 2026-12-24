@@ -385,9 +385,10 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
   // revealed to the author (no oracle). Otherwise the moderation config decides.
   // The entry's organisation's own banned words and link limit (F-221).
   const antiAbuse = await getUgcAntiAbuseConfig(organizationById(entry.organizationId));
-  // A rating-only review has no words for a moderator to read, so it is
-  // published as it comes; one with text goes to the moderation the type sets.
-  // Nor is it a duplicate of another customer's empty text: its repeat is the
+  // A rating-only review goes to the moderation the type sets, as one with
+  // text does: it moves the average all the same, so where reviews wait for
+  // approval it waits too. Only the content checks have nothing to read on it,
+  // and it is no duplicate of another customer's empty text: its repeat is the
   // same account's second review, which the one-review rule above refuses.
   const spam =
     screenBody(`${title ?? ""} ${bodySource}`, antiAbuse).spam ||
@@ -399,7 +400,7 @@ export async function createPost(ctx: CreateContext, actor: UgcActor, input: Cre
         ip: actor.ip ?? null,
         since: new Date(Date.now() - DUPLICATE_WINDOW_MS),
       })));
-  const status = spam ? "SPAM" : ratingOnly ? "APPROVED" : initialPostStatus(config);
+  const status = spam ? "SPAM" : initialPostStatus(config);
 
   const post = await createUgcPost({
     kind: ctx.kind,

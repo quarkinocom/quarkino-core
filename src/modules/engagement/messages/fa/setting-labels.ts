@@ -9,7 +9,7 @@ export const faEngagementSettingLabels: Readonly<Record<string, string>> = {
   "engagement_setting.lead_notification_emails.label":
     "گیرندگان اعلان پیام‌های دریافتی (با ویرگول؛ پشتیبان سراسری)",
   "engagement_setting.reviews_rating_only.label":
-    "پذیرفتن نظری که تنها امتیاز است، از مشتری واردشده (نظر دارای متن همچنان بررسی می‌شود)",
+    "پذیرفتن نظری که تنها امتیاز است، از مشتری واردشده (مانند نظر دارای متن بررسی می‌شود)",
   "engagement_setting.reviews_verified_purchase.label":
     "نشان «این کالا را خریده» برای نظری که نویسنده‌اش سفارش پرداخت‌شده‌ای با همین محصول دارد",
   "engagement_setting.ugc_banned_words.label":
