@@ -146,6 +146,10 @@ live desk kind (D7) exists; C9's kinds are the logged ones.
 2. There is no "mark as unread"; a receipt only rises.
 3. The detail does not list participants or who is viewing. Following answers the participants
    ([helpdesk-desk-writes.md](helpdesk-desk-writes.md), J4); who is viewing comes with C9.
+4. A ticket can close without an operator: when its requester's account is erased (`requester_erased`,
+   #182 C12), and an open guest conversation nobody answered is purged by the retention backstop once its
+   last message is older than `helpdesk_retention_days`, after a notice to the organisation's ops inbox
+   30 days before. Answering or closing it keeps it.
 
 ## Operations told here
 

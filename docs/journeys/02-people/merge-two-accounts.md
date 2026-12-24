@@ -45,9 +45,8 @@ memberships. The operator decides which stays: the one whose email and sign-in t
 them, addresses, contact phones, the cart (the survivor's wins where both have one), engagement, saved
 things, inbox, outside identities (the survivor's wins per provider), and the whole balance, through a pair
 of ledger entries per currency. In the helpdesk (#182 C12): the conversations it opened and what it wrote
-in them as the requester; an operator's place and following in a conversation where the survivor has none
-(the survivor's stands where both have one). A reply it wrote **as an operator** stays its own, the act
-of the person who answered. The survivor gains the other's email or phone only where it has none
+in them as the requester. A reply it wrote **as an operator** stays its own, the act of the person who
+answered, and so do its operator read places and followings. The survivor gains the other's email or phone only where it has none
 and the other's was proved. What ended: every session of the absorbed account, its passkeys, recovery
 codes, trusted devices and password history. What stayed on the tombstone's id: audit, history,
 deliveries, data copies, postponed erasures, the emptied wallet. What is **lost**: the absorbed

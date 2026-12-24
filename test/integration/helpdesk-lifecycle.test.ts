@@ -898,6 +898,21 @@ describe("the backstop for open guest conversations (6d)", () => {
     expect(audit?.metadata).toMatchObject({ deleted: 1, windowDays: 730 });
   });
 
+  it("stamps nothing when the notice could not be sent, and notices at the next run", async () => {
+    const org = await organization();
+    const { conversation } = await guestOpen(org.id, 720);
+    mail.notify.mockImplementationOnce(() => {
+      throw new Error("the mail queue is down");
+    });
+    await expect(runGuestBackstop()).rejects.toThrow(/the mail queue is down/);
+    const unstamped = await prisma.helpdeskConversation.findUniqueOrThrow({
+      where: { id: conversation.id },
+    });
+    expect(unstamped.backstopNoticedAt, "no notice was sent, so none is recorded").toBeNull();
+
+    expect(await runGuestBackstop()).toMatchObject({ noticed: { [org.id]: 1 } });
+  });
+
   it("never purges without a notice: a run that finds one already due only notices it", async () => {
     const org = await organization();
     const { conversation } = await guestOpen(org.id, 900);
