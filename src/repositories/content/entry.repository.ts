@@ -670,6 +670,9 @@ const SEARCHABLE_COLUMNS: Readonly<Record<string, string>> = {
   createdAt: "created_at",
   updatedAt: "updated_at",
   publishedAt: "published_at",
+  // #222: `schedule`, a date still to come (`{ not: null }`).
+  scheduledPublishAt: "scheduled_publish_at",
+  scheduledUnpublishAt: "scheduled_unpublish_at",
   // #560's authorship filter. It arrived here because the contract grew a
   // dimension and this branch refused to guess — which is the whole point of
   // the map: the predecessor would have applied it to `created_at`.
@@ -678,11 +681,17 @@ const SEARCHABLE_COLUMNS: Readonly<Record<string, string>> = {
   isTemplate: "is_template",
 };
 
+const isPresence = (predicate: unknown): boolean =>
+  typeof predicate === "object" &&
+  predicate !== null &&
+  "not" in predicate &&
+  predicate.not === null;
+
 /**
  * A contract's `where` as SQL clauses, for the raw branch.
  *
- * Handles the two shapes {@link defineListContract} produces — a `{ gte, lt }`
- * date range and an `{ in, notIn }` id set — and refuses anything else rather
+ * Handles the shapes {@link defineListContract} produces — a `{ gte, lt }`
+ * date range, an `{ in, notIn }` id set and a `{ not: null }` — and refuses anything else rather
  * than ignoring it. Every id and bound is a bound parameter; only the column
  * name is interpolated, and it comes from the table above rather than from the
  * caller.
@@ -714,6 +723,11 @@ function contractClauses(filter: Record<string, unknown>): Prisma.Sql[] {
     // filter would be dropped in silence, which is the failure this function
     // exists to make impossible. Caught by the branch-parity test rather than
     // by review.
+    // Presence, on its own for the same reason: `not` is none of the keys below.
+    if (isPresence(predicate)) {
+      out.push(Prisma.sql`${sqlColumn} IS NOT NULL`);
+      continue;
+    }
     if (typeof predicate === "string" || typeof predicate === "boolean") {
       out.push(Prisma.sql`${sqlColumn} = ${predicate}`);
       continue;
