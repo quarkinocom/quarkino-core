@@ -49,6 +49,21 @@ export const HELPDESK_ROW_FACTORIES: RowFactoryKit = {
     }),
   HelpdeskVisitor: (organizationId) =>
     prisma.helpdeskVisitor.create({ data: { organizationId, tokenHash: `t-${uid()}${uid()}` } }),
+  // A guest's link to their conversation, held to its organisation by the two-column key (#182 C6).
+  HelpdeskGuestLink: async (organizationId) => {
+    const conversation = await prisma.helpdeskConversation.create({
+      data: { organizationId, channel: "portal", requesterEmail: `g-${uid()}@x.com` },
+    });
+    return prisma.helpdeskGuestLink.create({
+      data: {
+        organizationId,
+        conversationId: conversation.id,
+        tokenHash: `h-${uid()}${uid()}`,
+        email: `g-${uid()}@x.com`,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+    });
+  },
   HelpdeskAgentProfile: (organizationId, _side, parents) =>
     prisma.helpdeskAgentProfile.create({ data: { organizationId, userId: parents.userId } }),
 };

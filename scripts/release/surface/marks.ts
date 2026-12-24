@@ -53,6 +53,9 @@ const HELPDESK_DESK =
 const HELPDESK_WRITES =
   "shipped with #182 C5b and no panel calls it yet; attachments, custom fields, mentions and the realtime edit event are still to come, and the SLA and routing lanes may add to what a move or a status change answers";
 
+const HELPDESK_REQUESTER =
+  "new with #182, in an opt-in module, and no storefront calls it yet: what a requester's thread and a guest's link carry follow the first portal built on them";
+
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
 
@@ -212,6 +215,22 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "POST /admin/helpdesk/conversations/bulk": HELPDESK_WRITES,
   "POST /admin/helpdesk/tickets": HELPDESK_WRITES,
   "PATCH /admin/helpdesk/tickets/{conversationId}": HELPDESK_WRITES,
+
+  "GET /me/helpdesk/tickets": HELPDESK_REQUESTER,
+  "POST /me/helpdesk/tickets": HELPDESK_REQUESTER,
+  "GET /me/helpdesk/tickets/{id}": HELPDESK_REQUESTER,
+  "GET /me/helpdesk/tickets/{id}/messages": HELPDESK_REQUESTER,
+  "POST /me/helpdesk/tickets/{id}/messages": HELPDESK_REQUESTER,
+  "POST /me/helpdesk/tickets/{id}/receipts": HELPDESK_REQUESTER,
+  "POST /me/helpdesk/tickets/{id}/solve": HELPDESK_REQUESTER,
+  "POST /me/helpdesk/tickets/{id}/attachments": HELPDESK_REQUESTER,
+  "GET /me/helpdesk/attachments/{id}/link": HELPDESK_REQUESTER,
+  "POST /helpdesk/tickets": HELPDESK_REQUESTER,
+  "GET /helpdesk/guest/tickets/current": HELPDESK_REQUESTER,
+  "GET /helpdesk/guest/tickets/current/messages": HELPDESK_REQUESTER,
+  "POST /helpdesk/guest/tickets/current/messages": HELPDESK_REQUESTER,
+  "POST /helpdesk/guest/tickets/current/receipts": HELPDESK_REQUESTER,
+  "GET /helpdesk/guest/attachments/{id}/link": HELPDESK_REQUESTER,
   "GET /realtime/sse": REALTIME,
   "GET /realtime/probe": REALTIME,
   "GET /admin/realtime/":

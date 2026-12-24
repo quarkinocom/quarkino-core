@@ -234,4 +234,35 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
     ),
     exportSection: "supportAgentProfiles",
   }),
+  defineModel({
+    model: "HelpdeskGuestLink",
+    // Its own `organization_id`, held to its conversation's by the two-column key.
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      // A guest has an address and no account (#182 C6): an erasure for that
+      // address reaches the link by it, and deletes it, which is what revokes it.
+      link: { by: "email", via: "email" },
+      export: "none",
+      reason:
+        "a credential for one conversation: an address and the digest of a token. The conversation it opens is the record of what the guest asked and was told; a copy of the link itself would hand a person a digest that opens nothing.",
+      erase: "delete",
+      note: "the token is never stored, only its SHA-256. A guest's conversation names an address and no account, and is not reached by an account's erasure or export (the guest gap, #182 C12); its links are, by the address.",
+    },
+    retention: purgeable(
+      "a guest's credential for one conversation. It opens nothing after it expires, so it is kept " +
+        "only so an operator can see a link was sent and when, and deleted 30 days after its expiry. " +
+        "It goes with its conversation, by cascade.",
+      { by: "age", days: 30 },
+    ),
+    purge: {
+      key: "helpdesk_guest_links",
+      model: "HelpdeskGuestLink",
+      column: "expiresAt",
+      description:
+        "Helpdesk guest links expired more than 30 days ago. A link opens nothing after its expiry; the conversation it opened is aged by its own retention.",
+      // A purged conversation takes its links with it.
+      cascadesFrom: [{ job: "helpdesk_conversations", relation: "conversation" }],
+    },
+  }),
 ]);

@@ -1,0 +1,125 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { composeFirstParty } from "../helpers/composition.js";
+
+/**
+ * A guest's link, through the real `notify` (#182 C6). The endpoint suites
+ * mock `notify` to read the token; this one does not, so what it proves is
+ * where the token goes: into the email the delivery job renders, and nowhere
+ * that is stored. The stored link holds the token's hash only, and the
+ * delivery row holds the address, the event and the origin, never the link.
+ */
+
+const mockQueues = vi.hoisted(() => ({
+  transactionalEmailQueue: { add: vi.fn() },
+  reservationReleaseQueue: { add: vi.fn() },
+  notificationDeliveryQueue: { add: vi.fn() },
+  scheduleReservationRelease: vi.fn(),
+}));
+vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
+
+const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { syncNotificationEvents } = await import("../../src/services/notifications/events/sync.js");
+const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
+const { setFeature } = await import("../helpers/features.js");
+const { issueGuestLink, resolveGuestToken } =
+  await import("../../src/services/helpdesk/guest/guest-link.service.js");
+const { hashOpaqueToken } = await import("../../src/utils/crypto.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+
+await composeFirstParty();
+
+beforeEach(async () => {
+  await resetDatabase();
+  mockQueues.notificationDeliveryQueue.add.mockClear();
+  await syncNotificationEvents(prisma);
+  await setFeature("helpdesk_tickets", true);
+  await prisma.notificationChannel.create({
+    data: {
+      name: "SMTP · default",
+      type: "EMAIL_SMTP",
+      isDefault: true,
+      isActive: true,
+      config: {
+        host: "smtp.test",
+        port: 587,
+        user: "u",
+        password: encryptSecret("p"),
+        fromEmail: "no-reply@example.test",
+      },
+    },
+  });
+});
+afterAll(async () => resetDatabase());
+
+async function aGuestConversation(email = "guest@example.test") {
+  const conversation = await prisma.helpdeskConversation.create({
+    data: { organizationId: ROOT_ORGANIZATION_ID, channel: "portal", requesterEmail: email },
+  });
+  await prisma.helpdeskTicket.create({
+    data: {
+      conversationId: conversation.id,
+      organizationId: ROOT_ORGANIZATION_ID,
+      number: 7,
+      subject: "Where is my parcel",
+    },
+  });
+  return conversation;
+}
+
+/** The token, from the link in the email the delivery job carries. */
+function tokenInTheJob(): string {
+  const job = mockQueues.notificationDeliveryQueue.add.mock.calls.at(-1)![1] as {
+    rendered: Record<string, { body?: string; html?: string }>;
+  };
+  const text = JSON.stringify(job.rendered);
+  const match = /\/support\/t#([A-Za-z0-9_-]{40,})/.exec(text);
+  expect(match, `the email carries the link: ${text.slice(0, 200)}`).not.toBeNull();
+  return match![1]!;
+}
+
+describe("issueGuestLink (#182 C6)", () => {
+  it("emails the link to the conversation's address, and stores no token anywhere", async () => {
+    const conversation = await aGuestConversation();
+    const issued = await issueGuestLink(conversation.id);
+    expect(issued).not.toBeNull();
+
+    const delivery = await prisma.notificationDelivery.findFirstOrThrow({
+      where: { eventKey: "helpdesk.ticket_received" },
+    });
+    expect(delivery).toMatchObject({
+      recipient: "guest@example.test",
+      originType: "helpdesk_conversation",
+      originId: conversation.id,
+    });
+    const token = tokenInTheJob();
+
+    const link = await prisma.helpdeskGuestLink.findUniqueOrThrow({
+      where: { id: issued!.linkId },
+    });
+    expect(link.tokenHash).toBe(hashOpaqueToken(token));
+    expect(JSON.stringify(link)).not.toContain(token);
+    expect(JSON.stringify(delivery)).not.toContain(token);
+    expect(delivery.trackedLinks.join(" ")).not.toContain(token);
+
+    expect(await resolveGuestToken(token)).toMatchObject({ conversationId: conversation.id });
+  });
+
+  it("issues nothing for an account's conversation, which has no guest to email", async () => {
+    const user = await prisma.user.create({ data: { email: "account@example.test" } });
+    const conversation = await aGuestConversation();
+    await prisma.helpdeskConversation.update({
+      where: { id: conversation.id },
+      data: { requesterUserId: user.id },
+    });
+    expect(await issueGuestLink(conversation.id)).toBeNull();
+    expect(await prisma.helpdeskGuestLink.count()).toBe(0);
+    expect(mockQueues.notificationDeliveryQueue.add).not.toHaveBeenCalled();
+  });
+
+  it("the link lasts the instance's `helpdesk_guest_link_days`", async () => {
+    const conversation = await aGuestConversation();
+    const now = new Date("2027-01-01T00:00:00Z");
+    const issued = await issueGuestLink(conversation.id, now);
+    expect(issued!.expiresAt.toISOString()).toBe("2027-01-31T00:00:00.000Z");
+  });
+});

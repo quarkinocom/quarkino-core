@@ -316,6 +316,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.form.submitted",
+      "kind": "event",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "kernel.generationProviders",
       "kind": "slot",
       "owner": "kernel",
@@ -346,6 +353,13 @@
     {
       "id": "kernel.locales",
       "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.media.privateFileDoors",
+      "kind": "strategy",
       "owner": "kernel",
       "stability": "experimental",
       "since": "1.0.0"
@@ -457,6 +471,13 @@
     },
     {
       "id": "kernel.references.forms",
+      "kind": "strategy",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.references.orders",
       "kind": "strategy",
       "owner": "kernel",
       "stability": "experimental",

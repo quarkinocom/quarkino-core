@@ -43,6 +43,26 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #182 C6: a requester's own tickets, and a guest's link ----------------
+  "src/repositories/helpdesk/requester.repository.ts → findTicketOfUser":
+    "one of a person's own tickets, by their own id (#182 C6, D-011 §8.4): a requester's ticket " +
+    "is theirs in whichever organisation held it, and there is no acting organisation on `/me`. " +
+    "It reaches a conversation only where `requesterUserId` is the caller.",
+  "src/repositories/helpdesk/requester.repository.ts → listTicketsOfUser":
+    "a person's own tickets in every organisation, by their own id (#182 C6, D-011 §8.4); each " +
+    "row says which organisation it is with. Returns only the caller's rows.",
+  "src/repositories/helpdesk/requester.repository.ts → findGuestConversationForLink":
+    "the guest's conversation a link is about to be issued for (#182 C6), by an id the caller " +
+    "has already resolved: the conversation a guest just opened, or one an operator reached " +
+    "through their own scope (C5b's re-send). It reads only a guest's, never an account's.",
+  "src/repositories/helpdesk/guest-link.repository.ts → findLiveGuestLink":
+    "a guest link by the hash of its token (#182 C6). The token is the credential and names " +
+    "its organisation and conversation; nothing narrows it before it is read, as a session " +
+    "is read by its token.",
+  "src/repositories/helpdesk/guest-link.repository.ts → findLiveGuestLinkById":
+    "the helpdesk's file door asking again whether a guest link is still live (#182 C6), by the " +
+    "id a signed file link carries; the door compares the link's organisation and conversation " +
+    "with the file's message itself.",
   // --- #182: a person's copy of their data -----------------------------------
   "src/repositories/helpdesk/ticket.repository.ts → findTicket":
     "a conversation's ticket, keyed by the conversation (#182 C4). Its callers have resolved the " +

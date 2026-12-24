@@ -35,4 +35,11 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.bulk_params_invalid": "اقدام {action} به این مقدار نیاز دارد.",
   // #182 C5b: the desk's sidebar entry.
   "helpdesk.nav.desk": "پشتیبانی",
+
+  // #182 C6: the requester's tickets and guest links.
+  "helpdesk.guest_link_invalid":
+    "این پیوند دیگر درخواستی را باز نمی‌کند. از تیم پشتیبانی پیوند تازه بخواهید.",
+  "helpdesk.guest_tickets_off": "اینجا درخواست بدون حساب کاربری پذیرفته نمی‌شود. لطفاً وارد شوید.",
+  "helpdesk.attachment_not_usable":
+    "فایلی را نمی‌توان با این پیام فرستاد: آن را دوباره برای همین درخواست بارگذاری کنید.",
 };

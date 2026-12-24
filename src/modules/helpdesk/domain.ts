@@ -5,12 +5,20 @@ import {
   helpdeskSupportSection,
   helpdeskVisitorsSection,
 } from "../../services/helpdesk/lifecycle/export.js";
+import { ticketFromFormHandler } from "../../services/helpdesk/ticket/intake.service.js";
+import { helpdeskRequesterEvents } from "../../services/helpdesk/guest/events.js";
+import {
+  helpdeskAttachmentDoor,
+  helpdeskAttachmentPolicy,
+  helpdeskMessageIntent,
+} from "../../services/helpdesk/requester/attachments.service.js";
 
 /**
  * What the `helpdesk` module adds to the kernel's registries (D-011 §8.1,
  * #182): its six capabilities, composed only where the module is (the system
  * roles that hold them, `support_agent` and `support_lead`, are the kernel's),
- * and its sections of a person's copy of their data.
+ * its sections of a person's copy of their data, and what it does when a form
+ * is submitted.
  */
 export const HELPDESK_DOMAIN = {
   capabilities: capabilitiesNamed([
@@ -29,4 +37,15 @@ export const HELPDESK_DOMAIN = {
     helpdeskVisitorsSection,
     helpdeskAgentProfilesSection,
   ],
+  // #182 C7: a form's submission opens a ticket, where its organisation names
+  // the form (`helpdesk_intake_forms`). On the kernel's event, so the
+  // helpdesk depends on the kernel and not on engagement, which keeps forms.
+  eventHandlers: [ticketFromFormHandler],
+  // #182 C6: what a guest is emailed (their link), and a message's files: the
+  // policy they are accepted under, what an upload is for, and the door that
+  // decides who reads one.
+  notificationEvents: [...helpdeskRequesterEvents],
+  uploadPolicies: [helpdeskAttachmentPolicy],
+  assetIntents: [helpdeskMessageIntent],
+  strategies: [helpdeskAttachmentDoor],
 } satisfies Contributions;

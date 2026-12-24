@@ -106,6 +106,23 @@ their copy with the conversation and is blanked on erasure; its number, status a
 the organisation's record of the case. A guest's conversation, held by an address with no account,
 is not reached yet by either right: a known gap, to close before `1.0.0-rc.3` (#182, C12).
 
+A ticket a signed-in person opens through `/me/helpdesk` (#182 C6) always names their account, so
+it is in their copy and reached by their erasure: the requester routes do not widen the guest gap.
+A guest's ticket opened through `POST /helpdesk/tickets` does: it names the address the guest typed
+and no account, even when an account has that address, because a typed address proves nothing. It
+writes a conversation with that name and address, its first message, its ticket, and a **guest
+link** (`helpdesk_guest_links`): the sha256 of the token, the conversation, the address the link was
+sent to, when it expires, was revoked and was last used. A guest link is personal (linked by the
+address), not in any copy (a revocable credential, not the person's data), deleted by an erasure,
+and purged 30 days after it expires and with its conversation. **C12's guest erasure must revoke the
+address's links** (`revokeGuestLinksForAddress`) as well as blank the conversation. The token is
+never stored or logged: it is in the email, in the link's fragment, and comes back in the redacted
+`X-Helpdesk-Guest` header. The rendered email holding it rides in the notification delivery job
+until the job is removed, as an email-verification link does.
+
+A file sent on a helpdesk message is a private asset filed under the message (`helpdesk_message`),
+read only through the helpdesk's door. **Not wired yet:** when a conversation is purged or its requester erased, its messages' `Attachment` rows (polymorphic, with no foreign key) and their assets stay, and the orphan report counts such an asset as referenced. C12 owns deleting them with the conversation.
+
 The live chat's tables (#183) follow the conversation. A **chat session** is kept with it and loses
 the page the chat started on; who served it is an operator who acted, and stays. A **widget
 visitor** linked to an account is that account's: in its copy (`supportVisitors`, never its token

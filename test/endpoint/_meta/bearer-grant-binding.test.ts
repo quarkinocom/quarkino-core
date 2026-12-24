@@ -86,6 +86,16 @@ const GRANTS: Record<string, Row> = {
       "`bindIp` policy is on. The one grant here where `bearer` is the design rather than an " +
       "omission, and the compensations are named so a reader can weigh them.",
   },
+  HelpdeskGuestLink: {
+    binds: "address-only",
+    reason:
+      "a guest's way back to the one helpdesk conversation they opened (#182 C6): an address and no " +
+      "account, so there is no caller to bind to, and requiring a session would end the feature. " +
+      "Bound instead by: one conversation per link, the link mailed to the address the guest gave " +
+      "(the email is what proves they hold it), an expiry, a new link revoking the old, an " +
+      "operator's revoke, and the header transport that keeps the token out of every logged URL. " +
+      "It opens a requester's view only: never a note, never another conversation.",
+  },
   PaymentLink: {
     binds: "bearer",
     reason:

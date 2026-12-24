@@ -1,0 +1,95 @@
+# A guest's helpdesk ticket
+
+Somebody without an account asks for help with an address, is emailed a link, and through it reads
+and answers that one ticket (#182 C6, `ticketing-technical.md` §5.2).
+
+## Who, and what must be true first
+
+- **A visitor**, no session. The link's token is their only credential.
+- The module `helpdesk` is composed and `helpdesk_tickets` is on. The organisation has not switched
+  `helpdesk_guest_tickets_enabled` off (on by default; an organisation may override it). A link lasts
+  `helpdesk_guest_link_days` (30; the instance's).
+- An email channel, for the link to be sent (`helpdesk.ticket_received`, transactional).
+
+## The map
+
+```mermaid
+flowchart LR
+  form[Help form] --> accepted[202: check your email]
+  accepted --> email[Email with /support/t#token]
+  email --> ticket[The ticket, by the token]
+  ticket --> reply[Reply]
+  ticket --> file[Open a file]
+  revoke[Link revoked, expired or replaced] --> dead[401: ask for a new link]
+```
+
+## Journeys
+
+### J1. Ask for help without an account
+
+1. They fill name, address, subject and message → `POST /helpdesk/tickets` (optionally with a
+   `clientMessageId`) → 202 `{accepted: true}`, whatever the address.
+2. The email says the ticket's number and holds `<storefront>/support/t#<token>`.
+
+**Result.** A conversation naming the address and no account, its first message, a ticket NEW, and
+one live link stored as the token's sha256.
+
+**If, and else.**
+
+| What is different                               | Answer                           | What they see      | Next            |
+| ----------------------------------------------- | -------------------------------- | ------------------ | --------------- |
+| The address has an account                      | 202, the same body               | "Check your email" | The same        |
+| The same `clientMessageId` again                | 202; nothing opened or sent      | "Check your email" | The first email |
+| Guest tickets switched off                      | 403 `helpdesk.guest_tickets_off` | "Please sign in"   | Sign in         |
+| A sixth opening from one address in ten minutes | 429                              | "Try again later"  | Wait            |
+| Not an address                                  | 400                              | The field marked   | Fix it          |
+
+**What else changes.** One email to the address the conversation names (never one taken from a
+later request). The delivery row records the address and the conversation, not the link.
+
+**Order and time.** The token exists in the email the delivery job renders and nowhere stored.
+
+### J2. Read and answer through the link
+
+**Where they are.** `/support/t#…`: the storefront reads the fragment and sends it as the
+`X-Helpdesk-Guest` header (redacted from the log; never a query string).
+
+1. → `GET /helpdesk/guest/tickets/current` → the ticket.
+2. → `GET /helpdesk/guest/tickets/current/messages` → its public thread.
+3. → `POST /helpdesk/guest/tickets/current/messages` `{body, clientMessageId}` → 201; words only.
+4. → `POST /helpdesk/guest/tickets/current/receipts` `{readSeq}`.
+5. → `GET /helpdesk/guest/attachments/{id}/link` → a signed link to a file on their thread.
+
+**If, and else.**
+
+| What is different                    | Answer                                      | What they see                         | Next                        |
+| ------------------------------------ | ------------------------------------------- | ------------------------------------- | --------------------------- |
+| No token, unknown, revoked, expired  | 401 `helpdesk.guest_link_invalid`, one body | "This link no longer opens a request" | Ask the team for a new link |
+| A newer link was sent                | 401 on the old one                          | The same                              | Use the new email           |
+| The conversation became an account's | 401                                         | The same                              | Sign in                     |
+| A closed ticket                      | 409                                         | "Closed"                              | Open a new one              |
+
+**What else changes.** Each use stamps the link's `lastUsedAt`, at most once a minute.
+
+**Can it be taken back.** The team revokes or re-sends the link (C5b calls `revokeGuestLinks` /
+`issueGuestLink`); erasing the address (C12) revokes every link to it. A revoked link also closes the
+file links minted through it.
+
+## Seen as a product
+
+1. A guest cannot upload a file yet; they reply with words and the team sends files.
+2. A guest who later signs up is not joined to their guest ticket: an address typed into a form
+   proves nothing. Linking needs a proof the design has not settled.
+3. The rendered email, with the link in it, is carried by the delivery job until the job is removed,
+   as the email-verification link is.
+
+## Operations told here
+
+| Operation                                       | Journey | Scenario document                                                                              |
+| ----------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `POST /helpdesk/tickets`                        | J1      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_tickets.md)                        |
+| `GET /helpdesk/guest/tickets/current`           | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_guest_tickets_current.md)           |
+| `GET /helpdesk/guest/tickets/current/messages`  | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_guest_tickets_current_messages.md)  |
+| `POST /helpdesk/guest/tickets/current/messages` | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_guest_tickets_current_messages.md) |
+| `POST /helpdesk/guest/tickets/current/receipts` | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_guest_tickets_current_receipts.md) |
+| `GET /helpdesk/guest/attachments/{id}/link`     | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_guest_attachments_id_link.md)       |

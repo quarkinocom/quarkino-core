@@ -37,6 +37,9 @@ export const LOG_REDACT_PATHS = [
   "req.body.currentPassword",
   "*.newPassword",
   "*.currentPassword",
+  // A helpdesk guest's link token (#182 C6): the whole of a guest's authority
+  // over their conversation, presented in a header so no URL carries it.
+  'req.headers["x-helpdesk-guest"]',
 ] as const;
 
 export const LOG_REDACT_CENSOR = "[redacted]";

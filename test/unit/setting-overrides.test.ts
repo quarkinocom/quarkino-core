@@ -125,6 +125,16 @@ describe("the override classification (#153)", () => {
     // (D-011 §8.2). Each organisation runs its own helpdesk with its own teams,
     // so whether its agents see what is routed to no team is its answer; the
     // operator scope reads it for the acting organisation (`operator-scope.ts`).
+    //
+    // #182 C7 raises it from 45 to 46 with `helpdesk_intake_forms`. Forms are
+    // an organisation's own, so which of them open a ticket in its helpdesk is
+    // its answer; the intake reads it for the form's organisation.
+    //
+    // #182 C6 raises it from 46 to 47 with `helpdesk_guest_tickets_enabled`.
+    // Whether a visitor with no account may open a ticket is the organisation's
+    // answer; the guest intake reads it for the ticket's organisation. Its
+    // sibling `helpdesk_guest_link_days` is a credential's lifetime and stays
+    // the instance's.
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -135,6 +145,8 @@ describe("the override classification (#153)", () => {
       "favicon",
       "font_family",
       "governing_law",
+      "helpdesk_guest_tickets_enabled",
+      "helpdesk_intake_forms",
       "helpdesk_unrouted_visible_to",
       "i18n_missing_default_locale_alert",
       "i18n_ops_locale",

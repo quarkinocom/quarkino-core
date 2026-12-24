@@ -111,6 +111,8 @@ model HelpdeskConversation {
   ticket       HelpdeskTicket?
 
   chatSessions HelpdeskChatSession[]
+  /// A guest's links to it (#182 C6).
+  guestLinks   HelpdeskGuestLink[]
 
   @@unique([organizationId, channel, externalThreadId])
   /// The composite-key target for a chat session (#183).

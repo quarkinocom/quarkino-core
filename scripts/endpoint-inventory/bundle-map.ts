@@ -4355,4 +4355,59 @@ export const BUNDLES: BundleDef[] = [
       "A ticket's status moves only as C4's machine allows; `If-Match` refuses a stale write with 409.",
     ],
   },
+  {
+    id: "T30.242",
+    title: "The helpdesk: a signed-in requester's own tickets and files",
+    lane: "L7",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /me/helpdesk/tickets",
+      "POST /me/helpdesk/tickets",
+      "GET /me/helpdesk/tickets/{id}",
+      "GET /me/helpdesk/tickets/{id}/messages",
+      "POST /me/helpdesk/tickets/{id}/messages",
+      "POST /me/helpdesk/tickets/{id}/receipts",
+      "POST /me/helpdesk/tickets/{id}/solve",
+      "POST /me/helpdesk/tickets/{id}/attachments",
+      "GET /me/helpdesk/attachments/{id}/link",
+    ],
+    routes: ["src/routes/helpdesk/requester.routes.ts"],
+    focus:
+      "A person's own support tickets (#182 C6, ADR D-011). The scenario class is WHOSE " +
+      "CONVERSATION THIS IS: a ticket is reached only through its requester's id, and another " +
+      "person's ticket, a note, and a file on a note answer what a missing one answers.",
+    extraAcs: [
+      "Another requester's ticket, a guest's conversation and a missing one are the same 404 body on every route.",
+      "A thread never carries an internal note, an operator's id or address, or a visibility.",
+      "A ticket about an order goes to the order's organisation, and another person's order is the 404 of a missing one.",
+      "A retry with the same `clientMessageId` stores nothing and never moves the ticket twice; another account's key is 409.",
+    ],
+  },
+  {
+    id: "T30.243",
+    title: "The helpdesk: a guest's ticket through an emailed link",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "POST /helpdesk/tickets",
+      "GET /helpdesk/guest/tickets/current",
+      "GET /helpdesk/guest/tickets/current/messages",
+      "POST /helpdesk/guest/tickets/current/messages",
+      "POST /helpdesk/guest/tickets/current/receipts",
+      "GET /helpdesk/guest/attachments/{id}/link",
+    ],
+    routes: ["src/routes/helpdesk/requester-guest.routes.ts"],
+    focus:
+      "A person without an account (#182 C6). The scenario class is A LINK IS A CREDENTIAL: " +
+      "the token is stored hashed, travels in a fragment and a redacted header, and an " +
+      "unknown, revoked and expired link are one 401.",
+    extraAcs: [
+      "Opening answers 202 with one body whether or not the address has an account.",
+      "A revoked guest link closes the file links minted through it.",
+    ],
+  },
 ];

@@ -5,6 +5,8 @@ import { startHelpdeskWorker } from "../../lib/queue/workers/helpdesk.worker.js"
 import adminHelpdeskConversationRoutes from "../../routes/helpdesk/admin-conversations.routes.js";
 import adminHelpdeskTicketRoutes from "../../routes/helpdesk/admin-tickets.routes.js";
 import { defineModule } from "../define.js";
+import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
+import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
 import { HELPDESK_UNIT } from "./unit.js";
 
 /**
@@ -22,6 +24,15 @@ export const helpdeskModule = defineModule({
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskConversationRoutes },
     // #182 C5b: the operator's ticket writes, beside the conversation's.
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskTicketRoutes },
+
+    // #182 C6: a requester's own tickets, signed in and as a guest.
+    { scope: "me", prefix: "/me/helpdesk", feature: "helpdesk_tickets", plugin: requesterRoutes },
+    {
+      scope: "public",
+      prefix: "/helpdesk",
+      feature: "helpdesk_tickets",
+      plugin: requesterGuestRoutes,
+    },
   ],
   workers: [{ queue: QueueName.Helpdesk, start: startHelpdeskWorker }],
   schedules: [

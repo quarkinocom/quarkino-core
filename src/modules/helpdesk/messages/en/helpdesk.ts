@@ -35,4 +35,10 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.bulk_params_invalid": "The {action} action needs this value.",
   // #182 C5b: the desk's sidebar entry.
   "helpdesk.nav.desk": "Helpdesk",
+
+  // #182 C6: the requester's tickets and guest links.
+  "helpdesk.guest_link_invalid": "This link no longer opens a request. Ask the team for a new one.",
+  "helpdesk.guest_tickets_off": "Requests without an account are not taken here. Please sign in.",
+  "helpdesk.attachment_not_usable":
+    "A file cannot be sent with this message: upload it to this request again.",
 };

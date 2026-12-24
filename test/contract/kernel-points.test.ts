@@ -33,8 +33,14 @@ const { customersExport } =
   await import("../../src/services/export/definitions/customers.export.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { FORM_STORE } = await import("../../src/modules/kernel/public/form-store.js");
-const { findInstanceForm, findInstanceFormBySlug, findStoredInstanceForm } =
+const { findFormSubmission, findInstanceForm, findInstanceFormBySlug, findStoredInstanceForm } =
   await import("../../src/services/organization/instance-references.js");
+const { ORDER_STORE } = await import("../../src/modules/kernel/public/order-store.js");
+const { findBuyersOrder } = await import("../../src/services/organization/order-references.js");
+const { PRIVATE_FILE_DOORS } = await import("../../src/modules/kernel/public/private-files.js");
+const { defineStrategy } = await import("../../src/services/strategies/define.js");
+const { mintDoorLink, mintOwnPrivateLink, redeemPrivateLink } =
+  await import("../../src/services/media/private-link.service.js");
 type SharedSchema = import("../../src/models/shared.schemas.js").SharedSchema;
 
 /** A module that declares nothing, so an app can be built without content. */
@@ -523,6 +529,45 @@ describe("kernel.references.forms (T76.2)", () => {
     });
   });
 
+  it("reads a submission in the form's organisation only, and none with engagement off (#182 C7)", async () => {
+    const form = await instanceForm();
+    const other = await prisma.organization.create({ data: { key: "other-org", name: "Other" } });
+    const submission = await prisma.formSubmission.create({
+      data: {
+        formId: form.id,
+        organizationId: form.organizationId,
+        contactName: "Guest Person",
+        contactEmail: "guest@example.test",
+        locale: "fa",
+        valuesJson: [
+          { key: "topic", label: "Topic", type: "TEXT", value: "Late parcel" },
+          { key: "count", type: "NUMBER", value: 2 },
+        ],
+      },
+    });
+    await runInComposition(withEngagement, async () => {
+      expect(await findFormSubmission(submission.id, form.organizationId)).toEqual({
+        id: submission.id,
+        formId: form.id,
+        organizationId: form.organizationId,
+        formTitle: "Delivery details",
+        userId: null,
+        contactName: "Guest Person",
+        contactEmail: "guest@example.test",
+        contactPhone: null,
+        locale: "fa",
+        answers: [
+          { label: "Topic", value: "Late parcel" },
+          { label: "count", value: 2 },
+        ],
+      });
+      expect(await findFormSubmission(submission.id, other.id)).toBeNull();
+    });
+    await runInComposition(withoutEngagement, async () => {
+      expect(await findFormSubmission(submission.id, form.organizationId)).toBeNull();
+    });
+  });
+
   it("with engagement off: a named form is unknown, a stored one is the instance's 503", async () => {
     const form = await instanceForm();
     await runInComposition(withoutEngagement, async () => {
@@ -532,6 +577,174 @@ describe("kernel.references.forms (T76.2)", () => {
         statusCode: 503,
         code: "SERVICE_UNAVAILABLE",
         messageKey: "organization.form_store_unavailable",
+      });
+    });
+  });
+});
+
+describe("kernel.references.orders (#182 C6)", () => {
+  beforeEach(async () => resetDatabase());
+
+  const withCommerce = composeSelection(selectModules("all"), undefined);
+  const withoutCommerce = composeSelection(selectModules(["content"]), undefined);
+
+  async function orderOf(userId: string | null, organizationId: string) {
+    return prisma.order.create({
+      data: {
+        organizationId,
+        orderNumber: `KP-${Math.random().toString(36).slice(2, 10)}`,
+        userId,
+        email: "buyer@example.test",
+        stateKey: "processing",
+        currency: "EUR",
+        subtotalCents: 0,
+        totalCents: 0,
+        netCents: 0,
+        vatCents: 0,
+      },
+    });
+  }
+
+  it("is the kernel's, with its own answer, and commerce keeps the orders", () => {
+    const composed = composeUnits(selectModules("all").units);
+    expect(composed.slot("strategySlots").owned).toContainEqual({
+      owner: "kernel",
+      entry: ORDER_STORE,
+    });
+    const owners = composed
+      .slot<{ slot: string; key: string }>("strategies")
+      .owned.filter(({ entry }) => entry.slot === ORDER_STORE.id)
+      .map(({ owner, entry }) => `${entry.key}:${owner}`);
+    expect(owners.sort()).toEqual(["none:kernel", "store:commerce"]);
+  });
+
+  it("answers the buyer's own order with its organisation, and null for anybody else's", async () => {
+    const seller = await prisma.organization.create({ data: { key: "kp-seller", name: "Seller" } });
+    const [buyer, stranger] = await Promise.all([
+      prisma.user.create({ data: { email: "kp-buyer@example.test" } }),
+      prisma.user.create({ data: { email: "kp-stranger@example.test" } }),
+    ]);
+    const order = await orderOf(buyer.id, seller.id);
+    await runInComposition(withCommerce, async () => {
+      expect(await findBuyersOrder(order.id, buyer.id)).toEqual({
+        id: order.id,
+        organizationId: seller.id,
+        orderNumber: order.orderNumber,
+      });
+      expect(await findBuyersOrder(order.id, stranger.id)).toBeNull();
+      expect(await findBuyersOrder("order-that-never-existed", buyer.id)).toBeNull();
+    });
+  });
+
+  it("with commerce off: no order resolves", async () => {
+    const buyer = await prisma.user.create({ data: { email: "kp-off@example.test" } });
+    const order = await orderOf(buyer.id, ROOT_ORGANIZATION_ID);
+    await runInComposition(withoutCommerce, async () => {
+      expect(await findBuyersOrder(order.id, buyer.id)).toBeNull();
+    });
+  });
+});
+
+describe("kernel.media.privateFileDoors (#182 C6)", () => {
+  beforeEach(async () => resetDatabase());
+
+  /** A door that says yes to one reader, and a switch to withdraw it. */
+  const answer = { allowed: "user:allowed" as string | null };
+  const probeDoor = defineStrategy(PRIVATE_FILE_DOORS, {
+    key: "probe_door_files",
+    label: "Probe door",
+    implementation: { mayRead: (reader: string) => Promise.resolve(reader === answer.allowed) },
+  });
+  const doorProbe = defineModule({
+    id: "door_probe",
+    label: "Door probe",
+    description: "Opens the files of its own upload policy to one reader.",
+    contributes: { strategies: [probeDoor] },
+  });
+  const withDoor = composeSelection(selectModules(["content", doorProbe]), undefined);
+
+  async function aDoorFile(policyKey = "probe_door_files") {
+    const base = await prisma.uploadPolicy.findUniqueOrThrow({ where: { key: "default" } });
+    const {
+      id: _id,
+      createdAt: _c,
+      updatedAt: _u,
+      ...fields
+    } = base as typeof base & {
+      createdAt?: Date;
+      updatedAt?: Date;
+    };
+    const policy = await prisma.uploadPolicy.upsert({
+      where: { key: policyKey },
+      update: {},
+      create: { ...(fields as object), key: policyKey, isPrivate: true } as never,
+    });
+    const asset = await prisma.asset.create({
+      data: {
+        organizationId: ROOT_ORGANIZATION_ID,
+        kind: "RAW",
+        storageKey: `media/door-${Math.random().toString(36).slice(2)}.pdf`,
+        mimeType: "application/pdf",
+        sizeBytes: 10,
+        originalName: "door.pdf",
+        checksum: Math.random().toString(36).slice(2).padEnd(64, "0"),
+        isPrivate: true,
+        scanStatus: "CLEAN",
+        uploadPolicyId: policy.id,
+      },
+    });
+    return asset.id;
+  }
+
+  it("is the kernel's, with its own answer, and the helpdesk keys its door by its policy", () => {
+    const composed = composeUnits(selectModules("all").units);
+    expect(composed.slot("strategySlots").owned).toContainEqual({
+      owner: "kernel",
+      entry: PRIVATE_FILE_DOORS,
+    });
+    const owners = composed
+      .slot<{ slot: string; key: string }>("strategies")
+      .owned.filter(({ entry }) => entry.slot === PRIVATE_FILE_DOORS.id)
+      .map(({ owner, entry }) => `${entry.key}:${owner}`);
+    expect(owners.sort()).toEqual(["helpdesk_attachment:helpdesk", "none:kernel"]);
+  });
+
+  it("mints only for the reader the door says yes to, and re-asks it on every open", async () => {
+    answer.allowed = "user:allowed";
+    const file = await aDoorFile();
+    await runInComposition(withDoor, async () => {
+      await expect(mintDoorLink("probe_door_files", "user:stranger", file)).rejects.toMatchObject({
+        statusCode: 404,
+      });
+      // Another policy's door is not this one: the key must match the file's policy.
+      await expect(mintDoorLink("helpdesk_attachment", "user:allowed", file)).rejects.toMatchObject(
+        { statusCode: 404 },
+      );
+      const link = await mintDoorLink("probe_door_files", "user:allowed", file);
+      const token = link.url.split("/").at(-1)!;
+      expect((await redeemPrivateLink(token)).throughDoor).toBe(true);
+      answer.allowed = null;
+      await expect(redeemPrivateLink(token)).rejects.toMatchObject({ statusCode: 404 });
+    });
+  });
+
+  it("a file behind a module's door is never the uploader's own-file link", async () => {
+    const file = await aDoorFile();
+    const uploader = await prisma.user.create({ data: { email: "door-uploader@example.test" } });
+    await prisma.asset.update({ where: { id: file }, data: { createdById: uploader.id } });
+    await runInComposition(withDoor, async () => {
+      await expect(mintOwnPrivateLink(uploader.id, file)).rejects.toMatchObject({
+        statusCode: 404,
+      });
+    });
+  });
+
+  it("with no module's door: a policy nobody opens mints nothing", async () => {
+    answer.allowed = "user:allowed";
+    const file = await aDoorFile("probe_closed_files");
+    await runInComposition(withDoor, async () => {
+      await expect(mintDoorLink("probe_closed_files", "user:allowed", file)).rejects.toMatchObject({
+        statusCode: 404,
       });
     });
   });
