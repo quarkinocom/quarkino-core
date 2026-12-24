@@ -183,6 +183,9 @@ exists from the first 200 even if the person closes the page.
 
 1. They type identifier (email, phone or user name, as `identifiers` allows) and password.
    `POST /auth/password` with `identifier`, `password`. 200 `{ user, isNewUser: false }` and cookies.
+   A phone may be typed in its national form (`0912…`) and in Persian or Arabic digits: an account
+   a code made is under the E.164 number, and the national form is completed with
+   `auth_default_calling_code` to find it (with no calling code nothing is guessed).
 2. After three recent failures from this address (`security_pow_after_failures`) the answer is 200
    `{ challengeRequired: true, powChallenge: { prefix, difficulty } }` or `captcha`. The screen solves
    the puzzle in the background, or shows the captcha, and sends the same body with `powPrefix` and

@@ -450,6 +450,20 @@ describe("POST /auth/otp/verify — an account by phone (AC9, AC10, AC14)", () =
     ]);
   });
 
+  it("reads a number typed in Persian or Arabic digits as that number", async () => {
+    await phoneInstance({ [AUTH_DEFAULT_CALLING_CODE_KEY]: "98" });
+    await prisma.user.create({ data: { phone: "+989121234567", phoneVerifiedAt: new Date() } });
+
+    // Typed on a Persian and on an Arabic keyboard.
+    for (const typed of ["۰۹۱۲ ۱۲۳ ۴۵۶۷", "٠٩١٢١٢٣٤٥٦٧"]) {
+      expect((await request({ identifier: typed })).statusCode, typed).toBe(200);
+    }
+    expect(codeSends().map((call) => (call[2] as { user: string }).user)).toEqual([
+      "+989121234567",
+      "+989121234567",
+    ]);
+  });
+
   it("takes a national number for nothing where the instance has no default country", () => {
     expect(readOtpIdentifier("0912 123 4567", null)).toBeNull();
     expect(readOtpIdentifier("0912 123 4567", "98")).toEqual({
