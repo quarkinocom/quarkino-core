@@ -671,6 +671,129 @@ describe("PUT /admin/orders/drafts/{id}/address — where the draft is going", (
   });
 });
 
+// --- GET /admin/orders/drafts/{id}/shipping-options --------------------------
+
+describe("GET /admin/orders/drafts/{id}/shipping-options — #222: the methods a draft may take", () => {
+  interface Options {
+    needsShipping: boolean;
+    addressMissing: boolean;
+    offers: { methodId: string; methodKey: string; amountMinor: number; title: string }[];
+    pickup: { methodId: string; amountMinor: number }[];
+    unavailableReason: string | null;
+  }
+  const url = (id: string) => `/admin/orders/drafts/${id}/shipping-options`;
+  const options = async (id: string): Promise<Options> => {
+    const res = await request("GET", url(id), undefined, H());
+    expect([res.statusCode, res.body]).toEqual([200, res.body]);
+    return res.json();
+  };
+  const put = async (id: string, leaf: string, payload: unknown) =>
+    request("PUT", `/admin/orders/drafts/${id}/${leaf}`, payload, await M(id));
+
+  /** A courier that serves the United States only, and a counter in the shop. */
+  async function moreMethods() {
+    const zone = await prisma.shippingZone.create({
+      data: { name: "America", countryCodes: ["US"], sortOrder: 1 },
+    });
+    const american = await prisma.shippingMethod.create({
+      data: {
+        key: "american",
+        title: "American courier",
+        deliveryType: "HOME_DELIVERY",
+        rules: [
+          { type: "destination", config: { countries: ["US"] } },
+          { type: "flat", config: { amountMinor: 900 } },
+        ],
+      },
+    });
+    const counter = await prisma.shippingMethod.create({
+      data: {
+        key: "counter",
+        title: "Counter",
+        deliveryType: "PRIVATE_PICKUP",
+        requiresPickupLocation: true,
+        requiresAddress: false,
+        chargesRate: false,
+      },
+    });
+    return { zone, american, counter };
+  }
+
+  it("🔴 S1 — lists what the address gets, and every method it lists is accepted at that fee, the others refused", async () => {
+    const { american, counter } = await moreMethods();
+    const draft = await openDraft();
+    expect((await put(draft.id, "address", { address: ADDRESS })).statusCode).toBe(200);
+
+    const found = await options(draft.id);
+    expect(found).toMatchObject({
+      needsShipping: true,
+      addressMissing: false,
+      unavailableReason: null,
+    });
+    const listed = [...found.offers, ...found.pickup];
+    expect(listed.map((o) => [o.methodId, o.amountMinor]).sort()).toEqual(
+      [
+        [methodId, 1500],
+        [counter.id, 0],
+      ].sort(),
+    );
+    // The list and the write are one rule: each listed is accepted at its fee.
+    for (const option of listed) {
+      const res = await put(draft.id, "shipping", { shippingMethodId: option.methodId });
+      expect([res.statusCode, res.body]).toEqual([200, res.body]);
+      expect((await orderRow(draft.id)).shippingCents).toBe(option.amountMinor);
+    }
+    // And the one left out is the one the server refuses.
+    const refused = await put(draft.id, "shipping", { shippingMethodId: american.id });
+    expect(refused.statusCode).toBe(400);
+  });
+
+  it("🔴 S2 — without an address, only what needs none; nothing is written by asking", async () => {
+    const { counter } = await moreMethods();
+    const draft = await openDraft();
+    const before = await orderRow(draft.id);
+
+    const found = await options(draft.id);
+    expect(found).toMatchObject({ needsShipping: true, addressMissing: true, offers: [] });
+    expect(found.pickup.map((o) => o.methodId)).toEqual([counter.id]);
+
+    expect(await orderRow(draft.id)).toEqual(before);
+  });
+
+  it("S3 — a draft with nothing to send takes no method; a shop that does not ship says so", async () => {
+    const draft = await openDraft();
+    await put(draft.id, "address", { address: ADDRESS });
+    await prisma.contentType.update({
+      where: { key: "product" },
+      data: { config: { sale: { enabled: true, values: { shipping_active: false } } } },
+    });
+    await bustSaleRules();
+    expect(await options(draft.id)).toMatchObject({
+      offers: [],
+      pickup: [],
+      unavailableReason: "shipping.inactive",
+    });
+
+    await prisma.orderLine.updateMany({ where: { orderId: draft.id }, data: { kind: "SERVICE" } });
+    expect(await options(draft.id)).toMatchObject({
+      needsShipping: false,
+      offers: [],
+      pickup: [],
+      unavailableReason: null,
+    });
+  });
+
+  it("S4 — a draft of another organisation and an unknown id are 404; 401 and 403 per actor", async () => {
+    const draft = await openDraft();
+    const acme = await prisma.organization.create({ data: { key: "acme", name: "Acme" } });
+    const outsider = await asOperatorIn(app, acme, ["order_desk:manage"]);
+    expectError(await request("GET", url(draft.id), undefined, outsider.headers), 404);
+    expectError(await request("GET", url("no-such-order"), undefined, H()), 404);
+    expectError(await request("GET", url(draft.id)), 401);
+    expectError(await request("GET", url(draft.id), undefined, { cookie: ordersOnlyCookie }), 403);
+  });
+});
+
 // --- PUT /admin/orders/drafts/{id}/shipping ---------------------------------
 
 describe("PUT /admin/orders/drafts/{id}/shipping — choosing the courier", () => {

@@ -661,7 +661,9 @@ They are guarded by the orders' own permissions. Experimental.
   `couponsDropped`, the codes the change took off: say which. A status move on a draft is 409
   `order_desk.finalise_required`: finalise it instead. The placed order's line and
   address routes refuse a draft (409 `order_desk.edit_draft`): edit a draft with the draft routes. A
-  stale `If-Match` is 409 `order_desk.version_stale`.
+  stale `If-Match` is 409 `order_desk.version_stale`. Fill the courier picker from
+  `GET /admin/orders/drafts/{id}/shipping-options` (experimental), asked again after the address or a line changes, and
+  send the option's `methodId` and `methodKey`: any other method is refused.
 - **Retries.** Opening a draft, adding a line or a free line, setting a line's price, adding a line to
   a placed order, a refund and a status move take an optional `Idempotency-Key`: send one per attempt
   and repeat with it after a timeout (`Idempotent-Replayed: true` on the replay).

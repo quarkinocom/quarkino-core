@@ -801,6 +801,25 @@ export const offersResponseSchema = {
   },
 } as const;
 
+/** `GET /admin/orders/drafts/{id}/shipping-options` (#222): the offers, for a draft. */
+export const draftShippingOptionsResponseSchema = {
+  type: "object",
+  required: ["needsShipping", "addressMissing", "offers", "pickup", "unavailableReason"],
+  properties: {
+    needsShipping: {
+      type: "boolean",
+      description: "False when nothing on the draft is sent: it takes no method.",
+    },
+    addressMissing: {
+      type: "boolean",
+      description:
+        "True while the draft has no whole address (street, city, postal code, country): only " +
+        "the methods that need none are listed.",
+    },
+    ...offersResponseSchema.properties,
+  },
+} as const;
+
 /**
  * What a method's rules and a carrier's provider are made of (#94).
  *
