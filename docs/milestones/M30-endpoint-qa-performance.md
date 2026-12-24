@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**166 bundles · 1018 endpoints · 7 lanes.**
+**167 bundles · 1024 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 9       | 57        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 148       |
-| L6 commerce-back-office | 3        | 43      | 289       |
+| L6 commerce-back-office | 3        | 44      | 295       |
 | L7 platform-back-office | 3        | 63      | 372       |
 
 ---
@@ -1993,7 +1993,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 145 bundles, 861 endpoints
+## Phase 3 bundles — 146 bundles, 867 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -8934,6 +8934,51 @@ repeated here. On top of it, this bundle must show:
 2. A claim by hand between a pass's pick and its write wins; the pass assigns nothing.
 3. Presence lives in Redis with a 30 s life and never in the database.
 4. A member who may no longer work a conversation has it given back to its team's queue.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.246 — The helpdesk's chat widgets: their sites, their config and their signing secret `effort:M` · deps: T30.6
+
+**Goal / why:** A widget faces the public internet (#183 D2, livechat-technical §2.2). The scenario class is THE EXACT ORIGIN AND THE SECRET SEEN ONCE: a lookalike, an http or a wildcard site is refused, another organisation's widget or team is the 404 of a missing one, and the signing secret appears in one answer only.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document. No test file in the suite reaches any of them — this bundle writes the first.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-widgets.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/helpdesk/widgets`
+- [ ] `POST /admin/helpdesk/widgets`
+- [ ] `GET /admin/helpdesk/widgets/{id}`
+- [ ] `PATCH /admin/helpdesk/widgets/{id}`
+- [ ] `DELETE /admin/helpdesk/widgets/{id}`
+- [ ] `POST /admin/helpdesk/widgets/{id}/rotate-secret`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A site is stored as a browser sends Origin, so a page is matched by equality alone.
+2. The signing secret is sealed on the row and in no list, read, audit row or log.
+3. Making the secret needs a fresh step-up; the previous one stops verifying at once.
 
 **Definition of Done (DoD):**
 

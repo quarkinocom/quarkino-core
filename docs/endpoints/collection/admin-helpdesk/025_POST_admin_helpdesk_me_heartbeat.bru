@@ -1,11 +1,11 @@
 meta {
-  name: Do one thing to many conversations, one result per id
+  name: Keep the caller present for routing
   type: http
-  seq: 20
+  seq: 25
 }
 
 post {
-  url: {{baseUrl}}/admin/helpdesk/conversations/bulk
+  url: {{baseUrl}}/admin/helpdesk/me/heartbeat
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/helpdesk/conversations/bulk
+  POST /admin/helpdesk/me/heartbeat
   Tier: authenticated-write · Auth: admin
 }

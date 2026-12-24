@@ -1,11 +1,11 @@
 meta {
-  name: Keep the caller present for routing
+  name: Open a ticket on a requester's behalf
   type: http
-  seq: 21
+  seq: 26
 }
 
 post {
-  url: {{baseUrl}}/admin/helpdesk/me/heartbeat
+  url: {{baseUrl}}/admin/helpdesk/tickets
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/helpdesk/me/heartbeat
+  POST /admin/helpdesk/tickets
   Tier: authenticated-write · Auth: admin
 }

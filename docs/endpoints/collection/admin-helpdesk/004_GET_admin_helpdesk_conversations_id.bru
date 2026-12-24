@@ -1,12 +1,12 @@
 meta {
-  name: Replace a conversation's tags
+  name: Read a conversation, its ticket, its chat and its requester
   type: http
-  seq: 8
+  seq: 4
 }
 
-patch {
+get {
   url: {{baseUrl}}/admin/helpdesk/conversations/:id
-  body: json
+  body: none
   auth: none
 }
 
@@ -18,11 +18,7 @@ headers {
   Cookie: access_token={{adminToken}}
 }
 
-body:json {
-  {}
-}
-
 docs {
-  PATCH /admin/helpdesk/conversations/{id}
-  Tier: authenticated-write · Auth: admin
+  GET /admin/helpdesk/conversations/{id}
+  Tier: authenticated-read · Auth: admin
 }

@@ -1189,7 +1189,9 @@ No entries yet.
 
 ## `realtimePrincipals`
 
-No entries yet.
+| Key                | Owner    |
+| ------------------ | -------- |
+| `helpdesk.visitor` | helpdesk |
 
 ## `identityProviders`
 
@@ -1586,6 +1588,11 @@ No entries yet.
 | `helpdesk.ticket.updated`                     | kernel |
 | `helpdesk.department_settings.updated`        | kernel |
 | `helpdesk.conversations.backstop_purged`      | kernel |
+| `helpdesk.widget.created`                     | kernel |
+| `helpdesk.widget.updated`                     | kernel |
+| `helpdesk.widget.revoked`                     | kernel |
+| `helpdesk.widget.secret_rotated`              | kernel |
+| `helpdesk.visitor.linked`                     | kernel |
 
 ## `clientScopes`
 

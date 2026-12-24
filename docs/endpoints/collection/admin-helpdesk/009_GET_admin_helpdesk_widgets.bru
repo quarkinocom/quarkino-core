@@ -1,0 +1,20 @@
+meta {
+  name: The organisation's chat widgets
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin/helpdesk/widgets
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/helpdesk/widgets
+  Tier: authenticated-read · Auth: admin
+}
