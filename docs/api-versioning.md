@@ -9138,3 +9138,10 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | ------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/bulk/{resource}/actions` | additive | Each action gains `labelKey`, the message its `label` came from (already in the request's language, F-588); null for a declared literal |
 | A module's bulk action               | additive | It may name its own message with `labelKey`, from its catalogue; the core's stay `admin.bulk_label.<resource>.<action>`                 |
+
+### Additive: the audit log's actions by name (#20 D14, D-012 G)
+
+| Surface                                                | Change   | Detail                                                                                                                                                                                                          |
+| ------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/audit-logs/`, `GET /admin/audit-logs/{id}` | additive | Each entry gains `actionLabel`, its action's name in the request's language, and `actionLabelKey`; `bulk.<resource>.<action>` is named by its bulk action; an action nothing declares answers its key, null key |
+| A module's audit action                                | additive | Named from its own catalogue, `<unit>_audit.<subject>.<verb>`; with none it answers the label it declared                                                                                                       |

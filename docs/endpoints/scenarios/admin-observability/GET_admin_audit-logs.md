@@ -47,10 +47,11 @@ their request was not honoured, and will page through the log believing they hav
 
 ## Scenarios
 
-| #   | Class        | Expect                                               |
-| --- | ------------ | ---------------------------------------------------- |
-| S1  | forbidden 🔴 | 404 — eight write requests, none of which is a route |
-| S2  | list         | 200 — the trail reads back, newest first             |
-| S3  | validation   | 400 — an oversized page is refused, not clamped      |
-| S4  | forbidden    | 403 — an admin without the audit capability          |
-| S5  | unauth       | 401 — no cookie                                      |
+| #   | Class        | Expect                                                                                                                                                                                                                                                                                                                             |
+| --- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | forbidden 🔴 | 404 — eight write requests, none of which is a route                                                                                                                                                                                                                                                                               |
+| S2  | list         | 200 — the trail reads back, newest first                                                                                                                                                                                                                                                                                           |
+| S3  | validation   | 400 — an oversized page is refused, not clamped                                                                                                                                                                                                                                                                                    |
+| S4  | forbidden    | 403 — an admin without the audit capability                                                                                                                                                                                                                                                                                        |
+| S5  | unauth       | 401 — no cookie                                                                                                                                                                                                                                                                                                                    |
+| L1  | locale       | 🔴 200 with `Accept-Language: fa`, then `en` — each row gains `actionLabel`, its action's name in Persian, then English, and `actionLabelKey`; a `bulk.<resource>.<action>` row is named by its bulk action; an action nothing declares answers its key, `actionLabelKey` null (`test/endpoint/admin/audit-action-labels.test.ts`) |

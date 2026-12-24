@@ -855,5 +855,7 @@ the translated one where the operator prepares a file.
 ### `audit`
 
 **Nav** `system.audit`. Read only, with support visits. One entry is `GET /admin/audit-logs/{id}` (it adds the organisation and the acting
-operator of a support visit). The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
+operator of a support visit). Show a row's `actionLabel`, its action named in the request's language
+(`actionLabelKey`, null for an action no unit declares any more); filter by `action`, the code (#20 D14).
+The file is the export `system.audit_logs` (`POST /admin/exports/`): the actor,
 acting operator and metadata are its personal columns, and it reaches what the list does.
