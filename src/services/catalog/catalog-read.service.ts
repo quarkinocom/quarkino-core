@@ -185,6 +185,8 @@ function text(value: unknown): string | null {
 }
 
 export interface CollectionCard {
+  /** The entry id, which the product list's `?collectionId=` filter takes. */
+  id: string;
   slug: string;
   title: string;
   cover: ProductImage | null;
@@ -192,6 +194,8 @@ export interface CollectionCard {
 }
 
 export interface BrandCard {
+  /** The entry id, which the product list's `?brand=` filter takes. */
+  id: string;
   slug: string;
   title: string;
   logo: ProductImage | null;
@@ -222,6 +226,7 @@ export async function listCollections(
   );
   return {
     collections: entries.map((e) => ({
+      id: e.id,
       slug: e.slug,
       title: e.title,
       cover: image(e.fields.cover),
@@ -278,6 +283,7 @@ export async function listBrands(
   );
   return {
     brands: entries.map((e) => ({
+      id: e.id,
       slug: e.slug,
       title: e.title,
       logo: image(e.fields.logo),

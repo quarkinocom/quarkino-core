@@ -599,6 +599,45 @@ describe("GET /catalog/brands — the houses", () => {
   });
 });
 
+describe("a collection's and a brand's card carry the id the product list filters by", () => {
+  it("S21a 200 — a brand card's `id` is what `?brand=` takes", async () => {
+    const other = await publishedBrand(ids, "Alpine Goods");
+    await publishedProduct(ids, { slug: "birch-30" });
+    await publishedProduct(ids, { slug: "flap", brandId: other.id });
+
+    const brands = (await get("/catalog/brands")).json() as {
+      brands: { id: string; slug: string }[];
+    };
+    const card = brands.brands.find((b) => b.slug === other.slug);
+    expect(card?.id).toBe(other.id);
+    expect(slugs(await get(`/catalog/products?brand=${card!.id}`))).toEqual(["flap"]);
+  });
+
+  it("S27a 200 — a collection card's `id` is what `?collectionId=` takes", async () => {
+    const edit = await publishedCollection(ids, "spring-edit", "The Spring Edit");
+    const member = await publishedProduct(ids, { slug: "birch-30" });
+    await publishedProduct(ids, { slug: "kite-28" });
+    await prisma.entryReference.create({
+      data: {
+        fromEntryId: member.id,
+        toEntryId: edit.id,
+        fieldKey: "collections.collection",
+        sortOrder: 0,
+      },
+    });
+
+    const list = (await get("/catalog/collections")).json() as {
+      collections: { id: string; slug: string }[];
+    };
+    expect(list.collections).toEqual([
+      expect.objectContaining({ id: edit.id, slug: "spring-edit" }),
+    ]);
+    expect(slugs(await get(`/catalog/products?collectionId=${list.collections[0]!.id}`))).toEqual([
+      "birch-30",
+    ]);
+  });
+});
+
 describe("GET /catalog/brands/{slug} — a house and its pieces", () => {
   it("S23 200 — the brand and its published products", async () => {
     await publishedProduct(ids, { slug: "birch-30" });

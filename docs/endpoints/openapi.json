@@ -157694,6 +157694,10 @@
                     "brands": {
                       "items": {
                         "properties": {
+                          "id": {
+                            "description": "The brand's entry id: what `?brand=` on `/catalog/products` takes.",
+                            "type": "string"
+                          },
                           "logo": {
                             "properties": {
                               "alt": {
@@ -157715,6 +157719,9 @@
                             "type": "string"
                           }
                         },
+                        "required": [
+                          "id"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -158068,6 +158075,10 @@
                               "null"
                             ]
                           },
+                          "id": {
+                            "description": "The collection's entry id: what `?collectionId=` on `/catalog/products` takes.",
+                            "type": "string"
+                          },
                           "slug": {
                             "type": "string"
                           },
@@ -158075,6 +158086,9 @@
                             "type": "string"
                           }
                         },
+                        "required": [
+                          "id"
+                        ],
                         "type": "object"
                       },
                       "type": "array"

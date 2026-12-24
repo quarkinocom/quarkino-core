@@ -184,7 +184,7 @@ it costs what J2 costs.
 
 **Where they are.** A page of logos.
 
-1. `GET /catalog/brands` → a page of `{slug, title, logo}`.
+1. `GET /catalog/brands` → a page of `{id, slug, title, logo}`. `id` is the brand's entry id, which `brand=` takes.
 2. They press one → `GET /catalog/brands/{slug}`, with `currency` if chosen → the brand's own entry and a page of its
    products, in one answer, priced for this person as the grid is; `page` and `pageSize` move through the products.
 3. To filter inside the brand the page goes back to J1 with `brand=<the entry id in this answer>`.
@@ -213,8 +213,9 @@ it costs what J2 costs.
 
 **Where they are.** An edit chosen by the shop: "For the summer".
 
-1. `GET /catalog/collections` → a page of `{slug, title, cover, excerpt}`.
+1. `GET /catalog/collections` → a page of `{id, slug, title, cover, excerpt}`.
 2. `GET /catalog/collections/{slug}`, with `currency` if chosen → the collection's entry and a page of its products.
+   For a collection page with filters and a sort, the page goes to J1 with `collectionId=<id from the list>` instead.
 
 **Result.** The same shape as a brand page: one component draws both. The refusals and the limits are J4's, word
 for word: the lookup in the instance's default language, and cards priced for this person in the currency asked for.
