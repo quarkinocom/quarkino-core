@@ -1,0 +1,126 @@
+import { prisma } from "../../database/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+
+/**
+ * The shop's gift wrapping: the options, their prices per currency, and the one
+ * a basket chose. Only this file touches the three tables.
+ */
+
+const withPrices = {
+  prices: { orderBy: { currencyCode: "asc" } },
+} satisfies Prisma.GiftPackagingOptionInclude;
+
+export type GiftPackagingOptionWithPrices = Prisma.GiftPackagingOptionGetPayload<{
+  include: typeof withPrices;
+}>;
+
+export interface GiftPackagingPriceInput {
+  currencyCode: string;
+  amountMinor: number;
+}
+
+export interface GiftPackagingOptionData {
+  key: string;
+  name: string;
+  nameKey: string | null;
+  imageAssetId: string | null;
+  isActive: boolean;
+  position: number;
+}
+
+/** Every option an operator's reach covers, in the order a storefront offers them. */
+export function listGiftPackagingOptions(
+  where: Prisma.GiftPackagingOptionWhereInput,
+): Promise<GiftPackagingOptionWithPrices[]> {
+  return prisma.giftPackagingOption.findMany({
+    where,
+    include: withPrices,
+    orderBy: [{ position: "asc" }, { key: "asc" }],
+  });
+}
+
+export function findGiftPackagingOption(
+  where: Prisma.GiftPackagingOptionWhereInput,
+): Promise<GiftPackagingOptionWithPrices | null> {
+  return prisma.giftPackagingOption.findFirst({ where, include: withPrices });
+}
+
+export function giftPackagingKeyTaken(
+  organizationId: string,
+  key: string,
+  exceptId?: string,
+): Promise<boolean> {
+  return prisma.giftPackagingOption
+    .count({ where: { organizationId, key, ...(exceptId ? { id: { not: exceptId } } : {}) } })
+    .then((count) => count > 0);
+}
+
+export function createGiftPackagingOption(
+  organizationId: string,
+  data: GiftPackagingOptionData,
+  prices: readonly GiftPackagingPriceInput[],
+): Promise<GiftPackagingOptionWithPrices> {
+  return prisma.giftPackagingOption.create({
+    data: { organizationId, ...data, prices: { create: prices.map((price) => ({ ...price })) } },
+    include: withPrices,
+  });
+}
+
+/**
+ * Changes an option; `prices`, when given, replaces every price it had, in one
+ * transaction, so a basket never reads half the old list and half the new.
+ */
+export function updateGiftPackagingOption(
+  id: string,
+  data: Partial<GiftPackagingOptionData>,
+  prices?: readonly GiftPackagingPriceInput[],
+): Promise<GiftPackagingOptionWithPrices> {
+  return prisma.$transaction(async (tx) => {
+    if (prices) {
+      await tx.giftPackagingPrice.deleteMany({ where: { optionId: id } });
+      if (prices.length > 0) {
+        await tx.giftPackagingPrice.createMany({
+          data: prices.map((price) => ({ optionId: id, ...price })),
+        });
+      }
+    }
+    return tx.giftPackagingOption.update({ where: { id }, data, include: withPrices });
+  });
+}
+
+/** Removes an option, its prices and every basket's choice of it (they cascade). */
+export function deleteGiftPackagingOption(id: string): Promise<unknown> {
+  return prisma.giftPackagingOption.delete({ where: { id } });
+}
+
+/**
+ * The options a basket in this organisation and currency is offered: active,
+ * and with a price in that currency. One query; the price list holds the one
+ * price that applies.
+ */
+export function listOfferedGiftPackaging(
+  organizationId: string,
+  currencyCode: string,
+): Promise<GiftPackagingOptionWithPrices[]> {
+  return prisma.giftPackagingOption.findMany({
+    where: { organizationId, isActive: true, prices: { some: { currencyCode } } },
+    include: { prices: { where: { currencyCode } } },
+    orderBy: [{ position: "asc" }, { key: "asc" }],
+  });
+}
+
+/** Sets which option a basket chose, or clears it with null. */
+export async function setCartGiftPackagingChoice(
+  cartId: string,
+  optionId: string | null,
+): Promise<void> {
+  if (optionId === null) {
+    await prisma.cartGiftPackaging.deleteMany({ where: { cartId, scope: "cart" } });
+    return;
+  }
+  await prisma.cartGiftPackaging.upsert({
+    where: { cartId_scope: { cartId, scope: "cart" } },
+    create: { cartId, scope: "cart", optionId },
+    update: { optionId },
+  });
+}

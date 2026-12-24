@@ -136,6 +136,8 @@ export interface CreateOrderLineInput {
    * `PHYSICAL`, which every order placed before that task actually was.
    */
   kind?: string;
+  /** Where the line came from; omitted ⇒ `catalogue`. `gift_packaging` for the basket's wrapping. */
+  origin?: string;
 }
 
 export interface CreateOrderInput {
@@ -301,6 +303,7 @@ export async function createOrder(
                 taxCents: l.taxCents ?? null,
                 taxClassKey: l.taxClassKey ?? null,
                 kind: l.kind ?? DEFAULT_PRODUCT_KIND,
+                ...(l.origin ? { origin: l.origin } : {}),
               })),
             },
             events: { create: { type: "created", message: `Order placed (${orderNumber}).` } },

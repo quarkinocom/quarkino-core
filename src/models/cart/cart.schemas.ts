@@ -129,10 +129,63 @@ const lineSchema = {
 export const cartComponentSchema = {
   $id: "Cart",
   type: "object",
-  required: ["id", "giftPackaging", "requiresShipping", "lines", "removed", "coupons", "money"],
+  required: [
+    "id",
+    "giftPackaging",
+    "giftPackagingOptions",
+    "giftPackagingOption",
+    "giftPackagingDropped",
+    "requiresShipping",
+    "lines",
+    "removed",
+    "coupons",
+    "money",
+  ],
   properties: {
     id: { type: "string" },
     giftPackaging: { type: "boolean" },
+    /**
+     * The packaging this basket is offered: the shop's active options with a
+     * price in the basket's currency, lowest position first. A price is exact,
+     * never converted, so an option without one here is not listed.
+     */
+    giftPackagingOptions: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["key", "name", "image", "priceMinor"],
+        properties: {
+          key: { type: "string" },
+          name: { type: "string" },
+          image: {
+            type: ["object", "null"],
+            required: ["url"],
+            properties: { url: { type: "string" } },
+          },
+          priceMinor: { type: "integer" },
+        },
+      },
+    },
+    /**
+     * The packaging it gets: the chosen option, or the shop's default when
+     * `giftPackaging` is true and nothing was chosen. Its price is inside
+     * `money.chargesMinor`. Null for none, and for packaging no option prices.
+     */
+    giftPackagingOption: {
+      type: ["object", "null"],
+      required: ["key", "name", "priceMinor"],
+      properties: {
+        key: { type: "string" },
+        name: { type: "string" },
+        priceMinor: { type: "integer" },
+      },
+    },
+    /** The chosen packaging stopped being offered and was taken off on this read. */
+    giftPackagingDropped: {
+      type: ["object", "null"],
+      required: ["reason"],
+      properties: { reason: { type: "string" } },
+    },
     /**
      * Whether anything in this basket has to be SENT somewhere (M29 T29.15 AC1).
      *
@@ -257,9 +310,11 @@ export const removeLineQuerySchema = {
 
 export const giftBodySchema = {
   type: "object",
-  required: ["giftPackaging"],
+  // One of the three; `giftPackaging` is no longer required since a key may name the option.
+  minProperties: 1,
   properties: {
     giftPackaging: { type: "boolean" },
+    giftPackagingKey: { type: ["string", "null"], minLength: 1, maxLength: 64 },
     note: { type: ["string", "null"], maxLength: 500 },
   },
   additionalProperties: false,

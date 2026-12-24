@@ -23,4 +23,12 @@ export const enCart: Readonly<Record<string, string>> = {
   // Pricing guards (M29 T29.9)
   "cart.pricing_disabled": "This shop is not selling at the moment.",
   "cart.currency_mismatch": "The cart cannot mix currencies ({currencies}).",
+  // Gift packaging: a choice the shop no longer offers in this currency.
+  "cart.gift_packaging_unavailable": "That gift packaging is not available for this cart.",
+  // The shop's gift packaging options, as an operator manages them.
+  "gift_packaging.not_found": "That gift packaging option does not exist.",
+  "gift_packaging.key_taken": "Another gift packaging option already uses the key “{key}”.",
+  "gift_packaging.name_required": "A gift packaging option needs a name.",
+  "gift_packaging.currency_repeated": "Give each currency one price.",
+  "gift_packaging.currency_unknown": "These currencies are not configured: {codes}.",
 };

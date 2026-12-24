@@ -58,6 +58,7 @@ import adminOrderRoutes from "../../routes/admin/orders.routes.js";
 import adminReservationRoutes from "../../routes/admin/reservations.routes.js";
 import adminOrderWorkflowRoutes from "../../routes/admin/order-workflow.routes.js";
 import adminShippingRoutes from "../../routes/admin/shipping.routes.js";
+import adminGiftPackagingRoutes from "../../routes/admin/gift-packaging.routes.js";
 import adminCouponRoutes from "../../routes/admin/coupons.routes.js";
 import adminCouponRulebookRoutes from "../../routes/admin/coupon-rulebooks.routes.js";
 import adminCampaignRoutes from "../../routes/admin/campaigns.routes.js";
@@ -149,6 +150,13 @@ export const commerceModule = defineModule({
       plugin: adminOrderWorkflowRoutes,
     },
     { scope: "admin", prefix: "/shipping", feature: "shipping", plugin: adminShippingRoutes },
+    // The gift wrapping a basket may choose, priced per currency.
+    {
+      scope: "admin",
+      prefix: "/gift-packaging",
+      feature: "cart",
+      plugin: adminGiftPackagingRoutes,
+    },
     { scope: "admin", prefix: "/coupons", feature: "coupons", plugin: adminCouponRoutes },
     // The promotion behind the codes (M55 T55.4c). Its own prefix rather than a
     // sub-path of `/coupons`: a rulebook outlives any one code and T55.4d puts

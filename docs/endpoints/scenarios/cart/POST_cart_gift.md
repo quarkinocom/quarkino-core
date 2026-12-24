@@ -5,6 +5,7 @@ feature: cart
 test: test/endpoint/cart/gift.test.ts
 dependsOn:
   - GET /cart/
+  - POST /admin/gift-packaging/
 settings: []
 i18n: n/a
 notes: "🔴 `undefined` and `null` mean different things for `note` — leave it alone, versus clear it. A naive `note ?? null` erases what the customer typed."
@@ -52,6 +53,26 @@ must **know** about the toggle, or a priced packaging option is being given away
 anywhere. The scenario states the relation (`total = subtotal + charges`) rather than a number, so it
 holds whether the shop charges for wrapping or not.
 
+## Choosing a wrapping by its key, and what it costs
+
+The shop's wrappings (`/admin/gift-packaging`) each have a price per currency. A basket lists those
+priced in its currency in `giftPackagingOptions`, and the one it chose in `giftPackagingOption`.
+
+- `giftPackagingKey: "box"` chooses that option and turns the flag on. A key not offered in the
+  basket's currency (unknown, switched off, or unpriced in it) is `422` `VALIDATION_FAILED` at
+  `giftPackagingKey` (`cart.gift_packaging_unavailable`), and the choice stays as it was.
+- `giftPackagingKey: null` takes the wrapping off: no choice, flag off.
+- `giftPackaging: true` alone, as before, takes the first option offered (by position), or none when
+  the shop offers none: then the wrapping is free, as it was before options existed.
+- `giftPackaging: false` clears the choice.
+- The body needs at least one of the three fields; a note alone leaves the wrapping as it was.
+
+The chosen option's price is a charge in the money block (`chargesMinor`, kind `gift_packaging`), and
+the order holds it as a line of its own (`origin: "gift_packaging"`): the basket, `POST /checkout/preview`
+and the placed order charge the same sum (`gift-packaging.test.ts` S3). An option switched off or no
+longer priced in the basket's currency is taken off on the next read, which says so once in
+`giftPackagingDropped: { reason }`.
+
 ## What the lenses claimed, and what survived
 
 The **customer lens** asked whether a gift note should be readable back by the person who wrote it.
@@ -65,20 +86,25 @@ does not know the convention will send `""`. Dismissed: an empty string is a val
 bounded note and is stored as one, which is a defensible reading of "the customer cleared the box".
 Recorded because the next reader will ask the same question.
 
-| #   | Given / When                                       | Then                                                                        | Class              |
-| --- | -------------------------------------------------- | --------------------------------------------------------------------------- | ------------------ |
-| S1  | `{ giftPackaging: true }`                          | 200; persisted on the row, and the next read agrees                         | happy + round-trip |
-| S2  | a second input — packaging plus a note in one call | 200; both columns persisted                                                 | happy + round-trip |
-| S3  | packaging turned back off                          | 200; the row says `false` — the off case is written, not ignored            | round-trip         |
-| S4  | 🔴 packaging toggled on a priced basket            | the money block reports it; `total = subtotal + charges`                    | happy              |
-| S5  | 🔴 a later call that omits `note` entirely         | the existing note **survives** — `undefined` is not a clear                 | round-trip         |
-| S6  | 🔴 an explicit `note: null`                        | 200; the note is cleared on the row                                         | round-trip         |
-| S7  | a Persian note with an emoji                       | 200; identical on the row and on the next read — no truncation, no mangling | validation         |
-| S8  | a note of exactly 500, then 501                    | 200, then 400 naming `note`; the refusal wrote nothing                      | validation         |
-| S9  | a body with no `giftPackaging`                     | 400 naming `giftPackaging`; nothing written                                 | validation         |
-| S10 | a non-boolean flag, then an undeclared `ribbon`    | 400 both times; nothing written                                             | validation         |
-| S11 | 🔴 two baskets each setting their own note         | each keeps its own; two rows                                                | ownership          |
-| S12 | 🔴 the `cart` feature switched off                 | 404; the refusal wrote nothing                                              | feature-gate       |
+| #   | Given / When                                                      | Then                                                                                                                                 | Class                           |
+| --- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| S1  | `{ giftPackaging: true }`                                         | 200; persisted on the row, and the next read agrees                                                                                  | happy + round-trip              |
+| S2  | a second input — packaging plus a note in one call                | 200; both columns persisted                                                                                                          | happy + round-trip              |
+| S3  | packaging turned back off                                         | 200; the row says `false` — the off case is written, not ignored                                                                     | round-trip                      |
+| S4  | 🔴 packaging toggled on a priced basket                           | the money block reports it; `total = subtotal + charges`                                                                             | happy                           |
+| S5  | 🔴 a later call that omits `note` entirely                        | the existing note **survives** — `undefined` is not a clear                                                                          | round-trip                      |
+| S6  | 🔴 an explicit `note: null`                                       | 200; the note is cleared on the row                                                                                                  | round-trip                      |
+| S7  | a Persian note with an emoji                                      | 200; identical on the row and on the next read — no truncation, no mangling                                                          | validation                      |
+| S8  | a note of exactly 500, then 501                                   | 200, then 400 naming `note`; the refusal wrote nothing                                                                               | validation                      |
+| S9  | an empty body; then a note alone                                  | 400, nothing written; then 200, the note written and the flag unchanged                                                              | validation                      |
+| S10 | a non-boolean flag, then an undeclared `ribbon`                   | 400 both times; nothing written                                                                                                      | validation                      |
+| S11 | 🔴 two baskets each setting their own note                        | each keeps its own; two rows                                                                                                         | ownership                       |
+| S12 | 🔴 the `cart` feature switched off                                | 404; the refusal wrote nothing                                                                                                       | feature-gate                    |
+| S13 | 🔴 a euro basket, a box priced in EUR, a bag only in USD          | the box alone in `giftPackagingOptions` (`gift-packaging.test.ts` S1)                                                                | happy                           |
+| S14 | 🔴 `giftPackagingKey: "box"`; then `"bag"`; then `null`           | 200, charged 450; 422 at `giftPackagingKey`, the box kept; 200, nothing charged, no choice row (S2)                                  | happy + validation + round-trip |
+| S15 | 🔴 the box chosen, a 10% code, 22% VAT, then preview and checkout | preview's `giftPackagingMinor` 450, inside its subtotal; the order's total is the preview's, with a taxed `gift_packaging` line (S3) | round-trip                      |
+| S16 | 🔴 the chosen box switched off by the shop                        | the next read drops it, says `giftPackagingDropped` once, charges nothing (S4)                                                       | round-trip                      |
+| S17 | `giftPackaging: true` alone; then no options at all               | the first offered is chosen; with none, the flag stays and nothing is charged (S5)                                                   | happy                           |
 
 **Not applicable:** `unauth`/`forbidden` (public), `notfound` (no id in the path — the cart is the
 cookie's), `conflict` (last write wins; the toggle is not unique-keyed), `list`, `locale`

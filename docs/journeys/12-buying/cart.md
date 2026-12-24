@@ -153,12 +153,13 @@ piece is on the shelf again (F-128). There is no "let go" of the whole basket.
 
 ### J4. A buyer wants it wrapped, with a card
 
-1. They tick "gift" and write a note → `POST /cart/gift` with `giftPackaging` (required) and `note` (up to 500, or null) → 200 with the basket.
-2. At the checkout both go onto the order.
+1. The basket lists the shop's wrappings priced in its currency, `giftPackagingOptions` (name, picture, price), set up at the desk ([gift packaging](../10-promotions-tax-shipping/gift-packaging.md)).
+2. They pick one and write a note → `POST /cart/gift` with `giftPackagingKey` (or `null` to take it off), or the older `giftPackaging` flag, and `note` (up to 500, or null) → 200 with the basket: `giftPackagingOption` is the one chosen, and its price is a charge in the money (`chargesMinor`).
+3. The preview shows it (`money.giftPackagingMinor`, inside the subtotal); the order holds it as a line of its own (`origin: "gift_packaging"`), taxed as the goods, never shipped or held. The note goes onto the order.
 
-**If, and else.** Leaving `note` out keeps the old one; `null` clears it. Unticking does not clear the note. A note over 500 → 400 at the field. An empty basket is fine: 200. The same press twice: same end. Wrapping costs nothing here: the money part has a place for charges and nothing fills it _(checked: `buildCartView` passes none)_.
+**If, and else.** A key not offered in the basket's currency → 422 at `giftPackagingKey`, the choice kept. `giftPackaging: true` alone takes the first option offered; with none offered the wrapping is free. Leaving `note` out keeps the old one; `null` clears it. Unticking does not clear the note. A note over 500 → 400 at the field. An empty body → 400. An empty basket is fine: 200. The same press twice: same end. The shop switches the chosen wrapping off, or stops pricing it in this currency: the next read takes it off, charges nothing and says so once (`giftPackagingDropped`). On sign-in, the guest's choice is taken only where the account had none.
 
-**What else changes.** Nothing until the order. **Order and time.** Last write wins between two tabs. **Can it be taken back.** Yes, until the checkout.
+**What else changes.** The choice is a row of its own (`CartGiftPackaging`), gone with the basket after the order and in the data export with it. **Order and time.** Last write wins between two tabs. **Can it be taken back.** Yes, until the checkout.
 
 ### J5. A visitor with a basket signs in
 

@@ -26,7 +26,10 @@ A review step must show the total the order will be placed at: the lines, the co
 this address, the tax of this place, and what store credit covers. Before this route a page could
 add those up itself, and miss a rule, or place the order to learn the total. The preview takes the
 checkout's body without `consentAccepted` and answers
-`{currencyCode, money{subtotalMinor, discountMinor, shippingMinor, taxMinor, totalMinor}, wallet, payableMinor, expectedTotalMinor}`.
+`{currencyCode, money{subtotalMinor, giftPackagingMinor, discountMinor, shippingMinor, taxMinor, totalMinor}, wallet, payableMinor, expectedTotalMinor}`.
+A wrapping chosen in the basket is a line of the order, so its price is inside `subtotalMinor`;
+`giftPackagingMinor` says how much of it (0 for none). The basket, the preview and the placed order
+charge the same sum (`test/endpoint/cart/gift-packaging.test.ts` S3).
 
 ## One pricing, not two
 

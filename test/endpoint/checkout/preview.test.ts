@@ -90,6 +90,8 @@ describe("POST /checkout/preview — the order's money before it is placed", () 
     const order = await prisma.order.findUniqueOrThrow({ where: { id: placed.json().order.id } });
     expect({
       subtotalMinor: order.subtotalCents,
+      // No wrapping chosen: nothing of the subtotal is packaging.
+      giftPackagingMinor: 0,
       discountMinor: order.discountCents,
       shippingMinor: order.shippingCents,
       taxMinor: order.vatCents,

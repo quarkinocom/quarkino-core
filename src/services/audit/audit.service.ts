@@ -438,6 +438,11 @@ export const AuditAction = {
   /// single subscription being touched.
   MembershipPlanCategoryCreated: "membership_plan_category.create",
   MembershipPlanCategoryDeleted: "membership_plan_category.delete",
+  /// The gift wrapping a shop offers, and its prices: a price written here is
+  /// what every basket that chooses the option is then charged.
+  GiftPackagingOptionCreated: "gift_packaging_option.create",
+  GiftPackagingOptionUpdated: "gift_packaging_option.update",
+  GiftPackagingOptionDeleted: "gift_packaging_option.delete",
   /// M52 T52.3/T52.4/T52.5 — curated rails. Reordering gets its own line rather
   /// than riding on `update`: rearranging what a storefront shows first is the
   /// act an operator will be asked about, and folding it into a generic update
@@ -985,6 +990,8 @@ export const AuditTargetType = {
   /// is what makes it worth recording.
   History: "history",
   MembershipPlanCategory: "membership_plan_category",
+  /// A way the shop wraps a basket as a gift, with its prices.
+  GiftPackagingOption: "gift_packaging_option",
   /// M48 T48.1a — what is sold: a term, an allowance, or both.
   MembershipPlan: "membership_plan",
   /// M48 T48.1b — what a customer holds.

@@ -383,13 +383,23 @@ export async function buildRecordSections(user: {
 
   const carts = await prisma.cart.findMany({
     where: { userId: user.id },
-    include: { lines: true, coupons: { include: { coupon: true } } },
+    include: {
+      lines: true,
+      coupons: { include: { coupon: true } },
+      giftPackagingChoice: { include: { option: { select: { key: true, name: true } } } },
+    },
   });
   // `Cart.token` is the credential that reaches a guest basket. It is not a
   // fact about the person and it never appears here.
   sections.carts = carts.map((cart) => ({
     note: cart.note,
     giftPackaging: cart.giftPackaging,
+    // Which wrapping the basket chose, by the shop's key and name.
+    giftPackagingChoice: cart.giftPackagingChoice.map((choice) => ({
+      key: choice.option.key,
+      name: choice.option.name,
+      chosenAt: iso(choice.createdAt),
+    })),
     startedAt: iso(cart.createdAt),
     updatedAt: iso(cart.updatedAt),
     lines: cart.lines.map((line) => ({

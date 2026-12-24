@@ -991,6 +991,12 @@
       "codes": ["BAD_REQUEST", "CONFLICT"]
     },
     {
+      "key": "cart.gift_packaging_unavailable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "cart.line_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -3851,6 +3857,24 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "gift_packaging.currency_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "gift_packaging.key_taken",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "gift_packaging.not_found",
+      "unit": "commerce",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
     },
     {
       "key": "glossary.import_too_large",

@@ -22,4 +22,11 @@ export const faCart: Readonly<Record<string, string>> = {
   // نگهبان‌های قیمت (M29 T29.9)
   "cart.pricing_disabled": "این فروشگاه در حال حاضر فروش ندارد.",
   "cart.currency_mismatch": "سبد خرید نمی‌تواند چند ارز را با هم داشته باشد ({currencies}).",
+  // بسته‌بندی هدیه
+  "cart.gift_packaging_unavailable": "این بسته‌بندی هدیه برای این سبد در دسترس نیست.",
+  "gift_packaging.not_found": "این گزینهٔ بسته‌بندی هدیه وجود ندارد.",
+  "gift_packaging.key_taken": "گزینهٔ دیگری از بسته‌بندی هدیه کلید «{key}» را دارد.",
+  "gift_packaging.name_required": "گزینهٔ بسته‌بندی هدیه نام لازم دارد.",
+  "gift_packaging.currency_repeated": "برای هر ارز یک قیمت بدهید.",
+  "gift_packaging.currency_unknown": "این ارزها تنظیم نشده‌اند: {codes}.",
 };

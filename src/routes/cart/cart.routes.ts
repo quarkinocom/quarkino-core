@@ -153,15 +153,24 @@ export default async function cartRoutes(fastify: FastifyInstance) {
     deleteLine,
   );
 
-  fastify.post<{ Body: { giftPackaging: boolean; note?: string | null } }>(
+  fastify.post<{
+    Body: { giftPackaging?: boolean; giftPackagingKey?: string | null; note?: string | null };
+  }>(
     "/gift",
     {
       schema: {
         tags: ["cart"],
-        summary: "Toggle gift packaging (and an optional note)",
+        summary: "Choose gift packaging (and an optional note)",
         operationId: "setCartGift",
+        description:
+          "`giftPackagingKey` names one of the basket's `giftPackagingOptions`; one not offered " +
+          "in the basket's currency is 422 `cart.gift_packaging_unavailable`, and `null` takes " +
+          "the packaging off. When it is sent, `giftPackaging` is not read. `giftPackaging` " +
+          "alone works as it did: `true` takes the shop's default option (the first offered), " +
+          "free where none is offered, and `false` takes any choice off. The packaging's price " +
+          "is in `money.chargesMinor`.",
         body: giftBodySchema,
-        response: { 200: cartResponseSchema, 400: errorRef },
+        response: { 200: cartResponseSchema, 400: errorRef, 422: errorRef },
       },
     },
     postGift,

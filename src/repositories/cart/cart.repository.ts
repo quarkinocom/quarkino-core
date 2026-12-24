@@ -14,6 +14,8 @@ const cartInclude = {
   // Application ORDER is part of the answer once a cart may hold several codes
   // (M29 T29.12), so it is sorted here rather than left to row order.
   coupons: { orderBy: [{ appliedAt: "asc" }, { couponId: "asc" }] },
+  // Which gift packaging the basket chose, if one was chosen by key.
+  giftPackagingChoice: { select: { optionId: true } },
 } satisfies Prisma.CartInclude;
 
 export type CartWithLines = Prisma.CartGetPayload<{ include: typeof cartInclude }>;
@@ -282,6 +284,9 @@ export async function takeOrderOutOfCart(
   await tx.cartCoupon.deleteMany({
     where: { cartId, coupon: { redemptions: { some: { orderId: order.id } } } },
   });
+  // The packaging choice goes with the flag, or the next basket would be
+  // wrapped in the last one's box.
+  await tx.cartGiftPackaging.deleteMany({ where: { cartId, cart: { lines: { none: {} } } } });
   await tx.cart.updateMany({
     where: { id: cartId, lines: { none: {} } },
     data: { giftPackaging: false, note: null },
@@ -355,6 +360,14 @@ export function mergeGuestIntoUser(
     if (guest.note && !userCart.note) carry.note = guest.note;
     if (Object.keys(carry).length > 0) {
       await tx.cart.update({ where: { id: userCart.id }, data: carry });
+    }
+    // The guest's chosen packaging comes with the flag it chose it under; an
+    // account that already wanted packaging keeps its own choice.
+    const guestChoice = guest.giftPackagingChoice[0];
+    if (carry.giftPackaging && guestChoice) {
+      await tx.cartGiftPackaging.create({
+        data: { cartId: userCart.id, scope: "cart", optionId: guestChoice.optionId },
+      });
     }
 
     // Codes the guest had come along, keeping their application order and

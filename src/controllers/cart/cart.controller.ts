@@ -43,7 +43,14 @@ export async function cartPayload(request: FastifyRequest, view: CartView) {
       fallback: drop.reasonKey,
     }),
   }));
-  return { ...view, couponsDropped };
+  const giftPackagingDropped = view.giftPackagingDropped
+    ? {
+        reason: resolveMessage(view.giftPackagingDropped.reasonKey, locale, {
+          fallback: view.giftPackagingDropped.reasonKey,
+        }),
+      }
+    : null;
+  return { ...view, couponsDropped, giftPackagingDropped };
 }
 
 export async function getCart(request: FastifyRequest, reply: FastifyReply) {
@@ -119,11 +126,13 @@ export async function deleteLine(
 }
 
 export async function postGift(
-  request: FastifyRequest<{ Body: { giftPackaging: boolean; note?: string | null } }>,
+  request: FastifyRequest<{
+    Body: { giftPackaging?: boolean; giftPackagingKey?: string | null; note?: string | null };
+  }>,
   reply: FastifyReply,
 ) {
   const cart = await resolveCart(request, reply);
-  let updated = await setCartGift(cart, request.body.giftPackaging);
+  let updated = await setCartGift(cart, request.body);
   if (request.body.note !== undefined) updated = await setCartNote(updated, request.body.note);
   return sendCart(
     request,

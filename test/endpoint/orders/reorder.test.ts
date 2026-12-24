@@ -101,6 +101,25 @@ describe("POST /me/orders/{id}/reorder — an order's lines into the basket agai
     ]);
   });
 
+  it("S5 200 — the gift packaging line is left out silently: neither added nor skipped", async () => {
+    const customer = await makeCustomer(app);
+    const scarf = await makeProduct("scarf", 3_000);
+    const order = await orderOf(customer.id, customer.email, [scarf.id]);
+    const [typed] = await prisma.orderLine.findMany({
+      where: { orderId: order.id, origin: "free" },
+    });
+    // The packaging is a line of its own on the order, with no product.
+    await prisma.orderLine.update({
+      where: { id: typed!.id },
+      data: { origin: "gift_packaging", productEntryId: null, title: "Gift box", reference: "box" },
+    });
+
+    const res = await reorder(customer.cookie, order.id);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().added).toEqual([{ productId: scarf.id, productUnitId: null, quantity: 1 }]);
+    expect(res.json().skipped).toEqual([]);
+  });
+
   it("S2 200 — a line the basket holds already is skipped, and left as it was", async () => {
     const customer = await makeCustomer(app);
     const scarf = await makeProduct("scarf", 3_000);

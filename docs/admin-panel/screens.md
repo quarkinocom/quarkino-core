@@ -379,6 +379,13 @@ follow.
   later is not deleted (409 `shipping.method_booked`, `shipping.slot_booked`).
 - A slot takes `weekdays` (1 Monday to 7 Sunday, empty for every day). A window's `closedWeekdays`
   still counts 0 Sunday to 6 Saturday: label both.
+- **Gift packaging tab** (`/admin/gift-packaging`, the same `shipping.*` capabilities): the shop's
+  wrappings, each a key, a name (or a `nameKey`), a picture, a position, on or off, and one price per
+  currency. Edit the prices as one row per currency: a `PATCH` with `prices` replaces the list. Show
+  `missingCurrencies` beside each option: the active currencies it is not offered in. A repeated or
+  unknown currency is 422 at `prices`, a key taken 409 `gift_packaging.key_taken`. Switching one off or
+  removing it takes it out of the baskets that chose it; placed orders keep their packaging line. See
+  [the journey](../journeys/10-promotions-tax-shipping/gift-packaging.md).
 
 ### `tax`
 

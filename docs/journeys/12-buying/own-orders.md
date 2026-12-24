@@ -47,7 +47,7 @@ stateDiagram-v2
    `CANCELLED`, `REFUNDED`, comma-separated for a tab of several), and the badge on each tab from
    `GET /me/orders/counts` (one count per group, zero included, and `total`). A shop's own state is
    in the group it was given.
-4. "Buy again" → `POST /me/orders/{id}/reorder` → 200 with the basket, `added[]` and `skipped[]`: each line went through the checks an add of it makes, at today's price; a refused one is skipped with that add's key (`cart.piece_no_longer_available`, `cart.max_per_order`, `cart.piece_already_in_cart`, …) and the rest still went in.
+4. "Buy again" → `POST /me/orders/{id}/reorder` → 200 with the basket, `added[]` and `skipped[]`: each line went through the checks an add of it makes, at today's price; a refused one is skipped with that add's key (`cart.piece_no_longer_available`, `cart.max_per_order`, `cart.piece_already_in_cart`, …) and the rest still went in. The gift packaging line is left out silently: the wrapping is chosen again on the basket.
 5. The page decides what buttons to show. The answer does not say whether it may be paid, cancelled or returned; the page has to guess from `status`, `paymentStatus`, `paidAt`, `handedOverAt`.
 
 **Result.** The order as it was frozen: what was sold, at what price, where to.

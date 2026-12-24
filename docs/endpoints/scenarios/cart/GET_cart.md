@@ -50,6 +50,12 @@ same change would be announced in `repriced` for ever.
 S6 is the same argument for tax: the same basket at the same price under a different `TaxRate`
 returns a different component and a different net. VAT is derived, not written down.
 
+The gift packaging is read the same way: `giftPackagingOptions` are the shop's wrappings priced in
+the basket's currency, read on every call, and the chosen one's price is a charge in `money`. A
+choice the shop has since switched off, or no longer prices in this currency, is taken off on the
+read that finds it, and that read alone says so in `giftPackagingDropped` (see `POST_cart_gift.md`
+S13–S17).
+
 ## 🔴 The response schema is the guard, not the mapper
 
 `buildCartView` really does return a `contexts` object carrying the price list id and the tax zone.

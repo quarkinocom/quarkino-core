@@ -25,7 +25,9 @@ the basket's currency, not refused by a module. A refused line is skipped with t
 and the rest still go in: five lines with one sold out are four lines and one reason. A line the
 basket holds already is skipped (`cart.piece_already_in_cart`) and keeps the quantity the shopper
 set. A line typed in at the desk, or whose product was deleted, has nothing to add
-(`cart.product_not_found`).
+(`cart.product_not_found`). The gift packaging line (`origin: "gift_packaging"`) is the basket's, not
+a piece: it is left out silently, neither added nor in `skipped`, and the wrapping is chosen again on
+the basket (S5).
 
 Prices are today's, as for any add; nothing of the order's money is carried over. Nothing is held:
 checkout holds, as for any line. The answer is the basket, `added[]` and `skipped[]`, so the client
@@ -37,6 +39,7 @@ says "3 added, 1 sold out" without another read.
 | S2  | the same reorder again                                                       | `added` empty; the scarf skipped as `cart.piece_already_in_cart`; still one row                                                                                     | conflict              |
 | S3  | 🔒 another customer's order                                                  | 404; no basket has a row                                                                                                                                            | ownership             |
 | S4  | no cookie; the `cart` feature off                                            | 401; 404                                                                                                                                                            | unauth + feature-gate |
+| S5  | an order of a scarf and its gift packaging line                              | 200; `added` the scarf; `skipped` empty: the packaging is left out silently                                                                                         | happy                 |
 
 **Not applicable:** `validation` (no body), `locale` (keys, not text), `ratelimit` (the authenticated
 write tier).

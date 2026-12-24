@@ -17,6 +17,16 @@ import {
   transferHoldToOrder,
 } from "../../repositories/cart/reservation.repository.js";
 import { buildCartView, type CartView } from "../cart/cart.service.js";
+import {
+  GIFT_PACKAGING_LINE_ID,
+  GIFT_PACKAGING_LINE_KIND,
+  GIFT_PACKAGING_ORIGIN,
+} from "../cart/gift-packaging.service.js";
+
+/** Whether the basket pays for gift packaging: an option with a price above nothing. */
+function packagingCharged(view: CartView): boolean {
+  return (view.giftPackagingCharge?.priceMinor ?? 0) > 0;
+}
 import { hashOpaqueToken } from "../../utils/crypto.js";
 import { claimCouponRedemption } from "../coupon/redemption.service.js";
 import { bookSlotAtomic } from "../../repositories/shipping/slot.repository.js";
@@ -333,15 +343,31 @@ export async function priceCheckout(
     userId,
     currency,
     priceContext: view.contexts.price,
-    lines: view.lines.map((line) => ({
-      // The line's own key: two sizes of one product are two lines.
-      id: line.lineKey,
-      productEntryId: line.productId,
-      quantity: line.quantity,
-      unitPriceMinor: line.unitPriceMinor,
-      kind: line.kind,
-      lineKind: line.lineKind,
-    })),
+    lines: [
+      ...view.lines.map((line) => ({
+        // The line's own key: two sizes of one product are two lines.
+        id: line.lineKey,
+        productEntryId: line.productId,
+        quantity: line.quantity,
+        unitPriceMinor: line.unitPriceMinor,
+        kind: line.kind,
+        lineKind: line.lineKind,
+      })),
+      // The gift packaging the basket pays for: priced and taxed as goods,
+      // never shipped, weighed or held.
+      ...(packagingCharged(view)
+        ? [
+            {
+              id: GIFT_PACKAGING_LINE_ID,
+              productEntryId: null,
+              quantity: 1,
+              unitPriceMinor: view.giftPackagingCharge!.priceMinor,
+              kind: "PHYSICAL" as const,
+              lineKind: GIFT_PACKAGING_LINE_KIND,
+            },
+          ]
+        : []),
+    ],
     discountMinor: view.money.discountMinor,
     couponCodes: view.coupons.map((coupon) => coupon.code),
     freeShipping: view.coupons.some((coupon) => coupon.freeShipping),
@@ -679,22 +705,43 @@ async function placePricedOrder(
                 .formAnswers as unknown as Prisma.InputJsonValue,
             }
           : {}),
-        lines: view.lines.map((l) => ({
-          productEntryId: l.productId,
-          // Which unit was sold, recorded beside the snapshot rather than
-          // instead of it (M38 T38.1d AC5).
-          productUnitId: l.productUnitId,
-          quantity: l.quantity,
-          title: l.title,
-          reference: refById.get(l.productId) ?? null,
-          unitPriceCents: l.unitPriceMinor,
-          // Snapshotted, not looked up later: an entry may be re-typed, and the
-          // invoice must still say what was actually sold (AC).
-          kind: l.kind,
-          netCents: composition.lineMoney.get(l.lineKey)?.netMinor ?? null,
-          taxCents: composition.lineMoney.get(l.lineKey)?.taxMinor ?? null,
-          taxClassKey: composition.lineMoney.get(l.lineKey)?.taxClassKey ?? null,
-        })),
+        lines: [
+          ...view.lines.map((l) => ({
+            productEntryId: l.productId,
+            // Which unit was sold, recorded beside the snapshot rather than
+            // instead of it (M38 T38.1d AC5).
+            productUnitId: l.productUnitId,
+            quantity: l.quantity,
+            title: l.title,
+            reference: refById.get(l.productId) ?? null,
+            unitPriceCents: l.unitPriceMinor,
+            // Snapshotted, not looked up later: an entry may be re-typed, and the
+            // invoice must still say what was actually sold (AC).
+            kind: l.kind,
+            netCents: composition.lineMoney.get(l.lineKey)?.netMinor ?? null,
+            taxCents: composition.lineMoney.get(l.lineKey)?.taxMinor ?? null,
+            taxClassKey: composition.lineMoney.get(l.lineKey)?.taxClassKey ?? null,
+          })),
+          // The packaging, frozen by name and price: the option may change or go.
+          ...(packagingCharged(view)
+            ? [
+                {
+                  productEntryId: null,
+                  productUnitId: null,
+                  quantity: 1,
+                  title: view.giftPackagingCharge!.name,
+                  reference: view.giftPackagingCharge!.key,
+                  unitPriceCents: view.giftPackagingCharge!.priceMinor,
+                  kind: "PHYSICAL" as const,
+                  origin: GIFT_PACKAGING_ORIGIN,
+                  netCents: composition.lineMoney.get(GIFT_PACKAGING_LINE_ID)?.netMinor ?? null,
+                  taxCents: composition.lineMoney.get(GIFT_PACKAGING_LINE_ID)?.taxMinor ?? null,
+                  taxClassKey:
+                    composition.lineMoney.get(GIFT_PACKAGING_LINE_ID)?.taxClassKey ?? null,
+                },
+              ]
+            : []),
+        ],
         walletId,
         walletHoldId,
         walletAppliedCents,
@@ -753,7 +800,10 @@ async function placePricedOrder(
 export interface CheckoutPreview {
   currencyCode: string;
   money: {
+    /** The lines, the gift packaging's line included. */
     subtotalMinor: number;
+    /** How much of the subtotal is the gift packaging (0 for none). */
+    giftPackagingMinor: number;
     discountMinor: number;
     shippingMinor: number;
     taxMinor: number;
@@ -819,6 +869,7 @@ export async function previewCheckout(
     currencyCode: currency.code,
     money: {
       subtotalMinor: money.subtotalMinor,
+      giftPackagingMinor: packagingCharged(view) ? view.giftPackagingCharge!.priceMinor : 0,
       discountMinor: money.discountMinor,
       shippingMinor: money.shippingMinor,
       taxMinor: money.taxMinor,

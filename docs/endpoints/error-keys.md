@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1596 keys.
+1600 keys.
 
 ## kernel (739)
 
@@ -766,7 +766,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (344)
+## commerce (348)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -775,6 +775,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `campaign.percent_too_high`                 | 422           | `VALIDATION_FAILED`                                      |
 | `cart.currency_mismatch`                    | 422           | `VALIDATION_FAILED`                                      |
 | `cart.empty`                                | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |
+| `cart.gift_packaging_unavailable`           | 422           | `VALIDATION_FAILED`                                      |
 | `cart.line_not_found`                       | 404           | `NOT_FOUND`                                              |
 | `cart.max_per_order`                        | 422           | `VALIDATION_FAILED`                                      |
 | `cart.not_found`                            | 404           | `NOT_FOUND`                                              |
@@ -889,6 +890,9 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `downloads.allowance_spent`                 | 409           | `CONFLICT`                                               |
 | `downloads.not_found`                       | 404           | `NOT_FOUND`                                              |
 | `downloads.window_closed`                   | 409           | `CONFLICT`                                               |
+| `gift_packaging.currency_unknown`           | 422           | `VALIDATION_FAILED`                                      |
+| `gift_packaging.key_taken`                  | 409           | `CONFLICT`                                               |
+| `gift_packaging.not_found`                  | 404           | `NOT_FOUND`                                              |
 | `inventory.code_taken`                      | 409           | `CONFLICT`                                               |
 | `inventory.component_cycle`                 | 409           | `CONFLICT`                                               |
 | `inventory.component_too_deep`              | 409           | `CONFLICT`                                               |

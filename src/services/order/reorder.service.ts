@@ -1,6 +1,7 @@
 import type { CartWithLines } from "../../repositories/cart/cart.repository.js";
 import { AppError } from "../../utils/app-error.js";
 import { addLineToCart } from "../cart/cart.service.js";
+import { GIFT_PACKAGING_ORIGIN } from "../cart/gift-packaging.service.js";
 import { loadMyOrder } from "./order-read.service.js";
 
 export interface ReorderedLine {
@@ -45,6 +46,9 @@ export async function reorderIntoCart(
   const skipped: SkippedLine[] = [];
   for (const line of order.lines) {
     const productUnitId = line.productUnitId ?? null;
+    // The packaging is the basket's, not a piece: it is chosen again on the
+    // basket, and is neither added nor reported as a line that could not be.
+    if (line.origin === GIFT_PACKAGING_ORIGIN) continue;
     if (!line.productEntryId || line.origin !== "catalogue") {
       skipped.push({
         productId: line.productEntryId,

@@ -206,11 +206,20 @@ export const checkoutPreviewResponseSchema = {
     currencyCode: { type: "string" },
     money: {
       type: "object",
-      required: ["subtotalMinor", "discountMinor", "shippingMinor", "taxMinor", "totalMinor"],
+      required: [
+        "subtotalMinor",
+        "giftPackagingMinor",
+        "discountMinor",
+        "shippingMinor",
+        "taxMinor",
+        "totalMinor",
+      ],
       additionalProperties: false,
-      description: "The order's money, as the order would record it.",
+      description:
+        "The order's money, as the order would record it. The gift packaging is a line of the order, so its price is inside `subtotalMinor`; `giftPackagingMinor` says how much of it (0 for none).",
       properties: {
         subtotalMinor: minor,
+        giftPackagingMinor: minor,
         discountMinor: minor,
         shippingMinor: minor,
         taxMinor: minor,

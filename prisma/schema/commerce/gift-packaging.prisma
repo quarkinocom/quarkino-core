@@ -1,0 +1,81 @@
+/// A way a shop wraps a basket as a gift: a box, a bag, a ribbon (one per basket).
+///
+/// A small catalogue per organisation, priced per currency. An option is
+/// offered in a basket only where it has a price in the basket's currency: the
+/// core never charges a converted figure for it, so a missing price is a missing
+/// offer, not an approximate one. `GiftPackagingPrice` holds the prices, on the
+/// pattern of `EntryPrice` without a price list.
+model GiftPackagingOption {
+  id String @id @default(cuid())
+
+  /// The organisation that owns this row.
+  organizationId String       @default("org_root") @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The stable key a storefront chooses it by, unique within the organisation.
+  key     String
+  /// As the operator typed it; `nameKey`, when set, is a catalogue key read in
+  /// the buyer's language instead, with `name` as its fallback.
+  name    String
+  nameKey String? @map("name_key")
+
+  /// A picture of it, by asset id. A plain reference: a deleted asset leaves
+  /// the option without a picture, which is what the storefront then shows.
+  imageAssetId String? @map("image_asset_id")
+
+  /// Off, it is offered nowhere, and a basket that chose it loses it on its
+  /// next read (reported, as a dropped code is).
+  isActive Boolean @default(true) @map("is_active")
+  /// Lowest first. The lowest active one is the default `giftPackaging: true` takes.
+  position Int     @default(0)
+
+  prices  GiftPackagingPrice[]
+  choices CartGiftPackaging[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([organizationId, key])
+  @@index([organizationId, isActive, position])
+  @@map("gift_packaging_options")
+}
+
+/// What an option costs in one currency. Exact: no conversion is ever charged.
+model GiftPackagingPrice {
+  id       String              @id @default(cuid())
+  optionId String              @map("option_id")
+  option   GiftPackagingOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  currencyCode String @map("currency_code")
+  amountMinor  Int    @map("amount_minor")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([optionId, currencyCode])
+  @@map("gift_packaging_prices")
+}
+
+/// The packaging a basket chose. A table rather than a column on `Cart`, with
+/// a `scope` that is `cart` today, so a per-line choice can be added later
+/// without renaming anything; none is built.
+///
+/// `Cart.giftPackaging` stays the flag: a basket that says `true` and chose no
+/// option takes the organisation's default, and is free where there is none
+/// priced, as every basket was before options existed.
+model CartGiftPackaging {
+  id     String @id @default(cuid())
+  cartId String @map("cart_id")
+  cart   Cart   @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  scope String @default("cart")
+
+  optionId String              @map("option_id")
+  option   GiftPackagingOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([cartId, scope])
+  @@index([optionId])
+  @@map("cart_gift_packagings")
+}

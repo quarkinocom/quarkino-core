@@ -24,6 +24,12 @@ import {
 import { assertMoneyFits } from "../../lib/money/amount-ceiling.js";
 import { computeCartMoney, type CartMoney } from "./cart-money.js";
 import {
+  offeredGiftPackaging,
+  resolveGiftPackaging,
+  type OfferedGiftPackaging,
+} from "./gift-packaging.service.js";
+import { setCartGiftPackagingChoice } from "../../repositories/cart/gift-packaging.repository.js";
+import {
   readProduct,
   resolveActiveLines,
   type CartPriceChange,
@@ -391,8 +397,40 @@ export async function removeLineFromCart(
   return reload(cart.id);
 }
 
-export function setCartGift(cart: CartWithLines, giftPackaging: boolean): Promise<CartWithLines> {
-  return updateCartFlags(cart.id, { giftPackaging });
+/**
+ * What a basket asks of gift packaging.
+ *
+ * `giftPackagingKey` names an option, which must be offered in the basket's
+ * currency (422 `cart.gift_packaging_unavailable` otherwise); `null` clears the
+ * packaging. When it is sent it decides, and `giftPackaging` is not read.
+ * `giftPackaging` alone works as it always did: `true` takes the shop's default
+ * option, or none where there is none, and `false` clears any choice.
+ */
+export async function setCartGift(
+  cart: CartWithLines,
+  input: { giftPackaging?: boolean; giftPackagingKey?: string | null },
+): Promise<CartWithLines> {
+  if (input.giftPackagingKey === null) {
+    await setCartGiftPackagingChoice(cart.id, null);
+    return updateCartFlags(cart.id, { giftPackaging: false });
+  }
+  if (input.giftPackagingKey !== undefined) {
+    const key = input.giftPackagingKey.trim().toLowerCase();
+    const priceCtx = await buildPriceContext({ typeKey: PRODUCT_TYPE_KEY, userId: cart.userId });
+    const offered = await offeredGiftPackaging(cart.organizationId, priceCtx.currency.code, "en");
+    const option = offered.find((candidate) => candidate.key === key);
+    if (!option) {
+      throw new ValidationError(
+        { giftPackagingKey: "cart.gift_packaging_unavailable" },
+        { messageKey: "cart.gift_packaging_unavailable" },
+      );
+    }
+    await setCartGiftPackagingChoice(cart.id, option.optionId);
+    return updateCartFlags(cart.id, { giftPackaging: true });
+  }
+  if (input.giftPackaging === undefined) return cart;
+  if (!input.giftPackaging) await setCartGiftPackagingChoice(cart.id, null);
+  return updateCartFlags(cart.id, { giftPackaging: input.giftPackaging });
 }
 
 export function setCartNote(cart: CartWithLines, note: string | null): Promise<CartWithLines> {
@@ -437,6 +475,22 @@ export interface CartCouponDropped extends DropReason {
 export interface CartView {
   id: string;
   giftPackaging: boolean;
+  /**
+   * The packaging the basket is offered: active options priced in its
+   * currency, lowest position first. Empty where the shop has none.
+   */
+  giftPackagingOptions: {
+    key: string;
+    name: string;
+    image: { url: string } | null;
+    priceMinor: number;
+  }[];
+  /** The packaging it gets, and pays for in `money.chargesMinor`; null for none, or a free one. */
+  giftPackagingOption: { key: string; name: string; priceMinor: number } | null;
+  /** The chosen packaging stopped being offered on this read, and was taken off. */
+  giftPackagingDropped: { reasonKey: string } | null;
+  /** The chosen option as checkout needs it; never serialized. */
+  giftPackagingCharge: OfferedGiftPackaging | null;
   note: string | null;
   lines: ResolvedCartLine[];
   removed: CartRemovedNotice[];
@@ -554,17 +608,52 @@ export async function buildCartView(
     at: priceCtx.at,
   });
 
+  // Gift packaging: what this basket is offered, and what it gets. A choice no
+  // longer offered (switched off, its price in this currency gone) is taken
+  // off and told, as a dropped code is; the basket then wants none, rather than
+  // being wrapped in another box at another price.
+  const offered = await offeredGiftPackaging(cart.organizationId, priceCtx.currency.code, locale);
+  const packaging = resolveGiftPackaging(
+    cart.giftPackaging,
+    cart.giftPackagingChoice[0]?.optionId ?? null,
+    offered,
+  );
+  if (packaging.dropped) {
+    await setCartGiftPackagingChoice(cart.id, null);
+    await updateCartFlags(cart.id, { giftPackaging: false });
+  }
+  const giftPackaging = packaging.dropped ? false : cart.giftPackaging;
+  const charge = packaging.option;
+
   const money = computeCartMoney({
     currency: priceCtx.currency,
     lines: lines.map((line) => ({ id: line.lineKey, amountMinor: line.lineTotalMinor })),
+    // Taxed on the goods' basis; a code's discount is the lines', not the box's.
+    charges:
+      charge && charge.priceMinor > 0
+        ? [{ id: "gift_packaging", kind: "gift_packaging", amountMinor: charge.priceMinor }]
+        : [],
     discounts: discountMinor > 0 ? [{ amountMinor: discountMinor }] : [],
     taxContext,
-    giftPackaging: cart.giftPackaging,
+    giftPackaging,
   });
 
   return {
     id: cart.id,
-    giftPackaging: cart.giftPackaging,
+    giftPackaging,
+    giftPackagingOptions: offered.map(({ key, name, image, priceMinor }) => ({
+      key,
+      name,
+      image,
+      priceMinor,
+    })),
+    giftPackagingOption: charge
+      ? { key: charge.key, name: charge.name, priceMinor: charge.priceMinor }
+      : null,
+    giftPackagingDropped: packaging.dropped
+      ? { reasonKey: "cart.gift_packaging_unavailable" }
+      : null,
+    giftPackagingCharge: charge,
     note: cart.note,
     lines,
     removed,
