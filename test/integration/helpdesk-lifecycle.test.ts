@@ -446,6 +446,8 @@ describe("a form-born guest conversation (6b)", () => {
       contactName: "Sam Guest",
       contactEmail: email,
       contactPhone: "+989120000000",
+      ipAddress: null,
+      userAgent: null,
       valuesJson: [{ key: "topic", label: "Topic", type: "TEXT", value: "Broken lid, call me" }],
     });
     const opened = await ticketFromFormSubmission({
@@ -505,9 +507,11 @@ describe("a guest's links (6e)", () => {
     expect(await softDeleteUserIfAllowed(sara.id)).toBe("ok");
 
     const refused = await read(token);
-    expectError(refused, 401, "helpdesk.guest_link_invalid");
+    expectError(refused, 401);
+    expect(refused.json().error.key).toBe("helpdesk.guest_link_invalid");
+    // The one body: a revoked link reads as one that never was.
     const unknown = await read(generateOpaqueToken());
-    expect(refused.json()).toEqual(unknown.json());
+    expect(refused.body).toBe(unknown.body);
   });
 });
 
@@ -540,7 +544,14 @@ describe("a person's copy (item 2)", () => {
     const receipt = await file(org.id, thread.id, asked.id, "receipt.pdf");
     await file(org.id, thread.id, note.id, "note-only-courier-scan.pdf");
     await prisma.helpdeskChatSession.create({
-      data: { organizationId: org.id, conversationId: thread.id, state: "ENDED", firstSeq: 1 },
+      data: {
+        organizationId: org.id,
+        conversationId: thread.id,
+        state: "ENDED",
+        endedAt: new Date(),
+        endedBy: "requester",
+        firstSeq: 1,
+      },
     });
 
     const bundle = await buildExportBundle(sara.id);
