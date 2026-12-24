@@ -7261,6 +7261,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "security.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "security.invalid_two_factor_challenge",
       "unit": "kernel",
       "statuses": [401],

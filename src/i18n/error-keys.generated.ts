@@ -1212,6 +1212,7 @@ export const ERROR_KEYS: readonly string[] = [
   "security.2fa_not_enabled",
   "security.2fa_setup_first",
   "security.code_invalid",
+  "security.instance_only",
   "security.invalid_two_factor_challenge",
   "security.password_incorrect",
   "security.second_factor_is_the_instances",

@@ -46,11 +46,16 @@ export async function buildNavigation(
       : entry.label;
   const states = await getFeatureStates();
   // Capability filter first, then drop items whose white-label feature is off
-  // (a disabled module vanishes from the sidebar as if never installed — M23).
+  // (a disabled module vanishes from the sidebar as if never installed — M23),
+  // and a screen of the instance for an operator acting in one organisation.
   const groups = filterNavFor(admin)
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.feature || states[item.feature] !== false),
+      items: group.items.filter(
+        (item) =>
+          (!item.feature || states[item.feature] !== false) &&
+          (!item.instanceOnly || grantsSpeakForTheInstance(admin, item.instanceOnly)),
+      ),
     }))
     .filter((group) => group.items.length > 0);
   const withBadges = opts.withBadges !== false;

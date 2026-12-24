@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1595 keys.
+1596 keys.
 
-## kernel (739)
+## kernel (740)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -530,6 +530,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `security.2fa_not_enabled`                           | 400      | `BAD_REQUEST`                             |
 | `security.2fa_setup_first`                           | 400      | `BAD_REQUEST`                             |
 | `security.code_invalid`                              | 400      | `BAD_REQUEST`                             |
+| `security.instance_only`                             | 403      | `FORBIDDEN`                               |
 | `security.invalid_two_factor_challenge`              | 401      | `UNAUTHORIZED`                            |
 | `security.password_incorrect`                        | 400      | `BAD_REQUEST`                             |
 | `security.second_factor_is_the_instances`            | 403      | `FORBIDDEN`                               |

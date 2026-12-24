@@ -73,6 +73,12 @@ export interface NavItemDefinition {
    * (a report, an exporter): whether any of them is this operator's.
    */
   visibleTo?: (access: NavAccess) => boolean;
+  /**
+   * The permission of a screen that is all the instance's: the item is left out
+   * for whoever does not speak for the instance under it, since every read of
+   * the screen refuses them.
+   */
+  instanceOnly?: string;
   /** Optional live-count badge (only resolved for a surviving item). */
   badge?: NavBadgeDefinition;
   /** Optional white-label feature key (M23) — the item hides when the feature is disabled. */
