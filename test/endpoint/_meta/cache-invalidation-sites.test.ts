@@ -321,15 +321,6 @@ const PAGE_BUST =
   /\b(bustPageDependency|bustContentPagesForEntry|bustByDependency|hardBustByDependency|bustAllAudiences|markStale|bustKernelInput|bustDependency|invalidateSetting|refreshSpecForm)\s*\(/;
 
 const SILENT_OF_PAGE: Readonly<Record<string, string>> = {
-  // #251: the account service busts a page only when an account's STATUS moves,
-  // because a page counts an author's posts by it. Its other writes change
-  // nothing a page shows.
-  "src/services/user/admin-user.service.ts::createUserForAdmin":
-    "a new account has written no post, so no page counted it",
-  "src/services/user/admin-user.service.ts::changeUserRoleForAdmin":
-    "a page counts an author's posts by the account's status, not by its role",
-  "src/services/user/admin-user.service.ts::deleteUserAddressForAdmin":
-    "an address book is on no page",
   "src/services/ugc/ugc-post.service.ts::editOwnPost":
     "only a post still awaiting moderation can be edited by its author, and no page shows a post " +
     "that is not approved",

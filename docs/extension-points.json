@@ -169,6 +169,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.account.standingChange",
+      "kind": "decoratable",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "kernel.accountMergeSteps",
       "kind": "slot",
       "owner": "kernel",

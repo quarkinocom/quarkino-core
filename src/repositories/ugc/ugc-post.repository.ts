@@ -382,29 +382,25 @@ export async function hasRecentDuplicate(params: {
 }
 
 /**
+ * The entries that carry an account's approved, public posts, whatever the
+ * account's status (#251): the pages to refresh when the account is
+ * deactivated, reactivated or erased. Read by the account, on its
+ * `userId` index, across
+ * every organisation it posted in.
+ */
+export async function listEntryIdsWithPublicPostsBy(userId: string): Promise<string[]> {
+  const rows = await prisma.ugcPost.findMany({
+    where: { userId, status: "APPROVED", isPrivate: false, deletedAt: null },
+    distinct: ["entryId"],
+    select: { entryId: true },
+  });
+  return rows.map((row) => row.entryId);
+}
+
+/**
  * Average rating + count over APPROVED, non-private, non-deleted REVIEWs for an
  * entry. Comments and pending/rejected rows never count toward the aggregate.
  */
-/**
- * The accounts whose approved, public posts an entry's page counts, whatever
- * their status now (#251). The page records each as a dependency, so a change
- * to one account's status reaches the pages that counted it, either way.
- */
-export async function listPostAuthorIdsOnEntry(entryId: string): Promise<string[]> {
-  const rows = await prisma.ugcPost.findMany({
-    where: {
-      entryId,
-      status: "APPROVED",
-      isPrivate: false,
-      deletedAt: null,
-      userId: { not: null },
-    },
-    distinct: ["userId"],
-    select: { userId: true },
-  });
-  return rows.flatMap((row) => (row.userId ? [row.userId] : []));
-}
-
 export async function ratingSummary(
   entryId: string,
 ): Promise<{ average: number | null; count: number }> {
