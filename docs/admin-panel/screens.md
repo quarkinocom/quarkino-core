@@ -420,7 +420,9 @@ See [order-workflow.md](../order-workflow.md).
 ### `webhooks`
 
 **Nav** `system.webhooks`. Endpoints, subscribed events, deliveries with resend, secret rotation, test. A secret is shown once.
-Experimental. See [webhooks.md](../webhooks.md).
+Experimental. See [webhooks.md](../webhooks.md). The event picker lists what `GET /admin/webhooks/events` answers, and
+draws no list of its own: it now includes the events a shop's front end rebuilds its pages on (entries, and the rest
+of [that table](../webhooks.md#the-events-a-storefront-rebuilds-on)), each with its description and payload.
 
 ### `links`
 

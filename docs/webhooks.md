@@ -39,6 +39,34 @@ from the release its event is first sent in (`since`): a field gone, or no longe
 breaking change, held by `spec:diff` as a response is. An event not marked `stable` may still change
 in a minor release; today every event is experimental (`docs/api-versioning.md`).
 
+## The events a storefront rebuilds on
+
+A shop's front end that keeps rendered pages needs to know when one of them moved. These events say
+which page did, so the receiver can rebuild it without asking the API which entry an id is (no
+public read turns an id into a slug: it would let anybody walk the ids). An event about an
+organisation's record names the organisation: a subscription receives every organisation's events,
+so a receiver that serves one shop filters on `organizationId`. Each is stated in the transaction that makes it true, so it exists
+exactly when its data committed.
+
+| Event                         | `data`                                                                                                                 | When                                                                                                                                                                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content.entry.published`     | `entryId`, `organizationId`, `republished`, `typeKey`, `slug`, `entryLocale`                                              | An entry is published, by an editor or its schedule. The address fields are always sent now, and optional in the schema: a re-send carries the payload stored when the delivery was first made.                            |
+| `content.entry.unpublished`   | `entryId`, `organizationId`, `typeKey`, `slug`, `entryLocale`                                                             | A published entry goes back to draft, by an editor or its schedule. Not for a draft unpublished again.                                                                                                                     |
+| `content.entry.updated`       | the same, and `previousSlug` when the save changed the slug                                                            | An editor saves an entry that is published, or was until that save. A draft's saves are not told.                                                                                                                          |
+| `content.entry.deleted`       | `entryId`, `organizationId`, `typeKey`, `slug`, `entryLocale`                                                             | A published entry is moved to the trash. A trashed draft is not told; a restore brings it back as a draft, and states nothing.                                                                                             |
+| `content.collection.changed`  | `collectionId`, `key`, `organizationId`, `change` (`created`, `updated`, `deleted`, `items`)                           | A hand-picked collection is made, renamed or deleted, or a member is added, removed or moved. A member's own edits are its entry's events.                                                                                 |
+| `content.taxonomy.changed`    | `taxonomyId`, `key`, `change` (`created`, `updated`, `deleted`, `reordered`)                                           | A taxonomy is made, changed or deleted, or its terms are put in a new order.                                                                                                                                               |
+| `content.term.changed`        | `termId`, `taxonomyKey`, `slug`, `previousSlug` when it changed, `change` (`created`, `updated`, `deleted`)            | A term is made, edited, moved under another parent, or deleted (with its subtree).                                                                                                                                         |
+| `content.menu.changed`        | `menuId`, `slug`, `change` (`created`, `updated`, `deleted`, `items`)                                                  | A menu is made, changed or deleted, or one of its links is added, changed, moved, removed or reordered.                                                                                                                    |
+| `engagement.review.moderated` | `postId`, `entryId`, `organizationId`, `status` (`PENDING`, `APPROVED`, `REJECTED`, `SPAM`)                            | A review's status moves: a moderator's decision, or the community's reports putting it back on hold. A decision that leaves the status as it was states nothing; a comment states nothing.                                 |
+| `commerce.campaign.changed`   | `campaignId`, `key`, `scope`, `isActive`, `startsAt` and `endsAt` when set, `change` (`created`, `updated`, `deleted`) | An operator makes, changes or deletes a campaign. Its window opening or closing writes nothing and states nothing: a campaign's price is worked out when it is read. Rebuild at `startsAt` and `endsAt` by your own clock. |
+| `kernel.setting.changed`      | `key`, `group`, and `organizationId` when an organisation's override moved                                             | A setting `GET /settings/public` serves changes, at the instance or as one organisation's override (written or removed). Never a secret or a private key, and never the value: read it back.                               |
+
+Taxonomies, terms, menus and campaigns are the instance's, shared by every organisation, so their
+events name none. Not stated yet: a unit's stock moving between in stock, reserved and sold; a price
+saved on its own; the sitemap's rebuild. Until they are, the frontend revalidation hook
+(`revalidate_webhook_url`) still calls on a price saved or deleted.
+
 ## Verifying a request
 
 The secret is `whsec_` and the base64 of 32 random bytes. The key is the bytes, not the string.

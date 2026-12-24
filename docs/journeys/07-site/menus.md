@@ -28,6 +28,11 @@ flowchart TD
   off --> absent["404 alone, left out of a batch"]
 ```
 
+**What else it tells.** Making, changing or deleting a menu states `content.menu.changed` with its
+id, slug and the kind of change, in the same transaction; a refused write states nothing. A menu is
+the instance's, so the event names no organisation
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Make the header menu

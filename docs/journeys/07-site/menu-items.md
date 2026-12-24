@@ -27,6 +27,10 @@ flowchart TD
   save --> del["Deleted: it and all below, for ever"]
 ```
 
+**What else it tells.** Each line added, changed, moved, reordered or taken out states
+`content.menu.changed` for its menu (`change: items`), in the same transaction
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Add a line

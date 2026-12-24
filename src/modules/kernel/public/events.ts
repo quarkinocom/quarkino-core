@@ -82,6 +82,42 @@ export interface FormSubmittedPayload {
  * by id, through the form store, scoped to the organisation. Internal: on the
  * domain bus only, never sent to a webhook.
  */
+export interface SettingChangedPayload {
+  readonly key: string;
+  /** The setting's group (`branding`, `contact`). */
+  readonly group: string;
+  /**
+   * The organisation whose own answer changed (its override written or
+   * removed). Absent when the instance's value changed: every organisation
+   * without an override of its own now reads the new one.
+   */
+  readonly organizationId?: string;
+}
+
+/**
+ * A setting a storefront may read without a token changed: its value, or an
+ * organisation's override of it. Stated for the publicly readable keys only
+ * (`PUBLIC_SETTING_KEYS`, never a secret one), so nothing an anonymous caller
+ * cannot read already is told to a receiver; the key, never the value, which
+ * the receiver reads back from `GET /settings/public`.
+ */
+export const SETTING_CHANGED = defineDomainEvent<SettingChangedPayload>({
+  key: "kernel.setting.changed",
+  since: "1.0.0",
+  contractTest: "test/integration/setting-changed-event.test.ts",
+  description: "A publicly readable setting, or an organisation's override of it, changed.",
+  schema: {
+    type: "object",
+    required: ["key", "group"],
+    additionalProperties: false,
+    properties: {
+      key: { type: "string", minLength: 1, maxLength: 191 },
+      group: { type: "string", minLength: 1, maxLength: 191 },
+      organizationId: { type: "string", minLength: 1, maxLength: 64 },
+    },
+  },
+});
+
 export const FORM_SUBMITTED = defineDomainEvent<FormSubmittedPayload>({
   key: "kernel.form.submitted",
   since: "1.0.0",

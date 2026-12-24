@@ -1,5 +1,5 @@
 import { COMMERCE_MERGE_STEPS } from "./account-merge.js";
-import { ORDER_PLACED, ORDER_STATE_CHANGED } from "./public/events.js";
+import { CAMPAIGN_CHANGED, ORDER_PLACED, ORDER_STATE_CHANGED } from "./public/events.js";
 import type { Contributions } from "../contributions.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
 import { ALL_SALE_PANELS } from "../../services/commerce/sale-rules/panels.js";
@@ -81,7 +81,7 @@ export const COMMERCE_DOMAIN = {
     "subscriptions:report",
   ]),
   filterPoints: [PRICE_ADJUST, CART_LINE_VALIDATE],
-  domainEvents: [ORDER_PLACED, ORDER_STATE_CHANGED],
+  domainEvents: [ORDER_PLACED, ORDER_STATE_CHANGED, CAMPAIGN_CHANGED],
   strategySlots: [LINE_KINDS],
   // M80 T80.3: and the ledger entries an order writes, in the wallet's registry.
   // M81 T81.8: and an order as something that can be paid for, in the payments

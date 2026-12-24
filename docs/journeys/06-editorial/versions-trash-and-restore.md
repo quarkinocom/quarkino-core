@@ -25,6 +25,11 @@ flowchart TD
   trash -->|"restore"| back["Draft, perhaps renamed, moved or apart from its sisters"]
 ```
 
+**What else it tells.** Moving a published entry to the trash states `content.entry.deleted` with its
+page's address (type key, slug, locale); trashing a draft states nothing, and neither does a restore,
+which brings the entry back as a draft
+([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Look at what it was, and bring it back

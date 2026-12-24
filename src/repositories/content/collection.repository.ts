@@ -7,6 +7,11 @@ import { resolvePage } from "../../utils/pagination.js";
 import type { ListDateContext, ListQueryInput } from "../../utils/list-query.js";
 import { collectionListContract } from "../../models/content/collection.schemas.js";
 import { isUniqueViolationOn } from "../../database/unique-violation.js";
+import { emit } from "../../services/events/emit.js";
+import {
+  COLLECTION_CHANGED,
+  type CollectionChangedPayload,
+} from "../../modules/content/public/events.js";
 
 /**
  * Reading and writing curated collections (M52 T52.3).
@@ -96,22 +101,60 @@ export interface CollectionScalarInput {
   purpose?: string | null;
 }
 
+/**
+ * `content.collection.changed`, in the transaction of the change: a rail a
+ * storefront renders is rebuilt exactly when what it shows moved.
+ */
+function stateChanged(
+  tx: Prisma.TransactionClient,
+  collection: { id: string; key: string; organizationId: string },
+  change: CollectionChangedPayload["change"],
+): Promise<void> {
+  return emit(tx, COLLECTION_CHANGED, {
+    collectionId: collection.id,
+    key: collection.key,
+    organizationId: collection.organizationId,
+    change,
+  });
+}
+
+/** The same, for a write that knows the collection by id only. */
+async function stateItemsChanged(tx: Prisma.TransactionClient, collectionId: string) {
+  const collection = await tx.collection.findUnique({
+    where: { id: collectionId },
+    select: { id: true, key: true, organizationId: true },
+  });
+  if (collection) await stateChanged(tx, collection, "items");
+}
+
 export function createCollection(
   data: CollectionScalarInput & { organizationId: string },
 ): Promise<CollectionWithCount> {
-  return prisma.collection.create({ data, include: withCount });
+  return prisma.$transaction(async (tx) => {
+    const made = await tx.collection.create({ data, include: withCount });
+    await stateChanged(tx, made, "created");
+    return made;
+  });
 }
 
 export function updateCollectionScalars(
   id: string,
   data: Partial<Omit<CollectionScalarInput, "key">>,
 ): Promise<CollectionWithCount> {
-  return prisma.collection.update({ where: { id }, data, include: withCount });
+  return prisma.$transaction(async (tx) => {
+    const changed = await tx.collection.update({ where: { id }, data, include: withCount });
+    await stateChanged(tx, changed, "updated");
+    return changed;
+  });
 }
 
 /** Deleting a collection takes its items — never the members they point at. */
 export function deleteCollection(id: string): Promise<unknown> {
-  return prisma.collection.delete({ where: { id } });
+  return prisma.$transaction(async (tx) => {
+    const deleted = await tx.collection.delete({ where: { id } });
+    await stateChanged(tx, deleted, "deleted");
+    return deleted;
+  });
 }
 
 /**
@@ -227,8 +270,12 @@ export async function appendCollectionItem(
       _max: { position: true },
     });
     try {
-      return await prisma.collectionItem.create({
-        data: { collectionId, position: (highest._max.position ?? -1) + 1, ...member },
+      return await prisma.$transaction(async (tx) => {
+        const item = await tx.collectionItem.create({
+          data: { collectionId, position: (highest._max.position ?? -1) + 1, ...member },
+        });
+        await stateItemsChanged(tx, collectionId);
+        return item;
       });
     } catch (error) {
       // Only the POSITION collision is retryable. A duplicate MEMBER is the
@@ -315,6 +362,7 @@ export async function removeCollectionItem(item: CollectionItem): Promise<void> 
     await tx.$executeRaw`
       UPDATE "collection_items" SET "position" = "position" - ${offset} - 1
       WHERE "collection_id" = ${item.collectionId} AND "position" > ${offset}`;
+    await stateItemsChanged(tx, item.collectionId);
   });
 }
 
@@ -448,6 +496,7 @@ export async function reorderCollectionItems(
       UPDATE "collection_items" AS ci SET "position" = v."pos"
       FROM (VALUES ${Prisma.join(rows)}) AS v("id", "pos")
       WHERE ci."id" = v."id" AND ci."collection_id" = ${collectionId}`;
+    await stateItemsChanged(tx, collectionId);
   });
 }
 
