@@ -72,8 +72,9 @@ export default function adminWalletRoutes(fastify: FastifyInstance) {
         operationId: "listWallets",
         description:
           "With `userId`, one person's wallets; without it, every wallet of the instance, each with " +
-          "whose it is. The wallet is instance-wide, so the list is not narrowed by an " +
-          "organisation. Reading opens no wallet.",
+          "whose it is. Every wallet is for an operator who speaks for the instance (acting in " +
+          "the root organisation, or holding the permission with `:all_orgs`); anyone else is 403 " +
+          "`wallet.instance_only`. Reading opens no wallet.",
         security: [secured],
         querystring: adminUserWalletsQuerySchema,
         response: {

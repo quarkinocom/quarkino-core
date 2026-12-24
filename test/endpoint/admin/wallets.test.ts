@@ -35,7 +35,8 @@ vi.mock("../../../src/lib/queue/connection.js", () => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithCapability, asUser } = await import("../../helpers/actors.js");
+const { asAdmin, asAdminWithCapability, asOperatorIn, asUser } =
+  await import("../../helpers/actors.js");
 const { expectError, expectValidationError } = await import("../../helpers/contract.js");
 const { expectPersisted, expectRowCount } = await import("../../helpers/round-trip.js");
 const { shippingFixture } = await import("../../fixtures/shipping.js");
@@ -295,6 +296,32 @@ describe("GET /admin/wallets/ — a customer's wallets", () => {
     // Reading everybody opens nobody's wallet.
     await expectRowCount("wallet", { ownerUserId: nobody.id }, 0);
     expect((await get("/admin/wallets/?pageSize=1&page=2")).json()).toMatchObject({ total: 2 });
+  });
+
+  it("S8 🔴 every wallet is for whoever speaks for the instance: one organisation's operator is 403 (#222)", async () => {
+    const customer = await asUser(app);
+    const wallet = await openWallet(customer.id);
+    const organization = await prisma.organization.create({
+      data: { key: `org${unique()}`, name: "Tenant" },
+    });
+    const as = async (capability: "users:manage" | "users:manage@all_orgs", query: string) => {
+      const { headers } = await asOperatorIn(app, organization, [capability]);
+      return app.inject({ method: "GET", url: `/admin/wallets/${query}`, headers });
+    };
+
+    for (const query of ["", "?pageSize=1"]) {
+      const refused = await as("users:manage", query);
+      expect(expectError(refused, 403, "FORBIDDEN").key).toBe("wallet.instance_only");
+      expect(Object.keys(refused.json())).toEqual(["error"]);
+      expect(refused.body).not.toContain(wallet.id);
+    }
+    // One person's wallets are answered as they were.
+    expect((await as("users:manage", `?userId=${customer.id}`)).json()).toMatchObject({ total: 1 });
+    // The instance's own team, and a grant that reaches every organisation.
+    for (const served of [await get("/admin/wallets/"), await as("users:manage@all_orgs", "")]) {
+      expect(served.statusCode, served.body).toBe(200);
+      expect(served.json().wallets.map((w: { id: string }) => w.id)).toEqual([wallet.id]);
+    }
   });
 
   it("S4 🔴 the list reports the drift the detail reports (AC2, #943)", async () => {

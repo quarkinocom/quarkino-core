@@ -22,7 +22,8 @@ vi.mock("../../../src/lib/queue/connection.js", () => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithCapability, asGuest } = await import("../../helpers/actors.js");
+const { asAdmin, asAdminWithCapability, asGuest, asOperatorIn } =
+  await import("../../helpers/actors.js");
 const { expandAlias } = await import("../../../src/services/authz/legacy-aliases.js");
 const {
   METHOD,
@@ -135,6 +136,28 @@ describe("GET /admin/wallet/deposits/count — how many the list's filters match
     expectError(await count(asGuest().cookie), 401, "UNAUTHORIZED");
     const reviewer = await asAdminWithCapability(app, ["payments:review"]);
     expectError(await count(reviewer.cookie), 403, "FORBIDDEN");
+  });
+
+  it("S4 🔴 — 403 for one organisation's operator, whatever the filter; the instance's is served (#222)", async () => {
+    const organization = await prisma.organization.create({
+      data: { key: "tenant", name: "Tenant" },
+    });
+    const as = async (
+      capability: "wallet_deposits:view" | "wallet_deposits:view@all_orgs",
+      query = "",
+    ) => {
+      const { headers } = await asOperatorIn(app, organization, [capability]);
+      return app.inject({ method: "GET", url: `/admin/wallet/deposits/count${query}`, headers });
+    };
+
+    for (const query of ["", `?userId=${ann.customer.id}`]) {
+      const refused = await as("wallet_deposits:view", query);
+      expect(expectError(refused, 403, "FORBIDDEN").key).toBe("wallet.instance_only");
+      expect(Object.keys(refused.json())).toEqual(["error"]);
+      expect(refused.body).not.toContain("count");
+    }
+    expect((await as("wallet_deposits:view@all_orgs")).json()).toEqual({ count: 8 });
+    expect((await count((await desk()).cookie)).json()).toEqual({ count: 8 });
   });
 });
 

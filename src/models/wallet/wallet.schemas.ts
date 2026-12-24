@@ -152,7 +152,8 @@ export const adminUserWalletsQuerySchema = {
     userId: {
       type: "string",
       minLength: 1,
-      description: "Only this person's wallets. Left out, every wallet of the instance.",
+      description:
+        "Only this person's wallets. Left out, every wallet of the instance, for an operator who speaks for it.",
     },
     ...paginationQueryProperties,
   },

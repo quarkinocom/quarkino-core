@@ -31,7 +31,7 @@ flowchart TD
 
 **Where they are.** The customer's page or "Wallets" with the customer picked.
 
-1. `GET /admin/wallets/?userId=…` → their wallets with balance, held, available, drift. Without `userId`: every wallet of the instance, each with whose it is (`user`), for a desk that browses. If they had none the list is empty: a staff read makes no wallet (F-536); the customer's own `GET /me/wallets` still makes the default one.
+1. `GET /admin/wallets/?userId=…` → their wallets with balance, held, available, drift. Without `userId`: every wallet of the instance, each with whose it is (`user`), for a desk that browses; only an operator who speaks for the instance, others are refused 403 `wallet.instance_only`. If they had none the list is empty: a staff read makes no wallet (F-536); the customer's own `GET /me/wallets` still makes the default one.
 2. `GET /admin/wallets/{id}` → numbers and the latest entries.
 3. `GET /admin/wallets/{id}/summary?from&to` for the month, `GET /admin/wallets/{id}/entries?kind=…`, and `GET /admin/wallets/{id}/entries/{entryId}` for the line: which order, which operator.
 4. They read the entry's code to the customer, who sees the same code in [their own history](own-wallets.md).
@@ -140,7 +140,7 @@ flowchart TD
 7. Opening, freezing and backfilling are `users.create`: a person who may register customers may stop their money.
 8. No repair of drift and no list of drifted wallets in the panel.
 9. Backfill belongs in a job with progress and a list of failures.
-10. **Partly fixed (#222):** `GET /admin/wallets/` without `userId` lists every wallet with its owner. "All frozen wallets", "all balances over X", "total we owe" still cannot be asked here (a report exists, _not checked_ what it totals).
+10. **Partly fixed (#222):** `GET /admin/wallets/` without `userId` lists every wallet with its owner, for an operator who speaks for the instance. "All frozen wallets", "all balances over X", "total we owe" still cannot be asked here (a report exists, _not checked_ what it totals).
 11. Credit by hand has no limit and no second person above an amount.
 
 ## Operations told here

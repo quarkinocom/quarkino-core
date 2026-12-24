@@ -83,7 +83,9 @@ export default function adminWalletDepositRoutes(fastify: FastifyInstance) {
         description:
           "The number behind `GET /admin/wallet/deposits/` with the same `status`, `userId`, " +
           "`productKey`, `method`, `from` and `to`. The list pages by cursor and answers no total; " +
-          "ask here when a screen shows one.",
+          "ask here when a screen shows one. It counts the whole instance's, so it is for an operator " +
+          "who speaks for the instance (acting in the root organisation, or holding the permission " +
+          "with `:all_orgs`); anyone else is 403 `wallet.instance_only`.",
         security: [secured],
         querystring: adminWalletDepositCountQuerySchema,
         response: {

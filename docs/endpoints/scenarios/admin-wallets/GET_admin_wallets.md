@@ -17,9 +17,12 @@ notes: "One person's wallets with `userId`, everybody's without it. Reading open
 ## With `userId`, and without it
 
 With `userId` the list is one person's wallets. Without it, every wallet of the instance (#222), each
-with `userId` and `user`, the name the back office gives the owner. The wallet is instance-wide by the
-owner's decision of 2026-08-24, so no organisation narrows either form; `users.list` is the gate of
-both, as it was. The figures of a page are read in two statements however many rows it has.
+with `userId` and `user`, the name the back office gives the owner. `users.list` is the gate of both.
+
+🔴 A wallet is the instance's money, not one organisation's, so everybody's wallets are for an operator
+who speaks for the instance: acting in the root organisation, or holding the permission with
+`:all_orgs`. Anyone else is 403 `wallet.instance_only` before a row is read. The form with `userId` is
+as it was: no organisation narrows it. The figures of a page are read in two statements however many rows it has.
 
 A staff read opens nobody's wallet (F-536): a customer who never had one has an empty list. The
 customer's own `GET /me/wallets` still opens the default one.
@@ -53,16 +56,17 @@ read from the same page.
 
 The decision and the measured cost are written up on `GET /admin/wallets/{id}`.
 
-| #   | Given / When                                                          | Then                                                                                                         | Class              |
-| --- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------ |
-| S1  | two wallets opened for one customer, one for another                  | 200; the two opened, and none of the neighbour's                                                             | happy + list       |
-| S2  | 🔴 a customer with no wallet row at all                               | 200 with none, and still no row: a staff read opens no wallet (F-536)                                        | round-trip         |
-| S3  | no `userId`; two people with wallets and one without                  | 200; every wallet, each with `userId` and `user`, its figures the detail's; nobody's wallet is opened (#222) | list + round-trip  |
-| S4  | 🔴 the counter drifted away from the ledger                           | the row carries `drifted`/`driftMinor`, and the detail's verdict is identical — **#943**                     | list               |
-| S4b | 🔴 two wallets on one page, one drifted and one sound                 | one `drifted: true`, the other `false` — the verdict is per row, not per page                                | list               |
-| S5  | no cookie; an admin without `users:manage`; a customer                | 401, 403, 403                                                                                                | unauth + forbidden |
-| S6  | 🔴 the `wallet` feature off: all six endpoints, and the nav (**AC4**) | 404 on every one; `commerce.wallets` absent from the navigation                                              | feature-gate       |
-| S7  | the flag back on                                                      | the same six answer normally — so S6 is not a gate that refuses everything                                   | feature-gate       |
+| #   | Given / When                                                                              | Then                                                                                                                  | Class                 |
+| --- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| S1  | two wallets opened for one customer, one for another                                      | 200; the two opened, and none of the neighbour's                                                                      | happy + list          |
+| S2  | 🔴 a customer with no wallet row at all                                                   | 200 with none, and still no row: a staff read opens no wallet (F-536)                                                 | round-trip            |
+| S3  | no `userId`; two people with wallets and one without                                      | 200; every wallet, each with `userId` and `user`, its figures the detail's; nobody's wallet is opened (#222)          | list + round-trip     |
+| S4  | 🔴 the counter drifted away from the ledger                                               | the row carries `drifted`/`driftMinor`, and the detail's verdict is identical — **#943**                              | list                  |
+| S4b | 🔴 two wallets on one page, one drifted and one sound                                     | one `drifted: true`, the other `false` — the verdict is per row, not per page                                         | list                  |
+| S5  | no cookie; an admin without `users:manage`; a customer                                    | 401, 403, 403                                                                                                         | unauth + forbidden    |
+| S6  | 🔴 the `wallet` feature off: all six endpoints, and the nav (**AC4**)                     | 404 on every one; `commerce.wallets` absent from the navigation                                                       | feature-gate          |
+| S7  | the flag back on                                                                          | the same six answer normally — so S6 is not a gate that refuses everything                                            | feature-gate          |
+| S8  | 🔴 no `userId`: one organisation's operator, a holder with `:all_orgs`, the root operator | 403 `wallet.instance_only` with no wallet in the body; 200; 200. With `userId` the first is answered as before (#222) | ownership + forbidden |
 
 **Not applicable:** `conflict`, `notfound` (an unknown `userId` is an empty
-list, not a 404), `ownership` (the admin surface is instance-wide), `locale`, `pii`, `ratelimit`.
+list, not a 404), `locale`, `pii`, `ratelimit`.
