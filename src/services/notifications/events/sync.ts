@@ -65,7 +65,16 @@ export async function syncNotificationEvents(client: SyncClient = prisma): Promi
               position: 0,
             },
           },
-          create: { eventKey: def.key, channelKind, audience, position: 0 },
+          // A kind the event seeds off is created off, as the install's
+          // reference data does (`routedOffByDefault`): a metered text per
+          // order is the operator's choice, never this sync's.
+          create: {
+            eventKey: def.key,
+            channelKind,
+            audience,
+            position: 0,
+            isEnabled: !(def.routedOffByDefault ?? []).includes(channelKind),
+          },
           update: {}, // never touch an admin's enable/binding
         });
 

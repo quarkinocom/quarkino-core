@@ -72,6 +72,35 @@ describe("syncNotificationEvents (M10 T10.4)", () => {
     expect(templates).toBe(expected);
   });
 
+  it("🔴 seeds a route the event declares off as off, as the install does, and keeps an operator's answer", async () => {
+    await syncNotificationEvents(prisma);
+    const declaredOff = everyNotificationEvent().filter(
+      (def) => (def.routedOffByDefault ?? []).length > 0,
+    );
+    expect(declaredOff.length).toBeGreaterThan(0);
+    for (const def of declaredOff) {
+      for (const channelKind of def.channels) {
+        const route = await prisma.notificationEventChannel.findFirstOrThrow({
+          where: { eventKey: def.key, channelKind, audience: "USER", position: 0 },
+        });
+        expect(route.isEnabled, `${def.key} ${channelKind}`).toBe(
+          !def.routedOffByDefault!.includes(channelKind),
+        );
+      }
+    }
+
+    // The operator switches one on; a re-sync does not switch it back off.
+    await prisma.notificationEventChannel.updateMany({
+      where: { eventKey: "order.shipped", channelKind: "sms", position: 0 },
+      data: { isEnabled: true },
+    });
+    await syncNotificationEvents(prisma);
+    const sms = await prisma.notificationEventChannel.findFirstOrThrow({
+      where: { eventKey: "order.shipped", channelKind: "sms", position: 0 },
+    });
+    expect(sms.isEnabled).toBe(true);
+  });
+
   it("preserves an admin's isEnabled toggle and customized template on re-sync", async () => {
     await syncNotificationEvents(prisma);
 
