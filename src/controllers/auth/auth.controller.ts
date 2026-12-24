@@ -8,7 +8,7 @@ import {
   resolveSignInDescriptor,
 } from "../../services/settings/auth-settings.js";
 import { stopImpersonations } from "../../services/auth/impersonation.service.js";
-import { resolveAdminActors, unknownActor } from "../../services/actor/actor.js";
+import { INSTANCE_READER, resolveAdminActors, unknownActor } from "../../services/actor/actor.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   getAuthenticatedUser,
@@ -476,7 +476,7 @@ export async function getMe(request: FastifyRequest, reply: FastifyReply) {
   }
   const impersonatorId = request.impersonatorId;
   const impersonator = impersonatorId
-    ? ((await resolveAdminActors([impersonatorId])).get(impersonatorId) ??
+    ? ((await resolveAdminActors([impersonatorId], INSTANCE_READER)).get(impersonatorId) ??
       unknownActor(impersonatorId))
     : null;
   return reply.code(200).send({ user, impersonated: impersonator !== null, impersonator });

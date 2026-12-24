@@ -87,7 +87,7 @@ function toView(row: MemberRow): MemberView {
     userId: row.userId,
     // Built from the row this list already joined — a second query for a name
     // already in memory would be silly.
-    user: actorFromUser({ id: row.userId, ...row.user }),
+    user: actorFromUser({ id: row.userId, ...row.user }, undefined, true),
     email: row.user.email,
     firstName: row.user.firstName,
     lastName: row.user.lastName,

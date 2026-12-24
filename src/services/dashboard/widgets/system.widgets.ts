@@ -4,6 +4,7 @@ import {
   notificationFailures,
 } from "../../../repositories/dashboard/dashboard-ops.repository.js";
 import { resolveAdminActors } from "../../actor/actor.js";
+import { speaksForTheInstance } from "../../authz/org-reach.js";
 import { measureReadiness } from "../../health/readiness.js";
 import { spendThisMonth } from "../../automation/usage.service.js";
 import { totalConnections } from "../../realtime/overview.js";
@@ -140,7 +141,11 @@ export const systemWidgets: DashboardWidgetDefinition[] = [
       const operators = await operatorIdsAmong(
         rows.flatMap((r) => (r.targetType === "user" && r.targetId ? [r.targetId] : [])),
       );
-      const names = await resolveAdminActors([...rows.map((r) => r.actorId), ...operators]);
+      const names = await resolveAdminActors([...rows.map((r) => r.actorId), ...operators], {
+        // The widget's own reach: the answer is cached under it, not under who asked first.
+        organizationId: reach.organizationId,
+        opensAccounts: speaksForTheInstance(reach),
+      });
       const nameOf = (id: string | null) => {
         const known = id ? names.get(id) : undefined;
         return known && !known.deleted ? known.displayName : null;

@@ -3,6 +3,7 @@ export const enUser: Readonly<Record<string, string>> = {
   "user.not_found": "User not found.",
   "user.instance_only":
     "An account belongs to the person, not to one organisation. Act in the instance's own organisation to work with it.",
+  "user.unnamed": "Unnamed account {reference}",
   "user.merged": "This account was merged into another one.",
   "user.password_required_promote": "A password is required to promote a user to admin.",
   "user.no_self_demote": "You cannot demote your own account.",

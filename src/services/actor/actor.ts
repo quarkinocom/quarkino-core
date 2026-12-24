@@ -1,6 +1,11 @@
 import { prisma } from "../../database/prisma.js";
 import { mediaPath } from "../../lib/storage/keys.js";
+import { createHash } from "node:crypto";
+import { FALLBACK_LOCALE } from "../../i18n/locales.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
+import { currentReader, type NameReader } from "../../lib/request-context.js";
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
+import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 
 /**
  * Who did this (#545).
@@ -14,7 +19,8 @@ import { SYSTEM_ACTOR_ID } from "../history/constants.js";
  * name comes from (owner, 2026-08-25):
  *
  * **The ADMIN actor is derived from the account.** `firstName lastName`, or the
- * email's local part when the account has no name. It is authoritative and
+ * email's local part when the account has no name (for whoever may see that
+ * email: {@link NameReader}). It is authoritative and
  * never user-controlled, which is the whole point: `PublicProfile.displayName`
  * is set by the user and starts life `PENDING`, so sourcing an audit trail from
  * it would let somebody put an unvetted string in front of the operator
@@ -35,7 +41,7 @@ import { SYSTEM_ACTOR_ID } from "../history/constants.js";
 /** The shape every response uses where it used to carry a bare id. */
 export interface ActorRef {
   id: string;
-  /** Never empty: falls back to the email local part, then to the tombstone. */
+  /** Never empty. Without a name: the email local part, or for a tenant a short reference. */
   displayName: string;
   avatarUrl: string | null;
   /**
@@ -79,13 +85,54 @@ const ANONYMOUS_ACTOR = "Member";
  */
 const UNNAMED_ACTOR = "Unnamed account";
 
-/** The name an account answers to, never empty. */
+/**
+ * Whoever speaks for the instance, for a caller outside an operator's request
+ * whose words go to the instance's own staff: a notice to its inbox.
+ */
+export const INSTANCE_READER: NameReader = {
+  organizationId: ROOT_ORGANIZATION_ID,
+  opensAccounts: true,
+};
+
+/** The staff of one organisation, for words a worker or another's request sends them. */
+export function staffOf(organizationId: string, locale?: string): NameReader {
+  if (organizationId === ROOT_ORGANIZATION_ID) return INSTANCE_READER;
+  return { organizationId, opensAccounts: false, ...(locale === undefined ? {} : { locale }) };
+}
+
+const REFERENCE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+const REFERENCE_LENGTH = 5;
+
+/**
+ * What an operator of one organisation reads for an account without a name.
+ *
+ * Its email's local part is part of an address they may not see (D-013). The
+ * reference tells two such people on a page apart, and stays the same for that
+ * organisation. It is a few characters of a digest, so neither the account's id
+ * nor its address can be read back from it, and another organisation's differs.
+ */
+function unnamedTo(reader: NameReader | undefined, id: string): string {
+  const digest = createHash("sha256")
+    .update(`person-reference:${reader?.organizationId ?? ""}:${id}`)
+    .digest();
+  const reference = [...digest.subarray(0, REFERENCE_LENGTH)]
+    .map((byte) => REFERENCE_ALPHABET[byte % REFERENCE_ALPHABET.length])
+    .join("");
+  return resolveMessage("user.unnamed", reader?.locale ?? FALLBACK_LOCALE, {
+    params: { reference },
+  });
+}
+
+const fullNameOf = (user: { firstName: string | null; lastName: string | null }): string =>
+  [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
+
+/** The name an account answers to, for a reader who may see its email. Never empty. */
 function accountName(user: {
   firstName: string | null;
   lastName: string | null;
   email: string | null;
 }): string {
-  const full = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
+  const full = fullNameOf(user);
   if (full) return full;
   // An account may have no email at all (M80 T80.16). It is not a deleted one,
   // and its other identifier is a phone number, which is never a name to show.
@@ -94,6 +141,15 @@ function accountName(user: {
   // publish everybody's email domain, and it is a name-shaped fallback.
   const local = user.email.split("@")[0] ?? "";
   return local || DELETED_ACTOR;
+}
+
+/** Which of these people the organisation gave a role: its staff, now or before. */
+async function colleaguesAmong(ids: string[], organizationId: string): Promise<Set<string>> {
+  const rows = await prisma.membership.findMany({
+    where: { organizationId, userId: { in: ids }, roleId: { not: null } },
+    select: { userId: true },
+  });
+  return new Set(rows.map((row) => row.userId));
 }
 
 function tombstone(id: string): ActorRef {
@@ -111,9 +167,14 @@ function distinct(ids: readonly (string | null | undefined)[]): string[] {
  * Returns a map so a caller can hydrate rows without another pass, and omits
  * nothing: an id with no user row still gets an entry, because a dangling
  * reference should render as a tombstone rather than vanish from the response.
+ *
+ * `reader` is who is told: the operator of the running request, unless the
+ * caller says otherwise. With neither, a person without a name is named as for
+ * an operator of one organisation, which shows nothing of their address.
  */
 export async function resolveAdminActors(
   ids: readonly (string | null | undefined)[],
+  reader: NameReader | undefined = currentReader(),
 ): Promise<Map<string, ActorRef>> {
   // 🔴 The system sentinel is NOT an account, and tombstoning it said it was an
   // erased one (#1049). `deleted: true` has a documented meaning — clients
@@ -131,13 +192,17 @@ export async function resolveAdminActors(
     where: { id: { in: wanted } },
     select: { id: true, firstName: true, lastName: true, email: true, deletedAt: true },
   });
+  // Its own staff an organisation knows by their address, which it invited.
+  const nameless = users.filter((user) => !user.deletedAt && !fullNameOf(user));
+  const colleagues =
+    reader && !reader.opensAccounts && nameless.length > 0
+      ? await colleaguesAmong(
+          nameless.map((user) => user.id),
+          reader.organizationId,
+        )
+      : new Set<string>();
   for (const user of users) {
-    out.set(
-      user.id,
-      user.deletedAt
-        ? tombstone(user.id)
-        : { id: user.id, displayName: accountName(user), avatarUrl: null, deleted: false },
-    );
+    out.set(user.id, actorFromUser(user, reader, colleagues.has(user.id)));
   }
   // An id that resolved to nothing is still an answer.
   for (const id of wanted) if (!out.has(id)) out.set(id, tombstone(id));
@@ -199,17 +264,27 @@ export async function resolvePublicActors(
  * Some surfaces join the user anyway — the membership list needs their email —
  * and issuing a second query for a name already in memory would be silly. The
  * derivation stays here rather than being repeated at the call site, so
- * "what is this person called" has one answer.
+ * "what is this person called" has one answer. `colleague` says that the person
+ * works in the reader's own organisation, which a caller with a membership row
+ * in hand knows.
  */
-export function actorFromUser(user: {
-  id: string;
-  firstName: string | null;
-  lastName: string | null;
-  email: string | null;
-  deletedAt?: Date | null;
-}): ActorRef {
+export function actorFromUser(
+  user: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+    email: string | null;
+    deletedAt?: Date | null;
+  },
+  reader: NameReader | undefined = currentReader(),
+  colleague = false,
+): ActorRef {
   if (user.deletedAt) return tombstone(user.id);
-  return { id: user.id, displayName: accountName(user), avatarUrl: null, deleted: false };
+  const displayName =
+    reader?.opensAccounts || colleague
+      ? accountName(user)
+      : fullNameOf(user) || unnamedTo(reader, user.id);
+  return { id: user.id, displayName, avatarUrl: null, deleted: false };
 }
 
 /** The tombstone, for a caller that must render an id it could not resolve. */

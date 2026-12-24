@@ -7,7 +7,7 @@ import {
   pickActingOrganization,
 } from "../organization/acting-organization.js";
 import { resolveMemberships } from "../organization/membership.service.js";
-import { assertTargetReadable, organizationOfTarget } from "./remark.service.js";
+import { assertOwnNote, assertTargetReadable, organizationOfTarget } from "./remark.service.js";
 
 /**
  * Who a remark mentions, and whether they may be told (M51 T51.7a, #228).
@@ -16,7 +16,7 @@ import { assertTargetReadable, organizationOfTarget } from "./remark.service.js"
  * a disclosure feature wearing a convenience's clothes: a mention notifies
  * somebody about a record, and the notification necessarily carries what record
  * it is and a piece of what was said about it. An operator who may not read that
- * record must not be told it exists, so `canRead` runs the mentioned person's
+ * record must not be told it exists, so `readableIn` runs the mentioned person's
  * OWN capability and organisation context against the target — the same
  * question `assertTargetReadable` asks of the caller, asked again of the
  * recipient.
@@ -68,6 +68,8 @@ export interface ResolvedMention {
   userId: string;
   /** Where the mention is sent: the operator's email, or the phone of one with none. */
   address: string | undefined;
+  /** The organisation they would open the record in. */
+  organizationId: string;
 }
 
 export interface MentionOutcome {
@@ -117,8 +119,9 @@ export async function resolveMentions(
     if (!user) continue;
     if (user.id === authorId) continue;
 
-    if (await canRead(user.id, target)) {
-      delivered.push({ handle, userId: user.id, address: contactAddressOf(user) });
+    const organizationId = await readableIn(user.id, target);
+    if (organizationId !== null) {
+      delivered.push({ handle, userId: user.id, address: contactAddressOf(user), organizationId });
     } else {
       undelivered.push(handle);
     }
@@ -127,7 +130,7 @@ export async function resolveMentions(
 }
 
 /**
- * May THIS person read THIS record?
+ * The organisation THIS person would read THIS record in, or null: they may not.
  *
  * Built the way the request pipeline builds it — memberships, acting
  * organisation, capabilities narrowed to that organisation — so the answer is
@@ -139,7 +142,7 @@ export async function resolveMentions(
  * know which organisation they would be reading in, so we do not notify. A
  * missed notification is recoverable; a leaked one is not.
  */
-async function canRead(userId: string, target: MentionTarget): Promise<boolean> {
+async function readableIn(userId: string, target: MentionTarget): Promise<string | null> {
   try {
     const [globalCapabilities, memberships] = await Promise.all([
       resolveCapabilities(userId),
@@ -157,21 +160,20 @@ async function canRead(userId: string, target: MentionTarget): Promise<boolean> 
         (candidate) =>
           candidate.organizationId === recordOrganizationId && candidate.effective === "ACTIVE",
       );
-      if (!membership) return false;
+      if (!membership) return null;
       requestedKey = membership.organizationKey;
     }
     const organization = pickActingOrganization(requestedKey, memberships);
     const capabilities = await capabilitiesForContext(new Set(globalCapabilities), organization);
 
-    await assertTargetReadable(target.targetType, target.targetId, {
-      id: userId,
-      capabilities,
-      organizationId: organization.id,
-    });
-    return true;
+    const reader = { id: userId, capabilities, organizationId: organization.id };
+    await assertTargetReadable(target.targetType, target.targetId, reader);
+    // The person may be theirs to see, and the note about them the instance's.
+    assertOwnNote({ organizationId: null, ...target }, reader);
+    return organization.id;
   } catch (err) {
     logger.debug({ userId, ...target, err }, "mention not delivered — record not readable");
-    return false;
+    return null;
   }
 }
 

@@ -5,7 +5,7 @@ import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.servic
 import { ForbiddenError, NotFoundError } from "../../utils/app-error.js";
 import { hasCapability, type Capability, type CapabilitySet } from "../authz/capabilities.js";
 import { whereForOrg } from "../authz/scope.js";
-import { resolveAdminActors, type ActorRef } from "../actor/actor.js";
+import { resolveAdminActors, staffOf, type ActorRef } from "../actor/actor.js";
 import { pageMeta, resolvePage } from "../../utils/pagination.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -119,7 +119,7 @@ export async function assertTargetReadable(
 }
 
 /** A note another organisation wrote is one that does not exist. */
-function assertOwnNote(
+export function assertOwnNote(
   row: { targetType: string; organizationId: string | null },
   actor: RemarkActor,
 ): void {
@@ -277,8 +277,11 @@ async function notifyMentions(
     { targetType: row.targetType, targetId: row.targetId, organizationId: row.organizationId },
     actor.id,
   );
-  const [author] = [...(await resolveAdminActors([actor.id])).values()];
   for (const mention of outcome.delivered) {
+    // Named as this recipient reads it: a colleague's name may rest on their address.
+    const [author] = [
+      ...(await resolveAdminActors([actor.id], staffOf(mention.organizationId))).values(),
+    ];
     await notify(
       "remark.mention",
       {

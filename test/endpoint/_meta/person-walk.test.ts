@@ -45,7 +45,11 @@ const STRANGER = {
   firstName: "Xanthippe",
   lastName: "Strangerson",
 };
+/** A customer of the shop without a name, whose address the shop was never given. */
 const CUSTOMER_SECRET = "customer-secret@planted.test";
+/** An operator of the instance without a name, who worked in the shop's records. */
+const INSTANCE_OPERATOR = "root-secret@walk.test";
+const localPartOf = (email: string) => email.split("@")[0]!;
 
 /** Everything the instance and the other organisation hold about somebody. */
 async function plant(userId: string, email: string, organizationId: string) {
@@ -172,7 +176,7 @@ async function world() {
   const stranger = await prisma.user.create({ data: STRANGER });
   const strangers = await plant(stranger.id, STRANGER.email, other.id);
   const customer = await prisma.user.create({
-    data: { email: CUSTOMER_SECRET, firstName: "Known" },
+    data: { email: CUSTOMER_SECRET },
   });
   const customers = await plant(customer.id, "given@order.test", shop.id);
 
@@ -182,8 +186,17 @@ async function world() {
     data: { roleId: await ensureSystemRole("super_admin") },
   });
   await invalidateUser(operator.id);
-  const admin = await prisma.user.create({ data: { email: "root@walk.test", role: "ADMIN" } });
+  const admin = await prisma.user.create({ data: { email: INSTANCE_OPERATOR, role: "ADMIN" } });
   await giveSystemRole(admin.id, "super_admin");
+  await prisma.auditLog.create({
+    data: {
+      actorId: admin.id,
+      action: "entry.update",
+      targetType: "entry",
+      targetId: "e",
+      organizationId: shop.id,
+    },
+  });
   return {
     tenant: operator.headers as Headers,
     instance: { cookie: `access_token=${app.jwt.sign({ userId: admin.id })}` },
@@ -252,14 +265,24 @@ async function answersHolding(headers: Headers, ids: readonly string[], marks: r
 describe("every read of the admin, for somebody outside the organisation", () => {
   it("🔴 shows an operator no stranger, and no address of a customer's own account", async () => {
     const { tenant, instance, strangers, customers } = await world();
-    const strangerMarks = [strangers[0]!, STRANGER.email, STRANGER.phone, STRANGER.lastName];
+    // The first part of an address is in the whole one, so it finds both.
+    const strangerMarks = [
+      strangers[0]!,
+      localPartOf(STRANGER.email),
+      STRANGER.phone,
+      STRANGER.lastName,
+    ];
+    const kept = [localPartOf(CUSTOMER_SECRET), localPartOf(INSTANCE_OPERATOR)];
 
     const forTenant = await answersHolding(tenant, strangers, strangerMarks);
     expect(forTenant.holding).toEqual([]);
-    expect((await answersHolding(tenant, customers, [CUSTOMER_SECRET])).holding).toEqual([]);
+    expect((await answersHolding(tenant, customers, kept)).holding).toEqual([]);
     // The operator really was answered, and the people really are there to be seen.
     expect(forTenant.answered).toBeGreaterThan(80);
     const control = await answersHolding(instance, strangers, strangerMarks);
     expect(control.holding.length, control.holding.join("\n")).toBeGreaterThan(12);
+    // The instance's own staff read the lists as they did: by the first part of the address.
+    const names = await answersHolding(instance, customers, [localPartOf(CUSTOMER_SECRET)]);
+    expect(names.holding.length).toBeGreaterThan(5);
   }, 240_000);
 });
