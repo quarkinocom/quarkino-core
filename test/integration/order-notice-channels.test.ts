@@ -136,6 +136,21 @@ describe("order and stock notices by text and inbox", () => {
     );
   });
 
+  it("🔴 a text route that is off writes no delivery and queues nothing, whoever is addressed", async () => {
+    const account = await customer();
+    // The order's own call, and a call that names an address alone, the shape
+    // a text could never reach: an off route answers neither with a row.
+    await notify(SHIPPED, VARS, {
+      user: orderEmail(),
+      accounts: account.id,
+      accountKinds: ORDER_KINDS,
+      dedupeKey: `t-${n}`,
+    });
+    await notify(SHIPPED, VARS, { user: orderEmail(), dedupeKey: `t-${n}` });
+    expect((await deliveries(SHIPPED)).filter((row) => row.channelKind === "sms")).toEqual([]);
+    expect(jobs().filter((job) => job.channelKind === "sms")).toEqual([]);
+  });
+
   it("🔴 switched on: the text goes to the account's phone, the email to the order's address only, nothing skipped", async () => {
     await prisma.notificationEventChannel.update({
       where: { id: (await smsRoute(SHIPPED)).id },
@@ -197,7 +212,75 @@ describe("order and stock notices by text and inbox", () => {
       dedupeKey: `t-${n}`,
     });
     expect(jobs().map((job) => [job.channelKind, job.to])).toEqual([["email", address]]);
-    expect((await deliveries(SHIPPED)).filter((row) => row.status === "SKIPPED")).toEqual([]);
+    // No inbox row, no text row, not even a skipped one: a guest has neither.
+    expect(
+      (await deliveries(SHIPPED)).map((row) => [row.channelKind, row.status, row.recipient]),
+    ).toEqual([["email", "QUEUED", address]]);
+  });
+});
+
+describe("an instance that had its own routing before the upgrade", () => {
+  const routes = (eventKey: string) =>
+    prisma.notificationEventChannel.findMany({
+      where: { eventKey, audience: "USER" },
+      orderBy: [{ channelKind: "asc" }, { position: "asc" }],
+      select: { channelKind: true, position: true, isEnabled: true, channelId: true },
+    });
+
+  it("🔴 keeps the operator's routing as it was, and adds the text route off and the inbox route on", async () => {
+    // Before the upgrade the event had an email route only, and the operator
+    // had switched it off and given it a fallback on a channel of their own.
+    const smtp = await prisma.notificationChannel.findFirstOrThrow({
+      where: { type: "EMAIL_SMTP" },
+    });
+    // Neither route had ever been written: no row, and nothing in the ledger
+    // (a row the ledger remembers and the table lacks is an operator's delete).
+    await prisma.notificationEventChannel.deleteMany({
+      where: { eventKey: SHIPPED, channelKind: { in: ["sms", "inbox"] } },
+    });
+    await prisma.referenceDataLedger.deleteMany({
+      where: {
+        definition: "notifications.routes",
+        rowKey: { in: [`${SHIPPED}:sms:USER`, `${SHIPPED}:inbox:USER`] },
+      },
+    });
+    await prisma.notificationEventChannel.updateMany({
+      where: { eventKey: SHIPPED, channelKind: "email", audience: "USER", position: 0 },
+      data: { isEnabled: false },
+    });
+    await prisma.notificationEventChannel.create({
+      data: {
+        eventKey: SHIPPED,
+        channelKind: "email",
+        audience: "USER",
+        position: 1,
+        channelId: smtp.id,
+      },
+    });
+
+    await syncReferenceData(prisma, {
+      modules: "all",
+      only: ["notifications.events", "notifications.routes", "notifications.templates"],
+    });
+
+    expect(await routes(SHIPPED)).toEqual([
+      { channelKind: "email", position: 0, isEnabled: false, channelId: null },
+      { channelKind: "email", position: 1, isEnabled: true, channelId: smtp.id },
+      { channelKind: "inbox", position: 0, isEnabled: true, channelId: null },
+      { channelKind: "sms", position: 0, isEnabled: false, channelId: null },
+    ]);
+  });
+
+  it("🔴 leaves a text route the operator switched on, on", async () => {
+    await prisma.notificationEventChannel.update({
+      where: { id: (await smsRoute(SHIPPED)).id },
+      data: { isEnabled: true },
+    });
+    await syncReferenceData(prisma, {
+      modules: "all",
+      only: ["notifications.events", "notifications.routes", "notifications.templates"],
+    });
+    expect((await smsRoute(SHIPPED)).isEnabled).toBe(true);
   });
 });
 
