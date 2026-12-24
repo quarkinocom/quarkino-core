@@ -1,4 +1,4 @@
--- depends-on: 20270124100000_text_search_normalise
+-- depends-on: 20270127100000_text_search_normalise
 -- The search box's suggestions, read off a trigram index on the published
 -- entries' folded TITLE alone (`text_search_normalise`). The catalogue's own
 -- search folds the title, reference and tagline for each candidate it reads;
