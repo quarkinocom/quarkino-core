@@ -9,9 +9,7 @@ import { viewerForAdmin } from "../../services/authz/visibility.js";
  * the admin may reach. Responses are `private` (per-admin capability scope).
  */
 export async function getAdminSearch(
-  request: FastifyRequest<{
-    Querystring: { q?: string; types?: string; contentType?: string; limit?: number };
-  }>,
+  request: FastifyRequest<{ Querystring: { q?: string; types?: string; limit?: number } }>,
   reply: FastifyReply,
 ) {
   const admin = request.adminUser!;

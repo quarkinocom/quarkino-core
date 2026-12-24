@@ -14,9 +14,7 @@ import { getAdminSearch } from "../../controllers/admin/admin-search.controller.
 export default function adminSearchRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
 
-  fastify.get<{
-    Querystring: { q?: string; types?: string; contentType?: string; limit?: number };
-  }>(
+  fastify.get<{ Querystring: { q?: string; types?: string; limit?: number } }>(
     "/",
     {
       schema: {

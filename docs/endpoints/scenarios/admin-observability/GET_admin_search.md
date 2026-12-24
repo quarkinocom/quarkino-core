@@ -51,11 +51,10 @@ nothing else.
 
 ## Scenarios
 
-| #   | Class      | Expect                                                                                 |
-| --- | ---------- | -------------------------------------------------------------------------------------- |
-| S1  | happy      | 200 — a holder of `users:manage` finds the customer                                    |
-| S2  | pii 🔴     | 200 — an admin without it sees nothing of them, anywhere in the body                   |
-| S3  | forbidden  | 200 — `?types=users` is not a way round the capability                                 |
-| S6  | list       | 200 — `?contentType=product` finds products alone, and nothing that is no entry (#222) |
-| S4  | validation | 400 — an empty or whitespace-only query                                                |
-| S5  | unauth     | 401 — no cookie                                                                        |
+| #   | Class      | Expect                                                               |
+| --- | ---------- | -------------------------------------------------------------------- |
+| S1  | happy      | 200 — a holder of `users:manage` finds the customer                  |
+| S2  | pii 🔴     | 200 — an admin without it sees nothing of them, anywhere in the body |
+| S3  | forbidden  | 200 — `?types=users` is not a way round the capability               |
+| S4  | validation | 400 — an empty or whitespace-only query                              |
+| S5  | unauth     | 401 — no cookie                                                      |
