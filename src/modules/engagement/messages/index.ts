@@ -1,5 +1,7 @@
 import { defineCatalogue, type MessageCatalogue } from "../../../i18n/catalogue.js";
 import { mergeCatalog } from "../../../i18n/merge-catalog.js";
+import { faEngagementCapabilityLabels } from "./fa/capability-labels.js";
+import { enEngagementCapabilityLabels } from "./en/capability-labels.js";
 import { faEngagementFeatureLabels } from "./fa/feature-labels.js";
 import { enEngagementFeatureLabels } from "./en/feature-labels.js";
 import { faEngagementSettingLabels } from "./fa/setting-labels.js";
@@ -27,6 +29,7 @@ export const ENGAGEMENT_CATALOGUES: readonly MessageCatalogue[] = Object.freeze(
     unit: "engagement",
     locale: "en",
     messages: mergeCatalog([
+      enEngagementCapabilityLabels,
       enEngagementFeatureLabels,
       enEngagementSettingLabels,
       enEngagementTransfer,
@@ -41,6 +44,7 @@ export const ENGAGEMENT_CATALOGUES: readonly MessageCatalogue[] = Object.freeze(
     unit: "engagement",
     locale: "fa",
     messages: mergeCatalog([
+      faEngagementCapabilityLabels,
       faEngagementFeatureLabels,
       faEngagementSettingLabels,
       faEngagementTransfer,

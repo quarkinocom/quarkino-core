@@ -148,7 +148,9 @@ role's name and description are editable, its `level`, `sortOrder` and grants ar
 `role.system_role_edit_would_be_undone`): disable those controls. A role still held is deleted with
 `reassignTo`, which moves its members in the same step; each moved grant keeps its end date and a lapsed
 one is not moved. Handing out a role is 403 when it carries a capability the operator lacks, or when
-the operator does not outrank what the account keeps.
+the operator does not outrank what the account keeps. Name a capability by its `label`, in the
+request's language (`GET /admin/roles/capabilities`, #20 D14); `labelKey` null means a module named
+none, and the label is the key.
 
 ### `organizations`
 

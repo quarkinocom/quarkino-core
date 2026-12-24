@@ -9117,3 +9117,9 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | ---------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/features/` | behaviour | Each feature's `label` and `description` in the request's language; they were English. New `labelKey` and `descriptionKey`, null for a literal |
 | `GET /admin/features/` | additive  | New `groups`: the headings of the features' groups, in their order, each `{ key, label, labelKey }`                                            |
+
+### Additive: the capabilities by name (#20 D14, D-012 G)
+
+| Surface                         | Change   | Detail                                                                                                                                                    |
+| ------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/roles/capabilities` | additive | Each capability gains `label`, its name in the request's language, and `labelKey`; a module's capability that names none answers its key, `labelKey` null |

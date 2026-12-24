@@ -22,6 +22,7 @@ import { enDashboardWidget } from "./en/dashboard-widget.js";
 import { enKernelReportLabels } from "./en/report-labels.js";
 import { enKernelSettingLabels } from "./en/setting-labels.js";
 import { enKernelFeatureLabels } from "./en/feature-labels.js";
+import { enKernelCapabilityLabels } from "./en/capability-labels.js";
 import { enKernelTransferLabels } from "./en/transfer-labels.js";
 import { enLocale } from "./en/locale.js";
 import { enMessageOverride } from "./en/message-override.js";
@@ -68,6 +69,7 @@ import { faDashboardWidget } from "./fa/dashboard-widget.js";
 import { faKernelReportLabels } from "./fa/report-labels.js";
 import { faKernelSettingLabels } from "./fa/setting-labels.js";
 import { faKernelFeatureLabels } from "./fa/feature-labels.js";
+import { faKernelCapabilityLabels } from "./fa/capability-labels.js";
 import { faKernelTransferLabels } from "./fa/transfer-labels.js";
 import { faLocale } from "./fa/locale.js";
 import { faMessageOverride } from "./fa/message-override.js";
@@ -128,6 +130,7 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       enKernelReportLabels,
       enKernelSettingLabels,
       enKernelFeatureLabels,
+      enKernelCapabilityLabels,
       enKernelTransferLabels,
       enLocale,
       enMessageOverride,
@@ -180,6 +183,7 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       faKernelReportLabels,
       faKernelSettingLabels,
       faKernelFeatureLabels,
+      faKernelCapabilityLabels,
       faKernelTransferLabels,
       faLocale,
       faMessageOverride,
