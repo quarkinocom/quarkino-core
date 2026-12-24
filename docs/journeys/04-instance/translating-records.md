@@ -80,7 +80,8 @@ taken back.** Write the old words; audit does not keep them.
 **Where they are.** Content, Translation: a table, kinds down, languages across.
 
 1. For each cell → `GET /admin/i18n/coverage?entityType=form&locale=fa` → `total`, `translated`,
-   `missing: [{id, missingFields}]` up to 1000.
+   `missing: [{id, name, missingFields}]` up to 1000. `name` is what the record is called in the language it
+   was written in.
 2. They open the first missing one (J1), save, go on to the next.
 
 **Result.** A list that gets shorter.
@@ -92,7 +93,6 @@ taken back.** Write the old words; audit does not keep them.
 | `entityType` is `entry`       | 404 `translation.entity_type_not_translatable` | No figure for pages | The entries list filters by language (06-editorial) |
 | A language that is off        | 422 `locale.not_enabled`                       | —                   | —                                                   |
 | The default language          | 200, everything "missing"                      | 0 %                 | Leave that column out                               |
-| Only ids come back            | 200                                            | A list of codes     | One more call per row for its name                  |
 | A kind with ten thousand rows | 200, slow: all rows are read                   | A spinner           | Ask on demand, not for the whole table at once      |
 | No capability for one kind    | 403 for that cell                              | A dash              | —                                                   |
 | Settings of a group they lack | 200, those rows left out                       | A smaller total     | (F-045)                                             |

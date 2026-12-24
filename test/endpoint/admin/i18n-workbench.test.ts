@@ -302,6 +302,8 @@ describe("admin i18n workbench (T30.63)", () => {
       });
       expect(res.statusCode).toBe(200);
       const body = res.json() as { total: number; translated: number; missing: { id: string }[] };
+      // Named, so a list of gaps is readable without a read per row (#222).
+      expect(body.missing).toMatchObject([{ id: bags.id, name: "Bags", missingFields: ["name"] }]);
       expect(body).toMatchObject({ total: 3, translated: 2 });
       expect(body.missing.map((m) => m.id)).toEqual([bags.id]);
     });

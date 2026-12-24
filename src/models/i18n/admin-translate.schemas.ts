@@ -96,9 +96,15 @@ export const translationCoverageResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["id", "missingFields"],
+        required: ["id", "name", "missingFields"],
         properties: {
           id: { type: "string" },
+          name: {
+            type: ["string", "null"],
+            description:
+              "What the record is called in the language it was written in: the first of its " +
+              "text fields that holds words, or its key. Null where it has neither.",
+          },
           missingFields: { type: "array", items: { type: "string" } },
         },
       },
