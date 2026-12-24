@@ -53,7 +53,11 @@ flowchart TD
 | They release one that is not theirs  | 409 `helpdesk.not_assigned_to_you` | "Not yours"          | Ask a lead        |
 | A lead (`assign`) releases another's | 200; the event says `unassign`     | Back in the queue    | —                 |
 
-**What else changes.** `helpdesk.conversation.claimed` or `.released` in the audit log.
+**What else changes.** `helpdesk.conversation.claimed` or `.released` in the audit log. After the
+commit the open screens are told (C9): the desk's `conversation` (its new owner), `agent.assigned` on
+the new owner's topic and `agent.unassigned` on the old one's, and the conversation's line in its
+team's queue. Best effort: a lost event never undoes the claim, and the internal assignment event on
+the thread reaches the desk at least once.
 
 **Order and time.** Two claims at once: one wins, the other is 409. Nothing is held for later.
 
@@ -82,12 +86,16 @@ operator named by first and last name only; a note never reaches the requester.
 | Editing a public reply, or another's note | 409; 403 `helpdesk.not_message_author`  | No edit button               | —                   |
 
 **What else changes.** The first public reply sets the ticket's `firstResponseAt`. The message is
-published to the desk after commit. `helpdesk.message.posted` in the audit log.
+published after commit, at least once (C9): to the desk's topic, and a public reply also to the
+requester's thread; a note never reaches the thread. Then `desk.ticket` carries the ticket's status,
+and `thread.ticket` the status the requester is shown, only when that one changed (a public reply that
+leaves the ticket waiting on them); a note, a claim of a NEW ticket or a priority tells them nothing. `helpdesk.message.posted` in the audit log.
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
 
 **Can it be taken back.** A note, for ten minutes. A public reply, never: a moderator may redact it.
+A note's edit reaches the open desks as `desk.message_updated`, with its new body and `rev`.
 
 ### J3. Hand it on
 
@@ -108,7 +116,8 @@ on the new team. The note is on the thread for the next team, not in the audit l
 | `work` alone, not their own live chat          | 403 `helpdesk.transfer_not_allowed`   | No assign            | Ask a lead   |
 
 **What else changes.** `helpdesk.conversation.assigned` in the audit log. Routing (C8) moves
-conversations through the same service, as `system`.
+conversations through the same service, as `system`. As J1, the open screens are told after the
+commit; a move to another team also says `queue.removed` on the team it left.
 
 **Can it be taken back.** Assign it back.
 
@@ -131,7 +140,10 @@ conversations through the same service, as `system`.
 | No ticket on the conversation      | 404 `helpdesk.ticket_not_found`   | No ticket panel      | —                |
 
 **What else changes.** One audit entry per change; tags before and after, the subject never.
-Following never widens what the operator may see.
+Following never widens what the operator may see. New tags reach the open desk as its
+`conversation` event, and a ticket's status or priority as `desk.ticket`, after the commit; the
+requester's `thread.ticket` only when the status they are shown moved (OPEN to PENDING, never a
+priority or ON_HOLD).
 
 **Can it be taken back.** Each by its opposite write, except CLOSED.
 
@@ -140,7 +152,11 @@ Following never widens what the operator may see.
 1. `POST …/messages/{mid}/redact { reason }` (`moderate`) → the message with no body.
 
 **Result.** The text is gone for good; the row, its place in the thread and who redacted it stay.
-The audit entry has the reason, not the text. Redacting again is 409.
+The audit entry has the reason, not the text. Redacting again is 409. After the commit the
+message's earlier events are taken out of its `desk` and `thread` logs, so no reconnecting client,
+from any cursor, is handed the text again; then both are told `message_updated` with no body (the
+thread only for a public message). A screen that already showed the text replaces it; a client that
+received it before the redaction still has it, which nothing can undo.
 
 **Can it be taken back.** No: confirm before sending.
 
@@ -167,9 +183,8 @@ a missing one. A new ticket: the operator is its creator, not its owner.
 ## Seen as a product
 
 1. No attachments, mentions, custom fields or categories yet.
-2. A note's edit is not pushed live to colleagues until the live desk (C9).
-3. Spam does not block the sender: there is no block list yet.
-4. Bulk has no undo; its results say what was done.
+2. Spam does not block the sender: there is no block list yet.
+3. Bulk has no undo; its results say what was done.
 
 ## Operations told here
 

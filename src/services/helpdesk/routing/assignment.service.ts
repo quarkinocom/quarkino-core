@@ -15,6 +15,7 @@ import { resolveMemberships } from "../../organization/membership.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import { operatorScopeFor, type OperatorScope } from "../core/operator-scope.js";
 import { publishAndMark } from "../realtime/republish.js";
+import { publishAssignmentMoved } from "../realtime/state-events.js";
 
 /**
  * Who owns a conversation, and which team holds it (#182 C5b, D-011 §4.2,
@@ -197,6 +198,7 @@ export async function settleMove(
 ): Promise<AssignmentMove> {
   if (!move.changed) return move;
   const event = move.event ? await publishAndMark(move.event) : null;
+  await publishAssignmentMoved(move);
   await recordAudit(
     {
       actorId: move.by === "system" ? null : move.by.userId,

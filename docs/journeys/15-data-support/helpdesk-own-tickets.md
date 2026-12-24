@@ -78,6 +78,12 @@ and is answered the winner's ticket.
 attachmentIds}` → 201 with the message, its file listed.
 5. They open a file → `GET /me/helpdesk/attachments/{id}/link` → a signed link for a few minutes,
    opened without a session.
+6. While the page is open, the answer arrives by itself → subscribe `helpdesk.thread:<id>`
+   ([real-time](../../realtime.md#the-helpdesk)): each public message as `message` (the same view
+   as step 1, `seq` its place, not dense: a status notice takes a number and is not a message here),
+   a redacted one again as `message_updated` with no body, and the status as `ticket`. Nobody
+   else's account is let in, and no note or internal event is ever said there. After a reconnect with the cursor it hands over what
+   was missed; after `rt.reset`, step 1 again with `afterSeq`.
 
 **Result.** The reply is the next public message; a ticket awaiting the requester, on hold or
 solved is open again (from solved, `reopenCount` goes up and `solvedAt` is cleared).
@@ -105,6 +111,10 @@ A signed file link is checked again when opened; a file moved onto a note since 
 
 1. → `POST /me/helpdesk/tickets/{id}/solve` → 200, `status: solved`, `solvedAt` set. Again → the
    same answer. A closed ticket → 409.
+
+**What else changes.** After the commit an open desk is told the new status (`desk.ticket`), and the
+requester's other tabs theirs (`thread.ticket`). A reply that reopens the ticket (J2) says the same;
+a reply to a ticket that was already open moves nothing and says no ticket event.
 
 **Can it be taken back.** Yes: a reply reopens it (J2).
 

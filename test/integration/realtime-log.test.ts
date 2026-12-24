@@ -150,6 +150,43 @@ describe("the real-time log (T81.2)", () => {
     expect(first.cursor).toBe(`${epoch}:2`);
   });
 
+  it("🔒 forget — events taken out by offset are never read again; every cursor still holds, and the offsets go on", async () => {
+    const topic = fresh();
+    const { epoch } = await publish(topic, "a");
+    await publish(topic, "secret");
+    await publish(topic, "c");
+
+    expect(await here(() => realtimeApi.forget(topic, [2, 99]))).toBe(1);
+    const all = await here(() => realtimeApi.read(topic));
+    expect(all.events.map((event) => event.offset)).toEqual([1, 3]);
+    expect(JSON.stringify(all.events)).not.toContain("secret");
+    // A reader holding 1 goes on to 3 without a reset; one holding 2 too.
+    for (const after of [`${epoch}:1`, `${epoch}:2`]) {
+      const read = await here(() => realtimeApi.read(topic, { after }));
+      expect(read).toMatchObject({ reset: false, cursor: `${epoch}:3` });
+      expect(read.events.map((event) => event.offset)).toEqual([3]);
+    }
+    // The head did not move back: the next event is 4, of the same log.
+    expect(await publish(topic, "d")).toEqual({ offset: 4, epoch });
+
+    // Taking out the oldest is a trim: a reader behind it is told reset, as AC4
+    // says, and reloads; it is never handed a silent gap at the start.
+    await here(() => realtimeApi.forget(topic, [1]));
+    expect((await here(() => realtimeApi.read(topic, { after: `${epoch}:0` }))).reset).toBe(true);
+
+    // Whatever the switches say: the log may hold what was said before.
+    await setFeature("realtime", false);
+    resetRealtimeLossesForTests();
+    try {
+      expect(await here(() => realtimeApi.forget(topic, [3]))).toBe(1);
+    } finally {
+      await setFeature("realtime", true);
+      resetRealtimeLossesForTests();
+    }
+    expect((await here(() => realtimeApi.read(topic))).events.map((e) => e.offset)).toEqual([4]);
+    expect(await here(() => realtimeApi.forget(topic, []))).toBe(0);
+  });
+
   it("AC3 — a cursor of a log that is gone is answered reset, with the new log from its start", async () => {
     const topic = fresh();
     const old = await publish(topic, "a");

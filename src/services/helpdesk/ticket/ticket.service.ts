@@ -1,4 +1,5 @@
 import type { Prisma } from "../../../generated/prisma/client.js";
+import type { HelpdeskTicketStatus } from "../../../generated/prisma/enums.js";
 import * as tickets from "../../../repositories/helpdesk/ticket.repository.js";
 import { nextStatus, type StatusOutcome, type TicketEvent } from "./ticket-status.js";
 
@@ -55,7 +56,11 @@ export async function openTicket(tx: Prisma.TransactionClient, input: OpenTicket
 export type TicketRow = Awaited<ReturnType<typeof tickets.findTicket>>;
 
 /** What an event did to a ticket: the machine's outcome, and the row as it now stands. */
-export type TicketEventResult = StatusOutcome & { ticket: TicketRow };
+export type TicketEventResult = StatusOutcome & {
+  ticket: TicketRow;
+  /** The status the ticket had before the event. */
+  from: HelpdeskTicketStatus;
+};
 
 /**
  * Apply an event to the conversation's ticket: lock the row, ask the machine,
@@ -74,7 +79,11 @@ export async function applyTicketEvent(
   if (!current) return null;
   const outcome = nextStatus(current.status, event);
   if (outcome.kind === "refused") {
-    return { ...outcome, ticket: await tickets.findTicket(tx, conversationId) };
+    return {
+      ...outcome,
+      ticket: await tickets.findTicket(tx, conversationId),
+      from: current.status,
+    };
   }
 
   const data: Prisma.HelpdeskTicketUpdateInput = {};
@@ -96,5 +105,5 @@ export async function applyTicketEvent(
     Object.keys(data).length > 0
       ? await tickets.updateTicket(tx, conversationId, data)
       : await tickets.findTicket(tx, conversationId);
-  return { ...outcome, ticket };
+  return { ...outcome, ticket, from: current.status };
 }

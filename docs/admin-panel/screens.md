@@ -805,6 +805,16 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
 - **A new ticket for somebody**: `POST /admin/helpdesk/tickets`, for an account (`userId`) or a guest
   address. The address is never matched to an account.
 
+**Live** (#182 C9, [realtime.md](../realtime.md#the-helpdesk)): subscribe on `/ws` to
+`helpdesk.desk:<conversationId>` while a conversation is open, `helpdesk.queue:<departmentId>` (or
+`org_<organizationId>` for the unrouted) for the list, and `helpdesk.agent:<organizationId>_<userId>`
+for "mine". Each topic answers to the same predicate as the REST reads, so a refused topic is the
+conversation the panel could not open either. Every write above is said there after it commits, the
+operator's own included: apply an event by `seq`, and keep the REST answer for the row being edited.
+A `message` event with `truncated: true` is read again by REST; `message_updated` replaces a message
+already shown (a note's edit, a redaction, which then has no body). Nothing is live where `realtime`
+is off: poll then. `helpdesk_tickets` silences only the requester's thread, never the desk.
+
 ### `ugc`
 
 **Nav** `engagement.ugc`, `engagement.ugc_reported`. Moderation queue, replies, reported items,
