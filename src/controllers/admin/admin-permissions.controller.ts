@@ -121,6 +121,7 @@ export async function explainPermissionDenial(request: FastifyRequest, reply: Fa
  * `GET /admin/roles/capabilities` — the role editor's catalogue (M72 T72.5):
  * what a role may be granted on this instance, read from its composition.
  */
-export function getGrantableCapabilities(_request: FastifyRequest, reply: FastifyReply) {
-  return reply.code(200).send(listGrantableCapabilities());
+export async function getGrantableCapabilities(request: FastifyRequest, reply: FastifyReply) {
+  const locale = await resolveRequestLocale(request);
+  return reply.code(200).send(listGrantableCapabilities(locale));
 }

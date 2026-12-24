@@ -30,36 +30,42 @@ export const UNIT_COLUMNS: ExportColumn[] = [
   {
     key: "reference",
     label: "Product reference",
+    labelKey: "commerce_transfer.field.product_reference",
     type: "text",
     source: { model: "Entry", column: "slug" },
   },
   {
     key: "code",
     label: "Unit reference",
+    labelKey: "commerce_transfer.field.unit_reference",
     type: "text",
     source: { model: "ProductUnit", column: "code" },
   },
   {
     key: "options",
     label: "Options",
+    labelKey: "commerce_transfer.field.options",
     type: "text",
     source: { model: "ProductUnit", column: "optionValues" },
   },
   {
     key: "tracksQuantity",
     label: "Counts its quantity",
+    labelKey: "commerce_transfer.field.counts_its_quantity",
     type: "boolean",
     source: { model: "ProductUnit", column: "tracksQuantity" },
   },
   {
     key: "position",
     label: "Position",
+    labelKey: "commerce_transfer.field.position",
     type: "integer",
     source: { model: "ProductUnit", column: "position" },
   },
   {
     key: "retired",
     label: "Retired",
+    labelKey: "commerce_transfer.field.retired",
     type: "boolean",
     source: { model: "ProductUnit", column: "retiredAt" },
   },
@@ -77,10 +83,12 @@ export function optionsCell(optionValues: unknown): string {
 export const unitsExport = defineExporter({
   key: "catalog.units",
   label: "Product variants",
+  labelKey: "commerce_transfer.export.catalog_units.label",
   description:
     "Every variant of every product, one row each: the product, the variant's code, the " +
     "combination of options it is, whether its quantity is counted, and its position. Retired " +
     "variants are included and marked.",
+  descriptionKey: "commerce_transfer.export.catalog_units.description",
   permission: "inventory.export",
   fileStem: "product-variants",
   filterSchema: {

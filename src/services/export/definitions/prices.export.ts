@@ -54,6 +54,7 @@ export const PRICE_COLUMNS: ExportColumn[] = [
   {
     key: "reference",
     label: "Product reference",
+    labelKey: "commerce_transfer.field.product_reference",
     type: "text",
     // `Entry.slug` is the stable, human-meaningful handle for a product. The
     // `EntryPrice` row's own id is deliberately absent from the file.
@@ -65,18 +66,21 @@ export const PRICE_COLUMNS: ExportColumn[] = [
   {
     key: "typeKey",
     label: "Content type",
+    labelKey: "commerce_transfer.field.content_type",
     type: "text",
     source: { model: "ContentType", column: "key" },
   },
   {
     key: "locale",
     label: "Language",
+    labelKey: "commerce_transfer.field.language",
     type: "text",
     source: { model: "Entry", column: "locale" },
   },
   {
     key: "productUnit",
     label: "Unit reference",
+    labelKey: "commerce_transfer.field.unit_reference",
     type: "text",
     // Empty means the PRODUCT's price, which is what every row meant before
     // M38 introduced per-unit overrides. `code` is the unit's operator-facing
@@ -87,6 +91,7 @@ export const PRICE_COLUMNS: ExportColumn[] = [
   {
     key: "priceList",
     label: "Price list",
+    labelKey: "commerce_transfer.field.price_list",
     type: "text",
     // Empty means the entry's BASE authored price for that currency, which is
     // what a null `price_list_id` means in the schema. That is a third state
@@ -96,12 +101,14 @@ export const PRICE_COLUMNS: ExportColumn[] = [
   {
     key: "currency",
     label: "Currency",
+    labelKey: "commerce_transfer.field.currency",
     type: "text",
     source: { model: "EntryPrice", column: "currencyCode" },
   },
   {
     key: "amountMinor",
     label: "Amount (minor units)",
+    labelKey: "commerce_transfer.field.amount_minor_units",
     type: "money",
     currencyKey: "currency",
     source: { model: "EntryPrice", column: "amountMinor" },
@@ -109,6 +116,7 @@ export const PRICE_COLUMNS: ExportColumn[] = [
   {
     key: "compareAtMinor",
     label: "Compare-at (minor units)",
+    labelKey: "commerce_transfer.field.compare_at_minor_units",
     type: "money",
     currencyKey: "currency",
     source: { model: "EntryPrice", column: "compareAtMinor" },
@@ -116,12 +124,14 @@ export const PRICE_COLUMNS: ExportColumn[] = [
   {
     key: "validFrom",
     label: "Valid from",
+    labelKey: "commerce_transfer.field.valid_from",
     type: "text",
     source: { model: "EntryPrice", column: "validFrom" },
   },
   {
     key: "validTo",
     label: "Valid to",
+    labelKey: "commerce_transfer.field.valid_to",
     type: "text",
     source: { model: "EntryPrice", column: "validTo" },
   },
@@ -130,9 +140,11 @@ export const PRICE_COLUMNS: ExportColumn[] = [
 export const pricesExport = defineExporter({
   key: "catalog.prices",
   label: "Prices",
+  labelKey: "commerce_transfer.export.catalog_prices.label",
   description:
     "Every authored price, one row per product / unit / price-list / currency combination. " +
     "Amounts are in minor units so a spreadsheet cannot reformat them.",
+  descriptionKey: "commerce_transfer.export.catalog_prices.description",
   // Gated where the price ROUTES already are. Prices are "part of the piece,
   // not a separate resource with its own permission", and the export follows
   // the edit rather than inventing a resource for itself.

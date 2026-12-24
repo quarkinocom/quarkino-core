@@ -2,6 +2,7 @@ import { composedMap } from "../../modules/composed.js";
 import { permissionGranted } from "../authz/catalog.js";
 import type { ResolvedImporter } from "./define.js";
 import { importParamsSchema, withholdColumns } from "./dynamic-columns.js";
+import { columnLabel, transferText } from "../export/labels.js";
 import type { ImporterCatalogItem } from "./types.js";
 
 /**
@@ -51,7 +52,7 @@ export function mayImport(grants: Iterable<string>, def: ResolvedImporter): bool
 }
 
 /** The importers this grant set may run, as the panel needs them. */
-export function importerCatalog(grants: Iterable<string>): ImporterCatalogItem[] {
+export function importerCatalog(grants: Iterable<string>, locale: string): ImporterCatalogItem[] {
   const held = [...grants];
   return allImporters()
     .filter((def) => mayImport(held, def))
@@ -62,11 +63,10 @@ export function importerCatalog(grants: Iterable<string>): ImporterCatalogItem[]
       const params = importParamsSchema(def);
       return {
         key: def.key,
-        label: def.label,
-        ...(def.description ? { description: def.description } : {}),
+        ...transferText(def, locale),
         columns: def.columns.map((column) => ({
           key: column.key,
-          label: column.label,
+          ...columnLabel(column, locale),
           type: column.type,
           readOnly: column.readOnly,
         })),

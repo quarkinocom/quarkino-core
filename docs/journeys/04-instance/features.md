@@ -35,18 +35,19 @@ The chains: `cart` needs `catalog`; `checkout` needs `cart` and `shipping`; `cou
 **Where they are.** System, Features: cards in groups with switches.
 
 1. → `GET /admin/features/` → per feature: key, label, description, group, whether core, whether on,
-   `dependsOn`, `dependents`, the capability its screens need, whether the site is told of it.
+   `dependsOn`, `dependents`, the capability its screens need, whether the site is told of it; and
+   `groups`, the headings to show them under. The words are in their language (#20 D14).
 
 **Result.** They see that "Checkout" is grey because "Cart" is off.
 
 **If, and else.**
 
-| What is different    | Answer                  | What they see                        | What next                                  |
-| -------------------- | ----------------------- | ------------------------------------ | ------------------------------------------ |
-| `features.list` only | 200                     | Switches that must be shown disabled | —                                          |
-| No right             | 403                     | —                                    | —                                          |
-| Persian panel        | 200, English labels     | English text on a right-to-left page | The panel may keep words of its own by key |
-| A module was removed | Its features are absent | —                                    | Their rows are kept for its return         |
+| What is different    | Answer                                         | What they see                                          | What next                          |
+| -------------------- | ---------------------------------------------- | ------------------------------------------------------ | ---------------------------------- |
+| `features.list` only | 200                                            | Switches that must be shown disabled                   | —                                  |
+| No right             | 403                                            | —                                                      | —                                  |
+| Persian panel        | 200, Persian labels, descriptions and headings | Each with its `labelKey` or `descriptionKey` (#20 D14) | —                                  |
+| A module was removed | Its features are absent                        | —                                                      | Their rows are kept for its return |
 
 **What else changes.** Nothing. **Order and time.** Up to 30 s old in another process. **Can it be
 taken back.** Not applicable.
@@ -123,7 +124,7 @@ another, not in one transaction. **Can it be taken back.** The same form.
 4. Nothing says what a switch will interrupt: open carts, unpaid orders, running translations,
    scheduled exports. An owner decides blind.
 5. No timed switch ("coupons off at midnight"), no reason field, no per-organisation switch.
-6. Labels are English only (checked).
+6. ~~Labels are English only.~~ Closed by #20 D14 (backlog 1474): labels, descriptions and the group headings answer in the request's language.
 7. A feature off answers 404 to the site, exactly like a typing error: a site cannot tell "closed"
    from "wrong address" except by the key in the envelope.
 

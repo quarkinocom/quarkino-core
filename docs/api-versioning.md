@@ -9130,6 +9130,58 @@ the reason given for the M67 capabilities above. Before 1.0.0 it needs no label.
 | `GET /admin/reports/runs/{id}`           | behaviour | A ready `result` as `GET /admin/reports/{key}`                                                                                                                                                           |
 | `GET /admin/reports/{key}/drill-through` | behaviour | `columns[].label` in the request's language, with `labelKey`                                                                                                                                             |
 
+### Behaviour and additive: the export and import catalogues in the reader's language (#20 D14, D-012 G)
+
+| Surface                             | Change    | Detail                                                                                                                                                                                       |
+| ----------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/exports/`               | behaviour | Each exporter's `label`, `description` and `columns[].label` are in the request's language; they were English. New `labelKey`, `descriptionKey` and `columns[].labelKey`, null for a literal |
+| `GET /admin/imports/`               | behaviour | As `GET /admin/exports/`, for each importer's own words; a column's `labelKey` is the one of the exporter column it inherits                                                                 |
+| `GET /admin/imports/{key}/template` | unchanged | The header row stays the English labels in every language: an upload is matched on them                                                                                                      |
+
+### Behaviour and additive: the settings in the reader's language (#20 D14, D-012 G)
+
+| Surface                       | Change    | Detail                                                                                                                                                                                                              |
+| ----------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/settings/`        | behaviour | A declared setting's `label` and its options' labels are in the request's language where the instance has no translation of its own; they were the stored English. New `labelKey`, null for an operator's own words |
+| `GET /admin/settings/`        | additive  | New `groups`: the headings of the groups this admin may open, each `{ key, label, labelKey }`                                                                                                                       |
+| `GET /admin/settings/{key}`   | behaviour | As the list, for one setting                                                                                                                                                                                        |
+| `PATCH /admin/settings/{key}` | behaviour | A `label` that is the code's own word in some language is not written, so a panel sending back what it read does not store the Persian word; an organisation's such write is no longer refused                      |
+
+### Behaviour and additive: the feature catalogue in the reader's language (#20 D14, D-012 G)
+
+| Surface                | Change    | Detail                                                                                                                                         |
+| ---------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/features/` | behaviour | Each feature's `label` and `description` in the request's language; they were English. New `labelKey` and `descriptionKey`, null for a literal |
+| `GET /admin/features/` | additive  | New `groups`: the headings of the features' groups, in their order, each `{ key, label, labelKey }`                                            |
+
+### Additive: the capabilities by name (#20 D14, D-012 G)
+
+| Surface                         | Change   | Detail                                                                                                                                                    |
+| ------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/roles/capabilities` | additive | Each capability gains `label`, its name in the request's language, and `labelKey`; a module's capability that names none answers its key, `labelKey` null |
+
+### Behaviour and additive: the notification events by name (#20 D14, D-012 G)
+
+| Surface                                                                                 | Change    | Detail                                                                                                                                     |
+| --------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/notifications/events/`, `GET .../events/{key}`                              | behaviour | Each event's `label` in the request's language; it was the stored English word. New `labelKey`, null for a row the code no longer declares |
+| `PATCH .../events/{key}`, `.../channels/{channelKind}`, the route steps and their order | behaviour | The event they answer is named the same way; the stored label and the audit keep the English word                                          |
+| The list's `search`                                                                     | unchanged | Still matches the stored English label                                                                                                     |
+
+### Additive: the bulk actions' message keys (#20 D14, D-012 G)
+
+| Surface                              | Change   | Detail                                                                                                                                  |
+| ------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/bulk/{resource}/actions` | additive | Each action gains `labelKey`, the message its `label` came from (already in the request's language, F-588); null for a declared literal |
+| A module's bulk action               | additive | It may name its own message with `labelKey`, from its catalogue; the core's stay `admin.bulk_label.<resource>.<action>`                 |
+
+### Additive: the audit log's actions by name (#20 D14, D-012 G)
+
+| Surface                                                | Change   | Detail                                                                                                                                                                                                          |
+| ------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/audit-logs/`, `GET /admin/audit-logs/{id}` | additive | Each entry gains `actionLabel`, its action's name in the request's language, and `actionLabelKey`; `bulk.<resource>.<action>` is named by its bulk action; an action nothing declares answers its key, null key |
+| A module's audit action                                | additive | Named from its own catalogue, `<unit>_audit.<subject>.<verb>`; with none it answers the label it declared                                                                                                       |
+
 ### Additive: the helpdesk's conversation core (#182 C1)
 
 | Surface                                      | Change    | Detail                                                                                                                                                                                                                                                  |
