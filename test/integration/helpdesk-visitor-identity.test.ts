@@ -388,6 +388,34 @@ describe("linking a visitor on sign-in", () => {
     expect(visitorId).toEqual(expect.any(String));
   });
 
+  it("is switched per organisation: one seller's switch off leaves another's linking", async () => {
+    await prisma.setting.upsert({
+      where: { key: "helpdesk_link_visitor_on_sign_in" },
+      update: { value: true },
+      create: {
+        key: "helpdesk_link_visitor_on_sign_in",
+        group: "helpdesk",
+        label: "link",
+        type: "BOOLEAN",
+        value: true,
+      },
+    });
+    const off = await linkable();
+    const on = await linkable();
+    await prisma.organizationSetting.create({
+      data: { organizationId: off.org.id, key: "helpdesk_link_visitor_on_sign_in", value: false },
+    });
+    const sara = await person();
+    expect(await linkVisitorOnSignIn(off.pw, off.token, sara.id)).toEqual({
+      linked: false,
+      reason: "not_offered",
+    });
+    expect(await linkVisitorOnSignIn(on.pw, on.token, sara.id)).toEqual({
+      linked: true,
+      conversations: 0,
+    });
+  });
+
   it("🔒 a token that opens nothing here links nothing: another widget's, a revoked one", async () => {
     const { org, token, visitorId } = await linkable();
     const sibling = await page(await widget(org.id, { identityMode: "instance_session" }));
