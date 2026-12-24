@@ -94,6 +94,38 @@ describe("returnDestination — the organisation's storefront (#242)", () => {
     expect(destination.origin).toBe("https://instance.example");
   });
 
+  it("O4 the start of an order's payment checks the order's organisation's list, not the instance's", async () => {
+    const shop = await seedShop();
+    await setSetting("checkout_guest_enabled", true);
+    const { orderId, cookie, response } = await guestCheckout(app, shop, "org-start");
+    expect(response.statusCode, response.body.slice(0, 300)).toBe(201);
+    const beta = await prisma.organization.create({ data: { key: "beta", name: "Beta" } });
+    await prisma.organizationSetting.create({
+      data: { organizationId: beta.id, key: STOREFRONT_URL_KEY, value: "https://beta.example" },
+    });
+    await prisma.order.update({ where: { id: orderId }, data: { organizationId: beta.id } });
+
+    const pay = (returnUrl: string) =>
+      app.inject({
+        method: "POST",
+        url: `/checkout/${orderId}/pay`,
+        headers: { cookie },
+        payload: { returnUrl },
+      });
+    // The instance's storefront is not this shop's: refused before any attempt.
+    const refused = await pay("https://instance.example/orders/done");
+    expect(refused.statusCode, refused.body.slice(0, 300)).toBe(422);
+    expect((refused.json() as { error: { key: string } }).error.key).toBe(
+      "payments.return_url_not_allowed",
+    );
+    expect(await prisma.paymentTransaction.count()).toBe(0);
+    // Its own is past the check (what the gateway then answers is not this test's).
+    const own = await pay("https://beta.example/orders/done");
+    expect((own.json() as { error?: { key: string } }).error?.key).not.toBe(
+      "payments.return_url_not_allowed",
+    );
+  });
+
   it("O3 a return that names no attempt of ours goes to the instance's result page", async () => {
     const destination = new URL(await returnDestination({ status: "failed", transaction: null }));
     expect(destination.origin).toBe("https://instance.example");

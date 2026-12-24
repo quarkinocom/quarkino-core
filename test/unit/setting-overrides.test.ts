@@ -115,6 +115,9 @@ describe("the override classification (#153)", () => {
     // #1106 raises it from 42 to 43 with `storefront_url`. It was denied only
     // because no public request could say which shop it was for; one can now,
     // and a shop's links carry its own address.
+    //
+    // P0-5 adds `storefront_return_origins`: the other origins a shop's payers
+    // may be sent back to, which is the shop's to name as its address is.
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -150,6 +153,7 @@ describe("the override classification (#153)", () => {
       "seo_title_template",
       "seo_twitter_handle",
       "site_title",
+      "storefront_return_origins",
       "storefront_url",
       "tagline",
       "text_direction",

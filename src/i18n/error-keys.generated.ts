@@ -1073,6 +1073,7 @@ export const ERROR_KEYS: readonly string[] = [
   "payments.payment_not_found",
   "payments.receipt_not_found",
   "payments.reject_reason_required",
+  "payments.return_url_not_allowed",
   "price.list_currency_mismatch",
   "price.not_found",
   "price_list.exists",

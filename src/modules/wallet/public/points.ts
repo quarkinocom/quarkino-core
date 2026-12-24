@@ -97,6 +97,8 @@ export interface TopUpPaymentRequest {
   readonly depositId: string;
   /** The payment method the buyer chose. Null: none was offered, and the instance's default takes it. */
   readonly methodKey: string | null;
+  /** The page the buyer returns to after a gateway, as the client asked (P0-5). Checked where the payment starts. */
+  readonly returnUrl?: string | null;
   /** What the buyer pays, as the deposit recorded it. */
   readonly priceMinor: number;
   readonly priceCurrencyCode: string;

@@ -41,7 +41,10 @@ export async function postCheckout(
 }
 
 export async function postPay(
-  request: FastifyRequest<{ Params: { orderId: string }; Body?: { storeCard?: boolean } }>,
+  request: FastifyRequest<{
+    Params: { orderId: string };
+    Body?: { storeCard?: boolean; returnUrl?: string };
+  }>,
   reply: FastifyReply,
 ) {
   const session = await startPaymentForOrder(
@@ -50,6 +53,7 @@ export async function postPay(
     false,
     cartTokenOf(request),
     request.body?.storeCard ?? false,
+    request.body?.returnUrl ?? null,
   );
   return reply.header("cache-control", "private, no-store").code(200).send(session);
 }

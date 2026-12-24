@@ -5,7 +5,7 @@ import {
   findPaymentTransactionByProviderRef,
 } from "../../repositories/payments/payment-transaction.repository.js";
 import { NotFoundError } from "../../utils/app-error.js";
-import { getStorefrontUrl } from "../settings/storefront-url.js";
+import { allowedReturnUrl, getStorefrontUrl } from "../settings/storefront-url.js";
 import { organizationById } from "../settings/setting-resolution.js";
 import { payableKind } from "./payable-registry.js";
 import { isApplied, isRecordRefusal, settle } from "./payment-settlement.service.js";
@@ -165,12 +165,17 @@ export const DEFAULT_RETURN_PATH = "/payments/result";
 const KIND_STATUS = { confirmed: "paid", failed: "failed", cancelled: "cancelled" } as const;
 
 /**
- * Where the browser goes after a return: the page the payable kind names for
- * its record, or the storefront's own result page, with `payment` and `status`
- * added, on the storefront of the organisation the record belongs to (#242).
- * The address is the kind's or the organisation's, never the request's: a
- * return carries no destination of its own, so it cannot be made to redirect
- * anywhere an operator did not configure.
+ * Where the browser goes after a return, with `payment` and `status` set over
+ * any the page carried. In order: the page the client named when it started
+ * the attempt (P0-5), the page the payable kind names for its record, the
+ * storefront's own result page. All on the storefront of the organisation the
+ * record belongs to (#242).
+ *
+ * The gateway's return request carries no destination of its own and is never
+ * read for one. A client-named page is on an origin the organisation allows
+ * (its `storefront_url`, or a line of `storefront_return_origins`), checked
+ * when the attempt starts and again here, so an origin delisted in between is
+ * not gone to: never an open redirect.
  */
 export async function returnDestination(result: GatewayReturn): Promise<string> {
   const { transaction } = result;
@@ -184,10 +189,16 @@ export async function returnDestination(result: GatewayReturn): Promise<string> 
       : null,
   );
   const storefront = await getStorefrontUrl(organization);
+  // The page the client named when it started (P0-5), checked again now: an
+  // origin taken off the list since is not gone to.
+  const asked = transaction?.returnUrl
+    ? await allowedReturnUrl(transaction.returnUrl, organization)
+    : null;
   const named =
-    transaction?.relatedId && kind?.returnUrl
+    asked ??
+    (transaction?.relatedId && kind?.returnUrl
       ? await kind.returnUrl(transaction.relatedId, KIND_STATUS[result.status])
-      : null;
+      : null);
 
   let destination: URL;
   try {
