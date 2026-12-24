@@ -61,6 +61,12 @@ export interface ProductQueryParams extends ProductQueryFilters {
   ids?: readonly string[];
   /** The products in stock before the rest, each part in `sort`'s order. */
   inStockFirst?: boolean;
+  /**
+   * Skip the `COUNT(*)` (and answer `total: null`): for a caller that shows a
+   * few rows and no count, such as the search box, which would otherwise pay a
+   * second scan of every match on each keystroke.
+   */
+  withoutTotal?: boolean;
   skip?: number;
   take?: number;
 }
@@ -216,7 +222,7 @@ const IN_STOCK_FIRST = Prisma.sql`(CASE data->>'availability' WHEN 'in_stock' TH
 
 export async function queryProducts(
   params: ProductQueryParams,
-): Promise<{ rows: ProductRow[]; total: number }> {
+): Promise<{ rows: ProductRow[]; total: number | null }> {
   // An unindexed filter is bounded by the size of the surface it runs on
   // (T44.6c AC3). Checked before the query rather than after the timeout.
   assertWithinBounds(requestedFilters(params), await estimatedEntryRows());
@@ -240,6 +246,7 @@ export async function queryProducts(
     ORDER BY ${orderBy}
     LIMIT ${take} OFFSET ${skip}
   `);
+  if (params.withoutTotal) return { rows, total: null };
   const totals = await prisma.$queryRaw<{ count: number }[]>(Prisma.sql`
     SELECT COUNT(*)::int AS count FROM entries WHERE ${where}
   `);
@@ -463,17 +470,27 @@ export async function suggestCollections(
     },
   );
   if (!search) return [];
+  // The search is tested on the collections alone. Left to the planner, it
+  // reads the search's trigram index, whose matches are mostly PRODUCTS, and
+  // re-computes the search text of each one before the type filter drops it:
+  // 70 ms for a word every product holds, against a shop's few collections.
+  // Materialised, the collections are read first and the text computed for
+  // them only. A shop has tens of collections, not thousands of products.
   return prisma.$queryRaw<SuggestedCollection[]>(Prisma.sql`
+    WITH visible AS MATERIALIZED (
+      SELECT id, slug, title, data
+      FROM entries
+      WHERE content_type_id = (SELECT id FROM content_types WHERE key = 'collection')
+        AND status = 'PUBLISHED'
+        AND deleted_at IS NULL
+        AND is_template = false
+        AND cardinality(visible_to_role_ids) = 0
+        AND requires_entitlement IS NULL
+        ${storefront ? Prisma.sql`AND organization_id = ${storefront}` : Prisma.empty}
+    )
     SELECT id, slug, title
-    FROM entries
-    WHERE content_type_id = (SELECT id FROM content_types WHERE key = 'collection')
-      AND status = 'PUBLISHED'
-      AND deleted_at IS NULL
-      AND is_template = false
-      AND cardinality(visible_to_role_ids) = 0
-      AND requires_entitlement IS NULL
-      ${storefront ? Prisma.sql`AND organization_id = ${storefront}` : Prisma.empty}
-      AND ${search}
+    FROM visible
+    WHERE ${search}
     ORDER BY title ASC, id ASC
     LIMIT ${limit}
   `);

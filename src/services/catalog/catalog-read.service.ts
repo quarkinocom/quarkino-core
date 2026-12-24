@@ -3,6 +3,7 @@ import {
   searchProducts,
   type ProductFacets,
   type ProductSearchInput,
+  type ProductSearchResult,
 } from "./product-query.service.js";
 import { toProductCard, type ProductCard, type ProductImage } from "./catalog-view.js";
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
@@ -57,7 +58,37 @@ export async function listProductCards(
   // M48 T48.2b: the reader is already here for pricing, and it decides
   // visibility too — a restricted product is absent from the cards.
   const { rows, total, page, pageSize } = await searchProducts(input, userId ?? null, storefront);
+  const products = await cardsFor(rows, baseUrl, currency, userId, locale);
+  // Counted: only `firstProductCards` asks for no total.
+  return { products, total: total ?? 0, page, pageSize };
+}
 
+/**
+ * The first cards for a query, with no count: what the search box shows. The
+ * same read and the same cards as {@link listProductCards}, minus the
+ * `COUNT(*)` over every match, which a box of five suggestions never shows and
+ * would pay on each keystroke.
+ */
+export async function firstProductCards(
+  input: ProductSearchInput,
+  baseUrl: string,
+  currency: string | null,
+  userId: string | null,
+  storefront: string | null,
+  locale: string,
+): Promise<ProductCard[]> {
+  const { rows } = await searchProducts(input, userId, storefront, { withoutTotal: true });
+  return cardsFor(rows, baseUrl, currency, userId, locale);
+}
+
+/** A page of product rows as cards: priced, imaged, branded, in one pass. */
+async function cardsFor(
+  rows: ProductSearchResult["rows"],
+  baseUrl: string,
+  currency: string | null | undefined,
+  userId: string | null | undefined,
+  locale: string,
+): Promise<ProductCard[]> {
   // One rules read, one currency read, one rate lookup and ONE price query for
   // the whole page — a card never costs a query of its own (T29.9 AC9).
   const priceCtx = await buildPriceContext({ typeKey: PRODUCT_TYPE_KEY, currency, userId });
@@ -144,7 +175,7 @@ export async function listProductCards(
   const assetRows = await findAssetsByIds(assetIds);
   const hasAsset = new Set(assetRows.map((a) => a.id));
 
-  const products = rows.map((row) => {
+  return rows.map((row) => {
     const brandId = typeof row.data.brand === "string" ? row.data.brand : null;
     const id = featuredAssetId(row.data);
     const alt = (row.data.featured_image as { alt?: unknown })?.alt;
@@ -163,7 +194,6 @@ export async function listProductCards(
       cardFieldsOfRow(row.data),
     );
   });
-  return { products, total, page, pageSize };
 }
 
 /** Full single product — reuses the M1 public read (published-only, refs resolved). */

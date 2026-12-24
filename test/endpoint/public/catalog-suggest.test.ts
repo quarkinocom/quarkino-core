@@ -144,4 +144,33 @@ describe("GET /catalog/suggest", () => {
     expect(res.headers["cache-control"]).toBe("public, max-age=60");
     expect(String(res.headers.vary)).toContain("Cookie");
   });
+
+  it("S7 a keystroke counts nothing, and tests the search on the collections alone", async () => {
+    // Over 2 000 products whose titles all hold the word, each COUNT and each
+    // search over the products' text was 70-80 ms; the box shows five cards
+    // and no total, and a shop's collections are few.
+    await publishedProduct(ids, { slug: "lamp-a", title: "Lamp A" });
+    await publishedCollection(ids, "lamps", "Lamps");
+    const sql: string[] = [];
+    const original = prisma.$queryRaw.bind(prisma) as (...args: unknown[]) => unknown;
+    const spy = vi.spyOn(prisma, "$queryRaw").mockImplementation(((
+      query: { strings?: readonly string[] },
+      ...rest: unknown[]
+    ) => {
+      sql.push((query.strings ?? []).join("?"));
+      return original(query, ...rest);
+    }) as never);
+    try {
+      const res = await get("/catalog/suggest?q=lamp");
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json().products).toHaveLength(1);
+      expect(res.json().collections).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(sql.filter((text) => /COUNT\(/i.test(text))).toEqual([]);
+    const collections = sql.filter((text) => text.includes("key = 'collection'"));
+    expect(collections).toHaveLength(1);
+    expect(collections[0]).toMatch(/AS MATERIALIZED/);
+  });
 });

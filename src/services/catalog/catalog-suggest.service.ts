@@ -2,7 +2,7 @@ import {
   suggestCollections,
   type SuggestedCollection,
 } from "../../repositories/catalog/product-query.repository.js";
-import { listProductCards } from "./catalog-read.service.js";
+import { firstProductCards } from "./catalog-read.service.js";
 import type { ProductCard } from "./catalog-view.js";
 
 export interface CatalogSuggestions {
@@ -33,7 +33,8 @@ export async function suggestCatalog(
 ): Promise<CatalogSuggestions> {
   // Products first: their bound refuses a short query on a catalogue too large
   // for it before the collections are read.
-  const { products } = await listProductCards(
+  // The grid's read without its count: five cards need no total.
+  const products = await firstProductCards(
     { search: query, pageSize: limit },
     baseUrl,
     currency,
