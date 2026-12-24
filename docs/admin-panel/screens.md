@@ -786,6 +786,14 @@ and post `POST …/presence { viewing | typing | left }` at most every 2 s while
 closing it). What the caller may see is the helpdesk's own predicate: a conversation outside it is
 the 404 of one that does not exist, so the panel shows "not found", never "no access".
 
+**The requester panel** (#182 T1) shows what the conversation holds: the name, email, phone and
+language the person gave this organisation when they wrote. A marketplace seller's operator sees
+only that: a customer's account is the instance's, so a portal ticket shows the name it was opened
+under and no email or phone, and the panel should not offer "email the customer" where `email` is
+null. An operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`) also
+sees the account fill an empty field, as a shop of one organisation always has. In the thread a
+requester's message has `author: null`: show `requesterName` beside it, never an account's name.
+
 The writes (#182 C5b):
 
 - **Reply and note**: `POST …/messages { body, visibility, clientMessageId, basedOnSeq, setStatus? }`.
@@ -806,7 +814,11 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
   `POST /conversations/bulk { action, ids, params }` answers one result per id: show the failures
   beside their rows, never as one error.
 - **A new ticket for somebody**: `POST /admin/helpdesk/tickets`, for an account (`userId`) or a guest
-  address. The address is never matched to an account.
+  address. The address is never matched to an account. A seller's operator may name only a customer
+  the seller already knows (an accepted membership, or a conversation here the customer wrote in);
+  any other id is the 422 `helpdesk.requester_not_found` of a missing one, so the picker should
+  offer customers from the seller's own conversations, and fall back to a guest address. An operator
+  of the instance may name any account.
 
 **Live** (#182 C9, [realtime.md](../realtime.md#the-helpdesk)): subscribe on `/ws` to
 `helpdesk.desk:<conversationId>` while a conversation is open, `helpdesk.queue:<departmentId>` (or

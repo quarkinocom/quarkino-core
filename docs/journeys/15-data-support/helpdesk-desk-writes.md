@@ -7,18 +7,24 @@ Reading is told in [helpdesk-desk.md](helpdesk-desk.md).
 
 ## Who, and what must be true first
 
-| Who                                    | What they may write                                                                          |
-| -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Agent (`helpdesk:work`)                | Replies and notes, claim and release, tags, follow, ticket fields, a ticket for somebody     |
-| Agent, on the live chat they serve     | Hand it over to a colleague (`assign`), without `helpdesk:assign`                            |
-| Lead or dispatcher (`helpdesk:assign`) | Assign and transfer anything they can see; take a conversation from its owner                |
-| Moderator (`helpdesk:moderate`)        | Redact a message's text; mark spam                                                           |
-| Overseer (`helpdesk:oversee`) alone    | Nothing: 403 on every write                                                                  |
-| `oversee@all_orgs`, another org's      | A reply or a note (audited as an intervention), a redaction, a spam mark; nothing else (403) |
+| Who                                              | What they may write                                                                          |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Agent (`helpdesk:work`)                          | Replies and notes, claim and release, tags, follow, ticket fields, a ticket for somebody     |
+| Agent, on the live chat they serve               | Hand it over to a colleague (`assign`), without `helpdesk:assign`                            |
+| Lead or dispatcher (`helpdesk:assign`)           | Assign and transfer anything they can see; take a conversation from its owner                |
+| Moderator (`helpdesk:moderate`)                  | Redact a message's text; mark spam                                                           |
+| Overseer (`helpdesk:oversee`) alone              | Nothing: 403 on every write                                                                  |
+| The instance's `oversee@all_orgs`, another org's | A reply or a note (audited as an intervention), a redaction, a spam mark; nothing else (403) |
 
 - Every write first resolves the conversation through the same predicate as the reads: one the
   operator may not see is 404 `helpdesk.conversation_not_found`, never 403.
 - Every write is audited, in the conversation's organisation's log, with no message text.
+- `oversee@all_orgs` reaches another organisation only for an operator of the instance (acting at
+  the root). Granted through an organisation's role, it is that organisation's `oversee`: a seller's
+  operators never reach another seller's conversations (#182 T1).
+- A write that answers with the conversation answers the same requester panel as the read
+  ([helpdesk-desk.md](helpdesk-desk.md), J2): a seller's operator sees what the customer gave the
+  seller, never the customer's account. A requester's message in an answer has `author: null`.
 
 ## The map
 
@@ -176,16 +182,24 @@ received it before the redaction still has it, which nothing can undo.
 subject, body, clientMessageId }` → 201 `{ conversationId, ticket }`, OPEN.
 
 **Result.** Bulk: each id done or refused on its own, in the order sent; one out of scope fails as
-a missing one. A new ticket: the operator is its creator, not its owner.
+a missing one. A new ticket: the operator is its creator, not its owner. Its `requesterName` is the
+name the operator typed for an address, and none for an account: never the account's name.
+
+**Who a seller may open a ticket for.** A marketplace seller's operator may name an account
+(`userId`) only when the seller already knows the person, in a way the seller's operators cannot
+make alone: the person accepted an invitation and is an active member, or wrote to this seller
+before, as the requester, in one of its conversations. Anybody else, and an id that does not exist,
+get the same answer, so a seller cannot find out which accounts exist or reach a stranger with a
+notification (#182 T1). An operator of the instance may name any account.
 
 **If, and else.**
 
-| What is different                             | Answer                             | What the person sees | Next            |
-| --------------------------------------------- | ---------------------------------- | -------------------- | --------------- |
-| Bulk: the action's verb missing               | 403                                | No bulk action       | —               |
-| Bulk: the params the action needs are missing | 422 `helpdesk.bulk_params_invalid` | A client bug         | —               |
-| Ticket: an unknown account                    | 422 `helpdesk.requester_not_found` | "No such account"    | Use the address |
-| Ticket: the same `clientMessageId` again      | 200, the first ticket              | The same ticket      | —               |
+| What is different                                            | Answer                                                | What the person sees    | Next            |
+| ------------------------------------------------------------ | ----------------------------------------------------- | ----------------------- | --------------- |
+| Bulk: the action's verb missing                              | 403                                                   | No bulk action          | —               |
+| Bulk: the params the action needs are missing                | 422 `helpdesk.bulk_params_invalid`                    | A client bug            | —               |
+| Ticket: an unknown account, or one this seller does not know | 422 `helpdesk.requester_not_found`, one body for both | "No such customer here" | Use the address |
+| Ticket: the same `clientMessageId` again                     | 200, the first ticket                                 | The same ticket         | —               |
 
 **What else changes.** A guest address is stored as given and never matched to an account. A
 public opening message is an answer to the requester, told as J2's public reply is (#182 C10).

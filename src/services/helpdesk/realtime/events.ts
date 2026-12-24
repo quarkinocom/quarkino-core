@@ -17,6 +17,7 @@ import type { HelpdeskTicketStatus as TicketStatus } from "../../../generated/pr
 import { AppError } from "../../../utils/app-error.js";
 import { attachmentsOfMessages } from "../requester/attachments.service.js";
 import { requesterStatus, toRequesterMessage } from "../requester/ticket-view.js";
+import { staffAuthorId } from "../core/message-author.js";
 import { UNROUTED_QUEUE_PREFIX } from "./audiences.js";
 import {
   HELPDESK_AGENT_STREAM,
@@ -108,7 +109,10 @@ export const queueTopic = (organizationId: string, departmentId: string | null) 
 
 /** A message as the desk reads it (`desk.message`): every message, public and internal. */
 export async function deskMessage(message: HelpdeskMessageRow): Promise<Said> {
-  const author = message.authorUserId ? await findAuthorName(message.authorUserId) : null;
+  // A requester is named by nobody's account (#182 T1): the event has no
+  // reader to ask, so it carries what every reader of the desk may see.
+  const authorId = staffAuthorId(message);
+  const author = authorId ? await findAuthorName(authorId) : null;
   const redacted = message.redactedAt !== null;
   return {
     kind: HELPDESK_DESK_STREAM,

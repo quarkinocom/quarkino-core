@@ -200,7 +200,7 @@ export function findOperatorName(userId: string) {
   return prisma.user.findUnique({ where: { id: userId }, ...OPERATOR });
 }
 
-/** The requester's account, for the panel's fallbacks. */
+/** The requester's account, for the panel's fallbacks: read only for an operator of the instance (#182 T1). */
 export function findRequesterAccount(userId: string) {
   return prisma.user.findUnique({
     where: { id: userId },
@@ -224,7 +224,10 @@ export function countOtherConversationsOf(
   });
 }
 
-/** What the message page needs, by `seq`. */
+/**
+ * What the message page needs, by `seq`. `authorUser` is joined for every
+ * row; the service shows it only for a staff author (`staffAuthorId`).
+ */
 const messageSelect = {
   id: true,
   seq: true,
@@ -232,6 +235,7 @@ const messageSelect = {
   kind: true,
   visibility: true,
   authorType: true,
+  authorUserId: true,
   authorUser: OPERATOR,
   body: true,
   event: true,

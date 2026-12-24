@@ -289,9 +289,59 @@ export function findDeskTicket(
   });
 }
 
-/** Whether the account exists, for a ticket opened on its behalf. */
+/** Whether the account exists, for a ticket an operator of the instance opens on its behalf. */
 export async function accountExists(userId: string): Promise<boolean> {
   return (await prisma.user.count({ where: { id: userId } })) === 1;
+}
+
+/**
+ * What ties a person to an organisation, in ways the organisation's operators
+ * cannot make alone (#182 T1), for a ticket one of them opens on the person's
+ * behalf:
+ *
+ * - `membership`: the person's membership in it, as stored, with the
+ *   organisation's status, for the caller to read through the kernel's
+ *   `effectiveStatus`; null when there is none;
+ * - `acceptedInvitation`: the person accepted an invitation into it (the only
+ *   record of a membership the person agreed to; a membership row by itself
+ *   may have been made by an operator);
+ * - `wroteHere`: the person wrote a message, as the requester, in one of its
+ *   conversations.
+ *
+ * Each read is of this one organisation; nothing of another's is read. All
+ * empty for an account that does not exist.
+ */
+export async function requesterTiesTo(organizationId: string, userId: string) {
+  const [membership, invitation, message] = await Promise.all([
+    prisma.membership.findFirst({
+      where: { userId, ...whereForOrg("own_org", organizationId) },
+      select: { status: true, expiresAt: true, organization: { select: { status: true } } },
+    }),
+    prisma.organizationInvitation.findFirst({
+      where: {
+        ...whereForOrg("own_org", organizationId),
+        acceptedByUserId: userId,
+        acceptedAt: { not: null },
+        revokedAt: null,
+      },
+      select: { id: true },
+    }),
+    prisma.helpdeskMessage.findFirst({
+      where: { authorUserId: userId, authorType: "REQUESTER", conversation: { organizationId } },
+      select: { id: true },
+    }),
+  ]);
+  return {
+    membership: membership
+      ? {
+          status: membership.status,
+          expiresAt: membership.expiresAt,
+          organizationStatus: membership.organization.status,
+        }
+      : null,
+    acceptedInvitation: invitation !== null,
+    wroteHere: message !== null,
+  };
 }
 
 /** Whether the conversation has a chat session that has not ended. */

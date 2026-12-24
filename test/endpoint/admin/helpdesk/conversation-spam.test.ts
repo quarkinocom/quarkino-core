@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ROOT_ORGANIZATION_ID } from "../../../../src/services/organization/constants.js";
 import type { FastifyInstance } from "fastify";
 import { expectError, expectValidationError } from "../../../helpers/contract.js";
 import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
@@ -9,7 +10,7 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
-const { DESK, DESK_MODULES, auditOf, conversation, operator, organization, team } =
+const { DESK, DESK_MODULES, auditOf, conversation, operator, organization, rootOperator, team } =
   await import("../../../helpers/helpdesk-desk.js");
 
 let app: FastifyInstance;
@@ -81,13 +82,15 @@ describe("POST /admin/helpdesk/conversations/{id}/spam — mark it spam, or not"
   });
 
   it("S5 200 · audit — `oversee@all_orgs` with moderate marks another organisation's, logged there", async () => {
-    const a = await organization();
     const b = await organization();
-    const wide = await operator(app, a, ["helpdesk:moderate", "helpdesk:oversee@all_orgs"]);
+    const wide = await rootOperator(app, ["helpdesk:moderate", "helpdesk:oversee@all_orgs"]);
     const c = await conversation(b.id);
     expect((await spam(c.id, wide.headers)).statusCode).toBe(200);
     const [entry] = await auditOf("helpdesk.conversation.spam_marked");
-    expect(entry).toMatchObject({ organizationId: b.id, metadata: { actingOrganizationId: a.id } });
+    expect(entry).toMatchObject({
+      organizationId: b.id,
+      metadata: { actingOrganizationId: ROOT_ORGANIZATION_ID },
+    });
   });
 
   it("S6 400 · validation — isSpam not a boolean", async () => {

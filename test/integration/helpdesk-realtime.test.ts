@@ -13,8 +13,17 @@ const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { asAdmin, asUser } = await import("../helpers/actors.js");
 const { setFeature } = await import("../helpers/features.js");
 const { closeSockets, openWs } = await import("../helpers/realtime.js");
-const { DESK, DESK_MODULES, conversation, operator, organization, team, ticketOn, clientId } =
-  await import("../helpers/helpdesk-desk.js");
+const {
+  DESK,
+  DESK_MODULES,
+  conversation,
+  formTicket,
+  operator,
+  organization,
+  team,
+  ticketOn,
+  clientId,
+} = await import("../helpers/helpdesk-desk.js");
 const { realtimeApi } = await import("../../src/modules/kernel/public/realtime.js");
 const { appendMessage } = await import("../../src/modules/helpdesk/public/index.js");
 const { HELPDESK_STREAM_KINDS, HELPDESK_THREAD_STREAM } =
@@ -222,6 +231,23 @@ describe("the helpdesk's stream kinds (#182 C9, D-011 §5.3)", () => {
       authorUserId: agent1.id,
       body: "internal: the customer is a reseller",
     });
+  });
+});
+
+describe("what a desk message event says of its author (#182 T1)", () => {
+  it("🔒 desk.message — a signed-in requester is named by no account; a staff author by their name", async () => {
+    const a = await organization();
+    const agent = await operator(app, a, ["helpdesk:work"]);
+    const u = await prisma.user.create({
+      data: { email: "u@x.test", firstName: "Global", lastName: "Account" },
+    });
+    const id = await formTicket(a.id, u.id, "Local");
+    await note(id, agent.id, "noted");
+    const desk = (await logOf(deskTopic(id))).filter((e) => e.name === "message");
+    expect(desk).toHaveLength(2);
+    expect(desk[0]!.data).toMatchObject({ authorType: "REQUESTER", author: null });
+    expect(JSON.stringify(desk[0])).not.toMatch(/Global|Account/);
+    expect(desk[1]!.data).toMatchObject({ authorType: "AGENT", author: { id: agent.id } });
   });
 });
 

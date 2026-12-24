@@ -17,6 +17,7 @@ const {
   eventsOf,
   operator,
   organization,
+  rootOperator,
   stored,
   team,
   ticketOn,
@@ -150,7 +151,7 @@ describe("PATCH /admin/helpdesk/tickets/{conversationId} — status, priority, s
     const { a, c, tag } = await world();
     const overseer = await operator(app, a, ["helpdesk:oversee"]);
     expectError(await patch(c.id, overseer.headers, { priority: "LOW" }, tag), 403, "FORBIDDEN");
-    const wide = await operator(app, a, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
+    const wide = await rootOperator(app, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
     const elsewhere = await conversation((await organization()).id);
     await ticketOn(elsewhere, "OPEN");
     const res = await patch(elsewhere.id, wide.headers, { priority: "LOW" }, tag);

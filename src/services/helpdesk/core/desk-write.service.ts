@@ -40,6 +40,7 @@ import {
 } from "../realtime/state-events.js";
 import type { SettableStatus, TicketEvent } from "../ticket/ticket-status.js";
 import { getConversation, visibleConversationOrThrow } from "./conversation.service.js";
+import { staffAuthorId } from "./message-author.js";
 import {
   appendMessage,
   appendMessageInTransaction,
@@ -146,9 +147,10 @@ async function auditIntervention(
 
 const messageNotFound = () => new NotFoundError({ messageKey: "helpdesk.message_not_found" });
 
-/** A message as the desk answers it: the thread's fields, the author by name only. */
+/** A message as the desk answers it: the thread's fields, a staff author by name only. */
 async function messageView(m: HelpdeskMessageRow) {
-  const author = m.authorUserId ? await findOperatorName(m.authorUserId) : null;
+  const authorId = staffAuthorId(m);
+  const author = authorId ? await findOperatorName(authorId) : null;
   return {
     id: m.id,
     seq: m.seq,

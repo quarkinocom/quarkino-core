@@ -8,7 +8,9 @@
  *
  * An operator is shown as `{ id, firstName, lastName }` and nothing more: no
  * email, no role. That is enough to show a colleague's name on a row, and it is
- * all a desk needs to say who holds a conversation.
+ * all a desk needs to say who holds a conversation. A requester is never shown
+ * this way: their account is the instance's, and the desk names them by the
+ * conversation's `requesterName` (#182 T1).
  */
 import {
   openResponse,
@@ -206,8 +208,11 @@ const requesterSchema = {
   type: "object",
   additionalProperties: false,
   description:
-    "Who the conversation is with: the snapshot it was opened with, and the account where there " +
-    "is one. `previousCount` counts only conversations the caller may see.",
+    "Who the conversation is with: the snapshot it was opened with. For an operator of the " +
+    "instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills " +
+    "what the snapshot lacks: its name, email, phone and language. An organisation's operator " +
+    "sees only the snapshot, which holds what the requester gave that organisation. " +
+    "`previousCount` counts only conversations the caller may see.",
   properties: {
     userId: { type: ["string", "null"] },
     visitorId: { type: ["string", "null"] },
@@ -242,7 +247,10 @@ const messageSchema = {
     authorType: { type: "string", enum: ["REQUESTER", "AGENT", "SYSTEM", "INTEGRATION"] },
     author: {
       ...operatorSchema,
-      description: "The account that wrote it, by name; null for a visitor, a guest or the system.",
+      description:
+        "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). " +
+        "Null for every `REQUESTER` message, a signed-in one included: the client names the " +
+        "requester by the conversation's `requesterName`.",
     },
     body: { type: ["string", "null"], description: "Null for an EVENT, and once redacted." },
     event: openResponse(

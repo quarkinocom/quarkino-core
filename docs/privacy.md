@@ -118,6 +118,15 @@ portal or by a form, matched case-blind), and the erasure names the account on e
 transaction so the map blanks it as it blanks the account's own. A file of a guest's conversation
 is named in the copy and not linked: it opens by the guest's link, not by the account.
 
+**What an organisation's desk sees of a person** (#182 T1). A person's account is the instance's,
+not any seller's. An organisation's operator sees what the person gave that organisation, the name,
+address, phone and language written on the conversation, and never the account's email, phone,
+language or name read live; a requester's message names no account. Only an operator who speaks for
+the instance (acting at the root, or holding the grant at `all_orgs`) sees the account behind the
+conversation. A seller may open a ticket for an account only when it already knows the person (an
+accepted membership, or a conversation the person wrote in there); any other id is refused exactly as
+one that does not exist, so a seller cannot learn which accounts exist.
+
 A ticket a signed-in person opens through `/me/helpdesk` (#182 C6) always names their account, so
 it is in their copy and reached by their erasure: the requester routes do not widen the guest gap.
 A guest's ticket opened through `POST /helpdesk/tickets` does: it names the address the guest typed

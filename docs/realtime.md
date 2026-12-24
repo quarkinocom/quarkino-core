@@ -270,6 +270,11 @@ its text back; a screen that already showed it replaces it with the redacted for
 `truncated` is true carries only the first 8 KB of its body: read the message by REST. After
 `rt.reset`, or a first open, read the messages and the lists by REST, then go on live.
 
+On `desk`, a message names its author by `{ id, firstName, lastName }` only when an operator wrote
+it; a requester's message has `author: null`, as on REST, and the panel names the requester by the
+conversation's `requesterName`. The event is said once for every reader, so it carries only what
+every operator who may read the topic may see (#182 T1).
+
 ## Reconnecting without losing or repeating anything
 
 Keep the `id` of the last event you received. On reconnecting, send it back:

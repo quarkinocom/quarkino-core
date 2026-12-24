@@ -12,9 +12,22 @@ vi.mock("../../../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
+const { appendMessage } = await import("../../../../src/services/helpdesk/core/message.service.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
-const { DESK, DESK_MODULES, TICKETS, auditOf, clientId, operator, organization, stored, team } =
-  await import("../../../helpers/helpdesk-desk.js");
+const {
+  DESK,
+  DESK_MODULES,
+  TICKETS,
+  acceptedMember,
+  auditOf,
+  clientId,
+  operator,
+  organization,
+  rootOperator,
+  stored,
+  team,
+  wroteIn,
+} = await import("../../../helpers/helpdesk-desk.js");
 
 let app: FastifyInstance;
 
@@ -50,6 +63,7 @@ async function world() {
   const t = await team(a.id);
   const agent = await operator(app, a, ["helpdesk:work"], [t]);
   const user = await prisma.user.create({ data: { email: `u-${clientId()}@x.test` } });
+  await acceptedMember(a.id, user.id);
   return { a, t, agent, user };
 }
 
@@ -131,6 +145,7 @@ describe("POST /admin/helpdesk/tickets — open a ticket for somebody", () => {
     expect(second.json().ticket.number).toBe(2);
     const b = await organization();
     const there = await operator(app, b, ["helpdesk:work"]);
+    await acceptedMember(b.id, user.id);
     expect((await create(there.headers, ticket({ userId: user.id }))).json().ticket.number).toBe(1);
   });
 
@@ -167,6 +182,74 @@ describe("POST /admin/helpdesk/tickets — open a ticket for somebody", () => {
     const { a, user } = await world();
     const overseer = await operator(app, a, ["helpdesk:oversee"]);
     expectError(await create(overseer.headers, ticket({ userId: user.id })), 403, "FORBIDDEN");
+  });
+
+  it("S10 422 · ownership — a seller opens one only for a customer it knows; the same body as an unknown account", async () => {
+    const [a, b] = [await organization(), await organization()];
+    const seller = await operator(app, a, ["helpdesk:work"]);
+    const u = await prisma.user.create({ data: { email: "u@x.test", firstName: "Una" } });
+    const refused = async (userId: string) => {
+      const res = await create(seller.headers, ticket({ userId }));
+      expect(res.statusCode).toBe(422);
+      return res.json();
+    };
+    const unknown = await refused("cm_nobody_at_all");
+    expect(unknown.error.key).toBe("helpdesk.requester_not_found");
+
+    // A member of another seller only.
+    await acceptedMember(b.id, u.id);
+    expect(await refused(u.id)).toEqual(unknown);
+    // A membership in A an operator made, never accepted by the person.
+    await prisma.membership.create({ data: { userId: u.id, organizationId: a.id } });
+    expect(await refused(u.id)).toEqual(unknown);
+    expect(await prisma.helpdeskConversation.count()).toBe(0);
+
+    // A conversation in A about them, in which only an operator wrote.
+    const about = await prisma.helpdeskConversation.create({
+      data: { organizationId: a.id, channel: "agent", requesterUserId: u.id },
+    });
+    await appendMessage({
+      conversationId: about.id,
+      kind: "TEXT",
+      visibility: "PUBLIC",
+      author: { type: "AGENT", userId: seller.id },
+      body: "We called you.",
+      channel: "panel",
+    });
+    expect(await refused(u.id)).toEqual(unknown);
+    expect(await prisma.helpdeskTicket.count()).toBe(0);
+
+    // The person wrote to A before: A knows them.
+    await wroteIn(a.id, u.id);
+    expect((await create(seller.headers, ticket({ userId: u.id }))).statusCode).toBe(201);
+  });
+
+  it("S11 201 · ownership — an operator of the instance opens one for any account", async () => {
+    const instance = await rootOperator(app, ["helpdesk:work"]);
+    const u = await prisma.user.create({ data: { email: "lone@x.test" } });
+    const res = await create(instance.headers, ticket({ userId: u.id }));
+    expect(res.statusCode).toBe(201);
+    expect(await stored(res.json().conversationId)).toMatchObject({ requesterUserId: u.id });
+    expectFieldValidationError(
+      await create(instance.headers, ticket({ userId: "cm_nobody_at_all" })),
+      "requester.userId",
+    );
+  });
+
+  it("S12 201 · pii — for an account, the ticket's requesterName is what the operator typed, never the account's name", async () => {
+    const { a, agent } = await world();
+    const u = await prisma.user.create({
+      data: { email: "named@x.test", firstName: "Global", lastName: "Name" },
+    });
+    await acceptedMember(a.id, u.id);
+    const res = await create(agent.headers, ticket({ userId: u.id }));
+    expect(res.statusCode).toBe(201);
+    const id = res.json().conversationId;
+    expect((await stored(id)).requesterName).toBeNull();
+    const panel = await app.inject({ method: "GET", url: `${DESK}/${id}`, headers: agent.headers });
+    expect(panel.json().conversation.requesterName).toBeNull();
+    expect(panel.json().requester).toMatchObject({ name: null, email: null });
+    expect(JSON.stringify(panel.json())).not.toMatch(/Global|named@x\.test/);
   });
 
   it("S9 401 · unauth — no session", async () => {

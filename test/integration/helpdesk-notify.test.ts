@@ -65,8 +65,16 @@ const { noticeAppended, requesterEmailJobId, teamNoticeJobId, TEAM_PUSH_WINDOW_M
   await import("../../src/services/helpdesk/notify/dispatcher.js");
 const { claimEmailedUpTo } = await import("../../src/repositories/helpdesk/notify.repository.js");
 const { processHelpdeskJob } = await import("../../src/lib/queue/workers/helpdesk.worker.js");
-const { DESK_MODULES, clientId, conversation, operator, organization, team, ticketOn } =
-  await import("../helpers/helpdesk-desk.js");
+const {
+  DESK_MODULES,
+  acceptedMember,
+  clientId,
+  conversation,
+  operator,
+  organization,
+  team,
+  ticketOn,
+} = await import("../helpers/helpdesk-desk.js");
 
 let app: FastifyInstance;
 
@@ -273,6 +281,7 @@ describe("an agent's public answer (D-011 §7.3)", () => {
 
   it("tells the requester of an operator's public opening message, and of no opening note", async () => {
     const { org, agent, user } = await world();
+    await acceptedMember(org.id, user!.id);
     const scope = (await operatorScopeIn(agent.id, org.id))!;
     const opened = await openTicketOnBehalf(scope, {
       requester: { userId: user!.id },
