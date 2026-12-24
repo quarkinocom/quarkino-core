@@ -202,6 +202,21 @@ describe("helpdesk.auto-close — a solved ticket closed after its organisation'
     expect(await statusOf(due.id)).toBe("OPEN");
   });
 
+  it("a ticket solved again after the candidates were read keeps its new window", async () => {
+    const a = await organization();
+    const due = await ticket(a.id, "SOLVED", { solvedAt: ago(5), updatedAt: ago(5) });
+    seams.afterRead = async () => {
+      seams.afterRead = null;
+      // Reopened by an answer and solved again just now: still SOLVED, its clock restarted.
+      await prisma.helpdeskTicket.update({
+        where: { conversationId: due.id },
+        data: { solvedAt: new Date() },
+      });
+    };
+    expect(await runAutoClose(NOW)).toEqual({ moved: [], skipped: 1 });
+    expect(await statusOf(due.id)).toBe("SOLVED");
+  });
+
   it("a second run moves nothing", async () => {
     const a = await organization();
     await ticket(a.id, "SOLVED", { solvedAt: ago(5), updatedAt: ago(5) });
