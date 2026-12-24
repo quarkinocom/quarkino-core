@@ -79,7 +79,8 @@ export const BUILT_IN_LINE_KINDS = [PHYSICAL_KIND, DIGITAL_KIND, SERVICE_KIND] a
 export const GIFT_PACKAGING_KIND = defineLineKind({
   key: "gift_packaging",
   label: "Gift packaging",
-  supply: "PHYSICAL",
+  // Taxed as the goods it wraps are: the physical kind's supply, asked of it.
+  supply: PHYSICAL_KIND.implementation.supply,
   requiresShipping: false,
   holdsStock: false,
   needsAccount: false,
