@@ -8,7 +8,7 @@ settings: []
 perf:
   notBenchable: "a primary-key read of one configuration row; the list beside it is the one measured"
 i18n: error messages only
-notes: "One tax zone by id, in the shape of its list row. Experimental."
+notes: "One tax zone by id, in the shape of its list row."
 ---
 
 # GET /admin/tax/zones/{id} — one tax zone

@@ -405,7 +405,7 @@ follow.
 
 **Nav** `commerce.tax`. Classes, zones, rates, a customer's tax profile, VAT id check; `resolve` shows which rate applies and
 is worth a small calculator. A class, a zone and a rate are each read by id; a rate is retired by `isActive` or an end date;
-a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`, experimental).
+a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 
 - **A class is retired** with `PATCH` and `isActive: false` (the default class cannot be: 409
   `tax.default_class_required`). A retired class stays on what names it, and a product that does not
