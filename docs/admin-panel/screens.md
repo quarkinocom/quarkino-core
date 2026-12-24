@@ -161,6 +161,9 @@ still refers to the team (409 `department.in_use`): offer deactivation instead. 
 shows leads first and marks a member whose membership has lapsed (`inForce: false`); the picker
 offers only active members of the organisation, and removing someone from a team leaves their
 membership. Removing a member from the organisation takes them off its teams.
+Deactivating a team that still holds open helpdesk conversations is refused with the count (409
+`department.has_open_work`, #182 C8): offer a picker of the organisation's other active teams and
+send its id as `reassignTo` with `isActive: false`; the conversations move there in the same write.
 
 **Members who reach the back office** (#181): an invitation whose role grants something opens `/admin` to the
 person, for that organisation only. The member list should say so beside the role, and removing, suspending or
@@ -804,6 +807,23 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
   beside their rows, never as one error.
 - **A new ticket for somebody**: `POST /admin/helpdesk/tickets`, for an account (`userId`) or a guest
   address. The address is never matched to an account.
+
+### `helpdesk-agent`
+
+**Nav** the panel's header, wherever the `helpdesk` module runs and the operator holds
+`helpdesk:work` (#182 C8). A status switch (`ONLINE`, `AWAY`, `OFFLINE`) and a presence dot, from
+`GET /admin/helpdesk/me`; `PUT /admin/helpdesk/me/status { status }` on a switch. While any panel tab
+is open, `POST /admin/helpdesk/me/heartbeat` every `heartbeat.intervalSeconds` (15): a 429 means a
+second tab beat first; wait `Retry-After`. Show "connecting" while `status` is `ONLINE` and
+`available` is false. Going `AWAY` keeps what the operator owns: say so beside the switch.
+
+### `helpdesk-settings`
+
+**Nav** a Helpdesk tab of a team's page (`helpdesk:configure`). The routing strategy, a picker of
+`strategies` from `GET /admin/helpdesk/departments/{id}/settings`, saved with
+`PUT …/settings { routingStrategy }`. Explain each: `manual` (agents claim), `round_robin` (the
+available member assigned longest ago), `least_loaded` (the one with the fewest open conversations).
+A 422 `helpdesk.routing_strategy_unknown` means the picker is stale: reload it.
 
 ### `ugc`
 

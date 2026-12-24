@@ -14,8 +14,8 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| `helpdesk`   | —                               | 1        | 4            | 1       | 1         |
-| **all**      |                                 | 38       | 185          | 31      | 31        |
+| `helpdesk`   | —                               | 1        | 6            | 1       | 3         |
+| **all**      |                                 | 38       | 187          | 31      | 33        |
 
 ### `kernel` — The kernel
 
@@ -412,12 +412,14 @@ Tickets and live chat: conversations between a requester and an organisation's s
 - **Depends on:** the kernel only
 - **Features (1):** `helpdesk_tickets`
 
-**Route groups (4)**
+**Route groups (6)**
 
 | Scope  | Mounted at        | Feature gate       | Plugin                            |
 | ------ | ----------------- | ------------------ | --------------------------------- |
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskConversationRoutes` |
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskTicketRoutes`       |
+| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskAgentRoutes`        |
+| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskSettingsRoutes`     |
 | me     | `/me/helpdesk`    | `helpdesk_tickets` | `requesterRoutes`                 |
 | public | `/helpdesk`       | `helpdesk_tickets` | `requesterGuestRoutes`            |
 
@@ -425,6 +427,8 @@ Tickets and live chat: conversations between a requester and an organisation's s
 
 - `helpdesk` (`startHelpdeskWorker`)
 
-**Schedules (1)**
+**Schedules (3)**
 
 - `helpdesk-republish` on the `helpdesk` queue
+- `helpdesk-route` on the `helpdesk` queue
+- `helpdesk-unassign-departed` on the `helpdesk` queue
