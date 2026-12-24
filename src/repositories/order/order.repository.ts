@@ -6,7 +6,7 @@ import type { OrgReach } from "../../services/authz/org-reach.js";
 import { captureChange } from "../../services/history/capture.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import type { DeliveryType } from "../../generated/prisma/enums.js";
+import type { DeliveryType, OrderStateCategory } from "../../generated/prisma/enums.js";
 import { getOrderNumberPrefix } from "../../services/settings/site-identity.js";
 import { reportsChanged } from "../../services/reports/invalidation.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
@@ -397,6 +397,12 @@ export async function listOrdersForUserPage(
   return { rows, total };
 }
 
+/** The keys of every state of one category; `Order` holds the key and no relation. */
+async function stateKeysFor(category: OrderStateCategory): Promise<string[]> {
+  const states = await prisma.orderState.findMany({ where: { category }, select: { key: true } });
+  return states.map((state) => state.key);
+}
+
 /**
  * Admin listing: filtered, sorted and paginated.
  *
@@ -408,6 +414,8 @@ export async function listOrdersForUserPage(
  */
 export async function listOrders(opts: {
   stateKey?: string;
+  /** What the order's state is for, whatever its key. */
+  category?: OrderStateCategory;
   /** Date-range predicate from the contract. */
   filter?: Prisma.OrderWhereInput;
   orderBy: Prisma.OrderOrderByWithRelationInput[];
@@ -419,6 +427,8 @@ export async function listOrders(opts: {
   const where: Prisma.OrderWhereInput = {
     ...opts.filter,
     ...(opts.stateKey ? { stateKey: opts.stateKey } : {}),
+    // Under its own key: beside `status` it narrows that rather than replacing it.
+    ...(opts.category ? { NOT: { stateKey: { notIn: await stateKeysFor(opts.category) } } } : {}),
     ...whereForOrg("own_org", opts.organizationId),
   };
   const [rows, total] = await Promise.all([
@@ -620,4 +630,41 @@ export function claimGuestOrdersByAddress(email: string, userId: string) {
     where: { email, userId: null },
     data: { userId },
   });
+}
+
+/** How many orders each of these customers has in the organisation; one with none is left out. */
+export async function countOrdersByCustomer(
+  userIds: readonly string[],
+  organizationId: string,
+): Promise<Map<string, number>> {
+  const rows = await prisma.order.groupBy({
+    by: ["userId"],
+    _count: { _all: true },
+    where: { userId: { in: [...userIds] }, ...whereForOrg("own_org", organizationId) },
+  });
+  return new Map(rows.flatMap((row) => (row.userId ? [[row.userId, row._count._all]] : [])));
+}
+
+/** What a customer paid in the organisation, a row per currency, by code: paid and not cancelled. */
+export async function settledOrdersOfCustomer(userId: string, organizationId: string) {
+  const rows = await prisma.order.groupBy({
+    by: ["currency"],
+    _count: { _all: true },
+    _sum: { totalCents: true, refundedCents: true },
+    _max: { paidAt: true },
+    where: {
+      userId,
+      paidAt: { not: null },
+      cancelledAt: null,
+      ...whereForOrg("own_org", organizationId),
+    },
+    orderBy: { currency: "asc" },
+  });
+  return rows.map((row) => ({
+    currency: row.currency,
+    orders: row._count._all,
+    totalMinor: row._sum.totalCents ?? 0,
+    refundedMinor: row._sum.refundedCents ?? 0,
+    lastPaidAt: row._max.paidAt!.toISOString(),
+  }));
 }

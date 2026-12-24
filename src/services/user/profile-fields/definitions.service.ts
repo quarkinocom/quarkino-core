@@ -69,7 +69,8 @@ async function assertRolesExist(...lists: (string[] | undefined)[]): Promise<voi
 export async function listProfileFieldDefs(includeInactive = false, query: ListQueryInput = {}) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = profileFieldListContract.resolve(query, dateContext);
-  const { rows, total } = await listProfileFieldsPage(includeInactive, {
+  // Asking for the ones switched off is asking to see them.
+  const { rows, total } = await listProfileFieldsPage(includeInactive || query.isActive === false, {
     filter: where,
     orderBy,
     skip: page.skip,

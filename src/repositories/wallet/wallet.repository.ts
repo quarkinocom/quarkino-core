@@ -1257,3 +1257,19 @@ export async function summariseWalletEntries(
     })),
   };
 }
+
+/** What a person's wallets hold, one balance per currency, by code. */
+export async function balancesOfOwner(
+  ownerUserId: string,
+): Promise<{ currency: string; balanceMinor: number }[]> {
+  const rows = await prisma.wallet.groupBy({
+    by: ["currencyCode"],
+    _sum: { balanceMinor: true },
+    where: { ownerUserId },
+    orderBy: { currencyCode: "asc" },
+  });
+  return rows.map((row) => ({
+    currency: row.currencyCode,
+    balanceMinor: row._sum.balanceMinor ?? 0,
+  }));
+}

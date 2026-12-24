@@ -18,6 +18,7 @@ import {
 import {
   addressListResponseSchema,
   adminUserListResponseSchema,
+  adminUserPageResponseSchema,
   adminUserResponseSchema,
   adminUserRoleResponseSchema,
   changeEmailBodySchema,
@@ -65,6 +66,13 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: can_list,
+      config: {
+        listCounts: {
+          customers: { role: "CUSTOMER" },
+          operators: { role: "ADMIN" },
+          disabled: { status: "DISABLED" },
+        },
+      },
       schema: {
         tags: ["admin-users"],
         summary: "List users (paginated; search by email/name/phone; filter by role/status)",
@@ -152,7 +160,7 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
           "the account it became part of; an unknown or erased id is 404.",
         params: idParamsSchema,
         response: {
-          200: withLabelsOnDetail(adminUserResponseSchema),
+          200: withLabelsOnDetail(adminUserPageResponseSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,

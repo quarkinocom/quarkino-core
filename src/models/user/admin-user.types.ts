@@ -40,7 +40,8 @@ export interface AdminUserIdentity {
 }
 
 export interface AdminUserListResult {
-  users: AdminUserListItem[];
+  /** Each account with what the modules say beside it (#222), by the module's key. */
+  users: (AdminUserListItem & { summaries: Record<string, unknown> })[];
   total: number;
   page: number;
   pageSize: number;

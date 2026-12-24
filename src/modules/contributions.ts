@@ -33,6 +33,7 @@ import type { DeclaredBroadcastAudience } from "../services/notifications/broadc
 import type { IdentityProvider } from "../services/identity/define.js";
 import type { NotificationChannelProvider } from "../services/notifications/providers/types.js";
 import type { AuditActionDefinition } from "../services/audit/define.js";
+import type { PersonSummary } from "../services/user/person-summary.js";
 import type { AccountMergeStep } from "../services/account/merge/define.js";
 import type {
   ReportCategoryDefinition,
@@ -304,6 +305,13 @@ export interface KernelContributions {
    * transaction, and what it throws undoes the merge.
    */
   readonly accountMergeSteps?: readonly AccountMergeStep[];
+  /**
+   * What this unit says about a person beside their account
+   * (`definePersonSummary`, #222), each keyed `<unit>.<name>`: counts and
+   * money on the users list and on a user's page, for whoever holds the
+   * permission it names.
+   */
+  readonly personSummaries?: readonly PersonSummary[];
   /**
    * What this unit takes away before a fiscal document goes, when a postponed
    * erasure of it is carried out (`defineErasureDischargeStep`, B8). Every
@@ -728,6 +736,16 @@ export const SLOT_CATALOGUE: readonly SlotInfo[] = Object.freeze([
     status: "open",
     task: "M81 T81.12",
     contractTest: "test/contract/account-merge-steps.test.ts",
+    fromOutside: FROM_OUTSIDE,
+  },
+  {
+    slot: "personSummaries",
+    since: "2.0.0",
+    definedIn: "src/services/user/person-summary.ts",
+    entry: "PersonSummary",
+    status: "open",
+    task: "#222",
+    contractTest: "test/contract/person-summaries.test.ts",
     fromOutside: FROM_OUTSIDE,
   },
   {
