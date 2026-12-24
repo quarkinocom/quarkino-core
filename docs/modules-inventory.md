@@ -14,8 +14,8 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| `helpdesk`   | —                               | 1        | 4            | 1       | 1         |
-| **all**      |                                 | 38       | 185          | 31      | 31        |
+| `helpdesk`   | —                               | 1        | 4            | 1       | 2         |
+| **all**      |                                 | 38       | 185          | 31      | 32        |
 
 ### `kernel` — The kernel
 
@@ -425,6 +425,7 @@ Tickets and live chat: conversations between a requester and an organisation's s
 
 - `helpdesk` (`startHelpdeskWorker`)
 
-**Schedules (1)**
+**Schedules (2)**
 
 - `helpdesk-republish` on the `helpdesk` queue
+- `helpdesk-retention` on the `helpdesk` queue

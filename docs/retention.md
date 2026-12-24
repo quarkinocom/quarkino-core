@@ -106,6 +106,33 @@ what makes the policy enforced rather than merely documented:
 - each run records what it deleted, so an operator can read what a delete loop over production
   actually did.
 
+A job may name an **executor** (`execute`, #182 C12) where a bare `deleteMany` would leave something
+behind that no foreign key reaches. It must delete exactly the rows `purgeWhere` names, which stays
+the predicate the dry-run counts. The helpdesk's `helpdesk_conversations` is the one today: a
+message's files are polymorphic `Attachment` rows and assets in a store, so its executor deletes the
+conversations in batches, each with its messages' attachment rows and the assets uploaded for it,
+and then the stored objects through the media layer. Every runner of the job (the kernel's sweep, an
+operator's purge, the helpdesk's nightly `helpdesk.retention`) takes the files with it.
+
+### The helpdesk's guest backstop
+
+An open conversation has no `closedAt`, so the window above never reaches one. An account's
+conversation is that account's, reached by its erasure. A guest's, opened by an address and never
+answered, would otherwise be kept for ever. The nightly `helpdesk.retention` purges such a
+conversation, with its files, once its last message (`lastMessageAt`, or its creation) is older than
+`helpdesk_retention_days`:
+
+- only an **open** conversation that names **no account** and has **no public operator reply**
+  (`lastAgentMessageAt` null): an answer or a close puts it on the closed clock for good;
+- never without a **notice**: 30 days before, the organisation's ops inbox is told how many will go
+  and on which date (`helpdesk.guest_purge_notice`, the ops audience and `ops_platform` group, not
+  the desk's own notices). The notice is stamped on each conversation (`backstop_noticed_at`); the
+  purge takes only one noticed at least 30 days ago and after its last message, so a run that
+  finds a conversation already overdue only notices it, and a requester's message after the notice
+  restarts the clock and owes a new one;
+- each purge is audited per organisation with its count
+  (`helpdesk.conversations.backstop_purged`).
+
 ## Asking what a purge would take, before it takes it
 
 `GET /admin/retention/dry-run` reports, per registered job, the window, the cutoff instant, **how

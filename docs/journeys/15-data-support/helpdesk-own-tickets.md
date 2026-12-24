@@ -128,6 +128,10 @@ a reply to a ticket that was already open moves nothing and says no ticket event
    requester's "solved" does not make the ticket read-only to operators.
 3. Attachments on the first message of a ticket are not offered; the requester sends them in a
    reply.
+4. Their tickets are in their copy (`support`, `POST /me/data-export`): each ticket's number, subject and
+   status, its public thread with each file by name, type, size and its own link, and its chats;
+   never a note. Erasing the account closes what is still open and blanks what they wrote (#182 C12,
+   [copy and erasure](../00-whole-journeys/data-copy-and-erasure.md)).
 
 ## Operations told here
 
