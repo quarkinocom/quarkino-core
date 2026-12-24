@@ -1,7 +1,7 @@
 /** Request/response schemas for campaigns (M29 T29.11). */
 
 import { paginationMetaProperties } from "../common.schemas.js";
-import { defineListContract } from "../../utils/list-query.js";
+import { defineListContract, windowSituations } from "../../utils/list-query.js";
 import { paginationQueryProperties } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 
@@ -13,6 +13,13 @@ export const campaignListContract = defineListContract({
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["key", "name"],
+  situations: {
+    state: {
+      description:
+        "`running` now, `scheduled` for later, `ended`, or `off` (switched off, whatever its dates).",
+      values: windowSituations("startsAt", "endsAt"),
+    },
+  },
 });
 
 export const campaignListQuerySchema = {

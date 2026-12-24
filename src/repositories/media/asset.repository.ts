@@ -287,6 +287,29 @@ export async function listAssetFolders(organizationId: string) {
   return groups.map((group) => ({ name: group.folder as string, count: group._count._all }));
 }
 
+function matchingAssets({
+  kind,
+  filter,
+  organizationId,
+}: Pick<ListAssetsParams, "kind" | "filter" | "organizationId">): Prisma.AssetWhereInput {
+  return {
+    ...(filter ?? {}),
+    ...(kind ? { kind } : {}),
+    ...whereForOrg("own_org", organizationId),
+  };
+}
+
+/** The size of every asset the list matches, in bytes: the originals, not their sizes made for the web. */
+export async function sumAssetBytes(
+  matching: Pick<ListAssetsParams, "kind" | "filter" | "organizationId">,
+): Promise<number> {
+  const { _sum } = await prisma.asset.aggregate({
+    where: matchingAssets(matching),
+    _sum: { sizeBytes: true },
+  });
+  return Number(_sum.sizeBytes ?? 0);
+}
+
 /** Newest-first page of assets (optionally filtered by kind) plus a total. */
 export function listAssets({
   kind,
@@ -296,13 +319,9 @@ export function listAssets({
   take = 20,
   organizationId,
 }: ListAssetsParams) {
-  // One fragment, both queries — a page narrowed and a total that is not is the
+  // One fragment, every query: a page narrowed and a total that is not is the
   // leak #531 fixed for settings.
-  const where = {
-    ...(filter ?? {}),
-    ...(kind ? { kind } : {}),
-    ...whereForOrg("own_org", organizationId),
-  };
+  const where = matchingAssets({ kind, filter, organizationId });
   return prisma.$transaction([
     prisma.asset.findMany({
       where,

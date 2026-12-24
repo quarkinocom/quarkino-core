@@ -57,6 +57,15 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: fastify.requirePermission("broadcasts.list", "GET /admin/broadcasts"),
+      config: {
+        listCounts: {
+          drafts: { status: "DRAFT" },
+          queued: { status: "QUEUED" },
+          sending: { status: "SENDING" },
+          sent: { status: "SENT" },
+          failed: { status: "FAILED" },
+        },
+      },
       schema: {
         tags: [tag],
         summary: "List broadcasts (paginated)",

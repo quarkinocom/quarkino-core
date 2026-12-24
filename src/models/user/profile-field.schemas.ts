@@ -19,6 +19,7 @@ export const profileFieldListContract = defineListContract({
   defaultSort: ["sortOrder", "key"],
   dateRanges: ["createdAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
+  flags: { isActive: "isActive" },
 });
 
 /**

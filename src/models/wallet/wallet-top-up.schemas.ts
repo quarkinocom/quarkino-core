@@ -275,6 +275,7 @@ export const walletTopUpProductListContract = defineListContract({
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["key", "title"],
+  flags: { enabled: "enabled" },
 });
 
 export const walletTopUpProductListQuerySchema = {

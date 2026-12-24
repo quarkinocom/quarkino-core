@@ -291,6 +291,17 @@ export const claimListContract = defineListContract({
   dateRanges: ["raisedAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["claimNumber", "email"],
+  situations: {
+    status: {
+      description:
+        "`open`: raised or being worked on. `closed`: decided, refused or withdrawn. By what " +
+        "its state is for, so a state an operator added counts too.",
+      values: {
+        open: () => ({ state: { category: { in: ["RAISED", "PROCESSING"] } } }),
+        closed: () => ({ state: { category: { notIn: ["RAISED", "PROCESSING"] } } }),
+      },
+    },
+  },
 });
 
 export const claimQueueQuerySchema = {

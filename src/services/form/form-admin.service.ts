@@ -34,6 +34,7 @@ import type {
   UpdateFormBody,
 } from "../../models/form/form.types.js";
 import { pageMeta } from "../../utils/pagination.js";
+import { formListContract } from "../../models/list.schemas.js";
 import { defaultAscendingListContract, type ListQueryInput } from "../../utils/list-query.js";
 import { assertSurfaceAllows } from "../fields/guard.js";
 import { assertConditionsResolvable } from "../fields/visibility.js";
@@ -433,7 +434,7 @@ async function buildAssignments(
 
 export async function listAllForms(query: ListQueryInput = {}, organizationId: string) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
-  const { where, orderBy, page } = defaultAscendingListContract.resolve(query, dateContext);
+  const { where, orderBy, page } = formListContract.resolve(query, dateContext);
   const { rows, total } = await listFormsPage({
     filter: where,
     orderBy,

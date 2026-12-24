@@ -20,6 +20,7 @@ export const roleListContract = defineListContract({
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["key", "name"],
+  flags: { isSystem: "isSystem" },
 });
 
 /** The vocabulary, so an unknown capability is refused by the schema. */

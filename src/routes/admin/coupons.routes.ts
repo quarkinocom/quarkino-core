@@ -41,6 +41,7 @@ export default function adminCouponRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: can_list,
+      config: { listCounts: { on: { isActive: true }, off: { isActive: false } } },
       schema: {
         tags: ["admin-coupons"],
         summary: "List coupons (paginated)",

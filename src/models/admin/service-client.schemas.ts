@@ -10,6 +10,12 @@ import { paginationMetaProperties, paginationQueryProperties } from "../common.s
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import { defineListContract } from "../../utils/list-query.js";
 
+/** A key that works at `now`: not revoked, not past its end. */
+export const liveKeyWhere = (now: Date) => ({
+  revokedAt: null,
+  OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+});
+
 /** What the list can be sorted and bounded by. */
 export const serviceClientListContract = defineListContract({
   model: "ServiceClient",
@@ -18,6 +24,15 @@ export const serviceClientListContract = defineListContract({
   dateRanges: ["createdAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["key", "name"],
+  situations: {
+    keys: {
+      description: "`live`: clients with a key that works now. `none`: clients with none.",
+      values: {
+        live: (now) => ({ keys: { some: liveKeyWhere(now) } }),
+        none: (now) => ({ keys: { none: liveKeyWhere(now) } }),
+      },
+    },
+  },
 });
 
 export const SERVICE_CLIENT_STATUSES = ["ACTIVE", "DISABLED"] as const;

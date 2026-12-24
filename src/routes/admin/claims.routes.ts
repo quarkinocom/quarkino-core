@@ -65,6 +65,7 @@ export default function adminClaimRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: read,
+      config: { listCounts: { open: { status: "open" }, closed: { status: "closed" } } },
       schema: {
         tags: [tag],
         summary: "The return queue",

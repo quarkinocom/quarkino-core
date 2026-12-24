@@ -1,7 +1,7 @@
 /** Request/response schemas for customer groups & price lists (M29 T29.10). */
 
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
-import { defineListContract } from "../../utils/list-query.js";
+import { defineListContract, windowSituations } from "../../utils/list-query.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 
 /** What the customer groups list can be sorted and bounded by (#544 T544.4). */
@@ -22,6 +22,13 @@ export const priceListListContract = defineListContract({
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["key", "name"],
+  situations: {
+    state: {
+      description:
+        "`running` now, `scheduled` for later, `ended`, or `off` (switched off, whatever its dates).",
+      values: windowSituations("validFrom", "validTo"),
+    },
+  },
 });
 
 export const customerGroupListQuerySchema = {

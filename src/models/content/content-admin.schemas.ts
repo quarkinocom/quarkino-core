@@ -6,6 +6,8 @@ import {
   paginationQueryProperties,
 } from "../common.schemas.js";
 import { ascendingListQueryProperties } from "../list.schemas.js";
+import { REPORT_CALENDARS } from "../../utils/calendars.js";
+import { defineListContract } from "../../utils/list-query.js";
 import { fieldComputationRef, fieldConditionSchema } from "../fields/condition.schema.js";
 import { TYPE_KEY_PATTERN } from "./type-key.js";
 const CONTENT_FIELD_TYPES = [
@@ -152,11 +154,21 @@ export const listContentFieldsQuerySchema = {
   },
 } as const;
 
+/** The content types list: oldest first, and by whether a type is on. */
+export const contentTypeListContract = defineListContract({
+  model: "ContentType",
+  sortable: { createdAt: "createdAt" },
+  defaultSort: "createdAt",
+  dateRanges: ["createdAt"],
+  calendarAwareDates: [...REPORT_CALENDARS],
+  flags: { isActive: "isActive" },
+});
+
 export const listContentTypesQuerySchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    ...ascendingListQueryProperties,
+    ...contentTypeListContract.queryProperties,
     kind: { type: "string", enum: ["COLLECTION", "SINGLETON", "BLOCK"] },
     ...paginationQueryProperties,
   },

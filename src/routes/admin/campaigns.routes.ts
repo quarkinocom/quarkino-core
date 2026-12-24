@@ -41,6 +41,14 @@ export default function adminCampaignRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: can_list,
+      config: {
+        listCounts: {
+          running: { state: "running" },
+          scheduled: { state: "scheduled" },
+          ended: { state: "ended" },
+          off: { state: "off" },
+        },
+      },
       schema: {
         tags: [tag],
         summary: "List campaigns (paginated)",

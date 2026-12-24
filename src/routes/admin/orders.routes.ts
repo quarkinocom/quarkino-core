@@ -184,6 +184,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       preHandler: fastify.requireSupervisionToNameAnother("GET /admin/orders", {
         freeToNameOthers: ["ownerId"],
       }),
+      config: { listCounts: { needsWork: { needsWork: true }, drafts: { status: "draft" } } },
       schema: {
         tags: [tag],
         summary:

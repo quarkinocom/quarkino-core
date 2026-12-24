@@ -22,6 +22,8 @@ import {
   findAssetByIdForOrg,
   listAssetFolders,
   listAssets,
+  sumAssetBytes,
+  type ListAssetsParams,
   updateAsset,
   updateAssetAt,
   type UpdateAssetInput,
@@ -458,6 +460,8 @@ export interface ListMediaParams extends ListQueryInput {
   /** Only assets in no folder. Not meaningful with `folder`. */
   unfiled?: boolean;
   mimeFamily?: MimeFamily;
+  /** Also answer the size of everything the filters match. */
+  withSize?: boolean;
   page?: number;
   pageSize?: number;
   /** The acting organisation (M33 T33.5b). */
@@ -471,6 +475,7 @@ export async function listMedia({
   folder,
   unfiled,
   mimeFamily,
+  withSize,
   ...query
 }: ListMediaParams) {
   if (folder !== undefined && unfiled === true) {
@@ -485,7 +490,7 @@ export async function listMedia({
   // The descriptive text lives in a map per locale, so it is searched under the
   // locales the instance has enabled: a key outside them cannot have been written.
   const locales = words ? await getEnabledLocales() : [];
-  const [assets, total] = await listAssets({
+  const matching = {
     kind,
     filter: {
       ...where,
@@ -504,12 +509,13 @@ export async function listMedia({
           }
         : {}),
     },
-    orderBy,
-    skip: page.skip,
-    take: page.take,
     organizationId,
-  });
-  return { assets, ...pageMeta(total, page) };
+  } satisfies ListAssetsParams;
+  const [[assets, total], totalBytes] = await Promise.all([
+    listAssets({ ...matching, orderBy, skip: page.skip, take: page.take }),
+    withSize ? sumAssetBytes(matching) : undefined,
+  ]);
+  return { assets, ...pageMeta(total, page), ...(totalBytes === undefined ? {} : { totalBytes }) };
 }
 
 /** What an operator may change about an asset without touching its bytes (#1470 D3). */

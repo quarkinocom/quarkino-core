@@ -233,6 +233,11 @@ export const assetListResponseSchema = {
   properties: {
     assets: { type: "array", items: assetSchema },
     total: { type: "integer" },
+    totalBytes: {
+      type: "integer",
+      description:
+        "With `withSize`: the original files of every asset the filters match, in bytes.",
+    },
     page: { type: "integer" },
     pageSize: { type: "integer" },
   },
@@ -327,6 +332,10 @@ export const listMediaQuerySchema = {
     mimeFamily: {
       type: "string",
       enum: ["image", "video", "audio", "application", "text", "font"],
+    },
+    withSize: {
+      type: "boolean",
+      description: "Answer `totalBytes` beside the page: the size of every asset it matches.",
     },
     page: { type: "integer", minimum: 1, default: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },

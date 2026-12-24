@@ -167,6 +167,7 @@ export const couponListContract = defineListContract({
   dateRanges: ["createdAt", "updatedAt"],
   calendarAwareDates: [...REPORT_CALENDARS],
   search: ["code", "description"],
+  flags: { isActive: "isActive" },
 });
 
 export const couponListQuerySchema = {

@@ -1,3 +1,4 @@
+import listCountsPlugin from "./plugins/list-counts.plugin.js";
 import { collectViewListSchemas } from "./services/admin/saved-view-lists.js";
 import {
   beginRequestContext,
@@ -270,6 +271,7 @@ export async function buildApp(options: BuildAppOptions = {}) {
   app.addHook("onRoute", (route) => assertAbuseActionsDeclared(route.url, route.config));
   // The lists a saved view filters (#147), read as their routes register.
   collectViewListSchemas(app);
+  await app.register(listCountsPlugin); // #222 — `?counts=` on a list that names some
   await app.register(multipartPlugin);
   await app.register(authPlugin, { composition });
   await app.register(clientAuthPlugin, { composition }); // M81 T81.13: a service client's key

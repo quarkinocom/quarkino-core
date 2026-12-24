@@ -3,6 +3,7 @@ import addFormats from "ajv-formats";
 import type { FastifyInstance } from "fastify";
 import { ValidationError } from "../../utils/app-error.js";
 import type { AdminResource } from "./admin-resources.js";
+import { forwardedHeaders, inTime, listTotal } from "./list-count.js";
 
 /**
  * The admin list a saved view of each resource filters (#147).
@@ -56,11 +57,9 @@ export function collectViewListSchemas(app: FastifyInstance): void {
 
 /** How many views of one page are counted; the rest answer `count: null`. */
 export const MAX_COUNTED_VIEWS = 20;
-/** How long one count may take before it answers `null`. */
-export const COUNT_TIMEOUT_MS = 2000;
 
 /** Paging and ordering are the VIEW's other keys (or the list's), never a filter. */
-const NOT_A_FILTER = new Set(["page", "pageSize", "sort", "limit", "offset", "cursor"]);
+const NOT_A_FILTER = new Set(["counts", "page", "pageSize", "sort", "limit", "offset", "cursor"]);
 
 const MAX_COLUMNS = 50;
 const MAX_NAME = 80;
@@ -156,23 +155,6 @@ export function assertNamedViewQuery(
   }
 }
 
-/** The querystring a filter object becomes: arrays are repeated keys, the rest strings. */
-export function toQueryString(filters: Record<string, unknown>): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    if (value === undefined || value === null) continue;
-    const items: unknown[] = Array.isArray(value) ? value : [value];
-    for (const item of items) {
-      params.append(key, typeof item === "object" ? JSON.stringify(item) : `${item as string}`);
-    }
-  }
-  params.set("page", "1");
-  params.set("pageSize", "1");
-  return params.toString();
-}
-
-const HOP_HEADERS = new Set(["host", "content-length", "connection", "transfer-encoding"]);
-
 /**
  * The lists, reached through the running server and AS THE CALLER (#147).
  *
@@ -185,11 +167,7 @@ export function listsThrough(
   app: FastifyInstance,
   headers: Record<string, string | string[] | undefined>,
 ): ViewLists {
-  const forwarded: Record<string, string> = {};
-  for (const [name, value] of Object.entries(headers)) {
-    if (value === undefined || HOP_HEADERS.has(name)) continue;
-    forwarded[name] = Array.isArray(value) ? value.join(", ") : value;
-  }
+  const forwarded = forwardedHeaders(headers);
   const urlOf = (resource: string): string | undefined =>
     (SAVED_VIEW_LIST_URLS as Record<string, string>)[resource];
   return {
@@ -202,15 +180,7 @@ export function listsThrough(
     async count(resource, filters) {
       const url = urlOf(resource);
       if (!url) throw new Error("no list");
-      const res = await app.inject({
-        method: "GET",
-        url: `${url}?${toQueryString(filters)}`,
-        headers: forwarded,
-      });
-      if (res.statusCode !== 200) throw new Error(`list answered ${res.statusCode}`);
-      const total = res.json<{ total?: unknown }>().total;
-      if (typeof total !== "number") throw new Error("list has no total");
-      return total;
+      return listTotal(app, url, filters, forwarded);
     },
   };
 }
@@ -225,10 +195,7 @@ export async function countView(
   if (!isNamedViewQuery(query) || !(resource in SAVED_VIEW_LIST_URLS)) return null;
   const filters = query.filters ?? {};
   try {
-    return await Promise.race([
-      lists.count(resource, filters),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), COUNT_TIMEOUT_MS).unref()),
-    ]);
+    return await inTime(lists.count(resource, filters));
   } catch {
     return null;
   }

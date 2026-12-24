@@ -1193,6 +1193,13 @@ export const orderAdminListQuerySchema = {
     },
     label: labelFilterQueryProperty,
     status: STATE_KEY,
+    needsWork: {
+      type: "boolean",
+      const: true,
+      description:
+        "Only orders that are paid and not finished: every state between payment and the end, " +
+        "the ones an operator added included.",
+    },
     ...paginationQueryProperties,
   },
   additionalProperties: false,
