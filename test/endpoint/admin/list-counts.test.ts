@@ -14,6 +14,7 @@ import { setFeature } from "../../helpers/features.js";
  */
 
 const { buildApp } = await import("../../../src/app.js");
+const { countThrough } = await import("../../../src/services/admin/list-count.js");
 const { prisma, resetDatabase, seedClaimWorkflowForTest, seedOrderWorkflowForTest } =
   await import("../../helpers/db.js");
 
@@ -141,6 +142,30 @@ describe("GET lists — ?counts= (#222)", () => {
       published: 2,
       drafts: 0,
     });
+  });
+
+  it("🔒 a count skips the rate limit and nothing else: the permission and the organisation hold", async () => {
+    const other = await prisma.organization.create({ data: { key: next("org"), name: "Other" } });
+    for (const organizationId of [ROOT_ORGANIZATION_ID, ROOT_ORGANIZATION_ID, other.id]) {
+      await prisma.form.create({
+        data: { organizationId, slug: next("form"), title: "F", status: "PUBLISHED" },
+      });
+    }
+    const page = "/admin/forms?counts=published";
+    const without = await asOperatorIn(app, other, ["media:manage"]);
+    const refused = await app.inject({ method: "GET", url: page, headers: without.headers });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json()).not.toHaveProperty("counts");
+
+    // The inner read itself, as each of them: what answers when the page's own
+    // checks are not in front of it.
+    const count = (headers: Record<string, string>) =>
+      countThrough(app, "/admin/forms", { status: "PUBLISHED" }, headers);
+    expect(await count(without.headers)).toBeNull();
+    expect(await count({})).toBeNull();
+    const theirs = await asOperatorIn(app, other, ["forms:manage"]);
+    expect(await count(theirs.headers)).toBe(1);
+    expect(await count({ cookie: (await asAdmin(app)).cookie! })).toBe(2);
   });
 
   it("🔴 entries with a date to go live, or to be taken down, beside the state they are in", async () => {

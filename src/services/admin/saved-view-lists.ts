@@ -195,7 +195,7 @@ export async function countView(
   if (!isNamedViewQuery(query) || !(resource in SAVED_VIEW_LIST_URLS)) return null;
   const filters = query.filters ?? {};
   try {
-    return await inTime(lists.count(resource, filters));
+    return await inTime(() => lists.count(resource, filters));
   } catch {
     return null;
   }

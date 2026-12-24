@@ -229,7 +229,8 @@ Offer a filter or a sort only where the operation declares it.
 for the figures over a table and the numbers on its tabs. A count is the list's own total for a set of its
 own filters, so the tab, opened with the filter, shows as many rows as its number said. The page's other
 filters do not narrow it. An unknown name is 400; one that could not be counted in time is `null`: leave the
-number out. Ask for the names only when the screen draws them, and not again for each page.
+number out. Ask for the names only when the screen draws them, and not again for each page. A page
+and its counts are one request to the rate limit.
 
 | List                                | Names                                             | The filter it added |
 | ----------------------------------- | ------------------------------------------------- | ------------------- |

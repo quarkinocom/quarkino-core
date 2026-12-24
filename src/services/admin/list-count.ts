@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { asInnerRead } from "../../lib/inner-read.js";
 
 /**
  * Counting a list by calling it, as the caller (#147, #222): the list's own
@@ -7,8 +8,26 @@ import type { FastifyInstance } from "fastify";
  * reach one the operator could not see.
  */
 
-/** How long one count may take before it answers `null`. */
+/** How long one count may take before it answers `null`, its wait for a turn included. */
 export const COUNT_TIMEOUT_MS = 2000;
+
+/**
+ * How many counts this process reads at once, whoever asked (#222).
+ *
+ * Giving up on a count does not stop its query, which holds a connection until
+ * the database answers. So a turn is held until the READ ends and not until the
+ * wait does: however slow counts are, they never hold more of the pool than
+ * this, and the rest of it is left to the pages themselves.
+ */
+export const COUNTS_AT_ONCE = 4;
+
+let reading = 0;
+const waiting: (() => void)[] = [];
+
+function endTurn(): void {
+  reading -= 1;
+  waiting.shift()?.();
+}
 
 /** The querystring a filter object becomes: arrays are repeated keys, the rest strings. */
 export function toQueryString(filters: Record<string, unknown>): string {
@@ -54,19 +73,35 @@ export async function listTotal(
   filters: Record<string, unknown>,
   headers: Record<string, string>,
 ): Promise<number> {
-  const res = await app.inject({ method: "GET", url: `${url}?${toQueryString(filters)}`, headers });
+  const res = await asInnerRead(() =>
+    app.inject({ method: "GET", url: `${url}?${toQueryString(filters)}`, headers }),
+  );
   if (res.statusCode !== 200) throw new Error(`list answered ${res.statusCode}`);
   const total = res.json<{ total?: unknown }>().total;
   if (typeof total !== "number") throw new Error("list has no total");
   return total;
 }
 
-/** The count, or null once it has taken {@link COUNT_TIMEOUT_MS}. */
-export function inTime(count: Promise<number>): Promise<number | null> {
-  return Promise.race([
-    count,
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), COUNT_TIMEOUT_MS).unref()),
-  ]);
+/**
+ * The count, or null once it has taken {@link COUNT_TIMEOUT_MS}. It waits for
+ * one of the {@link COUNTS_AT_ONCE} turns; one whose time is up before its turn
+ * comes is never read.
+ */
+export function inTime(read: () => Promise<number>): Promise<number | null> {
+  return new Promise((resolve, reject) => {
+    const start = () => {
+      reading += 1;
+      read().then(resolve, reject).finally(endTurn);
+    };
+    const late = setTimeout(() => {
+      const place = waiting.indexOf(start);
+      if (place !== -1) waiting.splice(place, 1);
+      resolve(null);
+    }, COUNT_TIMEOUT_MS);
+    late.unref();
+    if (reading < COUNTS_AT_ONCE) start();
+    else waiting.push(start);
+  });
 }
 
 /** One count, or null for one that failed: a figure never costs the page it stands on. */
@@ -77,7 +112,7 @@ export async function countThrough(
   headers: Record<string, string>,
 ): Promise<number | null> {
   try {
-    return await inTime(listTotal(app, url, filters, headers));
+    return await inTime(() => listTotal(app, url, filters, headers));
   } catch {
     return null;
   }
