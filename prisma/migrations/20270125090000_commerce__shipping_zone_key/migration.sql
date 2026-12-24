@@ -7,7 +7,11 @@
 -- is also the key the shop recipe gives it. A second zone of one name, and a name
 -- with no latin letter or digit, take the row's own id after it, which nothing
 -- else can hold.
-ALTER TABLE "shipping_zones" ADD COLUMN "key" TEXT;
+--
+-- The column has a default in the database, so the previous version can still make
+-- a zone while the new one rolls out; it is NOT NULL from its first moment.
+-- lock-ok: shipping_zones holds a handful of rows (the regions a shop delivers to), so the rewrite is brief.
+ALTER TABLE "shipping_zones" ADD COLUMN "key" TEXT NOT NULL DEFAULT (gen_random_uuid())::text;
 
 UPDATE "shipping_zones" AS z
 SET "key" = CASE
@@ -28,9 +32,7 @@ FROM (
 ) AS k
 WHERE k."id" = z."id";
 
--- A default in the database, so the previous version can still make a zone while
--- the new one rolls out.
-ALTER TABLE "shipping_zones" ALTER COLUMN "key" SET DEFAULT (gen_random_uuid())::text;
-ALTER TABLE "shipping_zones" ALTER COLUMN "key" SET NOT NULL;
-
+-- lock-ok: the same handful of rows, so the build is brief.
 CREATE UNIQUE INDEX "shipping_zones_key_key" ON "shipping_zones"("key");
+
+ANALYZE "shipping_zones";
