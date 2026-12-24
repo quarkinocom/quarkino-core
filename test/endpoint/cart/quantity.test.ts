@@ -153,7 +153,7 @@ describe("PATCH /cart/lines/{lineKey} — a line's quantity, and POST /cart/line
     });
 
   it("adds 4 of a counted unit in one request; the row and the answer agree", async () => {
-    const { productId } = await counted("nuts", 2_500, 10);
+    const { productId } = await counted("bolts", 2_500, 10);
     const cookie = await openGuestCart(app);
 
     const res = await add(cookie, { productId, quantity: 4 });
