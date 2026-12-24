@@ -13,6 +13,7 @@ import {
 } from "../../services/export/export.service.js";
 import { exporterCatalog } from "../../services/export/registry.js";
 import { EXPORT_REQUEST_LIMIT } from "../../config/rate-limit-tiers.js";
+import { savedViewsOf } from "../../services/export/filters.js";
 import { exportQuotaStatus } from "../../services/export/quota.js";
 import type { ExportActor } from "../../services/export/gate.js";
 import type { TransferJob } from "../../generated/prisma/client.js";
@@ -38,6 +39,8 @@ function actorFrom(request: FastifyRequest): ExportActor {
   };
 }
 
+type SavedViewOf = Awaited<ReturnType<typeof savedViewsOf>>;
+
 /**
  * What a job looks like on the wire.
  *
@@ -46,7 +49,7 @@ function actorFrom(request: FastifyRequest): ExportActor {
  * `errorDetail` is written for ops rather than for the requester — the
  * requester reads `errorKey`, which the client localizes.
  */
-function toJobDto(job: TransferJob) {
+function toJobDto(job: TransferJob, savedViewOf: SavedViewOf) {
   return {
     id: job.id,
     direction: job.direction,
@@ -54,6 +57,7 @@ function toJobDto(job: TransferJob) {
     format: job.format,
     definitionKey: job.definitionKey,
     filters: job.filters,
+    savedView: savedViewOf(job.savedViewId),
     columnKeys: job.columnKeys,
     includesPersonal: job.includesPersonal,
     progress: job.progress,
@@ -71,9 +75,9 @@ function toJobDto(job: TransferJob) {
 }
 
 /** One job on its own: for an import, its last preview's summary and the apply's outcome. */
-function toJobDetailDto(job: TransferJob) {
+function toJobDetailDto(job: TransferJob, savedViewOf: SavedViewOf) {
   return {
-    ...toJobDto(job),
+    ...toJobDto(job, savedViewOf),
     importPreview: job.direction === "IMPORT" ? (job.previewSummary ?? null) : null,
     importResult: job.direction === "IMPORT" ? (job.importResult ?? null) : null,
   };
@@ -130,7 +134,8 @@ export async function createExport(
     },
     actorFrom(request),
   );
-  return reply.code(202).send({ job: toJobDto(job) });
+  const savedViewOf = await savedViewsOf([job], request.adminUser!);
+  return reply.code(202).send({ job: toJobDto(job, savedViewOf) });
 }
 
 export interface ListJobsQuery extends PageRequest {
@@ -173,7 +178,11 @@ export async function listExportJobs(
     paging.take,
     paging.skip,
   );
-  return reply.code(200).send({ jobs: jobs.map(toJobDto), ...pageMeta(total, paging) });
+  const savedViewOf = await savedViewsOf(jobs, request.adminUser!);
+  return reply.code(200).send({
+    jobs: jobs.map((job) => toJobDto(job, savedViewOf)),
+    ...pageMeta(total, paging),
+  });
 }
 
 export async function getExportJob(
@@ -181,7 +190,8 @@ export async function getExportJob(
   reply: FastifyReply,
 ) {
   const job = await requireOwnTransferJob(request.params.id, actorFrom(request));
-  return reply.code(200).send({ job: toJobDetailDto(job) });
+  const savedViewOf = await savedViewsOf([job], request.adminUser!);
+  return reply.code(200).send({ job: toJobDetailDto(job, savedViewOf) });
 }
 
 export async function cancelExportJob(

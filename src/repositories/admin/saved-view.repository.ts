@@ -133,6 +133,20 @@ export function findVisibleViewById(
   });
 }
 
+/** The names of these views, for the ones this admin may see. */
+export async function findVisibleViewNames(
+  ids: string[],
+  adminId: string,
+  roleIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const views = await prisma.savedView.findMany({
+    where: { id: { in: ids }, OR: visibleToAdmin(adminId, roleIds) },
+    select: { id: true, name: true },
+  });
+  return new Map(views.map((view) => [view.id, view.name]));
+}
+
 export async function listVisibleViewsPage(
   adminId: string,
   roleIds: readonly string[],

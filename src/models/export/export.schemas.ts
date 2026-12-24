@@ -133,6 +133,21 @@ export const transferJobSchema = {
     format: { type: "string", enum: ["CSV", "XLSX", "JSONL", "JSON"] },
     definitionKey: { type: "string" },
     filters: openResponse(OPEN_REASON.filters),
+    savedView: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["id", "name"],
+      description:
+        "The saved view the filters came from. `filters` is what the file was made with, even if " +
+        "the view has changed since. Null: none was used, or the job is older than this field.",
+      properties: {
+        id: { type: "string" },
+        name: {
+          type: ["string", "null"],
+          description: "Null when the view is gone or no longer shared with the reader.",
+        },
+      },
+    },
     columnKeys: { type: "array", items: { type: "string" } },
     includesPersonal: { type: "boolean" },
     progress: { type: "integer" },
