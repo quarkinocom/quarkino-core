@@ -80,6 +80,39 @@ export function conversation(organizationId: string, over: ConversationOver = {}
   });
 }
 
+/**
+ * `userId` accepted an invitation into `organizationId`: the invitation, spent
+ * by them, and the ACTIVE membership it left. The tie an organisation's
+ * operator may open a ticket on (#182 T1); a bare membership row is not one.
+ */
+export async function acceptedMember(organizationId: string, userId: string) {
+  await prisma.organizationInvitation.create({
+    data: {
+      organizationId,
+      email: `inv-${unique()}@x.test`,
+      tokenHash: crypto.randomUUID(),
+      expiresAt: new Date(Date.now() + 86_400_000),
+      acceptedAt: new Date(),
+      acceptedByUserId: userId,
+    },
+  });
+  await prisma.membership.create({ data: { userId, organizationId } });
+}
+
+/** `userId` wrote, as the requester, in a conversation of `organizationId`: the other tie. */
+export async function wroteIn(organizationId: string, userId: string) {
+  const c = await conversation(organizationId, { requesterUserId: userId });
+  await appendMessage({
+    conversationId: c.id,
+    kind: "TEXT",
+    visibility: "PUBLIC",
+    author: { type: "REQUESTER", userId },
+    body: "Hello",
+    channel: "portal",
+  });
+  return c;
+}
+
 /** Write `n` messages through the real append: odd ones from the requester, even ones notes. */
 export async function thread(conversationId: string, n: number, agentId: string) {
   for (let i = 1; i <= n; i += 1) {

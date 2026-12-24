@@ -289,9 +289,41 @@ export function findDeskTicket(
   });
 }
 
-/** Whether the account exists, for a ticket opened on its behalf. */
+/** Whether the account exists, for a ticket an operator of the instance opens on its behalf. */
 export async function accountExists(userId: string): Promise<boolean> {
   return (await prisma.user.count({ where: { id: userId } })) === 1;
+}
+
+/**
+ * What ties a person to an organisation, in ways the organisation's operators
+ * cannot make alone (#182 T1), for a ticket one of them opens on the person's
+ * behalf:
+ *
+ * - `acceptedInvitation`: the person accepted an invitation into it (the only
+ *   record of a membership the person agreed to; a membership row by itself
+ *   may have been made by an operator);
+ * - `wroteHere`: the person wrote a message, as the requester, in one of its
+ *   conversations.
+ *
+ * Both false for an account that does not exist.
+ */
+export async function requesterTiesTo(organizationId: string, userId: string) {
+  const [invitation, message] = await Promise.all([
+    prisma.organizationInvitation.findFirst({
+      where: {
+        organizationId,
+        acceptedByUserId: userId,
+        acceptedAt: { not: null },
+        revokedAt: null,
+      },
+      select: { id: true },
+    }),
+    prisma.helpdeskMessage.findFirst({
+      where: { authorUserId: userId, authorType: "REQUESTER", conversation: { organizationId } },
+      select: { id: true },
+    }),
+  ]);
+  return { acceptedInvitation: invitation !== null, wroteHere: message !== null };
 }
 
 /** Whether the conversation has a chat session that has not ended. */
