@@ -202023,7 +202023,7 @@
             "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
           }
         },
-        "summary": "An operator made, changed or deleted a campaign; its window is in the payload.",
+        "summary": "An operator made, changed or deleted a campaign; its window is in the payload. A campaign is the instance's own, so the payload names no organizationId.",
         "tags": [
           "webhooks-sent"
         ],
@@ -202238,6 +202238,121 @@
           }
         },
         "summary": "An order moved from one workflow state to another.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "commerce.price.changed": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "currencies": {
+                        "items": {
+                          "maxLength": 8,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "maxItems": 64,
+                        "minItems": 1,
+                        "type": "array"
+                      },
+                      "entryId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "slug": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "entryId",
+                      "organizationId",
+                      "slug",
+                      "currencies"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "commerce.price.changed",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A product's price was saved or removed on its own; the currencies it moved in.",
         "tags": [
           "webhooks-sent"
         ],
@@ -202931,7 +203046,7 @@
             "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
           }
         },
-        "summary": "A menu was made, changed or deleted, or one of its links changed.",
+        "summary": "A menu was made, changed or deleted, or one of its links changed. A menu is the instance's own, so the payload names no organizationId.",
         "tags": [
           "webhooks-sent"
         ],
@@ -203040,7 +203155,7 @@
             "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
           }
         },
-        "summary": "A taxonomy was made, changed or deleted, or its terms were reordered.",
+        "summary": "A taxonomy was made, changed or deleted, or its terms were reordered. A taxonomy is the instance's own, so the payload names no organizationId.",
         "tags": [
           "webhooks-sent"
         ],
@@ -203159,7 +203274,7 @@
             "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
           }
         },
-        "summary": "A term was made, changed, moved or deleted; previousSlug says when its slug changed.",
+        "summary": "A term was made, changed, moved or deleted; previousSlug says when its slug changed. A term is the instance's own, so the payload names no organizationId.",
         "tags": [
           "webhooks-sent"
         ],

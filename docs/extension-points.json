@@ -71,6 +71,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "commerce.price.changed",
+      "kind": "event",
+      "owner": "commerce",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "commerce.salePanels",
       "kind": "slot",
       "owner": "commerce",
