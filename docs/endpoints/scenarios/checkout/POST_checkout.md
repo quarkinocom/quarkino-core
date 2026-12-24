@@ -123,6 +123,22 @@ they were:
 A replay of the earlier checkout's `Idempotency-Key` still answers its first `201`, the order now
 cancelled. U1 to U7 are held by `test/endpoint/checkout/supersede.test.ts`.
 
+## The email of an account that has none (P0-7, F-205)
+
+A signed-in buyer's order takes the account's email. An account made by phone alone has none, and the
+body's `email` was ignored, so such a buyer could not check out (400 `checkout.email_required`). Now:
+
+- **The body's `email` stands in for the account's** when the account has none. It is kept on the
+  order only. The account is never given an email its owner did not give it; adding one to the
+  account, verified, is the account's own route.
+- **Without one, 422 `checkout.account_email_required`**, with the `email` field named: a field to
+  fill in, not a malformed request.
+- **An account that has an email keeps it.** A body `email` beside it is ignored, so a request cannot
+  send another person's receipts somewhere else.
+- **A guest is answered as before:** 400 `checkout.email_required` without one.
+
+E1 to E4 are held by `test/endpoint/checkout/account-email.test.ts`.
+
 ## 🔴 Count orders FOR THE CART — the acceptance criterion's phrasing is load-bearing
 
 AC 2 says _"asserted by counting `Order` rows for the cart, not by comparing two 200s"_. Both halves
@@ -197,6 +213,10 @@ disagree the day the rule changes.
 | U5  | the second checkout without consent                                              | 400 `checkout.terms_required`; the first order and its hold as they were                                                             | validation         |
 | U6  | another basket's unpaid order                                                    | left as it was                                                                                                                       | ownership          |
 | U7  | 🔴 two second checkouts at once, met at a rendezvous                             | 201 and 409 `checkout.in_progress`; the first cancelled once, one live order, one hold                                               | conflict           |
+| E1  | a phone-only account sends `email`                                               | 201; the order has it, lower-cased; the account still has no email                                                                   | happy              |
+| E2  | a phone-only account sends none                                                  | 422 `checkout.account_email_required`, `fieldKeys.email`; no order                                                                   | validation         |
+| E3  | an account with an email sends another                                           | 201; the order has the account's                                                                                                     | happy              |
+| E4  | a guest sends none                                                               | 400 `checkout.email_required`, as before                                                                                             | validation         |
 
 **Not applicable:** `unauth` (public by design — a guest checkout is the point; S1 is the shop's own
 gate), `forbidden` in the capability sense, `notfound` (no id in the path), `ownership` (the cart

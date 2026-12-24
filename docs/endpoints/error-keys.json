@@ -1237,6 +1237,12 @@
       "codes": ["BAD_GATEWAY"]
     },
     {
+      "key": "checkout.account_email_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "checkout.delivery_date_unavailable",
       "unit": "commerce",
       "statuses": [400],
