@@ -8,6 +8,7 @@ import {
 } from "../../controllers/catalog/catalog-public.controller.js";
 import {
   facetsResponseSchema,
+  productListQuerySchema,
   productListResponseSchema,
   productQuerySchema,
   productCurrencyQuerySchema,
@@ -44,7 +45,7 @@ export default function catalogRoutes(fastify: FastifyInstance) {
         tags: ["catalog"],
         summary: "List published products (filter, sort, search, paginate)",
         operationId: "listCatalogProducts",
-        querystring: productQuerySchema,
+        querystring: productListQuerySchema,
         response: { 200: productListResponseSchema, 400: errorRef },
       },
     },

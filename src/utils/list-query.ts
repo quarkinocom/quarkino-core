@@ -318,7 +318,7 @@ function parseCivilBoundary(
  * technically defensible and would hide a client bug forever — the caller
  * intended to name a set, built an empty one, and got a plausible answer back.
  */
-function parseIdSet(raw: unknown, param: string): string[] | undefined {
+export function parseIdSet(raw: unknown, param: string): string[] | undefined {
   if (raw === undefined || raw === null) return undefined;
   const empty = (): never => {
     throw new BadRequestError({ messageKey: "list.id_set_empty", params: { param } });

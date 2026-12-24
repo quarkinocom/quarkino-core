@@ -2413,6 +2413,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "content.filter_ids_take_no_sort",
+      "unit": "content",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
       "key": "content.filter_in_requires_array",
       "unit": "content",
       "statuses": [400],

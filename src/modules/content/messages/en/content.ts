@@ -113,6 +113,8 @@ export const enContent: Readonly<Record<string, string>> = {
   "content.filter_surface_too_large":
     '"{key}" is not available on a list this large (over {max} items).',
   "content.filter_unknown": '"{key}" is not a filter this list offers.',
+  "content.filter_ids_take_no_sort":
+    '"ids" sets the order of the list, so "{param}" cannot be given beside it.',
   "content.surface_unknown": '"{surface}" is not a list this API describes. Available: {allowed}.',
   "content.filter_wrong_surface": '"{key}" is not available on the {surface} list.',
   "content.filter_wrong_content_type": '"{key}" does not apply to {type}.',

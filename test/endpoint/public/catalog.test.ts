@@ -675,6 +675,49 @@ describe("GET /catalog/products?search= — the letters and digits people type f
   });
 });
 
+describe("GET /catalog/products?ids= — these products, in the order given", () => {
+  it("S3e 200 — the published ones, in the caller's order, each once; the rest absent and uncounted", async () => {
+    const a = await publishedProduct(ids, { slug: "a" });
+    const b = await publishedProduct(ids, { slug: "b" });
+    const c = await publishedProduct(ids, { slug: "c" });
+    const draft = await draftProduct(ids, { slug: "draft" });
+
+    const res = await get(
+      `/catalog/products?ids=${[c.id, a.id, draft.id, "no-such-id", c.id, b.id].join(",")}`,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(slugs(res)).toEqual(["c", "a", "b"]);
+    expect(page(res).total).toBe(3);
+    // Another order is another answer: the ids decide it, not the newest first.
+    expect(slugs(await get(`/catalog/products?ids=${[a.id, b.id, c.id].join(",")}`))).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+    // The other filters still narrow, and the page still pages.
+    expect(slugs(await get(`/catalog/products?ids=${[c.id, a.id].join(",")}&search=a`))).toEqual([
+      "a",
+    ]);
+    const second = await get(
+      `/catalog/products?ids=${[c.id, a.id, b.id].join(",")}&pageSize=2&page=2`,
+    );
+    expect(slugs(second)).toEqual(["b"]);
+    expect(page(second).total).toBe(3);
+  });
+
+  it("S3f 400 — a sort beside the ids, an empty set, and more than a page", async () => {
+    const a = await publishedProduct(ids, { slug: "a" });
+    const sorted = await get(`/catalog/products?ids=${a.id}&sort=newest`);
+    expectError(sorted, 400, "BAD_REQUEST");
+    expect(sorted.json().error.message).toContain("sort");
+    expectError(await get(`/catalog/products?ids=,`), 400, "BAD_REQUEST");
+    const many = Array.from({ length: 101 }, (_, i) => `id${i}`).join(",");
+    expectError(await get(`/catalog/products?ids=${many}`), 400, "BAD_REQUEST");
+    // The facets count a filter set, not a row of chosen cards.
+    expect((await get(`/catalog/facets?ids=${a.id}`)).statusCode).toBe(400);
+  });
+});
+
 describe("a card carries the fields its product type names for it", () => {
   async function cardField(key: string, type: string, config: Record<string, unknown> = {}) {
     const field = await prisma.contentFieldDefinition.create({

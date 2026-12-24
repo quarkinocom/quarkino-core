@@ -165733,6 +165733,16 @@
             }
           },
           {
+            "description": "Only these products, by entry id, comma-separated, at most 100, in the order given: a saved list, a hand-picked row. Each comes once. An id naming no published product this reader may see is absent and not counted, never refused. The other filters still narrow and `page`/`pageSize` still page. The order is the ids', so `sort` beside them is a 400 `content.filter_ids_take_no_sort`.",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           }
         ],
@@ -203325,6 +203335,7 @@
     "content.filter_contains_string",
     "content.filter_expected_object",
     "content.filter_group_array",
+    "content.filter_ids_take_no_sort",
     "content.filter_in_requires_array",
     "content.filter_invalid_node",
     "content.filter_needs_operator",

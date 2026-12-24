@@ -53,6 +53,12 @@ export interface ProductQueryFilters {
 
 export interface ProductQueryParams extends ProductQueryFilters {
   sort?: ProductSort;
+  /**
+   * These products only, in this order (a saved list, a hand-picked row). The
+   * reader's narrowing still applies: an id it may not see, or that names no
+   * published product, is absent rather than refused, as on every list.
+   */
+  ids?: readonly string[];
   skip?: number;
   take?: number;
 }
@@ -196,8 +202,14 @@ export async function queryProducts(
   // An unindexed filter is bounded by the size of the surface it runs on
   // (T44.6c AC3). Checked before the query rather than after the timeout.
   assertWithinBounds(requestedFilters(params), await estimatedEntryRows());
-  const where = buildWhere(params);
-  const orderBy = SORTS[params.sort ?? "newest"];
+  const where = params.ids
+    ? Prisma.sql`${buildWhere(params)} AND id IN (${Prisma.join([...params.ids])})`
+    : buildWhere(params);
+  // The order the ids were given in, when they were. `id` breaks no tie, as
+  // each id is listed once; the set is at most a page, read off the primary key.
+  const orderBy = params.ids
+    ? Prisma.sql`array_position(${[...params.ids]}::text[], id)`
+    : SORTS[params.sort ?? "newest"];
   const take = params.take ?? 24;
   const skip = params.skip ?? 0;
 

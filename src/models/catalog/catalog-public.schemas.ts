@@ -2,6 +2,7 @@ import { openResponse } from "../common.schemas.js";
 import { priceSchema } from "../commerce/price.schemas.js";
 import { MAX_LIVE_VARIANTS } from "../../services/inventory/variant-limits.js";
 import { ATTRIBUTE_SCHEMA } from "../../services/content/filters/catalog.filters.js";
+import { ID_SET_MAX, ID_SET_MAX_CHARS } from "../../utils/list-query.js";
 
 const SORTS = ["newest", "price_asc", "price_desc", "featured"] as const;
 
@@ -39,6 +40,28 @@ export const productQuerySchema = {
     },
     page: { type: "integer", minimum: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 100 },
+  },
+} as const;
+
+/**
+ * The product list's query: the shared filters, and what only a list of cards
+ * means. Its own schema, so `/catalog/facets` refuses these as unknown rather
+ * than taking them and counting as if they were not there.
+ */
+export const productListQuerySchema = {
+  ...productQuerySchema,
+  properties: {
+    ...productQuerySchema.properties,
+    ids: {
+      type: "string",
+      maxLength: ID_SET_MAX_CHARS,
+      description:
+        `Only these products, by entry id, comma-separated, at most ${ID_SET_MAX}, in the order ` +
+        "given: a saved list, a hand-picked row. Each comes once. An id naming no published " +
+        "product this reader may see is absent and not counted, never refused. The other " +
+        "filters still narrow and `page`/`pageSize` still page. The order is the ids', so " +
+        "`sort` beside them is a 400 `content.filter_ids_take_no_sort`.",
+    },
   },
 } as const;
 

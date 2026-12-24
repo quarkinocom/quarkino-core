@@ -114,6 +114,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.filter_surface_too_large":
     "«{key}» روی فهرستی به این بزرگی (بیش از {max} مورد) در دسترس نیست.",
   "content.filter_unknown": "«{key}» فیلتری نیست که این فهرست ارائه کند.",
+  "content.filter_ids_take_no_sort":
+    "«ids» ترتیب فهرست را تعیین می‌کند، پس «{param}» را نمی‌توان همراه آن فرستاد.",
   "content.surface_unknown": "«{surface}» فهرستی نیست که این API توصیف کند. موجود: {allowed}.",
   "content.filter_wrong_surface": "«{key}» در فهرست {surface} در دسترس نیست.",
   "content.filter_wrong_content_type": "«{key}» بر {type} اعمال نمی‌شود.",

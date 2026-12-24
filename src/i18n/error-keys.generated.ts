@@ -404,6 +404,7 @@ export const ERROR_KEYS: readonly string[] = [
   "content.filter_contains_string",
   "content.filter_expected_object",
   "content.filter_group_array",
+  "content.filter_ids_take_no_sort",
   "content.filter_in_requires_array",
   "content.filter_invalid_node",
   "content.filter_needs_operator",

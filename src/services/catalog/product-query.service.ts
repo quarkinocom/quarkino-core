@@ -10,6 +10,8 @@ import {
 } from "../../repositories/catalog/product-query.repository.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
 import { cachedFacets } from "../../lib/cache/catalog-facets-cache.js";
+import { parseIdSet } from "../../utils/list-query.js";
+import { BadRequestError } from "../../utils/app-error.js";
 import { catalogFacetFields, catalogFacetKeys, facetKeysOf } from "./facet-fields.js";
 
 /**
@@ -24,6 +26,8 @@ const DEFAULT_PAGE_SIZE = 24;
 
 export interface ProductSearchInput extends ProductQueryFilters {
   sort?: string;
+  /** Comma-separated product ids: these, in the order given (`parseIdSet`). The list only. */
+  ids?: string;
   page?: number;
   pageSize?: number;
 }
@@ -88,9 +92,19 @@ export async function searchProducts(
     MAX_PAGE_SIZE,
     Math.max(1, Math.floor(input.pageSize ?? DEFAULT_PAGE_SIZE)),
   );
+  const ids = parseIdSet(input.ids, "ids");
+  // The ids set the order, so a sort beside them would be ignored: refused, as
+  // a filter the caller asked for and did not get is.
+  if (ids && input.sort !== undefined) {
+    throw new BadRequestError({
+      messageKey: "content.filter_ids_take_no_sort",
+      params: { param: "sort" },
+    });
+  }
   const entitlements = await resolveEntitlements(userId);
   const filters = pickFilters(input);
   const { rows, total } = await queryProducts({
+    ...(ids ? { ids } : {}),
     ...filters,
     // Read only when an attribute is asked for: the plain listing is the
     // storefront's busiest request, and without one there is nothing to check.
