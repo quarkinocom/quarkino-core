@@ -61,7 +61,7 @@ flowchart TD
 
 1. `GET /me/wallets/{id}/summary?from=…&to=…` → opening, closing, and the total of each kind of movement. The page shows "you had, you have".
 2. `GET /me/wallets/{id}/entries?kind=…&from=…&to=…`, by cursor → each with a code, kind, direction, amount, balance after, reason.
-3. One line: `GET /me/wallets/{id}/entries/{entryId}` → what it was for (order, transfer, adjustment).
+3. One line: `GET /me/wallets/{id}/entries/{entryId}` → what it was for (order, transfer, adjustment). An entry about an order carries `reference.label`, the order's number, in the list and in the line, so the page can say which order without asking for it.
 
 **Result.** They can name the entry's code to support.
 

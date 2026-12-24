@@ -21,6 +21,7 @@ const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { seedCurrency, setFeature, makeCustomer, makeAdmin, provisionWallet, creditWallet } =
   await import("./_fixtures.js");
 const walletRepo = await import("../../../src/repositories/wallet/wallet.repository.js");
+const { makeOrder } = await import("../orders/_fixtures.js");
 const { encodeCursor } = await import("../../../src/utils/cursor.js");
 
 /**
@@ -45,7 +46,7 @@ interface EntryDto {
   balanceAfterMinor: number | null;
   currencyCode: string;
   createdAt: string;
-  reference: { type: string; id: string } | null;
+  reference: { type: string; id: string; label?: string } | null;
   reason: string | null;
 }
 interface EntriesBody {
@@ -172,6 +173,37 @@ describe("GET /me/wallets/{id}/entries — the statement, by cursor", () => {
       amountMinor: 250,
       reference: { type: "order", id: "ord-77" },
     });
+  });
+
+  it("S3 — an entry about an order is labelled with the order's number; one about a gone order is not", async () => {
+    const { customer, wallet } = await fundedWallet("label@example.com", [5_000]);
+    const order = await makeOrder({ userId: customer.id });
+    for (const kind of ["ORDER_PAYMENT", "ORDER_REFUND"] as const) {
+      await walletRepo.appendEntry({
+        walletId: wallet.id,
+        direction: kind === "ORDER_PAYMENT" ? "DEBIT" : "CREDIT",
+        amountMinor: 100,
+        kind,
+        referenceType: "order",
+        referenceId: order.id,
+      });
+    }
+    await walletRepo.appendEntry({
+      walletId: wallet.id,
+      direction: "CREDIT",
+      amountMinor: 50,
+      kind: "ORDER_REFUND",
+      referenceType: "order",
+      referenceId: "an-order-that-is-gone",
+    });
+
+    const [gone, refund, payment, adjustment] = body(await read(customer.cookie, wallet)).items;
+    expect(payment!.reference).toEqual({ type: "order", id: order.id, label: order.orderNumber });
+    expect(refund!.reference).toEqual({ type: "order", id: order.id, label: order.orderNumber });
+    // A record that no longer exists keeps its id and gains no label.
+    expect(gone!.reference).toEqual({ type: "order", id: "an-order-that-is-gone" });
+    // A kind that names nothing, the wallet's own adjustment, is unchanged.
+    expect(adjustment!.reference).toBeNull();
   });
 
   it("🔴 S4 — another customer's wallet is a 404, identical to one that does not exist", async () => {
@@ -388,6 +420,29 @@ describe("GET /me/wallets/{id}/entries/{entryId} — one entry in full", () => {
       reference: { type: "order", id: "ord-9" },
       reason: "checkout",
     });
+  });
+
+  it("S2 — an entry about an order names it by its number, at both doors", async () => {
+    const { customer, wallet } = await fundedWallet("label-one@example.com", [1_000]);
+    const order = await makeOrder({ userId: customer.id });
+    const { entry } = await walletRepo.appendEntry({
+      walletId: wallet.id,
+      direction: "DEBIT",
+      amountMinor: 400,
+      kind: "ORDER_PAYMENT",
+      referenceType: "order",
+      referenceId: order.id,
+    });
+
+    const mine = await read(customer.cookie, wallet.id, entry.id);
+    expect(mine.json().entry.reference).toEqual({
+      type: "order",
+      id: order.id,
+      label: order.orderNumber,
+    });
+    const staff = await get(admin.cookie, `/admin/wallets/${wallet.id}/entries/${entry.id}`);
+    expect(staff.statusCode, staff.body.slice(0, 200)).toBe(200);
+    expect(staff.json().entry.reference.label).toBe(order.orderNumber);
   });
 
   it("S3 — an entry id that does not exist in the wallet is a 404 of its own", async () => {

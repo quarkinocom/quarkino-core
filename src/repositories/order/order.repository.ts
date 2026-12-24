@@ -360,6 +360,18 @@ export function findOrderInOrganization(
     include: orderInclude,
   });
 }
+/** The number of each order of `ids` that exists, by id: what a wallet entry about it is called. */
+export async function orderNumbersByIds(
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.order.findMany({
+    where: { id: { in: [...ids] } },
+    select: { id: true, orderNumber: true },
+  });
+  return new Map(rows.map((row) => [row.id, row.orderNumber]));
+}
+
 export function findOrderByNumber(orderNumber: string): Promise<OrderWithDetail | null> {
   return prisma.order.findUnique({ where: { orderNumber }, include: orderInclude });
 }

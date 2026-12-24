@@ -732,7 +732,8 @@ balance is its own capability and is audited. Deposits (experimental) and top-up
 [wallet.md](../wallet.md). An adjustment takes an `Idempotency-Key` header or the body's
 `idempotencyKey`; both, differing, are 422 `wallet.idempotency_key_mismatch`. Creating a wallet that
 exists answers 200 with it (201 is a new one), or 409 `wallet.code_taken_other_currency`. A customer's
-wallets list is empty until one is made.
+wallets list is empty until one is made. A ledger entry about an order has `reference.label`, the
+order's number, beside its `type` and `id`: show the number and link it to the order.
 
 ## Phase 9: Engagement
 

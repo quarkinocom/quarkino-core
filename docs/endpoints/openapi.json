@@ -151894,6 +151894,10 @@
                               "id": {
                                 "type": "string"
                               },
+                              "label": {
+                                "description": "How a person names the record, where the entry's kind can say: an order's number for an order's payment, refund or cashback. Absent otherwise, and for a record that no longer exists.",
+                                "type": "string"
+                              },
                               "type": {
                                 "type": "string"
                               }
@@ -152100,6 +152104,10 @@
                           "description": "The record the entry is about, as the module that wrote it names it.",
                           "properties": {
                             "id": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "description": "How a person names the record, where the entry's kind can say: an order's number for an order's payment, refund or cashback. Absent otherwise, and for a record that no longer exists.",
                               "type": "string"
                             },
                             "type": {
@@ -186106,6 +186114,10 @@
                               "id": {
                                 "type": "string"
                               },
+                              "label": {
+                                "description": "How a person names the record, where the entry's kind can say: an order's number for an order's payment, refund or cashback. Absent otherwise, and for a record that no longer exists.",
+                                "type": "string"
+                              },
                               "type": {
                                 "type": "string"
                               }
@@ -186297,6 +186309,10 @@
                           "description": "The record the entry is about, as the module that wrote it names it.",
                           "properties": {
                             "id": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "description": "How a person names the record, where the entry's kind can say: an order's number for an order's payment, refund or cashback. Absent otherwise, and for a record that no longer exists.",
                               "type": "string"
                             },
                             "type": {
