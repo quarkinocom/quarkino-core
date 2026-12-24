@@ -1,11 +1,11 @@
 meta {
-  name: Set how a department's helpdesk queue is routed
+  name: Replace a conversation's tags
   type: http
-  seq: 23
+  seq: 11
 }
 
-put {
-  url: {{baseUrl}}/admin/helpdesk/departments/:id/settings
+patch {
+  url: {{baseUrl}}/admin/helpdesk/conversations/:id
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/helpdesk/departments/{id}/settings
+  PATCH /admin/helpdesk/conversations/{id}
   Tier: authenticated-write · Auth: admin
 }

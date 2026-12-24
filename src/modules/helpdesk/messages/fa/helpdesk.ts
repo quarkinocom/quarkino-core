@@ -48,4 +48,16 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
     "«{strategy}» روش واگذاری‌ای نیست که این پشتیبانی ارائه می‌کند. یکی از روش‌های فهرست‌شده را انتخاب کنید.",
   "helpdesk.heartbeat_too_frequent":
     "اعلام حضور حداکثر هر ۱۰ ثانیه یک بار پذیرفته می‌شود. فاصله‌ای را که میز کار اعلام کرده رعایت کنید.",
+
+  // #182 C11: canned replies and the operator's guest link.
+  "helpdesk.canned_reply_not_found": "پاسخ آماده پیدا نشد.",
+  "helpdesk.canned_shortcut_taken":
+    "این میان‌بر را پاسخ دیگری به کار برده است. میان‌بر دیگری انتخاب کنید.",
+  "helpdesk.canned_team_needs_shared": "فقط پاسخ مشترک را می‌توان به یک تیم محدود کرد.",
+  "helpdesk.canned_reply_too_long":
+    "با پر شدن جای‌نماها، این پیام از اندازهٔ مجاز یک پیام بلندتر می‌شود. کوتاهش کنید.",
+  "helpdesk.not_a_guest_ticket":
+    "این گفت‌وگو درخواستِ یک مهمان نیست: درخواست‌کننده با ورود به حساب خود آن را می‌خواند.",
+  "helpdesk.guest_link_not_sent":
+    "پیوند تازه با ایمیل فرستاده نشد، پس پیوند پیشین هنوز کار می‌کند. بعداً دوباره تلاش کنید.",
 };

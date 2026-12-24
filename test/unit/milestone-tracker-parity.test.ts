@@ -106,6 +106,12 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the helpdesk's routing, status and heartbeat (#182 C8, ADR D-011) hand out an operator's " +
       "support queue, as the cases desk T30.39 does; the work is tracked on the new tracker's epic #182, which carries its checklist.",
   },
+  "T30.245": {
+    by: "T30.39",
+    reason:
+      "the helpdesk's canned replies and a guest's new link (#182 C11, ADR D-011) serve an " +
+      "operator's support desk, as the cases desk T30.39 does; the work is tracked on the new tracker's epic #182, which carries its checklist.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:

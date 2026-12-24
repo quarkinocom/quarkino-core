@@ -1,11 +1,11 @@
 meta {
-  name: How a department's helpdesk queue is routed
+  name: Read a conversation's messages, notes included
   type: http
   seq: 6
 }
 
 get {
-  url: {{baseUrl}}/admin/helpdesk/departments/:id/settings
+  url: {{baseUrl}}/admin/helpdesk/conversations/:id/messages
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/helpdesk/departments/{id}/settings
+  GET /admin/helpdesk/conversations/{id}/messages
   Tier: authenticated-read · Auth: admin
 }

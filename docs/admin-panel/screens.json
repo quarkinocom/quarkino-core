@@ -472,6 +472,13 @@
       "match": ["/admin/helpdesk/departments"]
     },
     {
+      "id": "helpdesk-canned-replies",
+      "phase": 9,
+      "title": "The organisation's canned replies: an operator's own, the organisation's and a team's",
+      "navigation": "engagement.helpdesk",
+      "match": ["/admin/helpdesk/canned-replies"]
+    },
+    {
       "id": "ugc",
       "phase": 9,
       "title": "Reviews and comments",

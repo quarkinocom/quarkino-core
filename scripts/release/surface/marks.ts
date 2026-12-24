@@ -59,6 +59,12 @@ const HELPDESK_REQUESTER =
 const HELPDESK_ROUTING =
   "shipped with #182 C8 and no panel calls it yet; capacity caps, skills, business hours and the SLA lane may add settings to a team, and the heartbeat's cadence may change with the first live desk";
 
+const HELPDESK_CANNED =
+  "shipped with #182 C11 and no panel calls it yet; attachments on a reply and more placeholders may add to a reply's body, and a team's replies may gain an order once the composer's picker is used";
+
+const HELPDESK_GUEST_LINK =
+  "shipped with #182 C11 and no panel calls it yet; the answer may gain the delivery's state once the desk shows it, and its limit may change with the first abuse report";
+
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
 
@@ -223,6 +229,11 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "POST /admin/helpdesk/me/heartbeat": HELPDESK_ROUTING,
   "GET /admin/helpdesk/departments/{id}/settings": HELPDESK_ROUTING,
   "PUT /admin/helpdesk/departments/{id}/settings": HELPDESK_ROUTING,
+  "GET /admin/helpdesk/canned-replies": HELPDESK_CANNED,
+  "POST /admin/helpdesk/canned-replies": HELPDESK_CANNED,
+  "PATCH /admin/helpdesk/canned-replies/{id}": HELPDESK_CANNED,
+  "DELETE /admin/helpdesk/canned-replies/{id}": HELPDESK_CANNED,
+  "POST /admin/helpdesk/tickets/{conversationId}/guest-link": HELPDESK_GUEST_LINK,
 
   "GET /me/helpdesk/tickets": HELPDESK_REQUESTER,
   "POST /me/helpdesk/tickets": HELPDESK_REQUESTER,

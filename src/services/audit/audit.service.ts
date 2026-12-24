@@ -814,6 +814,12 @@ export const AuditAction = {
   HelpdeskDepartmentSettingsUpdated: "helpdesk.department_settings.updated",
   /** #182 C12 — the retention backstop purged an organisation's open guest conversations, silent past the window: how many. */
   HelpdeskGuestBackstopPurged: "helpdesk.conversations.backstop_purged",
+  /** #182 C11 — a shared canned reply was written, changed or deleted (a personal one is its owner's and not audited). */
+  HelpdeskCannedReplyCreated: "helpdesk.canned_reply.created",
+  HelpdeskCannedReplyUpdated: "helpdesk.canned_reply.updated",
+  HelpdeskCannedReplyDeleted: "helpdesk.canned_reply.deleted",
+  /** #182 C11 — an operator sent a guest a new link to their ticket, which ended the older ones. */
+  HelpdeskGuestLinkReissued: "helpdesk.guest_link.reissued",
 } as const;
 
 /**

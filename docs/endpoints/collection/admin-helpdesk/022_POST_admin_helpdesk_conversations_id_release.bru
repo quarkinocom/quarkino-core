@@ -1,11 +1,11 @@
 meta {
-  name: Replace a conversation's tags
+  name: Give a conversation back to its team's queue
   type: http
-  seq: 8
+  seq: 22
 }
 
-patch {
-  url: {{baseUrl}}/admin/helpdesk/conversations/:id
+post {
+  url: {{baseUrl}}/admin/helpdesk/conversations/:id/release
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/helpdesk/conversations/{id}
+  POST /admin/helpdesk/conversations/{id}/release
   Tier: authenticated-write · Auth: admin
 }

@@ -1,11 +1,11 @@
 meta {
-  name: The caller's helpdesk status, presence and teams
+  name: Count the caller's open conversations by queue
   type: http
   seq: 7
 }
 
 get {
-  url: {{baseUrl}}/admin/helpdesk/me
+  url: {{baseUrl}}/admin/helpdesk/conversations/counts
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/helpdesk/me
+  GET /admin/helpdesk/conversations/counts
   Tier: authenticated-read · Auth: admin
 }

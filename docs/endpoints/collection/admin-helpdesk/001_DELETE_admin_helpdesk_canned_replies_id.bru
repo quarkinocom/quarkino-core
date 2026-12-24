@@ -1,11 +1,11 @@
 meta {
-  name: Stop following a conversation
+  name: Delete a canned reply
   type: http
   seq: 1
 }
 
 delete {
-  url: {{baseUrl}}/admin/helpdesk/conversations/:id/participants
+  url: {{baseUrl}}/admin/helpdesk/canned-replies/:id
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  DELETE /admin/helpdesk/conversations/{id}/participants
+  DELETE /admin/helpdesk/canned-replies/{id}
   Tier: authenticated-write · Auth: admin
 }

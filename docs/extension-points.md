@@ -99,13 +99,13 @@ the owner declares it, so the last column is the whole list; a module that needs
 the core for it ([the extension request](modules.md#rules)). Rungs 1 to 4 are offered, and the
 last is not.
 
-| Rung                    | The module                                                                               | Open at                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. React                | handles an event after its transaction committed, and cannot change it (`eventHandlers`) | `kernel.user.registered`, `kernel.user.absorbed`, `kernel.form.submitted`, `kernel.membership.changed`, `content.entry.published`, `wallet.entry.appended`, `wallet.hold.expired`, `commerce.order.placed`, `commerce.order.stateChanged`, `engagement.form.submitted`                                                                                                                   |
-| 2. Adjust a value       | contributes a pure, ordered value filter (`valueFilters`)                                | `content.entry.beforePublish`, `commerce.price.adjust`, `commerce.cartLine.validate`                                                                                                                                                                                                                                                                                                     |
-| 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `kernel.references.orders`, `kernel.media.privateFileDoors`, `kernel.departments.work`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                              |
-| 4. Wrap a call          | contributes a decorator that calls what it wraps (`decorators`)                          | `kernel.http.notFound`, `kernel.settings.invalidate`, `kernel.account.provision`, `kernel.auth.signIn`, `kernel.account.addressProved`, `content.search.run`, `content.entry.afterSave`, `content.entry.readVariants`, `wallet.transfer.conversionFee`, `wallet.charge.guard`, `wallet.provision.plan`, `wallet.topUp.payment`, `wallet.deposit.payments`, `payments.gateway.unrecorded` |
-| 5. Intercept or replace | changes a call's arguments or answers in its place                                       | not offered: no call is declared replaceable                                                                                                                                                                                                                                                                                                                                             |
+| Rung                    | The module                                                                               | Open at                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. React                | handles an event after its transaction committed, and cannot change it (`eventHandlers`) | `kernel.user.registered`, `kernel.user.absorbed`, `kernel.form.submitted`, `kernel.membership.changed`, `content.entry.published`, `wallet.entry.appended`, `wallet.hold.expired`, `commerce.order.placed`, `commerce.order.stateChanged`, `engagement.form.submitted`, `helpdesk.ticket.created`, `helpdesk.ticket.statusChanged`, `helpdesk.ticket.assigned`, `helpdesk.message.created` |
+| 2. Adjust a value       | contributes a pure, ordered value filter (`valueFilters`)                                | `content.entry.beforePublish`, `commerce.price.adjust`, `commerce.cartLine.validate`                                                                                                                                                                                                                                                                                                       |
+| 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `kernel.references.orders`, `kernel.media.privateFileDoors`, `kernel.departments.work`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                                |
+| 4. Wrap a call          | contributes a decorator that calls what it wraps (`decorators`)                          | `kernel.http.notFound`, `kernel.settings.invalidate`, `kernel.account.provision`, `kernel.auth.signIn`, `kernel.account.addressProved`, `content.search.run`, `content.entry.afterSave`, `content.entry.readVariants`, `wallet.transfer.conversionFee`, `wallet.charge.guard`, `wallet.provision.plan`, `wallet.topUp.payment`, `wallet.deposit.payments`, `payments.gateway.unrecorded`   |
+| 5. Intercept or replace | changes a call's arguments or answers in its place                                       | not offered: no call is declared replaceable                                                                                                                                                                                                                                                                                                                                               |
 
 ## The catalogue
 
@@ -202,6 +202,10 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `commerce.order.placed`               | event       | commerce   | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts`    |
 | `commerce.order.stateChanged`         | event       | commerce   | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts`    |
 | `engagement.form.submitted`           | event       | engagement | experimental | 1.0.0 | `test/integration/domain-event-emitters.test.ts`    |
+| `helpdesk.ticket.created`             | event       | helpdesk   | experimental | 1.0.0 | `test/integration/helpdesk-domain-events.test.ts`   |
+| `helpdesk.ticket.statusChanged`       | event       | helpdesk   | experimental | 1.0.0 | `test/integration/helpdesk-domain-events.test.ts`   |
+| `helpdesk.ticket.assigned`            | event       | helpdesk   | experimental | 1.0.0 | `test/integration/helpdesk-domain-events.test.ts`   |
+| `helpdesk.message.created`            | event       | helpdesk   | experimental | 1.0.0 | `test/integration/helpdesk-domain-events.test.ts`   |
 | `content.entry.beforePublish`         | filter      | content    | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`          |
 | `commerce.price.adjust`               | filter      | commerce   | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`          |
 | `commerce.cartLine.validate`          | filter      | commerce   | experimental | 1.0.0 | `test/contract/value-filter-slots.test.ts`          |
@@ -619,6 +623,8 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `helpdesk.assigned`                        | helpdesk   |
 | `helpdesk.requester_replied`               | helpdesk   |
 | `helpdesk.guest_purge_notice`              | helpdesk   |
+| `helpdesk.ticket_auto_solved`              | helpdesk   |
+| `helpdesk.ticket_auto_solved_guest`        | helpdesk   |
 
 ## `fieldTypes`
 
@@ -1041,6 +1047,7 @@ No entries yet.
 | `HelpdeskAgentProfile`       | helpdesk   |
 | `HelpdeskGuestLink`          | helpdesk   |
 | `HelpdeskDepartmentSettings` | helpdesk   |
+| `HelpdeskCannedReply`        | helpdesk   |
 
 ## `slots`
 
@@ -1157,18 +1164,22 @@ No entries yet.
 
 ## `domainEvents`
 
-| Key                           | Owner      |
-| ----------------------------- | ---------- |
-| `kernel.user.registered`      | kernel     |
-| `kernel.user.absorbed`        | kernel     |
-| `kernel.form.submitted`       | kernel     |
-| `kernel.membership.changed`   | kernel     |
-| `content.entry.published`     | content    |
-| `wallet.entry.appended`       | wallet     |
-| `wallet.hold.expired`         | wallet     |
-| `commerce.order.placed`       | commerce   |
-| `commerce.order.stateChanged` | commerce   |
-| `engagement.form.submitted`   | engagement |
+| Key                             | Owner      |
+| ------------------------------- | ---------- |
+| `kernel.user.registered`        | kernel     |
+| `kernel.user.absorbed`          | kernel     |
+| `kernel.form.submitted`         | kernel     |
+| `kernel.membership.changed`     | kernel     |
+| `content.entry.published`       | content    |
+| `wallet.entry.appended`         | wallet     |
+| `wallet.hold.expired`           | wallet     |
+| `commerce.order.placed`         | commerce   |
+| `commerce.order.stateChanged`   | commerce   |
+| `engagement.form.submitted`     | engagement |
+| `helpdesk.ticket.created`       | helpdesk   |
+| `helpdesk.ticket.statusChanged` | helpdesk   |
+| `helpdesk.ticket.assigned`      | helpdesk   |
+| `helpdesk.message.created`      | helpdesk   |
 
 ## `eventHandlers`
 
@@ -1586,6 +1597,10 @@ No entries yet.
 | `helpdesk.ticket.updated`                     | kernel |
 | `helpdesk.department_settings.updated`        | kernel |
 | `helpdesk.conversations.backstop_purged`      | kernel |
+| `helpdesk.canned_reply.created`               | kernel |
+| `helpdesk.canned_reply.updated`               | kernel |
+| `helpdesk.canned_reply.deleted`               | kernel |
+| `helpdesk.guest_link.reissued`                | kernel |
 
 ## `clientScopes`
 

@@ -1,11 +1,11 @@
 meta {
-  name: Read a conversation's messages, notes included
+  name: Read a conversation, its ticket, its chat and its requester
   type: http
-  seq: 4
+  seq: 5
 }
 
 get {
-  url: {{baseUrl}}/admin/helpdesk/conversations/:id/messages
+  url: {{baseUrl}}/admin/helpdesk/conversations/:id
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /admin/helpdesk/conversations/{id}/messages
+  GET /admin/helpdesk/conversations/{id}
   Tier: authenticated-read · Auth: admin
 }

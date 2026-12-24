@@ -5400,6 +5400,45 @@ endpoints:
       - POST /admin/forms/
       - POST /forms/{slug}/submissions
     settings: []
+  - id: GET /admin/helpdesk/canned-replies
+    method: GET
+    path: /admin/helpdesk/canned-replies
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: POST /admin/helpdesk/canned-replies
+    method: POST
+    path: /admin/helpdesk/canned-replies
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/canned-replies
+    settings: []
+  - id: PATCH /admin/helpdesk/canned-replies/{id}
+    method: PATCH
+    path: /admin/helpdesk/canned-replies/{id}
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/canned-replies
+    settings: []
+  - id: DELETE /admin/helpdesk/canned-replies/{id}
+    method: DELETE
+    path: /admin/helpdesk/canned-replies/{id}
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/canned-replies
+    settings: []
   - id: GET /admin/helpdesk/conversations
     method: GET
     path: /admin/helpdesk/conversations
@@ -5641,6 +5680,17 @@ endpoints:
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}
     settings: []
+  - id: POST /admin/helpdesk/tickets/{conversationId}/guest-link
+    method: POST
+    path: /admin/helpdesk/tickets/{conversationId}/guest-link
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: helpdesk_tickets
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings:
+      - helpdesk_guest_link_days
   - id: GET /admin/history/{targetType}/{targetId}
     method: GET
     path: /admin/history/{targetType}/{targetId}

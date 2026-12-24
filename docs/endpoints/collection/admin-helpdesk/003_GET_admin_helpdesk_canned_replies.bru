@@ -1,11 +1,11 @@
 meta {
-  name: List the conversations the caller may see (paginated)
+  name: List the canned replies the caller sees (paginated)
   type: http
-  seq: 2
+  seq: 3
 }
 
 get {
-  url: {{baseUrl}}/admin/helpdesk/conversations
+  url: {{baseUrl}}/admin/helpdesk/canned-replies
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/helpdesk/conversations
+  GET /admin/helpdesk/canned-replies
   Tier: authenticated-read · Auth: admin
 }

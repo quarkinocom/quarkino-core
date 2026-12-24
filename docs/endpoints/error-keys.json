@@ -3889,6 +3889,30 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "helpdesk.canned_reply_not_found",
+      "unit": "helpdesk",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "helpdesk.canned_reply_too_long",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "helpdesk.canned_shortcut_taken",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.canned_team_needs_shared",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "helpdesk.closed_read_only",
       "unit": "helpdesk",
       "statuses": [409],
@@ -3925,6 +3949,12 @@
       "codes": ["UNAUTHORIZED"]
     },
     {
+      "key": "helpdesk.guest_link_not_sent",
+      "unit": "helpdesk",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "helpdesk.guest_tickets_off",
       "unit": "helpdesk",
       "statuses": [403],
@@ -3959,6 +3989,12 @@
       "unit": "helpdesk",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.not_a_guest_ticket",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "helpdesk.not_assigned_to_you",
