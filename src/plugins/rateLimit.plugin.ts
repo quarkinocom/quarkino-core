@@ -377,7 +377,8 @@ function isStricterTier(a: RateLimitTierName, b: RateLimitTierName): boolean {
  * The anonymous reads a service client's `X-Service-Key` never counts (#286),
  * by spec path: the links a browser follows, not a page a shop's server
  * renders. A gateway's return and redirect, an emailed or signed token, a
- * draft's preview, a sign-in's link, and the probes. These stay keyed by the
+ * draft's preview, a sign-in's link, a guest's own helpdesk ticket (read with
+ * the guest's credential, from the guest's browser), and the probes. These stay keyed by the
  * address at the anonymous number whatever the header says.
  */
 const NOT_SERVICE_READ: readonly RegExp[] = [
@@ -385,6 +386,7 @@ const NOT_SERVICE_READ: readonly RegExp[] = [
   /^\/payments\/(return|redirect)\//,
   /^\/checkout\/return\//,
   /^\/newsletter\//,
+  /^\/helpdesk\/guest\//,
   /^\/media\/private\//,
   /\{token\}/,
   /\/preview$/,

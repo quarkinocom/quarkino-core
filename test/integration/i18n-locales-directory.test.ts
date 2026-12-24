@@ -311,7 +311,7 @@ describe("an entry the directory cannot load fails the boot, naming it (AC5)", (
 
   it("a catalogue for a unit the core does not have, a file that is not JSON, and a stray file", () => {
     expect(refusal((root) => write(root, "de/billing.json", {}))).toThrow(
-      /de\/billing\.json is for "billing", which is not a unit this core has \(kernel, content, wallet, payments, commerce, engagement, chat_bots\)/,
+      /de\/billing\.json is for "billing", which is not a unit this core has \(kernel, content, wallet, payments, commerce, engagement, chat_bots, helpdesk\)/,
     );
     expect(refusal((root) => write(root, "de/kernel.json", "{ not json"))).toThrow(
       /de\/kernel\.json is not valid JSON/,
@@ -372,11 +372,12 @@ describe("an entry the directory cannot load fails the boot, naming it (AC5)", (
     // A language with no catalogue of its own yet: every unit's messages are missing.
     const gaps = checkLocales(root, everything).gaps.filter((gap) => gap.locale === "ckb");
     expect(gaps.map((gap) => gap.unit).sort()).toEqual([
-      // M81 T81.16: `everything` names the opt-in chat_bots module too.
+      // M81 T81.16: `everything` names the opt-in modules too (chat_bots, helpdesk).
       "chat_bots",
       "commerce",
       "content",
       "engagement",
+      "helpdesk",
       "kernel",
       "payments",
       "wallet",

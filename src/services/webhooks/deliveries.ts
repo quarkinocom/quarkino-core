@@ -6,6 +6,7 @@ import { logger } from "../../lib/logger.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { notify } from "../notifications/notify.js";
 import { signingSecrets, webhookBody, webhookHeaders } from "./signing.js";
+import { publishedEvent } from "../events/registry.js";
 
 /**
  * Outbound webhook deliveries (#1246 T3; W4, W5, W7 of
@@ -69,8 +70,10 @@ export async function writeWebhookDeliveries(
   tx: Prisma.TransactionClient,
   events: readonly DispatchedEvent[],
 ): Promise<string[]> {
-  if (events.length === 0 || !(await isFeatureEnabled(WEBHOOKS_FEATURE))) return [];
-  const keys = [...new Set(events.map((event) => event.event_key))];
+  // An internal event is on the domain bus only, whatever a stored row names.
+  const sent = events.filter((event) => publishedEvent(event.event_key) !== undefined);
+  if (sent.length === 0 || !(await isFeatureEnabled(WEBHOOKS_FEATURE))) return [];
+  const keys = [...new Set(sent.map((event) => event.event_key))];
   const subscriptions = await tx.webhookSubscription.findMany({
     where: { enabled: true, events: { hasSome: keys } },
     select: { id: true, events: true },
@@ -78,7 +81,7 @@ export async function writeWebhookDeliveries(
   });
   // Due now: the sweep finds a row whose send never reached the queue by it.
   const due = new Date();
-  const data = events.flatMap((event) =>
+  const data = sent.flatMap((event) =>
     subscriptions
       .filter((subscription) => subscription.events.includes(event.event_key))
       .map((subscription) => ({

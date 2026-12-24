@@ -1,5 +1,6 @@
 import { emit } from "../../services/events/emit.js";
 import { FORM_SUBMITTED } from "../../modules/engagement/public/events.js";
+import { FORM_SUBMITTED as KERNEL_FORM_SUBMITTED } from "../../modules/kernel/public/events.js";
 import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -47,15 +48,22 @@ export interface CreateSubmissionData {
   locale?: string | null;
 }
 
-/** The submission, and the fact of it (`engagement.form.submitted`, M76 T76.3), together. */
+/**
+ * The submission, and the fact of it, together: `engagement.form.submitted`
+ * (M76 T76.3), the published webhook, and `kernel.form.submitted` (#182 C7),
+ * which a module reacts to without depending on engagement. One fact, two
+ * keys, one payload.
+ */
 export function createSubmission(data: CreateSubmissionData) {
   return prisma.$transaction(async (tx) => {
     const submission = await tx.formSubmission.create({ data });
-    await emit(tx, FORM_SUBMITTED, {
+    const payload = {
       submissionId: submission.id,
       formId: submission.formId,
       organizationId: submission.organizationId,
-    });
+    };
+    await emit(tx, FORM_SUBMITTED, payload);
+    await emit(tx, KERNEL_FORM_SUBMITTED, payload);
     return submission;
   });
 }
@@ -136,6 +144,29 @@ export function findSubmissionById(
   return prisma.formSubmission.findFirst({
     where: { id, ...whereForOrg("own_org", organizationId) },
     include: submissionDetailInclude,
+  });
+}
+
+/**
+ * What the kernel's form store answers for a submission (#182 C7): the
+ * submitter, their answers and the form's title, in the organisation the
+ * caller names, and nothing an admin added since (status, replies).
+ */
+export function findSubmissionForStore(id: string, organizationId: string) {
+  return prisma.formSubmission.findFirst({
+    where: { id, ...whereForOrg("own_org", organizationId) },
+    select: {
+      id: true,
+      formId: true,
+      organizationId: true,
+      userId: true,
+      contactName: true,
+      contactEmail: true,
+      contactPhone: true,
+      locale: true,
+      valuesJson: true,
+      form: { select: { title: true } },
+    },
   });
 }
 

@@ -4317,4 +4317,121 @@ export const BUNDLES: BundleDef[] = [
       "A removal is put back from the history, held to the rules as they stand now, and a company's operator is refused.",
     ],
   },
+  {
+    id: "T30.240",
+    title: "The helpdesk desk's reads: queues, counts, a conversation and its thread",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: ["admin-helpdesk"],
+    routes: ["src/routes/helpdesk/admin-conversations.routes.ts"],
+    focus:
+      "What an operator reads at the helpdesk (#182 C5a, ADR D-011 §9.1), behind the opt-in " +
+      "`helpdesk` module. The scenario class is A ROW THAT EXISTS BESIDE THE ONES RETURNED: " +
+      "another organisation's, another team's, an unrouted one under `leads`, and one an `@own` " +
+      "grant does not reach must each be absent from the list and the counts, and the same 404 " +
+      "as a missing one on every route that names a conversation.",
+    extraAcs: [
+      "Each count equals the list's open total of the view of the same name.",
+      "A receipt only rises, is held at the conversation's last seq, and is read back as `readSeq` and `unread`.",
+      "Presence is held in Redis for 30 s and never in the database; `left` is never refused.",
+      "A meta-test fails on a handler that reaches a conversation other than through `findVisibleConversation`.",
+    ],
+  },
+  {
+    // Over the cap of 10 the writes would be thirteen: follow, unfollow and
+    // bulk stay with T30.240's
+    // area claim, the caller's own relation to the queue beside receipts and
+    // presence.
+    id: "T30.241",
+    title: "The helpdesk desk's writes: replies and notes, ownership, a ticket's fields",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "POST /admin/helpdesk/conversations/{id}/messages",
+      "PATCH /admin/helpdesk/conversations/{id}/messages/{mid}",
+      "POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact",
+      "POST /admin/helpdesk/conversations/{id}/claim",
+      "POST /admin/helpdesk/conversations/{id}/release",
+      "POST /admin/helpdesk/conversations/{id}/assign",
+      "PATCH /admin/helpdesk/conversations/{id}",
+      "POST /admin/helpdesk/conversations/{id}/spam",
+      "POST /admin/helpdesk/tickets",
+      "PATCH /admin/helpdesk/tickets/{conversationId}",
+    ],
+    routes: [
+      "src/routes/helpdesk/admin-conversations.routes.ts",
+      "src/routes/helpdesk/admin-tickets.routes.ts",
+    ],
+    focus:
+      "What an operator writes at the helpdesk (#182 C5b, ADR D-011 §9.1). The scenario class is " +
+      "TWO WRITERS ON ONE ROW: two operators claiming at once, a reply behind a requester's newer " +
+      "message, an edit against a version somebody else moved, and a status the ticket's machine " +
+      "refuses must each leave one consistent row and one record of what happened.",
+    extraAcs: [
+      "Two claims at once answer one 200 and one 409 `helpdesk.already_claimed`, with one owner and one event, proved by a rendezvous.",
+      "A note is never in the requester's copy of the thread, and a public reply never carries an operator's email.",
+      "A note is its author's to change for ten minutes and nobody else's; a public reply never is.",
+      "A redaction is audited with its reason and cannot be undone.",
+      "An assignment names only a person who may work the conversation on the team it ends up with.",
+      "A ticket's status moves only as C4's machine allows; `If-Match` refuses a stale write with 409.",
+    ],
+  },
+  {
+    id: "T30.242",
+    title: "The helpdesk: a signed-in requester's own tickets and files",
+    lane: "L7",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /me/helpdesk/tickets",
+      "POST /me/helpdesk/tickets",
+      "GET /me/helpdesk/tickets/{id}",
+      "GET /me/helpdesk/tickets/{id}/messages",
+      "POST /me/helpdesk/tickets/{id}/messages",
+      "POST /me/helpdesk/tickets/{id}/receipts",
+      "POST /me/helpdesk/tickets/{id}/solve",
+      "POST /me/helpdesk/tickets/{id}/attachments",
+      "GET /me/helpdesk/attachments/{id}/link",
+    ],
+    routes: ["src/routes/helpdesk/requester.routes.ts"],
+    focus:
+      "A person's own support tickets (#182 C6, ADR D-011). The scenario class is WHOSE " +
+      "CONVERSATION THIS IS: a ticket is reached only through its requester's id, and another " +
+      "person's ticket, a note, and a file on a note answer what a missing one answers.",
+    extraAcs: [
+      "Another requester's ticket, a guest's conversation and a missing one are the same 404 body on every route.",
+      "A thread never carries an internal note, an operator's id or address, or a visibility.",
+      "A ticket about an order goes to the order's organisation, and another person's order is the 404 of a missing one.",
+      "A retry with the same `clientMessageId` stores nothing and never moves the ticket twice; another account's key is 409.",
+    ],
+  },
+  {
+    id: "T30.243",
+    title: "The helpdesk: a guest's ticket through an emailed link",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "POST /helpdesk/tickets",
+      "GET /helpdesk/guest/tickets/current",
+      "GET /helpdesk/guest/tickets/current/messages",
+      "POST /helpdesk/guest/tickets/current/messages",
+      "POST /helpdesk/guest/tickets/current/receipts",
+      "GET /helpdesk/guest/attachments/{id}/link",
+    ],
+    routes: ["src/routes/helpdesk/requester-guest.routes.ts"],
+    focus:
+      "A person without an account (#182 C6). The scenario class is A LINK IS A CREDENTIAL: " +
+      "the token is stored hashed, travels in a fragment and a redacted header, and an " +
+      "unknown, revoked and expired link are one 401.",
+    extraAcs: [
+      "Opening answers 202 with one body whether or not the address has an account.",
+      "A revoked guest link closes the file links minted through it.",
+    ],
+  },
 ];

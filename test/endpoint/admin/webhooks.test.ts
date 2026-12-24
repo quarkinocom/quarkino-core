@@ -338,6 +338,27 @@ describe("POST /admin/webhooks/ — a subscription and its secret", () => {
     );
     expect(changedTables(before, await snapshot())).toEqual([]);
   });
+
+  it("refuses an internal event as unknown: it is on the domain bus only (#182 C7)", async () => {
+    const admin = await operator();
+    const existing = await aSubscription();
+    const before = await snapshot();
+    const made = await call("POST", BASE, admin.fresh, {
+      ...NEW,
+      events: ["engagement.form.submitted", "kernel.form.submitted"],
+    });
+    expect(expectFieldValidationError(made, "events").key).toBe("webhook.event_unknown");
+    const changed = await call("PATCH", `${BASE}/${existing.id}`, admin.fresh, {
+      events: ["kernel.form.submitted"],
+    });
+    expect(expectFieldValidationError(changed, "events").key).toBe("webhook.event_unknown");
+    const listed = (await call("GET", `${BASE}/events`, admin.stale)).json() as {
+      events: { key: string }[];
+    };
+    expect(listed.events.map((entry) => entry.key)).toContain("engagement.form.submitted");
+    expect(listed.events.map((entry) => entry.key)).not.toContain("kernel.form.submitted");
+    expect(changedTables(before, await snapshot())).toEqual([]);
+  });
 });
 
 describe("PATCH /admin/webhooks/{id} — changing a subscription", () => {

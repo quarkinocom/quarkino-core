@@ -556,6 +556,13 @@ Chatwoot capacity and Freshdesk Omniroute.
 
 - `HelpdeskCalendar` (organisation-scoped): `timeZone` (IANA), `weekly` (per weekday, a list of
   `[start, end)` in local minutes) and `holidays` (dates, with an optional partial-day interval).
+  A holiday entry without `intervals` is closed all day; one with `intervals` gives that day's
+  **opening** hours (a special day, as "special hours" are modelled by most desks and by business
+  listings): `{ "date": "2027-03-21" }` is closed all day, and
+  `{ "date": "2027-03-19", "intervals": [[540, 780]] }` is open 09:00–13:00 only. The API
+  description of the field says the same, so the panel builds that form (decided for #183 D4).
+  Business time is real elapsed time: on a DST autumn night the repeated hour is counted twice
+  as wall-clock time but once per real minute, so 02:00–04:00 open is 180 minutes.
   It handles DST through IANA rules. Tests must include the Tehran zone (no DST since 2022) and a
   DST zone [inference].
 - A department points at a calendar, or else the organisation default calendar, or else 24/7.

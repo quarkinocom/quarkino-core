@@ -1,0 +1,35 @@
+// ---------------------------------------------------------------------
+// The helpdesk's guest links (#182 C6, `ticketing-technical.md` §2.12).
+//
+// A guest (an address, no account) reads and answers the one conversation
+// they opened through a link the helpdesk emailed them. The link's token is a
+// credential: only its SHA-256 is kept, it expires, and it is revoked when a
+// new one is sent, when an operator revokes it, and by the guest's erasure.
+// ---------------------------------------------------------------------
+
+/// A guest's credential for one conversation.
+model HelpdeskGuestLink {
+  id String @id @default(cuid())
+
+  /// The conversation's organisation, copied: both columns make the key, so a
+  /// link never names another organisation's conversation.
+  organizationId String               @map("organization_id")
+  conversationId String               @map("conversation_id")
+  conversation   HelpdeskConversation @relation(fields: [organizationId, conversationId], references: [organizationId, id], onDelete: Cascade)
+
+  /// SHA-256 of the token, hex. The token itself is never stored.
+  tokenHash String    @unique @map("token_hash")
+  /// The address the link was sent to: the conversation's guest.
+  email     String
+  expiresAt DateTime  @map("expires_at")
+  /// Set by a new link for the same conversation, by an operator, by an erasure.
+  revokedAt DateTime? @map("revoked_at")
+  /// When it last opened the conversation, at most once a minute.
+  lastUsedAt DateTime? @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([conversationId])
+  @@index([email])
+  @@index([expiresAt])
+  @@map("helpdesk_guest_links")
+}

@@ -394,3 +394,10 @@ export const EXPORT_QUOTA_PERIOD_DAYS_DEFAULT = 30;
  * setting `payments_recheck_window_minutes`.
  */
 export const PAYMENT_RECHECK_INTERVAL_MS = 3 * 60_000;
+
+/**
+ * #182 C3 (D-011 §5.6): how often `helpdesk.republish` publishes again the
+ * messages whose publish after the append failed. A connected client is told
+ * of such a message within this, plus the sweep's 5 s grace.
+ */
+export const HELPDESK_REPUBLISH_INTERVAL_MS = 30 * 1000;

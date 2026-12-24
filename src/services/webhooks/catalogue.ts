@@ -1,4 +1,4 @@
-import type { DomainEvent } from "../events/define.js";
+import { isPublishedEvent, type DomainEvent } from "../events/define.js";
 import type { SchemaNode } from "../../recipes/define.js";
 import { VERIFY_TOLERANCE_SECONDS } from "./signing.js";
 
@@ -53,9 +53,10 @@ export interface WebhookEventEntry {
 /** The release the test event and the envelope were first sent in. */
 const WEBHOOKS_SINCE = "2.0.0";
 
-/** Every event a receiver can be sent, by key, the test event last. */
+/** Every event a receiver can be sent, by key, the test event last. An internal event is none. */
 export function webhookEventEntries(events: readonly DomainEvent[]): WebhookEventEntry[] {
-  const declared = [...events]
+  const declared = events
+    .filter(isPublishedEvent)
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
     .map((event): WebhookEventEntry => ({
       key: event.key,

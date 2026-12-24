@@ -43,6 +43,68 @@ const FIXTURES = join(import.meta.dirname, "__fixtures__");
  * than silently carrying the exemption along.
  */
 const DELIBERATELY_UNSCOPED: Record<string, string> = {
+  // --- #182 C6: a requester's own tickets, and a guest's link ----------------
+  "src/repositories/helpdesk/requester.repository.ts → findTicketOfUser":
+    "one of a person's own tickets, by their own id (#182 C6, D-011 §8.4): a requester's ticket " +
+    "is theirs in whichever organisation held it, and there is no acting organisation on `/me`. " +
+    "It reaches a conversation only where `requesterUserId` is the caller.",
+  "src/repositories/helpdesk/requester.repository.ts → listTicketsOfUser":
+    "a person's own tickets in every organisation, by their own id (#182 C6, D-011 §8.4); each " +
+    "row says which organisation it is with. Returns only the caller's rows.",
+  "src/repositories/helpdesk/requester.repository.ts → findGuestConversationForLink":
+    "the guest's conversation a link is about to be issued for (#182 C6), by an id the caller " +
+    "has already resolved: the conversation a guest just opened, or one an operator reached " +
+    "through their own scope (C5b's re-send). It reads only a guest's, never an account's.",
+  "src/repositories/helpdesk/guest-link.repository.ts → findLiveGuestLink":
+    "a guest link by the hash of its token (#182 C6). The token is the credential and names " +
+    "its organisation and conversation; nothing narrows it before it is read, as a session " +
+    "is read by its token.",
+  "src/repositories/helpdesk/guest-link.repository.ts → findLiveGuestLinkById":
+    "the helpdesk's file door asking again whether a guest link is still live (#182 C6), by the " +
+    "id a signed file link carries; the door compares the link's organisation and conversation " +
+    "with the file's message itself.",
+  // --- #182: a person's copy of their data -----------------------------------
+  "src/repositories/helpdesk/ticket.repository.ts → findTicket":
+    "a conversation's ticket, keyed by the conversation (#182 C4). Its callers have resolved the " +
+    "conversation already, through the operator's scope (`findVisibleConversation`), the " +
+    "requester's own id, or a sweep over every organisation; narrowing again would add nothing.",
+  "src/repositories/helpdesk/chat.repository.ts → findVisitorsOfUser":
+    "the widget visitors linked to a person's account, in every organisation, for their own copy " +
+    "of their data (`supportVisitors`). Read by their own id, for the person, as their conversations are.",
+  "src/repositories/helpdesk/chat.repository.ts → findAgentProfilesOfUser":
+    "an operator's live-chat profile in each organisation they answer chats for, for their own copy " +
+    "of their data (`supportAgentProfiles`). Read by their own id and returns only their rows.",
+  "src/repositories/helpdesk/conversation.repository.ts → findConversationsOfRequester":
+    "the conversations a person opened, in every organisation, for their own copy of their data " +
+    "(`support`). It answers the person, not an operator: a person's conversations are theirs in " +
+    "whichever organisation held them, and it is read by their own id and returns only their rows.",
+  // --- #182 C2: an operator's conversation, through the visibility predicate --
+  "src/repositories/helpdesk/conversation.repository.ts → findVisibleConversation":
+    "narrowed, though the scan cannot see it: the `where` is `conversationWhere(scope)` from " +
+    "`services/helpdesk/core/visibility.ts`, whose first clause is `whereForOrg` over the " +
+    "operator's scope and wraps every other branch, the assignee's included. " +
+    "`helpdesk-visibility.test.ts` proves it on two organisations, and fails when that clause is dropped.",
+  // --- #182 C5a: the operator desk's reads, through the same predicate -------
+  "src/repositories/helpdesk/desk.repository.ts → readConversationPage":
+    "narrowed, though the scan cannot see it: the `where` ANDs `conversationWhere(scope)`, whose " +
+    "first clause is `whereForOrg`, into the list and its count. The desk's list test plants " +
+    "another organisation's row and fails when the clause is dropped.",
+  "src/repositories/helpdesk/desk.repository.ts → countOtherConversationsOf":
+    "narrowed the same way: `conversationWhere(scope)` is the first term of its `AND`, so the " +
+    "requester panel never counts a conversation of another organisation (conversation-get S5).",
+  "src/repositories/helpdesk/desk.repository.ts → readConversationParts":
+    "a conversation's ticket, open session and the caller's read state, keyed by a conversation " +
+    "the caller has already resolved through `findVisibleConversation`; " +
+    "`helpdesk-visible-loads.test.ts` fails on a handler that reaches it any other way.",
+  // --- #182 C5b: the operator desk's writes, on a conversation already resolved
+  "src/repositories/helpdesk/desk-write.repository.ts → findDeskTicket":
+    "a conversation's ticket, keyed by a conversation the caller has already resolved through " +
+    "`findVisibleConversation` (or just opened in the acting organisation); " +
+    "`helpdesk-visible-loads.test.ts` fails on a handler that reaches a conversation any other way.",
+  "src/repositories/helpdesk/desk-write.repository.ts → hasLiveSession":
+    "whether a conversation the caller has already resolved through `findVisibleConversation` has " +
+    'a chat going: the assignment\'s "own chat" half. Held to the door by ' +
+    "`helpdesk-visible-loads.test.ts`.",
   // --- #181 B2: whether an account should reach the back office at all ------
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +
@@ -1910,6 +1972,10 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     // membership in the schedule's organisation is what chooses where their
     // rights are read, so the caller again has no acting organisation yet.
     "src/services/reports/schedule.service.ts",
+    // #182 C5b: whether an assignee can work a conversation, as mentions.ts
+    // asks whether a person can read a record: the membership in the
+    // conversation's organisation chooses where their rights are read.
+    "src/services/helpdesk/routing/assignment.service.ts",
   ],
   "ugc-post.repository.ts → ratingBreakdown": [
     "src/services/content/content-page.service.ts",
@@ -2134,6 +2200,17 @@ const UPSTREAM_CLAIM =
  * recorded in the wave's report rather than pretended about here.
  */
 const NOT_A_DELEGATION: Record<string, string> = {
+  "src/repositories/helpdesk/desk-write.repository.ts → findDeskTicket":
+    "names `findVisibleConversation` for the same reason `readConversationParts` does: it is " +
+    "exempted only because the scan cannot see its narrowing (`conversationWhere(scope)`, whose " +
+    "first clause is `whereForOrg`), and the caller is held to it by `helpdesk-visible-loads.test.ts`.",
+  "src/repositories/helpdesk/desk-write.repository.ts → hasLiveSession":
+    "names `findVisibleConversation` as `findDeskTicket` does, and for the same reason: a " +
+    "narrowing the scan cannot see, held structurally by `helpdesk-visible-loads.test.ts`.",
+  "src/repositories/helpdesk/desk.repository.ts → readConversationParts":
+    "names `findVisibleConversation`, which is exempted only because the scan cannot see its " +
+    "narrowing: its `where` is `conversationWhere(scope)`, whose first clause is `whereForOrg`. " +
+    "The caller is held to it structurally by `helpdesk-visible-loads.test.ts`, not by trust.",
   "machine-origin.service.ts → sourceDigestsFor":
     "names `sourcesFor` to say where the ids came from, not to borrow a narrowing from it. Its " +
     "own argument stands alone and is about the RETURN VALUE: a sixteen-character digest answers " +

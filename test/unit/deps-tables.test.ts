@@ -68,6 +68,7 @@ describe("what a module depends on", () => {
       commerce: ["content"],
       engagement: ["commerce"],
       chat_bots: [],
+      helpdesk: [],
     } as const;
     expect([...dependencyClosure("engagement", chain)].sort()).toEqual(["commerce", "content"]);
     expect([...dependencyClosure("content", chain)]).toEqual([]);

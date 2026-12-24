@@ -1,0 +1,95 @@
+import { parseScopedCapability } from "../../authz/capability-resolver.js";
+import { departmentsOf } from "../../department/department.service.js";
+import {
+  scopedCapabilitiesForContext,
+  type ActingOrganization,
+} from "../../organization/acting-organization.js";
+import { organizationById, resolveSettingValue } from "../../settings/setting-resolution.js";
+
+/**
+ * What one operator can reach in the helpdesk, acting in one organisation
+ * (#182 C2, D-011 §8.2). Built once per request (REST) or per recheck (the
+ * socket), and read by every visibility form in `visibility.ts`.
+ */
+export interface OperatorScope {
+  userId: string;
+  /** The acting organisation. */
+  orgId: string;
+  /** `helpdesk:oversee@all_orgs`: every organisation's conversations. */
+  allOrgs: boolean;
+  /** `helpdesk:oversee` in `orgId`. */
+  oversee: boolean;
+  /** `helpdesk:work` in `orgId`. */
+  work: boolean;
+  /** A lead of at least one department in `orgId`. */
+  leads: boolean;
+  /** The operator's departments in `orgId`, while their membership is in force. */
+  departmentIds: readonly string[];
+  /** `helpdesk_unrouted_visible_to` is `agents`, or it is `leads` and this operator leads. */
+  unroutedVisible: boolean;
+}
+
+/** The account's own grants, scoped (`resolveScopedCapabilities`), before the acting organisation narrows them. */
+export type ScopedCapabilities = readonly string[];
+
+/** The organisation setting: who, besides an overseer, sees a conversation routed to no department. */
+export const UNROUTED_VISIBLE_SETTING = "helpdesk_unrouted_visible_to";
+
+const WORK = "helpdesk:work";
+const OVERSEE = "helpdesk:oversee";
+
+/**
+ * Build the scope.
+ *
+ * The capabilities come through `scopedCapabilitiesForContext`, so REST and
+ * the socket read the same answer: outside the root it is the MEMBERSHIP's
+ * role, never the account's global one.
+ *
+ * A grant scoped `@own` is read as the narrowest thing it can mean. `work@own`
+ * and `oversee@own` give no queue and no organisation-wide view: what is
+ * assigned to the operator is visible without either, so `@own` adds nothing.
+ * Only `oversee@all_orgs` reaches past the acting organisation, and it implies
+ * `oversee` there.
+ *
+ * Departments and lead status are the kernel's (`departmentsOf`), read every
+ * time: a suspended or expired membership, a suspended organisation or a
+ * deactivated department gives no place, on the next read.
+ */
+export async function operatorScopeFor(
+  userId: string,
+  acting: ActingOrganization,
+  globalScoped: ScopedCapabilities,
+): Promise<OperatorScope> {
+  const [scoped, departmentIds, leadOf, unroutedTo] = await Promise.all([
+    scopedCapabilitiesForContext(globalScoped, acting),
+    departmentsOf(userId, acting.id),
+    departmentsOf(userId, acting.id, { leadOnly: true }),
+    resolveSettingValue(UNROUTED_VISIBLE_SETTING, organizationById(acting.id)),
+  ]);
+
+  let work = false;
+  let oversee = false;
+  let allOrgs = false;
+  for (const raw of scoped) {
+    const { capability, scope } = parseScopedCapability(raw);
+    if (scope === "own") continue;
+    if (capability === WORK) work = true;
+    if (capability === OVERSEE) {
+      oversee = true;
+      if (scope === "all_orgs") allOrgs = true;
+    }
+  }
+
+  const leads = leadOf.length > 0;
+  return {
+    userId,
+    orgId: acting.id,
+    allOrgs,
+    oversee,
+    work,
+    leads,
+    departmentIds,
+    // Anything but `leads`, a missing row included, is the default: `agents`.
+    unroutedVisible: unroutedTo !== "leads" || leads,
+  };
+}
