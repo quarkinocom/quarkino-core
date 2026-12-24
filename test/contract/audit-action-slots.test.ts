@@ -355,9 +355,7 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 356).join("\n")).digest("hex")).toBe(
       "f323e6d9bae280968bc1b187ca3d083ad17bf7a2d8b325d3741966decdae9dc7",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
-      "FULL_DIGEST",
-    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe("a0572c9676b168e8df9179047580f24dfce68e3557bb0395dd3565d9a91c3995");
   });
 
   it("the kernel contributes exactly its registry's values, each under its own name", () => {
