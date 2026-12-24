@@ -378,6 +378,8 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "a currency blocker over entry prices: instance-wide, a count and never a row (see above).",
   "src/services/commerce/currency-uses.ts → entryPriceHistoryCurrencyUse.find":
     "a currency blocker over the price history: instance-wide, a count and never a row (see above).",
+  "src/services/commerce/currency-uses.ts → giftPackagingPriceCurrencyUse.find":
+    "a currency blocker over gift packaging prices: instance-wide, a count and never a row (see above).",
   "src/services/commerce/currency-uses.ts → shipmentCurrencyUse.find":
     "a currency blocker over shipments' declared costs: instance-wide, a count and never a row (see above).",
   "src/services/commerce/currency-uses.ts → stockMovementCurrencyUse.find":
