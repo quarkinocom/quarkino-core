@@ -7,8 +7,10 @@ import {
   getWalletDetailForAdmin,
   getWalletForCustomer,
   listWalletsForCustomer,
+  walletTitle,
   type WalletDetail,
 } from "../../services/wallet/wallet.service.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { transferBetweenWalletsForCustomer } from "../../services/wallet/wallet-transfer.service.js";
 import {
   getStatementEntry,
@@ -22,13 +24,16 @@ import type { WalletDirection } from "../../generated/prisma/client.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import { ValidationError } from "../../utils/app-error.js";
 
-/** Flatten a summary into the wire shape (settled/held/available alongside the row). */
-function toDto(summary: WalletSummary) {
+/**
+ * Flatten a summary into the wire shape (settled/held/available alongside the row).
+ * `locale` is the reader's: a wallet the system opened is called in it (#243).
+ */
+function toDto(summary: WalletSummary, locale: string) {
   const { wallet } = summary;
   return {
     id: wallet.id,
     code: wallet.code,
-    title: wallet.title,
+    title: walletTitle(wallet, locale),
     purpose: wallet.purpose,
     currencyCode: wallet.currencyCode,
     isDefault: wallet.isDefault,
@@ -46,9 +51,9 @@ function toDto(summary: WalletSummary) {
   };
 }
 
-function detailToDto(detail: WalletDetail) {
+function detailToDto(detail: WalletDetail, locale: string) {
   return {
-    wallet: toDto(detail),
+    wallet: toDto(detail, locale),
     entries: detail.entries.map((e) => ({
       id: e.id,
       code: e.code,
@@ -68,14 +73,17 @@ function detailToDto(detail: WalletDetail) {
   };
 }
 
-function walletsToDto(result: {
-  wallets: WalletSummary[];
-  total: number;
-  page: number;
-  pageSize: number;
-}) {
+function walletsToDto(
+  result: {
+    wallets: WalletSummary[];
+    total: number;
+    page: number;
+    pageSize: number;
+  },
+  locale: string,
+) {
   return {
-    wallets: result.wallets.map(toDto),
+    wallets: result.wallets.map((summary) => toDto(summary, locale)),
     total: result.total,
     page: result.page,
     pageSize: result.pageSize,
@@ -90,7 +98,10 @@ export async function getMyWallets(
   return reply
     .header("cache-control", "no-store")
     .send(
-      walletsToDto(await listWalletsForCustomer(request.user.userId, request.query, request.log)),
+      walletsToDto(
+        await listWalletsForCustomer(request.user.userId, request.query, request.log),
+        await resolveRequestLocale(request),
+      ),
     );
 }
 
@@ -105,7 +116,9 @@ export async function getMyWallet(
     request.query,
     request.log,
   );
-  return reply.header("cache-control", "no-store").send(detailToDto(detail));
+  return reply
+    .header("cache-control", "no-store")
+    .send(detailToDto(detail, await resolveRequestLocale(request)));
 }
 
 /** POST /me/wallets/:id/transfers — move funds to another of the customer's wallets. */
@@ -135,6 +148,7 @@ export async function adminGetUserWallets(
       await listWalletsForCustomer(request.query.userId, request.query, request.log, {
         provision: false,
       }),
+      await resolveRequestLocale(request),
     ),
   );
 }
@@ -166,7 +180,9 @@ export async function adminPostCreateWallet(
     request.log,
   );
   // 201 for the wallet this call made, 200 for the one that was already there.
-  return reply.code(created ? 201 : 200).send({ wallet: toDto(summary) });
+  return reply
+    .code(created ? 201 : 200)
+    .send({ wallet: toDto(summary, await resolveRequestLocale(request)) });
 }
 
 /** GET /admin/wallets/:id — one wallet with its recent history (admin view). */
@@ -175,7 +191,10 @@ export async function adminGetWallet(
   reply: FastifyReply,
 ) {
   return reply.send(
-    detailToDto(await getWalletDetailForAdmin(request.params.id, request.query, request.log)),
+    detailToDto(
+      await getWalletDetailForAdmin(request.params.id, request.query, request.log),
+      await resolveRequestLocale(request),
+    ),
   );
 }
 
@@ -190,7 +209,7 @@ export async function adminPostWalletStatus(
     request.user.userId,
     request.log,
   );
-  return reply.send({ wallet: toDto(summary) });
+  return reply.send({ wallet: toDto(summary, await resolveRequestLocale(request)) });
 }
 
 /** POST /admin/wallets/backfill — provision auto-wallets for all existing users. */
@@ -235,7 +254,7 @@ export async function adminPostWalletAdjust(
     },
     request.log,
   );
-  return reply.send({ wallet: toDto(summary) });
+  return reply.send({ wallet: toDto(summary, await resolveRequestLocale(request)) });
 }
 
 /* ── The statement (M80 T80.4): the same three reads at both doors ─────────── */

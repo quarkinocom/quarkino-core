@@ -1,5 +1,8 @@
 /** English catalog — customer wallet / store credit (M29 T29.17). */
 export const enWallet: Readonly<Record<string, string>> = {
+  // What a wallet the system opens is called (#243): read at each request in
+  // the reader's language, and an override of it renames every such wallet.
+  "wallet.title.store_credit": "Store credit",
   "wallet.code_taken_other_currency":
     "This customer already has a wallet with the code “{code}” in {currency}, not in the currency asked for.",
   "wallet.idempotency_key_mismatch":

@@ -1,5 +1,7 @@
 /** Persian catalog — customer wallet / store credit (M29 T29.17). */
 export const faWallet: Readonly<Record<string, string>> = {
+  // نام کیف‌پولی که سامانه می‌سازد (#243).
+  "wallet.title.store_credit": "اعتبار فروشگاهی",
   "wallet.code_taken_other_currency":
     "این مشتری از پیش کیف‌پولی با کد «{code}» به ارز {currency} دارد، نه به ارز درخواستی.",
   "wallet.idempotency_key_mismatch":

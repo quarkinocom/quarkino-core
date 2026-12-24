@@ -6,7 +6,7 @@ test: test/endpoint/wallet/wallets.test.ts
 dependsOn:
   - POST /auth/otp/verify
 settings: []
-i18n: n/a
+i18n: per-locale
 notes: "🔴 Two different 404s on this surface — the feature being off, and the wallet being somebody else's. A fixture that forgets to enable the feature yields a green ownership test that proves nothing."
 ---
 
@@ -58,6 +58,19 @@ customer-door reasoning, and the assertion, are on `GET /me/wallets/{id}` (S12).
 on the wire is a handle for somebody else's row. S7 asserts it by substring over the whole body
 rather than key by key, because the risk is a nested object nobody re-checked.
 
+## What a wallet is called (#243)
+
+The wallet the system opens is stored with the title `Store credit` and the purpose `store_credit`,
+and was served so in every language. `toDto` now asks `walletTitle(wallet, locale)`: a wallet still
+carrying that stored title and a purpose with a catalogue key is called by
+`wallet.title.store_credit` in the request's language, and an operator's override of that sentence
+renames every such wallet at once. A wallet an operator opened with a title of their own keeps it,
+in every language: the system cannot know that `Gift balance` is a translation of anything. The row
+is not rewritten, so wallets made before read the same way. The same title reaches every wallet
+answer the wallet endpoints give, `/me` and `/admin` alike; a person's data export keeps the stored
+title, as it keeps every stored value. S10–S12 are in `test/endpoint/wallet/wallet-title.test.ts`
+(its S1–S3).
+
 ## What the lenses claimed
 
 The **UI lens** asked for the currency's symbol and minor unit alongside the balance, so a client can
@@ -70,22 +83,24 @@ by any other route. It does not: `/admin/wallets` is gated on the same flag and 
 `feature: "wallet"`. Checked rather than assumed, because the cart lane found a route gated on the
 wrong flag name (#839).
 
-| #   | Given / When                              | Then                                                                  | Class              |
-| --- | ----------------------------------------- | --------------------------------------------------------------------- | ------------------ |
-| S1  | a customer who has never had a wallet     | 200; one default EUR wallet at zero, and the ROW exists owned by them | happy + round-trip |
-| S2  | a second input — a wallet carrying 25 000 | balance, settled and available all agree; the row agrees too          | happy + round-trip |
-| S3  | 🔴 two customers, one wallet each         | each list holds exactly its own; `total` is 1, not 2                  | ownership          |
-| S4  | no cookie, then a garbage token           | 401 both times                                                        | unauth             |
-| S5  | `page=0`, `pageSize=0`, `pageSize=100000` | 400 each, naming the field — bounds are refused, not silently clamped | list               |
-| S6  | a page beyond the end                     | 200, empty, and the REAL total so a pager can recover                 | list               |
-| S7  | 🔴 the serialised body                    | no credential material, no `ownerUserId`, no user id anywhere         | pii                |
-| S8  | any read                                  | `cache-control: no-store`                                             | happy              |
-| S9  | 🔴 the `wallet` feature off               | 404, **and nothing provisioned** — the gate runs before the handler   | feature-gate       |
+| #   | Given / When                                                   | Then                                                                  | Class              |
+| --- | -------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------ |
+| S1  | a customer who has never had a wallet                          | 200; one default EUR wallet at zero, and the ROW exists owned by them | happy + round-trip |
+| S2  | a second input — a wallet carrying 25 000                      | balance, settled and available all agree; the row agrees too          | happy + round-trip |
+| S3  | 🔴 two customers, one wallet each                              | each list holds exactly its own; `total` is 1, not 2                  | ownership          |
+| S4  | no cookie, then a garbage token                                | 401 both times                                                        | unauth             |
+| S5  | `page=0`, `pageSize=0`, `pageSize=100000`                      | 400 each, naming the field — bounds are refused, not silently clamped | list               |
+| S6  | a page beyond the end                                          | 200, empty, and the REAL total so a pager can recover                 | list               |
+| S7  | 🔴 the serialised body                                         | no credential material, no `ownerUserId`, no user id anywhere         | pii                |
+| S8  | any read                                                       | `cache-control: no-store`                                             | happy              |
+| S9  | 🔴 the `wallet` feature off                                    | 404, **and nothing provisioned** — the gate runs before the handler   | feature-gate       |
+| S10 | 🔴 a wallet the system opened, read in Persian, then English   | `اعتبار فروشگاهی`, then `Store credit`; the row is unchanged          | locale             |
+| S11 | an override of `wallet.title.store_credit` in English          | the wallet is called by it                                            | locale             |
+| S12 | a wallet an operator opened as `Gift balance`, read in Persian | `Gift balance`                                                        | locale             |
 
 **Not applicable:** `validation` beyond the pagination bounds (no body; the querystring is the list
 contract's), `forbidden` (the session is the authorisation and S3 is the ownership refusal),
-`notfound` (no id in the path — that is the detail endpoint), `conflict` (idempotent read), `locale`
-(nothing translatable; a currency code is canonical), `ratelimit` (the `authenticated-read` tier,
+`notfound` (no id in the path — that is the detail endpoint), `conflict` (idempotent read), `ratelimit` (the `authenticated-read` tier,
 100/minute keyed by actor; not asserted by exhausting it, because the limiter's state is not reset
 between tests the way the database is).
 
