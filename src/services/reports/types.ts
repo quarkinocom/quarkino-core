@@ -57,8 +57,14 @@ export type ReportColumnType = "text" | "number" | "integer" | "money" | "percen
 export interface ReportColumn {
   /** The key on every row. */
   key: string;
-  /** Default English header; the panel may localize it. */
+  /** Default English header: what is shown where `labelKey` has no message. */
   label: string;
+  /**
+   * The header's message, in the namespace of the unit that contributes the
+   * report (#20 D14, D-012 G). Explicit, never derived; a module outside the
+   * core may omit it, and then `label` is shown as it is.
+   */
+  labelKey?: string;
   type: ReportColumnType;
   /**
    * For a `money` column: which column on the same row names its currency.
@@ -129,6 +135,8 @@ export interface ReportSeries {
 export interface ReportSeriesSpec {
   key: string;
   label: string;
+  /** The label's message, as a column's `labelKey` (#20 D14). */
+  labelKey?: string;
   axis: "time" | "category";
   unit: ReportColumnType;
   minorUnits?: boolean;
@@ -461,8 +469,13 @@ export interface ReportDrillPage {
 export interface ReportDefinition {
   /** Stable machine key, dotted snake_case `area.name`, e.g. "commerce.best_sellers". */
   key: string;
+  /** In English: what is shown where `labelKey` has no message. */
   label: string;
+  /** The label's message, in the contributing unit's namespace (#20 D14, D-012 G). */
+  labelKey?: string;
   description?: string;
+  /** The description's message, as `labelKey`. */
+  descriptionKey?: string;
   category: ReportCategory;
   /** The `resource.action` permission from M33's catalog. */
   permission: string;
@@ -535,17 +548,25 @@ export interface ReportDefinition {
 }
 
 /** The metadata-only DTO the list endpoint serves — never the `run` function. */
+/** A column, or a series spec, as answered: `labelKey` null where the label is a literal (#20 D14). */
+export type AnsweredLabel<T extends { labelKey?: string }> = Omit<T, "labelKey"> & {
+  labelKey: string | null;
+};
+
 export interface ReportCatalogItem {
   key: string;
+  /** In the request's language where `labelKey` has a message, else the literal. */
   label: string;
+  labelKey: string | null;
   description?: string;
+  descriptionKey?: string | null;
   category: ReportCategory;
   permission: string;
   filterSchema: TinySchema;
   defaultRangeDays: number;
   granularities: Granularity[];
-  columns: ReportColumn[];
-  series: ReportSeriesSpec[];
+  columns: AnsweredLabel<ReportColumn>[];
+  series: AnsweredLabel<ReportSeriesSpec>[];
   heavy: boolean;
   scoped: boolean;
   openPeriodTtlSeconds: number;
@@ -559,5 +580,9 @@ export interface ReportCatalogItem {
    * the figures a cell may be opened on. `run`, `recordPermission` and the
    * permissions never leave the server.
    */
-  drillThrough: { keys: string[]; measures: string[]; columns: ReportColumn[] } | null;
+  drillThrough: {
+    keys: string[];
+    measures: string[];
+    columns: AnsweredLabel<ReportColumn>[];
+  } | null;
 }

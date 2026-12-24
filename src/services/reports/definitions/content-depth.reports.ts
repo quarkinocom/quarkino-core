@@ -41,6 +41,7 @@ import type { ReportDefinition, ReportRow } from "../types.js";
 const contentReadingDepth: ReportDefinition = defineReport({
   key: "content.reading_depth",
   label: "Reading depth",
+  labelKey: "content_report.content_reading_depth.label",
   description:
     "What share of readers reach the end of an entry, per entry per locale.\n\n" +
     "A COMPLETION RATE, not an average depth. Reading is bimodal — readers leave early or " +
@@ -52,6 +53,7 @@ const contentReadingDepth: ReportDefinition = defineReport({
     "difference is this measurement's coverage.\n\n" +
     "The rate is suppressed below the declared sample floor; the sample count is always shown, " +
     "so too few readers stays distinguishable from nobody finishing.",
+  descriptionKey: "content_report.content_reading_depth.description",
   category: "operations",
   // `content_types.report`, not a permission of its own: entry permissions are
   // computed per TYPE at read time, so a report that crosses every type cannot
@@ -80,13 +82,33 @@ const contentReadingDepth: ReportDefinition = defineReport({
   },
   queuePriority: QUEUE_PRIORITY.Merchandising,
   columns: [
-    { key: "title", label: "Entry", type: "text" },
-    { key: "locale", label: "Locale", type: "text" },
-    { key: "visits", label: "Reads", type: "integer" },
-    { key: "depthSamples", label: "Measured", type: "integer" },
-    { key: "completedReads", label: "Finished", type: "integer" },
-    { key: "completionRate", label: "Finished %", type: "number" },
-    { key: "medianScrollDepth", label: "Median depth", type: "number" },
+    { key: "title", label: "Entry", labelKey: "content_report.field.entry", type: "text" },
+    { key: "locale", label: "Locale", labelKey: "content_report.field.locale", type: "text" },
+    { key: "visits", label: "Reads", labelKey: "content_report.field.reads", type: "integer" },
+    {
+      key: "depthSamples",
+      label: "Measured",
+      labelKey: "content_report.field.measured",
+      type: "integer",
+    },
+    {
+      key: "completedReads",
+      label: "Finished",
+      labelKey: "content_report.field.finished",
+      type: "integer",
+    },
+    {
+      key: "completionRate",
+      label: "Finished %",
+      labelKey: "content_report.field.finished_pct",
+      type: "number",
+    },
+    {
+      key: "medianScrollDepth",
+      label: "Median depth",
+      labelKey: "content_report.field.median_depth",
+      type: "number",
+    },
   ],
   async run(ctx) {
     const rows = await loadEntryDepth({
