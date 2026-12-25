@@ -60972,6 +60972,8 @@
                   },
                   "shortcut": {
                     "description": "Lower case, digits, `_` and `-`; 1–32 characters. Unique per operator, and among the organisation's shared replies.",
+                    "maxLength": 32,
+                    "minLength": 1,
                     "pattern": "^[a-z0-9_-]{1,32}$",
                     "type": "string"
                   },
@@ -61273,6 +61275,8 @@
                   },
                   "shortcut": {
                     "description": "Lower case, digits, `_` and `-`; 1–32 characters. Unique per operator, and among the organisation's shared replies.",
+                    "maxLength": 32,
+                    "minLength": 1,
                     "pattern": "^[a-z0-9_-]{1,32}$",
                     "type": "string"
                   },

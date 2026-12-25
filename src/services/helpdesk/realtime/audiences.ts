@@ -191,13 +191,17 @@ export function mayReadQueue(subject: StreamSubject, queueId: string): Promise<b
   });
 }
 
-/** `<organizationId>_<userId>`, split; null for anything else. Neither id is a cuid with `_`. */
+/**
+ * `<organizationId>_<userId>`, split at the LAST `_`; null for anything else.
+ * A user id is a cuid, with no `_`; an organisation id may have one: the
+ * instance's own is `org_root`, where a shop with one organisation runs its desk.
+ */
 export function agentTopicParts(
   topicId: string,
 ): { organizationId: string; userId: string } | null {
-  const parts = topicId.split("_");
-  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
-  return { organizationId: parts[0], userId: parts[1] };
+  const at = topicId.lastIndexOf("_");
+  if (at <= 0 || at === topicId.length - 1) return null;
+  return { organizationId: topicId.slice(0, at), userId: topicId.slice(at + 1) };
 }
 
 /**

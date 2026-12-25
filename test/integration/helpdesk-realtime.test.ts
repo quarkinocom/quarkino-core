@@ -20,11 +20,13 @@ const {
   formTicket,
   operator,
   organization,
+  rootOperator,
   team,
   ticketOn,
   clientId,
 } = await import("../helpers/helpdesk-desk.js");
 const { realtimeApi } = await import("../../src/modules/kernel/public/realtime.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { appendMessage } = await import("../../src/modules/helpdesk/public/index.js");
 const { HELPDESK_STREAM_KINDS, HELPDESK_THREAD_STREAM } =
   await import("../../src/services/helpdesk/realtime/kinds.js");
@@ -297,6 +299,49 @@ describe("who may read a topic (D-011 §8.2, §8.6), over a real socket", () => 
     // Their own id, in an organisation they do not work in, or without the grant.
     expect(await admittedTo(agent1.cookie, [agentTopic(b.id, agent1.id)])).toEqual([]);
     expect(await admittedTo(requester.cookie, [agentTopic(a.id, requester.id)])).toEqual([]);
+  });
+
+  it("🔒 agent — in the instance's own organisation (`org_root`, an id with `_`): the operator's own topic, live, and nobody else's", async () => {
+    // A shop with one organisation runs its desk here; the topic id is
+    // `org_root_<userId>`, so it is split at its last `_`.
+    const t = await team(ROOT_ORGANIZATION_ID);
+    const agent = await rootOperator(app, ["helpdesk:work"]);
+    await prisma.departmentMember.create({ data: { departmentId: t.id, userId: agent.id } });
+    const other = await rootOperator(app, ["helpdesk:work"]);
+    const lead = await rootOperator(app, ["helpdesk:work", "helpdesk:assign"]);
+    await prisma.departmentMember.create({ data: { departmentId: t.id, userId: lead.id } });
+    const own = agentTopic(ROOT_ORGANIZATION_ID, agent.id);
+
+    expect(await admittedTo(other.cookie, [own]), "another operator read this one's topic").toEqual(
+      [],
+    );
+    const ws = await connect(agent.cookie);
+    ws.send({ op: "subscribe", topics: [own] });
+    expect(
+      (await ws.nextOf("rt.subscribed")).topics,
+      "an operator of the instance's own organisation was refused their own topic",
+    ).toMatchObject([{ topic: own }]);
+
+    const c = await conversation(ROOT_ORGANIZATION_ID, { departmentId: t.id });
+    const res = await app.inject({
+      method: "POST",
+      url: `${DESK}/${c.id}/assign`,
+      headers: lead.headers,
+      payload: { assigneeId: agent.id },
+    });
+    expect(res.statusCode).toBe(200);
+    // The list line and the assignment, both on their own topic, live.
+    const names: string[] = [];
+    while (!names.includes("assigned")) {
+      const frame = await ws.nextOf("event");
+      expect(frame.topic).toBe(own);
+      names.push(frame.name as string);
+      if (frame.name === "assigned") {
+        expect(frame.data).toEqual({ conversationId: c.id, by: lead.id });
+      }
+    }
+    expect(names).toContain("conversation");
+    await ws.close();
   });
 
   it("🔒 queue — a team's members and the unrouted bucket's readers; not another team, not another organisation", async () => {
