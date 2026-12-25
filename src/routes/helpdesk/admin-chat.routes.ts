@@ -4,7 +4,11 @@ import {
   postChatEnd,
   postChatTransfer,
 } from "../../controllers/helpdesk/admin-chat.controller.js";
-import { convertBodySchema, transferBodySchema } from "../../models/helpdesk/admin-chat.schemas.js";
+import {
+  convertBodySchema,
+  transferBodySchema,
+  transferResponseSchema,
+} from "../../models/helpdesk/admin-chat.schemas.js";
 import {
   conversationDetailResponseSchema,
   conversationIdParamsSchema,
@@ -21,8 +25,8 @@ const SCOPE_NOTE =
   " Acts in the organisation `X-Organization` names, on a conversation the caller may see " +
   "there; one outside that is the same 404 `helpdesk.conversation_not_found` as one that does " +
   "not exist. Another organisation's (`helpdesk:oversee@all_orgs`) is 403 " +
-  "`helpdesk.cross_organization_write`, its own operators' to do. Answers the conversation as " +
-  "`GET` does.";
+  "`helpdesk.cross_organization_write`, its own operators' to do.";
+const ANSWERS_DETAIL = " Answers the conversation as `GET` does.";
 
 /**
  * A live chat's operator writes (#183 D6, `livechat-technical.md` §3.2, §4.5,
@@ -51,7 +55,8 @@ export default function adminHelpdeskChatRoutes(fastify: FastifyInstance) {
           "agent answered) and the session records its end. The conversation stays open for " +
           "`helpdesk_chat_reopen_minutes`, so the visitor may continue and the chat may still be " +
           "converted; the idle sweep closes it after that. Audited." +
-          SCOPE_NOTE,
+          SCOPE_NOTE +
+          ANSWERS_DETAIL,
         "x-stability": STABILITY,
         security: sec,
         params: conversationIdParamsSchema,
@@ -87,14 +92,16 @@ export default function adminHelpdeskChatRoutes(fastify: FastifyInstance) {
           "`helpdesk.chat_transfer_refused`. To an agent the session stays ACTIVE with them; to a " +
           "team it waits QUEUED there and is routed. The note is written on the thread for the " +
           "next agent, the visitor sees a public `chat_transferred` event, and the move is " +
-          "audited as an assignment and as a transfer, without the note." +
+          "audited as an assignment and as a transfer, without the note. Answers where the chat " +
+          "is now, not the conversation: the caller may no longer see it once it went to a team " +
+          "they are not on." +
           SCOPE_NOTE,
         "x-stability": STABILITY,
         security: sec,
         params: conversationIdParamsSchema,
         body: transferBodySchema,
         response: {
-          200: conversationDetailResponseSchema,
+          200: transferResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -126,7 +133,8 @@ export default function adminHelpdeskChatRoutes(fastify: FastifyInstance) {
           "a ticket is 409 `helpdesk.ticket_exists`; a closed one 409 `helpdesk.closed_read_only`. " +
           "From then on a visitor's message is a reply on the ticket, never a new chat. 201; " +
           "audited." +
-          SCOPE_NOTE,
+          SCOPE_NOTE +
+          ANSWERS_DETAIL,
         "x-stability": STABILITY,
         security: sec,
         params: conversationIdParamsSchema,

@@ -44,3 +44,34 @@ export const convertBodySchema = {
   },
   required: ["subject"],
 } as const;
+
+const NULLABLE_ID = { type: ["string", "null"], minLength: 1, maxLength: 64 } as const;
+
+/**
+ * What a transfer answers: where the chat is now. Not the conversation's
+ * detail, which the caller may no longer see once it went to a team they are
+ * not on.
+ */
+export const transferResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["transfer"],
+  properties: {
+    transfer: {
+      type: "object",
+      additionalProperties: false,
+      required: ["conversationId", "to", "assigneeId", "departmentId", "sessionState", "changed"],
+      properties: {
+        conversationId: ID,
+        to: { type: "string", enum: ["agent", "department"] },
+        assigneeId: NULLABLE_ID,
+        departmentId: NULLABLE_ID,
+        sessionState: { type: "string", enum: ["QUEUED", "OFFERED", "ACTIVE", "ENDED"] },
+        changed: {
+          type: "boolean",
+          description: "False: it already was where it was asked to go, and nothing was written.",
+        },
+      },
+    },
+  },
+} as const;

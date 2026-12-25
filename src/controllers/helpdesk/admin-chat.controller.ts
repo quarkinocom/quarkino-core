@@ -59,8 +59,17 @@ export async function postChatTransfer(
     throw new ForbiddenError({ messageKey: "auth.you_do_not_have_permission_to" });
   }
   const scope = await scopeOf(request);
-  await transferChat(scope, { assign }, request.params.id, request.body, request.log);
-  return reply.code(200).send(await getConversation(scope, request.params.id, request.log));
+  const done = await transferChat(scope, { assign }, request.params.id, request.body, request.log);
+  return reply.code(200).send({
+    transfer: {
+      conversationId: done.move.conversationId,
+      to: request.body.toAgentId !== undefined ? "agent" : "department",
+      assigneeId: done.move.to.assigneeId,
+      departmentId: done.move.to.departmentId,
+      sessionState: done.sessionTo,
+      changed: done.move.changed,
+    },
+  });
 }
 
 export async function postChatConversion(

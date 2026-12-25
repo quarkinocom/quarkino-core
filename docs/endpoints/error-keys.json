@@ -3889,6 +3889,18 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "helpdesk.chat_not_live",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.chat_transfer_refused",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "helpdesk.closed_read_only",
       "unit": "helpdesk",
       "statuses": [409],
@@ -4003,6 +4015,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "helpdesk.ticket_exists",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "helpdesk.ticket_not_found",
       "unit": "helpdesk",
       "statuses": [404],
@@ -4016,6 +4034,12 @@
     },
     {
       "key": "helpdesk.transfer_note_required",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "helpdesk.transfer_target_unavailable",
       "unit": "helpdesk",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
