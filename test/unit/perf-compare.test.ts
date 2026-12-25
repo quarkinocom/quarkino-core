@@ -155,6 +155,23 @@ describe("perf:compare verdict", () => {
     ).toContain("cannot run on the head's schema");
   });
 
+  it("calls a base refused with a 401 an expired session, not a schema it cannot read", () => {
+    // A hosted run's round 6: the session outlived, the base answered 401 throughout.
+    const result = compare(
+      [
+        ...control,
+        ...pairs("GET /admin/entries/", [70, 70, 70, 70], [70, 70, 70, 70]).map((s) =>
+          s.side === "base" && s.round === 4 ? { ...s, ok: 0, statuses: { "401": 28629 } } : s,
+        ),
+      ],
+      { threshold: 1.1, controlId: CONTROL },
+    );
+    const row = result.rows.find((r) => r.id === "GET /admin/entries/")!;
+    expect(row.verdict).toBe("untrusted");
+    expect(row.note).toContain("expired");
+    expect(result.baseCannotRun).toEqual([]);
+  });
+
   it("does not trust a head that answered with errors", () => {
     const result = compare(
       [

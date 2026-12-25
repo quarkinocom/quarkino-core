@@ -222,6 +222,10 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
+  // A run outlasts the default access token (15 minutes): the sessions minted
+  // here must still be good in its last round, or the admin reads measure a 401.
+  // Only this process's issuing reads it; the servers check the token's own expiry.
+  process.env.ACCESS_TOKEN_TTL = "6h";
   const app = await buildApp({ modules: "all" });
   await app.ready();
   const entries = listed.endpoints.map((item) => {

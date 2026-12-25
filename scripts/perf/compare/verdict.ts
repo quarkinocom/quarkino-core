@@ -123,6 +123,13 @@ function answeredOnlyWith(samples: readonly Sample[], prefix: string): boolean {
   );
 }
 
+/** A 401 or a 403 in any round: the session the run minted, not the build, answered. */
+function refused(samples: readonly Sample[]): boolean {
+  return samples.some((sample) =>
+    Object.keys(sample.statuses).some((s) => s === "401" || s === "403"),
+  );
+}
+
 /** The paired ratios head ÷ base, one per round both sides measured. */
 function pairedRatios(
   base: readonly Sample[],
@@ -171,6 +178,17 @@ export function compare(
         ratioP50: null,
         ratioP95: null,
         note: "new since the base: the base answers 404",
+      });
+      continue;
+    }
+    if (refused(base)) {
+      rows.push({
+        ...shared,
+        verdict: "untrusted",
+        baseP50: null,
+        ratioP50: null,
+        ratioP95: null,
+        note: "the base was refused (401 or 403) in a round: a session that expired, not the schema",
       });
       continue;
     }
