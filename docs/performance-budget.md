@@ -244,6 +244,64 @@ The same run found two defects that a green number would have hidden:
   undeclared, and the handler sends it for a failed job.
 - **#1144.** Seeded content types carry `_` keys that `GET /content/{typeKey}` refuses.
 
+### The paired comparison on GitHub
+
+`.github/workflows/perf.yml` answers a narrower question than a record: **is this commit slower
+than the base**, by default the newest `v*` tag it contains. It runs weekly and by hand
+(`workflow_dispatch`, with the base and the number of rounds). It is never run on a pull request or
+in the merge queue, and it is never a required check.
+
+**What it does.**
+
+1. It builds the base and the head side by side.
+2. It seeds one performance database through the head: the volume above, plus `pg_stat_statements`.
+3. It measures the endpoints in `scripts/perf/compare/endpoints.json`, a short list, on both
+   builds. Only one server is up at a time, and the rounds alternate which build goes first.
+4. `npm run perf:compare` (`scripts/perf/compare/verdict.ts`) turns the samples into a table in the
+   job summary. The raw numbers go up as the `perf-compare` artifact.
+
+The same command runs locally against two built checkouts and the database `DATABASE_URL` names.
+
+**What it proves.** Within one round, both builds meet the same machine. The ratio head ÷ base of
+that round mostly cancels the noise, and the spread of the ratios over the rounds is what the noise
+left. A ratio whose whole spread lies above the threshold is a slowdown the noise cannot explain.
+The query counts per request, base against head, are not touched by noise at all.
+
+**What it does not prove.**
+
+- **It writes no record.** A hosted runner's milliseconds are not the fixed box's, and a green run
+  says nothing about an endpoint's tier target.
+- **It covers only the listed endpoints.** A slowdown elsewhere passes unseen.
+- **The base runs on the head's schema.** A migration that changes what the base's queries cost
+  shows up in the ratio. A base that cannot read the head's schema is reported and not compared.
+- **A new endpoint has no ratio.** The base answers it 404, so the table shows it as "new" with the
+  head's own numbers.
+
+**The verdict.**
+
+- **Red:** an endpoint's smallest p50 ratio over the rounds is above the threshold (1.25 by
+  default). p95 is shown and not judged, because on a shared machine its spread is several times
+  wider.
+- **Inconclusive:** the control, `GET /health`, moved too. The table shows it beside the median
+  ratio over all endpoints. Neither is divided out, because dividing would hide a slowdown that
+  touched everything.
+- **Untrusted:** the head answered with errors. The run also fails before measuring if an endpoint
+  marked `nonEmpty` answers an empty list, so a seed that gives a read nothing cannot pass as fast.
+
+**Reading a red one.**
+
+1. Look at the query counts first: a count that grew is the cause more often than not.
+2. If the counts are equal, the cost is in the process: the mapping, the serialising, a larger
+   answer.
+3. Compare the head's p50 with the base's on the same row, then `git log <base>..<head>` on the
+   endpoint's service, repository and schema.
+4. A red that is meant, such as a richer answer, is still a finding. Open an issue with the table,
+   as #334 does, and confirm the endpoint still meets its target on a quiet machine before closing
+   it.
+
+**The threshold.** It comes from A/A runs, the head against itself, where any ratio away from 1 is
+noise.
+
 ## Install, upgrade and rollback in CI (M74 T74.10)
 
 |                               |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |

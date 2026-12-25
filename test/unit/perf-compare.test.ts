@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+import {
+  compare,
+  exitCodeOf,
+  median,
+  summaryMarkdown,
+  type Sample,
+} from "../../scripts/perf/compare/verdict.js";
+
+/**
+ * The verdict of `npm run perf:compare`: paired ratios per round, red only
+ * when an endpoint's whole spread is above the threshold, and the cases that
+ * are messages rather than a red run.
+ */
+
+const CONTROL = "GET /health";
+const OK = { "200": 100 };
+
+function sample(
+  id: string,
+  side: "base" | "head",
+  round: number,
+  p50: number,
+  extra: Partial<Sample> = {},
+): Sample {
+  return { id, side, round, p50, p95: p50 * 1.4, ok: 1, statuses: OK, ...extra };
+}
+
+/** One endpoint over rounds: base and head p50 per round. */
+function pairs(id: string, base: number[], head: number[]): Sample[] {
+  return [
+    ...base.map((p50, i) => sample(id, "base", i + 1, p50)),
+    ...head.map((p50, i) => sample(id, "head", i + 1, p50)),
+  ];
+}
+
+const control = pairs(CONTROL, [2, 2, 2, 2], [2, 2, 2, 2]);
+
+describe("perf:compare verdict", () => {
+  it("takes the median of an odd and an even list", () => {
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([4, 1, 3, 2])).toBe(2.5);
+  });
+
+  it("is red when an endpoint's smallest paired ratio is above the threshold", () => {
+    const result = compare(
+      [...control, ...pairs("GET /cart/", [20, 30, 22, 25], [30, 45, 33, 37])],
+      { threshold: 1.25, controlId: CONTROL },
+    );
+    const row = result.rows.find((r) => r.id === "GET /cart/")!;
+    expect(row.ratioP50!.min).toBeCloseTo(1.48, 2);
+    expect(row.verdict).toBe("red");
+    expect(result.red).toBe(true);
+    expect(exitCodeOf(result)).toBe(1);
+  });
+
+  it("pairs by round, so noise that moves both sides of a round cancels", () => {
+    // The machine got twice as slow in round 2, for both builds alike.
+    const result = compare(
+      [...control, ...pairs("GET /catalog/products", [20, 40, 20, 20], [21, 42, 21, 21])],
+      { threshold: 1.25, controlId: CONTROL },
+    );
+    const row = result.rows.find((r) => r.id === "GET /catalog/products")!;
+    expect(row.ratioP50!.max).toBeCloseTo(1.05, 2);
+    expect(row.verdict).toBe("ok");
+  });
+
+  it("is not red when only part of the spread is above the threshold", () => {
+    const result = compare(
+      [...control, ...pairs("GET /cart/", [20, 20, 20, 20], [30, 22, 21, 31])],
+      { threshold: 1.25, controlId: CONTROL },
+    );
+    expect(result.rows.find((r) => r.id === "GET /cart/")!.verdict).toBe("ok");
+    expect(result.red).toBe(false);
+    expect(exitCodeOf(result)).toBe(0);
+  });
+
+  it("calls a run inconclusive, not red, when the control moved over its whole spread", () => {
+    const result = compare(
+      [
+        ...pairs(CONTROL, [2, 2, 2, 2], [3, 3, 3, 3]),
+        ...pairs("GET /cart/", [20, 20, 20, 20], [30, 30, 30, 30]),
+      ],
+      { threshold: 1.25, controlId: CONTROL },
+    );
+    expect(result.inconclusive).toBe(true);
+    expect(result.rows.find((r) => r.id === "GET /cart/")!.verdict).toBe("inconclusive");
+    expect(exitCodeOf(result)).toBe(0);
+  });
+
+  it("names an operation the base answers 404 to as new, with no ratio", () => {
+    const result = compare(
+      [
+        ...control,
+        ...[1, 2].map((r) =>
+          sample("GET /cart/suggestions", "base", r, 1, { statuses: { "404": 50 }, ok: 0 }),
+        ),
+        ...[1, 2].map((r) => sample("GET /cart/suggestions", "head", r, 8)),
+      ],
+      { threshold: 1.25, controlId: CONTROL },
+    );
+    const row = result.rows.find((r) => r.id === "GET /cart/suggestions")!;
+    expect(row.verdict).toBe("head-only");
+    expect(row.ratioP50).toBeNull();
+    expect(result.red).toBe(false);
+  });
+
+  it("says the base cannot run on the head's schema when it answers 5xx, and is not red", () => {
+    const result = compare(
+      [
+        ...control,
+        ...[1, 2].map((r) =>
+          sample("GET /admin/orders/", "base", r, 3, { statuses: { "500": 50 }, ok: 0 }),
+        ),
+        ...[1, 2].map((r) => sample("GET /admin/orders/", "head", r, 30)),
+      ],
+      { threshold: 1.25, controlId: CONTROL },
+    );
+    expect(result.baseCannotRun).toEqual(["GET /admin/orders/"]);
+    expect(result.red).toBe(false);
+    expect(
+      summaryMarkdown(result, { base: "v1", head: "abc", seconds: 5, connections: 10 }),
+    ).toContain("cannot run on the head's schema");
+  });
+
+  it("does not trust a head that answered with errors", () => {
+    const result = compare(
+      [
+        ...control,
+        ...pairs("GET /cart/", [20, 20], [1, 1]).map((s) =>
+          s.side === "head" ? { ...s, ok: 0.5, statuses: { "200": 50, "500": 50 } } : s,
+        ),
+      ],
+      { threshold: 1.25, controlId: CONTROL },
+    );
+    expect(result.rows.find((r) => r.id === "GET /cart/")!.verdict).toBe("untrusted");
+  });
+
+  it("shows the median over all endpoints beside the control, without dividing by it", () => {
+    const result = compare(
+      [
+        ...pairs(CONTROL, [2, 2], [2, 2]),
+        ...pairs("GET /a", [10, 10], [20, 20]),
+        ...pairs("GET /b", [10, 10], [20, 20]),
+      ],
+      { threshold: 1.25, controlId: CONTROL },
+    );
+    expect(result.overall!.median).toBe(2);
+    // Both are still red: a slowdown that touched everything is not hidden.
+    expect(result.rows.filter((r) => r.verdict === "red").map((r) => r.id)).toEqual([
+      "GET /a",
+      "GET /b",
+    ]);
+  });
+
+  it("puts the query counts in the table", () => {
+    const result = compare([...control, ...pairs("GET /cart/", [20, 20], [20, 20])], {
+      threshold: 1.25,
+      controlId: CONTROL,
+      queries: [{ id: "GET /cart/", base: 15, head: 18 }],
+    });
+    const markdown = summaryMarkdown(result, {
+      base: "v1",
+      head: "abc",
+      seconds: 5,
+      connections: 10,
+    });
+    expect(markdown).toContain("| `GET /cart/` |");
+    expect(markdown).toContain("15 → 18");
+    expect(markdown).toContain("✅ Nothing is slower");
+  });
+});
