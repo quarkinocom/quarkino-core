@@ -106,7 +106,9 @@ docker compose up -d
 ```
 
 `upgrade` runs again first, finds nothing to do, and exits 0; then `api` and `worker` start on the
-new image. Check the API:
+new image. Compose stops each old container before it starts its replacement, so no process of the
+previous release is still running when the new release writes a value only it knows, such as a new
+enum value. Check the API:
 
 ```bash
 curl -fsS http://127.0.0.1:4000/health/ready
@@ -175,6 +177,10 @@ docker compose up -d --no-deps api worker
 ```
 
 Both log `schema ahead of code by N (rollback mode)`. Go forward again with steps 1 to 5.
+
+An added enum value is the one addition the previous release can trip on: a row the newer release
+wrote with it is a value the previous one cannot read, and a read that selects that column fails on
+that row. The release's upgrade notes name each such value and the reads it touches.
 
 ### Restore the backup
 

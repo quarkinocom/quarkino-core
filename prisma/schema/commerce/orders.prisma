@@ -866,6 +866,13 @@ enum RefundRefSource {
   /// gateway said.
   OPERATOR
 
+  /// The gateway announced the refund on its own, in a notice (a refund made
+  /// from the gateway's dashboard, or a dispute), rather than answering a call
+  /// of ours. The notice names the charge's refunded total and no refund of its
+  /// own, so `refundRef` stays null beside it. Kept apart from null/null, which
+  /// means "not answered yet", and from `GATEWAY`, which is the answer to a call.
+  NOTICE
+
   @@map("refund_ref_source")
 }
 
