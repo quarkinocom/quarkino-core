@@ -1,3 +1,4 @@
+import { ValidationError } from "../../../../utils/app-error.js";
 import { findAgentProfile } from "../../../../repositories/helpdesk/agent-profile.repository.js";
 import { canWorkIn } from "../../routing/assignment.service.js";
 import { presentAmong } from "../../routing/presence.service.js";
@@ -14,9 +15,18 @@ import { chatRoomsOf, hasRoom } from "../routing/capacity.js";
  * (`helpdesk:work`, and the team it is in), and they serve fewer chats than
  * their limit. The limit is routing's and a claim's (D5's `chatRoomsOf`): the
  * operator's own, else that of the team the chat goes to, else 3. One setting,
- * one meaning: a null own limit is never "no limit" here. A lead who means to
- * go past it assigns (`POST …/assign`), which does not count it.
+ * one meaning: a null own limit is never "no limit" here. Whoever holds
+ * `helpdesk:assign` and means to go past it assigns (`POST …/assign`), which
+ * does not count it for them; an agent handing over the chat they serve by the
+ * same route meets the test below, as the transfer does.
  */
+
+/** 422 `helpdesk.transfer_target_unavailable` on the field that named who cannot take it now. */
+export const targetUnavailable = (field: string) =>
+  new ValidationError(
+    { [field]: "helpdesk.transfer_target_unavailable" },
+    { messageKey: "helpdesk.transfer_target_unavailable" },
+  );
 
 /** Whether `userId` can take a chat of `organizationId` in `departmentId` now (above). */
 export async function canTakeChat(

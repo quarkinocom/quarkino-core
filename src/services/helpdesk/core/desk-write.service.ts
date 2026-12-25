@@ -40,6 +40,7 @@ import {
   type TicketMove,
 } from "../realtime/state-events.js";
 import type { SettableStatus, TicketEvent } from "../ticket/ticket-status.js";
+import { canTakeChat, targetUnavailable, teamCanTakeChat } from "../chat/lifecycle/availability.js";
 import { getConversation, visibleConversationOrThrow } from "./conversation.service.js";
 import { staffAuthorId } from "./message-author.js";
 import {
@@ -473,10 +474,42 @@ export interface AssignRequest {
 }
 
 /**
+ * An agent handing over the live chat they serve meets the transfer's own test
+ * (`availability.ts`), so the assignment is no way round a transfer refused:
+ * the operator named must be able to take a chat now, or, with nobody named,
+ * somebody on the other team must; else 422
+ * `helpdesk.transfer_target_unavailable`. What hands the chat to nobody is not
+ * tested: taking it off oneself (as a release does), and moving it to another
+ * of one's own teams, where they go on serving it.
+ */
+async function assertHandOverTaken(
+  scope: OperatorScope,
+  conversation: Conversation,
+  input: AssignRequest,
+): Promise<void> {
+  const { assigneeId } = input;
+  const team = input.departmentId === undefined ? conversation.departmentId : input.departmentId;
+  if (assigneeId) {
+    if (assigneeId === scope.userId) return;
+    if (!(await canTakeChat(conversation.organizationId, assigneeId, team))) {
+      throw targetUnavailable("assigneeId");
+    }
+    return;
+  }
+  if (team === null || team === conversation.departmentId) return;
+  const theyKeepIt = assigneeId === undefined && scope.departmentIds.includes(team);
+  if (!theyKeepIt && !(await teamCanTakeChat(conversation.organizationId, team, scope.userId))) {
+    throw targetUnavailable("departmentId");
+  }
+}
+
+/**
  * `POST …/assign`: give it to somebody, move it to another team, or both.
- * `helpdesk:assign` may do any of it; `helpdesk:work` alone may hand over a
- * chat it is serving (the conversation is theirs and has a live session), and
- * nothing else: 403 `helpdesk.transfer_not_allowed`.
+ * `helpdesk:assign` may do any of it, past an operator's chat limit too;
+ * `helpdesk:work` alone may hand over a chat it is serving (the conversation is
+ * theirs and has a live session), and nothing else: 403
+ * `helpdesk.transfer_not_allowed`. That hand-over meets the transfer's own test
+ * ({@link assertHandOverTaken}).
  */
 export async function assignConversation(
   scope: OperatorScope,
@@ -492,6 +525,7 @@ export async function assignConversation(
       conversation.assigneeId === scope.userId &&
       (await hasLiveSession(conversation.id));
     if (!ownChat) throw new ForbiddenError({ messageKey: "helpdesk.transfer_not_allowed" });
+    await assertHandOverTaken(scope, conversation, input);
   }
   await moveAndAct(
     scope,

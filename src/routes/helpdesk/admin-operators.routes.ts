@@ -45,8 +45,9 @@ export default function adminHelpdeskOperatorRoutes(fastify: FastifyInstance) {
           "The operators of the organisation `X-Organization` names who may work it in the team " +
           "it would end up in (`departmentId`, else the conversation's): `helpdesk:work` there, " +
           "and on that team when it has one. That is the assignment's own test: `POST " +
-          "…/assign` accepts whoever is listed and refuses anyone else (422 " +
-          "`helpdesk.assignee_not_eligible`). Each says what they declared, whether a heartbeat " +
+          "…/assign` by a holder of `helpdesk:assign` accepts whoever is listed and refuses anyone " +
+          "else (422 `helpdesk.assignee_not_eligible`); an agent handing over the chat they serve " +
+          "is held to `takesChatNow` there too. Each says what they declared, whether a heartbeat " +
           "keeps them present, their live chats against their limit (their own, else the " +
           "team's, else 3, with which), and `takesChatNow`, the transfer's own test (ONLINE, " +
           "present, under that same limit): false is `POST …/transfer`'s 422 " +

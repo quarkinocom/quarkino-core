@@ -145,7 +145,9 @@ A note's edit reaches the open desks as `desk.message_updated`, with its new bod
 
 1. The dialog asks who may take it → `GET /admin/helpdesk/operators?conversationId={id}` (with
    `departmentId` for another team): whoever is listed may work it there, which is the assignment's
-   own test (`canWorkIn`), so everyone offered is accepted and anyone else is the 422 below. Told
+   own test (`canWorkIn`), so for a lead (`helpdesk:assign`) everyone offered is accepted and anyone
+   else is the 422 below. An agent handing over the live chat they serve is held to the transfer's
+   test as well: only a row with `takesChatNow` is taken. Told
    with the transfer in [helpdesk-chat-lifecycle.md](helpdesk-chat-lifecycle.md) J4 (#183).
 2. To a person → `POST …/assign { assigneeId }`; to a team → `{ departmentId, note }`; or both.
 
@@ -154,13 +156,20 @@ on the new team. The note is on the thread for the next team, not in the audit l
 
 **If, and else.**
 
-| What is different                              | Answer                                         | What the person sees | Next              |
-| ---------------------------------------------- | ---------------------------------------------- | -------------------- | ----------------- |
-| The person is not on that team, or cannot work | 422 `helpdesk.assignee_not_eligible`           | "Cannot take it"     | Pick another      |
-| The team is inactive or another organisation's | 422 `helpdesk.department_inactive`             | "No such team"       | —                 |
-| The team is being deactivated at that moment   | Waits, then 422 `helpdesk.department_inactive` | "No such team"       | Pick another team |
-| A team change without a note                   | 422 `helpdesk.transfer_note_required`          | "Say why"            | Add a note        |
-| `work` alone, not their own live chat          | 403 `helpdesk.transfer_not_allowed`            | No assign            | Ask a lead        |
+| What is different                                                                                                                          | Answer                                         | What the person sees | Next                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- | -------------------- | --------------------------- |
+| The person is not on that team, or cannot work                                                                                             | 422 `helpdesk.assignee_not_eligible`           | "Cannot take it"     | Pick another                |
+| The team is inactive or another organisation's                                                                                             | 422 `helpdesk.department_inactive`             | "No such team"       | —                           |
+| The team is being deactivated at that moment                                                                                               | Waits, then 422 `helpdesk.department_inactive` | "No such team"       | Pick another team           |
+| A team change without a note                                                                                                               | 422 `helpdesk.transfer_note_required`          | "Say why"            | Add a note                  |
+| `work` alone, their own live chat, to a colleague who is away, absent or at their limit; to another team where nobody else can take a chat | 422 `helpdesk.transfer_target_unavailable`     | The field marked     | Pick another, or ask a lead |
+| `work` alone, not their own live chat                                                                                                      | 403 `helpdesk.transfer_not_allowed`            | No assign            | Ask a lead                  |
+
+**The limit.** A lead's assignment does not count the operator's chat limit: going past it is what
+`helpdesk:assign` allows. An agent's hand-over meets the transfer's own test (`canTakeChat`,
+`teamCanTakeChat`), so it is no way round a transfer just refused. Naming nobody is not tested: they
+take the chat off themselves, as a release does, or move it to another of their own teams and go on
+serving it. The bulk assignment asks `helpdesk:assign` for the whole request.
 
 **What else changes.** `helpdesk.conversation.assigned` in the audit log. Routing (C8) moves
 conversations through the same service, as `system`. As J1, the open screens are told after the

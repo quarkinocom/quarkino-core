@@ -13,6 +13,7 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
+const { beat } = await import("../../../../src/services/helpdesk/routing/presence.service.js");
 const {
   DESK,
   DESK_MODULES,
@@ -56,6 +57,38 @@ async function world() {
   const c = await conversation(a.id, { departmentId: t1.id });
   return { a, t1, t2, lead, agent1, agent2, c };
 }
+
+/** ONLINE with a live heartbeat: able to take a chat. */
+async function available(org: { id: string }, userId: string, maxConcurrentChats?: number) {
+  await prisma.helpdeskAgentProfile.create({
+    data: {
+      organizationId: org.id,
+      userId,
+      status: "ONLINE",
+      ...(maxConcurrentChats !== undefined ? { maxConcurrentChats } : {}),
+    },
+  });
+  await beat(org.id, userId);
+}
+
+/** `agent1` serves the chat `c`; `colleague`, on their team, is available with room for one chat. */
+async function serving() {
+  const w = await world();
+  const colleague = await operator(app, w.a, ["helpdesk:work"], [w.t1]);
+  await available(w.a, colleague.id, 1);
+  const c = await conversation(w.a.id, { departmentId: w.t1.id, assigneeId: w.agent1.id });
+  await liveChat(c, w.agent1.id);
+  const fill = async () => {
+    const busy = await conversation(w.a.id, { departmentId: w.t1.id, assigneeId: colleague.id });
+    await liveChat(busy, colleague.id);
+  };
+  const owner = async () =>
+    (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } })).assigneeId;
+  return { ...w, c, colleague, fill, owner };
+}
+
+const unavailable = (res: Awaited<ReturnType<typeof assign>>, field: string) =>
+  expect(expectFieldValidationError(res, field).key).toBe("helpdesk.transfer_target_unavailable");
 
 describe("POST /admin/helpdesk/conversations/{id}/assign — give it to somebody, or to another team", () => {
   it("S1 200 · round-trip — to a member of its team: owned, recorded, audited", async () => {
@@ -154,6 +187,7 @@ describe("POST /admin/helpdesk/conversations/{id}/assign — give it to somebody
     await app.inject({ method: "POST", url: `${DESK}/${c.id}/claim`, headers: agent1.headers });
     expectError(await assign(c.id, agent1.headers, { assigneeId: colleague.id }), 403, "FORBIDDEN");
     await liveChat(c, agent1.id);
+    await available(a, colleague.id);
     const res = await assign(c.id, agent1.headers, { assigneeId: colleague.id });
     expect(res.statusCode).toBe(200);
     expect(
@@ -183,6 +217,69 @@ describe("POST /admin/helpdesk/conversations/{id}/assign — give it to somebody
   it("S10 400 · validation — neither assigneeId nor departmentId", async () => {
     const { lead, c } = await world();
     expectValidationError(await assign(c.id, lead.headers, { note: "x" }));
+  });
+
+  it("S12 422 · validation — an agent handing over their chat meets the transfer's test: at the limit, away, absent", async () => {
+    const { a, agent1, colleague, c, fill, owner } = await serving();
+    await fill();
+    unavailable(await assign(c.id, agent1.headers, { assigneeId: colleague.id }), "assigneeId");
+    const absent = await operator(app, a, ["helpdesk:work"], [{ id: c.departmentId! }]);
+    unavailable(await assign(c.id, agent1.headers, { assigneeId: absent.id }), "assigneeId");
+    expect(await owner()).toBe(agent1.id);
+    expect(await auditOf("helpdesk.conversation.assigned")).toHaveLength(0);
+  });
+
+  it("S13 200 · round-trip — under the limit an agent's hand-over is taken; at it a lead's still is", async () => {
+    const under = await serving();
+    const taken = await assign(under.c.id, under.agent1.headers, {
+      assigneeId: under.colleague.id,
+    });
+    expect(taken.statusCode, taken.body).toBe(200);
+    expect(await under.owner()).toBe(under.colleague.id);
+
+    const full = await serving();
+    await full.fill();
+    const past = await assign(full.c.id, full.lead.headers, { assigneeId: full.colleague.id });
+    expect(past.statusCode, past.body).toBe(200);
+    expect(await full.owner()).toBe(full.colleague.id);
+  });
+
+  it("S14 422 · validation — an agent's hand-over to a team needs somebody there who can take it; a lead's does not", async () => {
+    const { a, t2, agent1, agent2, c, owner } = await serving();
+    const move = { departmentId: t2.id, note: "technical" };
+    unavailable(await assign(c.id, agent1.headers, move), "departmentId");
+    unavailable(await assign(c.id, agent1.headers, { ...move, assigneeId: null }), "departmentId");
+    expect(await owner()).toBe(agent1.id);
+    await available(a, agent2.id);
+    // Read from the store: the caller, not on that team, no longer sees it.
+    await assign(c.id, agent1.headers, move);
+    expect(
+      await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } }),
+    ).toMatchObject({ assigneeId: null, departmentId: t2.id });
+
+    const other = await serving();
+    const past = await assign(other.c.id, other.lead.headers, {
+      departmentId: other.t2.id,
+      note: "technical",
+    });
+    expect(past.statusCode, past.body).toBe(200);
+  });
+
+  it("S15 200 · ownership — nobody named: an agent takes the chat off themselves, or keeps it on another of their teams", async () => {
+    const { a, t1, t2, c, agent1, owner } = await serving();
+    const off = await assign(c.id, agent1.headers, { assigneeId: null });
+    expect(off.statusCode, off.body).toBe(200);
+    expect(await owner()).toBeNull();
+
+    const both = await operator(app, a, ["helpdesk:work"], [t1, t2]);
+    const mine = await conversation(a.id, { departmentId: t1.id, assigneeId: both.id });
+    await liveChat(mine, both.id);
+    const kept = await assign(mine.id, both.headers, { departmentId: t2.id, note: "moving" });
+    expect(kept.statusCode, kept.body).toBe(200);
+    expect(kept.json().conversation).toMatchObject({
+      departmentId: t2.id,
+      assignee: { id: both.id },
+    });
   });
 
   it("S11 401 · unauth — no session", async () => {
