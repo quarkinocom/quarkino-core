@@ -4,6 +4,7 @@ import {
   deleteRequesterReadStates,
   detachRequesterFiles,
   endSession,
+  forgetCannedReplyAuthor,
   guestConversationIdsByAddress,
   liveSessionsOf,
   openConversationsOfRequester,
@@ -42,6 +43,9 @@ import { removeHelpdeskFiles } from "./files.js";
  * 5. **Their chat visitors are revoked.** The token hash of each visitor linked
  *    to the account becomes one of a value nobody holds, so the browser that
  *    kept the token reads none of its threads again.
+ * 6. **The shared canned replies they wrote forget them.** The words are the
+ *    organisation's and stay; `createdById` is nulled, as its key would do only
+ *    on a deleted account. Their personal replies are deleted by the map.
  *
  * After the commit: the files are removed, every guest link sent to the proved
  * address is revoked (the map deletes the links whose address is the account's
@@ -80,6 +84,7 @@ export const helpdeskRequesterErased = defineAccountErasureStep({
 
     const assetIds = await detachRequesterFiles(tx, subject.id);
     await deleteRequesterReadStates(tx, subject.id);
+    await forgetCannedReplyAuthor(tx, subject.id);
     for (const visitorId of await visitorIdsOfUser(tx, subject.id)) {
       await revokeVisitor(tx, visitorId, hashOpaqueToken(generateOpaqueToken()), now);
     }

@@ -8,6 +8,9 @@ import {
 } from "../../recipes/define.js";
 import { foreign, without } from "../../recipes/records.js";
 import { RecipeStepError } from "../../recipes/refs.js";
+import { textIn } from "../../recipes/localized-text.js";
+import { removeAllEntityTranslations, writeEntityTranslations } from "../i18n/translation-store.js";
+import { shippingMethodTranslatable } from "./commerce.translatables.js";
 import type { Placeholder } from "../../recipes/types.js";
 import {
   attachFields,
@@ -310,6 +313,24 @@ export const shippingMethodKind = defineStepKind<ShippingMethodData>({
   async apply({ taxClass, ...data }, context) {
     const created = await createShippingMethod({ ...data, taxClassKey: taxClass });
     context.created("ShippingMethod", created.id);
+    // The row holds the default language's title; every other enabled language
+    // the recipe gave words for, or English for one it did not, is a
+    // translation (#305), so a shop with two languages opens with both.
+    const title = context.texts("/title");
+    if (!title) return;
+    const { default: fallback, enabled } = context.languages;
+    const others = enabled.filter((locale) => locale !== fallback);
+    await writeEntityTranslations(
+      shippingMethodTranslatable.type,
+      created.id,
+      others.map((locale) => ({
+        entityType: shippingMethodTranslatable.type,
+        entityId: created.id,
+        field: "title",
+        locale,
+        value: textIn(title, locale),
+      })),
+    );
   },
 });
 
@@ -328,10 +349,9 @@ export const shippingZoneKind = defineStepKind<ShippingZoneData>({
         pattern: "^[a-z0-9][a-z0-9_-]*$",
         maxLength: 64,
       },
+      // The shop's own words, in several languages if the recipe gives them (#305).
       name: {
-        type: "string",
-        minLength: 1,
-        maxLength: 120,
+        $ref: "#/$defs/text",
       },
       countryCodes: {
         type: "array",
@@ -408,7 +428,7 @@ export const shippingZoneKind = defineStepKind<ShippingZoneData>({
     return row ? { model: "ShippingZone", id: row.id } : null;
   },
   async apply({ rates, ...data }, context) {
-    const zone = await createShippingZone(data);
+    const zone = await createShippingZone(data, context.texts("/name")?.en ?? data.name);
     context.created("ShippingZone", zone.id);
     for (const rate of rates ?? []) {
       const method = await prisma.shippingMethod.findUnique({
@@ -533,7 +553,11 @@ export const COMMERCE_RECIPE_RECORDS: readonly RecordSpec[] = [
       );
       return added > 0 ? `holds ${added} rates the recipe is not removing` : null;
     },
-    remove: (id) => deleteShippingMethod(id),
+    remove: async (id) => {
+      await deleteShippingMethod(id);
+      // The titles a recipe wrote in other languages go with the method (#305).
+      await removeAllEntityTranslations(shippingMethodTranslatable.type, id);
+    },
   }),
   defineRecordSpec({
     model: "ShippingZone",

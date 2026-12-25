@@ -121,6 +121,20 @@ export async function deleteRequesterReadStates(tx: Tx, userId: string): Promise
 }
 
 /**
+ * The shared canned replies an erased operator wrote keep their words, the
+ * organisation's, and stop naming them (#182 C11). `created_by_id` is set null
+ * by its key only when the user row is deleted, and an erasure keeps the row.
+ * Their personal replies are the map's, by `owner_user_id`.
+ */
+export async function forgetCannedReplyAuthor(tx: Tx, userId: string): Promise<number> {
+  const { count } = await tx.helpdeskCannedReply.updateMany({
+    where: { createdById: userId },
+    data: { createdById: null },
+  });
+  return count;
+}
+
+/**
  * Take the files off what the person wrote as the requester, and name their
  * assets: the rows go in the caller's transaction, and the stored objects once
  * it has committed.

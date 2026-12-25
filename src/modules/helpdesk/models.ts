@@ -301,7 +301,7 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
         "an operator's working text for one organisation's helpdesk, kept by the organisation for its desk; it says nothing about the operator beyond that they wrote it.",
       // Their personal replies go with them; shared ones have no owner to reach.
       erase: "delete",
-      note: "`createdById` names the operator who wrote a shared reply, who acted for the organisation; it is set null when the account goes.",
+      note: "`createdById` names the operator who wrote a shared reply, who acted for the organisation; the helpdesk's erasure step sets it null (an erasure keeps the user row, so the key's SET NULL never fires).",
     },
     merge: "stays",
     mergeBecause:

@@ -752,16 +752,16 @@
       "kind": "menu",
       "data": {
         "slug": "header",
-        "name": "Header",
+        "name": { "en": "Header", "fa": "سربرگ" },
         "location": "header",
         "layout": "STANDARD",
         "items": [
-          { "label": "Home", "href": "/" },
-          { "label": "Services", "href": "/services" },
-          { "label": "Work", "href": "/work" },
-          { "label": "Journal", "href": "/journal" },
-          { "label": "About", "href": "/about" },
-          { "label": "Contact", "href": "/contact" }
+          { "label": { "en": "Home", "fa": "خانه" }, "href": "/" },
+          { "label": { "en": "Services", "fa": "خدمات" }, "href": "/services" },
+          { "label": { "en": "Work", "fa": "نمونه‌کارها" }, "href": "/work" },
+          { "label": { "en": "Journal", "fa": "نوشته‌ها" }, "href": "/journal" },
+          { "label": { "en": "About", "fa": "دربارهٔ ما" }, "href": "/about" },
+          { "label": { "en": "Contact", "fa": "تماس با ما" }, "href": "/contact" }
         ]
       }
     },
@@ -770,45 +770,45 @@
       "kind": "menu",
       "data": {
         "slug": "footer",
-        "name": "Footer",
+        "name": { "en": "Footer", "fa": "پاورقی" },
         "location": "footer",
         "layout": "MULTI_COLUMN",
         "items": [
           {
-            "label": "Explore",
+            "label": { "en": "Explore", "fa": "گشت‌وگذار" },
             "linkType": "NONE",
             "config": { "columnIndex": 0 },
             "children": [
-              { "label": "Services", "href": "/services" },
-              { "label": "Work", "href": "/work" }
+              { "label": { "en": "Services", "fa": "خدمات" }, "href": "/services" },
+              { "label": { "en": "Work", "fa": "نمونه‌کارها" }, "href": "/work" }
             ]
           },
           {
-            "label": "Company",
+            "label": { "en": "Company", "fa": "شرکت" },
             "linkType": "NONE",
             "config": { "columnIndex": 1 },
             "children": [
-              { "label": "About", "href": "/about" },
-              { "label": "Journal", "href": "/journal" },
-              { "label": "FAQ", "href": "/faq" }
+              { "label": { "en": "About", "fa": "دربارهٔ ما" }, "href": "/about" },
+              { "label": { "en": "Journal", "fa": "نوشته‌ها" }, "href": "/journal" },
+              { "label": { "en": "FAQ", "fa": "پرسش‌های پرتکرار" }, "href": "/faq" }
             ]
           },
           {
-            "label": "Support",
+            "label": { "en": "Support", "fa": "پشتیبانی" },
             "linkType": "NONE",
             "config": { "columnIndex": 2 },
             "children": [
-              { "label": "Contact", "href": "/contact" },
-              { "label": "Help", "href": "/help" }
+              { "label": { "en": "Contact", "fa": "تماس با ما" }, "href": "/contact" },
+              { "label": { "en": "Help", "fa": "راهنما" }, "href": "/help" }
             ]
           },
           {
-            "label": "Legal",
+            "label": { "en": "Legal", "fa": "قوانین" },
             "linkType": "NONE",
             "config": { "columnIndex": 3 },
             "children": [
-              { "label": "Terms", "href": "/terms" },
-              { "label": "Privacy", "href": "/privacy" }
+              { "label": { "en": "Terms", "fa": "شرایط استفاده" }, "href": "/terms" },
+              { "label": { "en": "Privacy", "fa": "حریم خصوصی" }, "href": "/privacy" }
             ]
           }
         ]

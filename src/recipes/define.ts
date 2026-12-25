@@ -1,3 +1,4 @@
+import type { LocalizedText, RecipeLanguages } from "./localized-text.js";
 /**
  * What a recipe's vocabulary is made of, and the rules each part is held to
  * (M76 T76.2, D76.9; M71 T71.8, D71.3).
@@ -66,6 +67,15 @@ export interface FoundRow {
 /** What a kind reports while it writes, for the ledger. */
 export interface StepContext {
   readonly stepKey: string;
+  /** The languages the recipe is applied in: the instance's default and every enabled one (#305). */
+  readonly languages: RecipeLanguages;
+  /**
+   * The text per language a recipe gave for a field, by the field's JSON pointer
+   * (`/title`), or null where it gave one text. The data already holds the
+   * default language's words; a kind whose record holds translations writes the
+   * others from this.
+   */
+  texts(pointer: string): LocalizedText | null;
   /**
    * A row this step created, reported as soon as it exists, so a failure later
    * in the step can take it back. Refused, and the step with it, for a model
