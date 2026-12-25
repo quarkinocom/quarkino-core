@@ -13,6 +13,7 @@ import { BUILT_IN_ROUTING_STRATEGIES } from "../../services/helpdesk/routing/str
 import { ticketFromFormHandler } from "../../services/helpdesk/ticket/intake.service.js";
 import { helpdeskRequesterEvents } from "../../services/helpdesk/guest/events.js";
 import { HELPDESK_STREAM_KINDS } from "../../services/helpdesk/realtime/kinds.js";
+import { helpdeskVisitorPrincipal } from "../../services/helpdesk/chat/visitor-principal.js";
 import { helpdeskRequesterErased } from "../../services/helpdesk/lifecycle/erasure.js";
 import { helpdeskRetentionEvents } from "../../services/helpdesk/lifecycle/events.js";
 import { HELPDESK_MERGE_STEPS } from "../../services/helpdesk/lifecycle/merge.js";
@@ -80,6 +81,9 @@ export const HELPDESK_DOMAIN = {
   // #182 C9: what the open screens are told (D-011 §5.3): the requester's
   // thread, the desk's conversation, an operator's own list, and the queues.
   streamKinds: [...HELPDESK_STREAM_KINDS],
+  // #183 D2 (D-011 §5.1, K3): a widget's visitor connects as a principal, not a
+  // user; the layer asks the helpdesk whether one still stands.
+  realtimePrincipals: [helpdeskVisitorPrincipal],
   // #182 C12 (D-011 §4.8, §4.9): the data lifecycle. What an erasure does
   // beyond the map, what a merge cannot do in one statement, the files an
   // organisation's delete would leave behind, and the notice before the guest

@@ -486,6 +486,13 @@
       "match": ["/admin/helpdesk/canned-replies"]
     },
     {
+      "id": "helpdesk-widgets",
+      "phase": 9,
+      "title": "The helpdesk's chat widgets: sites, look, teams, identity and the signing secret",
+      "navigation": "engagement.helpdesk",
+      "match": ["/admin/helpdesk/widgets"]
+    },
+    {
       "id": "ugc",
       "phase": 9,
       "title": "Reviews and comments",

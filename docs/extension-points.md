@@ -1235,7 +1235,9 @@ No entries yet.
 
 ## `realtimePrincipals`
 
-No entries yet.
+| Key                | Owner    |
+| ------------------ | -------- |
+| `helpdesk.visitor` | helpdesk |
 
 ## `identityProviders`
 
@@ -1642,6 +1644,11 @@ No entries yet.
 | `helpdesk.canned_reply.updated`               | kernel |
 | `helpdesk.canned_reply.deleted`               | kernel |
 | `helpdesk.guest_link.reissued`                | kernel |
+| `helpdesk.widget.created`                     | kernel |
+| `helpdesk.widget.updated`                     | kernel |
+| `helpdesk.widget.revoked`                     | kernel |
+| `helpdesk.widget.secret_rotated`              | kernel |
+| `helpdesk.visitor.linked`                     | kernel |
 
 ## `clientScopes`
 

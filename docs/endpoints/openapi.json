@@ -68958,6 +68958,3200 @@
         "x-stability": "experimental"
       }
     },
+    "/admin/helpdesk/widgets": {
+      "get": {
+        "description": "Newest first by default, revoked ones included (as history) unless `state` narrows the list. A widget's signing secret is never in it: `hasJwtSecret` says whether one was made. Only the widgets of the organisation `X-Organization` names: another organisation's is the same 404 `helpdesk.widget_not_found` as one that does not exist, for an overseer of every organisation too.",
+        "operationId": "listHelpdeskWidgets",
+        "parameters": [
+          {
+            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-createdAt",
+              "enum": [
+                "createdAt",
+                "-createdAt",
+                "name",
+                "-name"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is one of these. Comma-separated, at most 100 — more is a 400 naming the limit, never a silent truncation, and an empty set is a 400 too. Narrows what the caller may already see and never widens it: an id outside their scope yields no row, not a 403.",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is NOT one of these. Same limits as `ids`, and subtractive when both are given — an id named in both yields no row.",
+            "in": "query",
+            "name": "notIds",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows where one of `name`, `key` contains this text, in any case. Blank is no filter. Narrows what the caller may already see.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The calendar the date-range values are expressed in. When present, every supplied `…From`/`…To` must be a date alone (YYYY-MM-DD), read as a civil day in this calendar and bounded in the instance's reporting timezone. Absent, dates are ISO 8601 exactly as documented on each parameter — never inferred from any locale.",
+            "in": "query",
+            "name": "dateCalendar",
+            "required": false,
+            "schema": {
+              "enum": [
+                "gregory",
+                "persian"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `createdAt` is at or after this instant. ISO 8601 date or date-time; a date alone is UTC midnight. Inclusive.",
+            "in": "query",
+            "name": "createdFrom",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `createdAt` is strictly before this instant. ISO 8601 date or date-time; a date alone is UTC midnight. **Exclusive**, so `createdTo=2026-08-25` ends at the close of 24 August. Half-open ranges tile: two adjacent ranges cover everything once and nothing twice.",
+            "in": "query",
+            "name": "createdTo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only the widgets in this state. Absent: every one, revoked included.",
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "inactive",
+                "revoked"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    },
+                    "widgets": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "allowedOrigins": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "config": {
+                            "additionalProperties": false,
+                            "description": "Appearance, texts per locale, the pre-chat form and what the widget offers. Every part is optional; the widget fills what is missing with its defaults, and a locale with no texts falls back to the default locale's.",
+                            "properties": {
+                              "appearance": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "launcherIcon": {
+                                    "enum": [
+                                      "chat",
+                                      "help"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "offsetX": {
+                                    "maximum": 200,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "offsetY": {
+                                    "maximum": 200,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "position": {
+                                    "enum": [
+                                      "bottom-right",
+                                      "bottom-left"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "primaryColor": {
+                                    "pattern": "^#[0-9A-Fa-f]{6}$",
+                                    "type": "string"
+                                  },
+                                  "textColor": {
+                                    "pattern": "^#[0-9A-Fa-f]{6}$",
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "features": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "attachments": {
+                                    "type": "boolean"
+                                  },
+                                  "rating": {
+                                    "type": "boolean"
+                                  },
+                                  "readReceipts": {
+                                    "type": "boolean"
+                                  },
+                                  "showAgentNames": {
+                                    "type": "boolean"
+                                  },
+                                  "showQueuePosition": {
+                                    "type": "boolean"
+                                  },
+                                  "transcript": {
+                                    "type": "boolean"
+                                  },
+                                  "typingIndicator": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "preChat": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "enabled": {
+                                    "type": "boolean"
+                                  },
+                                  "fields": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "key": {
+                                          "description": "What the answer is stored under. Unique within the form.",
+                                          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                                          "type": "string"
+                                        },
+                                        "label": {
+                                          "additionalProperties": {
+                                            "maxLength": 120,
+                                            "minLength": 1,
+                                            "type": "string"
+                                          },
+                                          "maxProperties": 30,
+                                          "minProperties": 1,
+                                          "propertyNames": {
+                                            "maxLength": 16,
+                                            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                            "type": "string"
+                                          },
+                                          "type": "object"
+                                        },
+                                        "options": {
+                                          "description": "A `select` field's choices; no other type takes any.",
+                                          "items": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "label": {
+                                                "additionalProperties": {
+                                                  "maxLength": 120,
+                                                  "minLength": 1,
+                                                  "type": "string"
+                                                },
+                                                "maxProperties": 30,
+                                                "minProperties": 1,
+                                                "propertyNames": {
+                                                  "maxLength": 16,
+                                                  "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                                  "type": "string"
+                                                },
+                                                "type": "object"
+                                              },
+                                              "value": {
+                                                "pattern": "^[A-Za-z0-9_-]{1,40}$",
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "value",
+                                              "label"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "maxItems": 20,
+                                          "minItems": 1,
+                                          "type": "array"
+                                        },
+                                        "required": {
+                                          "anyOf": [
+                                            {
+                                              "type": "boolean"
+                                            },
+                                            {
+                                              "enum": [
+                                                "offline_only"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ],
+                                          "description": "`offline_only`: asked for only when nobody is online (an email to reply to)."
+                                        },
+                                        "type": {
+                                          "enum": [
+                                            "text",
+                                            "email",
+                                            "phone",
+                                            "select",
+                                            "department"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "type"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "maxItems": 10,
+                                    "type": "array"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "texts": {
+                                "additionalProperties": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "greeting": {
+                                      "maxLength": 500,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "inputPlaceholder": {
+                                      "maxLength": 120,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "offlineGreeting": {
+                                      "maxLength": 500,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "privacyNotice": {
+                                      "maxLength": 1000,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "queueText": {
+                                      "maxLength": 300,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "title": {
+                                      "maxLength": 80,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "maxProperties": 30,
+                                "propertyNames": {
+                                  "maxLength": 16,
+                                  "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "departmentIds": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "hasJwtSecret": {
+                            "description": "Whether a signing secret was made. The secret itself is never answered again.",
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "identityMode": {
+                            "enum": [
+                              "anonymous",
+                              "instance_session",
+                              "jwt"
+                            ],
+                            "type": "string"
+                          },
+                          "isActive": {
+                            "type": "boolean"
+                          },
+                          "jwtSecretRotatedAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "key": {
+                            "description": "Public and random: what the embedding page names the widget by. It grants nothing, and is never issued again once the widget is revoked.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "offlineMode": {
+                            "enum": [
+                              "ticket",
+                              "queued_chat"
+                            ],
+                            "type": "string"
+                          },
+                          "revokedAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "state": {
+                            "description": "`active` answers visitors; `inactive` is answered as an unknown widget until switched back on; `revoked` is final.",
+                            "enum": [
+                              "active",
+                              "inactive",
+                              "revoked"
+                            ],
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "name",
+                          "state",
+                          "isActive",
+                          "departmentIds",
+                          "config",
+                          "allowedOrigins",
+                          "identityMode",
+                          "offlineMode",
+                          "hasJwtSecret",
+                          "jwtSecretRotatedAt",
+                          "revokedAt",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "widgets",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The organisation's chat widgets",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "post": {
+        "description": "Answers the widget with its public `key`, minted by the server: what the embedding page names it by. It grants nothing. `allowedOrigins` holds the sites that may embed it, each exactly `https://` + host + optional port; empty, no page may yet. The teams offered must be the organisation's active ones. What the schema cannot check is 422 `helpdesk.widget_config_invalid` with `details.fields`. No signing secret is made here: `POST /admin/helpdesk/widgets/{id}/rotate-secret` makes one. Audited. Only the widgets of the organisation `X-Organization` names: another organisation's is the same 404 `helpdesk.widget_not_found` as one that does not exist, for an overseer of every organisation too.",
+        "operationId": "createHelpdeskWidget",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "allowedOrigins": {
+                    "description": "The sites that may embed the widget: each exactly `https://` + a host name + an optional port, as a browser sends it in `Origin`. No wildcard, no path, no `http:`. Stored normalised (lower case, the default port dropped, duplicates merged). Empty: no site yet. An entry that is not such an origin is 422 `helpdesk.widget_config_invalid`, naming it.",
+                    "items": {
+                      "maxLength": 300,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "config": {
+                    "additionalProperties": false,
+                    "description": "Appearance, texts per locale, the pre-chat form and what the widget offers. Every part is optional; the widget fills what is missing with its defaults, and a locale with no texts falls back to the default locale's.",
+                    "properties": {
+                      "appearance": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "launcherIcon": {
+                            "enum": [
+                              "chat",
+                              "help"
+                            ],
+                            "type": "string"
+                          },
+                          "offsetX": {
+                            "maximum": 200,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "offsetY": {
+                            "maximum": 200,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "position": {
+                            "enum": [
+                              "bottom-right",
+                              "bottom-left"
+                            ],
+                            "type": "string"
+                          },
+                          "primaryColor": {
+                            "pattern": "^#[0-9A-Fa-f]{6}$",
+                            "type": "string"
+                          },
+                          "textColor": {
+                            "pattern": "^#[0-9A-Fa-f]{6}$",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "features": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attachments": {
+                            "type": "boolean"
+                          },
+                          "rating": {
+                            "type": "boolean"
+                          },
+                          "readReceipts": {
+                            "type": "boolean"
+                          },
+                          "showAgentNames": {
+                            "type": "boolean"
+                          },
+                          "showQueuePosition": {
+                            "type": "boolean"
+                          },
+                          "transcript": {
+                            "type": "boolean"
+                          },
+                          "typingIndicator": {
+                            "type": "boolean"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "preChat": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "fields": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "key": {
+                                  "description": "What the answer is stored under. Unique within the form.",
+                                  "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "additionalProperties": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "maxProperties": 30,
+                                  "minProperties": 1,
+                                  "propertyNames": {
+                                    "maxLength": 16,
+                                    "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "options": {
+                                  "description": "A `select` field's choices; no other type takes any.",
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "label": {
+                                        "additionalProperties": {
+                                          "maxLength": 120,
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "maxProperties": 30,
+                                        "minProperties": 1,
+                                        "propertyNames": {
+                                          "maxLength": 16,
+                                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "value": {
+                                        "pattern": "^[A-Za-z0-9_-]{1,40}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "label"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 20,
+                                  "minItems": 1,
+                                  "type": "array"
+                                },
+                                "required": {
+                                  "anyOf": [
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "enum": [
+                                        "offline_only"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  ],
+                                  "description": "`offline_only`: asked for only when nobody is online (an email to reply to)."
+                                },
+                                "type": {
+                                  "enum": [
+                                    "text",
+                                    "email",
+                                    "phone",
+                                    "select",
+                                    "department"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "type"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 10,
+                            "type": "array"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "texts": {
+                        "additionalProperties": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "greeting": {
+                              "maxLength": 500,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "inputPlaceholder": {
+                              "maxLength": 120,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "offlineGreeting": {
+                              "maxLength": 500,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "privacyNotice": {
+                              "maxLength": 1000,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "queueText": {
+                              "maxLength": 300,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "title": {
+                              "maxLength": 80,
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "maxProperties": 30,
+                        "propertyNames": {
+                          "maxLength": 16,
+                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                          "type": "string"
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "departmentIds": {
+                    "description": "The organisation's active teams the pre-chat form offers. Empty: no choice. A team of another organisation, or an inactive one, is 422 `helpdesk.widget_config_invalid`.",
+                    "items": {
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "identityMode": {
+                    "description": "`anonymous`: a visitor is a browser and nothing more. `instance_session`: a visitor signed in on this instance is linked to their account. `jwt`: the host application vouches for its user with a token signed by the widget's secret.",
+                    "enum": [
+                      "anonymous",
+                      "instance_session",
+                      "jwt"
+                    ],
+                    "type": "string"
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "offlineMode": {
+                    "description": "What a message becomes with nobody online: a ticket, or a chat left in the queue.",
+                    "enum": [
+                      "ticket",
+                      "queued_chat"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "widget": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowedOrigins": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "config": {
+                          "additionalProperties": false,
+                          "description": "Appearance, texts per locale, the pre-chat form and what the widget offers. Every part is optional; the widget fills what is missing with its defaults, and a locale with no texts falls back to the default locale's.",
+                          "properties": {
+                            "appearance": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "launcherIcon": {
+                                  "enum": [
+                                    "chat",
+                                    "help"
+                                  ],
+                                  "type": "string"
+                                },
+                                "offsetX": {
+                                  "maximum": 200,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "offsetY": {
+                                  "maximum": 200,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "position": {
+                                  "enum": [
+                                    "bottom-right",
+                                    "bottom-left"
+                                  ],
+                                  "type": "string"
+                                },
+                                "primaryColor": {
+                                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                                  "type": "string"
+                                },
+                                "textColor": {
+                                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "features": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "attachments": {
+                                  "type": "boolean"
+                                },
+                                "rating": {
+                                  "type": "boolean"
+                                },
+                                "readReceipts": {
+                                  "type": "boolean"
+                                },
+                                "showAgentNames": {
+                                  "type": "boolean"
+                                },
+                                "showQueuePosition": {
+                                  "type": "boolean"
+                                },
+                                "transcript": {
+                                  "type": "boolean"
+                                },
+                                "typingIndicator": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "preChat": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "fields": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "key": {
+                                        "description": "What the answer is stored under. Unique within the form.",
+                                        "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "additionalProperties": {
+                                          "maxLength": 120,
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "maxProperties": 30,
+                                        "minProperties": 1,
+                                        "propertyNames": {
+                                          "maxLength": 16,
+                                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "options": {
+                                        "description": "A `select` field's choices; no other type takes any.",
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "label": {
+                                              "additionalProperties": {
+                                                "maxLength": 120,
+                                                "minLength": 1,
+                                                "type": "string"
+                                              },
+                                              "maxProperties": 30,
+                                              "minProperties": 1,
+                                              "propertyNames": {
+                                                "maxLength": 16,
+                                                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                                "type": "string"
+                                              },
+                                              "type": "object"
+                                            },
+                                            "value": {
+                                              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "value",
+                                            "label"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "maxItems": 20,
+                                        "minItems": 1,
+                                        "type": "array"
+                                      },
+                                      "required": {
+                                        "anyOf": [
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "enum": [
+                                              "offline_only"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        ],
+                                        "description": "`offline_only`: asked for only when nobody is online (an email to reply to)."
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "text",
+                                          "email",
+                                          "phone",
+                                          "select",
+                                          "department"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "type"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 10,
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "texts": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "greeting": {
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "inputPlaceholder": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "offlineGreeting": {
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "privacyNotice": {
+                                    "maxLength": 1000,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "queueText": {
+                                    "maxLength": 300,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "maxLength": 80,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "maxProperties": 30,
+                              "propertyNames": {
+                                "maxLength": 16,
+                                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                "type": "string"
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "departmentIds": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hasJwtSecret": {
+                          "description": "Whether a signing secret was made. The secret itself is never answered again.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "identityMode": {
+                          "enum": [
+                            "anonymous",
+                            "instance_session",
+                            "jwt"
+                          ],
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "jwtSecretRotatedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "key": {
+                          "description": "Public and random: what the embedding page names the widget by. It grants nothing, and is never issued again once the widget is revoked.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "offlineMode": {
+                          "enum": [
+                            "ticket",
+                            "queued_chat"
+                          ],
+                          "type": "string"
+                        },
+                        "revokedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "description": "`active` answers visitors; `inactive` is answered as an unknown widget until switched back on; `revoked` is final.",
+                          "enum": [
+                            "active",
+                            "inactive",
+                            "revoked"
+                          ],
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "state",
+                        "isActive",
+                        "departmentIds",
+                        "config",
+                        "allowedOrigins",
+                        "identityMode",
+                        "offlineMode",
+                        "hasJwtSecret",
+                        "jwtSecretRotatedAt",
+                        "revokedAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "widget"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create a chat widget",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.create",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/widgets/{id}": {
+      "delete": {
+        "description": "Switches the widget off and stamps it revoked: its key is refused from the next request as an unknown one is and never issued again, its visitors' connections end at the next recheck, and it can no longer be changed. The row stays, with its visitors and their conversations. Asked again, it answers the widget as it stands. Audited once. Only the widgets of the organisation `X-Organization` names: another organisation's is the same 404 `helpdesk.widget_not_found` as one that does not exist, for an overseer of every organisation too.",
+        "operationId": "revokeHelpdeskWidget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "widget": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowedOrigins": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "config": {
+                          "additionalProperties": false,
+                          "description": "Appearance, texts per locale, the pre-chat form and what the widget offers. Every part is optional; the widget fills what is missing with its defaults, and a locale with no texts falls back to the default locale's.",
+                          "properties": {
+                            "appearance": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "launcherIcon": {
+                                  "enum": [
+                                    "chat",
+                                    "help"
+                                  ],
+                                  "type": "string"
+                                },
+                                "offsetX": {
+                                  "maximum": 200,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "offsetY": {
+                                  "maximum": 200,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "position": {
+                                  "enum": [
+                                    "bottom-right",
+                                    "bottom-left"
+                                  ],
+                                  "type": "string"
+                                },
+                                "primaryColor": {
+                                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                                  "type": "string"
+                                },
+                                "textColor": {
+                                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "features": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "attachments": {
+                                  "type": "boolean"
+                                },
+                                "rating": {
+                                  "type": "boolean"
+                                },
+                                "readReceipts": {
+                                  "type": "boolean"
+                                },
+                                "showAgentNames": {
+                                  "type": "boolean"
+                                },
+                                "showQueuePosition": {
+                                  "type": "boolean"
+                                },
+                                "transcript": {
+                                  "type": "boolean"
+                                },
+                                "typingIndicator": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "preChat": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "fields": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "key": {
+                                        "description": "What the answer is stored under. Unique within the form.",
+                                        "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "additionalProperties": {
+                                          "maxLength": 120,
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "maxProperties": 30,
+                                        "minProperties": 1,
+                                        "propertyNames": {
+                                          "maxLength": 16,
+                                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "options": {
+                                        "description": "A `select` field's choices; no other type takes any.",
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "label": {
+                                              "additionalProperties": {
+                                                "maxLength": 120,
+                                                "minLength": 1,
+                                                "type": "string"
+                                              },
+                                              "maxProperties": 30,
+                                              "minProperties": 1,
+                                              "propertyNames": {
+                                                "maxLength": 16,
+                                                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                                "type": "string"
+                                              },
+                                              "type": "object"
+                                            },
+                                            "value": {
+                                              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "value",
+                                            "label"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "maxItems": 20,
+                                        "minItems": 1,
+                                        "type": "array"
+                                      },
+                                      "required": {
+                                        "anyOf": [
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "enum": [
+                                              "offline_only"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        ],
+                                        "description": "`offline_only`: asked for only when nobody is online (an email to reply to)."
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "text",
+                                          "email",
+                                          "phone",
+                                          "select",
+                                          "department"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "type"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 10,
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "texts": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "greeting": {
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "inputPlaceholder": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "offlineGreeting": {
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "privacyNotice": {
+                                    "maxLength": 1000,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "queueText": {
+                                    "maxLength": 300,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "maxLength": 80,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "maxProperties": 30,
+                              "propertyNames": {
+                                "maxLength": 16,
+                                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                "type": "string"
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "departmentIds": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hasJwtSecret": {
+                          "description": "Whether a signing secret was made. The secret itself is never answered again.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "identityMode": {
+                          "enum": [
+                            "anonymous",
+                            "instance_session",
+                            "jwt"
+                          ],
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "jwtSecretRotatedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "key": {
+                          "description": "Public and random: what the embedding page names the widget by. It grants nothing, and is never issued again once the widget is revoked.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "offlineMode": {
+                          "enum": [
+                            "ticket",
+                            "queued_chat"
+                          ],
+                          "type": "string"
+                        },
+                        "revokedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "description": "`active` answers visitors; `inactive` is answered as an unknown widget until switched back on; `revoked` is final.",
+                          "enum": [
+                            "active",
+                            "inactive",
+                            "revoked"
+                          ],
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "state",
+                        "isActive",
+                        "departmentIds",
+                        "config",
+                        "allowedOrigins",
+                        "identityMode",
+                        "offlineMode",
+                        "hasJwtSecret",
+                        "jwtSecretRotatedAt",
+                        "revokedAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "widget"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Revoke a chat widget, for good",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.destroy",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      },
+      "get": {
+        "description": "The widget as the editor reads it, a revoked one included. Never its signing secret. Only the widgets of the organisation `X-Organization` names: another organisation's is the same 404 `helpdesk.widget_not_found` as one that does not exist, for an overseer of every organisation too.",
+        "operationId": "getHelpdeskWidget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "widget": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowedOrigins": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "config": {
+                          "additionalProperties": false,
+                          "description": "Appearance, texts per locale, the pre-chat form and what the widget offers. Every part is optional; the widget fills what is missing with its defaults, and a locale with no texts falls back to the default locale's.",
+                          "properties": {
+                            "appearance": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "launcherIcon": {
+                                  "enum": [
+                                    "chat",
+                                    "help"
+                                  ],
+                                  "type": "string"
+                                },
+                                "offsetX": {
+                                  "maximum": 200,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "offsetY": {
+                                  "maximum": 200,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "position": {
+                                  "enum": [
+                                    "bottom-right",
+                                    "bottom-left"
+                                  ],
+                                  "type": "string"
+                                },
+                                "primaryColor": {
+                                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                                  "type": "string"
+                                },
+                                "textColor": {
+                                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "features": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "attachments": {
+                                  "type": "boolean"
+                                },
+                                "rating": {
+                                  "type": "boolean"
+                                },
+                                "readReceipts": {
+                                  "type": "boolean"
+                                },
+                                "showAgentNames": {
+                                  "type": "boolean"
+                                },
+                                "showQueuePosition": {
+                                  "type": "boolean"
+                                },
+                                "transcript": {
+                                  "type": "boolean"
+                                },
+                                "typingIndicator": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "preChat": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "fields": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "key": {
+                                        "description": "What the answer is stored under. Unique within the form.",
+                                        "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "additionalProperties": {
+                                          "maxLength": 120,
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "maxProperties": 30,
+                                        "minProperties": 1,
+                                        "propertyNames": {
+                                          "maxLength": 16,
+                                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "options": {
+                                        "description": "A `select` field's choices; no other type takes any.",
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "label": {
+                                              "additionalProperties": {
+                                                "maxLength": 120,
+                                                "minLength": 1,
+                                                "type": "string"
+                                              },
+                                              "maxProperties": 30,
+                                              "minProperties": 1,
+                                              "propertyNames": {
+                                                "maxLength": 16,
+                                                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                                "type": "string"
+                                              },
+                                              "type": "object"
+                                            },
+                                            "value": {
+                                              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "value",
+                                            "label"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "maxItems": 20,
+                                        "minItems": 1,
+                                        "type": "array"
+                                      },
+                                      "required": {
+                                        "anyOf": [
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "enum": [
+                                              "offline_only"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        ],
+                                        "description": "`offline_only`: asked for only when nobody is online (an email to reply to)."
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "text",
+                                          "email",
+                                          "phone",
+                                          "select",
+                                          "department"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "type"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 10,
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "texts": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "greeting": {
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "inputPlaceholder": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "offlineGreeting": {
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "privacyNotice": {
+                                    "maxLength": 1000,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "queueText": {
+                                    "maxLength": 300,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "maxLength": 80,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "maxProperties": 30,
+                              "propertyNames": {
+                                "maxLength": 16,
+                                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                "type": "string"
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "departmentIds": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hasJwtSecret": {
+                          "description": "Whether a signing secret was made. The secret itself is never answered again.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "identityMode": {
+                          "enum": [
+                            "anonymous",
+                            "instance_session",
+                            "jwt"
+                          ],
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "jwtSecretRotatedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "key": {
+                          "description": "Public and random: what the embedding page names the widget by. It grants nothing, and is never issued again once the widget is revoked.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "offlineMode": {
+                          "enum": [
+                            "ticket",
+                            "queued_chat"
+                          ],
+                          "type": "string"
+                        },
+                        "revokedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "description": "`active` answers visitors; `inactive` is answered as an unknown widget until switched back on; `revoked` is final.",
+                          "enum": [
+                            "active",
+                            "inactive",
+                            "revoked"
+                          ],
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "state",
+                        "isActive",
+                        "departmentIds",
+                        "config",
+                        "allowedOrigins",
+                        "identityMode",
+                        "offlineMode",
+                        "hasJwtSecret",
+                        "jwtSecretRotatedAt",
+                        "revokedAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "widget"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One chat widget",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "patch": {
+        "description": "Each field given replaces what was there; `config` and `allowedOrigins` are replaced whole, never merged. `isActive: false` switches the widget off: a page that names it is answered as for an unknown widget, and its visitors' connections end at the next recheck; `true` switches it back. A revoked widget is 409 `helpdesk.widget_revoked`. 422 `helpdesk.widget_config_invalid` as for the create. Audited with what changed. Only the widgets of the organisation `X-Organization` names: another organisation's is the same 404 `helpdesk.widget_not_found` as one that does not exist, for an overseer of every organisation too.",
+        "operationId": "updateHelpdeskWidget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "allowedOrigins": {
+                    "description": "Replaces the whole list.",
+                    "items": {
+                      "maxLength": 300,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "config": {
+                    "additionalProperties": false,
+                    "description": "Replaces the whole config; nothing is merged.",
+                    "properties": {
+                      "appearance": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "launcherIcon": {
+                            "enum": [
+                              "chat",
+                              "help"
+                            ],
+                            "type": "string"
+                          },
+                          "offsetX": {
+                            "maximum": 200,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "offsetY": {
+                            "maximum": 200,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "position": {
+                            "enum": [
+                              "bottom-right",
+                              "bottom-left"
+                            ],
+                            "type": "string"
+                          },
+                          "primaryColor": {
+                            "pattern": "^#[0-9A-Fa-f]{6}$",
+                            "type": "string"
+                          },
+                          "textColor": {
+                            "pattern": "^#[0-9A-Fa-f]{6}$",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "features": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attachments": {
+                            "type": "boolean"
+                          },
+                          "rating": {
+                            "type": "boolean"
+                          },
+                          "readReceipts": {
+                            "type": "boolean"
+                          },
+                          "showAgentNames": {
+                            "type": "boolean"
+                          },
+                          "showQueuePosition": {
+                            "type": "boolean"
+                          },
+                          "transcript": {
+                            "type": "boolean"
+                          },
+                          "typingIndicator": {
+                            "type": "boolean"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "preChat": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "fields": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "key": {
+                                  "description": "What the answer is stored under. Unique within the form.",
+                                  "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "additionalProperties": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "maxProperties": 30,
+                                  "minProperties": 1,
+                                  "propertyNames": {
+                                    "maxLength": 16,
+                                    "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "options": {
+                                  "description": "A `select` field's choices; no other type takes any.",
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "label": {
+                                        "additionalProperties": {
+                                          "maxLength": 120,
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "maxProperties": 30,
+                                        "minProperties": 1,
+                                        "propertyNames": {
+                                          "maxLength": 16,
+                                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "value": {
+                                        "pattern": "^[A-Za-z0-9_-]{1,40}$",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "label"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 20,
+                                  "minItems": 1,
+                                  "type": "array"
+                                },
+                                "required": {
+                                  "anyOf": [
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "enum": [
+                                        "offline_only"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  ],
+                                  "description": "`offline_only`: asked for only when nobody is online (an email to reply to)."
+                                },
+                                "type": {
+                                  "enum": [
+                                    "text",
+                                    "email",
+                                    "phone",
+                                    "select",
+                                    "department"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "type"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 10,
+                            "type": "array"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "texts": {
+                        "additionalProperties": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "greeting": {
+                              "maxLength": 500,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "inputPlaceholder": {
+                              "maxLength": 120,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "offlineGreeting": {
+                              "maxLength": 500,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "privacyNotice": {
+                              "maxLength": 1000,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "queueText": {
+                              "maxLength": 300,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "title": {
+                              "maxLength": 80,
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "maxProperties": 30,
+                        "propertyNames": {
+                          "maxLength": 16,
+                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                          "type": "string"
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "departmentIds": {
+                    "description": "The organisation's active teams the pre-chat form offers. Empty: no choice. A team of another organisation, or an inactive one, is 422 `helpdesk.widget_config_invalid`.",
+                    "items": {
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  "identityMode": {
+                    "description": "`anonymous`: a visitor is a browser and nothing more. `instance_session`: a visitor signed in on this instance is linked to their account. `jwt`: the host application vouches for its user with a token signed by the widget's secret.",
+                    "enum": [
+                      "anonymous",
+                      "instance_session",
+                      "jwt"
+                    ],
+                    "type": "string"
+                  },
+                  "isActive": {
+                    "description": "False switches the widget off (a page is answered as for an unknown one); true switches it back.",
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "offlineMode": {
+                    "description": "What a message becomes with nobody online: a ticket, or a chat left in the queue.",
+                    "enum": [
+                      "ticket",
+                      "queued_chat"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "widget": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowedOrigins": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "config": {
+                          "additionalProperties": false,
+                          "description": "Appearance, texts per locale, the pre-chat form and what the widget offers. Every part is optional; the widget fills what is missing with its defaults, and a locale with no texts falls back to the default locale's.",
+                          "properties": {
+                            "appearance": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "launcherIcon": {
+                                  "enum": [
+                                    "chat",
+                                    "help"
+                                  ],
+                                  "type": "string"
+                                },
+                                "offsetX": {
+                                  "maximum": 200,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "offsetY": {
+                                  "maximum": 200,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "position": {
+                                  "enum": [
+                                    "bottom-right",
+                                    "bottom-left"
+                                  ],
+                                  "type": "string"
+                                },
+                                "primaryColor": {
+                                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                                  "type": "string"
+                                },
+                                "textColor": {
+                                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "features": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "attachments": {
+                                  "type": "boolean"
+                                },
+                                "rating": {
+                                  "type": "boolean"
+                                },
+                                "readReceipts": {
+                                  "type": "boolean"
+                                },
+                                "showAgentNames": {
+                                  "type": "boolean"
+                                },
+                                "showQueuePosition": {
+                                  "type": "boolean"
+                                },
+                                "transcript": {
+                                  "type": "boolean"
+                                },
+                                "typingIndicator": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "preChat": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "fields": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "key": {
+                                        "description": "What the answer is stored under. Unique within the form.",
+                                        "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "additionalProperties": {
+                                          "maxLength": 120,
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "maxProperties": 30,
+                                        "minProperties": 1,
+                                        "propertyNames": {
+                                          "maxLength": 16,
+                                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "options": {
+                                        "description": "A `select` field's choices; no other type takes any.",
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "label": {
+                                              "additionalProperties": {
+                                                "maxLength": 120,
+                                                "minLength": 1,
+                                                "type": "string"
+                                              },
+                                              "maxProperties": 30,
+                                              "minProperties": 1,
+                                              "propertyNames": {
+                                                "maxLength": 16,
+                                                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                                "type": "string"
+                                              },
+                                              "type": "object"
+                                            },
+                                            "value": {
+                                              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "value",
+                                            "label"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "maxItems": 20,
+                                        "minItems": 1,
+                                        "type": "array"
+                                      },
+                                      "required": {
+                                        "anyOf": [
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "enum": [
+                                              "offline_only"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        ],
+                                        "description": "`offline_only`: asked for only when nobody is online (an email to reply to)."
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "text",
+                                          "email",
+                                          "phone",
+                                          "select",
+                                          "department"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "type"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 10,
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "texts": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "greeting": {
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "inputPlaceholder": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "offlineGreeting": {
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "privacyNotice": {
+                                    "maxLength": 1000,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "queueText": {
+                                    "maxLength": 300,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "maxLength": 80,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "maxProperties": 30,
+                              "propertyNames": {
+                                "maxLength": 16,
+                                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                "type": "string"
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "departmentIds": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hasJwtSecret": {
+                          "description": "Whether a signing secret was made. The secret itself is never answered again.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "identityMode": {
+                          "enum": [
+                            "anonymous",
+                            "instance_session",
+                            "jwt"
+                          ],
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "jwtSecretRotatedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "key": {
+                          "description": "Public and random: what the embedding page names the widget by. It grants nothing, and is never issued again once the widget is revoked.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "offlineMode": {
+                          "enum": [
+                            "ticket",
+                            "queued_chat"
+                          ],
+                          "type": "string"
+                        },
+                        "revokedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "description": "`active` answers visitors; `inactive` is answered as an unknown widget until switched back on; `revoked` is final.",
+                          "enum": [
+                            "active",
+                            "inactive",
+                            "revoked"
+                          ],
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "state",
+                        "isActive",
+                        "departmentIds",
+                        "config",
+                        "allowedOrigins",
+                        "identityMode",
+                        "offlineMode",
+                        "hasJwtSecret",
+                        "jwtSecretRotatedAt",
+                        "revokedAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "widget"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change a chat widget, or switch it off and on",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/widgets/{id}/rotate-secret": {
+      "post": {
+        "description": "Answers a new HS256 signing secret for the `jwt` identity mode, and **this response is the only place it appears**: it is sealed by the secret box and never answered again. The previous one stops verifying at once: there is no overlap, so the host application moves to the new secret before it signs another token. A revoked widget is 409 `helpdesk.widget_revoked`. Sent with `Cache-Control: no-store`. Requires a FRESH step-up. Audited, without the secret. Only the widgets of the organisation `X-Organization` names: another organisation's is the same 404 `helpdesk.widget_not_found` as one that does not exist, for an overseer of every organisation too.",
+        "operationId": "rotateHelpdeskWidgetSecret",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "secret": {
+                      "description": "The new HS256 signing secret (256 bits, base64url). **This response is the only place it appears**: it is sealed by the secret box and never answered again. The previous one stops verifying at once.",
+                      "type": "string"
+                    },
+                    "widget": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowedOrigins": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "config": {
+                          "additionalProperties": false,
+                          "description": "Appearance, texts per locale, the pre-chat form and what the widget offers. Every part is optional; the widget fills what is missing with its defaults, and a locale with no texts falls back to the default locale's.",
+                          "properties": {
+                            "appearance": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "launcherIcon": {
+                                  "enum": [
+                                    "chat",
+                                    "help"
+                                  ],
+                                  "type": "string"
+                                },
+                                "offsetX": {
+                                  "maximum": 200,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "offsetY": {
+                                  "maximum": 200,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "position": {
+                                  "enum": [
+                                    "bottom-right",
+                                    "bottom-left"
+                                  ],
+                                  "type": "string"
+                                },
+                                "primaryColor": {
+                                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                                  "type": "string"
+                                },
+                                "textColor": {
+                                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "features": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "attachments": {
+                                  "type": "boolean"
+                                },
+                                "rating": {
+                                  "type": "boolean"
+                                },
+                                "readReceipts": {
+                                  "type": "boolean"
+                                },
+                                "showAgentNames": {
+                                  "type": "boolean"
+                                },
+                                "showQueuePosition": {
+                                  "type": "boolean"
+                                },
+                                "transcript": {
+                                  "type": "boolean"
+                                },
+                                "typingIndicator": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "preChat": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "fields": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "key": {
+                                        "description": "What the answer is stored under. Unique within the form.",
+                                        "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "additionalProperties": {
+                                          "maxLength": 120,
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "maxProperties": 30,
+                                        "minProperties": 1,
+                                        "propertyNames": {
+                                          "maxLength": 16,
+                                          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "options": {
+                                        "description": "A `select` field's choices; no other type takes any.",
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "label": {
+                                              "additionalProperties": {
+                                                "maxLength": 120,
+                                                "minLength": 1,
+                                                "type": "string"
+                                              },
+                                              "maxProperties": 30,
+                                              "minProperties": 1,
+                                              "propertyNames": {
+                                                "maxLength": 16,
+                                                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                                "type": "string"
+                                              },
+                                              "type": "object"
+                                            },
+                                            "value": {
+                                              "pattern": "^[A-Za-z0-9_-]{1,40}$",
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "value",
+                                            "label"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "maxItems": 20,
+                                        "minItems": 1,
+                                        "type": "array"
+                                      },
+                                      "required": {
+                                        "anyOf": [
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "enum": [
+                                              "offline_only"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        ],
+                                        "description": "`offline_only`: asked for only when nobody is online (an email to reply to)."
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "text",
+                                          "email",
+                                          "phone",
+                                          "select",
+                                          "department"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "type"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 10,
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "texts": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "greeting": {
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "inputPlaceholder": {
+                                    "maxLength": 120,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "offlineGreeting": {
+                                    "maxLength": 500,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "privacyNotice": {
+                                    "maxLength": 1000,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "queueText": {
+                                    "maxLength": 300,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "maxLength": 80,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "maxProperties": 30,
+                              "propertyNames": {
+                                "maxLength": 16,
+                                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$",
+                                "type": "string"
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "departmentIds": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hasJwtSecret": {
+                          "description": "Whether a signing secret was made. The secret itself is never answered again.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "identityMode": {
+                          "enum": [
+                            "anonymous",
+                            "instance_session",
+                            "jwt"
+                          ],
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "jwtSecretRotatedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "key": {
+                          "description": "Public and random: what the embedding page names the widget by. It grants nothing, and is never issued again once the widget is revoked.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "offlineMode": {
+                          "enum": [
+                            "ticket",
+                            "queued_chat"
+                          ],
+                          "type": "string"
+                        },
+                        "revokedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "description": "`active` answers visitors; `inactive` is answered as an unknown widget until switched back on; `revoked` is final.",
+                          "enum": [
+                            "active",
+                            "inactive",
+                            "revoked"
+                          ],
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name",
+                        "state",
+                        "isActive",
+                        "departmentIds",
+                        "config",
+                        "allowedOrigins",
+                        "identityMode",
+                        "offlineMode",
+                        "hasJwtSecret",
+                        "jwtSecretRotatedAt",
+                        "revokedAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "widget",
+                    "secret"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Make a widget's signing secret (the new one answered once)",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.config",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/history/search": {
       "post": {
         "description": "Requires `history:search` AND the capability guarding the target type — searching an order's history is not implied by being allowed to search at all. Only fields whose values were recorded can be searched; a field recorded without its values, an excluded field and an unknown field are refused identically, so the endpoint does not report which columns exist. Matches are narrowed to targets the caller could already read, and the total counts only those — a search whose matches are all invisible is indistinguishable from one that matched nothing. At most 2000 distinct targets are considered, newest first. Every search is itself audited, by field and never by value.",
@@ -215222,6 +218416,7 @@
     "helpdesk.not_assigned_to_you",
     "helpdesk.not_message_author",
     "helpdesk.note_not_editable",
+    "helpdesk.origin_not_allowed",
     "helpdesk.rate_limited",
     "helpdesk.requester_not_found",
     "helpdesk.routing_strategy_unknown",
@@ -215229,6 +218424,12 @@
     "helpdesk.ticket_not_found",
     "helpdesk.transfer_not_allowed",
     "helpdesk.transfer_note_required",
+    "helpdesk.visitor_linked_elsewhere",
+    "helpdesk.visitor_start_limited",
+    "helpdesk.visitor_token_invalid",
+    "helpdesk.widget_config_invalid",
+    "helpdesk.widget_not_found",
+    "helpdesk.widget_revoked",
     "history.batch_not_found",
     "history.creation_not_restorable",
     "history.field_not_in_batch",

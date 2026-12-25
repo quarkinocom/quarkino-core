@@ -26,6 +26,7 @@ import adminHelpdeskAgentRoutes from "../../routes/helpdesk/admin-agent.routes.j
 import adminHelpdeskSettingsRoutes from "../../routes/helpdesk/admin-settings.routes.js";
 import adminHelpdeskCannedReplyRoutes from "../../routes/helpdesk/admin-canned-replies.routes.js";
 import adminHelpdeskGuestLinkRoutes from "../../routes/helpdesk/admin-guest-link.routes.js";
+import adminHelpdeskWidgetRoutes from "../../routes/helpdesk/admin-widgets.routes.js";
 import { defineModule } from "../define.js";
 import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
 import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
@@ -53,6 +54,8 @@ export const helpdeskModule = defineModule({
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskCannedReplyRoutes },
     // #182 C11: a guest's new link to their ticket, sent by an operator.
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskGuestLinkRoutes },
+    // #183 D2: the organisation's chat widgets, their sites and their signing secret.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskWidgetRoutes },
 
     // #182 C6: a requester's own tickets, signed in and as a guest.
     { scope: "me", prefix: "/me/helpdesk", feature: "helpdesk_tickets", plugin: requesterRoutes },

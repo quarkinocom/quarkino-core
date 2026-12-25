@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1643 keys.
+1650 keys.
 
 ## kernel (755)
 
@@ -1569,7 +1569,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |
 
-## helpdesk (31)
+## helpdesk (38)
 
 | Key                                 | Status | Code                  |
 | ----------------------------------- | ------ | --------------------- |
@@ -1597,6 +1597,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.not_assigned_to_you`      | 409    | `CONFLICT`            |
 | `helpdesk.not_message_author`       | 403    | `FORBIDDEN`           |
 | `helpdesk.note_not_editable`        | 409    | `CONFLICT`            |
+| `helpdesk.origin_not_allowed`       | 403    | `FORBIDDEN`           |
 | `helpdesk.rate_limited`             | 429    | `RATE_LIMITED`        |
 | `helpdesk.requester_not_found`      | 422    | `VALIDATION_FAILED`   |
 | `helpdesk.routing_strategy_unknown` | 422    | `VALIDATION_FAILED`   |
@@ -1604,6 +1605,12 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.ticket_not_found`         | 404    | `NOT_FOUND`           |
 | `helpdesk.transfer_not_allowed`     | 403    | `FORBIDDEN`           |
 | `helpdesk.transfer_note_required`   | 422    | `VALIDATION_FAILED`   |
+| `helpdesk.visitor_linked_elsewhere` | 409    | `CONFLICT`            |
+| `helpdesk.visitor_start_limited`    | 429    | `RATE_LIMITED`        |
+| `helpdesk.visitor_token_invalid`    | 401    | `UNAUTHORIZED`        |
+| `helpdesk.widget_config_invalid`    | 422    | `VALIDATION_FAILED`   |
+| `helpdesk.widget_not_found`         | 404    | `NOT_FOUND`           |
+| `helpdesk.widget_revoked`           | 409    | `CONFLICT`            |
 
 ## payments (31)
 

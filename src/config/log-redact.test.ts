@@ -26,6 +26,7 @@ describe("log redaction", () => {
             cookie: "access_token=SUPERSECRET_SESSION",
             authorization: "Bearer SUPERSECRET_TOKEN",
             "x-helpdesk-guest": "SUPERSECRET_GUEST_LINK",
+            "x-helpdesk-visitor": "SUPERSECRET_VISITOR_TOKEN",
           },
         },
         res: { headers: { "set-cookie": "refresh_token=SUPERSECRET_REFRESH" } },
@@ -40,6 +41,7 @@ describe("log redaction", () => {
     expect(log.req.headers.cookie).toBe("[redacted]");
     expect(log.req.headers.authorization).toBe("[redacted]");
     expect(log.req.headers["x-helpdesk-guest"]).toBe("[redacted]");
+    expect(log.req.headers["x-helpdesk-visitor"]).toBe("[redacted]");
     expect(log.res.headers["set-cookie"]).toBe("[redacted]");
 
     expect(output).not.toContain("SUPERSECRET");

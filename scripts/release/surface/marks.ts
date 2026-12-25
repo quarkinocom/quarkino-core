@@ -67,6 +67,8 @@ const HELPDESK_CANNED =
 
 const HELPDESK_GUEST_LINK =
   "shipped with #182 C11 and no panel calls it yet; the answer may gain the delivery's state once the desk shows it, and its limit may change with the first abuse report";
+const HELPDESK_WIDGETS =
+  "shipped with #183 D2 and no panel or widget calls it yet; an avatar and a launcher image (stored files), proactive rules and a grace window for the signing secret may join, and the config may grow with the first widget the routes of #183 D3 serve";
 
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
@@ -242,6 +244,12 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "PATCH /admin/helpdesk/canned-replies/{id}": HELPDESK_CANNED,
   "DELETE /admin/helpdesk/canned-replies/{id}": HELPDESK_CANNED,
   "POST /admin/helpdesk/tickets/{conversationId}/guest-link": HELPDESK_GUEST_LINK,
+  "GET /admin/helpdesk/widgets": HELPDESK_WIDGETS,
+  "POST /admin/helpdesk/widgets": HELPDESK_WIDGETS,
+  "GET /admin/helpdesk/widgets/{id}": HELPDESK_WIDGETS,
+  "PATCH /admin/helpdesk/widgets/{id}": HELPDESK_WIDGETS,
+  "DELETE /admin/helpdesk/widgets/{id}": HELPDESK_WIDGETS,
+  "POST /admin/helpdesk/widgets/{id}/rotate-secret": HELPDESK_WIDGETS,
 
   "GET /me/helpdesk/tickets": HELPDESK_REQUESTER,
   "POST /me/helpdesk/tickets": HELPDESK_REQUESTER,

@@ -30,6 +30,8 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
     "Visitors without an account can open a helpdesk ticket",
   "helpdesk_setting.helpdesk_intake_forms.label":
     "Forms whose submissions open a helpdesk ticket (form ids, one per line)",
+  "helpdesk_setting.helpdesk_link_visitor_on_sign_in.label":
+    "Link a chat visitor's conversations to the account they sign in with",
   "helpdesk_setting.helpdesk_pending_auto_solve_days.label":
     "Days a pending helpdesk ticket waits for an answer before it is solved (0: never)",
   "helpdesk_setting.helpdesk_retention_days.label":

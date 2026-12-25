@@ -1136,6 +1136,19 @@ export function settingSpecs(): SettingSpec[] {
       config: { integer: true, min: 0, max: 365 },
       isPublic: false,
     },
+    // #183 D2 (shared-foundations §6), last so no setting above moves: whether
+    // a person who signs in while their widget visitor token is presented has
+    // that visitor, and its conversations, linked to their account. Only on a
+    // widget whose identity mode is `instance_session`. Per organisation, as
+    // each organisation's chat and its customers are its own.
+    {
+      key: "helpdesk_link_visitor_on_sign_in",
+      group: "helpdesk",
+      label: "Link a chat visitor's conversations to the account they sign in with",
+      type: "BOOLEAN",
+      value: true,
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

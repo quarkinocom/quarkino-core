@@ -839,6 +839,16 @@ export const AuditAction = {
   HelpdeskCannedReplyDeleted: "helpdesk.canned_reply.deleted",
   /** #182 C11 — an operator sent a guest a new link to their ticket, which ended the older ones. */
   HelpdeskGuestLinkReissued: "helpdesk.guest_link.reissued",
+  /** #183 D2 — an operator created a chat widget: its name, identity mode and sites. */
+  HelpdeskWidgetCreated: "helpdesk.widget.created",
+  /** #183 D2 — a chat widget changed: each field before and after, and whether its config did. */
+  HelpdeskWidgetUpdated: "helpdesk.widget.updated",
+  /** #183 D2 — a chat widget was revoked, for good: its key. */
+  HelpdeskWidgetRevoked: "helpdesk.widget.revoked",
+  /** #183 D2 — a chat widget's signing secret was made anew. Never the secret. */
+  HelpdeskWidgetSecretRotated: "helpdesk.widget.secret_rotated",
+  /** #183 D2 — a signed-in person's widget visitor was linked to their account: how many conversations came with it. */
+  HelpdeskVisitorLinked: "helpdesk.visitor.linked",
 } as const;
 
 /**

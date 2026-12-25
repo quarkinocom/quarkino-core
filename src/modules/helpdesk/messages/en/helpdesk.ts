@@ -59,4 +59,20 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
     "This conversation is not a guest's ticket: its requester signs in to read it.",
   "helpdesk.guest_link_not_sent":
     "The new link could not be emailed, so the old one still works. Try again later.",
+  // #183 D2: the chat widget's admin, and a visitor's identity.
+  "helpdesk.widget_not_found": "Chat widget not found.",
+  "helpdesk.widget_revoked": "This chat widget is revoked and can no longer be changed.",
+  "helpdesk.widget_config_invalid": "Some of this widget's settings need your attention.",
+  "helpdesk.widget_name_blank": "Give the widget a name.",
+  "helpdesk.widget_department_invalid": "This is not one of the organisation's active teams.",
+  "helpdesk.widget_origin_invalid":
+    "Write one site exactly: https://, its host name and an optional port, with no path, no wildcard and no plain http.",
+  "helpdesk.widget_field_duplicate": "Two fields of the form have this key.",
+  "helpdesk.widget_field_options":
+    "A select field needs its choices, and only a select field takes any.",
+  "helpdesk.visitor_token_invalid": "This chat could not be resumed. Start a new one.",
+  "helpdesk.origin_not_allowed": "This site may not use this chat widget.",
+  "helpdesk.visitor_linked_elsewhere":
+    "These chats belong to another account. Sign in with that account, or start a new chat.",
+  "helpdesk.visitor_start_limited": "Too many new chats from this address. Try again in a minute.",
 };

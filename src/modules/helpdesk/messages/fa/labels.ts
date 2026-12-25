@@ -31,6 +31,8 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
     "بازدیدکنندگان بدون حساب می‌توانند تیکت پشتیبانی باز کنند",
   "helpdesk_setting.helpdesk_intake_forms.label":
     "فرم‌هایی که ارسالشان تیکت پشتیبانی باز می‌کند (شناسهٔ فرم‌ها، هر کدام در یک خط)",
+  "helpdesk_setting.helpdesk_link_visitor_on_sign_in.label":
+    "پیوند گفت‌وگوهای بازدیدکننده به حسابی که با آن وارد می‌شود",
   "helpdesk_setting.helpdesk_pending_auto_solve_days.label":
     "روزهایی که تیکت در انتظار پشتیبانی پیش از حل‌شده شدن منتظر پاسخ می‌ماند (۰: هرگز)",
   "helpdesk_setting.helpdesk_retention_days.label":
