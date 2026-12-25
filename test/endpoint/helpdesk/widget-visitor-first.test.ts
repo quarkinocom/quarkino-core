@@ -32,7 +32,7 @@ vi.mock(
 );
 
 const { buildApp } = await import("../../../src/app.js");
-const { resetDatabase } = await import("../../helpers/db.js");
+const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { resetWidgetCachesForTests } =
   await import("../../../src/services/helpdesk/chat/widget-page.service.js");
@@ -97,6 +97,20 @@ async function world() {
   return { org, w, ip, v, chat };
 }
 
+/** What a refused caller could have written: conversations, messages, ratings and receipts. */
+async function written() {
+  const [conversations, messages, ratings, receipts] = await Promise.all([
+    prisma.helpdeskConversation.count(),
+    prisma.helpdeskMessage.count(),
+    prisma.helpdeskChatSession.findMany({ select: { ratingUp: true }, orderBy: { id: "asc" } }),
+    prisma.helpdeskReadState.findMany({
+      select: { readerKey: true, deliveredSeq: true, readSeq: true },
+      orderBy: { readerKey: "asc" },
+    }),
+  ]);
+  return { conversations, messages, ratings, receipts };
+}
+
 describe("a caller with no visitor token", () => {
   it("🔒 is the one 401 at every route with a body, an invalid body included, with no details", async () => {
     const { w, ip, chat } = await world();
@@ -104,6 +118,7 @@ describe("a caller with no visitor token", () => {
       await widgetCall(app, "GET", `${base(w)}/conversations`, { token: UNKNOWN_TOKEN, ip }),
     );
     expect(unknown.status).toBe(401);
+    const before = await written();
     for (const route of BODY_ROUTES) {
       for (const payload of [INVALID_BODY, route.valid()]) {
         const res = await widgetCall(
@@ -119,6 +134,7 @@ describe("a caller with no visitor token", () => {
         ).toEqual(unknown);
       }
     }
+    expect(await written(), "a caller with no token must write nothing").toEqual(before);
   });
 
   it("🔒 is the one 401 at a widget key nobody has, rather than telling whether the key exists", async () => {
@@ -151,6 +167,7 @@ describe("a banned visitor", () => {
       await widgetCall(app, "GET", `${base(w)}/conversations`, { token: UNKNOWN_TOKEN, ip }),
     );
     expect(unknown.status).toBe(401);
+    const before = await written();
     for (const route of BODY_ROUTES) {
       const url = urlOf(w, route, chat.conversation.id);
       const valid = await widgetCall(app, "POST", url, { token: v.token, ip }, route.valid());
@@ -161,6 +178,7 @@ describe("a banned visitor", () => {
         `POST …${route.tail}: a banned visitor's invalid body must be answered as its valid one: ${invalid.statusCode} ${invalid.body}`,
       ).toEqual(refusalOf(valid));
     }
+    expect(await written(), "a banned visitor must write nothing").toEqual(before);
   });
 });
 
