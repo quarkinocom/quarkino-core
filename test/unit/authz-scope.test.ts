@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   mayActOnRecord,
+  orgScopeFor,
   parseGrant,
   scopeFor,
   scopedWhere,
   whereForScope,
 } from "../../src/services/authz/scope.js";
 import { permissionGranted } from "../../src/services/authz/catalog.js";
+import { scopedPermissionsFor } from "../../src/services/authz/permission-resolver.js";
 
 /**
  * Record-level scope (M33 T33.3a).
@@ -46,6 +48,18 @@ describe("parsing a scoped grant", () => {
     // reading it as a scope would silently widen or narrow somebody.
     expect(parseGrant("orders.view:everything").scope).toBe("all");
     expect(parseGrant("orders.view:everything").permission).toBe("orders.view:everything");
+  });
+});
+
+describe("how far a capability asked by name reaches (#222)", () => {
+  // `content:manage` is not a permission, so it matched no grant, and somebody
+  // who held it for every organisation was refused what is the instance's.
+  it("reaches every organisation where all it stands for does, and no other way", () => {
+    const reach = (granted: string) =>
+      orgScopeFor(scopedPermissionsFor([granted]), "content:manage");
+    expect(reach("content:manage@all_orgs")).toBe("all_orgs");
+    expect(reach("content:manage")).toBe("own_org");
+    expect(orgScopeFor(["content_types.edit:all_orgs"], "content:manage")).toBe("own_org");
   });
 });
 
