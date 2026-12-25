@@ -1,5 +1,5 @@
 import { prisma } from "../../database/prisma.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import type { HelpdeskChatState } from "../../generated/prisma/enums.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 
@@ -295,6 +295,29 @@ export async function findDepartmentName(
 // The idle sweep's reads (every organisation: the sweep answers no reader)
 // ---------------------------------------------------------------------------
 
+/**
+ * Each read below asks only for the rows that are due, by each organisation's
+ * own settings: the caller passes the due times of the organisations that
+ * answer differently, and the instance's for every other one. Never "the
+ * oldest rows of the instance, then a filter in code": one organisation's
+ * rows not yet due would fill the page and hold up every other organisation's.
+ *
+ * Each pages by a keyset cursor (the sort key, then the id), so a row the
+ * sweep could not settle is passed over for the rest of the run.
+ */
+
+/** Where the last page ended: its last row's sort key and id. */
+export interface SweepCursor {
+  at: Date;
+  id: string;
+}
+
+/** A due time per organisation, and the instance's for the organisations not named. */
+export interface DueTimes<T> {
+  instance: T;
+  organizations: ReadonlyMap<string, T>;
+}
+
 /** An ACTIVE session and since when nobody has written in it. */
 export interface QuietSession {
   sessionId: string;
@@ -305,25 +328,58 @@ export interface QuietSession {
   idleWarnedAt: Date | null;
 }
 
+/** When a quiet session is due: its end, or its warning. */
+export interface QuietDueTimes {
+  /** Quiet since this or earlier: due to end. */
+  endBy: Date;
+  /** Quiet since this or earlier, and not warned in this quiet spell: due its warning. */
+  warnBy: Date;
+}
+
 /**
- * ACTIVE sessions quiet since before `before`, the quietest first. "Quiet" is
- * neither side writing: the requester's and the agent's last PUBLIC messages,
- * floored by when an agent took the session (a session just taken is not idle
- * for an old thread). Never `lastMessageAt`: the idle warning and a transfer's
- * line are public messages too, and would restart the clock they measure.
+ * The ACTIVE sessions due their end or their warning, by their organisation's
+ * timings, the quietest first, after `after`. "Quiet" is neither side writing:
+ * the requester's and the agent's last PUBLIC messages, floored by when an
+ * agent took the session (a session just taken is not idle for an old
+ * thread). Never `lastMessageAt`: the idle warning and a transfer's line are
+ * public messages too, and would restart the clock they measure. A session
+ * warned in its quiet spell and not yet due its end is not due.
  */
-export function findQuietSessions(before: Date, limit: number): Promise<QuietSession[]> {
+export function findDueQuietSessions(
+  due: DueTimes<QuietDueTimes>,
+  limit: number,
+  after?: SweepCursor,
+): Promise<QuietSession[]> {
+  const ids = [...due.organizations.keys()];
+  const at = (pick: (times: QuietDueTimes) => Date) =>
+    ids.map((id) => pick(due.organizations.get(id)!).toISOString());
+  const past = after
+    ? Prisma.sql`AND ("quietSince", "sessionId") > (${after.at}, ${after.id})`
+    : Prisma.empty;
   return prisma.$queryRaw<QuietSession[]>`
-    SELECT s.id AS "sessionId", s.conversation_id AS "conversationId",
-           s.organization_id AS "organizationId", s.idle_warned_at AS "idleWarnedAt",
-           GREATEST(c.last_requester_message_at, c.last_agent_message_at,
-                    s.accepted_at, s.queued_at) AS "quietSince"
-      FROM helpdesk_chat_sessions s
-      JOIN helpdesk_conversations c ON c.id = s.conversation_id
-     WHERE s.state = 'ACTIVE'
-       AND GREATEST(c.last_requester_message_at, c.last_agent_message_at,
-                    s.accepted_at, s.queued_at) < ${before}
-     ORDER BY "quietSince" ASC
+    WITH own AS (
+      SELECT * FROM unnest(${ids}::text[], ${at((t) => t.endBy)}::timestamp(3)[],
+                           ${at((t) => t.warnBy)}::timestamp(3)[])
+                 AS own(organization_id, end_by, warn_by)
+    ), quiet AS (
+      SELECT s.id AS "sessionId", s.conversation_id AS "conversationId",
+             s.organization_id AS "organizationId", s.idle_warned_at AS "idleWarnedAt",
+             GREATEST(c.last_requester_message_at, c.last_agent_message_at,
+                      s.accepted_at, s.queued_at) AS "quietSince",
+             COALESCE(own.end_by, ${due.instance.endBy}) AS end_by,
+             COALESCE(own.warn_by, ${due.instance.warnBy}) AS warn_by
+        FROM helpdesk_chat_sessions s
+        JOIN helpdesk_conversations c ON c.id = s.conversation_id
+        LEFT JOIN own ON own.organization_id = s.organization_id
+       WHERE s.state = 'ACTIVE'
+    )
+    SELECT "sessionId", "conversationId", "organizationId", "idleWarnedAt", "quietSince"
+      FROM quiet
+     WHERE ("quietSince" <= end_by
+            OR ("quietSince" <= warn_by
+                AND ("idleWarnedAt" IS NULL OR "idleWarnedAt" < "quietSince")))
+       ${past}
+     ORDER BY "quietSince" ASC, "sessionId" ASC
      LIMIT ${limit}`;
 }
 
@@ -336,26 +392,38 @@ export interface EndedChatConversation {
 
 /**
  * Open conversations with no ticket and no session that has not ended, whose
- * last session ended before `before`: past their reopen window, they close.
+ * last session ended at or before their organisation's `closeBy` (past its
+ * reopen window, so they close), the longest ended first, after `after`.
  */
-export function findEndedChatConversations(
-  before: Date,
+export function findClosableChatConversations(
+  closeBy: DueTimes<Date>,
   limit: number,
+  after?: SweepCursor,
 ): Promise<EndedChatConversation[]> {
+  const ids = [...closeBy.organizations.keys()];
+  const times = ids.map((id) => closeBy.organizations.get(id)!.toISOString());
+  const past = after
+    ? Prisma.sql`AND (e.last_ended_at, c.id) > (${after.at}, ${after.id})`
+    : Prisma.empty;
   return prisma.$queryRaw<EndedChatConversation[]>`
+    WITH own AS (
+      SELECT * FROM unnest(${ids}::text[], ${times}::timestamp(3)[]) AS own(organization_id, close_by)
+    )
     SELECT c.id AS "conversationId", c.organization_id AS "organizationId",
            e.last_ended_at AS "lastEndedAt"
       FROM helpdesk_conversations c
+      LEFT JOIN own ON own.organization_id = c.organization_id
       JOIN LATERAL (
         SELECT max(s.ended_at) AS last_ended_at FROM helpdesk_chat_sessions s
          WHERE s.conversation_id = c.id
       ) e ON e.last_ended_at IS NOT NULL
      WHERE c.is_open
-       AND e.last_ended_at < ${before}
+       AND e.last_ended_at <= COALESCE(own.close_by, ${closeBy.instance})
        AND NOT EXISTS (SELECT 1 FROM helpdesk_tickets t WHERE t.conversation_id = c.id)
        AND NOT EXISTS (
          SELECT 1 FROM helpdesk_chat_sessions l
           WHERE l.conversation_id = c.id AND l.state <> 'ENDED')
-     ORDER BY e.last_ended_at ASC
+       ${past}
+     ORDER BY e.last_ended_at ASC, c.id ASC
      LIMIT ${limit}`;
 }

@@ -284,22 +284,15 @@ export async function findRecentWaits(
 
 // --- chats nobody is left to take ------------------------------------------------
 
-export interface WaitingChat {
-  conversationId: string;
-  organizationId: string;
-  departmentId: string | null;
-  /** The widget's `offlineMode` the visitor came by; null when it came by none. */
-  offlineMode: string | null;
-}
-
 /**
- * The chats that have waited since before `queuedBefore`, nobody owning them,
- * in every organisation: what the offline sweep asks about, a queue at a time.
+ * What makes a chat one the offline sweep may convert: QUEUED since before
+ * `queuedBefore`, on an open conversation nobody owns and not spam, from a
+ * widget whose offline messages are tickets. A visitor who came by a
+ * `queued_chat` widget waits for whoever comes back, so the read leaves them
+ * out itself (`IS DISTINCT FROM`: a chat that came by no widget is a ticket's,
+ * as `offlineOutcomeOf` says).
  */
-export function findChatsWaitingSince(queuedBefore: Date, limit: number): Promise<WaitingChat[]> {
-  return prisma.$queryRaw<WaitingChat[]>`
-    SELECT s.conversation_id AS "conversationId", s.organization_id AS "organizationId",
-           s.department_id AS "departmentId", w.offline_mode AS "offlineMode"
+const WAITING = (queuedBefore: Date) => Prisma.sql`
       FROM helpdesk_chat_sessions s
       JOIN helpdesk_conversations c ON c.id = s.conversation_id
       LEFT JOIN helpdesk_visitors v
@@ -308,8 +301,44 @@ export function findChatsWaitingSince(queuedBefore: Date, limit: number): Promis
              ON w.organization_id = v.organization_id AND w.id = v.widget_id
      WHERE s.state = 'QUEUED' AND s.queued_at < ${queuedBefore}
        AND c.is_open AND NOT c.is_spam AND c.assignee_id IS NULL
-     ORDER BY s.organization_id, s.department_id NULLS FIRST, s.queued_at, s.id
+       AND w.offline_mode IS DISTINCT FROM 'queued_chat'`;
+
+/** A queue (an organisation's team, or its chats with no team) with chats the sweep may convert. */
+export interface WaitingQueue {
+  organizationId: string;
+  departmentId: string | null;
+  waiting: number;
+}
+
+/**
+ * The queues with a chat the offline sweep may convert, in every organisation,
+ * and how many each holds: what the sweep asks about, a queue at a time. A
+ * queue is a team, so their number is bounded by the teams, not the chats.
+ */
+export async function findQueuesWaitingSince(queuedBefore: Date): Promise<WaitingQueue[]> {
+  const rows = await prisma.$queryRaw<(Omit<WaitingQueue, "waiting"> & { waiting: bigint })[]>`
+    SELECT s.organization_id AS "organizationId", s.department_id AS "departmentId",
+           count(*) AS waiting
+      ${WAITING(queuedBefore)}
+     GROUP BY s.organization_id, s.department_id
+     ORDER BY s.organization_id, s.department_id NULLS FIRST`;
+  return rows.map((row) => ({ ...row, waiting: Number(row.waiting) }));
+}
+
+/** The queue's chats the offline sweep may convert, the longest waiting first. */
+export async function findQueueChatsWaitingSince(
+  queue: { organizationId: string; departmentId: string | null },
+  queuedBefore: Date,
+  limit: number,
+): Promise<string[]> {
+  const rows = await prisma.$queryRaw<{ conversationId: string }[]>`
+    SELECT s.conversation_id AS "conversationId"
+      ${WAITING(queuedBefore)}
+       AND ${sqlForOrg("own_org", queue.organizationId, Prisma.raw("s.organization_id"))}
+       AND ${queue.departmentId === null ? Prisma.sql`s.department_id IS NULL` : Prisma.sql`s.department_id = ${queue.departmentId}`}
+     ORDER BY s.queued_at, s.id
      LIMIT ${limit}`;
+  return rows.map((row) => row.conversationId);
 }
 
 /** The first message the requester wrote in the session, for the ticket's subject. */

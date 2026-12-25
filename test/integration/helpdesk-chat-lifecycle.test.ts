@@ -7,6 +7,22 @@ const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
 
+// The conversations whose sweep transaction throws: a row that keeps failing.
+const failing = vi.hoisted(() => new Set<string>());
+vi.mock("../../src/repositories/helpdesk/chat-lifecycle.repository.js", async (importOriginal) => {
+  const real =
+    await importOriginal<
+      typeof import("../../src/repositories/helpdesk/chat-lifecycle.repository.js")
+    >();
+  return {
+    ...real,
+    lockChatConversation: (...args: Parameters<typeof real.lockChatConversation>) => {
+      if (failing.has(args[1])) return Promise.reject(new Error("this row keeps failing"));
+      return real.lockChatConversation(...args);
+    },
+  };
+});
+
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { appendMessage, appendMessageInTransaction } =
@@ -46,6 +62,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDatabase();
   add.mockClear();
+  failing.clear();
 });
 
 const MINUTE = 60_000;
@@ -371,6 +388,81 @@ describe("runChatIdleSweep — warning, end, close", () => {
     // Nothing lost: the message is on the open thread, after the session's range.
     expect(sent.seq).toBeGreaterThan(ended.lastSeq!);
     expect((await stored(c.id)).isOpen).toBe(true);
+  });
+});
+
+describe("runChatIdleSweep — one organisation's backlog holds up no other", () => {
+  // A page of two rows: organisation A fills it with rows not yet due by its own settings.
+  const PAGE = { pageSize: 2 };
+
+  it("closes B's due conversation while A holds more than a page of ended chats not yet due", async () => {
+    const { a, t, agent } = await world();
+    await orgSetting(a.id, "helpdesk_chat_reopen_minutes", 1440, 60);
+    const held = [];
+    for (let i = 0; i < 3; i += 1) held.push(await quietChat(a, t.id, agent.id, 1));
+    const b = await world();
+    const due = await quietChat(b.a, b.t.id, b.agent.id, 1);
+    for (const chat of [...held, due]) await endChatByRequester(undefined, chat.c.id);
+    // A's chats ended earlier than B's, so they come first; within A's day, none is due.
+    await prisma.helpdeskChatSession.updateMany({
+      where: { id: { in: held.map((chat) => chat.session.id) } },
+      data: { endedAt: ago(120) },
+    });
+    await prisma.helpdeskChatSession.update({
+      where: { id: due.session.id },
+      data: { endedAt: ago(61) },
+    });
+
+    expect(await runChatIdleSweep(undefined, PAGE)).toMatchObject({ closed: 1 });
+    expect((await stored(due.c.id)).isOpen).toBe(false);
+    for (const chat of held) expect((await stored(chat.c.id)).isOpen).toBe(true);
+  });
+
+  it("ends B's idle chat while A holds more than a page of quiet chats, warned or not yet due", async () => {
+    const { a, t, agent } = await world();
+    await orgSetting(a.id, "helpdesk_chat_idle_minutes", 1440, 30);
+    // Warned already for this quiet spell, its end a few minutes off.
+    const warned = await quietChat(a, t.id, agent.id, 1437);
+    await prisma.helpdeskChatSession.update({
+      where: { id: warned.session.id },
+      data: { idleWarnedAt: ago(1) },
+    });
+    const held = [warned];
+    for (let i = 0; i < 2; i += 1) held.push(await quietChat(a, t.id, agent.id, 600));
+    const b = await world();
+    const due = await quietChat(b.a, b.t.id, b.agent.id, 31);
+
+    expect(await runChatIdleSweep(undefined, PAGE)).toMatchObject({ warned: 0, ended: 1 });
+    expect(await sessionOf(due.session.id)).toMatchObject({ state: "ENDED", endedBy: "idle" });
+    for (const chat of held) expect((await sessionOf(chat.session.id)).state).toBe("ACTIVE");
+  });
+
+  it("a row whose transaction keeps failing does not stop the rows after it", async () => {
+    const { a, t, agent } = await world();
+    const broken = await quietChat(a, t.id, agent.id, 120);
+    failing.add(broken.c.id);
+    const b = await world();
+    const due = await quietChat(b.a, b.t.id, b.agent.id, 31);
+
+    // A page of one: the failing row, the quietest, has the front of it to itself.
+    expect(await runChatIdleSweep(undefined, { pageSize: 1 })).toMatchObject({ ended: 1 });
+    expect((await sessionOf(due.session.id)).state).toBe("ENDED");
+    expect((await sessionOf(broken.session.id)).state).toBe("ACTIVE");
+    // Nothing remembers it: the next run tries it again, and ends it once it no longer fails.
+    failing.clear();
+    expect(await runChatIdleSweep(undefined, { pageSize: 1 })).toMatchObject({ ended: 1 });
+    expect((await sessionOf(broken.session.id)).state).toBe("ENDED");
+  });
+
+  it("stops after its limit of rows handled per pass, and the next run takes the rest", async () => {
+    const { a, t, agent } = await world();
+    for (let i = 0; i < 3; i += 1) await quietChat(a, t.id, agent.id, 31);
+    expect(await runChatIdleSweep(undefined, { pageSize: 1, limit: 2 })).toMatchObject({
+      ended: 2,
+    });
+    expect(await runChatIdleSweep(undefined, { pageSize: 1, limit: 2 })).toMatchObject({
+      ended: 1,
+    });
   });
 });
 

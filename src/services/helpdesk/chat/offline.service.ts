@@ -3,8 +3,9 @@ import type { Prisma } from "../../../generated/prisma/client.js";
 import { logger as processLogger } from "../../../lib/logger.js";
 import {
   agentAnsweredSince,
-  findChatsWaitingSince,
   findFirstRequesterText,
+  findQueueChatsWaitingSince,
+  findQueuesWaitingSince,
   lastSeqOf,
   lockLiveSession,
   moveSession,
@@ -194,10 +195,11 @@ async function settleConversion(
 
 /** How long a chat waits before the sweep may turn it into a ticket: a lost heartbeat or two. */
 export const CHAT_OFFLINE_GRACE_MS = 3 * 60 * 1000;
-/** The most chats one sweep looks at; the rest wait for the next. */
+/** The most chats one sweep tries to convert; the rest wait for the next. */
 export const CHAT_OFFLINE_SWEEP_LIMIT = 500;
 
 export interface OfflineSweepResult {
+  /** The chats waiting past their grace from a widget whose offline messages are tickets. */
   looked: number;
   converted: number;
   /** Why the sweep converted nothing at all, when it stood down. */
@@ -231,43 +233,58 @@ async function presenceReadable(): Promise<boolean> {
  * Office hours are not asked here: a chat already waiting when the hours end
  * is still served by whoever is there (`livechat-product.md` edge case 5);
  * only nobody being available, or the team being switched off, converts it.
+ *
+ * ## A queue at a time
+ *
+ * Whether a chat converts is its queue's question (is anybody there?), and
+ * presence is in Redis, not in a column a query can filter on. So the sweep
+ * reads the queues first, asks each one, and reads chats only from the queues
+ * nobody is left in. Never "the first 500 waiting chats of the instance, then
+ * a filter in code": chats that only wait (a full team's, a busy one's) never
+ * leave by themselves, and one organisation with enough of them would hide
+ * every other organisation's for as long as they stand. A `queued_chat`
+ * widget's chats are left out by the read itself. At most
+ * {@link CHAT_OFFLINE_SWEEP_LIMIT} conversions are tried in a run, each in a
+ * transaction of its own: one that throws is logged, and the chats after it go on.
  */
 export async function runChatOfflineSweep(
   now: Date = new Date(),
-  options: { hooks?: ConversionHooks; logger?: FastifyBaseLogger } = {},
+  options: { hooks?: ConversionHooks; logger?: FastifyBaseLogger; limit?: number } = {},
 ): Promise<OfflineSweepResult> {
   const log = options.logger ?? processLogger;
-  const waiting = await findChatsWaitingSince(
-    new Date(now.getTime() - CHAT_OFFLINE_GRACE_MS),
-    CHAT_OFFLINE_SWEEP_LIMIT,
-  );
-  if (waiting.length === 0) return { looked: 0, converted: 0 };
+  const queuedBefore = new Date(now.getTime() - CHAT_OFFLINE_GRACE_MS);
+  const queues = await findQueuesWaitingSince(queuedBefore);
+  const looked = queues.reduce((sum, queue) => sum + queue.waiting, 0);
+  if (looked === 0) return { looked: 0, converted: 0 };
   if (!(await isFeatureEnabled(HELPDESK_TICKETS_FEATURE))) {
-    return { looked: waiting.length, converted: 0, skipped: "tickets_off" };
+    return { looked, converted: 0, skipped: "tickets_off" };
   }
   if (!(await presenceReadable())) {
     log.warn("helpdesk presence unreadable; the offline sweep converts nothing this run");
-    return { looked: waiting.length, converted: 0, skipped: "presence_unreadable" };
+    return { looked, converted: 0, skipped: "presence_unreadable" };
   }
-  const verdicts = new Map<string, ChatAvailability>();
+  let budget = options.limit ?? CHAT_OFFLINE_SWEEP_LIMIT;
   let converted = 0;
-  for (const chat of waiting) {
-    if (offlineOutcomeOf(chat.offlineMode, true) !== "ticket") continue;
-    const key = `${chat.organizationId}:${chat.departmentId ?? ""}`;
-    let verdict = verdicts.get(key);
-    if (!verdict) {
-      verdict = await teamChatAvailability(chat.organizationId, chat.departmentId, now, log, {
-        ignoreHours: true,
-      });
-      verdicts.set(key, verdict);
-    }
+  for (const queue of queues) {
+    if (budget <= 0) break;
+    const verdict = await teamChatAvailability(queue.organizationId, queue.departmentId, now, log, {
+      ignoreHours: true,
+    });
     // A full queue is still a queue: the chats in it wait their turn.
     if (verdict.reason !== "nobody_available" && verdict.reason !== "team_inactive") continue;
-    const outcome = await convertWaitingChat(chat.conversationId, verdict.reason, {
-      ...options,
-      logger: log,
-    });
-    if (outcome.kind === "converted") converted += 1;
+    const reason = verdict.reason;
+    for (const conversationId of await findQueueChatsWaitingSince(queue, queuedBefore, budget)) {
+      budget -= 1;
+      try {
+        const outcome = await convertWaitingChat(conversationId, reason, {
+          hooks: options.hooks,
+          logger: log,
+        });
+        if (outcome.kind === "converted") converted += 1;
+      } catch (error) {
+        log.error({ err: error, conversationId }, "helpdesk offline sweep: conversion failed");
+      }
+    }
   }
-  return { looked: waiting.length, converted };
+  return { looked, converted };
 }
