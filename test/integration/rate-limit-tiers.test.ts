@@ -28,6 +28,39 @@ const mockQueues = vi.hoisted(() => ({
 }));
 vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 
+/**
+ * What the limiter's own `onRoute` hook added to each route: a list is read once
+ * the app is built, since a list that two routes share goes on growing.
+ */
+const limited = vi.hoisted(() => ({
+  limiters: new Set<unknown>(),
+  routes: [] as { name: string; onRequest: () => unknown[] }[],
+}));
+vi.mock("@fastify/rate-limit", async (importOriginal) => {
+  const { default: library } = await importOriginal<typeof import("@fastify/rate-limit")>();
+  const { default: fp } = await import("fastify-plugin");
+  const listOf = (hooks: unknown): unknown[] => (hooks === undefined ? [] : [hooks].flat());
+  return {
+    default: fp(async (fastify: FastifyInstance, options: object) => {
+      const before = new WeakMap<object, unknown[]>();
+      fastify.addHook("onRoute", (route) => {
+        before.set(route, [...listOf(route.onRequest)]);
+      });
+      await fastify.register(library, options);
+      fastify.addHook("onRoute", (route) => {
+        const had = before.get(route)!;
+        for (const hook of listOf(route.onRequest))
+          if (!had.includes(hook)) limited.limiters.add(hook);
+        const list = route.onRequest;
+        limited.routes.push({
+          name: `${String(route.method)} ${route.url}`,
+          onRequest: () => listOf(list),
+        });
+      });
+    }),
+  };
+});
+
 const { buildApp } = await import("../../src/app.js");
 const { resetDatabase } = await import("../helpers/db.js");
 const { asAdmin, asUser } = await import("../helpers/actors.js");
@@ -178,5 +211,15 @@ describe("a route's limiter is its own (#222)", () => {
       (await app.inject({ method, url, headers, payload: {} })).headers["x-ratelimit-limit"];
     expect(await limitOf("PATCH", `/admin/users/${admin.id}/email`)).toBe("30");
     expect(await limitOf("PATCH", `/admin/users/${admin.id}`)).toBe("3");
+  });
+
+  it("🔒 every route of the app runs one limiter at most", () => {
+    // By the lists as they ended up, not as each was when its route was added.
+    const counted = limited.routes.map(({ name, onRequest }) => ({
+      name,
+      limiters: onRequest().filter((hook) => limited.limiters.has(hook)).length,
+    }));
+    expect(counted.filter(({ limiters }) => limiters === 1).length).toBeGreaterThan(900);
+    expect(counted.filter(({ limiters }) => limiters > 1)).toEqual([]);
   });
 });
