@@ -95,6 +95,17 @@ const feedOf = async (cookie: string) => {
   return res.json<{ items: { type: string; label: string }[] }>().items;
 };
 
+/** The same feed, read by the operator (`GET /admin/users/{id}/activity`), in Persian. */
+const adminFeedOf = async (cookie: string, id: string) => {
+  const res = await app.inject({
+    method: "GET",
+    url: `/admin/users/${id}/activity`,
+    headers: { cookie, "accept-language": "fa" },
+  });
+  expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+  return res.json<{ items: { type: string; label: string }[] }>().items;
+};
+
 describe("PATCH /admin/users/{id} with a new phone — pending until its code (#252)", () => {
   it("S1 200 🔒 — the number is held pending, nothing is in force, and the code goes to the new number", async () => {
     await smsGateway();
@@ -251,15 +262,58 @@ describe("POST /admin/users/{id}/phone-override — a lost phone (#252)", () => 
       actorId: admin.id,
       metadata: { from: OLD, to: NEW, reason: body.reason },
     });
-    const told = sends("account.phone_changed_by_support");
-    expect(told).toHaveLength(1);
-    expect(told[0]![2]).toMatchObject({ user: roya.user.email });
-    expect(await feedOf(roya.cookie)).toContainEqual(
+    // Told at the email AND at the number the account lost.
+    const told = sends("account.phone_put_in_force_by_support");
+    expect(told.map((call) => (call[2] as { user: string }).user).sort()).toEqual(
+      [roya.user.email, OLD].sort(),
+    );
+    expect(told[0]![1]).toMatchObject({ newPhone: NEW });
+    // The person's own sessions are ended, so the feed is read as the operator sees it.
+    expect(await adminFeedOf(admin.cookie, roya.id)).toContainEqual(
       expect.objectContaining({
         type: "user.phone_override",
         label: "پشتیبانی شمارهٔ تلفن را ثبت کرد",
       }),
     );
+  });
+
+  it("S1b 🔒 — every session and trusted device on the account ends: the lost phone may be signed in", async () => {
+    const admin = await operator(["users:manage", "phone_override:manage"]);
+    const roya = await person();
+    const later = new Date(Date.now() + 8.64e7);
+    await prisma.refreshToken.createMany({
+      data: [
+        { userId: roya.id, tokenHash: `rt-a-${roya.id}`, expiresAt: later },
+        { userId: roya.id, tokenHash: `rt-b-${roya.id}`, expiresAt: later },
+      ],
+    });
+    await prisma.trustedDevice.create({
+      data: { userId: roya.id, tokenHash: `td-${roya.id}`, expiresAt: later },
+    });
+
+    expect((await override(admin.fresh, roya.id, body)).statusCode).toBe(200);
+
+    expect(await prisma.refreshToken.count({ where: { userId: roya.id, revokedAt: null } })).toBe(
+      0,
+    );
+    expect(await prisma.trustedDevice.count({ where: { userId: roya.id, revokedAt: null } })).toBe(
+      0,
+    );
+    const audit = await prisma.auditLog.findFirst({
+      where: { targetId: roya.id, action: "user.phone_override" },
+    });
+    expect((audit?.metadata as { sessionsEnded: number }).sessionsEnded).toBeGreaterThanOrEqual(2);
+    expect(audit?.metadata).toMatchObject({ devicesForgotten: 1 });
+  });
+
+  it("S1c — an account with no email is told once, at the number it lost", async () => {
+    const admin = await operator(["phone_override:manage"]);
+    const phoneOnly = await asUser(app, { email: null, phone: OLD, firstName: "Sara" });
+
+    expect((await override(admin.fresh, phoneOnly.id, body)).statusCode).toBe(200);
+
+    const told = sends("account.phone_put_in_force_by_support");
+    expect(told.map((call) => (call[2] as { user: string }).user)).toEqual([OLD]);
   });
 
   it("S2 403 — `users:manage` alone does not reach it, and nothing changes", async () => {

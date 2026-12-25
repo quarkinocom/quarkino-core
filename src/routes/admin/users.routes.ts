@@ -263,11 +263,14 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
           "For a person who lost their phone and cannot sign in to enter the code a change " +
           "waits for (#252). Writes the number at once, unproved: `phoneVerifiedAt` is cleared " +
           "and set again the first time a code sent to the number signs the person in, so it " +
-          "counts for no step-up until then. Drops any pending change. Needs " +
+          "counts for no step-up until then. Drops any pending change, and ENDS every session " +
+          "and trusted device on the account: the lost phone may be signed in. Needs " +
           "`phone_override:manage` (held by the super-admin and the developer, and by nobody " +
           "else unless an instance grants it), a FRESH step-up and a `reason`, kept in the " +
-          "audit row `user.phone_override` `{ from, to, reason }`; the person's activity feed " +
-          "lists the change and who made it, without the reason. The person is told (`account.phone_changed_by_support`). 403 " +
+          "audit row `user.phone_override` `{ from, to, reason, sessionsEnded, devicesForgotten }`; " +
+          "the person's activity feed lists the change and who made it, without the reason. The " +
+          "person is told (`account.phone_put_in_force_by_support`) at their email and, by text, " +
+          "at the number the account lost. 403 " +
           "`account.phone_override_not_your_own` for the caller's own account, 403 " +
           "`account.phone_override_is_the_instances` for an operator acting for one " +
           "organisation, 403 `role.cannot_act_on_role_at_or_above_your_level` for an account " +
