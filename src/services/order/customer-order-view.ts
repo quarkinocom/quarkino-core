@@ -1,12 +1,19 @@
 import { latestPaymentRecordsFor } from "../../modules/payments/public/index.js";
 import { toCustomerOrderDTO } from "../../models/order/order.mappers.js";
-import type { CustomerOrderView } from "../../models/order/order.types.js";
+import type { CustomerOrderRefundView, CustomerOrderView } from "../../models/order/order.types.js";
+import {
+  CUSTOMER_ORDER_REFUND_FIELDS,
+  pickFields,
+} from "../../models/order/customer-order.fields.js";
 import { findProductEntriesByIds } from "../../repositories/cart/cart.repository.js";
 import { findUnitsForLines } from "../../repositories/catalog/product-unit.repository.js";
 import {
   findBookedSlotsForOrders,
+  findCustomerRefundAttemptsForOrders,
   type OrderWithDetail,
 } from "../../repositories/order/order.repository.js";
+import { walletApi } from "../../modules/wallet/public/index.js";
+import { STORE_CREDIT_REFUND_KIND } from "./store-credit-refund.js";
 import { productImagesOf } from "../catalog/catalog-read.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import { localizedOrderStateName } from "./workflow/state-label.js";
@@ -29,7 +36,8 @@ export interface CustomerOrderReader {
  *
  * One pass for a page of orders, whatever it holds: the workflow (cached), one
  * read each of the payments, their methods, the seats, the products, their
- * units and their images, and one name per distinct state. A product that is
+ * units and their images, the refund attempts and the store-credit refunds,
+ * and one name per distinct state. A product that is
  * gone or unpublished leaves its line with no slug and no image: the line is
  * the order's, the page is the catalogue's.
  */
@@ -45,13 +53,50 @@ export async function presentCustomerOrders(
   ];
   const unitIds = lines.flatMap((line) => (line.productUnitId ? [line.productUnitId] : []));
 
-  const [workflow, payments, slots, entries, units] = await Promise.all([
-    loadOrderWorkflow(),
-    latestPaymentRecordsFor("order", ids),
-    findBookedSlotsForOrders(ids),
-    findProductEntriesByIds(entryIds),
-    findUnitsForLines(unitIds),
-  ]);
+  const [workflow, payments, slots, entries, units, refundAttempts, walletRefunds] =
+    await Promise.all([
+      loadOrderWorkflow(),
+      latestPaymentRecordsFor("order", ids),
+      findBookedSlotsForOrders(ids),
+      findProductEntriesByIds(entryIds),
+      findUnitsForLines(unitIds),
+      findCustomerRefundAttemptsForOrders(ids),
+      walletApi.creditsFor({
+        reference: { type: "order", ids },
+        kind: STORE_CREDIT_REFUND_KIND,
+      }),
+    ]);
+  const refundsByOrder = new Map<string, CustomerOrderRefundView[]>();
+  const addRefund = (orderId: string, refund: CustomerOrderRefundView) => {
+    const list = refundsByOrder.get(orderId) ?? [];
+    // Through the allow-list, so a field added to the view above reaches the
+    // customer only by being named there (F-065).
+    list.push(pickFields(refund, CUSTOMER_ORDER_REFUND_FIELDS));
+    refundsByOrder.set(orderId, list);
+  };
+  for (const attempt of refundAttempts) {
+    const payment = payments.get(attempt.orderId);
+    addRefund(attempt.orderId, {
+      amountCents: attempt.amountMinor,
+      currency: attempt.currencyCode,
+      at: (attempt.answeredAt ?? attempt.resolvedAt ?? attempt.claimedAt).toISOString(),
+      // An ERROR is a call nobody heard back from: to the buyer it is still on its way.
+      status: attempt.outcome === "SUCCEEDED" ? "succeeded" : "pending",
+      destination: "original_method",
+      method: payment ? { key: payment.method.key, label: payment.method.label } : null,
+    });
+  }
+  for (const credit of walletRefunds) {
+    addRefund(credit.referenceId, {
+      amountCents: credit.amountMinor,
+      currency: credit.currencyCode,
+      at: credit.at.toISOString(),
+      status: "succeeded",
+      destination: "wallet",
+      method: null,
+    });
+  }
+  for (const list of refundsByOrder.values()) list.sort((a, b) => a.at.localeCompare(b.at));
   const live = entries.filter((entry) => !entry.deletedAt && entry.status === "PUBLISHED");
   const liveById = new Map(live.map((entry) => [entry.id, entry]));
   const images = await productImagesOf(live, reader.baseUrl ?? "");
@@ -96,6 +141,7 @@ export async function presentCustomerOrders(
             ),
           }
         : null,
+      refunds: refundsByOrder.get(order.id) ?? [],
       lines: base.lines.map((line) => {
         const stored = byId.get(line.id);
         const unit = stored?.productUnitId ? units.get(stored.productUnitId) : undefined;

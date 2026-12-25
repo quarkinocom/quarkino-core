@@ -92,6 +92,9 @@ It no longer carries `closedByAdminId`, `createdByAdminId`, `priceLockedBy`, `re
 `manualDiscountReason` or `suppressionReason`, and a line no longer carries `reason` or `overrideReason`.
 A field added to the order reaches the customer only by being named in that list. S10b plants an operator's id and a written reason on every one of those columns and asserts none of the keys is in the body (`test/endpoint/orders/lookup.test.ts`, "S10b 200 🔒 — no operator's id and no operator's written reason (F-065)").
 
+The order carries its `refunds`, as `GET /me/orders/{id}` describes them: an allow-list of its own,
+never a gateway reference or an operator's id or words (`refunds.test.ts` R1, R6).
+
 ## Why this endpoint's budget can be spent and others cannot
 
 The `POST /me/push-devices` document explains that exhausting a limiter in a test leaves every later

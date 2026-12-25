@@ -1054,6 +1054,41 @@ export async function sumCreditsForReference(
   return _sum?.amountMinor ?? 0;
 }
 
+/**
+ * Each credit given about any of `referenceIds` under one kind, oldest first,
+ * in one query: how much, in the wallet's currency, and when. Nothing else of
+ * the entry (no operator, no reason, no key).
+ */
+export async function listCreditsForReferences(where: {
+  referenceType: string;
+  referenceIds: readonly string[];
+  kind: string;
+}): Promise<{ referenceId: string; amountMinor: number; currencyCode: string; at: Date }[]> {
+  if (where.referenceIds.length === 0) return [];
+  const legacy = legacyKind(where.kind);
+  const rows = await prisma.walletLedgerEntry.findMany({
+    where: {
+      referenceType: where.referenceType,
+      referenceId: { in: [...where.referenceIds] },
+      direction: "CREDIT",
+      OR: [{ kindKey: where.kind }, ...(legacy ? [{ kind: legacy }] : [])],
+    },
+    select: {
+      referenceId: true,
+      amountMinor: true,
+      createdAt: true,
+      wallet: { select: { currencyCode: true } },
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  return rows.map((row) => ({
+    referenceId: row.referenceId ?? "",
+    amountMinor: row.amountMinor,
+    currencyCode: row.wallet.currencyCode,
+    at: row.createdAt,
+  }));
+}
+
 /** The hold a key placed, in the caller's transaction or outside one. */
 export function findHoldByIdempotencyKey(
   idempotencyKey: string,

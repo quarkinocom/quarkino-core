@@ -114,6 +114,25 @@ export const CUSTOMER_ORDER_LINE_FIELDS = [
   "kindAvailable",
 ] as const;
 
+/**
+ * A refund as its customer may read it (F-065): how much, in what, when, how
+ * far it has got, and where the money went. An allow-list, read by the schema
+ * and by the presenter, so neither can add a field the other does not name.
+ *
+ * 🔒 Never what an operator typed about it (the resolution note), never who
+ * decided it (the operator's id), and never the gateway's handles for it (its
+ * payment and refund references, the idempotency key) or its refusal in the
+ * gateway's words. The refund attempt row holds all of those; none is read.
+ */
+export const CUSTOMER_ORDER_REFUND_FIELDS = [
+  "amountCents",
+  "currency",
+  "at",
+  "status",
+  "destination",
+  "method",
+] as const;
+
 /** `source` with only `keys`, in their order. */
 export function pickFields<T extends object, K extends keyof T>(
   source: T,

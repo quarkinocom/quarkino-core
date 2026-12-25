@@ -387,6 +387,44 @@ export async function findBookedSlotsForOrders(
   );
 }
 
+/**
+ * The refund attempts of each of `orderIds` that the gateway has not refused,
+ * oldest first, in one query for a page of orders (the customer's refunds).
+ *
+ * 🔒 Only the columns a customer may read are selected: never the gateway's
+ * references, the idempotency key, the refusal, the operator who resolved it
+ * or what they wrote.
+ */
+export async function findCustomerRefundAttemptsForOrders(orderIds: readonly string[]): Promise<
+  {
+    orderId: string;
+    outcome: "PENDING" | "SUCCEEDED" | "ERROR";
+    amountMinor: number;
+    currencyCode: string;
+    claimedAt: Date;
+    answeredAt: Date | null;
+    resolvedAt: Date | null;
+  }[]
+> {
+  if (orderIds.length === 0) return [];
+  const rows = await prisma.orderRefundAttempt.findMany({
+    where: { orderId: { in: [...orderIds] }, outcome: { not: "FAILED" } },
+    select: {
+      orderId: true,
+      outcome: true,
+      amountMinor: true,
+      currencyCode: true,
+      claimedAt: true,
+      answeredAt: true,
+      resolvedAt: true,
+    },
+    orderBy: [{ claimedAt: "asc" }, { id: "asc" }],
+  });
+  return rows.flatMap((row) =>
+    row.outcome === "FAILED" ? [] : [{ ...row, outcome: row.outcome }],
+  );
+}
+
 /** The number of each order of `ids` that exists, by id: what a wallet entry about it is called. */
 export async function orderNumbersByIds(
   ids: readonly string[],
