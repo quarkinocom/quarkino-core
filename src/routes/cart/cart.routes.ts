@@ -4,6 +4,7 @@ import {
   deleteLine,
   getCart,
   getShippingQuote,
+  getSuggestions,
   postCoupon,
   postGift,
   patchLine,
@@ -14,6 +15,8 @@ import {
   addLineBodySchema,
   applyCouponBodySchema,
   cartResponseSchema,
+  cartSuggestionsQuerySchema,
+  cartSuggestionsResponseSchema,
   couponCodeParamsSchema,
   giftBodySchema,
   lineKeyParamsSchema,
@@ -68,6 +71,26 @@ export default async function cartRoutes(fastify: FastifyInstance) {
       },
     },
     getShippingQuote,
+  );
+
+  fastify.get<{ Querystring: { limit?: number; currency?: string } }>(
+    "/suggestions",
+    {
+      schema: {
+        tags: ["cart"],
+        summary: "Products to suggest beside the current cart",
+        operationId: "getCartSuggestions",
+        description:
+          "Product cards for this basket: first those saved together with its products (the " +
+          "precomputed pairs, each above the privacy floor), then those sharing its collections " +
+          "and brands. Only the basket's own shop; never a product in the basket or saved for " +
+          "later, one sold, or one this reader may not see. Empty, never a substitute, for an " +
+          "empty basket or one with nothing related. Never cached.",
+        querystring: cartSuggestionsQuerySchema,
+        response: { 200: cartSuggestionsResponseSchema, 400: errorRef },
+      },
+    },
+    getSuggestions,
   );
 
   fastify.post<{ Body: { productId: string; productUnitId?: string; quantity?: number } }>(

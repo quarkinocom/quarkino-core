@@ -14,6 +14,7 @@ import {
   orderComponentSchema,
   orderEventComponentSchema,
   orderLineComponentSchema,
+  phoneProofOrderComponentSchema,
 } from "../order/order.schemas.js";
 
 /**
@@ -27,6 +28,7 @@ export const COMMERCE_SHARED_SCHEMAS: readonly SharedSchema[] = [
   adminOrderComponentSchema,
   customerOrderComponentSchema,
   customerOrderLineComponentSchema,
+  phoneProofOrderComponentSchema,
   orderLineComponentSchema,
   orderEventComponentSchema,
   orderAddressComponentSchema,

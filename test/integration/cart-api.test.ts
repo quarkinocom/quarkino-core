@@ -211,6 +211,8 @@ describe("public cart API (T5.7)", () => {
       // stripped by the schema, so this list was pinning a payload that was
       // missing a field the service had always produced.
       "requiresShipping",
+      // The lines saved for later, out of the basket.
+      "saved",
     ]);
     expect(Object.keys(cart.money).sort()).toEqual([
       "chargesMinor",

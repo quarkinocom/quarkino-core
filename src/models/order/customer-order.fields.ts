@@ -56,6 +56,46 @@ export const CUSTOMER_ORDER_FIELDS = [
   "lines",
 ] as const;
 
+/**
+ * What a guest who proved an order with its PHONE may read: an allow-list of
+ * its own, beside the customer's, never the customer's with fields deleted.
+ *
+ * 🔒 A phone proves less than an email. It is printed on the parcel label
+ * beside the order number, and order numbers run in sequence, so whoever holds
+ * the label, or guesses a neighbour's number, holds the pair. This answer says
+ * where the parcel is and what is in it, and nothing a label does not already
+ * show: no address, no email, no money (no price or total, on the order or on
+ * a line), no invoice, no payment, no code or credit used, no consent record,
+ * and no free text the buyer typed for the courier (`deliveryRequest`), which
+ * may hold a door code. Not even the order's `id`, which other routes take.
+ *
+ * The keys are the full customer view's (`CustomerOrderView`), read by the
+ * phone answer's schema and its mapper, so the two cannot disagree.
+ */
+export const PHONE_PROOF_ORDER_FIELDS = [
+  "orderNumber",
+  "status",
+  "statusCategory",
+  "statusLabel",
+  "paymentStatus",
+  "createdAt",
+  "paidAt",
+  "cancelledAt",
+  "cancellation",
+  "closedAt",
+  "handedOverAt",
+  "deliveryType",
+  "shippingMethodTitle",
+  "shippingCourier",
+  "trackingCode",
+  "estimatedDeliveryAt",
+  "deliverySlot",
+  "lines",
+] as const;
+
+/** A line as the phone proof reads it: what it is, how many, and its picture. */
+export const PHONE_PROOF_ORDER_LINE_FIELDS = ["title", "quantity", "image"] as const;
+
 /** A line as its customer may read it: no operator's written reason (F-065). */
 export const CUSTOMER_ORDER_LINE_FIELDS = [
   "id",

@@ -171,6 +171,17 @@ endpoints:
     settings:
       - shipping_active
       - shipping_free_threshold_basis
+  - id: GET /cart/suggestions
+    method: GET
+    path: /cart/suggestions
+    tier: 1
+    area: cart
+    auth: public
+    featureFlag: cart
+    dependsOn:
+      - GET /cart/
+      - GET /catalog/products
+    settings: []
   - id: GET /catalog/brands
     method: GET
     path: /catalog/brands
@@ -2669,7 +2680,23 @@ endpoints:
     dependsOn:
       - GET /me/orders/{id}
     settings:
-      - "rate limit: 10 / 10 minutes, bespoke, by IP"
+      - "rate limit: 10 / 10 minutes, bespoke, by IP, shared with POST
+        /orders/lookup/phone"
+      - "failure budget: 30 / hour per email, keyed digest, in Redis"
+  - id: POST /orders/lookup/phone
+    method: POST
+    path: /orders/lookup/phone
+    tier: 2
+    area: orders
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - POST /orders/lookup
+    settings:
+      - "rate limit: 10 / 10 minutes, bespoke, by IP, shared with POST
+        /orders/lookup"
+      - "failure budget: 10 / hour per phone, keyed digest, in Redis"
+      - auth_default_calling_code
   - id: GET /payments/methods
     method: GET
     path: /payments/methods

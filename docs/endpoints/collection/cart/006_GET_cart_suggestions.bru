@@ -1,0 +1,16 @@
+meta {
+  name: Products to suggest beside the current cart
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/cart/suggestions
+  body: none
+  auth: none
+}
+
+docs {
+  GET /cart/suggestions
+  Tier: public-unauthenticated · Auth: public
+}

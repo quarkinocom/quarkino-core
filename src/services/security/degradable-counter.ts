@@ -181,6 +181,35 @@ export async function countAndRead(key: string, options: CounterOptions): Promis
   return countLocally(key, options);
 }
 
+/**
+ * Give back one hit `countAndCheck` took, for a budget of FAILURES.
+ *
+ * A failure budget cannot be checked first and counted after: two tries that
+ * arrive together both read "one left" and both go through, so the bound is
+ * whatever the attacker's concurrency is. So every try takes a hit up front,
+ * which is atomic, and a try that turned out not to be a failure gives it back.
+ * The count can then never pass the limit by more than the tries in flight,
+ * and a try that succeeded has cost nothing once it returns.
+ *
+ * Never below zero, and never an error: the try already has its answer, and a
+ * store that went away in between leaves at most one hit too many in a window
+ * that ends anyway.
+ */
+export async function refundCount(key: string): Promise<void> {
+  const redis = getClient();
+  if (redis && !degraded) {
+    try {
+      const left = await redis.decr(key);
+      if (left < 0) await redis.del(key);
+      return;
+    } catch {
+      // Gone between the hit and the refund; the local window, if any, is next.
+    }
+  }
+  const window = local.get(key);
+  if (window && window.count > 0) window.count -= 1;
+}
+
 /** What a caller refused because the store is down is told to wait: short, and a guess. */
 const STORE_DOWN_RETRY_SECONDS = 10;
 

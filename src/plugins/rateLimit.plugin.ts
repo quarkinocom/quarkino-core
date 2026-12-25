@@ -396,6 +396,8 @@ const NOT_SERVICE_READ: readonly RegExp[] = [
   /^\/checkout\/return\//,
   /^\/newsletter\//,
   /^\/helpdesk\/guest\//,
+  // One visitor's basket, read with that visitor's token or session.
+  /^\/cart\/suggestions$/,
   /^\/media\/private\//,
   /\{token\}/,
   /\/preview$/,
