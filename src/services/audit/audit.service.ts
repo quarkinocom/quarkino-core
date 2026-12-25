@@ -819,6 +819,11 @@ export const AuditAction = {
   AuthOtpTestNumber: "auth.otp.test_number",
   /** #222 — a draft broadcast removed. One that was sent is never removed. */
   BroadcastDeleted: "broadcast.deleted",
+  /**
+   * #252 — a new number put in force by an operator for a person who lost
+   * theirs, with the reason, and without the code a change otherwise waits for.
+   */
+  UserPhoneOverride: "user.phone_override",
 } as const;
 
 /**

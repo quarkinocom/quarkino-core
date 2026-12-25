@@ -255,7 +255,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/timeline": 3,
   "/admin/ugc": 7,
   "/admin/upload-policies": 7,
-  "/admin/users": 12,
+  "/admin/users": 13,
   // M80 T80.4: + the statement's three reads (entries, one entry, summary).
   // M80 T80.5: what a top-up is sold as (list, create, read, change).
   // M81 T81.10: every wallet's deposits, for staff (the list and one deposit).
@@ -384,7 +384,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #20 D14: + the system's messages (four).
   // #222: + the two of a broadcast, and the kinds a caller may translate.
   // + the step-up's phone code.
-  kernel: 410,
+  kernel: 411,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

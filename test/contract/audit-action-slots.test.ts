@@ -242,8 +242,11 @@ describe("the kernel's registry, through the slot", () => {
     //
     // #222: + `broadcast.deleted`, appended after it. The 370 before it are held to the
     // test number's digest.
-    expect(values).toHaveLength(371);
-    expect(new Set(values).size).toBe(371);
+    //
+    // #252: + `user.phone_override`, appended after it. The 371 before it are held to the
+    // broadcast's digest.
+    expect(values).toHaveLength(372);
+    expect(new Set(values).size).toBe(372);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -367,8 +370,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 370).join("\n")).digest("hex")).toBe(
       "2ff36e8427a834471b0b523531a9c848aca1043645d20ea3aae3bca9eab721fc",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 371).join("\n")).digest("hex")).toBe(
       "d66f37439bba55f7370a54ba05c635a9147e79ab966daba788961bf9f444fe3b",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "775fdf921b0bbeeb252fa40e9f3528b21080ee8b312e2ed46009c252fb453ac0",
     );
   });
 

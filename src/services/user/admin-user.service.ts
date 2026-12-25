@@ -11,7 +11,9 @@ import {
   demoteAdminIfAllowed,
   findUserByEmail,
   findUserById,
+  findUserByPhone,
   findUserDetail,
+  overrideUserPhone,
   listUsers,
   listUsersForExport,
   promoteUserToAdmin,
@@ -25,6 +27,9 @@ import { revokeAllRefreshTokensForUser } from "../../repositories/auth/refresh-t
 import { issueEmailVerification } from "../auth/email-verification.service.js";
 import { removeStoredExports, storedExportKeys } from "../privacy/data-export.service.js";
 import { notify } from "../notifications/notify.js";
+import { requestPhoneChange } from "../auth/phone-change.service.js";
+import { normalise } from "../auth/identifiers.js";
+import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import type { FastifyBaseLogger } from "fastify";
 import {
@@ -39,9 +44,11 @@ import { toAddressDTO } from "../../models/account/address.mappers.js";
 import {
   BadRequestError,
   ConflictError,
+  ForbiddenError,
   GoneError,
   NotFoundError,
   RateLimitedError,
+  ValidationError,
 } from "../../utils/app-error.js";
 import type { AdminUserDetail, AdminUserListResult } from "../../models/user/admin-user.types.js";
 import type { UpdateProfileBody } from "../../models/account/profile.types.js";
@@ -235,7 +242,12 @@ export async function updateUserForAdmin(
     await assertEnabledLocale(body.preferredLocale, "preferredLocale");
   }
 
-  const phoneMoves = body.phone !== undefined && body.phone !== user.phone;
+  // Compared as every lookup compares it: a number typed in its national form
+  // or in Persian digits is the same number, and moves nothing (#293).
+  const wantedPhone = typeof body.phone === "string" ? normalise("phone", body.phone) : null;
+  const phoneMoves =
+    body.phone !== undefined &&
+    (body.phone === null ? user.phone !== null : wantedPhone !== user.phone);
   if (phoneMoves) {
     await assertOutranksUnlessSelf(id, actorId);
     // 🔒 Its own budget, per account (F-068), the self-service change's numbers.
@@ -267,6 +279,22 @@ export async function updateUserForAdmin(
   // sail past it by editing their name (T34.5b AC4).
   const metadata = body.metadata !== undefined ? merged : undefined;
 
+  // 🔒 A NEW number is not written (#252): it is held pending until the code
+  // sent to it is entered, by the person, at `POST /me/profile/phone/confirm`.
+  // Only then are `phone` and `phoneVerifiedAt` written, together. So a number
+  // support typed, wrongly or for somebody else, is never a way in, a step-up
+  // or an address on its own. Checked here, before anything is written, so a
+  // refused number leaves the rest of the edit unwritten too.
+  const opensChange = phoneMoves && typeof body.phone === "string";
+  if (opensChange) {
+    // Taken is said here, as it always was on this route: an operator can read
+    // every account, so it discloses nothing the person's own route protects.
+    const holder = wantedPhone ? await findUserByPhone(wantedPhone) : null;
+    if (holder && holder.id !== id) {
+      throw new ConflictError({ messageKey: "account.phone_in_use" });
+    }
+  }
+
   // An operator may clear a number, but not leave an account this instance
   // does not allow (M80 T80.16).
   if (body.phone === null && user.phone !== null) {
@@ -277,13 +305,20 @@ export async function updateUserForAdmin(
     });
   }
 
+  // Opened before the profile is written, so a number no gateway reaches
+  // (422 `account.phone_verification_unavailable`) or that is not a number
+  // (422 `account.phone_invalid`) refuses the whole edit.
+  const pending = opensChange
+    ? await requestPhoneChange({ userId: id, phone: body.phone as string, by: "support" })
+    : null;
+
   try {
     await updateUserProfile(id, {
       firstName: body.firstName,
       lastName: body.lastName,
-      // Only a number that MOVES is written, so one repeated back keeps the
-      // mark its owner earned by proving it (F-069).
-      phone: body.phone !== user.phone ? body.phone : undefined,
+      // Only a REMOVAL is written here. A new number waits for its code
+      // (#252); one repeated back keeps the mark its owner earned (F-069).
+      phone: body.phone === null && user.phone !== null ? null : undefined,
       locale: body.preferredLocale,
       marketingConsent: body.marketingConsent,
       metadata,
@@ -298,18 +333,45 @@ export async function updateUserForAdmin(
     throw error;
   }
 
-  if (phoneMoves) {
-    // 🔒 The person is told, and the log says from what to what (F-068), as
-    // for the email (#816). After the write rather than before it: the notice
-    // goes to the EMAIL, which this act does not move, so the owner is still
-    // reachable there, and a number refused as taken must not be announced.
-    // The audit row first: a notice that fails to send must not lose the record.
+  if (pending) {
+    // 🔒 Told at once, at the email AND at the old number (#252), with what to
+    // do if they did not ask: nothing is in force until the code is entered,
+    // and the person can cancel it. The audit row first, which the person's
+    // activity feed shows: a notice that fails to send must not lose it.
     await recordAudit({
       actorId,
       action: AuditAction.UserPhoneChange,
       targetType: AuditTargetType.User,
       targetId: id,
-      metadata: { from: user.phone, to: body.phone ?? null },
+      metadata: { from: user.phone, to: pending.phone, pending: true },
+    });
+    const context = {
+      firstName: firstNameOf(user),
+      newPhone: pending.phone,
+      expiresAt: pending.expiresAt.toISOString(),
+      at: new Date().toISOString(),
+    };
+    const dedupe = `phone-change-started-${id}-${pending.expiresAt.getTime()}`;
+    const address = contactAddressOf(user);
+    await notify("account.phone_change_started_by_support", context, {
+      user: address,
+      dedupeKey: `${dedupe}-contact`,
+    });
+    if (user.phone && user.phone !== address) {
+      await notify("account.phone_change_started_by_support", context, {
+        user: user.phone,
+        dedupeKey: `${dedupe}-old-phone`,
+      });
+    }
+  } else if (phoneMoves) {
+    // A number REMOVED is written at once (it opens no way in), told and
+    // logged from what to what (F-068), as for the email (#816).
+    await recordAudit({
+      actorId,
+      action: AuditAction.UserPhoneChange,
+      targetType: AuditTargetType.User,
+      targetId: id,
+      metadata: { from: user.phone, to: null },
     });
     await notify(
       "account.phone_changed_by_support",
@@ -322,6 +384,83 @@ export async function updateUserForAdmin(
     );
   }
 
+  return getUserForAdmin(id);
+}
+
+/**
+ * An operator puts a new number in force for a person who lost theirs (#252).
+ *
+ * A change support asks for waits for the code sent to the new number, which
+ * the person enters signed in. Somebody whose account signs in by phone alone
+ * and who lost that phone cannot sign in to enter it, so nothing led back in.
+ * This is the way, and like the second-factor reset it is the account-recovery
+ * power: `phone_override:manage`, a fresh step-up, a reason that is kept, the
+ * rank rule, never one's own account, and the instance's to vouch for.
+ *
+ * The number is written unproved (`phoneVerifiedAt` cleared): it is a way to
+ * sign in with a code sent to it, which proves it, and counts for no step-up
+ * until then. The person is told at the address that is theirs; the audit row
+ * keeps the reason, and the activity feed lists the change and who made it.
+ */
+export async function overridePhoneForAdmin(
+  id: string,
+  body: { phone: string; reason: string },
+  actorId: string,
+  reach: OrgReach,
+): Promise<AdminUserDetail> {
+  assertSpeaksForTheInstance(reach, "account.phone_override_is_the_instances");
+  if (id === actorId) {
+    throw new ForbiddenError({ messageKey: "account.phone_override_not_your_own" });
+  }
+  const user = await findUserById(id);
+  if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
+  await assertOutranksEveryRoleOf(id, actorId);
+
+  const phone = normalise("phone", body.phone);
+  if (!phone) {
+    throw new ValidationError(
+      { phone: "account.phone_invalid" },
+      { messageKey: "account.phone_invalid" },
+    );
+  }
+  if (phone === user.phone) {
+    throw new ValidationError(
+      { phone: "account.phone_unchanged" },
+      { messageKey: "account.phone_unchanged" },
+    );
+  }
+  const holder = await findUserByPhone(phone);
+  if (holder && holder.id !== id) throw new ConflictError({ messageKey: "account.phone_in_use" });
+
+  // The same budget as support's change, per account: an override is a change.
+  const budget = await countAndCheck(`admin:phone-change:${id}`, {
+    limit: ADMIN_PHONE_CHANGES_PER_WINDOW,
+    windowSeconds: ADMIN_PHONE_CHANGE_WINDOW_SECONDS,
+    expectedInstances: 1,
+    failClosed: true,
+  });
+  if (!budget.allowed) {
+    throw new RateLimitedError({ messageKey: "account.phone_changed_too_often" });
+  }
+
+  try {
+    await overrideUserPhone(id, phone);
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new ConflictError({ messageKey: "account.phone_in_use" });
+    throw error;
+  }
+  await recordAudit({
+    actorId,
+    action: AuditAction.UserPhoneOverride,
+    targetType: AuditTargetType.User,
+    targetId: id,
+    metadata: { from: user.phone, to: phone, reason: body.reason },
+  });
+  await notify(
+    "account.phone_changed_by_support",
+    { firstName: firstNameOf(user), newPhone: phone, at: new Date().toISOString() },
+    { user: contactAddressOf(user), dedupeKey: `phone-override-${id}-${Date.now()}` },
+  );
   return getUserForAdmin(id);
 }
 

@@ -21,6 +21,7 @@ export const faKernelCapabilityLabels: Readonly<Record<string, string>> = {
   "kernel_capability.personal_data.export": "خروجی‌گرفتن از داده‌های شخصی",
   "kernel_capability.realtime.view": "دیدن اتصال‌های زنده",
   "kernel_capability.second_factor_reset.manage": "بازنشانی عامل دوم یک نفر",
+  "kernel_capability.phone_override.manage": "ثبت شمارهٔ تلفن بدون کد تأیید",
   "kernel_capability.service_clients.manage": "مدیریت کلاینت‌های سرویس",
   "kernel_capability.settings.manage": "مدیریت تنظیمات",
   "kernel_capability.storage.configure": "پیکربندی فضای ذخیره‌سازی",

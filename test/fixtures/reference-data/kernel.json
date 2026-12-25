@@ -155,10 +155,19 @@
       "label": "A phone change was requested",
       "smsForm": "either"
     },
+    "account.phone_change_started_by_support": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An operator asked to move the mobile number on this account to another (#252). Nothing is in force yet: the new number becomes the account's only once the code sent to it is entered. Sent at once to the account's email AND, by text, to the old number, so the real owner hears of it wherever they can be reached, and can cancel it. Mandatory for the reason of the other support notices: somebody who could silence it would learn nothing until somebody else signed in as them.",
+      "isEnabled": true,
+      "key": "account.phone_change_started_by_support",
+      "label": "Support asked to change your phone number",
+      "smsForm": "either"
+    },
     "account.phone_changed_by_support": {
       "audienceAdmin": false,
       "audienceUser": true,
-      "description": "An operator changed or removed the mobile number on this account (F-068). Sent to the account's EMAIL, which this act does not move, so the real owner is still reachable there. Mandatory for the email change's reason: the number is a way in wherever sign-in by phone code is on, and somebody who could silence this would learn nothing until somebody else signed in as them.",
+      "description": "An operator removed the mobile number on this account (F-068), or put a new one in force for somebody who lost theirs, with a reason (#252). A new number support asks for is `account.phone_change_started_by_support` instead: it waits for its code. Sent to the account's EMAIL, which this act does not move, so the real owner is still reachable there. Mandatory for the email change's reason: the number is a way in wherever sign-in by phone code is on, and somebody who could silence this would learn nothing until somebody else signed in as them.",
       "isEnabled": true,
       "key": "account.phone_changed_by_support",
       "label": "Your phone number was changed by support",
@@ -1537,6 +1546,22 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "account.phone_change_requested",
+      "isEnabled": true,
+      "position": 0
+    },
+    "account.phone_change_started_by_support:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_change_started_by_support",
+      "isEnabled": true,
+      "position": 0
+    },
+    "account.phone_change_started_by_support:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_change_started_by_support",
       "isEnabled": true,
       "position": 0
     },
@@ -3261,6 +3286,54 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "درخواست تغییر شمارهٔ تلفن حساب {{siteName}} شما"
+    },
+    "account.phone_change_started_by_support:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>At {{at}} a member of our team asked to change the mobile number on your {{siteName}} account to <strong>{{newPhone}}</strong>. A code was sent to that number. The request ends at {{expiresAt}}.</p><p><strong>Nothing has changed yet.</strong> Your account keeps its number until the code is entered.</p><p>If you did not ask for this, sign in and cancel the change, or contact us.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_change_started_by_support",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "A change of the phone number on your {{siteName}} account was asked for"
+    },
+    "account.phone_change_started_by_support:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>در {{at}} یکی از اعضای تیم ما درخواست کرد که شمارهٔ موبایل حساب {{siteName}} شما به <strong>{{newPhone}}</strong> تغییر کند. کدی به آن شماره فرستاده شد. مهلت این درخواست: {{expiresAt}}.</p><p><strong>هنوز چیزی تغییر نکرده است.</strong> تا زمانی که آن کد وارد نشود، حساب شما شمارهٔ کنونی را نگه می‌دارد.</p><p>اگر شما این را نخواسته‌اید، وارد حساب شوید و درخواست را لغو کنید، یا با ما تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_change_started_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست تغییر شمارهٔ تلفن حساب {{siteName}} شما"
+    },
+    "account.phone_change_started_by_support:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: support asked to move your account to the number {{newPhone}}. Nothing changes unless its code is entered. Not you? Contact us.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_change_started_by_support",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Phone change asked for"
+    },
+    "account.phone_change_started_by_support:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: پشتیبانی درخواست کرد حساب شما به شمارهٔ {{newPhone}} منتقل شود. تا کد آن وارد نشود چیزی تغییر نمی‌کند. شما نبودید؟ با ما تماس بگیرید.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_change_started_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست تغییر شماره"
     },
     "account.phone_changed_by_support:email:USER:en": {
       "audience": "USER",
@@ -5934,6 +6007,7 @@
         "organizations:manage",
         "payments:review",
         "personal_data:export",
+        "phone_override:manage",
         "realtime:view",
         "second_factor_reset:manage",
         "service_clients:manage",
@@ -6035,6 +6109,7 @@
         "organizations:manage",
         "payments:review",
         "personal_data:export",
+        "phone_override:manage",
         "realtime:view",
         "second_factor_reset:manage",
         "service_clients:manage",

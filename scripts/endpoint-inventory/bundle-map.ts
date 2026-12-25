@@ -3755,7 +3755,13 @@ export const BUNDLES: BundleDef[] = [
     areas: [],
     // F-277 joins it by ID for the same reason: removing a person's lost second step is the
     // other act on an account that only a named capability and a fresh step-up may do.
-    ids: ["POST /admin/users/{id}/absorb", "DELETE /admin/users/{id}/second-factor"],
+    // #252 joins it by ID for the same reason again: putting a number in force for a person who
+    // lost their phone is account recovery, behind a named capability and a fresh step-up.
+    ids: [
+      "POST /admin/users/{id}/absorb",
+      "DELETE /admin/users/{id}/second-factor",
+      "POST /admin/users/{id}/phone-override",
+    ],
     routes: ["src/routes/admin/user-merge.routes.ts", "src/routes/admin/user-sessions.routes.ts"],
     focus:
       "One account absorbing another (M81 T81.12): a person's rows and balance moved, an " +

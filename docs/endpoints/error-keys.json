@@ -109,6 +109,18 @@
       "codes": ["BAD_REQUEST", "VALIDATION_FAILED"]
     },
     {
+      "key": "account.phone_override_is_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "account.phone_override_not_your_own",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "account.phone_required",
       "unit": "kernel",
       "statuses": [422],

@@ -2,6 +2,10 @@
 export const faAccount: Readonly<Record<string, string>> = {
   "account.email_in_use": "این نشانی ایمیل قبلاً استفاده شده است.",
   "account.phone_in_use": "این شمارهٔ تلفن قبلاً استفاده شده است.",
+  "account.phone_override_not_your_own":
+    "شمارهٔ خودتان را از نمایهٔ خود تغییر دهید، با کدی که به شمارهٔ جدید فرستاده می‌شود.",
+  "account.phone_override_is_the_instances":
+    "ثبت شماره بدون کد تأیید کار اپراتوری است که از طرف سامانه کار می‌کند، نه از طرف یک سازمان.",
   "account.email_required": "حساب در این سامانه به نشانی ایمیل نیاز دارد.",
   "account.phone_required": "حساب در این سامانه به شمارهٔ تلفن نیاز دارد.",
   "account.identifier_required": "حساب به نشانی ایمیل یا شمارهٔ تلفن نیاز دارد.",

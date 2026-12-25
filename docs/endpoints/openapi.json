@@ -3426,6 +3426,27 @@
           "marketingConsent": {
             "type": "boolean"
           },
+          "pendingPhone": {
+            "additionalProperties": false,
+            "description": "A new number support asked for, waiting for the code sent to it (#252); null when there is none. Not the account's number, and no way in, until the code is entered.",
+            "properties": {
+              "expiresAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "phone",
+              "expiresAt"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "phone": {
             "type": [
               "string",
@@ -4861,6 +4882,7 @@
                               "tax_confirm:manage",
                               "wallet_adjust:manage",
                               "second_factor_reset:manage",
+                              "phone_override:manage",
                               "payments:review",
                               "coupon_release:manage",
                               "translation_review:manage",
@@ -5250,6 +5272,7 @@
                               "tax_confirm:manage",
                               "wallet_adjust:manage",
                               "second_factor_reset:manage",
+                              "phone_override:manage",
                               "payments:review",
                               "coupon_release:manage",
                               "translation_review:manage",
@@ -5604,6 +5627,7 @@
                               "tax_confirm:manage",
                               "wallet_adjust:manage",
                               "second_factor_reset:manage",
+                              "phone_override:manage",
                               "payments:review",
                               "coupon_release:manage",
                               "translation_review:manage",
@@ -124241,6 +124265,7 @@
                         "tax_confirm:manage",
                         "wallet_adjust:manage",
                         "second_factor_reset:manage",
+                        "phone_override:manage",
                         "payments:review",
                         "coupon_release:manage",
                         "translation_review:manage",
@@ -124319,6 +124344,7 @@
                         "tax_confirm:manage@own",
                         "wallet_adjust:manage@own",
                         "second_factor_reset:manage@own",
+                        "phone_override:manage@own",
                         "payments:review@own",
                         "coupon_release:manage@own",
                         "translation_review:manage@own",
@@ -124397,6 +124423,7 @@
                         "tax_confirm:manage@all_orgs",
                         "wallet_adjust:manage@all_orgs",
                         "second_factor_reset:manage@all_orgs",
+                        "phone_override:manage@all_orgs",
                         "payments:review@all_orgs",
                         "coupon_release:manage@all_orgs",
                         "translation_review:manage@all_orgs",
@@ -124468,7 +124495,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 78,
+                    "maxItems": 79,
                     "type": "array"
                   },
                   "description": {
@@ -125202,6 +125229,7 @@
                         "tax_confirm:manage",
                         "wallet_adjust:manage",
                         "second_factor_reset:manage",
+                        "phone_override:manage",
                         "payments:review",
                         "coupon_release:manage",
                         "translation_review:manage",
@@ -125280,6 +125308,7 @@
                         "tax_confirm:manage@own",
                         "wallet_adjust:manage@own",
                         "second_factor_reset:manage@own",
+                        "phone_override:manage@own",
                         "payments:review@own",
                         "coupon_release:manage@own",
                         "translation_review:manage@own",
@@ -125358,6 +125387,7 @@
                         "tax_confirm:manage@all_orgs",
                         "wallet_adjust:manage@all_orgs",
                         "second_factor_reset:manage@all_orgs",
+                        "phone_override:manage@all_orgs",
                         "payments:review@all_orgs",
                         "coupon_release:manage@all_orgs",
                         "translation_review:manage@all_orgs",
@@ -125429,7 +125459,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 78,
+                    "maxItems": 79,
                     "type": "array"
                   },
                   "version": {
@@ -157040,7 +157070,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "Updates editable profile fields. `email` and any unknown field are rejected (400). A phone already used by another account → 409. Changing the phone of an account that holds a role is refused (403 `role.cannot_act_on_role_at_or_above_your_level`) unless the caller outranks every role it holds, or the account is the caller's own; the other fields compare no rank. A phone that moves loses its verified mark, the person is told by email (`account.phone_changed_by_support`), the audit row `user.phone_change` carries `{ from, to }`, and one account's number moves at most six times an hour (429).",
+        "description": "Updates editable profile fields. `email` and any unknown field are rejected (400). A phone already used by another account → 409. Changing the phone of an account that holds a role is refused (403 `role.cannot_act_on_role_at_or_above_your_level`) unless the caller outranks every role it holds, or the account is the caller's own; the other fields compare no rank. A NEW phone is not written (#252): it is held pending (`pendingPhone` on the answer) until the person enters the code sent to it (`POST /me/profile/phone/confirm`), and only then becomes the account's number, verified. The person is told at once at the email and at the old number (`account.phone_change_started_by_support`), and the audit row `user.phone_change` carries `{ from, to, pending: true }`. 422 `account.phone_invalid` or `account.phone_verification_unavailable` (no gateway reaches the number) refuses the whole edit. A phone REMOVED (`null`) is written at once and told (`account.phone_changed_by_support`). One account's number moves at most six times an hour (429). A person who lost their phone and cannot sign in is `POST /admin/users/{id}/phone-override`.",
         "operationId": "updateUser",
         "parameters": [
           {
@@ -158756,6 +158786,157 @@
         ],
         "x-authorization": "permission",
         "x-permission": "impersonation.readonly.create",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/users/{id}/phone-override": {
+      "post": {
+        "description": "For a person who lost their phone and cannot sign in to enter the code a change waits for (#252). Writes the number at once, unproved: `phoneVerifiedAt` is cleared and set again the first time a code sent to the number signs the person in, so it counts for no step-up until then. Drops any pending change. Needs `phone_override:manage` (held by the super-admin and the developer, and by nobody else unless an instance grants it), a FRESH step-up and a `reason`, kept in the audit row `user.phone_override` `{ from, to, reason }`; the person's activity feed lists the change and who made it, without the reason. The person is told (`account.phone_changed_by_support`). 403 `account.phone_override_not_your_own` for the caller's own account, 403 `account.phone_override_is_the_instances` for an operator acting for one organisation, 403 `role.cannot_act_on_role_at_or_above_your_level` for an account that holds a role the caller does not outrank; 409 `account.phone_in_use`; 422 `account.phone_invalid` or `account.phone_unchanged`; 429 with support's change, at most six an hour.",
+        "operationId": "overrideUserPhone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "phone": {
+                    "examples": [
+                      "+989121234567"
+                    ],
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "description": "Why, in the operator's words: how the caller was verified. Kept in the log.",
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "phone",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  },
+                  "required": [
+                    "user"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Put a new phone number in force for a person who lost theirs",
+        "tags": [
+          "admin-users"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "users.phone_override.create",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -208674,6 +208855,8 @@
     "account.phone_code_invalid",
     "account.phone_in_use",
     "account.phone_invalid",
+    "account.phone_override_is_the_instances",
+    "account.phone_override_not_your_own",
     "account.phone_required",
     "account.phone_unchanged",
     "account.phone_verification_unavailable",

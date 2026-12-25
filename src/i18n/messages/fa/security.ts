@@ -66,6 +66,9 @@ export const faSecurity: Readonly<Record<string, string>> = {
   "security.second_factor_not_your_own":
     "نمی‌توانید مرحلهٔ دوم ورود خودتان را از اینجا حذف کنید. از تنظیمات امنیتی حساب خود استفاده کنید.",
   "security.activity.email_changed": "نشانی ایمیل تغییر کرد",
+  "security.activity.phone_changed_by_support":
+    "پشتیبانی شمارهٔ تلفن را تغییر داد یا درخواست تغییرش را داد",
+  "security.activity.phone_put_in_force_by_support": "پشتیبانی شمارهٔ تلفن را ثبت کرد",
   "security.activity.account_reactivated": "حساب دوباره فعال شد",
   "security.activity.account_deactivated": "حساب غیرفعال شد",
   "security.support_visit_not_found": "چنین بازدید پشتیبانی‌ای وجود ندارد.",

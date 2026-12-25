@@ -10075,6 +10075,16 @@ endpoints:
       - POST /auth/otp/verify
     settings:
       - security.notify_on_support_access
+  - id: POST /admin/users/{id}/phone-override
+    method: POST
+    path: /admin/users/{id}/phone-override
+    tier: 4
+    area: admin-users
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/users/{id}
+    settings: []
   - id: PATCH /admin/users/{id}/role
     method: PATCH
     path: /admin/users/{id}/role

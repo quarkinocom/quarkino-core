@@ -30,6 +30,11 @@ export function toAdminUserDetail(u: UserWithDetail): AdminUserDetail {
   return {
     ...toAdminUserListItem(u),
     phoneVerifiedAt: iso(u.phoneVerifiedAt),
+    // Live only: a lapsed change is no change (#252).
+    pendingPhone:
+      u.pendingPhone && u.pendingPhoneExpiresAt && u.pendingPhoneExpiresAt.getTime() > Date.now()
+        ? { phone: u.pendingPhone, expiresAt: u.pendingPhoneExpiresAt.toISOString() }
+        : null,
     locale: u.locale,
     marketingConsent: u.marketingConsent,
     updatedAt: u.updatedAt.toISOString(),

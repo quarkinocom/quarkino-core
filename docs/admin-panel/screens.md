@@ -631,8 +631,17 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 - Impersonating a disabled account is 409 `impersonation.subject_disabled`.
 - `GET /admin/users/export` takes every filter the list takes, `label` and the date ranges included:
   pass the grid's filters.
-- Changing a person's phone clears its verification, mails the person and is 429 past six changes of one
-  account's number in an hour.
+- Changing a person's phone does not change it (#252): the new number waits for the code sent to it,
+  which the person enters signed in. Show `pendingPhone` (the number and when it lapses) beside the
+  phone, and say in the save's confirmation that the person must enter the code. The email and the old
+  number are told at once. 422 `account.phone_verification_unavailable` means no gateway reaches the
+  number. Clearing the phone is written at once. 429 past six changes of one account's number in an hour.
+- **Put a number in force for a lost phone**: `POST /admin/users/{id}/phone-override` with `phone` and
+  a `reason` (ask how the caller was verified). It needs `phone_override:manage` and a fresh step-up;
+  the caller's own account, an operator acting for one organisation and a person of equal or higher
+  rank are 403. The number is in force at once but unverified: it counts for no step-up until a code
+  sent to it signs the person in. The reason is kept in the audit log; the person's activity feed
+  lists the change and who made it.
 - A unique profile field holding somebody else's value is 409 `profile_field.value_taken`; a language
   the instance has not enabled is 422 `locale.not_enabled`.
 
