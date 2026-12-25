@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**168 bundles · 1024 endpoints · 7 lanes.**
+**169 bundles · 1029 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 149       |
-| L6 commerce-back-office | 3        | 42      | 288       |
+| L6 commerce-back-office | 3        | 43      | 293       |
 | L7 platform-back-office | 3        | 64      | 375       |
 
 ---
@@ -1993,7 +1993,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 147 bundles, 867 endpoints
+## Phase 3 bundles — 148 bundles, 872 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -8773,7 +8773,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. No test file in the suite reaches any of them — this bundle writes the first.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 1 reached only from elsewhere in the suite and 9 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -9023,6 +9023,51 @@ repeated here. On top of it, this bundle must show:
 - [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
 - [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
 - [ ] No file outside lane L3 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.247 — The helpdesk: an agent's status and heartbeat, and how a team's queue is routed `effort:M` · deps: T30.6
+
+**Goal / why:** Routing a team's queue (#182 C8, ADR D-011 §5.5). The scenario class is ONE CONVERSATION, ONE OWNER: two routing passes, a claim by hand and a pass at the same moment, and a member who leaves while owning work must each end with one owner who may work it, or none.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-agent.routes.ts` · `src/routes/helpdesk/admin-settings.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/helpdesk/departments/{id}/settings`
+- [ ] `PUT /admin/helpdesk/departments/{id}/settings`
+- [ ] `GET /admin/helpdesk/me`
+- [ ] `POST /admin/helpdesk/me/heartbeat`
+- [ ] `PUT /admin/helpdesk/me/status`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. Two routing passes on one team at once make one assignment, proved by a rendezvous.
+2. A claim by hand between a pass's pick and its write wins; the pass assigns nothing.
+3. Presence lives in Redis with a 30 s life and never in the database.
+4. A member who may no longer work a conversation has it given back to its team's queue.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
 
 **Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
 (`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.

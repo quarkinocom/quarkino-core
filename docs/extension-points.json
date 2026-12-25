@@ -225,6 +225,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "helpdesk.helpdeskRoutingStrategies",
+      "kind": "slot",
+      "owner": "helpdesk",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "kernel.account.addressProved",
       "kind": "decoratable",
       "owner": "kernel",
@@ -244,6 +251,13 @@
       "owner": "kernel",
       "stability": "experimental",
       "since": "1.0.0"
+    },
+    {
+      "id": "kernel.accountErasureSteps",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
     },
     {
       "id": "kernel.accountMergeSteps",
@@ -332,6 +346,13 @@
     {
       "id": "kernel.decorators",
       "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.departments.work",
+      "kind": "strategy",
       "owner": "kernel",
       "stability": "experimental",
       "since": "1.0.0"
@@ -437,6 +458,13 @@
     {
       "id": "kernel.media.privateFileDoors",
       "kind": "strategy",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "kernel.membership.changed",
+      "kind": "event",
       "owner": "kernel",
       "stability": "experimental",
       "since": "1.0.0"
