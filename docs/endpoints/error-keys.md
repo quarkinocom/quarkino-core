@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1610 keys.
+1613 keys.
 
 ## kernel (741)
 
@@ -1530,13 +1530,15 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |
 
-## helpdesk (40)
+## helpdesk (43)
 
 | Key                                 | Status | Code                |
 | ----------------------------------- | ------ | ------------------- |
 | `helpdesk.already_claimed`          | 409    | `CONFLICT`          |
 | `helpdesk.already_rated`            | 409    | `CONFLICT`          |
 | `helpdesk.assignee_not_eligible`    | 422    | `VALIDATION_FAILED` |
+| `helpdesk.ban_invalid`              | 422    | `VALIDATION_FAILED` |
+| `helpdesk.ban_not_found`            | 404    | `NOT_FOUND`         |
 | `helpdesk.bulk_params_invalid`      | 422    | `VALIDATION_FAILED` |
 | `helpdesk.chat_already_open`        | 409    | `CONFLICT`          |
 | `helpdesk.chat_ended`               | 409    | `CONFLICT`          |
@@ -1568,6 +1570,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.transfer_not_allowed`     | 403    | `FORBIDDEN`         |
 | `helpdesk.transfer_note_required`   | 422    | `VALIDATION_FAILED` |
 | `helpdesk.visitor_linked_elsewhere` | 409    | `CONFLICT`          |
+| `helpdesk.visitor_not_found`        | 404    | `NOT_FOUND`         |
 | `helpdesk.visitor_start_limited`    | 429    | `RATE_LIMITED`      |
 | `helpdesk.visitor_token_invalid`    | 401    | `UNAUTHORIZED`      |
 | `helpdesk.widget_config_invalid`    | 422    | `VALIDATION_FAILED` |

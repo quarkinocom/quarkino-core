@@ -1,11 +1,11 @@
 meta {
-  name: Assign a conversation to somebody, or move it to another team
+  name: Say how far the caller has read a conversation
   type: http
-  seq: 15
+  seq: 24
 }
 
 post {
-  url: {{baseUrl}}/admin/helpdesk/conversations/:id/assign
+  url: {{baseUrl}}/admin/helpdesk/conversations/:id/receipts
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/helpdesk/conversations/{id}/assign
+  POST /admin/helpdesk/conversations/{id}/receipts
   Tier: authenticated-write · Auth: admin
 }

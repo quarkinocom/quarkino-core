@@ -1,11 +1,11 @@
 meta {
-  name: Declare the caller ONLINE, AWAY or OFFLINE
+  name: Ban a widget visitor, and perhaps its address
   type: http
-  seq: 30
+  seq: 17
 }
 
-put {
-  url: {{baseUrl}}/admin/helpdesk/me/status
+post {
+  url: {{baseUrl}}/admin/helpdesk/bans
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/helpdesk/me/status
+  POST /admin/helpdesk/bans
   Tier: authenticated-write · Auth: admin
 }

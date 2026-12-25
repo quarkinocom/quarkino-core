@@ -1,11 +1,11 @@
 meta {
-  name: Stop following a conversation
+  name: Lift a visitor's ban
   type: http
   seq: 1
 }
 
 delete {
-  url: {{baseUrl}}/admin/helpdesk/conversations/:id/participants
+  url: {{baseUrl}}/admin/helpdesk/bans/:id
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  DELETE /admin/helpdesk/conversations/{id}/participants
+  DELETE /admin/helpdesk/bans/{id}
   Tier: authenticated-write · Auth: admin
 }

@@ -14,8 +14,8 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| `helpdesk`   | —                               | 2        | 8            | 1       | 4         |
-| **all**      |                                 | 39       | 189          | 31      | 34        |
+| `helpdesk`   | —                               | 2        | 9            | 1       | 4         |
+| **all**      |                                 | 39       | 190          | 31      | 34        |
 
 ### `kernel` — The kernel
 
@@ -412,7 +412,7 @@ Tickets and live chat: conversations between a requester and an organisation's s
 - **Depends on:** the kernel only
 - **Features (2):** `helpdesk_tickets`, `helpdesk_chat`
 
-**Route groups (8)**
+**Route groups (9)**
 
 | Scope  | Mounted at        | Feature gate       | Plugin                            |
 | ------ | ----------------- | ------------------ | --------------------------------- |
@@ -421,6 +421,7 @@ Tickets and live chat: conversations between a requester and an organisation's s
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskAgentRoutes`        |
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskSettingsRoutes`     |
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskWidgetRoutes`       |
+| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskBanRoutes`          |
 | me     | `/me/helpdesk`    | `helpdesk_tickets` | `requesterRoutes`                 |
 | public | `/helpdesk`       | `helpdesk_tickets` | `requesterGuestRoutes`            |
 | public | `/helpdesk`       | `helpdesk_chat`    | `widgetApiRoutes`                 |

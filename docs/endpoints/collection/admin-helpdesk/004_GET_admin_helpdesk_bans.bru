@@ -1,11 +1,11 @@
 meta {
-  name: The organisation's chat widgets
+  name: The organisation's visitor bans
   type: http
-  seq: 9
+  seq: 4
 }
 
 get {
-  url: {{baseUrl}}/admin/helpdesk/widgets
+  url: {{baseUrl}}/admin/helpdesk/bans
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/helpdesk/widgets
+  GET /admin/helpdesk/bans
   Tier: authenticated-read · Auth: admin
 }

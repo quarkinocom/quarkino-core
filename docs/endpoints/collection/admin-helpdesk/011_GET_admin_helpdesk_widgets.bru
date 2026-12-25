@@ -1,11 +1,11 @@
 meta {
-  name: List the conversations the caller may see (paginated)
+  name: The organisation's chat widgets
   type: http
-  seq: 3
+  seq: 11
 }
 
 get {
-  url: {{baseUrl}}/admin/helpdesk/conversations
+  url: {{baseUrl}}/admin/helpdesk/widgets
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/helpdesk/conversations
+  GET /admin/helpdesk/widgets
   Tier: authenticated-read · Auth: admin
 }

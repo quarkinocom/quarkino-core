@@ -3889,6 +3889,18 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "helpdesk.ban_invalid",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "helpdesk.ban_not_found",
+      "unit": "helpdesk",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
       "key": "helpdesk.bulk_params_invalid",
       "unit": "helpdesk",
       "statuses": [422],
@@ -4073,6 +4085,12 @@
       "unit": "helpdesk",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "helpdesk.visitor_not_found",
+      "unit": "helpdesk",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
     },
     {
       "key": "helpdesk.visitor_start_limited",

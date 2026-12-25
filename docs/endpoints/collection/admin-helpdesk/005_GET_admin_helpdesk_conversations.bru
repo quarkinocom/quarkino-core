@@ -1,11 +1,11 @@
 meta {
-  name: The caller's helpdesk status, presence and teams
+  name: List the conversations the caller may see (paginated)
   type: http
-  seq: 8
+  seq: 5
 }
 
 get {
-  url: {{baseUrl}}/admin/helpdesk/me
+  url: {{baseUrl}}/admin/helpdesk/conversations
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/helpdesk/me
+  GET /admin/helpdesk/conversations
   Tier: authenticated-read · Auth: admin
 }

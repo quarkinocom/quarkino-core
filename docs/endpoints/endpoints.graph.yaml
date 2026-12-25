@@ -5549,6 +5549,35 @@ endpoints:
       - POST /admin/forms/
       - POST /forms/{slug}/submissions
     settings: []
+  - id: GET /admin/helpdesk/bans
+    method: GET
+    path: /admin/helpdesk/bans
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: POST /admin/helpdesk/bans
+    method: POST
+    path: /admin/helpdesk/bans
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: DELETE /admin/helpdesk/bans/{id}
+    method: DELETE
+    path: /admin/helpdesk/bans/{id}
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/bans
+    settings: []
   - id: GET /admin/helpdesk/conversations
     method: GET
     path: /admin/helpdesk/conversations

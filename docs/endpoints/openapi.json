@@ -57007,6 +57007,625 @@
         "x-rate-limit-tier": "metered"
       }
     },
+    "/admin/helpdesk/bans": {
+      "get": {
+        "description": "Newest first by default, expired ones included until retention takes them (30 days after their expiry) unless `state` narrows the list; `visitorId` gives one visitor's. Each names its visitor and what it covers; never an address or a digest of one. Only the bans of the organisation `X-Organization` names: another organisation's is the same 404 as one that does not exist, for an overseer of every organisation too.",
+        "operationId": "listHelpdeskBans",
+        "parameters": [
+          {
+            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-createdAt",
+              "enum": [
+                "createdAt",
+                "-createdAt",
+                "expiresAt",
+                "-expiresAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is one of these. Comma-separated, at most 100 — more is a 400 naming the limit, never a silent truncation, and an empty set is a 400 too. Narrows what the caller may already see and never widens it: an id outside their scope yields no row, not a 403.",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is NOT one of these. Same limits as `ids`, and subtractive when both are given — an id named in both yields no row.",
+            "in": "query",
+            "name": "notIds",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The calendar the date-range values are expressed in. When present, every supplied `…From`/`…To` must be a date alone (YYYY-MM-DD), read as a civil day in this calendar and bounded in the instance's reporting timezone. Absent, dates are ISO 8601 exactly as documented on each parameter — never inferred from any locale.",
+            "in": "query",
+            "name": "dateCalendar",
+            "required": false,
+            "schema": {
+              "enum": [
+                "gregory",
+                "persian"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `createdAt` is at or after this instant. ISO 8601 date or date-time; a date alone is UTC midnight. Inclusive.",
+            "in": "query",
+            "name": "createdFrom",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `createdAt` is strictly before this instant. ISO 8601 date or date-time; a date alone is UTC midnight. **Exclusive**, so `createdTo=2026-08-25` ends at the close of 24 August. Half-open ranges tile: two adjacent ranges cover everything once and nothing twice.",
+            "in": "query",
+            "name": "createdTo",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only the bans in this state. Absent: every one.",
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "expired"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the bans of this visitor.",
+            "in": "query",
+            "name": "visitorId",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bans": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "active": {
+                            "description": "Whether it refuses anything now: false once `expiresAt` has passed.",
+                            "type": "boolean"
+                          },
+                          "covers": {
+                            "description": "`visitor`: the visitor alone, on every browser its credential opens (for a `jwt` widget's site user, every browser of theirs). `address`: also the one address the visitor last came from, whoever comes from it. `bucket`: also every address of that address's bucket, an IPv6 /64 (one person's or one household's whole range) or an IPv4 address. A shared address (an office, a carrier's NAT) bans everybody behind it.",
+                            "enum": [
+                              "visitor",
+                              "address",
+                              "bucket"
+                            ],
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "description": "Null: until lifted.",
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visitor": {
+                            "additionalProperties": false,
+                            "description": "The visitor it names. `name` is what the visitor or their site gave; `externalId` the site's id for them at a `jwt` widget; `userId` the account it was linked to, if any.",
+                            "properties": {
+                              "externalId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "userId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "widgetId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "widgetId",
+                              "name",
+                              "externalId",
+                              "userId"
+                            ],
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "visitor",
+                          "covers",
+                          "reason",
+                          "expiresAt",
+                          "active",
+                          "createdAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "bans",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The organisation's visitor bans",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_moderation.block",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "post": {
+        "description": "Bans one of the organisation's visitors from its chat widgets, from the next request: with `covers: \"address\"` also the one address it last came from, with `\"bucket\"` every address of that address's IPv6 /64 (an IPv4 address is its own bucket). Its open realtime connection ends at the next recheck. `expiresAt` ends it by itself; absent, it stands until lifted. Another organisation's visitor, or a missing one, is 404 `helpdesk.visitor_not_found`. 422 `helpdesk.ban_invalid` names in `details.fields` an expiry not in the future, or an address the visitor has no digest of. Audited, without the address. A banned visitor is never told: its widget calls are answered the 401 an unknown visitor token gets, and a visitor start from a banned address the 429 a busy address gets. Only the bans of the organisation `X-Organization` names: another organisation's is the same 404 as one that does not exist, for an overseer of every organisation too.",
+        "operationId": "createHelpdeskBan",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "covers": {
+                    "default": "visitor",
+                    "description": "`visitor`: the visitor alone, on every browser its credential opens (for a `jwt` widget's site user, every browser of theirs). `address`: also the one address the visitor last came from, whoever comes from it. `bucket`: also every address of that address's bucket, an IPv6 /64 (one person's or one household's whole range) or an IPv4 address. A shared address (an office, a carrier's NAT) bans everybody behind it.",
+                    "enum": [
+                      "visitor",
+                      "address",
+                      "bucket"
+                    ],
+                    "type": "string"
+                  },
+                  "expiresAt": {
+                    "description": "When it ends by itself; in the future. Absent: until lifted.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "description": "For the next operator. Never shown to the visitor.",
+                    "maxLength": 500,
+                    "type": "string"
+                  },
+                  "visitorId": {
+                    "description": "One of the organisation's visitors (the conversation names it).",
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "visitorId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ban": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "active": {
+                          "description": "Whether it refuses anything now: false once `expiresAt` has passed.",
+                          "type": "boolean"
+                        },
+                        "covers": {
+                          "description": "`visitor`: the visitor alone, on every browser its credential opens (for a `jwt` widget's site user, every browser of theirs). `address`: also the one address the visitor last came from, whoever comes from it. `bucket`: also every address of that address's bucket, an IPv6 /64 (one person's or one household's whole range) or an IPv4 address. A shared address (an office, a carrier's NAT) bans everybody behind it.",
+                          "enum": [
+                            "visitor",
+                            "address",
+                            "bucket"
+                          ],
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "description": "Null: until lifted.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "visitor": {
+                          "additionalProperties": false,
+                          "description": "The visitor it names. `name` is what the visitor or their site gave; `externalId` the site's id for them at a `jwt` widget; `userId` the account it was linked to, if any.",
+                          "properties": {
+                            "externalId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "userId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "widgetId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "widgetId",
+                            "name",
+                            "externalId",
+                            "userId"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "visitor",
+                        "covers",
+                        "reason",
+                        "expiresAt",
+                        "active",
+                        "createdAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "ban"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Ban a widget visitor, and perhaps its address",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_moderation.block",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/bans/{id}": {
+      "delete": {
+        "description": "The ban refuses nothing from the next request; the visitor and the address it covered are answered as any other. It is deleted: the audit log keeps who banned, what, until when, and who lifted it. One already lifted is 404 `helpdesk.ban_not_found`. Audited. Only the bans of the organisation `X-Organization` names: another organisation's is the same 404 as one that does not exist, for an overseer of every organisation too.",
+        "operationId": "liftHelpdeskBan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Lifted."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Lift a visitor's ban",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_moderation.block",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/helpdesk/conversations": {
       "get": {
         "description": "A desk's queues: `view` picks one, the filters narrow it and never widen it (another team's `departmentId` is an empty page). Each row carries its ticket, its chat session that has not ended, and the caller's own `unread`. By `-lastMessageAt` by default, a conversation with no public message yet last. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
@@ -178402,12 +179021,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -178550,12 +179169,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -178818,12 +179437,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -179519,12 +180138,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -179772,12 +180391,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -179975,12 +180594,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -180269,12 +180888,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -180491,12 +181110,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -180861,12 +181480,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -181149,12 +181768,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -181298,12 +181917,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -181461,12 +182080,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -181585,12 +182204,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -181702,7 +182321,7 @@
     },
     "/helpdesk/widgets/{key}/visitors": {
       "post": {
-        "description": "Without `X-Helpdesk-Visitor`: a new visitor and its token, answered this once (201). With it: the same visitor resumed (200, no token); a token refused for any reason is one 401, and the widget starts afresh without it. Never links an account: that happens when the visitor acts. At most ten new visitors a minute from one address (an IPv6 /64 counts as one).",
+        "description": "Without `X-Helpdesk-Visitor`: a new visitor and its token, answered this once (201). With it: the same visitor resumed (200, no token); a token refused for any reason is one 401, and the widget starts afresh without it. Never links an account: that happens when the visitor acts. At a widget whose `identityMode` is `jwt`, the header may carry the site's signed token instead: the site user's one visitor is started on their first arrival and resumed on every later one, from any browser (200, no token: the signed token is the credential on every call); a signed token refused for any reason is the one 401. At most ten new visitors a minute from one address (an IPv6 /64 counts as one), and 600 a minute for the widget from every address together; a returning visitor is never counted. A visitor, address or /64 the organisation banned is answered exactly as these refusals are: the 401 where a token was presented, the 429 where none was.",
         "operationId": "startHelpdeskWidgetVisitor",
         "parameters": [
           {
@@ -181717,12 +182336,12 @@
             }
           },
           {
-            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+            "description": "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
             "in": "header",
             "name": "x-helpdesk-visitor",
             "required": false,
             "schema": {
-              "maxLength": 128,
+              "maxLength": 4096,
               "type": "string"
             }
           },
@@ -211145,6 +211764,8 @@
     "helpdesk.already_claimed",
     "helpdesk.already_rated",
     "helpdesk.assignee_not_eligible",
+    "helpdesk.ban_invalid",
+    "helpdesk.ban_not_found",
     "helpdesk.bulk_params_invalid",
     "helpdesk.chat_already_open",
     "helpdesk.chat_ended",
@@ -211176,6 +211797,7 @@
     "helpdesk.transfer_not_allowed",
     "helpdesk.transfer_note_required",
     "helpdesk.visitor_linked_elsewhere",
+    "helpdesk.visitor_not_found",
     "helpdesk.visitor_start_limited",
     "helpdesk.visitor_token_invalid",
     "helpdesk.widget_config_invalid",

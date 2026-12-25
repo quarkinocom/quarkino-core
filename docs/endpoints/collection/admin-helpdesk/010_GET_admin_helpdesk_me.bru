@@ -1,17 +1,13 @@
 meta {
-  name: One chat widget
+  name: The caller's helpdesk status, presence and teams
   type: http
   seq: 10
 }
 
 get {
-  url: {{baseUrl}}/admin/helpdesk/widgets/:id
+  url: {{baseUrl}}/admin/helpdesk/me
   body: none
   auth: none
-}
-
-params:path {
-  id: replace-me-id
 }
 
 headers {
@@ -19,6 +15,6 @@ headers {
 }
 
 docs {
-  GET /admin/helpdesk/widgets/{id}
+  GET /admin/helpdesk/me
   Tier: authenticated-read · Auth: admin
 }

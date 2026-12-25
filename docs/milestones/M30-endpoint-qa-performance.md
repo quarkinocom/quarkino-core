@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**169 bundles · 1039 endpoints · 7 lanes.**
+**170 bundles · 1042 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 9       | 57        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 148       |
-| L6 commerce-back-office | 3        | 46      | 310       |
+| L6 commerce-back-office | 3        | 47      | 313       |
 | L7 platform-back-office | 3        | 63      | 372       |
 
 ---
@@ -1993,7 +1993,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 148 bundles, 882 endpoints
+## Phase 3 bundles — 149 bundles, 885 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -9074,6 +9074,49 @@ repeated here. On top of it, this bundle must show:
 1. A transcript goes to the address kept on the visitor; another one is 409.
 2. A rating is stored once, on an ended chat, and erased with the requester.
 3. A realtime ticket never names a conversation that names an account.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.255 — The helpdesk's visitor bans `effort:S` · deps: T30.6
+
+**Goal / why:** An organisation bans a widget visitor, and perhaps its address or the address's /64 (#183 D9). The scenario class is NO ORACLE: a banned party is answered exactly as an unknown token or a busy address is, no address is ever stored, and another organisation's ban or visitor is the 404 of a missing one. Three endpoints, under the floor of five, because a ban has nothing else beside it: the widget routes it changes are T30.253's and T30.254's.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document. No test file in the suite reaches any of them — this bundle writes the first.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-bans.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/helpdesk/bans`
+- [ ] `POST /admin/helpdesk/bans`
+- [ ] `DELETE /admin/helpdesk/bans/{id}`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A ban refuses its visitor's every door with the unknown token's 401, word for word.
+2. An address ban refuses that address only; a bucket ban the whole /64.
+3. A lifted or expired ban lets the visitor back on its next request.
+4. A banned visitor's open connection ends at its next recheck.
 
 **Definition of Done (DoD):**
 
