@@ -1,3 +1,5 @@
+import { instanceOnly } from "../../plugins/instance-guard.js";
+import { TYPES_ARE_THE_INSTANCES } from "../../services/content/content-type-admin.service.js";
 import type { FastifyInstance } from "fastify";
 import {
   deleteTypeField,
@@ -67,7 +69,7 @@ export default function adminContentTypeRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: CreateContentTypeBody }>(
     "/",
     {
-      onRequest: can_create,
+      onRequest: [can_create, instanceOnly("content_types.create", TYPES_ARE_THE_INSTANCES)],
       schema: {
         tags: ["admin-content"],
         summary: "Create a content type",

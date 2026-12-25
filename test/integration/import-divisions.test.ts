@@ -55,6 +55,7 @@ const { asAdminWithCapability } = await import("../helpers/actors.js");
 const { runExport } = await import("../../src/services/export/export.service.js");
 const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
 const { getImporter } = await import("../../src/services/import/registry.js");
 const { assertApplyNotBlocking } = await import("../../src/services/import/run-job.js");
 const { runTransferJob } = await import("../../src/lib/queue/workers/transfer-run.worker.js");
@@ -62,7 +63,7 @@ const { transferRunQueue } = await import("../../src/lib/queue/queues.js");
 const { getExporter } = await import("../../src/services/export/registry.js");
 const { parseImportFile } = await import("../../src/services/import/parse-file.js");
 const { previewImport } = await import("../../src/services/import/preview.js");
-const { applyImport } = await import("../../src/services/import/apply.js");
+const { applyImport, MAX_SKIPS_PER_REASON } = await import("../../src/services/import/apply.js");
 const { lockTree } = await import("../../src/repositories/geo/division.repository.js");
 const { DIVISION_SKIP } = await import("../../src/services/import/definitions/divisions.import.js");
 const { resolveImportColumns } = await import("../../src/services/import/dynamic-columns.js");
@@ -217,6 +218,45 @@ describe("the shipped sample", () => {
     expect(applied.statusCode, applied.body.slice(0, 300)).toBe(200);
     expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
       12,
+    );
+  });
+
+  it("🔴 says a right went, in both phases of a background run, and writes nothing (#222)", async () => {
+    const boundary = "----divisions";
+    const created = await app.inject({
+      method: "POST",
+      url: `/admin/imports/${KEY}`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, cookie: who.cookie },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="places.csv"\r\n` +
+            "Content-Type: text/csv\r\n\r\n",
+        ),
+        await readFile(SAMPLE),
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    const jobId = created.json().job.id as string;
+    await prisma.roleAssignment.deleteMany({ where: { userId: who.id } });
+    await invalidateUser(who.id);
+
+    for (const [phase, status] of [
+      ["preview", "QUEUED"],
+      ["apply", "FAILED"],
+    ] as const) {
+      // As a request leaves it for the worker.
+      await prisma.transferJob.update({
+        where: { id: jobId },
+        data: { status: "RUNNING", progress: 0, errorKey: null },
+      });
+      await expect(runTransferJob({ jobId, phase })).rejects.toThrow();
+      expect(
+        await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } }),
+        phase,
+      ).toMatchObject({ status, errorKey: "transfer.import_forbidden" });
+    }
+    expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
+      0,
     );
   });
 
@@ -410,26 +450,33 @@ describe("a preview's progress", () => {
 });
 
 describe("a re-import's skip reasons", () => {
+  // The cap is the test's, so that going over it takes a handful of rows (#276).
   it("are kept per reason, so many unchanged rows never crowd out an edited one", async () => {
+    expect(MAX_SKIPS_PER_REASON, "what a run lists where nobody says otherwise").toBe(200);
     const rows = [
       province(),
-      ...Array.from({ length: 250 }, (_, index) =>
+      ...Array.from({ length: 4 }, (_, index) =>
         city({ key: `c-${index}`, name: `City ${index}`, name_fa: `شهر ${index}` }),
       ),
     ];
     await run(csv(rows));
-    await updateDivisionForAdmin((await bySource("custom:c-249")).id, { name: "Renamed" });
-    const { applied } = await run(csv(rows));
+    await updateDivisionForAdmin((await bySource("custom:c-3")).id, { name: "Renamed" });
+    const resolved = await importer();
+    const parsed = await parseImportFile(csv(rows), "csv", resolved);
+    const applied = await applyImport(resolved, parsed, await contextFor(), {
+      mode: "best_effort",
+      maxSkipsPerReason: 2,
+    });
     expect(applied.skipCounts).toEqual({
-      [DIVISION_SKIP.unchanged]: 250,
+      [DIVISION_SKIP.unchanged]: 4,
       [DIVISION_SKIP.edited]: 1,
     });
-    expect(applied.skips).toHaveLength(201);
-    expect(applied.skips.at(-1)).toEqual({
-      rowNumber: 252,
-      key: DIVISION_SKIP.edited,
-      column: "name",
-    });
+    expect(applied.skips.map(({ rowNumber, key }) => [rowNumber, key])).toEqual([
+      [2, DIVISION_SKIP.unchanged],
+      [3, DIVISION_SKIP.unchanged],
+      [6, DIVISION_SKIP.edited],
+    ]);
+    expect(applied.skips.at(-1)).toMatchObject({ column: "name" });
   });
 });
 

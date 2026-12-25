@@ -89,6 +89,19 @@ export interface NavItemDefinition {
   creatable?: boolean;
   /** The permission creating one asks for; without it, an item that shows is creatable. */
   createPermission?: string;
+  /**
+   * The operation that creates one, `POST /admin/roles`. Where its route
+   * refuses whoever acts in one organisation, the item is not creatable there:
+   * the route's own guard is asked (`adminOperations.refuses`).
+   */
+  creates?: string;
+  /**
+   * The operations that change what the screen shows, where creating is not the
+   * whole of it (`creates` stands for them otherwise). When the routes of all
+   * of them refuse whoever acts in one organisation, the item is `readOnly`
+   * there. A screen one organisation can change a part of names that part too.
+   */
+  changes?: string | readonly string[];
   /** Ordering within the group (ascending; ties break on declaration order). */
   order?: number;
 }
@@ -127,6 +140,8 @@ export interface NavItem {
   icon: string;
   path: string;
   creatable: boolean;
+  /** Shared by every organisation, and changed from the instance's own: shown here, and no more. */
+  readOnly: boolean;
   /** Present only when the item declares a badge and it resolved to a number. */
   badge?: number;
 }

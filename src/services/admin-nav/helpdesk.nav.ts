@@ -18,6 +18,7 @@ export const helpdeskDeskNavItem = defineNavItem({
     labelKey: "helpdesk.nav.desk",
     icon: "headset",
     path: "/engagement/helpdesk",
+    changes: "POST /admin/helpdesk/tickets",
     capability: null,
     permission: "helpdesk_conversations.list",
     order: 45,

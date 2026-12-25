@@ -212,7 +212,11 @@ export async function restoreEntryForAdmin(
         renamed.urlEncode = { from: before.urlEncode, to: after.urlEncode };
       }
       return {
-        entry: await getEntryForAdmin(id, access, await fieldAccessForActor(actorId)),
+        entry: await getEntryForAdmin(
+          id,
+          access,
+          await fieldAccessForActor(actorId, access.organizationId),
+        ),
         renamed,
         reparented:
           after.parentId === before.parentId ? null : { from: before.parentId, to: after.parentId },

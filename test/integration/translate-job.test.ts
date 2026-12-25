@@ -178,6 +178,44 @@ describe("the translation job", () => {
     }
   });
 
+  it("🔴 writes a field kept to some with what the requester holds over the entry's organisation, not at the root", async () => {
+    await prisma.contentTypeField.updateMany({
+      where: { contentTypeId: typeId, field: { key: "headline" } },
+      data: { writePermission: "orders.edit" },
+    });
+    const shop = await prisma.organization.create({ data: { key: "shop", name: "Shop" } });
+    await prisma.entry.update({ where: { id: sourceId }, data: { organizationId: shop.id } });
+    const role = (key: string, scope: "all_orgs" | null = null) =>
+      prisma.role.create({
+        data: { key, name: key, capabilities: { create: { capability: "orders:manage", scope } } },
+      });
+    const person = (email: string, data: object) =>
+      prisma.user.create({ data: { email, role: "ADMIN", ...data } });
+    const ask = async (userId: string) => {
+      const created = await job.createTranslationJob(
+        sourceId,
+        { targetLocales: ["fa"], force: true },
+        userId,
+        rootAccess({ organizationId: shop.id }),
+      );
+      return (await job.runTranslationJob(created.id)).status;
+    };
+
+    const plain = await role("orders_plain");
+    const atRoot = await person("root@example.test", {
+      roleAssignments: { create: { roleId: plain.id } },
+    });
+    await expect(ask(atRoot.id)).rejects.toThrow();
+    const invited = await person("shop@example.test", {
+      memberships: { create: { organizationId: shop.id, roleId: plain.id } },
+    });
+    expect(await ask(invited.id)).toBe("COMPLETED");
+    const everywhere = await person("all@example.test", {
+      roleAssignments: { create: { roleId: (await role("orders_all", "all_orgs")).id } },
+    });
+    expect(await ask(everywhere.id)).toBe("COMPLETED");
+  });
+
   /** AC2 — the one that separates this from a loop that writes as it goes. */
   it("writes no sister at all when one field fails", async () => {
     fake.behaviour = "fail-item";

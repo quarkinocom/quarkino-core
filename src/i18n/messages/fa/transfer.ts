@@ -7,6 +7,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
 
   // --- the gate: may you export this, how far, and which columns (T42.1d) --
   "transfer.export_forbidden": "شما اجازهٔ برون‌بری این داده‌ها را ندارید.",
+  "transfer.import_forbidden": "شما اجازهٔ درون‌ریزی این داده‌ها را ندارید.",
   "transfer.export_scope_unsupported":
     "دسترسی شما به این داده‌ها تنها به رکوردهای خودتان محدود است و این برون‌بری را نمی‌توان این‌گونه محدود کرد.",
   "transfer.unknown_column": "این برون‌بری ستونی به نام «{column}» ندارد.",
@@ -159,7 +160,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
   // --- scheduled exports (M57 T57.10) ----------------------------------------
   "transfer.schedule.not_found": "چنین زمان‌بندی برون‌بری وجود ندارد.",
   "transfer.schedule.feature_off":
-    "برون‌بری زمان‌بندی‌شده در این نسخه خاموش است. مدیر می‌تواند آن را از بخش قابلیت‌ها روشن کند.",
+    "برون‌بری زمان‌بندی‌شده در این سامانه خاموش است. مدیر می‌تواند آن را از بخش قابلیت‌ها روشن کند.",
   "transfer.schedule.duplicate":
     "زمان‌بندی یکسانی از پیش وجود دارد ({schedule}). دو تای آن یک پرونده را دو بار تحویل می‌دهد.",
 
@@ -213,7 +214,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
   "transfer.import.customer.unknown_status":
     "“{value}” یک وضعیت معتبر نیست. دقیقاً همان‌گونه که خروجی نوشته، ACTIVE یا DISABLED را به‌کار ببرید.",
   "transfer.import.customer.locale_not_enabled":
-    "“{value}” زبانی نیست که این نسخه فعال کرده باشد؛ هیچ چیزی هرگز به آن نمایش داده نمی‌شود.",
+    "“{value}” زبانی نیست که این سامانه فعال کرده باشد؛ هیچ چیزی هرگز به آن نمایش داده نمی‌شود.",
   "transfer.import.redirect.self_loop": "یک تغییر مسیر نمی‌تواند به مسیر مبدأ خودش اشاره کند.",
   "transfer.import.redirect.would_loop":
     "این مقصد یک حلقهٔ تغییر مسیر می‌بندد و بازدیدکننده هرگز به جایی نمی‌رسد.",

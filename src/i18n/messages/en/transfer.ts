@@ -33,6 +33,7 @@ export const enTransfer: Readonly<Record<string, string>> = {
   // addresses and did not will act on incomplete data, which is worse than
   // being told no.
   "transfer.export_forbidden": "You do not have permission to export this.",
+  "transfer.import_forbidden": "You do not have permission to import this.",
   // Refused rather than widened to the whole instance: an `:own` grant on an
   // entity with no operator-owner column has no honest meaning, and guessing
   // would mean guessing in the permissive direction.

@@ -186,6 +186,8 @@ export interface ApplyOptions {
   transaction?: ImportTransactionOptions;
   /** The most rows all-or-nothing takes. Default {@link ALL_OR_NOTHING_MAX_ROWS}. */
   maxAllOrNothingRows?: number;
+  /** How many skipped rows are listed for each reason. Default {@link MAX_SKIPS_PER_REASON}. */
+  maxSkipsPerReason?: number;
 }
 
 /**
@@ -258,7 +260,7 @@ async function applyAllOrNothing(
             throw error;
           },
         );
-        record(result, row, outcome);
+        record(result, row, outcome, options.maxSkipsPerReason);
         if (outcome.kind === "failed") {
           result.abortedWithoutWriting = true;
           throw new AbortRun(result);
@@ -321,7 +323,7 @@ async function applyBestEffort(
             : rowFailureErrors(row.rowNumber, error instanceof RowFailed ? error.kind : "schema"),
       }));
 
-    record(result, row, outcome);
+    record(result, row, outcome, options.maxSkipsPerReason);
     if (outcome.kind !== "failed") result.appliedThroughRow = row.rowNumber;
     await reportProgress(options, index + 1, rows.length);
   }
@@ -392,7 +394,12 @@ async function applyOneRow(
 }
 
 /** Fold one row's outcome into the running result. */
-function record(result: ApplyResult, row: ParsedRow, outcome: RowOutcomeResult): void {
+function record(
+  result: ApplyResult,
+  row: ParsedRow,
+  outcome: RowOutcomeResult,
+  maxSkipsPerReason: number = MAX_SKIPS_PER_REASON,
+): void {
   if (outcome.kind === "failed") {
     result.counts.failed += 1;
     result.failures.push({ rowNumber: row.rowNumber, errors: outcome.errors });
@@ -403,7 +410,7 @@ function record(result: ApplyResult, row: ParsedRow, outcome: RowOutcomeResult):
     if (outcome.reason) {
       const seen = (result.skipCounts[outcome.reason.key] ?? 0) + 1;
       result.skipCounts[outcome.reason.key] = seen;
-      if (seen <= MAX_SKIPS_PER_REASON) {
+      if (seen <= maxSkipsPerReason) {
         result.skips.push({ rowNumber: row.rowNumber, ...outcome.reason });
       }
     }

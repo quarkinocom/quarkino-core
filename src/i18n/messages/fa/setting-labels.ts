@@ -236,7 +236,7 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
     "مقابله با ربات: سختی آزمون اثبات کار (تعداد بیت‌های صفر آغازین)",
   "kernel_setting.security_captcha_provider.label": "سرویس CAPTCHA (خالی یعنی آزمون اثبات کار)",
   "kernel_setting.security_captcha_secret.label": "کلید محرمانهٔ سرویس CAPTCHA",
-  "kernel_setting.security_webauthn_rp_id.label": "شناسهٔ WebAuthn (دامنهٔ این فروشگاه)",
+  "kernel_setting.security_webauthn_rp_id.label": "شناسهٔ WebAuthn (دامنهٔ این سامانه)",
   "kernel_setting.security_webauthn_origin.label": "مبدأ WebAuthn (https://دامنهٔ-شما)",
   "kernel_setting.security_idempotency_retention_days.label":
     "Idempotency-Key: چه مدت یک کلید و پاسخ آن به یاد می‌ماند (روز)",

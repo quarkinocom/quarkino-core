@@ -20,7 +20,7 @@ import {
 } from "../../repositories/export/export-schedule.repository.js";
 import { findTransferJobById } from "../../repositories/transfer/transfer-job.repository.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
-import { resolvePermissions } from "../authz/permission-resolver.js";
+import { noticeTo, permissionsInOrganization } from "../organization/organization-grants.js";
 import { orgScopeFor } from "../authz/scope.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { notify } from "../notifications/notify.js";
@@ -456,19 +456,25 @@ async function disable(
   schedule: ScheduleWithDestination,
   reason: string,
   now: Date,
+  /** What setting it up again takes, so those who hold it are told. */
+  permission: string,
 ): Promise<void> {
   await updateExportSchedule(schedule.id, {
     isEnabled: false,
     disabledAt: now,
     disabledReason: reason,
   });
-  await safeNotify("export_schedule.disabled", {
-    scheduleName: schedule.name,
-    exporterKey: schedule.exporterKey,
-    destination: schedule.destination.label,
-    reason,
-    at: now.toISOString(),
-  });
+  await safeNotify(
+    "export_schedule.disabled",
+    {
+      scheduleName: schedule.name,
+      exporterKey: schedule.exporterKey,
+      destination: schedule.destination.label,
+      reason,
+      at: now.toISOString(),
+    },
+    () => noticeTo(schedule.organizationId, permission),
+  );
 }
 
 /**
@@ -519,9 +525,9 @@ export async function fireExportSchedule(
     });
   }
 
-  // AC2 / AC3 — the creator's authority, re-resolved. Both refusals DISABLE
+  // AC2 / AC3 — the creator's authority in the schedule's organisation, re-resolved. Both refusals DISABLE
   // rather than narrow, and both say why on the row.
-  const grants = await resolvePermissions(schedule.createdById);
+  const grants = await permissionsInOrganization(schedule.createdById, schedule.organizationId);
   const creator: ScheduleActor = {
     id: schedule.createdById,
     organizationId: schedule.organizationId,
@@ -532,7 +538,15 @@ export async function fireExportSchedule(
     assertMayExport(definition, actorOf(creator));
   } catch {
     const reason = `its creator no longer holds ${definition.permission}`;
-    await disable(schedule, reason, now);
+    await disable(schedule, reason, now, definition.permission);
+    return finish(runId, now, { status: "SKIPPED", reason });
+  }
+  try {
+    resolveExportScope(definition, actorOf(creator));
+  } catch {
+    // The rows are the ones they could list: with that right gone, every firing would fail.
+    const reason = `its creator no longer holds ${definition.scope.listPermission}`;
+    await disable(schedule, reason, now, definition.permission);
     return finish(runId, now, { status: "SKIPPED", reason });
   }
   if (schedule.includesPersonal && !mayExportPersonal(grants, definition)) {
@@ -540,7 +554,7 @@ export async function fireExportSchedule(
     // nightly file carries addresses and it silently does not will act on
     // incomplete data, and nothing in the file says a column is missing.
     const reason = "its creator no longer holds the personal-column capability";
-    await disable(schedule, reason, now);
+    await disable(schedule, reason, now, definition.permission);
     return finish(runId, now, { status: "SKIPPED", reason });
   }
 
@@ -616,9 +630,14 @@ export async function fireExportSchedule(
   }
 }
 
-async function safeNotify(eventKey: string, context: Record<string, string>): Promise<void> {
+async function safeNotify(
+  eventKey: string,
+  context: Record<string, string>,
+  /** Resolved in here, so that a failure to find whom to tell never fails the firing. */
+  to?: () => ReturnType<typeof noticeTo>,
+): Promise<void> {
   try {
-    await notify(eventKey, context);
+    await notify(eventKey, context, await to?.());
   } catch (err) {
     logger.error({ err, eventKey }, "export schedule notification failed");
   }

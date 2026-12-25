@@ -776,7 +776,9 @@ describe("the standing-disclosure controls (AC2, AC3, AC5)", () => {
     expect(schedule.disabledAt).not.toBeNull();
 
     // It does not silently keep running, and it does not silently stop either.
-    expect(notifySpy.mock.calls.map((call) => call[0])).toContain("report_schedule.disabled");
+    const told = notifySpy.mock.calls.find((call) => call[0] === "report_schedule.disabled");
+    // The schedule's organisation goes with it, so its own people are told.
+    expect(told?.[2]).toEqual({ organization: { id: schedule.organizationId, isRoot: true } });
     expect(notifySpy.mock.calls.map((call) => call[0])).not.toContain("report_schedule.delivered");
     expect(await prisma.transferJob.count()).toBe(0);
   });

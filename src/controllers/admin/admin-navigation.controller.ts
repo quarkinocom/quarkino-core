@@ -11,6 +11,11 @@ function navAdmin(request: FastifyRequest) {
     capabilities: admin.capabilities,
     grants: admin.grants,
     organizationId: admin.organization.id,
+    refuses: (operation: string) =>
+      request.server.adminOperations.refuses(operation, {
+        organizationId: admin.organization.id,
+        grants: admin.grants,
+      }),
   };
 }
 

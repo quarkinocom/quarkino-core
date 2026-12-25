@@ -39,8 +39,7 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asAdminWithCapability, asOperatorIn } = await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
-const { runExport } = await import("../../../src/services/export/export.service.js");
-const { resolvePermissions } = await import("../../../src/services/authz/permission-resolver.js");
+const { runTransferJob } = await import("../../../src/lib/queue/workers/transfer-run.worker.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 
 /**
@@ -196,7 +195,6 @@ describe("GET /admin/audit-logs/actions — what the log is filtered by (#222)",
 describe("POST /admin/exports/ — the audit log as a file (system.audit_logs)", () => {
   async function run(
     actor: { id: string; cookie?: string; headers?: Headers },
-    organizationId: string,
     payload: Record<string, unknown> = {},
   ) {
     const headers = actor.headers ?? { cookie: actor.cookie };
@@ -207,11 +205,7 @@ describe("POST /admin/exports/ — the audit log as a file (system.audit_logs)",
       payload: { definitionKey: "system.audit_logs", ...payload },
     });
     expect(created.statusCode, created.body.slice(0, 200)).toBe(202);
-    await runExport(created.json().job.id, {
-      id: actor.id,
-      organizationId,
-      grants: await resolvePermissions(actor.id),
-    });
+    await runTransferJob({ jobId: created.json().job.id });
     return prisma.transferJob.findUniqueOrThrow({ where: { id: created.json().job.id } });
   }
 
@@ -239,7 +233,7 @@ describe("POST /admin/exports/ — the audit log as a file (system.audit_logs)",
     const tenant = await asOperatorIn(app, a, ["audit:read"]);
 
     const mine = { filters: { action: "user.deactivate" } };
-    const narrow = await run(tenant, a.id, mine);
+    const narrow = await run(tenant, mine);
     expect(narrow.status).toBe("READY");
     expect(narrow.rowCount, "the acting organisation's entries, and only those").toBe(2);
     expect(await prisma.auditLog.count(), "the instance holds more than the file").toBeGreaterThan(
@@ -247,7 +241,7 @@ describe("POST /admin/exports/ — the audit log as a file (system.audit_logs)",
     );
 
     const root = await asAdmin(app);
-    const wide = await run(root, ROOT_ORGANIZATION_ID, { ...mine, reason: "audit review" });
+    const wide = await run(root, { ...mine, reason: "audit review" });
     expect(wide.rowCount, "the root reads every organisation's entry").toBe(3);
   });
 
@@ -259,7 +253,7 @@ describe("POST /admin/exports/ — the audit log as a file (system.audit_logs)",
     const base = await prisma.auditLog.count();
 
     const ask = (filters: Record<string, unknown>) =>
-      run(root, ROOT_ORGANIZATION_ID, { filters, reason: "audit review" });
+      run(root, { filters, reason: "audit review" });
 
     expect((await ask({ action: "a.two" })).rowCount).toBe(1);
     expect((await ask({ targetType: "alpha" })).rowCount).toBe(2);
@@ -287,7 +281,7 @@ describe("POST /admin/exports/ — the audit log as a file (system.audit_logs)",
   it("S9 gives the personal columns only to a holder of users.personal.export, and refuses them to the rest by name", async () => {
     await entry();
     const plain = await asAdminWithCapability(app, ["audit:read"]);
-    const job = await run(plain, ROOT_ORGANIZATION_ID);
+    const job = await run(plain);
     expect(job.includesPersonal).toBe(false);
     expect(job.columnKeys).not.toContain("actorId");
     expect(job.columnKeys).not.toContain("metadata");
@@ -302,7 +296,7 @@ describe("POST /admin/exports/ — the audit log as a file (system.audit_logs)",
     expectError(refused, 403);
 
     const wide = await asAdminWithCapability(app, ["audit:read", "personal_data:export"]);
-    const full = await run(wide, ROOT_ORGANIZATION_ID, { reason: "audit review" });
+    const full = await run(wide, { reason: "audit review" });
     expect(full.includesPersonal).toBe(true);
     expect(full.columnKeys).toEqual(
       expect.arrayContaining(["actorId", "impersonatorId", "metadata"]),

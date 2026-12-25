@@ -1,3 +1,5 @@
+import { instanceOnly } from "../../plugins/instance-guard.js";
+import { VOCABULARIES_ARE_THE_INSTANCES } from "../../services/taxonomy/taxonomy-admin.service.js";
 import type { FastifyInstance } from "fastify";
 import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
@@ -110,7 +112,7 @@ export default function adminTaxonomyRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: TaxonomyBody & { key: string; name: string } }>(
     "/",
     {
-      onRequest: can_create,
+      onRequest: [can_create, instanceOnly("taxonomy.create", VOCABULARIES_ARE_THE_INSTANCES)],
       schema: {
         tags: [tag],
         summary: "Create a taxonomy (vocabulary)",

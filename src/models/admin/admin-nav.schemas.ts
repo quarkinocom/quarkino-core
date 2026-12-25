@@ -18,13 +18,24 @@ export const navigationQuerySchema = {
 
 const navItemSchema = {
   type: "object",
-  required: ["key", "label", "icon", "path", "creatable"],
+  required: ["key", "label", "icon", "path", "creatable", "readOnly"],
   properties: {
     key: { type: "string" },
     label: { type: "string" },
     icon: { type: "string" },
     path: { type: "string" },
-    creatable: { type: "boolean" },
+    creatable: {
+      type: "boolean",
+      description: "Whether the operator may create one, in the organisation they act in.",
+    },
+    readOnly: {
+      type: "boolean",
+      description:
+        "True where every organisation shares what the screen shows and it is changed from the " +
+        "instance's own organisation: draw the list without its buttons. Never true for whoever " +
+        "acts there, so never on an instance with one organisation. False says nothing about " +
+        "the operator's own permissions, and a screen may still have a tab that refuses.",
+    },
     badge: { type: "integer", description: "Live count; present only when it resolved." },
   },
   additionalProperties: false,

@@ -1,7 +1,8 @@
 import { emailsShownTo } from "../user/person-reach.js";
 import { listPendingDocumentsPage } from "../../repositories/case/case-document.repository.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
-import { resolveCapabilities } from "../authz/capability-resolver.js";
+import { permissionGranted } from "../authz/catalog.js";
+import { permissionsOverOrganization } from "../organization/organization-grants.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import type { findCaseById } from "../../repositories/case/case.repository.js";
 import {
@@ -21,7 +22,6 @@ import {
 } from "../../repositories/content/content-type.repository.js";
 import { findEntriesByIds } from "../../repositories/content/entry.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
-import { hasCapability, NO_CAPABILITIES } from "../authz/capabilities.js";
 import { notify } from "../notifications/notify.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
 import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
@@ -280,13 +280,17 @@ export async function assignCaseToAdmin(
   if (!row) throw new NotFoundError({ messageKey: "case.case_not_found" });
 
   if (assigneeId) {
-    // The ASSIGNEE's capabilities, not the actor's — resolved from their own
-    // roles rather than read off a column (M33 T33.1e).
+    // The ASSIGNEE's rights, not the actor's — resolved from their own
+    // roles rather than read off a column (M33 T33.1e), over the case's
+    // organisation: as one of its own, or for the instance.
     const assignee = await findUserById(assigneeId);
-    const assigneeCapabilities = assignee
-      ? new Set(await resolveCapabilities(assignee.id))
-      : NO_CAPABILITIES;
-    if (!assignee || !hasCapability(assigneeCapabilities, "cases:manage")) {
+    if (
+      !assignee ||
+      !permissionGranted(
+        await permissionsOverOrganization(assignee.id, row.organizationId),
+        "cases.process",
+      )
+    ) {
       throw new BadRequestError({ messageKey: "case.the_assignee_must_be_an_admin" });
     }
   }

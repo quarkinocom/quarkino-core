@@ -1,7 +1,30 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { adminAccess } from "../services/authz/admin-access.js";
+import { adminAccess, grantsSpeakForTheInstance } from "../services/authz/admin-access.js";
 import { assertSpeaksForTheInstance } from "../services/authz/org-reach.js";
+import { assertPlatformAdmin } from "../services/organization/organization-access.js";
+import { ROOT_ORGANIZATION_ID } from "../services/organization/constants.js";
 import { assertPersonInReach } from "../services/user/person-reach.js";
+
+/** Who is asking, as far as these guards read them. */
+export interface Asker {
+  organizationId: string;
+  grants: readonly string[];
+}
+
+/** Where a guard of the instance answers "would you refuse them?" without a request. */
+const REFUSES = "quarkinoInstanceRefuses";
+
+/**
+ * Whether a route's guards refuse this operator as somebody who does not speak
+ * for the instance. The menu asks it (`nav.service.ts`), so that what it calls
+ * read only is what the route refuses, and not a list kept beside it.
+ */
+export function refusesAsker(hooks: readonly unknown[]): ((asker: Asker) => boolean) | undefined {
+  const asked = hooks
+    .map((hook) => (hook as Record<string, unknown>)[REFUSES])
+    .filter((refuses): refuses is (asker: Asker) => boolean => typeof refuses === "function");
+  return asked.length === 0 ? undefined : (asker) => asked.some((refuses) => refuses(asker));
+}
 
 /**
  * A route that is the instance's whatever an organisation's role grants: what
@@ -10,10 +33,25 @@ import { assertPersonInReach } from "../services/user/person-reach.js";
  * with `:all_orgs` is one way of speaking for the instance.
  */
 export function instanceOnly(permission: string, messageKey: string) {
-  return (request: FastifyRequest): Promise<void> => {
+  const guard = (request: FastifyRequest): Promise<void> => {
     assertSpeaksForTheInstance(adminAccess(request.adminUser!, permission), messageKey);
     return Promise.resolve();
   };
+  const refuses = (asker: Asker) => !grantsSpeakForTheInstance(asker, permission);
+  return Object.assign(guard, { [REFUSES]: refuses });
+}
+
+/**
+ * A route only the root answers, even to who holds the permission for every
+ * organisation: making an organisation. Goes after `requirePermission`.
+ */
+export function platformOnly(permission: string) {
+  const guard = (request: FastifyRequest): Promise<void> => {
+    assertPlatformAdmin(request.adminUser!, permission);
+    return Promise.resolve();
+  };
+  const refuses = (asker: Asker) => asker.organizationId !== ROOT_ORGANIZATION_ID;
+  return Object.assign(guard, { [REFUSES]: refuses });
 }
 
 /**
