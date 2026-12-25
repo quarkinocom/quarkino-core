@@ -1,4 +1,3 @@
-import { moneyByHand } from "../order/money-by-hand.js";
 import {
   appendOrderEvent,
   findOrderById,
@@ -18,7 +17,7 @@ import {
   type UnrecordedGatewayEvent,
 } from "../../modules/payments/public/index.js";
 import { orderAmountDue } from "../order/order-payable-kind.js";
-import { recordGatewayRefundedTotal } from "../order/refund-claim.js";
+import { recordGatewayRefundNotice } from "../order/refund-claim.js";
 import { defineDecorator } from "../decoration/define.js";
 import { logger } from "../../lib/logger.js";
 
@@ -134,6 +133,9 @@ async function onPaymentFailed(event: UnrecordedGatewayEvent): Promise<boolean> 
 async function onChargeRefunded(event: UnrecordedGatewayEvent): Promise<boolean> {
   const order = event.providerRef ? await findOrderByPaymentIntentId(event.providerRef) : null;
   if (!order) return false;
+  // An order already refunded is not looked at again. That also leaves alone
+  // a row refunded before the notice wrote its whole figure, which a redelivered
+  // notice would otherwise rewrite; the upgrade note says how to find those.
   if (order.paymentStatus === "REFUNDED") return true;
 
   // 🔴 A PART refunded is not the order refunded (#9: F-103). The notice moved
@@ -145,13 +147,12 @@ async function onChargeRefunded(event: UnrecordedGatewayEvent): Promise<boolean>
   // names no amount is taken as the whole, as before.
   // Money taken by hand is not on the charge (F-101): what is still held keeps
   // the order from being refunded, and what went back already counts.
-  const cardCaptured = Math.max(0, order.totalCents - order.walletAppliedCents);
-  const byHand = await moneyByHand(order.id);
-  const refundedMinor = event.amountMinor ?? cardCaptured - byHand.heldMinor - byHand.refundedMinor;
-  if (refundedMinor + byHand.refundedMinor < cardCaptured) {
-    await recordGatewayRefundedTotal(order.id, refundedMinor);
-    return true;
-  }
+  // A part and the whole are recorded by the same locked writer, as an attempt
+  // for what the notice adds; the whole then moves the order. The verdict is
+  // the locked one: a refund we started was counted when it was claimed, so its
+  // notice adds nothing and still moves the order once the card's part is back.
+  const verdict = await recordGatewayRefundNotice(order.id, event.amountMinor ?? null);
+  if (!verdict?.whole) return true;
 
   const options = await availableTransitions(order.stateKey, {
     kind: "system",

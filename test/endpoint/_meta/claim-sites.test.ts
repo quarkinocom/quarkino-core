@@ -146,9 +146,9 @@ const DECLARED: Readonly<Record<string, Declaration>> = {
     kind: "row-lock",
     why: "The reference implementation of idiom C: the order is locked, the allocation is computed inside the lock, and the gateway is called outside the transaction — its docblock explains why.",
   },
-  "src/services/order/refund-claim.ts::recordGatewayRefundedTotal::order.update": {
+  "src/services/order/refund-claim.ts::recordGatewayRefundNotice::order.update": {
     kind: "row-lock",
-    why: "The order is locked before `refundedCents` is read, and the write raises it only above the locked value — the same lock `claimOrderRefund` takes, so a panel refund and a gateway notice are serialised (#9: F-103).",
+    why: "The order is locked before `refundedCents` is read, and the write raises it only by what the gateway's figure adds above the locked value, with an attempt for that amount written in the same transaction — the same lock `claimOrderRefund` takes, so a panel refund and a gateway notice are serialised (#9: F-103).",
   },
   "src/services/order/refund-resolution.service.ts::resolveRefundAttempt::orderRefundAttempt.update":
     {
