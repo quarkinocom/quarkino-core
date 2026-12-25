@@ -136,6 +136,8 @@ const SLOTS: readonly {
       "media",
       "spec_forms",
       "cases",
+      // #182 C13: the opt-in helpdesk's conversations, after the core's own.
+      "helpdesk_conversations",
       "ugc",
     ]),
     read: allSearchProviders,
@@ -188,6 +190,10 @@ const SLOTS: readonly {
       "ugc.pending",
       "ugc.recent",
       "ugc.top_reported",
+      // #182 C13: the opt-in helpdesk's own category, after the kernel's fifteen.
+      "helpdesk.open",
+      "helpdesk.unassigned",
+      "helpdesk.mine",
     ]),
     read: allWidgets,
   },
