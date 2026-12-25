@@ -59607,7 +59607,7 @@
     },
     "/admin/helpdesk/conversations/{id}/claim": {
       "post": {
-        "description": "The caller becomes its owner, in its team. Of two claims at once, one wins and the other is 409 `helpdesk.already_claimed`, as is a claim of one somebody owns. A claim by its owner changes nothing. Written on the thread as an internal event, and audited. A closed conversation is 409 `helpdesk.closed_read_only`. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "The caller becomes its owner, in its team. Of two claims at once, one wins and the other is 409 `helpdesk.already_claimed`, as is a claim of one somebody owns. A claim by its owner changes nothing. Written on the thread as an internal event, and audited. A closed conversation is 409 `helpdesk.closed_read_only`. A waiting live chat is picked up: its session is served by the caller; when they already serve their chat limit (their profile's, else the team's, else 3) it is 409 `helpdesk.over_capacity`, with `details: { load, capacity }`. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "claimHelpdeskConversation",
         "parameters": [
           {
@@ -63212,7 +63212,7 @@
     },
     "/admin/helpdesk/departments/{id}/settings": {
       "get": {
-        "description": "The team's routing strategy (`manual` until it is set, with `updatedAt: null`), and the strategies this instance composes. Reading writes nothing. A department of the organisation `X-Organization` names; another organisation's is the same 404 `department.not_found` as one that does not exist.",
+        "description": "The team's routing strategy (`manual` until it is set, with `updatedAt: null`), its live chat settings (office hours, queue limit and chats per operator; null until set), and the strategies this instance composes. Reading writes nothing. A department of the organisation `X-Organization` names; another organisation's is the same 404 `department.not_found` as one that does not exist.",
         "operationId": "getHelpdeskDepartmentSettings",
         "parameters": [
           {
@@ -63245,6 +63245,190 @@
                         "departmentId": {
                           "type": "string"
                         },
+                        "maxConcurrentChats": {
+                          "description": "Null: 3 per operator.",
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "maxQueueLength": {
+                          "description": "Null: no limit.",
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "officeHours": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "holidays": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "date": {
+                                        "description": "A local date.",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                                        "type": "string"
+                                      },
+                                      "intervals": {
+                                        "description": "That day's OPENING hours (a special day). Absent: closed all day. Empty: closed.",
+                                        "items": {
+                                          "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                          "items": {
+                                            "maximum": 1440,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                          },
+                                          "maxItems": 2,
+                                          "minItems": 2,
+                                          "type": "array"
+                                        },
+                                        "maxItems": 12,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "date"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 366,
+                                  "type": "array"
+                                },
+                                "timeZone": {
+                                  "description": "e.g. `Asia/Tehran`.",
+                                  "maxLength": 64,
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "weekly": {
+                                  "additionalProperties": false,
+                                  "description": "Each open weekday's intervals; a weekday not named is closed.",
+                                  "properties": {
+                                    "fri": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "mon": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "sat": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "sun": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "thu": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "tue": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "wed": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "timeZone",
+                                "weekly"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When the team takes live chats: weekly hours in an IANA time zone, and dates that differ. Outside them a new chat is an offline message (a ticket, or a chat queued for later, as the widget says). A chat already waiting when they close is still served by whoever is there. Null: always open."
+                        },
                         "routingStrategy": {
                           "description": "How the team's queue is handed out; `manual` until it is set.",
                           "maxLength": 64,
@@ -63263,6 +63447,9 @@
                       "required": [
                         "departmentId",
                         "routingStrategy",
+                        "officeHours",
+                        "maxQueueLength",
+                        "maxConcurrentChats",
                         "updatedAt"
                       ],
                       "type": "object"
@@ -63349,7 +63536,7 @@
         "x-stability": "experimental"
       },
       "put": {
-        "description": "`manual`: conversations wait in the team's queue for a claim. `round_robin`: to the available operator handed one longest ago. `least_loaded`: to the available operator owning the fewest open conversations. Available: on the team, ONLINE, present (a live heartbeat) and holding `helpdesk:work`. A strategy this instance does not compose is 422 `helpdesk.routing_strategy_unknown`. A change is audited; a change to an automatic strategy routes what is waiting at once. A deactivated team keeps its settings and routes nothing. A department of the organisation `X-Organization` names; another organisation's is the same 404 `department.not_found` as one that does not exist.",
+        "description": "`manual`: conversations wait in the team's queue for a claim. `round_robin`: to the available operator handed one longest ago. `least_loaded`: to the available operator owning the fewest open conversations. Available: on the team, ONLINE, present (a live heartbeat) and holding `helpdesk:work`. A strategy this instance does not compose is 422 `helpdesk.routing_strategy_unknown`. A change is audited; a change to an automatic strategy routes what is waiting at once. A deactivated team keeps its settings and routes nothing. A live chat counts against its operator's chat limit, not their open conversations: it goes to an available operator serving fewer chats than `maxConcurrentChats` (their own profile's, else the team's, else 3). The team's live chat settings (`officeHours`, `maxQueueLength`, `maxConcurrentChats`) are kept when absent and cleared by null; office hours the calendar cannot read are 422 `helpdesk.office_hours_invalid` on `officeHours`. A department of the organisation `X-Organization` names; another organisation's is the same 404 `department.not_found` as one that does not exist.",
         "operationId": "putHelpdeskDepartmentSettings",
         "parameters": [
           {
@@ -63375,6 +63562,194 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "maxConcurrentChats": {
+                    "description": "How many chats one operator serves at once on this team, unless their own profile says otherwise. Null: 3. Absent: unchanged.",
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "maxQueueLength": {
+                    "description": "The most chats that may wait in the team's queue while everybody is at their limit; one more is an offline message. 0: none waits. Null: no limit. Absent: unchanged.",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "officeHours": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "holidays": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "date": {
+                                  "description": "A local date.",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                                  "type": "string"
+                                },
+                                "intervals": {
+                                  "description": "That day's OPENING hours (a special day). Absent: closed all day. Empty: closed.",
+                                  "items": {
+                                    "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                    "items": {
+                                      "maximum": 1440,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "maxItems": 2,
+                                    "minItems": 2,
+                                    "type": "array"
+                                  },
+                                  "maxItems": 12,
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "date"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 366,
+                            "type": "array"
+                          },
+                          "timeZone": {
+                            "description": "e.g. `Asia/Tehran`.",
+                            "maxLength": 64,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "weekly": {
+                            "additionalProperties": false,
+                            "description": "Each open weekday's intervals; a weekday not named is closed.",
+                            "properties": {
+                              "fri": {
+                                "items": {
+                                  "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                  "items": {
+                                    "maximum": 1440,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 2,
+                                  "minItems": 2,
+                                  "type": "array"
+                                },
+                                "maxItems": 12,
+                                "type": "array"
+                              },
+                              "mon": {
+                                "items": {
+                                  "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                  "items": {
+                                    "maximum": 1440,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 2,
+                                  "minItems": 2,
+                                  "type": "array"
+                                },
+                                "maxItems": 12,
+                                "type": "array"
+                              },
+                              "sat": {
+                                "items": {
+                                  "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                  "items": {
+                                    "maximum": 1440,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 2,
+                                  "minItems": 2,
+                                  "type": "array"
+                                },
+                                "maxItems": 12,
+                                "type": "array"
+                              },
+                              "sun": {
+                                "items": {
+                                  "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                  "items": {
+                                    "maximum": 1440,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 2,
+                                  "minItems": 2,
+                                  "type": "array"
+                                },
+                                "maxItems": 12,
+                                "type": "array"
+                              },
+                              "thu": {
+                                "items": {
+                                  "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                  "items": {
+                                    "maximum": 1440,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 2,
+                                  "minItems": 2,
+                                  "type": "array"
+                                },
+                                "maxItems": 12,
+                                "type": "array"
+                              },
+                              "tue": {
+                                "items": {
+                                  "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                  "items": {
+                                    "maximum": 1440,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 2,
+                                  "minItems": 2,
+                                  "type": "array"
+                                },
+                                "maxItems": 12,
+                                "type": "array"
+                              },
+                              "wed": {
+                                "items": {
+                                  "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                  "items": {
+                                    "maximum": 1440,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "maxItems": 2,
+                                  "minItems": 2,
+                                  "type": "array"
+                                },
+                                "maxItems": 12,
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "timeZone",
+                          "weekly"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "When the team takes live chats: weekly hours in an IANA time zone, and dates that differ. Outside them a new chat is an offline message (a ticket, or a chat queued for later, as the widget says). A chat already waiting when they close is still served by whoever is there. Null: always open. Absent: unchanged."
+                  },
                   "routingStrategy": {
                     "maxLength": 64,
                     "pattern": "^[a-z][a-z0-9_]*$",
@@ -63403,6 +63778,190 @@
                         "departmentId": {
                           "type": "string"
                         },
+                        "maxConcurrentChats": {
+                          "description": "Null: 3 per operator.",
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "maxQueueLength": {
+                          "description": "Null: no limit.",
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "officeHours": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "holidays": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "date": {
+                                        "description": "A local date.",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                                        "type": "string"
+                                      },
+                                      "intervals": {
+                                        "description": "That day's OPENING hours (a special day). Absent: closed all day. Empty: closed.",
+                                        "items": {
+                                          "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                          "items": {
+                                            "maximum": 1440,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                          },
+                                          "maxItems": 2,
+                                          "minItems": 2,
+                                          "type": "array"
+                                        },
+                                        "maxItems": 12,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "date"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "maxItems": 366,
+                                  "type": "array"
+                                },
+                                "timeZone": {
+                                  "description": "e.g. `Asia/Tehran`.",
+                                  "maxLength": 64,
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "weekly": {
+                                  "additionalProperties": false,
+                                  "description": "Each open weekday's intervals; a weekday not named is closed.",
+                                  "properties": {
+                                    "fri": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "mon": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "sat": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "sun": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "thu": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "tue": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    },
+                                    "wed": {
+                                      "items": {
+                                        "description": "`[start, end)` in minutes from local midnight; `end` after `start`, at most 1440.",
+                                        "items": {
+                                          "maximum": 1440,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "maxItems": 2,
+                                        "minItems": 2,
+                                        "type": "array"
+                                      },
+                                      "maxItems": 12,
+                                      "type": "array"
+                                    }
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "timeZone",
+                                "weekly"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When the team takes live chats: weekly hours in an IANA time zone, and dates that differ. Outside them a new chat is an offline message (a ticket, or a chat queued for later, as the widget says). A chat already waiting when they close is still served by whoever is there. Null: always open."
+                        },
                         "routingStrategy": {
                           "description": "How the team's queue is handed out; `manual` until it is set.",
                           "maxLength": 64,
@@ -63421,6 +63980,9 @@
                       "required": [
                         "departmentId",
                         "routingStrategy",
+                        "officeHours",
+                        "maxQueueLength",
+                        "maxConcurrentChats",
                         "updatedAt"
                       ],
                       "type": "object"
@@ -204091,6 +204653,8 @@
     "helpdesk.not_assigned_to_you",
     "helpdesk.not_message_author",
     "helpdesk.note_not_editable",
+    "helpdesk.office_hours_invalid",
+    "helpdesk.over_capacity",
     "helpdesk.rate_limited",
     "helpdesk.requester_not_found",
     "helpdesk.routing_strategy_unknown",

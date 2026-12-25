@@ -1162,7 +1162,7 @@ Screen `helpdesk-agent`.
 | `POST /admin/helpdesk/me/heartbeat` | `postHelpdeskMeHeartbeat` | Keep the caller present for routing              | `helpdesk_conversations.process` | experimental | [scenarios](../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_me_heartbeat.md) |
 | `PUT /admin/helpdesk/me/status`     | `putHelpdeskMeStatus`     | Declare the caller ONLINE, AWAY or OFFLINE       | `helpdesk_conversations.process` | experimental | [scenarios](../endpoints/scenarios/admin-helpdesk/PUT_admin_helpdesk_me_status.md)     |
 
-### A team's helpdesk settings: how its queue is routed
+### A team's helpdesk settings: how its queue is routed, its chat hours and limits
 
 Screen `helpdesk-settings`.
 
