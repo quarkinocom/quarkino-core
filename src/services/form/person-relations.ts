@@ -1,5 +1,5 @@
 import { Prisma } from "../../generated/prisma/client.js";
-import { definePersonRelation } from "../../services/user/person-reach.js";
+import { definePersonRelation } from "../user/person-reach.js";
 
 /** Who has written to an organisation through its forms, cases and pages, signed in. */
 export const ENGAGEMENT_PERSON_RELATIONS = [

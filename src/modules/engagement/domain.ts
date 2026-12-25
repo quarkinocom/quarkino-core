@@ -1,4 +1,4 @@
-import { ENGAGEMENT_PERSON_RELATIONS } from "./person-relations.js";
+import { ENGAGEMENT_PERSON_RELATIONS } from "../../services/form/person-relations.js";
 import { ENGAGEMENT_MERGE_STEPS } from "./account-merge.js";
 import { FORM_SUBMITTED, REVIEW_MODERATED } from "./public/events.js";
 import type { Contributions } from "../contributions.js";
