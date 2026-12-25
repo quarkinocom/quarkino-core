@@ -803,9 +803,17 @@ describe("DELETE /admin/media/{id} — refused while it is used, forced with a r
     await expectPersisted("asset", { id: image.id }, { kind: "IMAGE" });
     expect(objects.size, "a refused delete removes nothing").toBe(5);
 
+    const { originalName } = await prisma.asset.findUniqueOrThrow({ where: { id: image.id } });
     expect((await del(H, `/admin/media/${image.id}?force=true`)).statusCode).toBe(204);
     await expectGone("asset", { id: image.id });
     await expectPersisted("auditLog", { targetId: image.id }, { action: "media.force_deleted" });
+    // The operator's own delete from the library keeps the file's name: "who
+    // deleted our logo" is what the entry is for.
+    const forced = await prisma.auditLog.findFirstOrThrow({ where: { targetId: image.id } });
+    expect(forced.metadata, "the operator's delete no longer names the file").toMatchObject({
+      cause: "operator",
+      originalName,
+    });
 
     // The entry's JSON still holds the id — it is not a foreign key and nothing
     // rewrites it — so the guarantee is the RESOLVER's: a reference it cannot
@@ -1024,9 +1032,17 @@ describe("POST /admin/bulk/media — delete (D12 of #1470)", () => {
     await entryHolding(H, used.id);
     const unused = await anImage(H, 90, 70);
 
+    const { originalName } = await prisma.asset.findUniqueOrThrow({ where: { id: unused.id } });
     const res = await bulk(H, [used.id, unused.id]);
 
     expect(res.statusCode, res.body).toBe(200);
+    const audited = await prisma.auditLog.findFirstOrThrow({
+      where: { targetId: unused.id, action: "media.deleted" },
+    });
+    expect(audited.metadata, "the operator's batch delete no longer names the file").toMatchObject({
+      cause: "operator",
+      originalName,
+    });
     expect(res.json()).toMatchObject({ processed: 2, succeeded: 1, failed: 1 });
     expect(await assetRow(unused.id)).toBeNull();
     expect(await assetRow(used.id), "an asset in use was deleted").not.toBeNull();

@@ -48,6 +48,7 @@ vi.mock("../../../../src/services/notifications/notify.js", () => ({
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
+const { expectUnnamedMediaDeletion } = await import("../../../helpers/assets.js");
 const { asUser } = await import("../../../helpers/actors.js");
 const { setFeature } = await import("../../../helpers/features.js");
 const { resetRecipientCounts } = await import("../../../helpers/recipient-counts.js");
@@ -562,11 +563,14 @@ describe("POST …/messages/{mid}/redact — the message's files go with its tex
     ]);
   });
 
-  it("S17 200 · audit — the entry counts the files that went, an unlisted one included, and names none", async () => {
+  it("S17 200 · audit — the entry counts the files taken off the message, an unlisted one included, and names none; nor does each file's media.deleted", async () => {
     const { a, moderator, c } = await world();
     const message = await fromRequester(c.id);
-    await fileOn(a.id, message.id, { name: "passport-front.pdf" });
-    await fileOn(a.id, message.id, { scanStatus: "INFECTED", name: "passport-back.pdf" });
+    const front = await fileOn(a.id, message.id, { name: "passport-front.pdf" });
+    const back = await fileOn(a.id, message.id, {
+      scanStatus: "INFECTED",
+      name: "passport-back.pdf",
+    });
     expect(
       (await redact(c.id, message.id, moderator.headers, "an identity document")).statusCode,
     ).toBe(200);
@@ -576,6 +580,21 @@ describe("POST …/messages/{mid}/redact — the message's files go with its tex
       files: 2,
     });
     expect(JSON.stringify(entry!.metadata)).not.toContain("passport");
+    // The media layer's entry for each removed asset: the cause, type and
+    // size, never the name; the redaction is not finished while the log
+    // still says "passport-front.pdf".
+    for (const file of [front, back]) {
+      await expectUnnamedMediaDeletion(file.id, "redaction", {
+        mimeType: "application/pdf",
+        sizeBytes: 8,
+      });
+    }
+    const entries = await prisma.auditLog.findMany({
+      where: { targetId: { in: [front.id, back.id] } },
+    });
+    expect(JSON.stringify(entries), "an audit entry still names a redacted file").not.toContain(
+      "passport",
+    );
   });
 
   it("S18 200 · happy — a message with files and no text is redacted too", async () => {

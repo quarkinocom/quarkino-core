@@ -13,6 +13,7 @@ vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
 }));
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { expectUnnamedMediaDeletion } = await import("../helpers/assets.js");
 const { runOrphanPurge, ORPHAN_PURGE_ENABLED_KEY, ORPHAN_PURGE_REASON } =
   await import("../../src/services/media/orphan-purge.service.js");
 
@@ -102,6 +103,8 @@ describe("runOrphanPurge (#158 G)", () => {
     expect(storage.objects.has(orphan.storageKey)).toBe(false);
     const audit = await prisma.auditLog.findFirstOrThrow({ where: { targetId: orphan.id } });
     expect(audit.metadata).toMatchObject({ reason: ORPHAN_PURGE_REASON });
+    // A purge, not a person: the entry describes the file and never names it.
+    await expectUnnamedMediaDeletion(orphan.id, "purge", { mimeType: "image/png", sizeBytes: 4 });
   });
 
   it("🔴 O3: never purges a private asset", async () => {

@@ -69,6 +69,7 @@ vi.mock("../../src/services/helpdesk/realtime/state-events.js", async (importOri
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { expectUnnamedMediaDeletion } = await import("../helpers/assets.js");
 const { setFeature } = await import("../helpers/features.js");
 const { expectError } = await import("../helpers/contract.js");
 const { asUser } = await import("../helpers/actors.js");
@@ -327,6 +328,12 @@ describe("an erasure of a requester", () => {
       "We have sent a replacement.",
     ]);
     expect(await goneFromTheStore(receipt)).toEqual(GONE);
+    // The media layer's entry for her file says it was an erasure, and what
+    // kind of file it was; it does not keep its name.
+    await expectUnnamedMediaDeletion(receipt.id, "erasure", {
+      mimeType: "application/pdf",
+      sizeBytes: 4,
+    });
 
     const revoked = await prisma.helpdeskVisitor.findUniqueOrThrow({ where: { id: visitor.id } });
     expect(revoked.userId).toBeNull();
@@ -810,6 +817,12 @@ describe("retention of a closed conversation (item 5, 6f)", () => {
     expect(await prisma.helpdeskConversation.count({ where: { id: old.id } })).toBe(0);
     expect(await goneFromTheStore(sent)).toEqual(GONE);
     expect(await goneFromTheStore(unsent)).toEqual(GONE);
+    for (const purged of [sent, unsent]) {
+      await expectUnnamedMediaDeletion(purged.id, "purge", {
+        mimeType: "application/pdf",
+        sizeBytes: 4,
+      });
+    }
     expect(
       (await prisma.helpdeskConversation.findMany({ select: { id: true } }))
         .map((row) => row.id)

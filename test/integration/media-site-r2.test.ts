@@ -108,7 +108,7 @@ describe("DELETE /admin/media/{id} — F-406: every deletion is audited", () => 
   it("🔴 F-406: an ordinary delete leaves a row with the actor, the name and forced=false", async () => {
     const { storage } = memoryStorage();
     const asset = await makeAsset("logo");
-    await deleteMedia(asset.id, storage, { actorId: "user_operator" });
+    await deleteMedia(asset.id, storage, { actorId: "user_operator", cause: "operator" });
     const row = await prisma.auditLog.findFirst({
       where: { targetId: asset.id, action: AuditAction.MediaDeleted },
     });
@@ -117,11 +117,33 @@ describe("DELETE /admin/media/{id} — F-406: every deletion is audited", () => 
     expect(row!.metadata).toMatchObject({ originalName: "logo.pdf", forced: false });
   });
 
+  it("🔴 a delete that does not say it is the operator's leaves no name, only the type and size", async () => {
+    // The safe default: a caller that forgets the cause deletes somebody's
+    // file without leaving its name behind in the log.
+    const { storage } = memoryStorage();
+    const asset = await makeAsset("passport-sara");
+    await deleteMedia(asset.id, storage);
+    const row = await prisma.auditLog.findFirst({
+      where: { targetId: asset.id, action: AuditAction.MediaDeleted },
+    });
+    expect(row, "the deletion was not audited").not.toBeNull();
+    expect(row!.metadata).toMatchObject({
+      mimeType: asset.mimeType,
+      sizeBytes: asset.sizeBytes,
+      forced: false,
+    });
+    expect(JSON.stringify(row!.metadata), "the entry names the file").not.toContain("passport");
+  });
+
   it("🔴 F-406: a forced delete over a text reference is audited as forced", async () => {
     const { storage } = memoryStorage();
     const asset = await makeAsset("text-forced");
     await entryNaming(asset.id);
-    await deleteMedia(asset.id, storage, { force: true, actorId: "user_operator" });
+    await deleteMedia(asset.id, storage, {
+      force: true,
+      actorId: "user_operator",
+      cause: "operator",
+    });
     const row = await prisma.auditLog.findFirst({
       where: { targetId: asset.id, action: AuditAction.MediaForceDeleted },
     });

@@ -375,7 +375,7 @@ export async function redactMessage(
   });
   if (!done) throw new ConflictError({ messageKey: "helpdesk.message_not_redactable" });
   const { row: redacted, files } = done;
-  await removeHelpdeskFiles(files.assetIds, "helpdesk: the message was redacted");
+  await removeHelpdeskFiles(files.assetIds, "helpdesk: the message was redacted", "redaction");
   await recordAudit(
     {
       actorId: scope.userId,

@@ -8,7 +8,11 @@ import {
 } from "../../../repositories/helpdesk/lifecycle.repository.js";
 import { AppError } from "../../../utils/app-error.js";
 import type { ImageVariant } from "../../media/image-pipeline.js";
-import { deleteMedia, sameLocationNames } from "../../media/media.service.js";
+import {
+  deleteMedia,
+  sameLocationNames,
+  type MediaDeleteCause,
+} from "../../media/media.service.js";
 
 /**
  * A conversation's files, when what holds them goes (#182 C12, D-011 §4.8).
@@ -28,16 +32,21 @@ import { deleteMedia, sameLocationNames } from "../../media/media.service.js";
  * elsewhere (the media layer refuses it) is kept; one already gone is skipped.
  * Never throws: the purge or the erasure that called it has committed, and an
  * object left behind is a cost, not a person's data still named.
+ *
+ * `cause` is the caller's (a redaction, a purge, an erasure), never an
+ * operator's: the media layer's audit entry for each asset then describes the
+ * file by its type and size and does not name it.
  */
 export async function removeHelpdeskFiles(
   assetIds: readonly string[],
   reason: string,
+  cause: Exclude<MediaDeleteCause, "operator" | "owner">,
 ): Promise<{ removed: number; kept: number }> {
   let removed = 0;
   let kept = 0;
   for (const id of assetIds) {
     try {
-      await deleteMedia(id, undefined, { reason });
+      await deleteMedia(id, undefined, { reason, cause });
       removed += 1;
     } catch (error) {
       if (error instanceof AppError && error.statusCode === 404) continue;
