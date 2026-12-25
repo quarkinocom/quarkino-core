@@ -22,7 +22,7 @@ The `helpdesk_attachment` policy: private; JPEG, PNG, WebP, PDF; at most 10 MB. 
 | --- | -------------------------- | ------------------------------- | ---------- |
 | S1  | a PDF                      | 201                             | happy      |
 | S2  | a shell script             | 422 `upload.type_not_allowed`   | validation |
-| S3  | over 10 MB                 | 413                             | validation |
+| S3  | over 10 MB                 | 422 `upload.too_large`          | validation |
 | S4  | the widget offers no files | 403                             | forbidden  |
 | S5  | a closed conversation      | 409 `helpdesk.closed_read_only` | conflict   |
 | S6  | a 21st an hour             | 429                             | ratelimit  |

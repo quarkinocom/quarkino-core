@@ -66,8 +66,14 @@ const { appendMessage } = await import("../../../src/modules/helpdesk/public/ind
 const { resetWidgetCachesForTests } =
   await import("../../../src/services/helpdesk/chat/widget-page.service.js");
 const { CHAT_TRANSCRIPT_EVENT } = await import("../../../src/services/helpdesk/chat/events.js");
-const { SITE, base, openChat, organization, visitorOf, widget, widgetCall } =
+const { OWN_PAGE, SITE, base, openChat, organization, visitorOf, widget, widgetCall } =
   await import("../../helpers/helpdesk-widget.js");
+const { asUser } = await import("../../helpers/actors.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
+const { MAX_FORM_FILE_BYTES } = await import("../../../src/services/media/policy-defaults.js");
+const { buildExportBundle } = await import("../../../src/services/privacy/export-bundle.js");
+const { softDeleteUserIfAllowed } =
+  await import("../../../src/repositories/user/user.repository.js");
 
 /**
  * The chat widget's public API (#183 D3), route by route, as a visitor's page
@@ -582,5 +588,182 @@ describe("POST /helpdesk/widgets/{key}/realtime-tickets", () => {
     await widgetCall(app, "POST", `${base(w)}/conversations/${id}/end`, { token: v.token });
     const none = await widgetCall(app, "POST", `${base(w)}/realtime-tickets`, { token: v.token });
     expect(expectError(none, 409, "CONFLICT").key).toBe("helpdesk.chat_not_open");
+  });
+});
+
+describe("in the instance's own organisation", () => {
+  it("a widget of the root organisation serves a whole chat, its realtime ticket included", async () => {
+    const w = await widget(ROOT_ORGANIZATION_ID);
+    expect((await widgetCall(app, "GET", base(w), {})).statusCode).toBe(200);
+    const v = await visitorOf(app, w);
+    const { conversation } = await openChat(app, w, { token: v.token });
+    const sent = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations/${conversation.id}/messages`,
+      { token: v.token },
+      { body: "still here", clientMessageId: randomUUID() },
+    );
+    expect(sent.statusCode, sent.body).toBe(201);
+    const ticket = await widgetCall(app, "POST", `${base(w)}/realtime-tickets`, { token: v.token });
+    expect(ticket.statusCode, ticket.body).toBe(200);
+    expect(ticket.json().topics).toEqual([`helpdesk.thread:${conversation.id}`]);
+    const end = await widgetCall(app, "POST", `${base(w)}/conversations/${conversation.id}/end`, {
+      token: v.token,
+    });
+    expect(end.json()).toMatchObject({ isOpen: false, chat: { state: "ended" } });
+  });
+});
+
+describe("a conversation that became a ticket", () => {
+  async function aTicket() {
+    const w = await widget((await organization()).id, { offlineMode: "ticket" });
+    const v = await visitorOf(app, w);
+    const res = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations`,
+      { token: v.token },
+      {
+        body: "Are you open?",
+        clientMessageId: randomUUID(),
+        preChat: { email: "late@example.test" },
+      },
+    );
+    expect(res.statusCode, res.body).toBe(201);
+    return { w, v, id: res.json().conversation.id as string };
+  }
+
+  it("a message is the visitor's reply on the ticket, written as the visitor", async () => {
+    const { w, v, id } = await aTicket();
+    const res = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations/${id}/messages`,
+      {
+        token: v.token,
+      },
+      { body: "Hello?", clientMessageId: randomUUID() },
+    );
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json()).toMatchObject({ seq: 2, author: { type: "requester" } });
+    const row = await prisma.helpdeskMessage.findUniqueOrThrow({ where: { id: res.json().id } });
+    expect(row).toMatchObject({
+      authorType: "REQUESTER",
+      authorVisitorId: v.visitorId,
+      authorUserId: null,
+    });
+  });
+
+  it("has no chat to end: 409", async () => {
+    const { w, v, id } = await aTicket();
+    const res = await widgetCall(app, "POST", `${base(w)}/conversations/${id}/end`, {
+      token: v.token,
+    });
+    expect(expectError(res, 409, "CONFLICT").key).toBe("helpdesk.not_a_chat");
+  });
+});
+
+describe("files, at their bounds", () => {
+  it("a closed conversation takes no file", async () => {
+    const { w, v, id } = await aChat();
+    await widgetCall(app, "POST", `${base(w)}/conversations/${id}/end`, { token: v.token });
+    const part = multipart("receipt.pdf", "application/pdf", PDF);
+    const res = await app.inject({
+      method: "POST",
+      url: `${base(w)}/conversations/${id}/attachments`,
+      headers: { origin: SITE, "x-helpdesk-visitor": v.token, ...part.headers },
+      payload: part.payload,
+    });
+    expect(expectError(res, 409, "CONFLICT").key).toBe("helpdesk.closed_read_only");
+  });
+
+  it(`a file over ${MAX_FORM_FILE_BYTES} bytes is 422 `upload.too_large`, async () => {
+    const { w, v, id } = await aChat();
+    const big = Buffer.concat([PDF, Buffer.alloc(MAX_FORM_FILE_BYTES, 0x20)]);
+    const part = multipart("big.pdf", "application/pdf", big);
+    const res = await app.inject({
+      method: "POST",
+      url: `${base(w)}/conversations/${id}/attachments`,
+      headers: { origin: SITE, "x-helpdesk-visitor": v.token, ...part.headers },
+      payload: part.payload,
+    });
+    expect(expectError(res, 422, "MEDIA_TOO_LARGE").key).toBe("upload.too_large");
+    expect(await prisma.asset.count()).toBe(0);
+  });
+
+  it("signed in but not linked yet, the visitor still opens its own file", async () => {
+    const org = await organization();
+    const w = await widget(org.id, {
+      identityMode: "instance_session",
+      allowedOrigins: [SITE, OWN_PAGE],
+    });
+    const v = await visitorOf(app, w);
+    const { conversation } = await openChat(app, w, { token: v.token });
+    const part = multipart("receipt.pdf", "application/pdf", PDF);
+    const up = await app.inject({
+      method: "POST",
+      url: `${base(w)}/conversations/${conversation.id}/attachments`,
+      headers: { origin: SITE, "x-helpdesk-visitor": v.token, ...part.headers },
+      payload: part.payload,
+    });
+    const assetId = up.json().id as string;
+    await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations/${conversation.id}/messages`,
+      {
+        token: v.token,
+      },
+      { body: "here", clientMessageId: randomUUID(), attachmentIds: [assetId] },
+    );
+    const person = await asUser(app);
+    const link = await widgetCall(app, "GET", `${base(w)}/attachments/${assetId}/link`, {
+      token: v.token,
+      origin: OWN_PAGE,
+      cookie: person.cookie,
+    });
+    expect(link.statusCode, link.body).toBe(200);
+    // A read links nobody.
+    const visitor = await prisma.helpdeskVisitor.findUniqueOrThrow({ where: { id: v.visitorId } });
+    expect(visitor.userId).toBeNull();
+  });
+});
+
+describe("a rating, in the person's export and erasure", () => {
+  it("the export carries the rating; the erasure takes its comment and keeps the verdict", async () => {
+    const org = await organization();
+    const w = await widget(org.id, {
+      identityMode: "instance_session",
+      allowedOrigins: [SITE, OWN_PAGE],
+    });
+    const v = await visitorOf(app, w);
+    const person = await asUser(app);
+    const as = { token: v.token, origin: OWN_PAGE, cookie: person.cookie };
+    const { conversation } = await openChat(app, w, as);
+    await widgetCall(app, "POST", `${base(w)}/conversations/${conversation.id}/end`, as);
+    const rated = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations/${conversation.id}/rating`,
+      as,
+      {
+        up: true,
+        comment: "Quick and kind",
+      },
+    );
+    expect(rated.statusCode, rated.body).toBe(200);
+
+    const support = (await buildExportBundle(person.id)).sections.support as {
+      chats: { rating: { up: boolean; comment: string | null; at: string } | null }[];
+    }[];
+    expect(support).toHaveLength(1);
+    expect(support[0]!.chats[0]!.rating).toMatchObject({ up: true, comment: "Quick and kind" });
+
+    expect(await softDeleteUserIfAllowed(person.id)).toBe("ok");
+    const session = await prisma.helpdeskChatSession.findFirstOrThrow({
+      where: { conversationId: conversation.id },
+    });
+    expect(session).toMatchObject({ ratingUp: true, ratingComment: null });
   });
 });

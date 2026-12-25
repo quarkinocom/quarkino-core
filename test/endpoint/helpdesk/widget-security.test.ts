@@ -25,6 +25,8 @@ const { mayReadThread, resetAudienceCachesForTests } =
   await import("../../../src/services/helpdesk/realtime/audiences.js");
 const { VISITOR_PRINCIPAL_TYPE } =
   await import("../../../src/services/helpdesk/chat/visitor-principal.js");
+const { honouredSession } =
+  await import("../../../src/controllers/helpdesk/widget-api.controller.js");
 const {
   OWN_PAGE,
   SITE,
@@ -155,6 +157,33 @@ describe("rule 1 — a linked visitor's token alone opens no account conversatio
       where: { id: opened.conversation.id },
     });
     expect(row.requesterUserId).toBeNull();
+  });
+
+  it("🔒 replaying the clientMessageId that opened the account's conversation answers none of it on the token alone", async () => {
+    const { w } = await linkingWidget();
+    const v = await visitorOf(app, w);
+    const person = await asUser(app);
+    const clientMessageId = randomUUID();
+    const opened = await openChat(
+      app,
+      w,
+      { token: v.token, origin: OWN_PAGE, cookie: person.cookie },
+      { clientMessageId, body: "my account's question" },
+    );
+    const res = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations`,
+      { token: v.token },
+      {
+        body: "my account's question",
+        clientMessageId,
+      },
+    );
+    expect(res.statusCode, "a replay must not answer the account's conversation").toBe(409);
+    expect(expectError(res, 409, "CONFLICT").key).toBe("helpdesk.message_id_taken");
+    expect(res.body).not.toContain(opened.conversation.id);
+    expect(res.body).not.toContain("my account's question");
   });
 
   it("🔒 the realtime ticket on the token alone never names the account's conversation", async () => {
@@ -305,6 +334,32 @@ describe("rule 2 — a session counts only from the instance's own origins", () 
       headers: { origin: SITE },
     });
     expect(res.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+});
+
+describe("rule 2 — which session the widget's routes honour (`honouredSession`)", () => {
+  /** A request as `authenticateOptional` leaves it. */
+  const requestOf = (over: { userId?: string; impersonatorId?: string; origin?: string }) =>
+    ({
+      authUserId: over.userId,
+      impersonatorId: over.impersonatorId,
+      headers: over.origin === undefined ? {} : { origin: over.origin },
+      server: app,
+    }) as unknown as Parameters<typeof honouredSession>[0];
+
+  it("🔒 a support visit acting as the customer is never the customer here", () => {
+    expect(
+      honouredSession(requestOf({ userId: "u1", impersonatorId: "op1", origin: OWN_PAGE })),
+      "an impersonated session must not count as the person's",
+    ).toBeNull();
+    expect(honouredSession(requestOf({ userId: "u1", impersonatorId: "op1" }))).toBeNull();
+  });
+
+  it("🔒 the person's own session from the widget's site is not honoured; from an instance page or no page it is", () => {
+    expect(honouredSession(requestOf({ userId: "u1", origin: SITE }))).toBeNull();
+    expect(honouredSession(requestOf({ userId: "u1", origin: OWN_PAGE }))).toBe("u1");
+    expect(honouredSession(requestOf({ userId: "u1" }))).toBe("u1");
+    expect(honouredSession(requestOf({ origin: OWN_PAGE }))).toBeNull();
   });
 });
 
@@ -469,6 +524,33 @@ describe("rule 6 — one visitor never reads another's thread", () => {
       expect(expectError(res, 404, "NOT_FOUND").key).toBe("helpdesk.conversation_not_found");
     }
     expect((await widgetCall(app, "GET", `${base(w)}/conversations`, as)).json().total).toBe(0);
+  });
+
+  it("🔒 visitor B replaying A's clientMessageId answers none of A's conversation", async () => {
+    const w = await widget((await organization()).id);
+    const a = await visitorOf(app, w);
+    const b = await visitorOf(app, w);
+    const clientMessageId = randomUUID();
+    const opened = await openChat(
+      app,
+      w,
+      { token: a.token },
+      { clientMessageId, body: "A's secret" },
+    );
+    const res = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations`,
+      { token: b.token },
+      {
+        body: "anything",
+        clientMessageId,
+      },
+    );
+    expect(res.statusCode, "a replay must not answer another visitor's conversation").toBe(409);
+    expect(expectError(res, 409, "CONFLICT").key).toBe("helpdesk.message_id_taken");
+    expect(res.body).not.toContain(opened.conversation.id);
+    expect(res.body).not.toContain("A's secret");
   });
 
   it("🔒 a visitor of widget X presenting its token at widget Y of the same organisation is the one 401", async () => {

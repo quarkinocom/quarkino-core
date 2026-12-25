@@ -153,7 +153,7 @@ the requester's export, and its comment is erased with the requester.
 | What is different                                         | Answer                          | What they see     | Next            |
 | --------------------------------------------------------- | ------------------------------- | ----------------- | --------------- |
 | A type the policy refuses                                 | 422 `upload.type_not_allowed`   | "Not this file"   | Pick another    |
-| Over 10 MB                                                | 413 `media.file_too_large`      | "Too large"       | Pick another    |
+| Over 10 MB                                                | 422 `upload.too_large`          | "Too large"       | Pick another    |
 | The conversation is closed                                | 409 `helpdesk.closed_read_only` | Read only         | Start a new one |
 | A 21st file in an hour                                    | 429 `helpdesk.rate_limited`     | "Try again later" | Wait            |
 | A note's file, another visitor's, one that does not exist | 404                             | Nothing           | None            |
