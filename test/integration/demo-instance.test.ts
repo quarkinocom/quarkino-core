@@ -241,6 +241,9 @@ const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
   "/admin/helpdesk/conversations":
     "an organisation's support conversations. The `helpdesk` module runs only where an instance " +
     "names it, and a demo does not: its desk is opt-in, and a conversation is a person's message.",
+  "/admin/helpdesk/canned-replies":
+    "an organisation's canned replies (#182 C11). The same `helpdesk` module, which a demo does " +
+    "not run: with no desk there is no route, and no reply could be seeded that anybody could open.",
 
   // --- the feature is off -------------------------------------------------
   "/admin/wallet/top-up-products/":
@@ -459,7 +462,11 @@ describe("the demo instance (T62.6)", () => {
     }
 
     // Every other surface was asked.
-    expect(notServed).toEqual(["/admin/chat-bots/updates", "/admin/helpdesk/conversations"]);
+    expect(notServed).toEqual([
+      "/admin/chat-bots/updates",
+      "/admin/helpdesk/canned-replies",
+      "/admin/helpdesk/conversations",
+    ]);
     expect(
       empty,
       `these admin surfaces have nothing to show in a demo. Seed them, or add them to\n` +
