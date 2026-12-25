@@ -85,10 +85,8 @@ describe("GET /me/notification-preferences — the support desk's switch (#182 C
   it("is read from the membership, and leaves the page when that membership is suspended", async () => {
     const org = await organization();
     const agent = await operator(app, org, ["helpdesk:work"]);
-    // The minted operator also holds the role globally, which acting at the
-    // root would read; without it the membership is the only standing left.
-    await prisma.roleAssignment.deleteMany({ where: { userId: agent.id } });
-    await invalidateUser(agent.id);
+    // `operator()` holds the role through the membership only: it is the one
+    // standing they have, so suspending it must take the group away.
     expect(await keysOf(agent.cookie), "the membership alone shows it").toContain(GROUP);
 
     await prisma.membership.updateMany({

@@ -61,7 +61,7 @@ describe("GET /admin/helpdesk/me — the caller's status, presence and teams", (
     const a = await organization();
     const [t, gone] = [await team(a.id), await team(a.id)];
     await prisma.department.update({ where: { id: gone.id }, data: { isActive: false } });
-    const lead = await operator(app, a, ["helpdesk:work"], [t, gone], true);
+    const lead = await operator(app, a, ["helpdesk:work"], [t, gone], { lead: true });
     await prisma.helpdeskAgentProfile.create({
       data: { organizationId: a.id, userId: lead.id, status: "ONLINE", displayName: "Sam" },
     });

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { invalidateUser } from "../../src/services/authz/capability-resolver.js";
 import { appendMessage } from "../../src/services/helpdesk/core/message.service.js";
 import { asAdmin, asOperatorIn, type GrantableCapability } from "./actors.js";
 import { prisma } from "./db.js";
@@ -24,15 +25,41 @@ export function team(organizationId: string, key = `t_${unique()}`) {
   return prisma.department.create({ data: { organizationId, key, name: { en: "Team" } } });
 }
 
-/** An operator of `org` with `grants`, on `teams` (`lead` makes them each team's lead). */
+/** How far an {@link operator} reaches, and where they lead. */
+export interface OperatorOptions {
+  /** Each of `teams` is led by them. */
+  lead?: boolean;
+  /**
+   * `grants` held GLOBALLY as well, through a role assignment: they then hold
+   * them in the instance's own organisation (where everybody is enrolled) and
+   * at the root. Only for a test whose subject is that reach; an operator an
+   * organisation invites never has it.
+   */
+  allOrgs?: boolean;
+}
+
+/**
+ * An operator of `org` with `grants`, on `teams`, as an invitation leaves one:
+ * the grants come through the membership's role in `org` and nowhere else.
+ *
+ * Every account is enrolled in `org_root` by a trigger, so an actor that also
+ * held its grants through a global role assignment (what `asOperatorIn`
+ * mints) held them in `org_root` too, and a refusal aimed there was decided by
+ * that grant, not by the product. The global assignment is removed unless
+ * `allOrgs` asks for it; the role stays, the membership's.
+ */
 export async function operator(
   app: FastifyInstance,
   org: { id: string; key: string },
   grants: readonly GrantableCapability[],
   teams: readonly { id: string }[] = [],
-  lead = false,
+  { lead = false, allOrgs = false }: OperatorOptions = {},
 ) {
   const actor = await asOperatorIn(app, org, grants);
+  if (!allOrgs) {
+    await prisma.roleAssignment.deleteMany({ where: { userId: actor.id } });
+    await invalidateUser(actor.id);
+  }
   for (const t of teams) {
     await prisma.departmentMember.create({
       data: { departmentId: t.id, userId: actor.id, isLead: lead },
