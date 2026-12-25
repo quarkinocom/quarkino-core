@@ -16,6 +16,7 @@ import {
   postConversationReceipt,
   postConversationRelease,
   postConversationSpam,
+  postConversationTyping,
   postConversationsBulk,
 } from "../../controllers/helpdesk/admin-conversations.controller.js";
 import {
@@ -41,7 +42,9 @@ import {
   messageListResponseSchema,
   presenceBodySchema,
   receiptBodySchema,
+  typingBodySchema,
   type PresenceState,
+  type TypingTarget,
 } from "../../models/helpdesk/admin-conversations.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import { IF_MATCH_REQUIRED } from "../../models/openapi-extensions.js";
@@ -268,6 +271,44 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
       },
     },
     postConversationPresence,
+  );
+
+  // #183 D7 (D-011 K4): typing, said live on `helpdesk.deskLive` (and, for the
+  // reply, `helpdesk.threadLive`), kept nowhere.
+  fastify.post<{ Params: { id: string }; Body: { active: boolean; target: TypingTarget } }>(
+    "/conversations/:id/typing",
+    {
+      schema: {
+        tags: [tag],
+        summary: "Say the caller is typing in a conversation, or has stopped",
+        operationId: "postHelpdeskConversationTyping",
+        description:
+          "Said live and kept nowhere: not in the database, not in a topic's log, so a " +
+          "reconnect replays none of it. Told to the operators who can see the conversation " +
+          "(`helpdesk.deskLive` `typing`, with the caller's id and `target`); for `target: " +
+          '"reply"` the requester is told too, by the caller\'s display name only ' +
+          '(`helpdesk.threadLive`), and for `"note"` never. Post `active: true` again at most ' +
+          "every 2 s while typing (one per 2 s per caller and conversation, 429 " +
+          "`helpdesk.typing_too_frequent` with `Retry-After`), and `active: false` on stopping, " +
+          "which is never refused. With the realtime layer off it is still 204, and nothing is " +
+          "said. Asks `helpdesk_conversations.view`." +
+          SCOPE_NOTE +
+          NOT_FOUND_NOTE,
+        "x-stability": STABILITY,
+        security: sec,
+        params: conversationIdParamsSchema,
+        body: typingBodySchema,
+        response: {
+          204: { type: "null", description: "Said, or nobody is listening." },
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          429: errorRef,
+        },
+      },
+    },
+    postConversationTyping,
   );
 
   // -------------------------------------------------------------------------

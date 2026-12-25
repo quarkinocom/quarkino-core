@@ -106,10 +106,11 @@ All under `/admin/helpdesk`. The list's filters only narrow.
 
 Two small writes record the operator's own reading and attention. They ask the read permission:
 
-| Operation                                          | What it does                                                                                    |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `POST /admin/helpdesk/conversations/{id}/receipts` | `{ readSeq }`: what the operator has read. Only rises; `unread` in the list follows it          |
-| `POST /admin/helpdesk/conversations/{id}/presence` | `{ state: viewing\|typing\|left }`: see [Presence and heartbeat](#presence-and-heartbeat) below |
+| Operation                                          | What it does                                                                                                                                                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/helpdesk/conversations/{id}/receipts` | `{ readSeq }`: what the operator has read. Only rises; `unread` in the list follows it                                                                                                               |
+| `POST /admin/helpdesk/conversations/{id}/presence` | `{ state: viewing\|typing\|left }`: see [Presence and heartbeat](#presence-and-heartbeat) below                                                                                                      |
+| `POST /admin/helpdesk/conversations/{id}/typing`   | `{ active, target: reply\|note }`: 204, said live on `helpdesk.deskLive` (and a reply's typing on `helpdesk.thread` live as `helpdesk.threadLive`); never stored. At most one `active: true` per 2 s |
 
 ## The desk's writes
 
@@ -155,12 +156,14 @@ The helpdesk speaks on the kernel's realtime layer (`/ws` or Server-Sent Events,
 every event's shape is in [realtime-kinds.md](realtime-kinds.md)). Where `realtime` is off, nothing is
 live: poll the counts and the open thread instead.
 
-| Kind              | Topic id                               | Who may read it                                                                | Events                                                 |
-| ----------------- | -------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| `helpdesk.desk`   | the conversation's id                  | The operators who may see it, as `GET …/conversations/{id}`                    | `message`, `message_updated`, `conversation`, `ticket` |
-| `helpdesk.agent`  | `<organizationId>_<userId>`            | That operator, while they hold `helpdesk:work` there                           | `conversation`, `assigned`, `unassigned`               |
-| `helpdesk.queue`  | a team's id, or `org_<organizationId>` | Whoever would see an unassigned conversation waiting in that team, or unrouted | `conversation`, `removed`                              |
-| `helpdesk.thread` | the conversation's id                  | Its signed-in requester only. Never an operator                                | `message`, `message_updated`, `ticket`                 |
+| Kind                  | Topic id                               | Who may read it                                                                | Events                                                                                                                                          |
+| --------------------- | -------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `helpdesk.desk`       | the conversation's id                  | The operators who may see it, as `GET …/conversations/{id}`                    | `message`, `message_updated`, `conversation`, `ticket`                                                                                          |
+| `helpdesk.agent`      | `<organizationId>_<userId>`            | That operator, while they hold `helpdesk:work` there                           | `conversation`, `assigned`, `unassigned`                                                                                                        |
+| `helpdesk.queue`      | a team's id, or `org_<organizationId>` | Whoever would see an unassigned conversation waiting in that team, or unrouted | `conversation`, `removed`                                                                                                                       |
+| `helpdesk.thread`     | the conversation's id                  | Its signed-in requester only. Never an operator                                | `message`, `message_updated`, `ticket`                                                                                                          |
+| `helpdesk.deskLive`   | the conversation's id                  | As `helpdesk.desk`                                                             | `typing { side, userId, active, target }` (the requester's `userId` is null), `viewers { viewing, typing }`. Live only: not logged, no catch-up |
+| `helpdesk.threadLive` | the conversation's id                  | As `helpdesk.thread`                                                           | `typing { side: "agent", active, name }` for a reply only, `viewers { agents: [{ name }] }`. Live only                                          |
 
 An operator client follows its `agent` topic, one `queue` per team (and the unrouted one where it
 sees them), and the `desk` of the conversation it has open. Who may read is asked in the
@@ -290,6 +293,7 @@ Every error has the standard envelope ([api-contract-standards.md](api-contract-
 | `helpdesk.chat_transfer_refused`       | 409    | The chat is offered to an agent who has not answered yet                                    | Wait, then try again                       |
 | `helpdesk.transfer_target_unavailable` | 422    | Nobody there can take a chat now: offline, away, at their limit or unable to work it        | Offer another agent or team                |
 | `helpdesk.ticket_exists`               | 409    | The conversation is a ticket already                                                        | Open the ticket                            |
+| `helpdesk.typing_too_frequent`         | 429    | A second `active: true` within 2 s (`Retry-After`)                                          | Send typing at most every 2 s              |
 | `helpdesk.chat_already_open`           | 409    | The widget's side only: the visitor already has a chat open on this widget                  | Carry on in it                             |
 | `helpdesk.chat_ended`                  | 409    | The widget's side only: the chat has ended and its reopen window passed                     | Start a new conversation                   |
 | `helpdesk.chat_not_ended`              | 409    | The widget's side only: a rating before the chat ended                                      | Offer the rating at the end                |

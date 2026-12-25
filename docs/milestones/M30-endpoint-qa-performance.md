@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**176 bundles · 1070 endpoints · 7 lanes.**
+**177 bundles · 1071 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 149       |
-| L6 commerce-back-office | 3        | 49      | 328       |
+| L6 commerce-back-office | 3        | 50      | 329       |
 | L7 platform-back-office | 3        | 65      | 377       |
 
 ---
@@ -1997,7 +1997,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 155 bundles, 909 endpoints
+## Phase 3 bundles — 156 bundles, 910 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -9376,6 +9376,46 @@ repeated here. On top of it, this bundle must show:
 1. A transcript goes to the address kept on the visitor; another one is 409.
 2. A rating is stored once, on an ended chat, and erased with the requester.
 3. A realtime ticket never names a conversation that names an account.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.255 — The helpdesk's live signals: typing, and who is looking `effort:S` · deps: T30.6
+
+**Goal / why:** Said live and kept nowhere (#183 D7, ADR D-011 K4). The scenario class is WHO IS TOLD: the desk by id and target, the requester by display name and only for a reply, and an operator out of scope neither told nor able to tell.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document. No test file in the suite reaches any of them — this bundle writes the first.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-conversations.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `POST /admin/helpdesk/conversations/{id}/typing`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A note's typing reaches the desk's live topic and never the requester's.
+2. Nothing is written: no row, no topic log, and a reconnect with a cursor replays none of it.
+3. With the realtime layer off the answer is still 204, nothing is said, and the no-op is counted.
 
 **Definition of Done (DoD):**
 

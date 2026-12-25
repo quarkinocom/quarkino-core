@@ -718,6 +718,7 @@ export const ERROR_KEYS: readonly string[] = [
   "helpdesk.transfer_not_allowed",
   "helpdesk.transfer_note_required",
   "helpdesk.transfer_target_unavailable",
+  "helpdesk.typing_too_frequent",
   "helpdesk.visitor_linked_elsewhere",
   "helpdesk.visitor_start_limited",
   "helpdesk.visitor_token_invalid",

@@ -4710,4 +4710,23 @@ export const BUNDLES: BundleDef[] = [
       "A realtime ticket never names a conversation that names an account.",
     ],
   },
+  {
+    id: "T30.255",
+    title: "The helpdesk's live signals: typing, and who is looking",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["POST /admin/helpdesk/conversations/{id}/typing"],
+    routes: ["src/routes/helpdesk/admin-conversations.routes.ts"],
+    focus:
+      "Said live and kept nowhere (#183 D7, ADR D-011 K4). The scenario class is WHO IS TOLD: " +
+      "the desk by id and target, the requester by display name and only for a reply, and an " +
+      "operator out of scope neither told nor able to tell.",
+    extraAcs: [
+      "A note's typing reaches the desk's live topic and never the requester's.",
+      "Nothing is written: no row, no topic log, and a reconnect with a cursor replays none of it.",
+      "With the realtime layer off the answer is still 204, nothing is said, and the no-op is counted.",
+    ],
+  },
 ];

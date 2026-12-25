@@ -49,22 +49,3 @@ export async function publishMessage(message: HelpdeskMessageRow): Promise<Publi
   ];
   return deliver(said, true);
 }
-
-/** One operator's attention on a conversation, as `POST …/presence` set it (D-011 §5.5). */
-export interface PresenceChange {
-  conversationId: string;
-  organizationId: string;
-  userId: string;
-  state: "viewing" | "typing" | "left";
-}
-
-/**
- * Tell the conversation's other operators who is looking at it (#182 C5a
- * seam): the `viewers` event of the live desk kind, `helpdesk.deskLive`. That
- * kind is D7's and not declared yet, so this is `skipped`; D7 fills it in,
- * publishing without `strict` as typing and viewers are published (a no-op
- * when off).
- */
-export function publishPresence(_change: PresenceChange): Promise<PublishOutcome> {
-  return Promise.resolve("skipped");
-}

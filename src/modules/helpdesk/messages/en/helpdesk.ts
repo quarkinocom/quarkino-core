@@ -121,4 +121,7 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
     "Your account has no email address to send the transcript to. Add one in your account first.",
   "helpdesk.transcript_awaits_answer":
     "A transcript can be emailed once someone from the team has answered in this chat.",
+  // #183 D7: typing, said live.
+  "helpdesk.typing_too_frequent":
+    "Typing is told at most once every 2 seconds. Keep typing; the next one will be taken.",
 };

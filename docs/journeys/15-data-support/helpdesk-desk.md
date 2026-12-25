@@ -4,7 +4,7 @@ An organisation's support operators work the conversations people opened with it
 live chats, in one thread each, with internal notes beside the public messages. This file tells
 what an operator reads at the desk (#182 C5a, D-011 §9.1): the queues, their badges, one
 conversation, its thread, and the two small writes that say what the operator has read and is
-looking at. Answering, assigning, tagging and the rest of what an operator writes are told in
+looking at, and the live signal that they are typing. Answering, assigning, tagging and the rest of what an operator writes are told in
 [helpdesk-desk-writes.md](helpdesk-desk-writes.md) (C5b).
 
 For a client other than the panel, [the operator API handbook](../../helpdesk-operator-api.md)
@@ -39,6 +39,9 @@ flowchart TD
   R -->|"unread falls"| L
   D -->|"while open, every few seconds"| P["Presence: viewing, typing"]
   P -->|"on closing it"| X["Presence: left"]
+  D -->|"while they type"| T["Typing: reply or note"]
+  P -.->|"live, kept nowhere"| V["Colleagues and the requester see who is looking"]
+  T -.->|"live, kept nowhere"| V
 ```
 
 ## Journeys
@@ -134,8 +137,15 @@ never moves this operator's `unread`.
 2. On closing it → `POST …/presence { state: "left" }` → 204.
 
 **Result.** Their state is held for 30 s in Redis, never in the database; `left` removes it at once.
-The live desk kind (`helpdesk.deskLive`, D7) will tell colleagues who is looking; push suppression
-reads the same hash.
+Each post also says the whole set of who has the conversation open, live and kept nowhere (#183 D7):
+
+- to the colleagues on its desk (`helpdesk.deskLive` `viewers { viewing: [userId], typing: [userId] }`),
+  for the collision warning;
+- to its signed-in requester (`helpdesk.threadLive` `viewers { agents: [{ name }] }`), by the display
+  name the thread's messages carry and nothing else: no id, and no "typing", since a presence
+  `typing` does not say whether it is the reply or a note.
+
+Push suppression reads the same hash.
 
 **If, and else.**
 
@@ -144,13 +154,51 @@ reads the same hash.
 | Two posts within 2 s on one conversation | 429 `helpdesk.rate_limited`, `Retry-After` | Nothing              | The next tick |
 | `left` right after `viewing`             | 204, never refused                         | Nothing              | —             |
 | Redis is away                            | 204, nothing held                          | Nobody sees them     | —             |
+| The realtime layer is off                | 204, held, nothing said                    | Nobody is told       | —             |
 
-**What else changes.** Nothing stored. `publishPresence` is called and answers `skipped` until the
-live desk kind (D7) exists; C9's kinds are the logged ones.
+**What else changes.** Nothing stored. The `viewers` events are live: a reconnect replays none, and
+nothing is said when a field lapses, so a client treats each `viewers` as the whole set and drops it
+30 s after the last one.
 
-**Order and time.** A state not posted again lapses after 30 s: a closed laptop shows nobody.
+**Order and time.** A state not posted again lapses after 30 s: a closed laptop shows nobody. The
+next post by anyone says the set without them.
 
 **Can it be taken back.** `left`.
+
+### J4. Say that they are typing
+
+**Where they are.** A conversation, open, the composer in front of them.
+
+1. As they type, at most every 2 s → `POST …/typing { active: true, target: "reply" | "note" }` → 204.
+2. When they stop, send, or switch to the other composer → `POST …/typing { active: false, target }`
+   → 204.
+
+**Result.** Said live and kept nowhere (#183 D7, D-011 K4): not in the database, not in a topic's log.
+
+- The colleagues on its desk are told `helpdesk.deskLive` `typing { side: "agent", userId, active,
+target }`.
+- For `target: "reply"` only, its signed-in requester is told `helpdesk.threadLive` `typing { side:
+"agent", active, name }`, by display name. A note's typing reaches the desk and nobody else.
+- A requester's own typing (the widget's route, D3) reaches the desk as `typing { side: "requester",
+userId: null, target: "reply" }`.
+
+**If, and else.**
+
+| What is different                                      | Answer                                              | What the person sees         | Next              |
+| ------------------------------------------------------ | --------------------------------------------------- | ---------------------------- | ----------------- |
+| A second `active: true` within 2 s                     | 429 `helpdesk.typing_too_frequent`, `Retry-After`   | Nothing: the indicator holds | The next tick     |
+| `active: false` right after `active: true`             | 204, never refused                                  | Nothing                      | —                 |
+| No `target`, or one that is not `reply` or `note`      | 400 `REQUEST_VALIDATION` on `target`                | Nothing                      | Fix the client    |
+| Another team's or organisation's, or a missing one     | 404 `helpdesk.conversation_not_found`; nothing said | "Not found"                  | Back to the queue |
+| The realtime layer, or the requester's feature, is off | 204; nothing said on that side                      | Nobody is told               | —                 |
+
+**What else changes.** Nothing stored. `target` is required, so a client that forgets it never tells
+the requester of a note.
+
+**Order and time.** A client lapses an indicator it has not been told again within a few seconds,
+so a closed tab does not leave a typist on the other side.
+
+**Can it be taken back.** `active: false`.
 
 ## Seen as a product
 
@@ -160,14 +208,17 @@ live desk kind (D7) exists; C9's kinds are the logged ones.
    wrote without giving one: the account is the instance's (#182 T1). Contact details a seller
    holds on its own orders do not reach the panel yet: the kernel's order port carries none.
 4. The detail does not list participants or who is viewing. Following answers the participants
-   ([helpdesk-desk-writes.md](helpdesk-desk-writes.md), J4); who is viewing comes with C9.
-5. A ticket can close without an operator: when its requester's account is erased (`requester_erased`,
+   ([helpdesk-desk-writes.md](helpdesk-desk-writes.md), J4); who is viewing is said live (J3), not
+   read, so a desk opened between two posts learns it at the next one, within 2 s to 30 s.
+5. There is no typing preview ("sneak peek") of the requester's text: the design gives it a per
+   organisation setting, which does not exist yet.
+6. A ticket can close without an operator: when its requester's account is erased (`requester_erased`,
    #182 C12), and an open guest conversation, answered or not, is purged by the retention backstop once
    its last public message is older than `helpdesk_retention_days`, after a notice to the organisation's
    ops inbox 30 days before. A reply restarts its clock; only closing it moves it to the closed clock,
    so a ticket left open after an answer still goes in the end.
 
-6. The back office's search box finds a conversation by ticket number, subject, requester name and
+7. The back office's search box finds a conversation by ticket number, subject, requester name and
    the email or phone the conversation holds, and the dashboard shows the badges as tiles (#182 C13,
    [panel-shell.md](../04-instance/panel-shell.md) J3, [dashboard.md](../04-instance/dashboard.md)).
    A seller's operator finds nobody by an address the seller was not given.
@@ -182,3 +233,4 @@ live desk kind (D7) exists; C9's kinds are the logged ones.
 | `GET /admin/helpdesk/conversations/{id}/messages`  | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_id_messages.md)  |
 | `POST /admin/helpdesk/conversations/{id}/receipts` | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_receipts.md) |
 | `POST /admin/helpdesk/conversations/{id}/presence` | J3      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_presence.md) |
+| `POST /admin/helpdesk/conversations/{id}/typing`   | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_typing.md)   |

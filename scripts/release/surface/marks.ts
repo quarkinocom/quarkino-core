@@ -51,7 +51,10 @@ const DEPARTMENTS =
   "shipped with #181 and no panel calls it yet; the helpdesk (#182) is the first module to route by teams, and what a lead may do there may change what a member row carries";
 
 const HELPDESK_DESK =
-  "shipped with #182 C5a and no panel calls it yet; the desk's views, counts and the requester panel will grow with the writes (C5b), mentions and SLA, and the live desk kind may change what presence answers";
+  "shipped with #182 C5a and no panel calls it yet; the desk's views, counts and the requester panel will grow with the writes (C5b), mentions and SLA, and what presence says live may still grow with the chat (#183)";
+
+const HELPDESK_LIVE =
+  "shipped with #183 D7 and no panel calls it yet; a typing preview of the requester's text (a per-organisation setting) and the widget's own typing route (D3) may still add to what it says";
 
 const HELPDESK_WRITES =
   "shipped with #182 C5b and no panel calls it yet; attachments, custom fields, mentions and the realtime edit event are still to come, and the SLA and routing lanes may add to what a move or a status change answers";
@@ -227,6 +230,7 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/helpdesk/conversations/{id}/messages": HELPDESK_DESK,
   "POST /admin/helpdesk/conversations/{id}/receipts": HELPDESK_DESK,
   "POST /admin/helpdesk/conversations/{id}/presence": HELPDESK_DESK,
+  "POST /admin/helpdesk/conversations/{id}/typing": HELPDESK_LIVE,
   "POST /admin/helpdesk/conversations/{id}/messages": HELPDESK_WRITES,
   "PATCH /admin/helpdesk/conversations/{id}/messages/{mid}": HELPDESK_WRITES,
   "POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact": HELPDESK_WRITES,

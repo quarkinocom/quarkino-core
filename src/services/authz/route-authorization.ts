@@ -54,6 +54,8 @@ export const ROUTE_AUTHORIZATION: Readonly<Record<string, Undeclared>> = {
   // asked in the handler, and the conversation the path names decides the rest.
   "/admin/helpdesk/conversations/:id/receipts": "target",
   "/admin/helpdesk/conversations/:id/presence": "target",
+  // #183 D7: the reader's typing, as presence.
+  "/admin/helpdesk/conversations/:id/typing": "target",
   // #182 C5b: the two writes whose guard is "either" (§9.1). The assignment
   // asks `helpdesk:assign` or `helpdesk:work` handing over one's own chat, the
   // bulk its action's verb; each in the handler, then the conversation's scope.

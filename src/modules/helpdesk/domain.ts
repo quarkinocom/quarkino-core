@@ -13,6 +13,7 @@ import { BUILT_IN_ROUTING_STRATEGIES } from "../../services/helpdesk/routing/str
 import { ticketFromFormHandler } from "../../services/helpdesk/ticket/intake.service.js";
 import { helpdeskRequesterEvents } from "../../services/helpdesk/guest/events.js";
 import { HELPDESK_STREAM_KINDS } from "../../services/helpdesk/realtime/kinds.js";
+import { HELPDESK_LIVE_STREAM_KINDS } from "../../services/helpdesk/realtime/live-kinds.js";
 import { helpdeskVisitorPrincipal } from "../../services/helpdesk/chat/visitor-principal.js";
 import { helpdeskChatEvents } from "../../services/helpdesk/chat/events.js";
 import { helpdeskRequesterErased } from "../../services/helpdesk/lifecycle/erasure.js";
@@ -83,7 +84,8 @@ export const HELPDESK_DOMAIN = {
   helpdeskRoutingStrategies: BUILT_IN_ROUTING_STRATEGIES,
   // #182 C9: what the open screens are told (D-011 §5.3): the requester's
   // thread, the desk's conversation, an operator's own list, and the queues.
-  streamKinds: [...HELPDESK_STREAM_KINDS],
+  // #183 D7 (K4): their live twins, typing and viewers, kept nowhere.
+  streamKinds: [...HELPDESK_STREAM_KINDS, ...HELPDESK_LIVE_STREAM_KINDS],
   // #183 D2 (D-011 §5.1, K3): a widget's visitor connects as a principal, not a
   // user; the layer asks the helpdesk whether one still stands.
   realtimePrincipals: [helpdeskVisitorPrincipal],

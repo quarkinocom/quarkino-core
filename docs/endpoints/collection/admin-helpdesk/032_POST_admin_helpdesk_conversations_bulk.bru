@@ -1,11 +1,11 @@
 meta {
-  name: Create a chat widget
+  name: Do one thing to many conversations, one result per id
   type: http
-  seq: 35
+  seq: 32
 }
 
 post {
-  url: {{baseUrl}}/admin/helpdesk/widgets
+  url: {{baseUrl}}/admin/helpdesk/conversations/bulk
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/helpdesk/widgets
+  POST /admin/helpdesk/conversations/bulk
   Tier: authenticated-write · Auth: admin
 }
