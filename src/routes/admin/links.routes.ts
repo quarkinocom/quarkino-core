@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { instanceWrite } from "../../plugins/instance-guard.js";
+import { instanceRead, instanceWrite } from "../../plugins/instance-guard.js";
 import {
   getNotFoundPaths,
   postNotFoundDismiss,
@@ -93,7 +93,8 @@ export default function adminLinkRoutes(fastify: FastifyInstance) {
   fastify.get<{ Querystring: NotFoundListQuery }>(
     "/not-found",
     {
-      onRequest: can_list,
+      // The addresses asked for on every organisation's pages.
+      onRequest: instanceRead(fastify, "links.list", "GET /admin/links/not-found"),
       schema: {
         tags: ["admin-links"],
         summary: "Collected broken URLs, busiest first",

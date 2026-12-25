@@ -47,7 +47,11 @@ const groupSchema = {
     taxExempt: { type: "boolean" },
     priceDisplayMode: { type: "string", enum: ["INCLUSIVE", "EXCLUSIVE"] },
     sortOrder: { type: "integer" },
-    memberCount: { type: "integer" },
+    memberCount: {
+      type: "integer",
+      description:
+        "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
+    },
   },
   required: ["id", "key", "name", "isDefault", "taxExempt", "priceDisplayMode"],
 } as const;

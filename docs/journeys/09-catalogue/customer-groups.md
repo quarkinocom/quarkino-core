@@ -5,7 +5,7 @@ It decides which price list a person is priced from, whether they pay tax, and w
 
 ## Who, and what must be true first
 
-- **Making, changing or removing a group is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
+- **Making, changing or removing a group is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open, without `memberCount` (how many are in it, everywhere).
 - **Actors.** An operator with `customer_groups.list` and `customer_groups.edit` for the groups; `users.view` and
   `users.edit` for who is in them. They are different jobs: whoever may edit every group may not, by that, move a
   customer. The system, which puts people in a group while a membership lasts.

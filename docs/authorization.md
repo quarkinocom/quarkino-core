@@ -1325,6 +1325,10 @@ decision, with a test.
   `instanceWrite` (`src/plugins/instance-guard.ts`), and an operator acting for one organisation gets `403`
   `organization.instance_only`. Older areas answer a key of their own. The few writes that stay open, each with its
   reason, are the list `OPEN` in `test/endpoint/_meta/instance-writes.test.ts`, which sends every write of the admin.
+- **A shared record is read by an organisation where its screens need it, and not where it shows what the others did
+  (#222).** Failed jobs, service clients, channels, carriers, broken addresses, the retention reports and the live
+  connections take `instanceRead`, with the same key. The reads that stay open, each with its reason, are the list
+  `READS` in the same test, so a new one fails it until it has a guard or a reason.
 - **`stocktake_review:manage` expands to `stocktake.view` and `stocktake.process`.** The person who
   closes a count can look at it (`test/endpoint/admin/stocktakes.test.ts`).
 

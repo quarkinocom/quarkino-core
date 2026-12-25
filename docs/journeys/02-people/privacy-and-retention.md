@@ -9,7 +9,8 @@ deletes, what it would delete tonight, and may run that deletion now.
 - The copy: any signed-in person with a fresh step-up; never in a support visit. A worker and an object
   store. The setting `security_data_export_ttl_hours` (72 unless set) says how long it may be fetched.
 - The desk: `users.list`, and speaking for the whole instance, not from inside an organisation.
-- The retention report: `settings:manage`. Windows come from settings, never below the policy's floor.
+- The retention report and its dry run: `settings:manage`, and speaking for the instance, since they count and name rows
+  of every organisation; anyone else is 403 `organization.instance_only` and has no menu item (#222). Windows come from settings, never below the policy's floor.
 - Purging now: `settings:manage`, a fresh step-up whatever the instance's two-factor policy says, and
   acting in the root organisation. A company's operator with the same capability is refused.
 
@@ -137,6 +138,7 @@ copies past their hours, one marks a request unfinished after an hour (`DATA_EXP
 | The last-run count is under the dry run's | The run counts its own delete, not the cascades                     | Two numbers that differ        | The note says so           |
 | A Persian panel                           | Titles in Persian, `Content-Language: fa`; table and job names stay | —                              | —                          |
 | Without `settings:manage`; a customer     | 403                                                                 | —                              | —                          |
+| Acting for one organisation of several    | 403 `organization.instance_only`                                    | No menu item                   | Act in the instance's own  |
 
 **What else changes.** Nothing: no audit row for either read. The sweep itself writes `retention.purge` per
 job, with table, window, cutoff and count.

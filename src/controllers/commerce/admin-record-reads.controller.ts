@@ -23,7 +23,12 @@ export async function getAdminCampaign(request: ById, reply: FastifyReply) {
 }
 
 export async function getAdminCustomerGroup(request: ById, reply: FastifyReply) {
-  return reply.code(200).send({ group: await getCustomerGroupForAdmin(request.params.id) });
+  return reply.code(200).send({
+    group: await getCustomerGroupForAdmin(
+      request.params.id,
+      adminAccess(request.adminUser!, "customer_groups.list"),
+    ),
+  });
 }
 
 export async function getAdminPriceList(request: ById, reply: FastifyReply) {

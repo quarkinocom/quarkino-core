@@ -7,6 +7,7 @@ import {
 import { resolveMessage } from "../../i18n/message-catalog.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { errorRef } from "../../models/common.schemas.js";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import { buildFreshStepUpGuard } from "../../plugins/step-up-guard.js";
 import { postRetentionPurge } from "../../controllers/retention/retention-purge.controller.js";
 
@@ -45,11 +46,13 @@ function resolveGaps(gaps: readonly RetentionGap[], locale: string) {
 export default function adminRetentionRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const guard = fastify.requireCapability("settings:manage");
+  // The reports count and name rows of every organisation.
+  const reports = [guard, instanceOnly("settings:manage", "organization.instance_only")];
 
   fastify.get(
     "/",
     {
-      onRequest: guard,
+      onRequest: reports,
       schema: {
         tags: ["admin-retention"],
         summary: "The retention report: purgeable tables, their jobs, and the last run",
@@ -126,7 +129,7 @@ export default function adminRetentionRoutes(fastify: FastifyInstance) {
   fastify.get(
     "/dry-run",
     {
-      onRequest: guard,
+      onRequest: reports,
       schema: {
         tags: ["admin-retention"],
         summary: "What the registered purges would delete if they ran now",

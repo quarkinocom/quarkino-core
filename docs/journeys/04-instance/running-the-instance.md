@@ -7,7 +7,7 @@ too much.
 
 ## Who, and what must be true first
 
-- **Putting a failed job back is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
+- **Everything here is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only` and has no menu item. A failed job's error may name another organisation's customer.
 - **Developer**, with `instance:manage`. A super-admin without it is refused like anybody (checked by
   the [scenario documents](../../endpoints/scenarios/admin-system/GET_admin_system_info.md)).
 - No feature switch. The menu item is System, Instance.

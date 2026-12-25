@@ -19501,6 +19501,7 @@
                             "type": "string"
                           },
                           "memberCount": {
+                            "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                             "type": "integer"
                           },
                           "name": {
@@ -19725,6 +19726,7 @@
                             "type": "string"
                           },
                           "memberCount": {
+                            "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                             "type": "integer"
                           },
                           "name": {
@@ -21200,6 +21202,7 @@
                             "type": "string"
                           },
                           "memberCount": {
+                            "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                             "type": "integer"
                           },
                           "name": {
@@ -21414,6 +21417,7 @@
                           "type": "string"
                         },
                         "memberCount": {
+                          "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                           "type": "integer"
                         },
                         "name": {
@@ -21667,6 +21671,7 @@
                           "type": "string"
                         },
                         "memberCount": {
+                          "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                           "type": "integer"
                         },
                         "name": {
@@ -21829,6 +21834,7 @@
                           "type": "string"
                         },
                         "memberCount": {
+                          "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                           "type": "integer"
                         },
                         "name": {
@@ -116650,7 +116656,7 @@
                       "items": {
                         "properties": {
                           "answerCount": {
-                            "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+                            "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                             "type": "integer"
                           },
                           "config": {
@@ -116981,7 +116987,7 @@
                     "field": {
                       "properties": {
                         "answerCount": {
-                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "config": {
@@ -117285,7 +117291,7 @@
                     "field": {
                       "properties": {
                         "answerCount": {
-                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "config": {
@@ -117599,7 +117605,7 @@
                     "field": {
                       "properties": {
                         "answerCount": {
-                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "config": {
@@ -117829,7 +117835,7 @@
                     "field": {
                       "properties": {
                         "answerCount": {
-                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "config": {
@@ -156869,7 +156875,7 @@
                             "type": "array"
                           },
                           "assetCount": {
-                            "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out.",
+                            "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                             "type": "integer"
                           },
                           "createdAt": {
@@ -157229,7 +157235,7 @@
                           "type": "array"
                         },
                         "assetCount": {
-                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "createdAt": {
@@ -157539,7 +157545,7 @@
                           "type": "array"
                         },
                         "assetCount": {
-                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "createdAt": {
@@ -157893,7 +157899,7 @@
                           "type": "array"
                         },
                         "assetCount": {
-                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "createdAt": {

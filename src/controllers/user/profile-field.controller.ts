@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { adminAccess } from "../../services/authz/admin-access.js";
 import {
   createProfileFieldDef,
   deactivateProfileFieldDef,
@@ -21,7 +22,13 @@ export async function getProfileFields(
 ) {
   return reply
     .code(200)
-    .send(await listProfileFieldDefs(request.query.includeInactive === true, request.query));
+    .send(
+      await listProfileFieldDefs(
+        request.query.includeInactive === true,
+        request.query,
+        adminAccess(request.adminUser!, "profile_fields.list"),
+      ),
+    );
 }
 
 export async function postProfileField(
@@ -35,7 +42,12 @@ export async function getProfileFieldById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send({ field: await getProfileFieldDef(request.params.id) });
+  return reply.code(200).send({
+    field: await getProfileFieldDef(
+      request.params.id,
+      adminAccess(request.adminUser!, "profile_fields.view"),
+    ),
+  });
 }
 
 export async function patchProfileField(

@@ -4,7 +4,7 @@ A channel is one configured account at one transport: this mail relay, that SMS 
 
 ## Who, and what must be true first
 
-- **Making, changing, removing, checking or testing a channel is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
+- **A channel is read, made, changed, checked and tested only by an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`. A channel shows the account it sends from and how everybody's messages fared. The provider list, and which messages are sent (events, texts, reminders), stay open to read.
 - **Operator** "System > Notifications", tab "Channels": `notifications.list` / `.view` to read (`.list` for the provider list too), `.create` to add and to **verify**, `.edit`, `.destroy`, and `.process` to **test** (it really sends).
 - The module that brings the provider must be composed. A row of one that is not stays listed with `available: false`, its kind shown as `email` and no form.
 - SMS, push and chat need their feature on ([features](../04-instance/features.md)) before a channel of them can be created. Email and inbox need none.

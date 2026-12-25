@@ -7,7 +7,7 @@ changed.
 
 ## Who, and what must be true first
 
-- **Making, changing, removing or rebuilding a policy is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
+- **Making, changing, removing or rebuilding a policy is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open, without `assetCount` (how many files it took, everywhere).
 - **Operator** with `media.list` and `media.view` to read and try, `media.config` to change. The writing
   level of media lacks `media.config`.
 - Policies belong to the **instance**: changing one changes it for all organisations.

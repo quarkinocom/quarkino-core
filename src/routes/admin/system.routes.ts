@@ -54,7 +54,10 @@ const failedJobSchema = {
 
 export default function adminSystemRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
-  const guard = fastify.requireCapability("instance:manage");
+  const guard = [
+    fastify.requireCapability("instance:manage"),
+    instanceOnly("instance:manage", "organization.instance_only"),
+  ];
 
   fastify.get(
     "/info",
@@ -353,7 +356,7 @@ export default function adminSystemRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { queue: string; jobId: string } }>(
     "/queues/:queue/failed/:jobId/retry",
     {
-      onRequest: [guard, instanceOnly("instance:manage", "organization.instance_only")],
+      onRequest: guard,
       schema: {
         tags: ["admin-system"],
         "x-stability": "experimental",

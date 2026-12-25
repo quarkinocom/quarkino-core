@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { adminAccess } from "../../services/authz/admin-access.js";
 import { instanceOnly, instanceWrite } from "../../plugins/instance-guard.js";
 import {
   createCustomerGroupForAdmin,
@@ -91,7 +92,15 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
         response: { 200: customerGroupListResponseSchema, 400: errorRef, ...errors },
       },
     },
-    async (request, reply) => reply.code(200).send(await listCustomerGroupsForAdmin(request.query)),
+    async (request, reply) =>
+      reply
+        .code(200)
+        .send(
+          await listCustomerGroupsForAdmin(
+            request.query,
+            adminAccess(request.adminUser!, "customer_groups.list"),
+          ),
+        ),
   );
 
   fastify.get<{ Params: { id: string } }>(

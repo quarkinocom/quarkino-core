@@ -17,6 +17,9 @@ perf:
 
 # GET /admin/retention/ — what is purgeable, what purges it, and what the last run took
 
+It is the instance's: an operator acting for one organisation is 403 `organization.instance_only` (#222), covered by
+`test/endpoint/_meta/instance-writes.test.ts`.
+
 The instance deletes production data on a schedule. This is the endpoint that makes that answerable
 afterwards, and its author's framing is worth keeping: it exists **as much for the dashes as for the
 counts**. Every table the policy classified purgeable appears, whether or not anything actually purges

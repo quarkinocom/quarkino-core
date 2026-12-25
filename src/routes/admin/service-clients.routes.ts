@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { instanceWrite } from "../../plugins/instance-guard.js";
+import { instanceRead, instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deleteServiceClientKey,
   getServiceClientById,
@@ -51,7 +51,7 @@ export default function adminServiceClientRoutes(fastify: FastifyInstance) {
   fastify.get<{ Querystring: ListQueryInput }>(
     "/",
     {
-      onRequest: fastify.requirePermission("service_clients.list", "GET /admin/service-clients"),
+      onRequest: instanceRead(fastify, "service_clients.list", "GET /admin/service-clients"),
       config: { listCounts: { withLiveKeys: { keys: "live" }, withoutLiveKeys: { keys: "none" } } },
       schema: {
         tags: [tag],
@@ -111,10 +111,7 @@ export default function adminServiceClientRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string } }>(
     "/:id",
     {
-      onRequest: fastify.requirePermission(
-        "service_clients.view",
-        "GET /admin/service-clients/:id",
-      ),
+      onRequest: instanceRead(fastify, "service_clients.view", "GET /admin/service-clients/:id"),
       schema: {
         tags: [tag],
         summary: "Read a service client and its keys",

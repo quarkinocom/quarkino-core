@@ -15,6 +15,7 @@ notes: "A bounded queue, busiest first. A path can leave this list with nobody a
 
 - **Auth:** admin · **Permission:** `links.list` (expanded from `content:manage`)
 - **Test:** `test/endpoint/admin/not-found-collector.test.ts`
+- **Whose:** the instance's. An operator acting for one organisation is 403 `organization.instance_only` (#222), covered by `test/endpoint/_meta/instance-writes.test.ts`.
 
 ## Busiest first, because that is the question being asked
 

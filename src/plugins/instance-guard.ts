@@ -31,6 +31,14 @@ export function instanceWrite(fastify: FastifyInstance, permission: string, wher
 }
 
 /**
+ * A read that shows what every organisation did, or how the instance is set up:
+ * failed jobs, service clients, a channel's account, the addresses visitors
+ * asked for. Most shared records are open to read, since an organisation's
+ * screens need them; `READS` in the same test says which, and why.
+ */
+export const instanceRead = instanceWrite;
+
+/**
  * A route about one person, named by `userId` in its path: 404 as for nobody
  * where that person has done nothing in the acting organisation
  * (`person-reach.ts`). Goes after `requirePermission`.

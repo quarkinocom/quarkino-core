@@ -13,6 +13,9 @@ notes: "Gated on `media.view` in the source and on `media:manage` in practice �
 
 # GET /admin/upload-policies/{id} — scenarios
 
+For an operator acting for one organisation `assetCount` is left out, since it counts everybody's (#222), covered by
+`test/endpoint/_meta/instance-writes.test.ts`.
+
 - **Auth:** admin, `media.view` · **Test:** `test/endpoint/admin/upload-policy-endpoints.test.ts`
 
 ## Scenarios

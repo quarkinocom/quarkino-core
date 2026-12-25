@@ -16,6 +16,7 @@ perf:
 
 - **Auth:** admin (`notifications.view` ← `notifications:manage`) · **Feature:** none
 - **Test:** `test/endpoint/admin/notification-channel-patterns.test.ts`
+- **Whose:** the instance's. An operator acting for one organisation is 403 `organization.instance_only` (#222), covered by `test/endpoint/_meta/instance-writes.test.ts`.
 
 Every pattern bound on one channel, ordered by event, audience and language, and `params`: how the
 channel's gateway takes a pattern's values (`named` or `positional`), which is what a form needs to

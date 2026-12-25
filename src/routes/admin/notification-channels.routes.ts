@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { instanceWrite } from "../../plugins/instance-guard.js";
+import { instanceRead, instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deleteChannelHandler,
   deleteChannelPattern,
@@ -38,8 +38,8 @@ import type { BindPatternInput } from "../../services/notifications/patterns/pat
  */
 export default function adminNotificationChannelRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
-  const can_list = fastify.requirePermission("notifications.list", "notifications.list");
-  const can_view = fastify.requirePermission("notifications.view", "notifications.view");
+  const can_list = instanceRead(fastify, "notifications.list", "notifications.list");
+  const can_view = instanceRead(fastify, "notifications.view", "notifications.view");
   const can_create = instanceWrite(fastify, "notifications.create", "notifications.create");
   const can_edit = instanceWrite(fastify, "notifications.edit", "notifications.edit");
   const can_destroy = instanceWrite(fastify, "notifications.destroy", "notifications.destroy");

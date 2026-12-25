@@ -6,7 +6,7 @@ search and the completion bar follow. The answers live in the account's `metadat
 
 ## Who, and what must be true first
 
-- **Making, changing, switching off or removing a question is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
+- **Making, changing, switching off or removing a question is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open, without `answerCount` (how many answered, everywhere).
 - Reading: `profile_fields.list`/`view`, given by `settings:manage`, `users:manage` and `users:read`.
   Declaring: `profile_fields.create`/`edit`/`destroy`, given by `settings:manage` alone.
 - Any signed-in person reads their own set. The completion bar is part of the customer dashboard and is

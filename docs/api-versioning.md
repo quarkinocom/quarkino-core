@@ -9272,7 +9272,7 @@ organisation of several; whoever speaks for the instance is answered as before.
 About an operator who acts in one organisation of several; whoever speaks for the instance (acting in its own
 organisation, or holding the permission for every one) is answered as before, and so is an instance with one
 organisation. Each write below answers 403 `organization.instance_only`, before the body or the record is looked
-at. Before, it was done, for every organisation at once. Reading is as it was.
+at. Before, it was done, for every organisation at once. Reading is as it was, but for the last rows.
 
 | Surface                                                                                                                                              | Change    | Detail                                                                                               |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
@@ -9293,6 +9293,10 @@ at. Before, it was done, for every organisation at once. Reading is as it was.
 | `POST /admin/broadcasts/{id}/send`                                                                                                                   | behaviour | 403 `broadcast.instance_only`, as the rest of the broadcasts                                         |
 | `GET /admin/imports` and the import of `seo.redirects` and `geo.divisions`                                                                           | behaviour | Not offered, and 404 `transfer.unknown_definition`                                                   |
 | The labels' operators, `PUT /admin/i18n/locales`, `/admin/i18n/messages/*`                                                                           | behaviour | Open to who holds the capability for every organisation (`content:manage@all_orgs`), who was refused |
+| `GET /admin/system/info`, `/extension-points`, `/queues`, `/queues/{queue}/failed`                                                                   | behaviour | Reading too is the instance's: 403 `organization.instance_only`                                      |
+| `GET /admin/service-clients`, `/{id}`; `GET /admin/realtime`; `GET /admin/retention`, `/dry-run`                                                     | behaviour | As above. `GET /admin/navigation` leaves these screens, and the instance's, out                      |
+| `GET /admin/notifications/channels`, `/{id}`, `/{id}/patterns`; `GET /admin/shipping/carriers`, `/{id}`; `GET /admin/links/not-found`                | behaviour | As above                                                                                             |
+| `GET` of `/admin/commerce/groups`, `/admin/profile-fields`, `/admin/upload-policies`, each with its `/{id}`                                          | behaviour | `memberCount`, `answerCount` and `assetCount` are left out: they count every organisation's          |
 
 ## The helpdesk (D-011)
 
