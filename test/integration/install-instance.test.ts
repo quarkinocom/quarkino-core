@@ -168,6 +168,30 @@ describe("installInstance (M71 T71.10)", () => {
     ]);
   }, 120_000);
 
+  it("gives a recipe the site's name the install was given, not its placeholder (#192)", async () => {
+    await install({
+      bootstrap: { owner: { email: OWNER }, site: { name: "Acme Tiles" } },
+      recipes: ["corporate-site"],
+    });
+    const title = await prisma.setting.findUniqueOrThrow({ where: { key: "site_title" } });
+    expect(title.value).toBe("Acme Tiles");
+  }, 120_000);
+
+  it("keeps a site name given to the recipe itself, and the placeholder when none is named (#192)", async () => {
+    await install({
+      bootstrap: { owner: { email: OWNER }, site: { name: "Acme Tiles" } },
+      recipes: ["corporate-site"],
+      inputs: { "corporate-site": { siteName: "Acme Tiles and Stone" } },
+    });
+    const title = async () =>
+      (await prisma.setting.findUniqueOrThrow({ where: { key: "site_title" } })).value;
+    expect(await title()).toBe("Acme Tiles and Stone");
+
+    await resetDatabase();
+    await install({ recipes: ["corporate-site"] });
+    expect(await title()).toBe("Example Company");
+  }, 120_000);
+
   it("on an installed instance, syncs as an upgrade would and applies what is new", async () => {
     await install();
     const report = await install({ recipes: ["demo-users"] });

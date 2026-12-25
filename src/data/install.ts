@@ -125,6 +125,24 @@ export interface InstallReport {
  * Recipes run on the application's client (`DATABASE_URL`), as the admin API
  * does; `client` must name the same database.
  */
+/**
+ * A recipe's inputs, with the site's name the installer gave as its `siteName`
+ * when it declares one and was not given its own (#192). Without it, an
+ * install named "Acme" wrote the recipe's placeholder, "Example Company", as
+ * the site's title, its header and its copyright line. An install that names
+ * no site keeps the recipe's default.
+ */
+function withSiteName(
+  recipe: Recipe,
+  given: Readonly<Record<string, unknown>> | undefined,
+  bootstrap: BootstrapInputs,
+): Readonly<Record<string, unknown>> | undefined {
+  const name = bootstrap.site?.name?.trim();
+  const declared = recipe.inputs?.siteName;
+  if (!name || declared?.type !== "string" || (given && "siteName" in given)) return given;
+  return { ...given, siteName: name };
+}
+
 export async function installInstance(
   client: PrismaClient,
   options: InstallOptions,
@@ -156,9 +174,10 @@ export async function installInstance(
     const applied = await phase(`recipe:${id}`, done, async () => {
       const recipe = typeof named === "string" ? loadFirstPartyRecipe(named) : named;
       if (!recipe) throw new Error(`no first-party recipe "${id}"`);
+      const inputs = withSiteName(recipe, options.inputs?.[id], options.bootstrap);
       return applyRecipe(recipe, {
         ...(options.modules !== undefined ? { modules: options.modules } : {}),
-        ...(options.inputs?.[id] ? { inputs: options.inputs[id] } : {}),
+        ...(inputs ? { inputs } : {}),
         ...(options.allowDemo !== undefined ? { allowDemo: options.allowDemo } : {}),
         ...(options.nodeEnv !== undefined ? { nodeEnv: options.nodeEnv } : {}),
       });
