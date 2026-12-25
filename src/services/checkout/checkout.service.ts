@@ -776,7 +776,8 @@ async function placePricedOrder(
   for (const earlierId of superseded) {
     await appendOrderEvent(earlierId, {
       type: SUPERSEDED_REASON,
-      message: `Replaced by order ${order.orderNumber}.`,
+      messageKey: "order.event.superseded",
+      params: { orderNumber: order.orderNumber },
       metadata: { supersededBy: order.id, orderNumber: order.orderNumber },
     });
   }
@@ -793,7 +794,7 @@ async function placePricedOrder(
         order.id,
         paidStateKey,
         { kind: "system", reason: "wallet-full-coverage" },
-        { note: "Paid in full from store credit." },
+        { messageKey: "order.event.paid_from_store_credit" },
       );
       order = (await findOrderById(order.id)) ?? order;
     }

@@ -437,7 +437,20 @@ export async function transitionOrder(
       data: {
         orderId: order.id,
         type: toState.key,
-        message: input.note?.trim() || `${transition.label}.`,
+        // The text is made when it is read (#312). Without a key of the
+        // caller's, it names the move by the workflow's label as it stood, a
+        // snapshot, since an owner may rename the transition later. The
+        // operator's words are the note, and only operators read it (F-065).
+        ...(input.messageKey
+          ? {
+              messageKey: input.messageKey,
+              ...(input.params ? { params: input.params } : {}),
+            }
+          : {
+              messageKey: "order.event.transition",
+              params: { transition: transition.key, label: transition.label },
+            }),
+        note: input.note?.trim() || null,
         metadata: {
           transition: transition.key,
           from: fromState.key,

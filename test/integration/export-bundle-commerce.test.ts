@@ -147,7 +147,8 @@ describe("🔒 nothing an operator typed about the order leaves by the export (F
       include: { events: true },
     });
     expect(stored.cancelReason).toBe(REASON);
-    expect(stored.events.map((event) => event.message)).toContain(NOTE);
+    // The note in a column of its own since #312, which the export never reads.
+    expect(stored.events.map((event) => event.note)).toContain(NOTE);
 
     const [exported] = (await sectionsOf(user.id)).orders as {
       events: { type: string; label: string | null }[];

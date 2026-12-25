@@ -157,7 +157,7 @@ export async function recordOrderPayment(
       (order.paymentStatus === "PENDING" || order.paymentStatus === "PARTIALLY_PAID");
     if (stillPayable && status === "PAID") {
       await assertMayDriveOrderToPaid(orderId, operatorActor);
-      await driveOrderToPaid(orderId, operatorActor, "Payment recorded at the desk.");
+      await driveOrderToPaid(orderId, operatorActor, "order.event.payment_recorded_at_desk");
     } else if (stillPayable && order.paymentStatus !== status) {
       await updateOrder(orderId, { paymentStatus: status });
     }
@@ -258,7 +258,7 @@ export async function recordOrderPayment(
     // order's event names them and the settling transition's own capability is
     // put to them. It said `{ kind: "system" }` here until the census, and the
     // reason string it passed — "operator-recorded-payment" — said so.
-    await driveOrderToPaid(orderId, operatorActor, "Payment recorded at the desk.");
+    await driveOrderToPaid(orderId, operatorActor, "order.event.payment_recorded_at_desk");
   } else {
     // A deposit. The order is NOT paid and must not read as though it is; the
     // workflow stays where it is and the balance is owed.

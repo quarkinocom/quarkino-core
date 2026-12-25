@@ -131,8 +131,20 @@ export function actorAdminId(actor: TransitionActor): string | null {
 
 /** What the caller supplied with the move. */
 export interface TransitionInput {
-  /** Free-text note recorded on the `OrderEvent`. */
+  /**
+   * What a PERSON typed on the move, for operators: kept in the event's `note`,
+   * never made its text and never shown to the customer (F-065, #312). A
+   * sentence the system says goes in `messageKey`.
+   */
   note?: string | null;
+  /**
+   * What the order's history says about the move, as a catalogue key made into
+   * text when it is read (#312). Left out, the history names the transition by
+   * the workflow's own label.
+   */
+  messageKey?: string;
+  /** The values `messageKey`'s text names. */
+  params?: Record<string, string | number>;
   /** Explicit intent, required by `guard.customer_confirmed`. */
   confirm?: boolean;
   reason?: string | null;

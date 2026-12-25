@@ -778,6 +778,10 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   `agreedTerms` (`key`, `version`, `versionId`, or null) opens the terms it was placed under
   ([documents](#documents)). `refundSupported: false` means the gateway cannot give the money back:
   offer no gateway refund.
+- **The history.** Each of `events` is `{ type, message, note, createdAt }`. `message` is in the
+  reader's language, made when it is read (#312); an event stored before keeps its English sentence.
+  `note` is what an operator typed on the move, for colleagues: show it apart from the message, as
+  the team's. The customer never sees it. The same text and note are in the timeline's payload.
 - **Moves.** Send `expectedState` with `PATCH …/status`: an order no longer in it is 409
   `common.changed_since_read` and nothing is written. Cancelling a placed order needs a `reason` (422
   `order.cancel_reason_required`): the operators' note, which the customer never sees. Offer

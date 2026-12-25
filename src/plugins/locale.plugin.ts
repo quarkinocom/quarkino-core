@@ -2,6 +2,7 @@ import fp from "fastify-plugin";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { resolveRequestLocale } from "../i18n/request-locale.js";
 import { appendVary } from "../utils/vary.js";
+import { setRequestLocale } from "../lib/request-context.js";
 
 /**
  * Locale plugin (M27 T27.2). Resolves the request's language once (lazily, so
@@ -15,6 +16,14 @@ import { appendVary } from "../utils/vary.js";
  */
 
 export default fp(function localePlugin(fastify: FastifyInstance) {
+  // Once the guards have run (they are `onRequest`), so the signed-in reader's
+  // own language counts: kept in the request's context for text made from a
+  // catalogue key where no request is in scope, an order event's (#312). The
+  // same memoized negotiation the hook below reads, so nothing is asked twice.
+  fastify.addHook("preHandler", async (request: FastifyRequest) => {
+    setRequestLocale(await resolveRequestLocale(request));
+  });
+
   fastify.addHook(
     "onSend",
     async (request: FastifyRequest, reply: FastifyReply, payload: unknown) => {

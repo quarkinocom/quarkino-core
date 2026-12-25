@@ -8,6 +8,7 @@ import { productUnitComponentSchema } from "../inventory/inventory.schemas.js";
 import { cartComponentSchema } from "../cart/cart.schemas.js";
 import {
   adminOrderComponentSchema,
+  adminOrderEventComponentSchema,
   customerOrderComponentSchema,
   customerOrderLineComponentSchema,
   orderAddressComponentSchema,
@@ -29,6 +30,7 @@ export const COMMERCE_SHARED_SCHEMAS: readonly SharedSchema[] = [
   customerOrderLineComponentSchema,
   orderLineComponentSchema,
   orderEventComponentSchema,
+  adminOrderEventComponentSchema,
   orderAddressComponentSchema,
   priceComponentSchema,
   moneyCurrencyComponentSchema,

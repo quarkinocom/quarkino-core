@@ -1101,6 +1101,7 @@ No entries yet.
 | `CustomerOrderLine`   | commerce |
 | `OrderLine`           | commerce |
 | `OrderEvent`          | commerce |
+| `AdminOrderEvent`     | commerce |
 | `OrderAddress`        | commerce |
 | `Price`               | commerce |
 | `MoneyCurrency`       | commerce |

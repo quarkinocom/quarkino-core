@@ -5,7 +5,7 @@ feature: "—"
 test: test/endpoint/admin/orders-and-workflow.test.ts
 dependsOn: [GET /admin/orders/]
 settings: []
-i18n: error messages only
+i18n: each event's message, made when it is read (#312), and error messages
 notes: "Lines and events come with the order. `orders.view` is a different capability from `orders.list` — reading one order and reading the queue are separate rights. Carries `refundSupported` (#736): whether the gateway that took the payment can reverse it."
 ---
 
@@ -33,6 +33,14 @@ operator actually reads.
 Since **#987** there is a fourth kind, `operator`: an automatic move a named person caused — an
 offline receipt confirmed, a payment recorded at the desk. It carries both the person and the reason
 the workflow moved. A reader treating `actor` as a closed set of three will see it.
+
+## Each event in the reader's language, the note apart — #312
+
+An event keeps a catalogue key and its values, and its `message` is made when it is read, in the
+reader's language: a move names the workflow's label as it stood, snapshotted with the key. An
+event stored before keeps its English sentence as it is. What an operator typed on the move is
+`note`, beside it; it was the event's `message` before, and a customer's export carried it (F-065).
+S7 reads one order in fa and in en (`test/endpoint/admin/order-event-text.test.ts`).
 
 ## Whether the gateway can give the money back — #736
 
@@ -68,14 +76,15 @@ shipping. Tested with an agreed price in `test/endpoint/admin/order-desk-judgeme
 and one granted only the detail cannot browse. S5 asserts the pair from both directions, because the
 guards are two adjacent lines in the route file and swapping them is invisible to any service test.
 
-| #   | Given / When                                          | Then                                                                          | Class              |
-| --- | ----------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
-| S1  | an order with lines and a transition behind it        | 200; the lines and at least one event come with it                            | happy              |
-| S2  | an unknown id                                         | 404 `NOT_FOUND`                                                               | notfound           |
-| S3  | 🔴 the events after an admin moved the order          | `metadata.actor` is `"admin"` with the individual behind it (**#930**, fixed) | round-trip         |
-| S6  | 🔴 an order paid through a gateway that cannot refund | `refundSupported: false`; `true` for one that can (**#736**)                  | happy              |
-| S4  | 🔴 any detail read                                    | no internal annotations in the body                                           | pii                |
-| S5  | no cookie; an admin without `orders.view`; a customer | 401, 403, 403                                                                 | unauth + forbidden |
+| #   | Given / When                                              | Then                                                                                               | Class              |
+| --- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | an order with lines and a transition behind it            | 200; the lines and at least one event come with it                                                 | happy              |
+| S2  | an unknown id                                             | 404 `NOT_FOUND`                                                                                    | notfound           |
+| S3  | 🔴 the events after an admin moved the order              | `metadata.actor` is `"admin"` with the individual behind it (**#930**, fixed)                      | round-trip         |
+| S6  | 🔴 an order paid through a gateway that cannot refund     | `refundSupported: false`; `true` for one that can (**#736**)                                       | happy              |
+| S7  | 🔴 an event with an operator's note, read in fa and in en | each reader's language for the message; the note beside it; a row from before as stored (**#312**) | locale             |
+| S4  | 🔴 any detail read                                        | no internal annotations in the body                                                                | pii                |
+| S5  | no cookie; an admin without `orders.view`; a customer     | 401, 403, 403                                                                                      | unauth + forbidden |
 
 **Not applicable:** `validation` (an id is the only input), `conflict`, `list`, `ownership`
 (instance-wide), `feature-gate`, `locale`, `ratelimit`.

@@ -436,7 +436,7 @@ export function mergeGuestIntoUser(
           order.id,
           {
             type: "claimed_by_account",
-            message: "The guest signed in; the order is their account's.",
+            messageKey: "order.event.claimed_by_account",
             metadata: { userId },
           },
           tx,

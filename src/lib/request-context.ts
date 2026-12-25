@@ -124,6 +124,13 @@ export interface RequestContext {
    * a transport the sixth path forgets.
    */
   sessionOrigin?: SessionOrigin;
+  /**
+   * The language this request negotiated, once its guards have run (#312).
+   * Read where text is made from a catalogue key deep inside a mapper that has
+   * no request in scope, an order event's text among them; outside a request
+   * there is none, and the reader falls back to the catalogue's own language.
+   */
+  locale?: string;
 }
 
 /** The transport a session was asked for on, and the device the client named. */
@@ -232,6 +239,17 @@ export function setRequestImpersonationVisit(visitId: string | undefined): void 
 /** The visit this request belongs to, or undefined when it belongs to none. */
 export function currentImpersonationVisitId(): string | undefined {
   return storage.getStore()?.impersonationVisitId;
+}
+
+/** Record the language the running request negotiated (#312). */
+export function setRequestLocale(locale: string): void {
+  const store = storage.getStore();
+  if (store) store.locale = locale;
+}
+
+/** The language the running request negotiated, or undefined outside one. */
+export function currentRequestLocale(): string | undefined {
+  return storage.getStore()?.locale;
 }
 
 /** Record the organisation an operator's request is acting in (#1113). */
