@@ -1,4 +1,7 @@
-import { helpdeskDeskNavItem } from "../../services/admin-nav/helpdesk.nav.js";
+import {
+  helpdeskDeskNavItem,
+  helpdeskSettingsNavItem,
+} from "../../services/admin-nav/helpdesk.nav.js";
 import { helpdeskSearchProvider } from "../../services/admin-search/helpdesk.search.js";
 import {
   helpdeskWidgetCategory,
@@ -40,7 +43,7 @@ export const HELPDESK_UNIT = {
     ...HELPDESK_DOMAIN,
     messages: HELPDESK_CATALOGUES,
     models: HELPDESK_MODELS,
-    navItems: [helpdeskDeskNavItem],
+    navItems: [helpdeskDeskNavItem, helpdeskSettingsNavItem],
     // #182 C13: conversations in the back office's search box, and the desk's badges as tiles.
     adminSearch: [helpdeskSearchProvider],
     widgetCategories: [helpdeskWidgetCategory],

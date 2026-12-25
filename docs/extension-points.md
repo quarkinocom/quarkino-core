@@ -337,6 +337,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `commerce.payment_transactions`   | payments |
 | `commerce.payment_methods`        | payments |
 | `engagement.helpdesk`             | helpdesk |
+| `engagement.helpdesk_settings`    | helpdesk |
 
 ## `adminSearch`
 

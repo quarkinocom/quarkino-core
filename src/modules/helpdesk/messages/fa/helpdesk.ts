@@ -35,6 +35,7 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.bulk_params_invalid": "اقدام {action} به این مقدار نیاز دارد.",
   // #182 C5b: the desk's sidebar entry.
   "helpdesk.nav.desk": "پشتیبانی",
+  "helpdesk.nav.settings": "تنظیمات پشتیبانی",
 
   // #182 C6: the requester's tickets and guest links.
   "helpdesk.guest_link_invalid":

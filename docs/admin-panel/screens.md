@@ -1129,7 +1129,12 @@ only here: a lead sets it.
 
 ### `helpdesk-settings`
 
-**Nav** a Helpdesk tab of a team's page (`helpdesk:configure`). The routing strategy, a picker of
+**Nav** `engagement.helpdesk_settings` (in `people` where engagement is not composed; #183): a
+Teams tab listing the organisation's teams, each opening these settings, and the same as a Helpdesk
+tab of a team's page (`helpdesk:configure`). The item asks `helpdesk_settings.list`, so a configurer
+who works no queue (no `engagement.helpdesk`) still reaches it. The team list is
+`GET /admin/departments`, which asks `departments.list`: hide the Teams tab without it (no helpdesk
+route lists teams yet). The routing strategy, a picker of
 `strategies` from `GET /admin/helpdesk/departments/{id}/settings`, saved with
 `PUT …/settings { routingStrategy }`. Explain each: `manual` (agents claim), `round_robin` (the
 available member assigned longest ago), `least_loaded` (the one with the fewest open conversations).
@@ -1162,8 +1167,8 @@ message already sent keeps its words.
 
 ### `helpdesk-widgets`
 
-**Nav** a Widgets tab of the helpdesk's settings (`helpdesk:configure`), wherever the `helpdesk`
-module runs (#183 D2). A list from `GET /admin/helpdesk/widgets` (`state`, `q`, `sort=name`), each
+**Nav** a Widgets tab of `engagement.helpdesk_settings`, the helpdesk's settings
+(`helpdesk:configure`), wherever the `helpdesk` module runs (#183 D2). A list from `GET /admin/helpdesk/widgets` (`state`, `q`, `sort=name`), each
 row with its `state` badge (`active`, `inactive`, `revoked`). A form for `POST` and `PATCH
 /admin/helpdesk/widgets/{id}`: the name; the sites (`allowedOrigins`, one exact `https://` origin a
 line, at most 20: say that `https://www.shop.example` and `https://shop.example` are two sites, and

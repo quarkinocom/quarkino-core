@@ -24,3 +24,25 @@ export const helpdeskDeskNavItem = defineNavItem({
     order: 45,
   },
 });
+
+/**
+ * The helpdesk's settings (#183): its teams' routing, chat hours and limits,
+ * an operator's own chat limit, and its chat widgets. Guarded apart from the
+ * desk, on `helpdesk_settings.list` (`helpdesk:configure`), so a configurer
+ * who works no queue still finds them; one who also works the desk sees both.
+ */
+export const helpdeskSettingsNavItem = defineNavItem({
+  group: "engagement",
+  fallback: "people",
+  item: {
+    key: "engagement.helpdesk_settings",
+    label: "Helpdesk settings",
+    labelKey: "helpdesk.nav.settings",
+    icon: "settings",
+    path: "/engagement/helpdesk/settings",
+    changes: ["PUT /admin/helpdesk/departments/{id}/settings", "POST /admin/helpdesk/widgets"],
+    capability: null,
+    permission: "helpdesk_settings.list",
+    order: 46,
+  },
+});

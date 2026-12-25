@@ -479,7 +479,7 @@
       "id": "helpdesk-settings",
       "phase": 9,
       "title": "A team's helpdesk settings: how its queue is routed, its chat hours and limits",
-      "navigation": "engagement.helpdesk",
+      "navigation": "engagement.helpdesk_settings",
       "match": ["/admin/helpdesk/departments", "/admin/helpdesk/operators/{userId}"]
     },
     {
@@ -493,7 +493,7 @@
       "id": "helpdesk-widgets",
       "phase": 9,
       "title": "The helpdesk's chat widgets: sites, look, teams, identity and the signing secret",
-      "navigation": "engagement.helpdesk",
+      "navigation": "engagement.helpdesk_settings",
       "match": ["/admin/helpdesk/widgets"]
     },
     {
