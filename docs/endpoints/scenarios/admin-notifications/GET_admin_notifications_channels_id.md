@@ -14,6 +14,7 @@ notes: "`maskedConfigSchema` is `additionalProperties: true`, so there is no ser
 
 - **Auth:** admin (`notifications.view` ← `notifications:manage`) · **Feature:** none
 - **Test:** `test/endpoint/admin/notification-channels.test.ts`
+- **Whose:** the instance's. An operator acting for one organisation is 403 `organization.instance_only` (#222), covered by `test/endpoint/_meta/instance-writes.test.ts`.
 
 ## No net under this one
 

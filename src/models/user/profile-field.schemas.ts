@@ -147,7 +147,8 @@ const profileFieldSchema = {
       type: "integer",
       description:
         "How many live accounts have answered it; a cleared answer is not one. Above zero, the " +
-        "field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+        "field cannot be deleted. On the list and the single read; a write's answer leaves it out, " +
+        "and so does an answer to an operator of one organisation.",
     },
   },
 } as const;

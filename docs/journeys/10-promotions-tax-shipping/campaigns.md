@@ -4,6 +4,7 @@ A campaign cuts the price itself, for a while, for some things or for all: "20 %
 
 ## Who, and what must be true first
 
+- **Making, changing or removing a campaign is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Merchandiser** with `coupons.list`, `.create`, `.edit`, `.destroy`. Campaigns belong to the whole instance.
 - The `coupons` feature, for the desk and for the prices: off, no campaign applies to any price (F-139).
 - Sale rules of a type: `campaigns_enabled` (on) decides whether its things take campaigns at all; `campaigns_max_discount_percent` is the most a campaign that can reach the type may take off, and `campaigns_stackable_default` answers for a campaign that does not say. One that reaches several types has the lowest ceiling of them, and stacks by default only when all of them say so.

@@ -5,6 +5,7 @@ deep. An editor adds them, drags them, hides the winter sale, and takes out what
 
 ## Who, and what must be true first
 
+- **Changing a line of a menu is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Editor**: adding needs `menus.create`, changing and ordering `menus.edit`, removing `menus.destroy`.
 - The menu exists, and the `menus` feature is on (404 otherwise).
 - A target inside the site is a **path typed as text**, not a link to an entry. A target outside is a

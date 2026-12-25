@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { getRealtimeOverview } from "../../controllers/admin/realtime.controller.js";
 import { realtimeOverviewResponseSchema } from "../../models/admin/realtime.schemas.js";
+import { instanceRead } from "../../plugins/instance-guard.js";
 import { errorRef } from "../../models/common.schemas.js";
 
 /**
@@ -18,7 +19,7 @@ export default function adminRealtimeRoutes(fastify: FastifyInstance) {
   fastify.get(
     "/",
     {
-      onRequest: fastify.requirePermission("realtime.view", "GET /admin/realtime"),
+      onRequest: instanceRead(fastify, "realtime.view", "GET /admin/realtime"),
       schema: {
         tags: ["admin-realtime"],
         summary: "What the real-time layer holds and did, per process",

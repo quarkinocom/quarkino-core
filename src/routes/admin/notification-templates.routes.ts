@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import type { NotificationAudience } from "../../generated/prisma/enums.js";
 import type { ChannelKind } from "../../services/notifications/channels/kinds.js";
 import {
@@ -30,8 +31,8 @@ import { errorRef } from "../../models/common.schemas.js";
 export default function adminNotificationTemplateRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_view = fastify.requirePermission("notifications.view", "notifications.view");
-  const can_edit = fastify.requirePermission("notifications.edit", "notifications.edit");
-  const can_create = fastify.requirePermission("notifications.create", "notifications.create");
+  const can_edit = instanceWrite(fastify, "notifications.edit", "notifications.edit");
+  const can_create = instanceWrite(fastify, "notifications.create", "notifications.create");
 
   const tag = "admin-notifications";
   const sec = [{ cookieAuth: [] }];

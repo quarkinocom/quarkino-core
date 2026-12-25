@@ -14,6 +14,7 @@ notes: "🔴 Unbounded, and its pagination exemption states a reason belonging t
 
 - **Auth:** admin (`notifications.list` ← `notifications:manage`) · **Feature:** none
 - **Test:** `test/endpoint/admin/notification-channels.test.ts`
+- **Whose:** the instance's. An operator acting for one organisation is 403 `organization.instance_only` (#222), covered by `test/endpoint/_meta/instance-writes.test.ts`.
 
 ## Already covered elsewhere — referenced, not repeated
 

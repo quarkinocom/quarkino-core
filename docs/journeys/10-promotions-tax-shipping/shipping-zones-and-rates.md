@@ -4,6 +4,7 @@ A zone is a set of places. A rate is the fee for bringing something to a zone by
 
 ## Who, and what must be true first
 
+- **Making, changing or removing a zone or a rate is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Delivery manager** with `shipping.list` to look, `.create`, `.edit`, `.destroy` to change. Zones and rates belong to the whole instance.
 - The `shipping` feature. The sale rules `shipping_active` and `shipping_allowed_methods` of the product type ([sale rules](../05-content-model/sale-rules.md)).
 - For a rate: a method ([methods](shipping-methods-and-offers.md)), a zone, and a currency that can be turned into the shop's default one ([currencies](../09-catalogue/currencies-and-rates.md)).

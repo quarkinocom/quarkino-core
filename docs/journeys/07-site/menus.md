@@ -6,11 +6,12 @@ once, fills it, and switches it on; every page of the site then carries it. The 
 
 ## Who, and what must be true first
 
+- **Making, changing or removing a menu is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Editor** with `menus.list`, `menus.view`, `menus.create`, `menus.edit`, `menus.destroy` (one
   capability, `menus:manage`, grants all).
 - **The `menus` feature is on.** Off, every address here, public ones too, answers 404.
 - **Visitor**: nothing. The storefront reads by slug.
-- A menu belongs to the instance, not to an organisation: an editor anywhere changes it everywhere.
+- A menu belongs to the instance, not to an organisation.
 - A menu may also arrive with a site recipe, already filled.
 
 ## The map
@@ -161,7 +162,7 @@ file; `max-age=300` outside.
    whose slug the storefront does not know.
 5. Missing: the list of places. `location` is free text; a typing error is a menu nobody sees.
 6. Missing: undo after deletion, and a count in the confirmation. Ask "36 items" before deleting.
-7. To decide: menus are instance-wide. Two organisations with two sites share one header.
+7. Menus are instance-wide, and one organisation cannot change them (#222). Two organisations with two sites share one header.
 
 ## Operations told here
 

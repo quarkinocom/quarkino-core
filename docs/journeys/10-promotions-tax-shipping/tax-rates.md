@@ -4,6 +4,7 @@ How much tax a class of things bears in a zone, from a day until a day. A change
 
 ## Who, and what must be true first
 
+- **Adding or changing a rate is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Bookkeeper** with `tax.list`, `tax.create`, `tax.edit`.
 - A class and a zone ([classes and zones](tax-classes-and-zones.md)).
 - The sale rules: `tax_behavior` (`INCLUSIVE` by default: the price already holds the tax), `tax_address_basis`, `tax_origin_country`, `tax_reverse_charge`, `tax_export_zero_rated`, `tax_digital_evidence`, `tax_rounding`, `tax_shipping_basis`, `tax_discount_treatment` ([sale rules](../05-content-model/sale-rules.md)).

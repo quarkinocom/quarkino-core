@@ -144,7 +144,8 @@ export const uploadPolicySchema = {
       type: "integer",
       description:
         "How many files record this policy, in the whole instance. On the list and the single " +
-        "read; a write's answer leaves it out.",
+        "read; a write's answer leaves it out, and so does an answer to an operator of one " +
+        "organisation.",
     },
     createdAt: { type: "string" },
     updatedAt: { type: "string" },

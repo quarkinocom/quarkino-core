@@ -6505,6 +6505,12 @@
       "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
+      "key": "organization.instance_only",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "organization.invitation_already_accepted",
       "unit": "kernel",
       "statuses": [409, 410],

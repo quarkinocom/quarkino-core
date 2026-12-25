@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceRead, instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deleteMethodHandler,
   deleteRateHandler,
@@ -139,9 +140,9 @@ type SlotId = { slotId: string };
 export default function adminShippingRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("shipping.list", "shipping.list");
-  const can_create = fastify.requirePermission("shipping.create", "shipping.create");
-  const can_edit = fastify.requirePermission("shipping.edit", "shipping.edit");
-  const can_destroy = fastify.requirePermission("shipping.destroy", "shipping.destroy");
+  const can_create = instanceWrite(fastify, "shipping.create", "shipping.create");
+  const can_edit = instanceWrite(fastify, "shipping.edit", "shipping.edit");
+  const can_destroy = instanceWrite(fastify, "shipping.destroy", "shipping.destroy");
   const can_view = fastify.requirePermission("shipping.view", "shipping.view");
 
   const tag = "admin-shipping";
@@ -651,10 +652,13 @@ export default function adminShippingRoutes(fastify: FastifyInstance) {
   );
 
   // carriers (T29.23) — credentials write-only, masked on read
+  // The account the instance holds with each carrier, so not an organisation's to read.
+  const carriers_list = instanceRead(fastify, "shipping.list", "GET /admin/shipping/carriers");
+  const carriers_view = instanceRead(fastify, "shipping.view", "GET /admin/shipping/carriers/:id");
   fastify.get<{ Querystring: PageRequest }>(
     "/carriers",
     {
-      onRequest: can_list,
+      onRequest: carriers_list,
       schema: {
         tags: [tag],
         summary: "List shipping carriers (paginated) + registered providers",
@@ -669,7 +673,7 @@ export default function adminShippingRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: Id }>(
     "/carriers/:id",
     {
-      onRequest: can_view,
+      onRequest: carriers_view,
       schema: {
         tags: [tag],
         summary: "Get a shipping carrier (credentials masked)",

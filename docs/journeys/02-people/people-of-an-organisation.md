@@ -15,7 +15,7 @@ The rule and its reasons: [D-013](../../decisions/D-013-whose-people-an-operator
   piece in their basket, asked to be told when one is back, sent a form, opened a case, wrote a review or a comment, wrote to the helpdesk,
   accepted an invitation. And because an operator here entered them as a new account.
 - **What an operator does ties nobody**: a draft, a desk order nobody paid online, a payment recorded by
-  hand, a ticket opened for somebody, a membership granted, an invitation not accepted.
+  hand, a ticket opened for somebody, a membership granted, one that is suspended or past its date, an invitation not accepted.
 
 ## The map
 

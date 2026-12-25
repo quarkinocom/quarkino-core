@@ -4,6 +4,7 @@ The code announces events; nobody can add one in the panel. What an operator dec
 
 ## Who, and what must be true first
 
+- **Changing an event or its route, and testing it, is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Operator** "System > Notifications", tab "Events": `notifications.list` / `.view`; `.edit` for switches, order and removing a step; `.create` for adding a step and for the event test.
 - Events of modules that are not composed are not listed, and answer 404.
 

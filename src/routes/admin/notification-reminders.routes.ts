@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   getReminder,
   getReminderOccurrences,
@@ -32,7 +33,8 @@ export default function adminNotificationReminderRoutes(fastify: FastifyInstance
     "notifications.view",
     "GET /admin/notifications/reminders/:key",
   );
-  const edit = fastify.requirePermission(
+  const edit = instanceWrite(
+    fastify,
     "notifications.edit",
     "PATCH /admin/notifications/reminders/:key",
   );

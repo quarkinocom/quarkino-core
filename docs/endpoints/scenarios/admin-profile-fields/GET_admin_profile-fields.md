@@ -13,6 +13,9 @@ notes: "A user administrator may READ the declared questions — `users:manage` 
 
 # GET /admin/profile-fields/ — scenarios
 
+For an operator acting for one organisation `answerCount` is left out, since it counts everybody's (#222), covered by
+`test/endpoint/_meta/instance-writes.test.ts`.
+
 - **Auth:** admin, `profile_fields.list` · **Test:** `test/endpoint/admin/profile-field-endpoints.test.ts`
 
 ## Scenarios

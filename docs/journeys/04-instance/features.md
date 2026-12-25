@@ -6,6 +6,7 @@ not exist for anybody: its addresses answer "not found", its menu items go, its 
 
 ## Who, and what must be true first
 
+- **Switching a feature is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Operator**: `features.list` to see, `features.config` to switch (inside `features:manage`).
 - Only the features of **installed** modules appear. A module not installed is another thing: its
   features are unknown here.

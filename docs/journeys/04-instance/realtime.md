@@ -15,7 +15,8 @@ missed. The API stays the truth: the stream only tells it sooner. The client's c
 - A **kind** declared by a module. The core's own is `kernel.inbox:<user id>`, for that person alone
   ([the list](../../realtime-kinds.md)).
 - A proxy that does not hold responses back and lets an upgrade through.
-- For the operator's view: the permission `realtime.view` (developer and super-admin by default).
+- For the operator's view: the permission `realtime.view` (developer and super-admin by default), and speaking for
+  the instance: an operator of one organisation is 403 `organization.instance_only` and has no menu item (#222).
 
 ## The map
 

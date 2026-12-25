@@ -12,6 +12,9 @@ notes: "🔴 Hosts the AC 1 scenario. The route names `media.list`, but no actor
 
 # GET /admin/upload-policies/ — scenarios
 
+For an operator acting for one organisation `assetCount` is left out, since it counts everybody's (#222), covered by
+`test/endpoint/_meta/instance-writes.test.ts`.
+
 - **Auth:** admin, `media.list` · **Test:** `test/endpoint/admin/upload-policy-endpoints.test.ts`
 
 ## Scenarios
