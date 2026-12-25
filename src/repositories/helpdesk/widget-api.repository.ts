@@ -227,6 +227,18 @@ export async function rememberVisitorContact(
   }
 }
 
+/**
+ * The address of the account a conversation names, and whether the account
+ * proved it: where an account's transcript goes (#183 D3), never an address a
+ * request or a visitor carried.
+ */
+export function findAccountAddress(userId: string) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true, emailVerifiedAt: true },
+  });
+}
+
 /** The visitor's address for a transcript, as stored. */
 export async function findVisitorEmail(visitorId: string): Promise<string | null> {
   const row = await prisma.helpdeskVisitor.findUnique({

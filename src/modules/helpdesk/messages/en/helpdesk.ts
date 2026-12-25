@@ -81,4 +81,6 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.chat_not_open": "There is no open chat to follow.",
   "helpdesk.widget.transcript_you": "You",
   "helpdesk.widget.transcript_support": "Support",
+  "helpdesk.transcript_account_no_email":
+    "Your account has no email address to send the transcript to. Add one in your account first.",
 };

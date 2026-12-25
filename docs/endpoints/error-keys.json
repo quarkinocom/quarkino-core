@@ -4051,6 +4051,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "helpdesk.transcript_account_no_email",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "helpdesk.transcript_address_fixed",
       "unit": "helpdesk",
       "statuses": [409],

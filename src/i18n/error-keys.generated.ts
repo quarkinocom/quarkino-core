@@ -677,6 +677,7 @@ export const ERROR_KEYS: readonly string[] = [
   "helpdesk.routing_strategy_unknown",
   "helpdesk.stale_reply",
   "helpdesk.ticket_not_found",
+  "helpdesk.transcript_account_no_email",
   "helpdesk.transcript_address_fixed",
   "helpdesk.transfer_not_allowed",
   "helpdesk.transfer_note_required",

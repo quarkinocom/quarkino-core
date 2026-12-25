@@ -5,6 +5,7 @@ import {
   listPublicMessages,
 } from "../../../repositories/helpdesk/requester.repository.js";
 import {
+  findAccountAddress,
   findFollowableConversations,
   findVisitorConversation,
   findVisitorEmail,
@@ -106,13 +107,62 @@ export async function widgetFileLink(call: WidgetCall, assetId: string) {
 
 const TIME = (at: Date) => at.toISOString().slice(0, 16).replace("T", " ");
 
+/** The address of the account the conversation names; the request's is not read. */
+async function accountRecipient(userId: string): Promise<string> {
+  const account = await findAccountAddress(userId);
+  if (!account?.email) {
+    throw new ValidationError(
+      { email: "helpdesk.transcript_account_no_email" },
+      { messageKey: "helpdesk.transcript_account_no_email" },
+    );
+  }
+  return account.email;
+}
+
 /**
- * Email the visitor the public thread of the conversation, to their own
- * address: the one stored on the visitor, or (none stored) the one given now,
- * which is then stored. A different address while one is stored is 409
- * `helpdesk.transcript_address_fixed`: the route never mails a stranger an
- * organisation's thread. No address at all is 422. Once per conversation an
- * hour, and the visitor's and the address's daily counts (429).
+ * The address of a visitor whose conversation names nobody: the one kept on the
+ * visitor, or the one given now, which the caller keeps once it is counted.
+ */
+async function visitorRecipient(
+  call: WidgetCall,
+  input: { email?: string },
+): Promise<{ address: string; keep: boolean }> {
+  const given = input.email?.trim().toLowerCase() || null;
+  const kept = await findVisitorEmail(call.visitor.id);
+  if (kept !== null) {
+    if (given !== null && given !== kept.toLowerCase()) {
+      throw new ConflictError({ messageKey: "helpdesk.transcript_address_fixed" });
+    }
+    return { address: kept, keep: false };
+  }
+  if (given === null) throw new ValidationError({ email: "helpdesk.transcript_email_required" });
+  return { address: given, keep: true };
+}
+
+/** Keep the given address on the visitor; a racing request with another one keeps the first. */
+async function keepVisitorAddress(call: WidgetCall, address: string): Promise<void> {
+  if (await setVisitorEmailOnce(call.visitor.id, address)) return;
+  const winner = await findVisitorEmail(call.visitor.id);
+  if (winner?.toLowerCase() !== address) {
+    throw new ConflictError({ messageKey: "helpdesk.transcript_address_fixed" });
+  }
+}
+
+/**
+ * Email the requester the public thread of the conversation, to their own
+ * address, never one a request alone carries:
+ *
+ * - a conversation that names an account goes to that account's own address,
+ *   whatever the body or the visitor holds (on a shared computer, the visitor
+ *   may carry the address a guest typed before somebody else signed in). No
+ *   address on the account is 422 `helpdesk.transcript_account_no_email`.
+ * - one that names nobody goes to the address stored on the visitor, or (none
+ *   stored) the one given now, which is then stored. A different address while
+ *   one is stored is 409 `helpdesk.transcript_address_fixed`; none at all is
+ *   422.
+ *
+ * Once per conversation an hour, and the visitor's and the address's daily
+ * counts (429).
  */
 export async function emailWidgetTranscript(
   call: WidgetCall,
@@ -125,27 +175,15 @@ export async function emailWidgetTranscript(
   const { config, name } = await configOf(call);
   offered(config, "transcript");
 
-  const given = input.email?.trim().toLowerCase() || null;
-  let address = await findVisitorEmail(call.visitor.id);
-  if (address !== null && given !== null && given !== address.toLowerCase()) {
-    throw new ConflictError({ messageKey: "helpdesk.transcript_address_fixed" });
-  }
-  if (address === null) {
-    if (given === null) throw new ValidationError({ email: "helpdesk.transcript_email_required" });
-    await spendVisitorLimit("transcript", call.visitor.id, call.ip);
-    await spendTranscriptOf(conversationId);
-    // A second request racing this one with another address keeps the first.
-    if (!(await setVisitorEmailOnce(call.visitor.id, given))) {
-      address = await findVisitorEmail(call.visitor.id);
-      if (address?.toLowerCase() !== given) {
-        throw new ConflictError({ messageKey: "helpdesk.transcript_address_fixed" });
-      }
-    }
-    address = given;
-  } else {
-    await spendVisitorLimit("transcript", call.visitor.id, call.ip);
-    await spendTranscriptOf(conversationId);
-  }
+  const recipient =
+    conversation.requesterUserId !== null
+      ? { address: await accountRecipient(conversation.requesterUserId), keep: false }
+      : await visitorRecipient(call, input);
+  // Counted before the address is kept, so a refused request keeps none.
+  await spendVisitorLimit("transcript", call.visitor.id, call.ip);
+  await spendTranscriptOf(conversationId);
+  if (recipient.keep) await keepVisitorAddress(call, recipient.address);
+  const address = recipient.address;
 
   const rows = await listPublicMessages(conversationId, { afterSeq: 0, limit: 500 });
   const agentIds = [

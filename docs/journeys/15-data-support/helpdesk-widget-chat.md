@@ -117,8 +117,11 @@ email (the operator is in the chat); one on a ticket follows the ticket's notifi
 2. They rate it → `POST …/conversations/{id}/rating` `{up, comment?}` → 200, the rating on the
    chat.
 3. They ask for the transcript → `POST …/conversations/{id}/transcript` `{email?}` → 202. The public
-   thread is emailed to the address the visitor gave (pre-chat or here, then kept); an operator's
-   name shows where the widget shows names.
+   thread is emailed to the requester's own address: for a conversation that names an account, the
+   account's address, whatever the body or the visitor holds (on a shared computer the visitor may
+   still carry an address a guest typed before somebody else signed in); for one that names
+   nobody, the address the visitor gave (pre-chat or here, then kept). An operator's name shows
+   where the widget shows names.
 
 **If, and else.**
 
@@ -130,6 +133,7 @@ email (the operator is in the chat); one on a ticket follows the ticket's notifi
 | Rating twice                                                           | 409 `helpdesk.already_rated`                      | The rating given                  | None           |
 | The widget offers no rating, no files or no transcript                 | 403 `helpdesk.widget_feature_off`                 | The control hidden                | None           |
 | No address known and none given                                        | 422 `email`: `helpdesk.transcript_email_required` | The email field                   | Give it        |
+| The conversation names an account that has no email address            | 422 `helpdesk.transcript_account_no_email`        | "Add an address to your account"  | Add one        |
 | An address other than the one kept                                     | 409 `helpdesk.transcript_address_fixed`           | "We send to the address you gave" | Leave it empty |
 | A second transcript of the conversation within the hour; a sixth a day | 429 `helpdesk.rate_limited`                       | "Try again later"                 | Wait           |
 

@@ -767,3 +767,70 @@ describe("a rating, in the person's export and erasure", () => {
     expect(session).toMatchObject({ ratingUp: true, ratingComment: null });
   });
 });
+
+describe("an account's transcript (#183 D3 review)", () => {
+  async function sharedComputer() {
+    const org = await organization();
+    const w = await widget(org.id, {
+      identityMode: "instance_session",
+      allowedOrigins: [SITE, OWN_PAGE],
+    });
+    const v = await visitorOf(app, w);
+    // A guest chats and leaves their address on the visitor.
+    const theirs = await openChat(
+      app,
+      w,
+      { token: v.token },
+      {
+        preChat: { email: "guest@example.test" },
+      },
+    );
+    await widgetCall(app, "POST", `${base(w)}/conversations/${theirs.conversation.id}/end`, {
+      token: v.token,
+    });
+    return { w, v };
+  }
+
+  it("🔒 goes to the account's own address, not the one a guest left on the visitor or the body's", async () => {
+    const { w, v } = await sharedComputer();
+    // Somebody else signs in on the same computer and chats: the visitor is linked to them.
+    const person = await asUser(app);
+    const as = { token: v.token, origin: OWN_PAGE, cookie: person.cookie };
+    const mine = await openChat(app, w, as);
+    await agentSays(mine.conversation.id);
+    const res = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations/${mine.conversation.id}/transcript`,
+      as,
+      { email: "guest@example.test" },
+    );
+    expect(res.statusCode, res.body).toBe(202);
+    expect(mail.notify).toHaveBeenCalledTimes(1);
+    expect(
+      mail.notify.mock.calls[0]![2].anonymous.address,
+      "an account's transcript must go to the account's own address",
+    ).toBe(person.email);
+  });
+
+  it("an account with no address is 422 with a key of its own", async () => {
+    const { w, v } = await sharedComputer();
+    const person = await asUser(app, {
+      email: null,
+      phone: `+4917${Date.now().toString().slice(-8)}`,
+    });
+    const as = { token: v.token, origin: OWN_PAGE, cookie: person.cookie };
+    const mine = await openChat(app, w, as);
+    const res = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations/${mine.conversation.id}/transcript`,
+      as,
+      {},
+    );
+    expect(expectError(res, 422, "VALIDATION_FAILED").key).toBe(
+      "helpdesk.transcript_account_no_email",
+    );
+    expect(mail.notify).not.toHaveBeenCalled();
+  });
+});

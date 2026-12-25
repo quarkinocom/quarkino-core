@@ -83,4 +83,6 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.chat_not_open": "گفتگوی بازی برای دنبال کردن وجود ندارد.",
   "helpdesk.widget.transcript_you": "شما",
   "helpdesk.widget.transcript_support": "پشتیبانی",
+  "helpdesk.transcript_account_no_email":
+    "حساب شما نشانی ایمیلی برای فرستادن متن گفتگو ندارد. نخست در حساب خود یکی بیفزایید.",
 };
