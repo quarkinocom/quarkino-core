@@ -204,6 +204,46 @@ describe("a person's copy of their data", () => {
 });
 
 describe("an erasure", () => {
+  it("🔒 an operator's canned replies: a personal one goes with them; a shared one keeps its words and forgets who wrote it (#182 C11)", async () => {
+    const org = await organization();
+    const sara = await person();
+    const colleague = await person();
+    const reply = (data: { ownerUserId: string | null; createdById: string; shortcut: string }) =>
+      prisma.helpdeskCannedReply.create({
+        data: {
+          organizationId: org.id,
+          title: "Hello",
+          body: { en: "Hi {{requester.name}}" },
+          ...data,
+        },
+      });
+    const mine = await reply({ ownerUserId: sara.id, createdById: sara.id, shortcut: "mine" });
+    const shared = await reply({ ownerUserId: null, createdById: sara.id, shortcut: "shared" });
+    const theirs = await reply({
+      ownerUserId: colleague.id,
+      createdById: colleague.id,
+      shortcut: "theirs",
+    });
+
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: sara.id, email: sara.email, verifiedEmail: sara.email }),
+    );
+
+    expect(
+      await prisma.helpdeskCannedReply.findUnique({ where: { id: mine.id } }),
+      "an erased operator's personal reply outlived them",
+    ).toBeNull();
+    const kept = await prisma.helpdeskCannedReply.findUniqueOrThrow({ where: { id: shared.id } });
+    expect(kept.body).toEqual({ en: "Hi {{requester.name}}" });
+    expect(
+      kept.createdById,
+      "a shared reply still names the erased operator who wrote it",
+    ).toBeNull();
+    expect(
+      await prisma.helpdeskCannedReply.findUniqueOrThrow({ where: { id: theirs.id } }),
+    ).toMatchObject({ ownerUserId: colleague.id, createdById: colleague.id });
+  });
+
   it("blanks what the requester wrote, keeps the organisation's replies, and detaches the conversation", async () => {
     const org = await organization();
     const sara = await person();
@@ -261,6 +301,8 @@ describe("an erasure", () => {
     // served a session acted, and a visitor and an agent profile are reached there.
     expect(userColumns.map((row) => row.column)).toEqual([
       "helpdesk_agent_profiles.user_id",
+      "helpdesk_canned_replies.created_by_id",
+      "helpdesk_canned_replies.owner_user_id",
       "helpdesk_chat_sessions.agent_id",
       "helpdesk_conversations.assignee_id",
       "helpdesk_conversations.created_by_id",
