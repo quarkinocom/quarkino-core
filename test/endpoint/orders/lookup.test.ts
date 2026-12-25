@@ -45,7 +45,7 @@ const { makeCustomer, makeOrder, nextIp } = await import("./_fixtures.js");
 const { AUTH_DEFAULT_CALLING_CODE_KEY, AUTH_SETTINGS_GROUP } =
   await import("../../../src/services/settings/auth-settings.js");
 
-const { createRedisConnection } = await import("../../../src/lib/queue/connection.js");
+const { Redis } = await import("ioredis");
 const { resetDegradableCountersForTests } =
   await import("../../../src/services/security/degradable-counter.js");
 const { GUEST_LOOKUP_BUDGET_PREFIX, GUEST_LOOKUP_FAILURES_PER_PROOF } =
@@ -53,8 +53,9 @@ const { GUEST_LOOKUP_BUDGET_PREFIX, GUEST_LOOKUP_FAILURES_PER_PROOF } =
 
 let app: FastifyInstance;
 // The proof budgets live in Redis for an hour, so a rerun would inherit the
-// last run's misses on the same phone; each test starts from none.
-const redis = createRedisConnection();
+// last run's misses on the same phone; each test starts from none. The real
+// store the counter uses, not a double.
+const redis = new Redis(process.env.REDIS_URL!);
 
 beforeAll(async () => {
   app = await buildApp();

@@ -88,6 +88,9 @@ const ENTITY_AS_RESPONSE: readonly string[] = [
   "eventResponseSchema",
   "ipBlockResponseSchema",
   "notFoundPathResponseSchema",
+  // An order's tracker: `GET /me/orders/{id}/tracker` sends the bare tracker,
+  // and the guest lookup carries the same tracker beside its order.
+  "orderTrackerResponseSchema",
   "ownUgcPostSchema",
   // The three public readers. Each answers ONE thing addressed by its path —
   // an entry, a menu — and the same schema is the item of the list beside it,
