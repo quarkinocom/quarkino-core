@@ -24,9 +24,12 @@ import {
   GIFT_PACKAGING_STORED_KIND,
 } from "../cart/gift-packaging.service.js";
 
-/** Whether the basket pays for gift packaging: an option with a price above nothing. */
-function packagingCharged(view: CartView): boolean {
-  return (view.giftPackagingCharge?.priceMinor ?? 0) > 0;
+/**
+ * Whether the basket chose a gift packaging option. A free one too: the order
+ * holds it as a line at 0, so the shop can tell which wrapping to use.
+ */
+function packagingChosen(view: CartView): boolean {
+  return view.giftPackagingCharge != null;
 }
 import { hashOpaqueToken } from "../../utils/crypto.js";
 import { claimCouponRedemption } from "../coupon/redemption.service.js";
@@ -354,9 +357,9 @@ export async function priceCheckout(
         kind: line.kind,
         lineKind: line.lineKind,
       })),
-      // The gift packaging the basket pays for: priced and taxed as goods,
-      // never shipped, weighed or held.
-      ...(packagingCharged(view)
+      // The gift packaging the basket chose, at its price (0 for a free one):
+      // priced and taxed as goods, never shipped, weighed or held.
+      ...(packagingChosen(view)
         ? [
             {
               id: GIFT_PACKAGING_LINE_ID,
@@ -724,7 +727,8 @@ async function placePricedOrder(
             taxClassKey: composition.lineMoney.get(l.lineKey)?.taxClassKey ?? null,
           })),
           // The packaging, frozen by name and price: the option may change or go.
-          ...(packagingCharged(view)
+          // Written at 0 too, so the order says which wrapping was chosen.
+          ...(packagingChosen(view)
             ? [
                 {
                   productEntryId: null,
@@ -871,7 +875,7 @@ export async function previewCheckout(
     currencyCode: currency.code,
     money: {
       subtotalMinor: money.subtotalMinor,
-      giftPackagingMinor: packagingCharged(view) ? view.giftPackagingCharge!.priceMinor : 0,
+      giftPackagingMinor: view.giftPackagingCharge?.priceMinor ?? 0,
       discountMinor: money.discountMinor,
       shippingMinor: money.shippingMinor,
       taxMinor: money.taxMinor,

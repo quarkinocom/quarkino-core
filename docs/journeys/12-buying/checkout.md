@@ -122,8 +122,9 @@ flowchart TD
 1. The page sends what it will send to place the order, without `consentAccepted` →
    `POST /checkout/preview` → 200 `{currencyCode, money{subtotalMinor, giftPackagingMinor, discountMinor, shippingMinor,
 taxMinor, totalMinor}, wallet, payableMinor, expectedTotalMinor}`, `private, no-store`. A wrapping
-chosen in the basket is a line of the order: inside `subtotalMinor`, and said apart in
-`giftPackagingMinor`; the order holds it as a line with `origin: "gift_packaging"`.
+   chosen in the basket is a line of the order: inside `subtotalMinor`, and said apart in
+   `giftPackagingMinor`; the order holds it as a line with `origin: "gift_packaging"`, at 0 for a
+   free wrapping, so the order always says which one was chosen.
 2. The server prices it as `POST /checkout/` does, through the same steps and the same composition:
    the lines at today's prices, the codes, the delivery to that address, the tax of that place, the
    billing country's refusal. With `useWallet`, `wallet{appliedMinor, shortfallMinor}` is what the
