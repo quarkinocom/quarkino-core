@@ -4,6 +4,7 @@ import {
   linkingOffered,
   linkVisitorOnSignIn,
   resolveVisitor,
+  tokenInvalid,
   widgetForPage,
   type PageWidget,
   type PresentedVisitor,
@@ -63,8 +64,13 @@ export interface WidgetCall {
 /**
  * Resolve the widget, then the visitor (the one 401: an unknown token, a
  * site's refused signed token, a ban), then whether the session counts here.
+ *
+ * No token at all is that same 401 before the widget is looked up: nobody
+ * can be answered as a visitor without one, at any widget, so a caller with
+ * none learns nothing about the key, the page's origin or the body it sent.
  */
 export async function widgetCall(input: WidgetCallInput): Promise<WidgetCall> {
+  if (typeof input.token !== "string" || input.token === "") throw tokenInvalid();
   const widget = await widgetForPage(input.key, input.origin);
   // The address too: a ban of the visitor, the address or its bucket is the one 401 (#183 D9).
   const visitor = await resolveVisitor(widget, input.token, input.ip);

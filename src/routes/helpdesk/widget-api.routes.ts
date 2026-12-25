@@ -46,6 +46,7 @@ import {
   postTranscript,
   postTyping,
   postVisitor,
+  resolveWidgetCall,
 } from "../../controllers/helpdesk/widget-api.controller.js";
 import { widgetOriginsFor } from "../../services/helpdesk/chat/widget-page.service.js";
 
@@ -130,8 +131,13 @@ export default function widgetApiRoutes(fastify: FastifyInstance) {
 
   // Every route below names a visitor, and reads the request's session beside
   // its token (whether it counts is `honouredSession`'s and the widget's to say).
+  // The visitor is decided in `onRequest`, after the session and before the
+  // body is read: no token, a refused one and a ban are the one 401 whatever
+  // the body is, and the handler takes the call the hook resolved.
   void fastify.register((scoped, _options, done) => {
+    scoped.decorateRequest("widgetCall", null);
     scoped.addHook("onRequest", scoped.authenticateOptional);
+    scoped.addHook("onRequest", resolveWidgetCall);
 
     scoped.get(
       "/widgets/:key/conversations",
