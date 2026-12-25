@@ -264,7 +264,7 @@ thread nor in `GET /me/helpdesk/tickets/{id}/messages`, which lists text only, s
 not a missing message there. Trust the cursor, and refetch only after `rt.reset`.
 
 A message that changes after it was said comes again as `message_updated`, in the shape of
-`message`: a note's edit on `desk`, and a redaction on both (no body, `redacted: true`). A redaction
+`message`: a note's edit on `desk`, and a redaction on both (no body, `redacted: true`, `attachments: []`: its files went with it). A redaction
 also takes the message's earlier events out of both logs, so a replay from any cursor never hands
 its text back; a screen that already showed it replaces it with the redacted form. A `message` whose
 `truncated` is true carries only the first 8 KB of its body: read the message by REST. After

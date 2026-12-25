@@ -188,7 +188,8 @@ the requester's export, and its comment is erased with the requester.
    10 MB. The file is bound to this conversation.
 2. They send it by naming it in a message's `attachmentIds` (J2).
 3. Either side opens it → `GET /helpdesk/widgets/{key}/attachments/{id}/link` → a link valid for a
-   few minutes.
+   few minutes, asked again when opened. If the team redacts the message, its files go with the
+   text: the chat lists them no more, a new link is a 404, and one already minted no longer opens.
 
 **If, and else.**
 

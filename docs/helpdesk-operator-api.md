@@ -120,7 +120,7 @@ Two small writes record the operator's own reading and attention. They ask the r
 | --------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/helpdesk/conversations/{id}/messages`              | `helpdesk_conversations.create`  | `{ body, visibility: PUBLIC\|INTERNAL, clientMessageId, basedOnSeq, setStatus?, force? }`: a reply or a note. A retry with the same `clientMessageId` answers 200 with the same message |
 | `PATCH /admin/helpdesk/conversations/{id}/messages/{mid}`       | `helpdesk_conversations.edit`    | `{ body }`: a note, by its own author, for ten minutes. A public reply never changes                                                                                                    |
-| `POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact` | `helpdesk_moderation.edit`       | `{ reason }`: takes a message's text away, for good. Confirm it first                                                                                                                   |
+| `POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact` | `helpdesk_moderation.edit`       | `{ reason }`: takes a message's text and files away, for good. Confirm it first                                                                                                         |
 | `POST /admin/helpdesk/conversations/{id}/claim`                 | `helpdesk_conversations.process` | Take it, if nobody has. A 409 `helpdesk.already_claimed` means somebody was quicker                                                                                                     |
 | `POST /admin/helpdesk/conversations/{id}/release`               | `helpdesk_conversations.process` | Give it back to its team's queue                                                                                                                                                        |
 | `POST /admin/helpdesk/conversations/{id}/assign`                | in the handler                   | `{ assigneeId?, departmentId?, note? }`. `helpdesk:assign` may do any of it; `helpdesk:work` alone may hand over only a chat it is serving. A move to another team needs a `note`       |
@@ -188,7 +188,7 @@ every recheck: a lost grant loses the topic within 90 s.
 2. Keep the highest `seq` per conversation. On `desk` the `seq` is dense: on a gap, wait a second,
    then read `GET …/messages?afterSeq=<last>`.
 3. Drop a message `id` you already have unless its `rev` is higher. `message_updated` replaces a
-   message already shown: a note's edit, or a redaction (no body, `redacted: true`).
+   message already shown: a note's edit, or a redaction (no body, `redacted: true`, `attachments: []`).
 4. A `message` with `truncated: true` carries the first 8 KB only: read it by REST.
 5. Reconnect with the last event's id (`Last-Event-ID`, or `?cursor=`): one id resumes every topic.
    Expect `rt.reauth` every access-token lifetime (15 minutes by default) and treat it as routine.

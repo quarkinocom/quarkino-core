@@ -7,6 +7,23 @@ import { makeQueueMocks } from "../helpers/queue-mocks.js";
 const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
+// A bucket that answers every call: a redaction removes its message's files.
+vi.mock("@aws-sdk/client-s3", () => {
+  class S3Client {
+    send() {
+      return Promise.resolve({});
+    }
+  }
+  class Command {
+    constructor(public input: Record<string, unknown>) {}
+  }
+  return {
+    S3Client,
+    PutObjectCommand: Command,
+    GetObjectCommand: Command,
+    DeleteObjectCommand: Command,
+  };
+});
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
@@ -310,6 +327,24 @@ describe("what a desk message event says of its files", () => {
         mime: "application/pdf",
         state: "available",
       },
+    ]);
+  });
+});
+
+describe("what a requester's message event says of its files", () => {
+  it("thread.message — a stored name past the schema's 255 characters no longer costs the requester the event", async () => {
+    const { requester, c } = await world();
+    const { message } = await fromRequester(c.id, requester.id, "see the receipt");
+    const file = await fileOn(c.organizationId, message.id, `${"n".repeat(300)}.pdf`);
+    // Said again with its file: an event the thread's schema refused would not be in the log.
+    expect(await publishMessage(message)).toBe("published");
+    const said = (await logOf(threadTopic(c.id))).filter((e) => e.name === "message");
+    expect(
+      said,
+      "the thread's schema refused the message event: no second `message` in its log",
+    ).toHaveLength(2);
+    expect((said[1]!.data as { attachments: unknown }).attachments).toEqual([
+      { id: file.id, name: "n".repeat(255), size: 8, mime: "application/pdf", state: "available" },
     ]);
   });
 });
@@ -762,11 +797,65 @@ describe("what the desk's writes tell the open screens (D-011 §5.4)", () => {
   });
 });
 
+/** A clean file filed under the message, with no upload policy: the events read the rows. */
+async function fileOn(organizationId: string, messageId: string, name = "card.pdf") {
+  const file = await prisma.asset.create({
+    data: {
+      organizationId,
+      kind: "RAW",
+      storageKey: `media/rt-${clientId()}.pdf`,
+      mimeType: "application/pdf",
+      sizeBytes: 8,
+      originalName: name,
+      checksum: clientId().replace(/-/g, "").padEnd(64, "0"),
+      isPrivate: true,
+      scanStatus: "CLEAN",
+    },
+  });
+  await prisma.attachment.create({
+    data: {
+      ownerType: "helpdesk_message",
+      group: "files",
+      ownerId: messageId,
+      assetId: file.id,
+      sortOrder: 0,
+    },
+  });
+  return file;
+}
+
 // ---------------------------------------------------------------------------
 // Edits and redactions
 // ---------------------------------------------------------------------------
 
 describe("a message that changed after it was said (D-011 §4.5)", () => {
+  it("🔒 a redaction with files: both topics are told the files are gone", async () => {
+    const { a, t1, requester, c } = await world();
+    const moderator = await operator(app, a, ["helpdesk:work", "helpdesk:moderate"], [t1]);
+    const { message } = await fromRequester(c.id, requester.id, "my card, front and back");
+    await fileOn(c.organizationId, message.id);
+    expect(await publishMessage(message)).toBe("published");
+    for (const topic of [deskTopic(c.id), threadTopic(c.id)]) {
+      const said = (await logOf(topic)).filter((e) => e.name === "message").at(-1);
+      expect((said!.data as { attachments: unknown[] }).attachments).toHaveLength(1);
+    }
+
+    const res = await app.inject({
+      method: "POST",
+      url: `${DESK}/${c.id}/messages/${message.id}/redact`,
+      headers: moderator.headers,
+      payload: { reason: "card data" },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+
+    for (const topic of [deskTopic(c.id), threadTopic(c.id)]) {
+      const updated = (await logOf(topic)).filter((e) => e.name === "message_updated").at(-1);
+      expect(updated?.data, `${topic}: the files are still said after the redaction`).toMatchObject(
+        { id: message.id, body: null, redacted: true, attachments: [] },
+      );
+    }
+  });
+
   it("a note's edit: `message_updated` on the desk, nothing on the thread", async () => {
     const { agent1, requester, c } = await world();
     await fromRequester(c.id, requester.id, "hello");

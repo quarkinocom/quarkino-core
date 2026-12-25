@@ -444,10 +444,12 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
       ),
       schema: {
         tags: [tag],
-        summary: "Take a message's text away for good",
+        summary: "Take a message's text and files away for good",
         operationId: "redactHelpdeskConversationMessage",
         description:
-          "`helpdesk:moderate`. The body goes; the row, its `seq` and `publicSeq` stay, with " +
+          "`helpdesk:moderate`. The body goes, and the message's files with it (`attachments` " +
+          "is `[]`; no reader lists or opens them again, a link already minted included); the " +
+          "row, its `seq` and `publicSeq` stay, with " +
           "`redactedAt` and who did it; `rev` rises; the `reason` is audited. Irreversible: a " +
           "redacted message, or an event (no text), is 409 `helpdesk.message_not_redactable`. " +
           "The last public message redacted takes the list's preview with it." +

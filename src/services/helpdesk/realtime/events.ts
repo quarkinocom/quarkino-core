@@ -16,7 +16,11 @@ import {
 import type { HelpdeskTicketStatus as TicketStatus } from "../../../generated/prisma/enums.js";
 import { AppError } from "../../../utils/app-error.js";
 import { attachmentsOfMessages } from "../requester/attachments.service.js";
-import { requesterStatus, toRequesterMessage } from "../requester/ticket-view.js";
+import {
+  requesterStatus,
+  toRequesterMessage,
+  type RequesterAttachmentView,
+} from "../requester/ticket-view.js";
 import { staffAuthorId } from "../core/message-author.js";
 import { UNROUTED_QUEUE_PREFIX } from "./audiences.js";
 import {
@@ -89,6 +93,15 @@ const clip = (text: string | null, max = 200) =>
   text === null ? null : Array.from(text).slice(0, max).join("");
 const iso = (at: Date | null) => (at ? at.toISOString() : null);
 
+/**
+ * A message's files as an event carries them, on the desk's topic and on the
+ * requester's alike: each name held to the kinds' schema's 255 characters. A
+ * stored name has no bound, and one too long would make the closed schema
+ * refuse the whole event, so its reader would never be told of the message.
+ */
+const eventFiles = (files: readonly RequesterAttachmentView[]): RequesterAttachmentView[] =>
+  files.map((file) => ({ ...file, name: clip(file.name, FILE_NAME_MAX)! }));
+
 // ---------------------------------------------------------------------------
 // Topics
 // ---------------------------------------------------------------------------
@@ -145,13 +158,8 @@ export async function deskMessage(message: HelpdeskMessageRow): Promise<Said> {
       event: (message.event as Record<string, unknown> | null) ?? null,
       channel: message.channel,
       clientMessageId: message.clientMessageId,
-      // The files as `GET …/messages` lists them, a name held to the schema's 255
-      // characters (a stored name has no bound, and one too long would refuse the
-      // whole event); opened by the desk's link route.
-      attachments: (files.get(message.id) ?? []).map((file) => ({
-        ...file,
-        name: clip(file.name, FILE_NAME_MAX)!,
-      })),
+      // The files as `GET …/messages` lists them; opened by the desk's link route.
+      attachments: eventFiles(files.get(message.id) ?? []),
       createdAt: message.createdAt.toISOString(),
     },
   };
@@ -186,6 +194,7 @@ export async function threadMessage(
       ...view,
       author: { type: view.author.type, name: clip(view.author.name) },
       ...bodyOf(view.body),
+      attachments: eventFiles(view.attachments),
       rev: message.rev,
       // What the requester's client sent it with; an operator's key is theirs.
       clientMessageId: visible.authorType === "REQUESTER" ? message.clientMessageId : null,
