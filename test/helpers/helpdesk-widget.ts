@@ -137,11 +137,24 @@ export function prefix64(): (host: number) => string {
   return (host: number) => `${net}::${host.toString(16)}`;
 }
 
-/** What a refusal says, with nothing that varies between two of the same kind. */
+/**
+ * What a refusal says, with nothing that varies between two of the same kind.
+ * An answer that refused nothing is its status alone, so comparing it with a
+ * refusal fails on the status, not on a missing field.
+ */
 export function refusalOf(res: { statusCode: number; json: () => unknown }) {
   const { error } = res.json() as {
-    error: { code: string; key: string; message: string; details?: Record<string, unknown> };
+    error?: { code: string; key: string; message: string; details?: Record<string, unknown> };
   };
+  if (!error) {
+    return {
+      status: res.statusCode,
+      code: undefined,
+      key: undefined,
+      message: undefined,
+      details: undefined,
+    };
+  }
   const details = error.details ? { ...error.details } : undefined;
   if (details && typeof details.retryAfterSeconds === "number") {
     details.retryAfterSeconds = "<n>";
