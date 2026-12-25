@@ -599,6 +599,11 @@ const OPS_SETTINGS: SettingSpec[] = [
   },
 ];
 
+/** The ops settings' specs, for the settings' words (#221). */
+export function opsSettingSpecs(): SettingSpec[] {
+  return OPS_SETTINGS;
+}
+
 export const notificationSettings = defineSettings({
   key: "notifications.settings",
   owner: "kernel",

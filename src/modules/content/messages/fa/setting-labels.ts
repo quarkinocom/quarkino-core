@@ -7,7 +7,7 @@ export const faContentSettingLabels: Readonly<Record<string, string>> = {
   "content_setting.automation_breaker_threshold.label":
     "قطعی‌های پیاپی ارائه‌دهنده که قطع‌کنندهٔ آن را باز می‌کند (۱ یا بیشتر)",
   "content_setting.automation_instance_calls_per_hour.label":
-    "فراخوانی‌های دستیار که کل نمونه در ساعت می‌تواند بکند",
+    "فراخوانی‌های دستیار که کل سامانه در ساعت می‌تواند بکند",
   "content_setting.automation_rate_alert_calls.label":
     "هشدار به عملیات وقتی فراخوانی‌های دستیار در بازه از این بگذرد (۱ یا بیشتر)",
   "content_setting.automation_rate_alert_window_minutes.label": "بازهٔ آن هشدار (دقیقه، ۱ یا بیشتر)",
@@ -37,12 +37,12 @@ export const faContentSettingLabels: Readonly<Record<string, string>> = {
   "content_setting.robots_allow.label": "مسیرهای مجاز برای ربات‌ها (هر خط یکی)",
   "content_setting.robots_disallow.label": "مسیرهای ممنوع برای ربات‌ها (هر خط یکی)",
   "content_setting.search_provider.label":
-    "موتور جست‌وجو (کلید یک ارائه‌دهندهٔ جست‌وجو؛ postgres درونی است)",
+    "موتور جست‌وجو (کلید یک ارائه‌دهندهٔ جست‌وجو؛ `postgres` درونی است)",
   "content_setting.seo_default_description.label": "توضیح متای پیش‌فرض",
   "content_setting.seo_default_og_image.label": "تصویر پیش‌فرض Open Graph",
   "content_setting.seo_default_title.label": "عنوان پیش‌فرض صفحه",
   "content_setting.seo_title_template.label": "الگوی عنوان (%s یعنی عنوان صفحه)",
-  "content_setting.seo_twitter_handle.label": "نام کاربری توییتر/ایکس (مثلاً ‎@brand)",
+  "content_setting.seo_twitter_handle.label": "نام کاربری توییتر/ایکس (مثلاً `@brand`)",
   "content_setting.slug_transliteration.label": "برگردان نامک برای عنوان‌های غیرلاتین",
   "content_setting.slug_transliteration.option.keep":
     "نگه‌داشتن خط، هر خطی (در نشانی رمزگذاری می‌شود)",
@@ -66,4 +66,10 @@ export const faContentSettingLabels: Readonly<Record<string, string>> = {
     "روزهایی که هش بازدیدکنندهٔ ناشناس بازسازی‌پذیر می‌ماند (۱ تا ۳۶۵)",
   "content_setting.visit_trending_window_days.label":
     "روزهایی که «پرطرفدار» به عقب نگاه می‌کند (۱ تا ۹۰، و نه فراتر از نگه‌داری)",
+  // The settings declared beside the main list: the security engine's, the ops
+  // notifications' and the secrets the instance mints (#221).
+  "content_setting.content_preview_secret.label":
+    "کلید محرمانهٔ پیش‌نمایش محتوا (خودکار ساخته می‌شود)",
+  "content_setting.revalidate_webhook_secret.label":
+    "کلید محرمانهٔ وب‌هوک تازه‌سازی (خودکار ساخته می‌شود)",
 };
