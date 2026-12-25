@@ -100,19 +100,15 @@ export function teamAvailabilityView(verdict: ChatAvailability): TeamAvailabilit
   return { state: "offline", reason: "unavailable" };
 }
 
-/** The earliest of the teams' openings; null when none of them ever opens. */
-function earliest(openings: readonly (string | null | undefined)[]): string | null {
-  const known = openings.filter((at): at is string => typeof at === "string").sort();
-  return known[0] ?? null;
-}
-
 /**
  * The widget's availability (§6), from D5's `teamChatAvailability`: each team
  * it offers, as its office hours, its operators, their capacity and its queue
- * limit say; overall online when any of them is, or, offering none, when the
- * organisation's unrouted queue is. Offline overall, it reads `outside_hours`
- * only when every team is outside its hours (opening at the earliest of
- * theirs), else `unavailable`. Kept {@link AVAILABILITY_CACHE_MS} per widget.
+ * limit say, and overall what a chat started without choosing a team gets,
+ * which is where the start sends it (`departmentFor`): the widget's only team,
+ * or else the organisation's unrouted queue (no office hours of its own). So
+ * the page and the start never disagree: a team picked reads its own state,
+ * no team picked reads the overall one. Kept {@link AVAILABILITY_CACHE_MS}
+ * per widget.
  */
 export async function availabilityOf(
   widget: Pick<PageWidget, "id" | "organizationId">,
@@ -127,18 +123,11 @@ export async function availabilityOf(
     departments.push({ id, ...teamAvailabilityView(verdict) });
   }
   let overall: TeamAvailability;
-  if (departmentIds.length === 0) {
-    overall = teamAvailabilityView(await teamChatAvailability(widget.organizationId, null, now));
-  } else if (departments.some((d) => d.state === "online")) {
-    overall = { state: "online" };
-  } else if (departments.every((d) => d.reason === "outside_hours")) {
-    overall = {
-      state: "offline",
-      reason: "outside_hours",
-      opensAt: earliest(departments.map((d) => d.opensAt)),
-    };
+  if (departments.length === 1) {
+    const { id: _only, ...only } = departments[0]!;
+    overall = only;
   } else {
-    overall = { state: "offline", reason: "unavailable" };
+    overall = teamAvailabilityView(await teamChatAvailability(widget.organizationId, null, now));
   }
   return remember(availabilityCache, widget.id, { ...overall, departments }, AVAILABILITY_CACHE_MS);
 }

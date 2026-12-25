@@ -213,6 +213,51 @@ describe("the widget's availability and start, as D5 decides", () => {
     ).toMatchObject({ kind: "ticket" });
   });
 
+  it("with several teams, the overall state is where a chat with no team goes, so the page and the start agree", async () => {
+    const { org, t, x } = await world({ officeHours: closedNow() });
+    const u = await team(org.id);
+    await prisma.helpdeskDepartmentSettings.create({
+      data: {
+        organizationId: org.id,
+        departmentId: u.id,
+        routingStrategy: "manual",
+        officeHours: closedNow(),
+      },
+    });
+    await prisma.departmentMember.create({ data: { departmentId: u.id, userId: x.id } });
+    const w = await widget(org.id, { departmentIds: [t.id, u.id], offlineMode: "ticket" });
+    const v = await visitorOf(app, w);
+    const page = (await widgetCall(app, "GET", base(w), {})).json().availability;
+    // Both teams are closed; a chat with no team goes to the unrouted queue, which has no
+    // hours of its own and an operator there: overall online.
+    expect(page).toMatchObject({
+      state: "online",
+      departments: [
+        { id: t.id, state: "offline", reason: "outside_hours" },
+        { id: u.id, state: "offline", reason: "outside_hours" },
+      ],
+    });
+    expect((await chatStartPlan(org.id, null, "ticket")).live).toBe(true);
+    const unpicked = await start(w, v.token);
+    expect(unpicked.statusCode, unpicked.body).toBe(201);
+    expect(unpicked.json().conversation).toMatchObject({ kind: "chat", chat: { state: "queued" } });
+    // A team picked reads that team's state: closed, so the offline ticket.
+    const other = await visitorOf(app, w);
+    const picked = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations`,
+      { token: other.token },
+      {
+        body: "For the closed team",
+        clientMessageId: randomUUID(),
+        preChat: { departmentId: t.id, email: "picked@example.test" },
+      },
+    );
+    expect(picked.statusCode, picked.body).toBe(201);
+    expect(picked.json().conversation).toMatchObject({ kind: "ticket" });
+  });
+
   it("🔒 the availability names no operator: no id, no count, only states and reasons", async () => {
     const { w, x } = await world();
     const page = await widgetCall(app, "GET", base(w), {});

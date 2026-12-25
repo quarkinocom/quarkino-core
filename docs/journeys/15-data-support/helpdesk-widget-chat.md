@@ -41,7 +41,8 @@ flowchart LR
    a chat is taken now (`availability`, D5's: inside the team's office hours, with an operator
    available who has room, or with the queue below its limit; `busy` reads `online`). Offline
    carries a `reason`: `outside_hours` with `opensAt`, else `unavailable`; no operator is named or
-   counted. Cacheable for 15 seconds, and kept 5 seconds per widget; no token or session is read.
+   counted. Each team has its own state; the overall one is what a chat with no team picked gets
+   (the widget's only team, else the unrouted queue). Cacheable for 15 seconds, and kept 5 seconds per widget; no token or session is read.
 2. A page that has no token yet starts a visitor → `POST /helpdesk/widgets/{key}/visitors` (empty
    body) → 201 `{visitorId, token}`. The token is answered **once**; the page keeps it in its own
    storage. A page with a token sends it in the header → 200 `{visitorId}`.

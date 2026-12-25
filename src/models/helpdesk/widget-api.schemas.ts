@@ -105,7 +105,7 @@ export const widgetPageSchema = {
       additionalProperties: false,
       required: ["state", "departments"],
       description:
-        "Whether a chat is taken now, as the helpdesk's chat routing judges it: inside the team's office hours, with an operator available (declared online, a live heartbeat, allowed to work it) who has room, or with the queue below its limit. Online, a chat starts and queues; offline, the widget shows the offline form. Kept up to 5 seconds per widget, and the answer is cacheable for 15.",
+        "Whether a chat is taken now, as the helpdesk's chat routing judges it: inside the team's office hours, with an operator available (declared online, a live heartbeat, allowed to work it) who has room, or with the queue below its limit. Online, a chat starts and queues; offline, the widget shows the offline form. Each team in `departments`; overall, what a chat started without choosing a team gets: the widget's only team, else the organisation's unrouted queue. Kept up to 5 seconds per widget, and the answer is cacheable for 15.",
       properties: {
         state: STATE,
         reason: OFFLINE_REASON,
