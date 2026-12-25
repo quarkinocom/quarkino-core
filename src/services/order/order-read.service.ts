@@ -8,7 +8,8 @@ import {
   listOrdersForUserPage,
   type OrderWithDetail,
 } from "../../repositories/order/order.repository.js";
-import type { CustomerOrderView } from "../../models/order/order.types.js";
+import type { CustomerOrderView, PhoneProofOrderView } from "../../models/order/order.types.js";
+import { toPhoneProofOrder } from "../../models/order/order.mappers.js";
 import {
   presentCustomerOrder,
   presentCustomerOrders,
@@ -169,10 +170,17 @@ export async function loadGuestOrder(
   return order;
 }
 
+/**
+ * The guest's order, in the shape its proof earns: the customer's order for an
+ * email, the phone proof's smaller answer for a phone (`PHONE_PROOF_ORDER_FIELDS`:
+ * no address, no email, no money). The proof decides here, once, so no caller
+ * can hand a phone the full view.
+ */
 export async function getGuestOrderStatus(
   orderNumber: string,
   proof: GuestOrderProof,
   reader: CustomerOrderReader = { locale: "en" },
-): Promise<CustomerOrderView> {
-  return presentCustomerOrder(await loadGuestOrder(orderNumber, proof), reader);
+): Promise<CustomerOrderView | PhoneProofOrderView> {
+  const view = await presentCustomerOrder(await loadGuestOrder(orderNumber, proof), reader);
+  return proof.email !== undefined ? view : toPhoneProofOrder(view);
 }

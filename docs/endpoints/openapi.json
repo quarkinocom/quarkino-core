@@ -2911,6 +2911,207 @@
         ],
         "type": "object"
       },
+      "PhoneProofOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "cancellation": {
+            "properties": {
+              "at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "by": {
+                "enum": [
+                  "customer",
+                  "shop",
+                  "system"
+                ],
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "reasonKey": {
+                "enum": [
+                  "customer_request",
+                  "out_of_stock",
+                  "payment_not_received",
+                  "superseded",
+                  "shop_decision"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "by",
+              "at",
+              "reasonKey",
+              "reason"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "cancelledAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliverySlot": {
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "endTime": {
+                "type": "string"
+              },
+              "startTime": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "startTime",
+              "endTime"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "deliveryType": {
+            "type": "string"
+          },
+          "estimatedDeliveryAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handedOverAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "image": {
+                  "properties": {
+                    "alt": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "quantity",
+                "image"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "shippingCourier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusCategory": {
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "trackingCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "orderNumber",
+          "status",
+          "statusCategory",
+          "statusLabel",
+          "paymentStatus",
+          "createdAt",
+          "paidAt",
+          "cancelledAt",
+          "cancellation",
+          "closedAt",
+          "handedOverAt",
+          "deliveryType",
+          "shippingMethodTitle",
+          "shippingCourier",
+          "trackingCode",
+          "estimatedDeliveryAt",
+          "deliverySlot",
+          "lines"
+        ],
+        "type": "object"
+      },
       "Price": {
         "properties": {
           "amountMinor": {
@@ -205562,7 +205763,19 @@
                 "schema": {
                   "properties": {
                     "order": {
-                      "$ref": "#/components/schemas/CustomerOrder"
+                      "description": "Which shape depends on the proof. With `email`: the customer's order (`CustomerOrder`), as before. With `phone`: `PhoneProofOrder`, the status, the shipping and delivery fields and the lines' titles, quantities and pictures, without the address, the email or any price or total. The customer's order has an `id` and the phone proof's never does, which is how the two are told apart.",
+                      "else": {
+                        "$ref": "#/components/schemas/PhoneProofOrder"
+                      },
+                      "if": {
+                        "required": [
+                          "id"
+                        ],
+                        "type": "object"
+                      },
+                      "then": {
+                        "$ref": "#/components/schemas/CustomerOrder"
+                      }
                     },
                     "tracker": {
                       "properties": {

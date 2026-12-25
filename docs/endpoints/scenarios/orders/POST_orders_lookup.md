@@ -113,6 +113,19 @@ loose lookup form sign-in uses. Every way of not matching is the one 404 the ema
 including a phone that has no orders anywhere and an order with no delivery address, and the phone
 door spends the same per-address budget (P1, P3, P5).
 
+### 🔒 A phone proves less, so it is answered less
+
+The phone is printed on the parcel label beside the order number, and order numbers run in
+sequence, so whoever holds the label, or guesses a neighbour's number, holds the pair. A phone proof
+is answered `PhoneProofOrder`, an allow-list of its own (`PHONE_PROOF_ORDER_FIELDS` in
+`customer-order.fields.ts`, read by its schema and its mapper), and never the customer's order with
+fields deleted. It carries the status, the shipping and delivery fields and the lines' titles,
+quantities and pictures, beside the same tracker. It leaves out the order's `id`, `email`,
+`shipTo`, `invoiceNumber`, `consentMethod`, `agreedTerms`, `couponCode`, `walletAppliedCents`,
+`lastPayment`, the buyer's note to the courier (`deliveryRequest`, which may hold a door code), and
+every price and total, on the order and on each line (P8). The email proof answers the customer's
+order as before (P9).
+
 ## What the lenses produced
 
 - **The security lens** asked about a timing oracle — `loadGuestOrder` returns early for an unknown
@@ -125,29 +138,31 @@ door spends the same per-address budget (P1, P3, P5).
   nothing (S11), which is the right default for an unauthenticated endpoint — a row per attempt is an
   unbounded table keyed by a stranger's input.
 
-| #    | Given / When                                                                                                    | Then                                                                                                    | Class      |
-| ---- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------- |
-| S1   | the matching number and email                                                                                   | 200 with the order **and** its tracker; `private, no-store`                                             | happy      |
-| S2   | 🔴 a signed-in customer's order, looked up with no cookie                                                       | 200 including the full `shipTo` — the pair is the whole authorisation (#875)                            | happy      |
-| S3   | 🔴 a wrong email, then a number that does not exist                                                             | 404 both; the bodies **and** `content-length` are identical (AC 3)                                      | notfound   |
-| S4   | the number padded with spaces, the email in the wrong case                                                      | 200 — trimmed and compared case-insensitively                                                           | happy      |
-| S5   | each field missing, then a malformed email, then an empty number                                                | 400 `REQUEST_VALIDATION` each time, naming the field                                                    | validation |
-| S6   | an undeclared field in the body                                                                                 | 400 naming it — refused, not ignored                                                                    | validation |
-| S7   | 🔴 eleven attempts from one address                                                                             | ten 200s then a 429; a different address is still served (AC 3)                                         | ratelimit  |
-| S8   | a `draft` order's number and its email                                                                          | 404 — an operator's half-built order is not reachable                                                   | notfound   |
-| S9   | 🔴 three orders placed in a row                                                                                 | their numbers are consecutive — the second factor is the email or phone (#875)                          | ownership  |
-| S10  | an order with a payment intent and a blunt operator note                                                        | no payment secret; the operator's words appear nowhere; no `events`                                     | pii        |
-| S10b | 🔴 an order carrying an operator's id and a written reason on each of the six columns and on a line (**F-065**) | 200; none of the six keys, and no `reason` or `overrideReason` on any line (the order is an allow-list) | pii        |
-| S11  | a failed lookup, twice                                                                                          | nothing is written — no event, no claim                                                                 | round-trip |
-| S12  | a successful lookup                                                                                             | nothing is written                                                                                      | round-trip |
-| S13  | 🔴 a stored `shipTo` carrying two keys beside the address                                                       | the address answers with its own keys only; neither extra reaches the wire (#1096)                      | pii        |
-| P1   | 🔴 a wrong phone, an unknown number with the right phone, a phone with no orders, a wrong email                 | 404 all four, status, body, `content-length` and `cache-control` equal; the right pair is 200           | notfound   |
-| P2   | the stored phone in national form, typed with spaces, `00`, Persian digits, a dash                              | 200 each, with the instance's calling code                                                              | happy      |
-| P3   | a pickup order (no delivery address), a draft                                                                   | the same 404 as an unknown number                                                                       | notfound   |
-| P4   | both `email` and `phone`, neither, a phone of 33 characters, a word for a phone                                 | 400, 400, 400 naming `phone`; the word is the ordinary 404                                              | validation |
-| P5   | 🔴 five by email, then six by phone, from one address                                                           | the eleventh is 429: one budget for both doors                                                          | ratelimit  |
-| P7   | 🔴 an order whose stored phone is `n/a`, looked up with `n/a`, `nope`, `-`, `12`                                | the same 404 as an unknown number: a key needs six digits on both sides                                 | notfound   |
-| P6   | a failed phone lookup                                                                                           | nothing is written                                                                                      | round-trip |
+| #    | Given / When                                                                                                    | Then                                                                                                                                            | Class      |
+| ---- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1   | the matching number and email                                                                                   | 200 with the order **and** its tracker; `private, no-store`                                                                                     | happy      |
+| S2   | 🔴 a signed-in customer's order, looked up with no cookie                                                       | 200 including the full `shipTo` — the pair is the whole authorisation (#875)                                                                    | happy      |
+| S3   | 🔴 a wrong email, then a number that does not exist                                                             | 404 both; the bodies **and** `content-length` are identical (AC 3)                                                                              | notfound   |
+| S4   | the number padded with spaces, the email in the wrong case                                                      | 200 — trimmed and compared case-insensitively                                                                                                   | happy      |
+| S5   | each field missing, then a malformed email, then an empty number                                                | 400 `REQUEST_VALIDATION` each time, naming the field                                                                                            | validation |
+| S6   | an undeclared field in the body                                                                                 | 400 naming it — refused, not ignored                                                                                                            | validation |
+| S7   | 🔴 eleven attempts from one address                                                                             | ten 200s then a 429; a different address is still served (AC 3)                                                                                 | ratelimit  |
+| S8   | a `draft` order's number and its email                                                                          | 404 — an operator's half-built order is not reachable                                                                                           | notfound   |
+| S9   | 🔴 three orders placed in a row                                                                                 | their numbers are consecutive — the second factor is the email or phone (#875)                                                                  | ownership  |
+| S10  | an order with a payment intent and a blunt operator note                                                        | no payment secret; the operator's words appear nowhere; no `events`                                                                             | pii        |
+| S10b | 🔴 an order carrying an operator's id and a written reason on each of the six columns and on a line (**F-065**) | 200; none of the six keys, and no `reason` or `overrideReason` on any line (the order is an allow-list)                                         | pii        |
+| S11  | a failed lookup, twice                                                                                          | nothing is written — no event, no claim                                                                                                         | round-trip |
+| S12  | a successful lookup                                                                                             | nothing is written                                                                                                                              | round-trip |
+| S13  | 🔴 a stored `shipTo` carrying two keys beside the address                                                       | the address answers with its own keys only; neither extra reaches the wire (#1096)                                                              | pii        |
+| P1   | 🔴 a wrong phone, an unknown number with the right phone, a phone with no orders, a wrong email                 | 404 all four, status, body, `content-length` and `cache-control` equal; the right pair is 200                                                   | notfound   |
+| P2   | the stored phone in national form, typed with spaces, `00`, Persian digits, a dash                              | 200 each, with the instance's calling code                                                                                                      | happy      |
+| P3   | a pickup order (no delivery address), a draft                                                                   | the same 404 as an unknown number                                                                                                               | notfound   |
+| P4   | both `email` and `phone`, neither, a phone of 33 characters, a word for a phone                                 | 400, 400, 400 naming `phone`; the word is the ordinary 404                                                                                      | validation |
+| P5   | 🔴 five by email, then six by phone, from one address                                                           | the eleventh is 429: one budget for both doors                                                                                                  | ratelimit  |
+| P7   | 🔴 an order whose stored phone is `n/a`, looked up with `n/a`, `nope`, `-`, `12`                                | the same 404 as an unknown number: a key needs six digits on both sides                                                                         | notfound   |
+| P8   | 🔴 the right number and phone                                                                                   | 200 `PhoneProofOrder`: exactly its 18 keys, each line exactly `title`, `quantity`, `image`; no address, email, id or money anywhere in the body | pii        |
+| P9   | the right number and email                                                                                      | 200 the customer's order, with `id`, `email`, `shipTo`, the totals and the line prices                                                          | happy      |
+| P6   | a failed phone lookup                                                                                           | nothing is written                                                                                                                              | round-trip |
 
 **Not applicable:** `unauth` (the endpoint is public by design — S3 is the refusal that matters),
 `forbidden` (no capability to lack), `conflict` and `list` (a single read), `feature-gate` (not

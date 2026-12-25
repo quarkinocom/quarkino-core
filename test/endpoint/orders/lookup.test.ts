@@ -469,6 +469,93 @@ describe("POST /orders/lookup — a guest finds their order by number and phone"
     }
   });
 
+  it("P8 200 — 🔴 a phone proof answers the smaller order: exactly its keys, deep, and no address, email or money", async () => {
+    const order = await makeOrder({ email: "guest-p8@example.test", phone: PHONE });
+    // Cancelled, so `cancellation` is an object whose keys the test can pin.
+    await prisma.order.update({ where: { id: order.id }, data: { cancelledAt: new Date() } });
+    const res = await lookup({ orderNumber: order.orderNumber, phone: PHONE });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as {
+      order: Record<string, unknown> & { lines: Record<string, unknown>[] };
+      tracker: { orderNumber: string };
+    };
+    expect(Object.keys(body.order).sort()).toEqual(
+      [
+        "orderNumber",
+        "status",
+        "statusCategory",
+        "statusLabel",
+        "paymentStatus",
+        "createdAt",
+        "paidAt",
+        "cancelledAt",
+        "cancellation",
+        "closedAt",
+        "handedOverAt",
+        "deliveryType",
+        "shippingMethodTitle",
+        "shippingCourier",
+        "trackingCode",
+        "estimatedDeliveryAt",
+        "deliverySlot",
+        "lines",
+      ].sort(),
+    );
+    expect(body.order.lines.length).toBeGreaterThan(0);
+    for (const line of body.order.lines) {
+      expect(Object.keys(line).sort()).toEqual(["image", "quantity", "title"]);
+      if (line.image !== null) {
+        expect(["alt", "url"]).toEqual(expect.arrayContaining(Object.keys(line.image as object)));
+      }
+    }
+    // The nested objects, one level further: a label, never the operator's words.
+    expect(Object.keys(body.order.cancellation as object).sort()).toEqual([
+      "at",
+      "by",
+      "reason",
+      "reasonKey",
+    ]);
+    if (body.order.deliverySlot !== null) {
+      expect(Object.keys(body.order.deliverySlot as object).sort()).toEqual([
+        "date",
+        "endTime",
+        "startTime",
+      ]);
+    }
+    expect(body.tracker.orderNumber).toBe(order.orderNumber);
+    // None of the excluded keys anywhere in the body, and none of their values.
+    for (const key of [
+      "id",
+      "email",
+      "shipTo",
+      "invoiceNumber",
+      "consentMethod",
+      "agreedTerms",
+      "couponCode",
+      "walletAppliedCents",
+      "lastPayment",
+      "deliveryRequest",
+      "currency",
+    ]) {
+      expect(body.order, key).not.toHaveProperty(key);
+    }
+    expect(res.body).not.toMatch(/Cents"|Minor"|"price/);
+    expect(res.body).not.toContain("guest-p8@example.test");
+    expect(res.body).not.toContain(PHONE);
+  });
+
+  it("P9 200 — an email proof still answers the full customer order", async () => {
+    const order = await makeOrder({ email: "guest-p9@example.test", phone: PHONE });
+    const res = await lookup({ orderNumber: order.orderNumber, email: "guest-p9@example.test" });
+    expect(res.statusCode).toBe(200);
+    const full = (res.json() as { order: Record<string, unknown> & { lines: object[] } }).order;
+    for (const key of ["id", "email", "shipTo", "totalCents", "subtotalCents", "lastPayment"]) {
+      expect(full, key).toHaveProperty(key);
+    }
+    expect(full.lines[0]).toHaveProperty("unitPriceCents");
+    expect(full.lines[0]).toHaveProperty("lineTotalCents");
+  });
+
   it("P6 404 — a failed phone lookup writes nothing", async () => {
     const order = await makeOrder({ phone: PHONE });
     const before = await prisma.orderEvent.count({ where: { orderId: order.id } });

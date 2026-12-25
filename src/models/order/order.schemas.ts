@@ -15,6 +15,8 @@ import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
   CUSTOMER_ORDER_FIELDS,
   CUSTOMER_ORDER_LINE_FIELDS,
+  PHONE_PROOF_ORDER_FIELDS,
+  PHONE_PROOF_ORDER_LINE_FIELDS,
   pickFields,
 } from "./customer-order.fields.js";
 
@@ -384,6 +386,44 @@ export const customerOrderComponentSchema = {
   },
 } as const;
 
+/**
+ * A line of the phone proof's answer: what it is, how many, its picture. No
+ * price. `PHONE_PROOF_ORDER_LINE_FIELDS`, which the mapper reads too.
+ */
+const phoneProofOrderLineSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [...PHONE_PROOF_ORDER_LINE_FIELDS],
+  properties: pickFields(
+    customerOrderLineComponentSchema.properties,
+    PHONE_PROOF_ORDER_LINE_FIELDS,
+  ),
+} as const;
+
+/**
+ * The order as `POST /orders/lookup` answers a PHONE proof: the
+ * `PhoneProofOrder` component. A phone is printed on the parcel label beside
+ * the order number, so it proves less than an email, and this answer carries
+ * the status, the tracker's company (`tracker` beside it), the shipping and
+ * delivery fields and the lines' titles, quantities and pictures only. No
+ * address, no email, no price or total, no invoice, no payment, no code or
+ * credit, no consent record. An allow-list of its own,
+ * `PHONE_PROOF_ORDER_FIELDS`, never the customer's order with fields deleted.
+ */
+export const phoneProofOrderComponentSchema = {
+  $id: "PhoneProofOrder",
+  type: "object",
+  additionalProperties: false,
+  required: [...PHONE_PROOF_ORDER_FIELDS],
+  properties: {
+    ...pickFields(
+      customerOrderComponentSchema.properties,
+      PHONE_PROOF_ORDER_FIELDS.filter((k) => k !== "lines"),
+    ),
+    lines: { type: "array", items: phoneProofOrderLineSchema },
+  },
+} as const;
+
 export const customerOrderSchema = { $ref: "CustomerOrder#" } as const;
 
 export const customerOrderResponseSchema = {
@@ -574,7 +614,24 @@ export const orderTrackerResponseSchema = {
 export const orderLookupResponseSchema = {
   type: "object",
   required: ["order", "tracker"],
-  properties: { order: customerOrderSchema, tracker: orderTrackerResponseSchema },
+  properties: {
+    order: {
+      description:
+        "Which shape depends on the proof. With `email`: the customer's order (`CustomerOrder`), " +
+        "as before. With `phone`: `PhoneProofOrder`, the status, the shipping and delivery " +
+        "fields and the lines' titles, quantities and pictures, without the address, the email " +
+        "or any price or total. The customer's order has an `id` and the phone proof's never " +
+        "does, which is how the two are told apart.",
+      // Chosen by a key, not by trying each shape: an `anyOf` picks the first
+      // shape the value VALIDATES against, and a stored address carrying a key
+      // the address schema does not name fails it, which turned the email
+      // proof's answer into a 500.
+      if: { type: "object", required: ["id"] },
+      then: customerOrderSchema,
+      else: { $ref: "PhoneProofOrder#" },
+    },
+    tracker: orderTrackerResponseSchema,
+  },
 } as const;
 
 /** Recording who received the goods, and when (M50 T50.7, #280). */
