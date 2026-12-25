@@ -63,16 +63,38 @@ function header(request: FastifyRequest, name: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-/** The widget, the visitor and the counted session of this request. */
-function callOf(request: FastifyRequest<Key>): Promise<WidgetCall> {
-  return widgetCall({
-    key: request.params.key,
+declare module "fastify" {
+  interface FastifyRequest {
+    /** The widget call {@link resolveWidgetCall} decided for this request; null before it. */
+    widgetCall: WidgetCall | null;
+  }
+}
+
+/**
+ * The visitor routes' `onRequest` hook, after `authenticateOptional`: the
+ * widget, the visitor (the one 401, a ban included) and the counted session,
+ * decided once, before the body is parsed or validated. A caller with no
+ * token, or a refused or banned one, is the one 401 whatever it sent; the
+ * handler reads the answer from the request and never asks again.
+ */
+export async function resolveWidgetCall(request: FastifyRequest): Promise<void> {
+  const { key } = request.params as { key?: unknown };
+  request.widgetCall = await widgetCall({
+    key,
     origin: header(request, "origin"),
     token: request.headers[VISITOR_TOKEN_HEADER],
     ip: request.ip,
     sessionUserId: honouredSession(request),
     logger: request.log,
   });
+}
+
+/** The widget, the visitor and the counted session of this request, as the hook decided them. */
+function callOf(request: FastifyRequest): Promise<WidgetCall> {
+  const call = request.widgetCall;
+  // A route mounted without the hook is a wiring fault, never a visitor's to see.
+  if (!call) throw new Error("widget call not resolved: the route lacks resolveWidgetCall");
+  return Promise.resolve(call);
 }
 
 export async function getWidget(request: FastifyRequest<Key>, reply: FastifyReply) {

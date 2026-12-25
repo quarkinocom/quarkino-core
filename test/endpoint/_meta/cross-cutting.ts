@@ -150,6 +150,15 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "`admin/helpdesk/ban-*.test.ts` and `bans-list.test.ts`.",
   },
 
+  "helpdesk/widget-visitor-first.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "the visitor before the body (#183 D3, D9) — one rule across every widget route that names a " +
+      "visitor: no token, a refused one and a ban are the one 401 whatever the body, an accepted " +
+      "token's body is still checked, and the widget and the visitor are resolved once per " +
+      "request. The endpoints are instruments.",
+  },
+
   "helpdesk/widget-jwt.test.ts": {
     methods: ["GET", "POST"],
     reason:

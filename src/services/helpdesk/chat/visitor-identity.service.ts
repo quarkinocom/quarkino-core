@@ -126,7 +126,9 @@ const TOUCH_EVERY_MS = 60_000;
 const USER_AGENT_MAX = 256;
 const LOCALE_SHAPE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
 
-const tokenInvalid = () => new UnauthorizedError({ messageKey: "helpdesk.visitor_token_invalid" });
+/** The one 401 of the widget's visitor routes: every refused token, and every ban, is this. */
+export const tokenInvalid = () =>
+  new UnauthorizedError({ messageKey: "helpdesk.visitor_token_invalid" });
 const startLimited = (retryAfterSeconds: number) =>
   new LimitReachedError(retryAfterSeconds, { messageKey: "helpdesk.visitor_start_limited" });
 

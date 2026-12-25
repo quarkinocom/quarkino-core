@@ -25,7 +25,7 @@ Loaded by visitor, widget and organisation (rule 6); a conversation naming an ac
 | S3  | the same, with the session from an instance page | 200 with them                           | ownership  |
 | S4  | the same session sent from the widget's site     | 200 without them                        | ownership  |
 | S5  | another visitor's token                          | 200, none of the first's                | ownership  |
-| S6  | `?token=`                                        | 400                                     | validation |
-| S7  | no token                                         | 401                                     | unauth     |
+| S6  | `?token=` beside the header                      | 400                                     | validation |
+| S7  | no token (a `?token=` alone, an unknown key)     | 401, before the widget and the query    | unauth     |
 
 **Not applicable:** `forbidden`, `conflict`, `locale`.

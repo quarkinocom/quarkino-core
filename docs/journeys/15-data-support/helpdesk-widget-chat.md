@@ -58,7 +58,7 @@ flowchart LR
 | An eleventh new visitor in a minute from one address (an IPv6 /64)      | 429 `helpdesk.visitor_start_limited`                                 | "Try again in a minute"    | Wait                  |
 | The 601st new visitor of this widget in a minute, from any addresses    | 429 `helpdesk.visitor_start_limited`                                 | "Try again in a minute"    | Wait                  |
 | The visitor, its address or its /64 is banned by the organisation       | The 401 above with a token, the 429 above without one, word for word | As above                   | As above              |
-| `token` sent in the body or the query                                   | 400: the field is not allowed                                        | Nothing                    | Use the header        |
+| `token` sent in the body or the query, beside the header                | 400: the field is not allowed (alone, with no header: the 401 above) | Nothing                    | Use the header        |
 
 **What else changes.** Starting writes a visitor row (the token's sha256, never the token; the
 address as a keyed digest). A returning visitor's `lastSeenAt` is written at most every few
@@ -72,6 +72,13 @@ and a new visitor from a banned address or /64 exactly as a busy address is (429
 403 `helpdesk.blocked` would tell the visitor they were banned; it is not used. The configuration
 (`GET /helpdesk/widgets/{key}`) is not changed by a ban: it reads no token or address and is cached
 for every visitor alike.
+
+**The visitor before the body.** Every route after the start (J2 to J5) decides who is asking
+before it reads the body, once per request: no header at all is the 401 before anything else, the
+widget's 404 and 403 included; with one, the widget's 404 and 403, then the token's 401 (a ban
+answered as an unknown token). A body is checked only for a visitor the token opens, so a caller
+with no token, or a refused or banned one, gets the same 401 whatever it sent, never a body's
+validation details (a banned visitor's invalid body is answered as its valid one is).
 
 ### J2. They write to the team
 

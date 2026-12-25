@@ -10602,3 +10602,14 @@ to the thread's end.
 | `POST /admin/helpdesk/bans`                                          | doc     | `visitorId` `maxLength: 64`.                                                                                                                                  |
 | `PUT /admin/helpdesk/departments/{id}/settings`                      | doc     | `officeHours.holidays[].date` `maxLength: 10`.                                                                                                                |
 | `POST /helpdesk/widgets/{key}/conversations/{id}/receipts`           | meaning | `deliveredSeq` and `readSeq` `maximum: 2147483647`; above it, 400 `REQUEST_VALIDATION`.                                                                       |
+
+### Meaning: the widget decides its visitor before the body (#183 D3, D9)
+
+The chat widget's visitor routes resolve the widget, the visitor (a ban included) and the counted
+session once, in an `onRequest` hook ahead of the body, and the handler takes that answer. No route
+changes shape.
+
+| Surface                                                        | Change  | Detail                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every `/helpdesk/widgets/{key}/…` route that reads the visitor | meaning | No `X-Helpdesk-Visitor` header is the 401 `helpdesk.visitor_token_invalid` before anything else: before the widget (was 404 `helpdesk.widget_not_found` for an unknown key, 403 `helpdesk.origin_not_allowed` for a page off the list) and before the body (was 400 with its details)                 |
+| Every `/helpdesk/widgets/{key}/…` route that reads the visitor | meaning | With a header, the order is unchanged (the widget's 404 and 403, then the token's 401, a ban answered as an unknown token), but it now comes before the body: a refused or banned token with an invalid body is the 401, as with a valid one (was 400). An accepted token's body is checked as before |

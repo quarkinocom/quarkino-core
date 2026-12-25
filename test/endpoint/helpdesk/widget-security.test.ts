@@ -370,9 +370,18 @@ describe("rule 3 — the token comes from the header only", () => {
     const { w } = await linkingWidget();
     const v = await visitorOf(app, w);
     await openChat(app, w, { token: v.token });
+    // With no header, the query's token is never read: the caller has none, the one 401.
     const res = await widgetCall(app, "GET", `${base(w)}/conversations?token=${v.token}`, {});
-    expect(res.statusCode, "a token in the query string must never be read").toBe(400);
+    expect(
+      expectError(res, 401, "UNAUTHORIZED").key,
+      "a token in the query string must never be read",
+    ).toBe("helpdesk.visitor_token_invalid");
     expect(res.body).not.toContain("conversation");
+    // Beside a header that opens the visitor, the field is refused by the closed schema.
+    const beside = await widgetCall(app, "GET", `${base(w)}/conversations?token=${v.token}`, {
+      token: v.token,
+    });
+    expect(beside.statusCode, "a `token` field is never allowed in the query").toBe(400);
     const noHeader = await widgetCall(app, "GET", `${base(w)}/conversations`, {});
     expect(expectError(noHeader, 401, "UNAUTHORIZED").key).toBe("helpdesk.visitor_token_invalid");
   });
@@ -394,7 +403,21 @@ describe("rule 3 — the token comes from the header only", () => {
         token: v.token,
       },
     );
-    expect(send.statusCode, "a token in the body must never open a conversation").toBe(400);
+    // With no header the body is never read: the one 401, decided before it.
+    expect(
+      expectError(send, 401, "UNAUTHORIZED").key,
+      "a token in the body must never open a conversation",
+    ).toBe("helpdesk.visitor_token_invalid");
+    expect(await prisma.helpdeskConversation.count()).toBe(0);
+    // Beside a header that opens the visitor, the field is refused by the closed schema.
+    const beside = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations`,
+      { token: v.token },
+      { body: "hi", clientMessageId: randomUUID(), token: v.token },
+    );
+    expect(beside.statusCode, "a `token` field is never allowed in a body").toBe(400);
     expect(await prisma.helpdeskConversation.count()).toBe(0);
   });
 
