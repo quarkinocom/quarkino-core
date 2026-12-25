@@ -19,6 +19,8 @@ export const CANNED_SHORTCUT_PATTERN = "^[a-z0-9_-]{1,32}$";
 
 const shortcut = {
   type: "string",
+  minLength: 1,
+  maxLength: 32,
   pattern: CANNED_SHORTCUT_PATTERN,
   description:
     "Lower case, digits, `_` and `-`; 1–32 characters. Unique per operator, and among the organisation's shared replies.",
