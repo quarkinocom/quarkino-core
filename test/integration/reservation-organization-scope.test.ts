@@ -12,6 +12,7 @@ vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
+const { makePersonOf } = await import("../helpers/people.js");
 const { bustCurrencyCache } = await import("../../src/services/currency/currency.service.js");
 const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/resolve.js");
 const { reserveProduct } = await import("../../src/repositories/cart/reservation.repository.js");
@@ -148,6 +149,8 @@ describe("the hold desk works one organisation's shelf (#704)", () => {
 
     const customer = await prisma.user.create({ data: { email: `buyer-${uid()}@x.com` } });
     customerId = customer.id;
+    await makePersonOf(customerId, alpha.id);
+    await makePersonOf(customerId, beta.id);
   });
 
   const H = (organizationKey: string) => ({ cookie, "x-organization": organizationKey });

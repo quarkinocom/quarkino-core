@@ -12,6 +12,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => notifyMock);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
+const { makePersonOf } = await import("../../helpers/people.js");
 const { asAdminWithCapability, asOperatorIn, giveSystemRole } =
   await import("../../helpers/actors.js");
 const { expectError, expectValidationError, expectNoPii } =
@@ -1310,6 +1311,7 @@ async function deskInTwoOrganizations() {
   const theirs = await makePiece();
   await prisma.entry.update({ where: { id: ours }, data: { organizationId: a.id } });
   await prisma.entry.update({ where: { id: theirs }, data: { organizationId: b.id } });
+  await makePersonOf(customerId, a.id);
   const operator = await asOperatorIn(app, a, ["order_desk:manage", "orders:manage"]);
   return { H: operator.headers, ours, theirs };
 }
