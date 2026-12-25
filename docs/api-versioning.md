@@ -10206,3 +10206,10 @@ a service client bound to an organisation (#303).
 | Operation                              | Change  | Detail                                                                                                                                                                                                                                                                                      |
 | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /me/data-export/{token}/download` | meaning | `orders[].cancelReason` is back, given only when the person cancelled, else null. `payments[].reason` is null except for a refused payment. `wallets[].deposits[].reason`, `wallets[].holds[].reason` and `memberships[].usage[].reason` are gone. `wallets[].ledger[].reason` is unchanged |
+
+### Fixed: a WebSocket the client closed before it was served lets its place go (#312)
+
+| Operation                      | Change  | Detail                                                                                                                                                                                          |
+| ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/notifications/stream` | meaning | A socket the client closed between the upgrade and its subscription no longer stays counted. Before, the hub kept its connection, and the person's place among their connections, until restart |
+| `GET /realtime/ws`             | meaning | The same: a socket already closed when it is handed on is let go at once, and its ping timer stops                                                                                              |
