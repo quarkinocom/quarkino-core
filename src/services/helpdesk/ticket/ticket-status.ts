@@ -13,8 +13,9 @@
  *   ticket that is no longer solved). The caller decides what that means:
  *   C6 opens a follow-up, a sweep skips the row.
  *
- * CLOSED is terminal: nothing moves it. The two events that ask for no status
- * (`agent_acted`, and `agent_replied` without `setStatus`) are `same` there, as
+ * CLOSED is terminal: nothing moves it. The events that ask for no status
+ * (`agent_acted`, `agent_replied` without `setStatus`, and the requester's
+ * erasure, which only wants the ticket closed) are `same` there, as
  * they are on every status but NEW; every event that asks for one is refused,
  * the requester's reply among them. (Whether a reply may be appended to a
  * closed conversation at all is the append's question, not this machine's.)
@@ -22,7 +23,7 @@
 
 export type TicketStatus = "NEW" | "OPEN" | "PENDING" | "ON_HOLD" | "SOLVED" | "CLOSED";
 
-/** The statuses an operator may set by hand. CLOSED is reached only by the sweep. */
+/** The statuses an operator may set by hand. CLOSED is reached only by the sweep, and by the requester's erasure. */
 export type SettableStatus = "OPEN" | "PENDING" | "ON_HOLD" | "SOLVED";
 
 export type TicketEvent =
@@ -37,7 +38,13 @@ export type TicketEvent =
   /** PENDING for too long. */
   | { type: "auto_solve" }
   /** SOLVED for too long. */
-  | { type: "auto_close" };
+  | { type: "auto_close" }
+  /**
+   * The requester was erased (#182 C12, D-011 §4.8): their open ticket closes
+   * from wherever it stands, since nobody is left to answer. On CLOSED it is
+   * `same`: an erasure of somebody whose ticket is already closed moves nothing.
+   */
+  | { type: "requester_erased" };
 
 export interface Transition {
   to: TicketStatus;
@@ -72,7 +79,9 @@ function move(from: TicketStatus, to: TicketStatus, reopened = false): StatusOut
 export function nextStatus(from: TicketStatus, e: TicketEvent): StatusOutcome {
   if (from === "CLOSED") {
     const leavesStatus =
-      e.type === "agent_acted" || (e.type === "agent_replied" && e.setStatus === undefined);
+      e.type === "agent_acted" ||
+      e.type === "requester_erased" ||
+      (e.type === "agent_replied" && e.setStatus === undefined);
     return leavesStatus ? SAME : REFUSED;
   }
   switch (e.type) {
@@ -93,5 +102,7 @@ export function nextStatus(from: TicketStatus, e: TicketEvent): StatusOutcome {
       return from === "PENDING" ? move(from, "SOLVED") : REFUSED;
     case "auto_close":
       return from === "SOLVED" ? move(from, "CLOSED") : REFUSED;
+    case "requester_erased":
+      return move(from, "CLOSED");
   }
 }

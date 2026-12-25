@@ -769,6 +769,13 @@ export async function scheduleDomainEventDispatch(everyMs: number): Promise<void
 export const helpdeskQueue = defineQueue(QueueName.Helpdesk);
 /** The job that publishes again what the append could not publish (D-011 §5.6). */
 export const HELPDESK_REPUBLISH_JOB = "helpdesk.republish";
+/**
+ * The delayed email to a requester about an agent's answers (#182 C10, D-011
+ * §7.3): one job per conversation at a time, its id `nr-<conversationId>`.
+ */
+export const HELPDESK_NOTIFY_REQUESTER_JOB = "helpdesk.notify-requester";
+/** An unowned ticket's team told of a requester's message, off the request (#182 C10). */
+export const HELPDESK_NOTIFY_TEAM_JOB = "helpdesk.notify-team";
 
 /** Install the recurring republish sweep (idempotent). */
 export async function scheduleHelpdeskRepublish(everyMs: number): Promise<void> {
@@ -776,6 +783,60 @@ export async function scheduleHelpdeskRepublish(everyMs: number): Promise<void> 
     "helpdesk-republish",
     { every: everyMs },
     { name: "helpdesk.republish" },
+  );
+}
+
+/** #182 C8: every routing department passed over, the net under each trigger. */
+export async function scheduleHelpdeskRouteSweep(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-route",
+    { every: everyMs },
+    { name: "helpdesk.route", data: {}, opts: { removeOnComplete: true, removeOnFail: 100 } },
+  );
+}
+
+/** #182 C8: what somebody who may no longer work a conversation still owns, given back. */
+export async function scheduleHelpdeskDepartedSweep(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-unassign-departed",
+    { every: everyMs },
+    { name: "helpdesk.unassign-departed", data: {} },
+  );
+}
+
+/** The nightly retention of conversations (#182 C12): the closed purge and the guest backstop. */
+export const HELPDESK_RETENTION_JOB = "helpdesk.retention";
+
+/** Install the nightly retention run (idempotent). */
+export async function scheduleHelpdeskRetention(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-retention",
+    { every: everyMs },
+    { name: "helpdesk.retention" },
+  );
+}
+
+/** #182 C11: a ticket solved long enough ago, closed for good. */
+export const HELPDESK_AUTO_CLOSE_JOB = "helpdesk.auto-close";
+
+/** Install the hourly auto-close sweep (idempotent). */
+export async function scheduleHelpdeskAutoClose(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-auto-close",
+    { every: everyMs },
+    { name: "helpdesk.auto-close" },
+  );
+}
+
+/** #182 C11: a pending ticket whose requester has not answered for long enough, solved. */
+export const HELPDESK_PENDING_AUTO_SOLVE_JOB = "helpdesk.pending-auto-solve";
+
+/** Install the hourly pending auto-solve sweep (idempotent). */
+export async function scheduleHelpdeskPendingAutoSolve(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-pending-auto-solve",
+    { every: everyMs },
+    { name: "helpdesk.pending-auto-solve" },
   );
 }
 

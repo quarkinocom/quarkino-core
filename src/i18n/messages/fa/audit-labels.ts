@@ -375,4 +375,10 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.gift_packaging_option.create": "ساخت گزینهٔ کادوپیچی",
   "kernel_audit.gift_packaging_option.update": "ویرایش گزینهٔ کادوپیچی",
   "kernel_audit.gift_packaging_option.delete": "حذف گزینهٔ کادوپیچی",
+  "kernel_audit.helpdesk.department_settings.updated": "ویرایش تنظیمات پشتیبانی واحد",
+  "kernel_audit.helpdesk.conversations.backstop_purged": "پاک‌سازی گفتگوهای مهمانِ ماندهٔ پشتیبانی",
+  "kernel_audit.helpdesk.canned_reply.created": "ساخت پاسخ آمادهٔ پشتیبانی",
+  "kernel_audit.helpdesk.canned_reply.updated": "ویرایش پاسخ آمادهٔ پشتیبانی",
+  "kernel_audit.helpdesk.canned_reply.deleted": "حذف پاسخ آمادهٔ پشتیبانی",
+  "kernel_audit.helpdesk.guest_link.reissued": "ارسال دوبارهٔ پیوند مهمان پشتیبانی",
 };

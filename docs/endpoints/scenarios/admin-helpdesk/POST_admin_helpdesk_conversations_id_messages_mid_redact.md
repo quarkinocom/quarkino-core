@@ -29,8 +29,9 @@ Redaction is irreversible: the update is conditional on `redactedAt IS NULL`, so
 | S4  | an assignment event                                                       | 409 `helpdesk.message_not_redactable`                                                    | conflict   |
 | S5  | `helpdesk:work` alone                                                     | 403; the body kept                                                                       | forbidden  |
 | S6  | another team's, another organisation's; a message of another conversation | 404                                                                                      | notfound   |
-| S7  | `oversee@all_orgs` with moderate, another organisation's                  | 200; audited in that organisation                                                        | ownership  |
+| S7  | the instance's `oversee@all_orgs` with moderate, another organisation's   | 200; audited in that organisation                                                        | ownership  |
 | S8  | no reason; an empty one                                                   | 400 `REQUEST_VALIDATION` on `reason`                                                     | validation |
 | S9  | no session                                                                | 401 `UNAUTHORIZED`                                                                       | unauth     |
+| S10 | a signed-in customer's message                                            | 200; `author: null`, no account name in the answer (#182 T1)                             | pii        |
 
 **Not applicable.** `pii`: the answer carries no text by construction. `locale`, `list`, `ratelimit`: none.

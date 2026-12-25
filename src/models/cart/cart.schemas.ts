@@ -1,4 +1,10 @@
 import { openResponse } from "../common.schemas.js";
+import { productCardSchema } from "../catalog/catalog-public.schemas.js";
+
+/** How many a basket's suggestions show when the client does not say. */
+export const CART_SUGGESTIONS_DEFAULT = 8;
+/** The most it may ask for: a row under the basket, not a catalogue. */
+export const CART_SUGGESTIONS_MAX = 20;
 
 /**
  * JSON schemas for the public cart API. Mirror the CartView in cart.service.ts.
@@ -137,6 +143,7 @@ export const cartComponentSchema = {
     "giftPackagingDropped",
     "requiresShipping",
     "lines",
+    "saved",
     "removed",
     "coupons",
     "money",
@@ -205,6 +212,13 @@ export const cartComponentSchema = {
     requiresShipping: { type: "boolean" },
     note: { type: ["string", "null"] },
     lines: { type: "array", items: lineSchema },
+    /**
+     * The lines saved for later, each as a basket line reads, at today's price,
+     * and in no total, hold or checkout. `PATCH /cart/lines/{lineKey}` with
+     * `saved` moves a line either way; adding a saved unit brings it back. One
+     * whose piece is gone, sold or out of season is left out until it is back.
+     */
+    saved: { type: "array", items: lineSchema },
     removed: {
       type: "array",
       items: {
@@ -287,9 +301,17 @@ export const lineKeyParamsSchema = {
 /** A line's new quantity; `0` removes the line (#246). */
 export const setLineQuantityBodySchema = {
   type: "object",
-  // A quantity, a unit to swap to, or both.
-  anyOf: [{ required: ["quantity"] }, { required: ["productUnitId"] }],
+  // A quantity, a unit to swap to, or both; or `saved`, alone.
+  anyOf: [{ required: ["quantity"] }, { required: ["productUnitId"] }, { required: ["saved"] }],
+  not: {
+    anyOf: [{ required: ["saved", "quantity"] }, { required: ["saved", "productUnitId"] }],
+  },
   properties: {
+    saved: {
+      type: "boolean",
+      description:
+        "`true` sets the line aside for later: out of the basket, its money and its hold, into the cart's `saved`. `false` brings a saved line back, through every check `POST /cart/lines` makes, at today's price. Sent alone.",
+    },
     quantity: { type: "integer", minimum: 0, maximum: CART_LINE_MAX_QUANTITY },
     productUnitId: {
       type: "string",
@@ -302,6 +324,44 @@ export const setLineQuantityBodySchema = {
   additionalProperties: false,
 } as const;
 
+/** `GET /cart/suggestions`: how many, and in what currency the cards are priced. */
+export const cartSuggestionsQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    limit: {
+      type: "integer",
+      minimum: 1,
+      maximum: CART_SUGGESTIONS_MAX,
+      description: `How many cards at most. ${CART_SUGGESTIONS_DEFAULT} when omitted.`,
+    },
+    currency: {
+      type: "string",
+      minLength: 3,
+      maxLength: 3,
+      description: "Display the prices in this currency, as on the product list.",
+    },
+  },
+} as const;
+
+export const cartSuggestionsResponseSchema = {
+  type: "object",
+  required: ["suggestions"],
+  additionalProperties: false,
+  properties: {
+    suggestions: {
+      type: "array",
+      maxItems: CART_SUGGESTIONS_MAX,
+      description:
+        "Products to offer beside this basket, as the product list's cards: first those saved " +
+        "together with the basket's, then those sharing its collections and brands. Only the " +
+        "basket's own shop, never a product in the basket or saved for later, never one sold " +
+        "or one this reader may not see. Empty for an empty basket or one with nothing related.",
+      items: productCardSchema,
+    },
+  },
+} as const;
+
 /** Narrows a removal to one variant's line. */
 export const removeLineQuerySchema = {
   type: "object",
@@ -312,7 +372,11 @@ export const removeLineQuerySchema = {
 export const giftBodySchema = {
   type: "object",
   // One of the three; `giftPackaging` is no longer required since a key may name the option.
-  anyOf: [{ required: ["giftPackaging"] }, { required: ["giftPackagingKey"] }, { required: ["note"] }],
+  anyOf: [
+    { required: ["giftPackaging"] },
+    { required: ["giftPackagingKey"] },
+    { required: ["note"] },
+  ],
   properties: {
     giftPackaging: { type: "boolean" },
     giftPackagingKey: { type: ["string", "null"], minLength: 1, maxLength: 64 },

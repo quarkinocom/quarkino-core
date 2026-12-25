@@ -62,7 +62,9 @@ const STABILITY = "experimental";
 
 const SCOPE_NOTE =
   " Acts in the organisation `X-Organization` names, over what the caller may see there: with " +
-  "`helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what " +
+  "`helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an " +
+  "operator of the instance acting at the root; through an organisation's role it is that " +
+  "organisation's `oversee`), else what " +
   "is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted " +
   "ones (`helpdesk_unrouted_visible_to`).";
 const NOT_FOUND_NOTE =
@@ -272,7 +274,8 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
   // The writes (#182 C5b)
   // -------------------------------------------------------------------------
 
-  const CROSS_ORG_NOTE = " Another organisation's conversation (`helpdesk:oversee@all_orgs`): ";
+  const CROSS_ORG_NOTE =
+    " Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): ";
   const WORK_ONLY_HERE =
     CROSS_ORG_NOTE + "403 `helpdesk.cross_organization_write`, its own operators' to do.";
 
@@ -309,6 +312,7 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
           403: errorRef,
           404: errorRef,
           409: errorRef,
+          422: errorRef,
         },
       },
     },

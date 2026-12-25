@@ -133,11 +133,18 @@ describe("which events a switch silences", () => {
       "form.submission_ack": "forms",
       "form.admin_reply": "forms",
       "form.lead_notification": "forms",
+      // #182 C6, C10: the requester's acknowledgement and answer, off with the
+      // requester's tickets. The operator's notices are untagged: the desk works
+      // without that feature.
+      "helpdesk.ticket_received": "helpdesk_tickets",
+      "helpdesk.reply_waiting": "helpdesk_tickets",
+      "helpdesk.reply_waiting_guest": "helpdesk_tickets",
+      "helpdesk.ticket_auto_solved": "helpdesk_tickets",
+      "helpdesk.ticket_auto_solved_guest": "helpdesk_tickets",
       "case.submitted": "cases",
       "case.status_changed": "cases",
       "case.document_reviewed": "cases",
       "case.submitted.ops": "cases",
-      "helpdesk.ticket_received": "helpdesk_tickets",
       "profile.approved": "public_profiles",
       "profile.rejected": "public_profiles",
       "catalog.favourite_price_drop": "catalog",

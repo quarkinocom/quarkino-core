@@ -1,5 +1,11 @@
 import type { OrderWithDetail } from "../../repositories/order/order.repository.js";
-import type { AdminOrderDTO, CustomerOrderDTO, OrderDTO } from "./order.types.js";
+import type {
+  AdminOrderDTO,
+  CustomerOrderDTO,
+  CustomerOrderView,
+  OrderDTO,
+  PhoneProofOrderView,
+} from "./order.types.js";
 import { storedText } from "../../i18n/stored-text.js";
 import { providerSupportsRefund } from "../../modules/payments/public/index.js";
 import { chargedCents } from "../../services/order/order-recompose.js";
@@ -7,6 +13,8 @@ import { lineKindFor } from "../../services/catalog/product-kind.js";
 import {
   CUSTOMER_ORDER_FIELDS,
   CUSTOMER_ORDER_LINE_FIELDS,
+  PHONE_PROOF_ORDER_FIELDS,
+  PHONE_PROOF_ORDER_LINE_FIELDS,
   pickFields,
 } from "./customer-order.fields.js";
 
@@ -141,6 +149,21 @@ export function toAdminOrderDTO(order: OrderWithDetail): AdminOrderDTO {
  * sixth caller is the one that forgets. No events, no operator ids and no
  * operator's written reasons: an allow-list, `customer-order.fields.ts`.
  */
+/**
+ * The order as a guest who proved it with its phone may read it: the keys of
+ * `PHONE_PROOF_ORDER_FIELDS` taken from the customer's view, an allow-list
+ * (see `customer-order.fields.ts`), lines included.
+ */
+export function toPhoneProofOrder(view: CustomerOrderView): PhoneProofOrderView {
+  return {
+    ...pickFields(
+      view,
+      PHONE_PROOF_ORDER_FIELDS.filter((k) => k !== "lines"),
+    ),
+    lines: view.lines.map((line) => pickFields(line, PHONE_PROOF_ORDER_LINE_FIELDS)),
+  };
+}
+
 export function toCustomerOrderDTO(order: OrderWithDetail): CustomerOrderDTO {
   // An allow-list (F-065): see `customer-order.fields.ts`.
   const full = toOrderDTO(order);

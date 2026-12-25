@@ -69,6 +69,30 @@ async function memberOf(organizationId: string, over: Record<string, unknown> = 
 
 const auditRows = (action: string) => prisma.auditLog.findMany({ where: { action } });
 
+/** The app with the helpdesk composed, for a team holding its conversations (#182 C8). */
+let desk: FastifyInstance | undefined;
+async function deskApp(): Promise<FastifyInstance> {
+  if (!desk) {
+    desk = await buildApp({ modules: ["helpdesk"] });
+    await desk.ready();
+  }
+  return desk;
+}
+afterAll(async () => {
+  await desk?.close();
+});
+
+function openConversation(organizationId: string, departmentId: string) {
+  return prisma.helpdeskConversation.create({
+    data: {
+      organizationId,
+      departmentId,
+      channel: "portal",
+      requesterEmail: `r-${unique()}@x.test`,
+    },
+  });
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 describe("GET /admin/departments — the acting organisation's teams", () => {
   it("S1 200 · list — only this organisation's, by sortOrder then key, with member counts", async () => {
@@ -369,6 +393,77 @@ describe("PATCH /admin/departments/{id} — change a team", () => {
       }),
       403,
       "FORBIDDEN",
+    );
+  });
+  // #182 C8: a team that still holds open work, where the helpdesk runs.
+  it("S7 409 · conflict — deactivating a team with open helpdesk conversations names how many; nothing changes", async () => {
+    const desk = await deskApp();
+    const a = await organization();
+    const row = await department(a.id, "support");
+    await openConversation(a.id, row.id);
+    await openConversation(a.id, row.id);
+    const res = await desk.inject({
+      method: "PATCH",
+      url: `${BASE}/${row.id}`,
+      headers: (await asOperatorIn(desk, a, ["departments:manage"])).headers,
+      payload: { isActive: false, name: { en: "Gone" } },
+    });
+    const envelope = expectError(res, 409, "CONFLICT");
+    expect(envelope.key).toBe("department.has_open_work");
+    expect(envelope.message).toContain("2");
+    expect(await prisma.department.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({
+      isActive: true,
+      name: { en: "Team" },
+    });
+    expect(await auditRows(AuditAction.DepartmentUpdate)).toHaveLength(0);
+  });
+
+  it("S8 200 · round-trip — with reassignTo, the open conversations move to that team; audited with where and how many", async () => {
+    const desk = await deskApp();
+    const a = await organization();
+    const [row, next] = [await department(a.id, "support"), await department(a.id, "care")];
+    const c = await openConversation(a.id, row.id);
+    const res = await desk.inject({
+      method: "PATCH",
+      url: `${BASE}/${row.id}`,
+      headers: (await asOperatorIn(desk, a, ["departments:manage"])).headers,
+      payload: { isActive: false, reassignTo: next.id },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().department.isActive).toBe(false);
+    expect(
+      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } })).departmentId,
+    ).toBe(next.id);
+    const [audit] = await auditRows(AuditAction.DepartmentUpdate);
+    expect(audit!.metadata).toMatchObject({
+      changed: ["isActive"],
+      reassignedTo: next.id,
+      moved: 1,
+    });
+  });
+
+  it("S9 422 · validation — reassignTo without a deactivation, or to a team that is not an active one here", async () => {
+    const desk = await deskApp();
+    const [a, b] = [await organization(), await organization()];
+    const row = await department(a.id, "support");
+    const theirs = await department(b.id, "care");
+    const headers = (await asOperatorIn(desk, a, ["departments:manage"])).headers;
+    for (const payload of [
+      { sortOrder: 3, reassignTo: theirs.id },
+      { isActive: false, reassignTo: theirs.id },
+      { isActive: false, reassignTo: row.id },
+    ]) {
+      const res = await desk.inject({
+        method: "PATCH",
+        url: `${BASE}/${row.id}`,
+        headers,
+        payload,
+      });
+      const envelope = expectFieldValidationError(res, "reassignTo");
+      expect(envelope.key).toBe("department.reassign_target_invalid");
+    }
+    expect((await prisma.department.findUniqueOrThrow({ where: { id: row.id } })).isActive).toBe(
+      true,
     );
   });
 });

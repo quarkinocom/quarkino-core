@@ -3,7 +3,15 @@ import { BadRequestError, ConflictError, ServiceUnavailableError } from "../../u
 import { isFeatureEnabled } from "../features/feature-state.js";
 import { isLiveKind, type AnyStreamKind } from "./define.js";
 import { formatCursor, formatTopic, liveChannel, parseCursor, parseTopic } from "./keys.js";
-import { RealtimeStoreError, appendEvent, readLog, readStop, withStore, writeStop } from "./log.js";
+import {
+  RealtimeStoreError,
+  appendEvent,
+  readLog,
+  readStop,
+  removeEvents,
+  withStore,
+  writeStop,
+} from "./log.js";
 import { declaredKind, type DeclaredKind } from "./registry.js";
 import { noteRealtime } from "./stats.js";
 import { createWriter, type StreamWriter, type WriterOptions } from "./writer.js";
@@ -70,6 +78,17 @@ export interface RealtimeApi {
    * test asserts on. Refused for a live kind, which keeps nothing to read.
    */
   read(topic: string, options?: { after?: string | null; limit?: number }): Promise<TopicRead>;
+  /**
+   * Take events out of a topic's log by their offsets, so that no reader who
+   * comes back is handed them: what a module said that must not be said again
+   * (a message's text, once it was redacted). A socket that already received
+   * an event keeps it. Every other offset stays as it was, so a reader's
+   * cursor still holds; one that reads past a removed offset sees a gap.
+   * Answers how many were removed. Refused for a live kind; a store that cannot
+   * be reached is a 503, whatever the feature switches say, since the log may
+   * hold the events whether or not the layer is on now.
+   */
+  forget(topic: string, offsets: readonly number[]): Promise<number>;
   /** Ask the producer of a topic to stop. Best effort: the producer decides. Not for a live kind. */
   requestStop(topic: string, reason?: string): Promise<void>;
   /** Whether a stop was asked for on a topic, and why. */
@@ -270,6 +289,18 @@ async function read(
   };
 }
 
+async function forget(topic: string, offsets: readonly number[]): Promise<number> {
+  refuseLive(declaredFor(topic).declared);
+  const valid = offsets.filter((o) => Number.isSafeInteger(o) && o > 0);
+  try {
+    return await removeEvents(topic, valid);
+  } catch (error) {
+    if (!(error instanceof RealtimeStoreError)) throw error;
+    noteStore(true, error);
+    throw new ServiceUnavailableError({ messageKey: "realtime.unavailable" });
+  }
+}
+
 async function requestStop(topic: string, reason = "requested"): Promise<void> {
   const { declared } = declaredFor(topic);
   refuseLive(declared);
@@ -307,6 +338,7 @@ export const realtimeApi: RealtimeApi = Object.freeze({
   },
   publish,
   read,
+  forget,
   requestStop,
   stopRequested,
   topic: topicOf,

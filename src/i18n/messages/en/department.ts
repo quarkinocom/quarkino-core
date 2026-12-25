@@ -8,4 +8,8 @@ export const enDepartment: Readonly<Record<string, string>> = {
   "department.already_a_member": "That person is already a member of this department.",
   "department.in_use":
     "This department is still used by {count} record(s). Move them to another department, or deactivate this one instead.",
+  "department.has_open_work":
+    "This department still holds {count} open item(s). Name another active department to move them to (reassignTo), or close them first.",
+  "department.reassign_target_invalid":
+    "Open work can only move to another active department of this organisation, while this one is being deactivated.",
 };

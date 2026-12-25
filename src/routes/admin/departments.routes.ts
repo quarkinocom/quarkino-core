@@ -136,7 +136,13 @@ export default function adminDepartmentRoutes(fastify: FastifyInstance) {
         operationId: "updateDepartment",
         description:
           "Rename, re-key (409 `department.key_taken`), reorder, or deactivate it. A " +
-          "deactivated department keeps its members and everything that refers to it." +
+          "deactivated department keeps its members and everything that refers to it. " +
+          "Deactivating one that still holds open work (a helpdesk conversation routed to it) is " +
+          "409 `department.has_open_work`, naming how many, unless `reassignTo` names another " +
+          "active department of the organisation: the open work then moves there in the same " +
+          "write, kept by its owner where they are on that team and otherwise in its queue. " +
+          "`reassignTo` without a deactivation, or naming this department or one that is not an " +
+          "active one of the organisation, is 422 `department.reassign_target_invalid`." +
           ORG_NOTE,
         "x-stability": STABILITY,
         security: sec,
@@ -149,6 +155,7 @@ export default function adminDepartmentRoutes(fastify: FastifyInstance) {
           403: errorRef,
           404: errorRef,
           409: errorRef,
+          422: errorRef,
         },
       },
     },

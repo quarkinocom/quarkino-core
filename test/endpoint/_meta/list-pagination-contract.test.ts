@@ -52,6 +52,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "the shop's search box suggestions: at most `limit` (default 5, at most 10) collections and " +
     "products for what was typed so far, each array capped by `maxItems`; the full, paged answer " +
     "is `GET /catalog/products?search=`",
+  // A basket's few suggestions: a short row with a limit, not a list.
+  cartSuggestionsResponseSchema:
+    "what goes with a basket: a short row of at most `limit` products (default 8, at most 20), " +
+    "never a page to walk; the full, paged catalogue is `GET /catalog/products`",
   // #182 C5a (D-011 §9): a thread is read from a point, by `seq`, not by page.
   messageListResponseSchema:
     "a helpdesk conversation's thread: paged by `afterSeq`/`beforeSeq` and `limit` (at most 100), " +
@@ -76,6 +80,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
   bulkResponseSchema:
     "one result per id a helpdesk bulk was sent (at most 100), in the order sent: the request's " +
     "own outcome, as `runBulkAction`'s is, never a page of rows",
+  // #182 C8: the strategies a team's routing may take, beside its settings.
+  departmentSettingsResponseSchema:
+    "a team's helpdesk settings and the keys of the routing strategies this instance composes: a " +
+    "handful of keys from code (three built in, and what a module adds), never rows",
 
   applyImportResponseSchema:
     "one apply's outcome; `skips` is a bounded report inside it (a number of rows per reason, the counts whole), not a list to page",
@@ -759,6 +767,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
   orderComponentSchema: "one order's lines and events",
   customerOrderComponentSchema: "one order's lines, as its customer may see them (F-065)",
   adminOrderComponentSchema: "one order's lines and events, as an operator reads them (#312)",
+  phoneProofOrderComponentSchema:
+    "one order's lines, as a guest who proved it with its phone may see them",
   orderWorkflowResponseSchema: "the workflow definition — states and transitions",
   // 🔴 This one was INVISIBLE to the rule until #953 made the scanner ignore
   // comments: the sentence above `checksNotEvaluated` contains a colon, which

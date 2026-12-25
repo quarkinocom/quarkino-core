@@ -87,6 +87,11 @@ const ALLOWED_ANYWAY: Readonly<Record<string, string>> = {
     "pre-authentication (M34 T34.4b). It is how a session BEGINS, and a support session calling " +
     "it proves nothing it did not already have — the credential still has to be the customer's, " +
     "and the result is an ordinary sign-in rather than a change to the account.",
+  "POST /orders/lookup/phone":
+    "a public read that changes nothing: a guest names an order by its number and the phone on " +
+    "its delivery address and is answered its status. It writes no credential and no identity, " +
+    "never reads `User.phone`, and a support session gains nothing by calling it that the " +
+    "public does not have.",
   "POST /me/phones":
     "contact numbers (M54 T54.1, D54.4), not a sign-in identifier: `user-phone.service.ts` " +
     "never reads or writes `User.phone`, which is what OTP signs in with. Support may help " +

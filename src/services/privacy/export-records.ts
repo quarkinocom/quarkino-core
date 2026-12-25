@@ -464,6 +464,8 @@ export async function buildRecordSections(user: {
       productEntryId: line.productEntryId,
       unitPriceCents: line.unitPriceCents,
       addedAt: iso(line.createdAt),
+      // Set aside for later rather than in the basket.
+      saved: line.saved,
     })),
     coupons: cart.coupons.map((applied) => ({
       code: applied.coupon.code,

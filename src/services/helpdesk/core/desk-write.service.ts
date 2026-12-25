@@ -32,16 +32,25 @@ import {
   type AssignmentMove,
 } from "../routing/assignment.service.js";
 import { publishAll, applyDeskTicketEvent, patchTicket } from "../ticket/desk-ticket.service.js";
+import {
+  publishConversationChanged,
+  publishMessageUpdated,
+  publishTicketChanged,
+  type TicketMove,
+} from "../realtime/state-events.js";
 import type { SettableStatus, TicketEvent } from "../ticket/ticket-status.js";
 import { getConversation, visibleConversationOrThrow } from "./conversation.service.js";
+import { staffAuthorId } from "./message-author.js";
 import {
   appendMessage,
   appendMessageInTransaction,
   type AppendInput,
   type HelpdeskMessageRow,
 } from "./message.service.js";
+import { noticeAppended } from "../notify/dispatcher.js";
 import type { OperatorScope } from "./operator-scope.js";
 import type { BULK_ACTION_NAMES } from "../../../models/helpdesk/admin-conversations.schemas.js";
+import { fillFromCannedReply } from "../canned/canned-reply.service.js";
 
 /**
  * The operator desk's writes on a conversation (#182 C5b, D-011 §9.1).
@@ -139,9 +148,10 @@ async function auditIntervention(
 
 const messageNotFound = () => new NotFoundError({ messageKey: "helpdesk.message_not_found" });
 
-/** A message as the desk answers it: the thread's fields, the author by name only. */
+/** A message as the desk answers it: the thread's fields, a staff author by name only. */
 async function messageView(m: HelpdeskMessageRow) {
-  const author = m.authorUserId ? await findOperatorName(m.authorUserId) : null;
+  const authorId = staffAuthorId(m);
+  const author = authorId ? await findOperatorName(authorId) : null;
   return {
     id: m.id,
     seq: m.seq,
@@ -175,6 +185,8 @@ export interface PostMessageInput {
   force?: boolean;
   /** The ticket's status to set with it. */
   setStatus?: SettableStatus;
+  /** #182 C11: the canned reply `body` came from; its placeholders are filled from the conversation. */
+  cannedReplyId?: string;
 }
 
 /**
@@ -200,7 +212,9 @@ export async function postMessage(
     kind: "TEXT",
     visibility: input.visibility,
     author: { type: "AGENT", userId: scope.userId },
-    body: input.body,
+    body: input.cannedReplyId
+      ? await fillFromCannedReply(scope, conversation, input.cannedReplyId, input.body)
+      : input.body,
     channel: "panel",
     clientMessageId: input.clientMessageId,
     ...(input.basedOnSeq !== undefined ? { basedOnSeq: input.basedOnSeq } : {}),
@@ -213,14 +227,19 @@ export async function postMessage(
         ? { type: "set", to: input.setStatus }
         : { type: "agent_acted" };
 
-  let written: { message: HelpdeskMessageRow; created: boolean; status: HelpdeskMessageRow | null };
+  let written: {
+    message: HelpdeskMessageRow;
+    created: boolean;
+    status: HelpdeskMessageRow | null;
+    moved: TicketMove | null;
+  };
   try {
     written = await inDeskTransaction(async (tx) => {
       const by = { userId: scope.userId };
       const appended = await appendMessageInTransaction(tx, append);
-      if (!appended.created) return { ...appended, status: null };
+      if (!appended.created) return { ...appended, status: null, moved: null };
       const applied = await applyDeskTicketEvent(tx, conversation.id, event, by);
-      return { ...appended, status: applied.event };
+      return { ...appended, status: applied.event, moved: applied.moved };
     });
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
@@ -228,11 +247,13 @@ export async function postMessage(
     // own append resolves it to the stored row, or refuses a key another
     // author holds. Nothing of this request was written.
     const replay = await appendMessage(append);
-    written = { message: replay.message, created: replay.created, status: null };
+    written = { message: replay.message, created: replay.created, status: null, moved: null };
   }
 
   if (written.created) {
     await publishAll([written.message, written.status]);
+    await publishTicketChanged(conversation.id, { moved: written.moved });
+    await noticeAppended(written.message);
     await recordAudit(
       {
         actorId: scope.userId,
@@ -310,6 +331,7 @@ export async function editNote(
     logger,
   );
   if (elsewhere) await auditIntervention(scope, conversation, "note_edit", logger);
+  await publishMessageUpdated(edited, conversation.organizationId);
   return { message: await messageView(edited) };
 }
 
@@ -351,6 +373,7 @@ export async function redactMessage(
     },
     logger,
   );
+  await publishMessageUpdated(redacted, conversation.organizationId);
   return { message: await messageView(redacted) };
 }
 
@@ -365,15 +388,16 @@ async function moveAndAct(
   move: (tx: Parameters<Parameters<typeof inDeskTransaction>[0]>[0]) => Promise<AssignmentMove>,
   logger?: FastifyBaseLogger,
 ) {
-  const { moved, acted } = await inDeskTransaction(async (tx) => {
+  const { moved, acted, ticketMove } = await inDeskTransaction(async (tx) => {
     const done = await move(tx);
     const ticket = done.changed
       ? await applyDeskTicketEvent(tx, conversationId, { type: "agent_acted" }, scope)
       : null;
-    return { moved: done, acted: ticket?.event ?? null };
+    return { moved: done, acted: ticket?.event ?? null, ticketMove: ticket?.moved ?? null };
   });
   await settleMove(moved, logger);
   await publishAll([acted]);
+  await publishTicketChanged(conversationId, { moved: ticketMove });
   return moved;
 }
 
@@ -487,6 +511,7 @@ export async function patchConversation(
   if (!(await writeTags(conversation.id, tags, expectVersion))) {
     throw new ConflictError({ messageKey: "helpdesk.conflict" });
   }
+  await publishConversationChanged(conversation.id);
   await recordAudit(
     {
       actorId: scope.userId,
@@ -677,6 +702,7 @@ async function bulkOne(
       const add = normaliseTags(params.add ?? []);
       const remove = normaliseTags(params.remove ?? []);
       await editTags(conversation.id, add, remove);
+      await publishConversationChanged(conversation.id);
       await recordAudit(
         {
           actorId: scope.userId,

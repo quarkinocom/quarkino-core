@@ -110,6 +110,9 @@ const CLASSIFIED: Record<string, "write" | "read"> = {
   // #1278: a public waitlist join by product id reads only a PUBLISHED product.
   // #1278: the join's one definition of a joinable product, read by both paths.
   "waitlist.ts → publishedProductWhere": "read",
+  // A basket's suggestions draw only on PUBLISHED products of its own shop; a
+  // template is never one (`entries_template_never_published`).
+  "cart-suggestions.repository.ts → liveProductOf": "read",
 };
 
 /** The ONE function permitted to write the published status. */

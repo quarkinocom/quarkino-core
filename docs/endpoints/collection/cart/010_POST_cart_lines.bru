@@ -1,0 +1,20 @@
+meta {
+  name: Add a product to the cart
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/cart/lines
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /cart/lines
+  Tier: public-unauthenticated · Auth: public
+}

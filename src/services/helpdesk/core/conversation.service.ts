@@ -23,7 +23,8 @@ import { pageMeta } from "../../../utils/pagination.js";
 import { listDateContext } from "../../settings/report-settings.js";
 import type { FastifyBaseLogger } from "fastify";
 import { auditConversationRead, auditWideRead } from "./cross-org-audit.js";
-import type { OperatorScope } from "./operator-scope.js";
+import { staffAuthorId } from "./message-author.js";
+import { speaksForInstance, type OperatorScope } from "./operator-scope.js";
 import { setPresence } from "./presence.service.js";
 
 /**
@@ -238,10 +239,16 @@ export async function getConversation(
   if (conversation.requesterVisitorId) {
     requesterMatch.push({ requesterVisitorId: conversation.requesterVisitorId });
   }
+  // #182 T1: the account behind the snapshot is the instance's to show. An
+  // organisation's operator sees what the conversation itself holds: the name
+  // the requester gave when they opened it, and the address, phone and
+  // language written on it. Orders add nothing: the kernel's order port says
+  // only whose order it is, never its contact details.
+  const readAccount = conversation.requesterUserId !== null && speaksForInstance(scope);
   const [parts, assignee, account, previousCount] = await Promise.all([
     readConversationParts(conversation.id, scope.userId),
     conversation.assigneeId ? findOperatorName(conversation.assigneeId) : null,
-    conversation.requesterUserId ? findRequesterAccount(conversation.requesterUserId) : null,
+    readAccount ? findRequesterAccount(conversation.requesterUserId!) : null,
     countOtherConversationsOf(scope, conversation.id, requesterMatch),
   ]);
   const accountName = account
@@ -319,7 +326,7 @@ export async function listMessages(
       kind: m.kind,
       visibility: m.visibility,
       authorType: m.authorType,
-      author: operatorView(m.authorUser),
+      author: staffAuthorId(m) ? operatorView(m.authorUser) : null,
       body: m.body,
       event: m.event,
       channel: m.channel,

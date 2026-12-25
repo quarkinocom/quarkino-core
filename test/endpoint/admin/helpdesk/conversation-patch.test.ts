@@ -9,8 +9,17 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
-const { DESK, DESK_MODULES, auditOf, conversation, operator, organization, team, thread } =
-  await import("../../../helpers/helpdesk-desk.js");
+const {
+  DESK,
+  DESK_MODULES,
+  auditOf,
+  conversation,
+  operator,
+  organization,
+  rootOperator,
+  team,
+  thread,
+} = await import("../../../helpers/helpdesk-desk.js");
 
 let app: FastifyInstance;
 
@@ -98,7 +107,7 @@ describe("PATCH /admin/helpdesk/conversations/{id} — replace its tags", () => 
     const { a, c } = await world();
     const overseer = await operator(app, a, ["helpdesk:oversee"]);
     expectError(await patch(c.id, overseer.headers, { tags: ["x"] }, "0"), 403, "FORBIDDEN");
-    const wide = await operator(app, a, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
+    const wide = await rootOperator(app, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
     const elsewhere = await conversation((await organization()).id);
     const res = await patch(elsewhere.id, wide.headers, { tags: ["x"] }, "0");
     expect(expectError(res, 403, "FORBIDDEN").key).toBe("helpdesk.cross_organization_write");

@@ -1106,6 +1106,78 @@
           },
           "requiresShipping": {
             "type": "boolean"
+          },
+          "saved": {
+            "items": {
+              "properties": {
+                "availability": {
+                  "type": "string"
+                },
+                "compareAtMinor": {
+                  "maximum": 2147483647,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "lineKey": {
+                  "type": "string"
+                },
+                "lineTotalMinor": {
+                  "maximum": 2147483647,
+                  "type": "integer"
+                },
+                "onSale": {
+                  "type": "boolean"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "unitPriceMinor": {
+                  "maximum": 2147483647,
+                  "type": "integer"
+                },
+                "variant": {
+                  "properties": {
+                    "optionValues": {
+                      "additionalProperties": true,
+                      "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                      "type": "object"
+                    },
+                    "productUnitId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "productUnitId",
+                    "optionValues"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "productId",
+                "lineKey",
+                "title",
+                "slug",
+                "unitPriceMinor",
+                "quantity",
+                "lineTotalMinor",
+                "availability"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -1116,6 +1188,7 @@
           "giftPackagingDropped",
           "requiresShipping",
           "lines",
+          "saved",
           "removed",
           "coupons",
           "money"
@@ -2864,6 +2937,207 @@
           "isRoot",
           "memberCount",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "PhoneProofOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "cancellation": {
+            "properties": {
+              "at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "by": {
+                "enum": [
+                  "customer",
+                  "shop",
+                  "system"
+                ],
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "reasonKey": {
+                "enum": [
+                  "customer_request",
+                  "out_of_stock",
+                  "payment_not_received",
+                  "superseded",
+                  "shop_decision"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "by",
+              "at",
+              "reasonKey",
+              "reason"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "cancelledAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliverySlot": {
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "endTime": {
+                "type": "string"
+              },
+              "startTime": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "startTime",
+              "endTime"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "deliveryType": {
+            "type": "string"
+          },
+          "estimatedDeliveryAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handedOverAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "image": {
+                  "properties": {
+                    "alt": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "quantity",
+                "image"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "shippingCourier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusCategory": {
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "trackingCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "orderNumber",
+          "status",
+          "statusCategory",
+          "statusLabel",
+          "paymentStatus",
+          "createdAt",
+          "paidAt",
+          "cancelledAt",
+          "cancellation",
+          "closedAt",
+          "handedOverAt",
+          "deliveryType",
+          "shippingMethodTitle",
+          "shippingCourier",
+          "trackingCode",
+          "estimatedDeliveryAt",
+          "deliverySlot",
+          "lines"
         ],
         "type": "object"
       },
@@ -33450,7 +33724,7 @@
         "x-stability": "experimental"
       },
       "patch": {
-        "description": "Rename, re-key (409 `department.key_taken`), reorder, or deactivate it. A deactivated department keeps its members and everything that refers to it. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
+        "description": "Rename, re-key (409 `department.key_taken`), reorder, or deactivate it. A deactivated department keeps its members and everything that refers to it. Deactivating one that still holds open work (a helpdesk conversation routed to it) is 409 `department.has_open_work`, naming how many, unless `reassignTo` names another active department of the organisation: the open work then moves there in the same write, kept by its owner where they are on that team and otherwise in its queue. `reassignTo` without a deactivation, or naming this department or one that is not an active one of the organisation, is 422 `department.reassign_target_invalid`. Acts in the organisation `X-Organization` names; a department of another organisation is a 404.",
         "operationId": "updateDepartment",
         "parameters": [
           {
@@ -33521,6 +33795,12 @@
                       "type": "string"
                     },
                     "type": "object"
+                  },
+                  "reassignTo": {
+                    "description": "With `isActive: false`: another active department of the organisation, to which the open work routed here (helpdesk conversations) moves. Without it, deactivating a department that holds open work is 409 `department.has_open_work`.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
                   },
                   "sortOrder": {
                     "maximum": 100000,
@@ -33651,6 +33931,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -60422,9 +60712,770 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/helpdesk/canned-replies": {
+      "get": {
+        "description": "The composer's list: `q` finds text in the shortcut or the title, `kind` keeps the caller's own or the shared ones, `departmentId` one team's. By `shortcut` by default. Each reply says whether the caller may change it (`editable`). Needs `helpdesk:work`, `helpdesk:configure` or `helpdesk:oversee`; reading writes nothing. Always the replies of the organisation `X-Organization` names. A personal reply is its owner's alone (`helpdesk:work`); a shared one is the organisation's, or one team's, and is written with `helpdesk:configure`. Seen: one's own, the organisation's shared ones, and a team's where one is on the team (with `helpdesk:configure` or `helpdesk:oversee`, every team's).",
+        "operationId": "listHelpdeskCannedReplies",
+        "parameters": [
+          {
+            "description": "Sort order. Prefix with `-` for descending. Only the values listed here are accepted; anything else is a 400.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "shortcut",
+              "enum": [
+                "shortcut",
+                "-shortcut",
+                "title",
+                "-title",
+                "updatedAt",
+                "-updatedAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is one of these. Comma-separated, at most 100 — more is a 400 naming the limit, never a silent truncation, and an empty set is a 400 too. Narrows what the caller may already see and never widens it: an id outside their scope yields no row, not a 403.",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows whose `id` is NOT one of these. Same limits as `ids`, and subtractive when both are given — an id named in both yields no row.",
+            "in": "query",
+            "name": "notIds",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows where one of `shortcut`, `title` contains this text, in any case. Blank is no filter. Narrows what the caller may already see.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "`personal`: the caller's own. `shared`: the organisation's and its teams'.",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "enum": [
+                "personal",
+                "shared"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "departmentId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cannedReplies": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "body": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "departmentId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "editable": {
+                            "description": "Whether the caller may change and delete it: their own with `helpdesk:work`, a shared one with `helpdesk:configure`.",
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "shared": {
+                            "description": "False: the caller's own. True: the organisation's, or a team's (`departmentId`).",
+                            "type": "boolean"
+                          },
+                          "shortcut": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "shared",
+                          "departmentId",
+                          "shortcut",
+                          "title",
+                          "body",
+                          "editable",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "cannedReplies",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the canned replies the caller sees (paginated)",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "post": {
+        "description": "`shared: false` (the default) is the caller's own, with `helpdesk:work`; `shared: true` is the organisation's, with `helpdesk:configure`, optionally for one active team (`departmentId`; 422 `helpdesk.department_inactive` otherwise, and 422 `helpdesk.canned_team_needs_shared` on a personal one). A shortcut already used by the caller, or by another shared reply of the organisation, is 409 `helpdesk.canned_shortcut_taken`. A shared reply's writing is audited. Always the replies of the organisation `X-Organization` names. A personal reply is its owner's alone (`helpdesk:work`); a shared one is the organisation's, or one team's, and is written with `helpdesk:configure`. Seen: one's own, the organisation's shared ones, and a team's where one is on the team (with `helpdesk:configure` or `helpdesk:oversee`, every team's).",
+        "operationId": "createHelpdeskCannedReply",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "additionalProperties": {
+                      "maxLength": 10000,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "description": "The text per locale (`en`, `fa`, …), plain text, at least one. Placeholders: `{{requester.name}}` (the name the conversation holds), `{{agent.name}}` (the sender's) and `{{conversation.number}}` (its ticket's number); any other `{{…}}` is sent as written.",
+                    "maxProperties": 10,
+                    "minProperties": 1,
+                    "propertyNames": {
+                      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                    },
+                    "type": "object"
+                  },
+                  "departmentId": {
+                    "description": "A shared reply only: limited to this active team.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "shared": {
+                    "default": false,
+                    "description": "True: the organisation's (`helpdesk:configure`). False: the caller's own (`helpdesk:work`).",
+                    "type": "boolean"
+                  },
+                  "shortcut": {
+                    "description": "Lower case, digits, `_` and `-`; 1–32 characters. Unique per operator, and among the organisation's shared replies.",
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9_-]{1,32}$",
+                    "type": "string"
+                  },
+                  "title": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "shortcut",
+                  "title",
+                  "body"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cannedReply": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "body": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "departmentId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "editable": {
+                          "description": "Whether the caller may change and delete it: their own with `helpdesk:work`, a shared one with `helpdesk:configure`.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "shared": {
+                          "description": "False: the caller's own. True: the organisation's, or a team's (`departmentId`).",
+                          "type": "boolean"
+                        },
+                        "shortcut": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "shared",
+                        "departmentId",
+                        "shortcut",
+                        "title",
+                        "body",
+                        "editable",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "cannedReply"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Write a canned reply",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/canned-replies/{id}": {
+      "delete": {
+        "description": "For good: a message already sent with it keeps its text. A shared reply's deletion is audited. Always the replies of the organisation `X-Organization` names. A personal reply is its owner's alone (`helpdesk:work`); a shared one is the organisation's, or one team's, and is written with `helpdesk:configure`. Seen: one's own, the organisation's shared ones, and a team's where one is on the team (with `helpdesk:configure` or `helpdesk:oversee`, every team's). A reply the caller does not see is the same 404 `helpdesk.canned_reply_not_found` as one that does not exist; one they see and may not change is 403.",
+        "operationId": "deleteHelpdeskCannedReply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete a canned reply",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      },
+      "patch": {
+        "description": "Its shortcut, title, text, or (a shared one's) team. A personal reply stays personal and a shared one shared. The same 409 and 422 as writing one. A shared reply's change is audited. Always the replies of the organisation `X-Organization` names. A personal reply is its owner's alone (`helpdesk:work`); a shared one is the organisation's, or one team's, and is written with `helpdesk:configure`. Seen: one's own, the organisation's shared ones, and a team's where one is on the team (with `helpdesk:configure` or `helpdesk:oversee`, every team's). A reply the caller does not see is the same 404 `helpdesk.canned_reply_not_found` as one that does not exist; one they see and may not change is 403.",
+        "operationId": "updateHelpdeskCannedReply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "body": {
+                    "additionalProperties": {
+                      "maxLength": 10000,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "description": "The text per locale (`en`, `fa`, …), plain text, at least one. Placeholders: `{{requester.name}}` (the name the conversation holds), `{{agent.name}}` (the sender's) and `{{conversation.number}}` (its ticket's number); any other `{{…}}` is sent as written.",
+                    "maxProperties": 10,
+                    "minProperties": 1,
+                    "propertyNames": {
+                      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+                    },
+                    "type": "object"
+                  },
+                  "departmentId": {
+                    "description": "A shared reply only: a team, or null for the whole organisation.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "shortcut": {
+                    "description": "Lower case, digits, `_` and `-`; 1–32 characters. Unique per operator, and among the organisation's shared replies.",
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9_-]{1,32}$",
+                    "type": "string"
+                  },
+                  "title": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cannedReply": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "body": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "departmentId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "editable": {
+                          "description": "Whether the caller may change and delete it: their own with `helpdesk:work`, a shared one with `helpdesk:configure`.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "shared": {
+                          "description": "False: the caller's own. True: the organisation's, or a team's (`departmentId`).",
+                          "type": "boolean"
+                        },
+                        "shortcut": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "shared",
+                        "departmentId",
+                        "shortcut",
+                        "title",
+                        "body",
+                        "editable",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "cannedReply"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change a canned reply",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/helpdesk/conversations": {
       "get": {
-        "description": "A desk's queues: `view` picks one, the filters narrow it and never widen it (another team's `departmentId` is an empty page). Each row carries its ticket, its chat session that has not ended, and the caller's own `unread`. By `-lastMessageAt` by default, a conversation with no public message yet last. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
+        "description": "A desk's queues: `view` picks one, the filters narrow it and never widen it (another team's `departmentId` is an empty page). Each row carries its ticket, its chat session that has not ended, and the caller's own `unread`. By `-lastMessageAt` by default, a conversation with no public message yet last. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
         "operationId": "listHelpdeskConversations",
         "parameters": [
           {
@@ -60991,7 +62042,7 @@
     },
     "/admin/helpdesk/conversations/bulk": {
       "post": {
-        "description": "The action's verb is asked once (403 for the whole request); each id is then the single-record write on its own, so one failing never stops the rest, and each success is audited by its own write. An id the caller may not see fails as `helpdesk.conversation_not_found`, exactly as a missing one. A bulk takes no `If-Match`: it acts on each conversation as it finds it. Missing `params` for the action are 422 `helpdesk.bulk_params_invalid`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
+        "description": "The action's verb is asked once (403 for the whole request); each id is then the single-record write on its own, so one failing never stops the rest, and each success is audited by its own write. An id the caller may not see fails as `helpdesk.conversation_not_found`, exactly as a missing one. A bulk takes no `If-Match`: it acts on each conversation as it finds it. Missing `params` for the action are 422 `helpdesk.bulk_params_invalid`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
         "operationId": "bulkHelpdeskConversations",
         "parameters": [
           {
@@ -61240,7 +62291,7 @@
     },
     "/admin/helpdesk/conversations/counts": {
       "get": {
-        "description": "The desk's badges: each count is the open total of the list's view of the same name, with the open ones by department and the chats waiting for an agent. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
+        "description": "The desk's badges: each count is the open total of the list's view of the same name, with the open ones by department and the chats waiting for an agent. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
         "operationId": "countHelpdeskConversations",
         "parameters": [
           {
@@ -61354,7 +62405,7 @@
     },
     "/admin/helpdesk/conversations/{id}": {
       "get": {
-        "description": "The conversation; its ticket, or null; its chat session that has not ended, or null; and the requester panel, with how many of their other conversations the caller may see. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "The conversation; its ticket, or null; its chat session that has not ended, or null; and the requester panel, with how many of their other conversations the caller may see. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "getHelpdeskConversation",
         "parameters": [
           {
@@ -61542,7 +62593,7 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with, and the account where there is one. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
@@ -61871,7 +62922,7 @@
         "x-stability": "experimental"
       },
       "patch": {
-        "description": "The whole list, trimmed, lower-cased, without repeats. `If-Match` is the `version` last read: a conversation changed since is 409 `helpdesk.conflict` (a new message does not change it). Audited, before and after. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "The whole list, trimmed, lower-cased, without repeats. `If-Match` is the `version` last read: a conversation changed since is 409 `helpdesk.conflict` (a new message does not change it). Audited, before and after. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "updateHelpdeskConversation",
         "parameters": [
           {
@@ -62095,7 +63146,7 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with, and the account where there is one. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
@@ -62436,7 +63487,7 @@
     },
     "/admin/helpdesk/conversations/{id}/assign": {
       "post": {
-        "description": "`helpdesk:assign`, or `helpdesk:work` handing over a chat the caller is serving (theirs, with a live session); anything else is 403 `helpdesk.transfer_not_allowed`. A team must be the organisation's and active (422 `helpdesk.department_inactive`); a person must hold `helpdesk:work` there and be on the team it ends up with (422 `helpdesk.assignee_not_eligible`); a move to another team needs a `note` (422 `helpdesk.transfer_note_required`). Written on the thread with the note, and audited without it. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "`helpdesk:assign`, or `helpdesk:work` handing over a chat the caller is serving (theirs, with a live session); anything else is 403 `helpdesk.transfer_not_allowed`. A team must be the organisation's and active (422 `helpdesk.department_inactive`); a person must hold `helpdesk:work` there and be on the team it ends up with (422 `helpdesk.assignee_not_eligible`); a move to another team needs a `note` (422 `helpdesk.transfer_note_required`). Written on the thread with the note, and audited without it. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "assignHelpdeskConversation",
         "parameters": [
           {
@@ -62672,7 +63723,7 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with, and the account where there is one. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
@@ -63022,7 +64073,7 @@
     },
     "/admin/helpdesk/conversations/{id}/claim": {
       "post": {
-        "description": "The caller becomes its owner, in its team. Of two claims at once, one wins and the other is 409 `helpdesk.already_claimed`, as is a claim of one somebody owns. A claim by its owner changes nothing. Written on the thread as an internal event, and audited. A closed conversation is 409 `helpdesk.closed_read_only`. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "The caller becomes its owner, in its team. Of two claims at once, one wins and the other is 409 `helpdesk.already_claimed`, as is a claim of one somebody owns. A claim by its owner changes nothing. Written on the thread as an internal event, and audited. A closed conversation is 409 `helpdesk.closed_read_only`. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "claimHelpdeskConversation",
         "parameters": [
           {
@@ -63210,7 +64261,7 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with, and the account where there is one. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
@@ -63551,7 +64602,7 @@
     },
     "/admin/helpdesk/conversations/{id}/messages": {
       "get": {
-        "description": "By `seq`, oldest first. `afterSeq` reads forward from a point (catching up after a reconnect); `beforeSeq` alone reads back from one; neither reads the newest. `hasMore` says whether more lie beyond the page in that direction, and `lastSeq` is the conversation's last. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "By `seq`, oldest first. `afterSeq` reads forward from a point (catching up after a reconnect); `beforeSeq` alone reads back from one; neither reads the newest. `hasMore` says whether more lie beyond the page in that direction, and `lastSeq` is the conversation's last. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "listHelpdeskConversationMessages",
         "parameters": [
           {
@@ -63626,7 +64677,7 @@
                         "properties": {
                           "author": {
                             "additionalProperties": false,
-                            "description": "The account that wrote it, by name; null for a visitor, a guest or the system.",
+                            "description": "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). Null for every `REQUESTER` message, a signed-in one included: the client names the requester by the conversation's `requesterName`.",
                             "properties": {
                               "firstName": {
                                 "type": [
@@ -63832,7 +64883,7 @@
         "x-stability": "experimental"
       },
       "post": {
-        "description": "Appended in order (C3): 201 with the message, or 200 with the one a retry of the same `clientMessageId` stored. A public reply moves the ticket as an operator's reply does (NEW becomes OPEN, `setStatus` if given, the first response recorded once); a note is an operator acting, or `setStatus`. A note is never shown to the requester. A closed conversation is 409 `helpdesk.closed_read_only` unless `setStatus` reopens it. Another organisation's conversation (`helpdesk:oversee@all_orgs`): allowed, and audited as an intervention. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "Appended in order (C3): 201 with the message, or 200 with the one a retry of the same `clientMessageId` stored. A public reply moves the ticket as an operator's reply does (NEW becomes OPEN, `setStatus` if given, the first response recorded once); a note is an operator acting, or `setStatus`. A note is never shown to the requester. A closed conversation is 409 `helpdesk.closed_read_only` unless `setStatus` reopens it. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): allowed, and audited as an intervention. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "postHelpdeskConversationMessage",
         "parameters": [
           {
@@ -63867,6 +64918,12 @@
                   "body": {
                     "description": "The text. A public reply is the requester's to read; a note never is.",
                     "maxLength": 10000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "cannedReplyId": {
+                    "description": "#182 C11: the canned reply `body` came from, as the composer left it. Its placeholders (`{{requester.name}}`, `{{agent.name}}`, `{{conversation.number}}`) are filled from the conversation; a reply the caller cannot use here is 404 `helpdesk.canned_reply_not_found`.",
+                    "maxLength": 64,
                     "minLength": 1,
                     "type": "string"
                   },
@@ -63921,7 +64978,7 @@
                       "properties": {
                         "author": {
                           "additionalProperties": false,
-                          "description": "The account that wrote it, by name; null for a visitor, a guest or the system.",
+                          "description": "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). Null for every `REQUESTER` message, a signed-in one included: the client names the requester by the conversation's `requesterName`.",
                           "properties": {
                             "firstName": {
                               "type": [
@@ -64168,7 +65225,7 @@
                       "properties": {
                         "author": {
                           "additionalProperties": false,
-                          "description": "The account that wrote it, by name; null for a visitor, a guest or the system.",
+                          "description": "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). Null for every `REQUESTER` message, a signed-in one included: the client names the requester by the conversation's `requesterName`.",
                           "properties": {
                             "firstName": {
                               "type": [
@@ -64454,6 +65511,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -64478,7 +65545,7 @@
     },
     "/admin/helpdesk/conversations/{id}/messages/{mid}": {
       "patch": {
-        "description": "Only the note's author, only a note, and only for ten minutes after it was written: `body` replaced, `editedAt` set, `rev` raised. A public message is never edited. Somebody else's note is 403 `helpdesk.not_message_author`; a public message, an event, a redacted note or one past its ten minutes is 409 `helpdesk.note_not_editable`. A message of another conversation is 404 `helpdesk.message_not_found`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "Only the note's author, only a note, and only for ten minutes after it was written: `body` replaced, `editedAt` set, `rev` raised. A public message is never edited. Somebody else's note is 403 `helpdesk.not_message_author`; a public message, an event, a redacted note or one past its ten minutes is 409 `helpdesk.note_not_editable`. A message of another conversation is 404 `helpdesk.message_not_found`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "editHelpdeskConversationNote",
         "parameters": [
           {
@@ -64542,7 +65609,7 @@
                       "properties": {
                         "author": {
                           "additionalProperties": false,
-                          "description": "The account that wrote it, by name; null for a visitor, a guest or the system.",
+                          "description": "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). Null for every `REQUESTER` message, a signed-in one included: the client names the requester by the conversation's `requesterName`.",
                           "properties": {
                             "firstName": {
                               "type": [
@@ -64756,7 +65823,7 @@
     },
     "/admin/helpdesk/conversations/{id}/messages/{mid}/redact": {
       "post": {
-        "description": "`helpdesk:moderate`. The body goes; the row, its `seq` and `publicSeq` stay, with `redactedAt` and who did it; `rev` rises; the `reason` is audited. Irreversible: a redacted message, or an event (no text), is 409 `helpdesk.message_not_redactable`. The last public message redacted takes the list's preview with it. Another organisation's conversation (`helpdesk:oversee@all_orgs`): allowed. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "`helpdesk:moderate`. The body goes; the row, its `seq` and `publicSeq` stay, with `redactedAt` and who did it; `rev` rises; the `reason` is audited. Irreversible: a redacted message, or an event (no text), is 409 `helpdesk.message_not_redactable`. The last public message redacted takes the list's preview with it. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): allowed. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "redactHelpdeskConversationMessage",
         "parameters": [
           {
@@ -64820,7 +65887,7 @@
                       "properties": {
                         "author": {
                           "additionalProperties": false,
-                          "description": "The account that wrote it, by name; null for a visitor, a guest or the system.",
+                          "description": "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). Null for every `REQUESTER` message, a signed-in one included: the client names the requester by the conversation's `requesterName`.",
                           "properties": {
                             "firstName": {
                               "type": [
@@ -65034,7 +66101,7 @@
     },
     "/admin/helpdesk/conversations/{id}/participants": {
       "delete": {
-        "description": "The caller's own row goes, whatever its role; with none, nothing changes. Answers the participants. Another organisation's conversation (`helpdesk:oversee@all_orgs`): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "The caller's own row goes, whatever its role; with none, nothing changes. Answers the participants. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "unfollowHelpdeskConversation",
         "parameters": [
           {
@@ -65186,7 +66253,7 @@
         "x-stability": "experimental"
       },
       "post": {
-        "description": "The caller follows it; a second time changes nothing. Following never widens what the caller sees. Answers the participants. Another organisation's conversation (`helpdesk:oversee@all_orgs`): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "The caller follows it; a second time changes nothing. Following never widens what the caller sees. Answers the participants. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "followHelpdeskConversation",
         "parameters": [
           {
@@ -65340,7 +66407,7 @@
     },
     "/admin/helpdesk/conversations/{id}/presence": {
       "post": {
-        "description": "Held in Redis for 30 s and never stored: `viewing` and `typing` lapse unless posted again, `left` ends at once. One `viewing` or `typing` per 2 s per caller and conversation (429 `helpdesk.rate_limited`, with `Retry-After`); `left` is never refused. Asks `helpdesk_conversations.view`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "Held in Redis for 30 s and never stored: `viewing` and `typing` lapse unless posted again, `left` ends at once. One `viewing` or `typing` per 2 s per caller and conversation (429 `helpdesk.rate_limited`, with `Retry-After`); `left` is never refused. Asks `helpdesk_conversations.view`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "postHelpdeskConversationPresence",
         "parameters": [
           {
@@ -65452,7 +66519,7 @@
     },
     "/admin/helpdesk/conversations/{id}/receipts": {
       "post": {
-        "description": "Raises the caller's own `readSeq` (and delivered) to the `seq` given, never lowers it, and never past the conversation's `lastSeq`. The list's and the conversation's `unread` read it. Asks `helpdesk_conversations.view`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "Raises the caller's own `readSeq` (and delivered) to the `seq` given, never lowers it, and never past the conversation's `lastSeq`. The list's and the conversation's `unread` read it. Asks `helpdesk_conversations.view`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "postHelpdeskConversationReceipt",
         "parameters": [
           {
@@ -65561,7 +66628,7 @@
     },
     "/admin/helpdesk/conversations/{id}/release": {
       "post": {
-        "description": "One's own. Somebody else's only with `helpdesk:assign`; without it, 409 `helpdesk.not_assigned_to_you`, as is an unowned one. Written on the thread and audited. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "One's own. Somebody else's only with `helpdesk:assign`; without it, 409 `helpdesk.not_assigned_to_you`, as is an unowned one. Written on the thread and audited. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "releaseHelpdeskConversation",
         "parameters": [
           {
@@ -65749,7 +66816,7 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with, and the account where there is one. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
@@ -66090,7 +67157,7 @@
     },
     "/admin/helpdesk/conversations/{id}/spam": {
       "post": {
-        "description": "`helpdesk:moderate`. `isSpam` (true by default) is set and audited; setting what it already is writes nothing. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`): allowed. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "`helpdesk:moderate`. `isSpam` (true by default) is set and audited; setting what it already is writes nothing. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): allowed. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "markHelpdeskConversationSpam",
         "parameters": [
           {
@@ -66296,7 +67363,7 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with, and the account where there is one. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
@@ -66625,9 +67692,776 @@
         "x-stability": "experimental"
       }
     },
+    "/admin/helpdesk/departments/{id}/settings": {
+      "get": {
+        "description": "The team's routing strategy (`manual` until it is set, with `updatedAt: null`), and the strategies this instance composes. Reading writes nothing. A department of the organisation `X-Organization` names; another organisation's is the same 404 `department.not_found` as one that does not exist.",
+        "operationId": "getHelpdeskDepartmentSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "settings": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "departmentId": {
+                          "type": "string"
+                        },
+                        "routingStrategy": {
+                          "description": "How the team's queue is handed out; `manual` until it is set.",
+                          "maxLength": 64,
+                          "pattern": "^[a-z][a-z0-9_]*$",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "description": "When they were last written; null while the team has never had any.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "departmentId",
+                        "routingStrategy",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    },
+                    "strategies": {
+                      "description": "The strategies this instance composes, the built-in ones first (`manual`, `round_robin`, `least_loaded`): what `routingStrategy` may be set to. A handful, never paged.",
+                      "items": {
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "settings",
+                    "strategies"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "How a department's helpdesk queue is routed",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "put": {
+        "description": "`manual`: conversations wait in the team's queue for a claim. `round_robin`: to the available operator handed one longest ago. `least_loaded`: to the available operator owning the fewest open conversations. Available: on the team, ONLINE, present (a live heartbeat) and holding `helpdesk:work`. A strategy this instance does not compose is 422 `helpdesk.routing_strategy_unknown`. A change is audited; a change to an automatic strategy routes what is waiting at once. A deactivated team keeps its settings and routes nothing. A department of the organisation `X-Organization` names; another organisation's is the same 404 `department.not_found` as one that does not exist.",
+        "operationId": "putHelpdeskDepartmentSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "routingStrategy": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z][a-z0-9_]*$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "routingStrategy"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "settings": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "departmentId": {
+                          "type": "string"
+                        },
+                        "routingStrategy": {
+                          "description": "How the team's queue is handed out; `manual` until it is set.",
+                          "maxLength": 64,
+                          "pattern": "^[a-z][a-z0-9_]*$",
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "description": "When they were last written; null while the team has never had any.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "departmentId",
+                        "routingStrategy",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    },
+                    "strategies": {
+                      "description": "The strategies this instance composes, the built-in ones first (`manual`, `round_robin`, `least_loaded`): what `routingStrategy` may be set to. A handful, never paged.",
+                      "items": {
+                        "maxLength": 64,
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "settings",
+                    "strategies"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set how a department's helpdesk queue is routed",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/me": {
+      "get": {
+        "description": "What the caller declared (ONLINE, AWAY or OFFLINE; OFFLINE until the first declaration), whether a heartbeat keeps them present, whether routing may hand them a conversation (`available`), the heartbeat's cadence, and the active teams they are on. The first call of a desk session: then start the heartbeat. Writes nothing. An overseer without `helpdesk:work` reads it too, and is never available. In the organisation `X-Organization` names: an operator has a status and a presence per organisation. Asks `helpdesk_conversations.process`, which `helpdesk:work` grants.",
+        "operationId": "getHelpdeskMe",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agent": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "available": {
+                          "description": "Routing may hand them a conversation: ONLINE, present, and holding `helpdesk:work` here. A team member also needs that team to route automatically.",
+                          "type": "boolean"
+                        },
+                        "departments": {
+                          "description": "The active teams the operator is on here, in their order (at most what one person is on).",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "isLead": {
+                                "type": "boolean"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "Locale → label, as the department names itself.",
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "name",
+                              "isLead"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "displayName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "heartbeat": {
+                          "additionalProperties": false,
+                          "description": "The cadence a client keeps: post every `intervalSeconds`; one lasts `ttlSeconds`.",
+                          "properties": {
+                            "intervalSeconds": {
+                              "type": "integer"
+                            },
+                            "ttlSeconds": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "intervalSeconds",
+                            "ttlSeconds"
+                          ],
+                          "type": "object"
+                        },
+                        "lastHeartbeatAt": {
+                          "description": "The live heartbeat's time; null when absent.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "organizationId": {
+                          "description": "The acting organisation.",
+                          "type": "string"
+                        },
+                        "present": {
+                          "description": "A heartbeat is live: one was posted within `heartbeat.ttlSeconds`.",
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "description": "What the operator declared here; OFFLINE until they first declare one.",
+                          "enum": [
+                            "ONLINE",
+                            "AWAY",
+                            "OFFLINE"
+                          ],
+                          "type": "string"
+                        },
+                        "statusChangedAt": {
+                          "description": "When the status last changed; null before the first declaration.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "userId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "organizationId",
+                        "status",
+                        "statusChangedAt",
+                        "displayName",
+                        "present",
+                        "lastHeartbeatAt",
+                        "available",
+                        "heartbeat",
+                        "departments"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "agent"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The caller's helpdesk status, presence and teams",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/me/heartbeat": {
+      "post": {
+        "description": "Keeps the caller present for `heartbeat.ttlSeconds` (75 s); post it every `heartbeat.intervalSeconds` (30 s) while the desk is open, from any client. Held in Redis only, never in the database; nothing is written when it lapses. At most one per 10 s per caller and organisation (429 `helpdesk.heartbeat_too_frequent`, with `Retry-After`). The first heartbeat of a stretch, while ONLINE, asks routing to pass over the caller's teams. In the organisation `X-Organization` names: an operator has a status and a presence per organisation. Asks `helpdesk_conversations.process`, which `helpdesk:work` grants.",
+        "operationId": "postHelpdeskMeHeartbeat",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Present."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Keep the caller present for routing",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.process",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/me/status": {
+      "put": {
+        "description": "Routing hands conversations only to an operator who is ONLINE and present; AWAY and OFFLINE take none, and keep what they own. The same status again changes nothing, and keeps when it began. Going ONLINE while present asks routing to pass over the caller's teams. Answers as `GET /admin/helpdesk/me`. In the organisation `X-Organization` names: an operator has a status and a presence per organisation. Asks `helpdesk_conversations.process`, which `helpdesk:work` grants.",
+        "operationId": "putHelpdeskMeStatus",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "ONLINE",
+                      "AWAY",
+                      "OFFLINE"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agent": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "available": {
+                          "description": "Routing may hand them a conversation: ONLINE, present, and holding `helpdesk:work` here. A team member also needs that team to route automatically.",
+                          "type": "boolean"
+                        },
+                        "departments": {
+                          "description": "The active teams the operator is on here, in their order (at most what one person is on).",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "isLead": {
+                                "type": "boolean"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "Locale → label, as the department names itself.",
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "name",
+                              "isLead"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "displayName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "heartbeat": {
+                          "additionalProperties": false,
+                          "description": "The cadence a client keeps: post every `intervalSeconds`; one lasts `ttlSeconds`.",
+                          "properties": {
+                            "intervalSeconds": {
+                              "type": "integer"
+                            },
+                            "ttlSeconds": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "intervalSeconds",
+                            "ttlSeconds"
+                          ],
+                          "type": "object"
+                        },
+                        "lastHeartbeatAt": {
+                          "description": "The live heartbeat's time; null when absent.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "organizationId": {
+                          "description": "The acting organisation.",
+                          "type": "string"
+                        },
+                        "present": {
+                          "description": "A heartbeat is live: one was posted within `heartbeat.ttlSeconds`.",
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "description": "What the operator declared here; OFFLINE until they first declare one.",
+                          "enum": [
+                            "ONLINE",
+                            "AWAY",
+                            "OFFLINE"
+                          ],
+                          "type": "string"
+                        },
+                        "statusChangedAt": {
+                          "description": "When the status last changed; null before the first declaration.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "userId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "organizationId",
+                        "status",
+                        "statusChangedAt",
+                        "displayName",
+                        "present",
+                        "lastHeartbeatAt",
+                        "available",
+                        "heartbeat",
+                        "departments"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "agent"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Declare the caller ONLINE, AWAY or OFFLINE",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.process",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/helpdesk/tickets": {
       "post": {
-        "description": "In the acting organisation: a conversation on the `agent` channel, its ticket (numbered next, OPEN) and its first message, in one write. The requester is an account (`userId`; 422 `helpdesk.requester_not_found` if there is none) or a guest address, never matched to an account. A team must be the organisation's and active (422 `helpdesk.department_inactive`). 201; a retry with the same `clientMessageId` answers the ticket the first opened with 200, and the same key from another operator is 409 `helpdesk.message_id_taken`. A guest is not sent a link to it yet (#182 C6).",
+        "description": "In the acting organisation: a conversation on the `agent` channel, its ticket (numbered next, OPEN) and its first message, in one write. The requester is an account (`userId`) or a guest address, never matched to an account. An organisation's operator names only a person the organisation already knows: an active membership the person accepted, or a conversation here in which they wrote. Any other account, and one that does not exist, is the same 422 `helpdesk.requester_not_found`; an operator of the instance may name any account. The ticket's `requesterName` is only what the operator typed, never the account's. A team must be the organisation's and active (422 `helpdesk.department_inactive`). 201; a retry with the same `clientMessageId` answers the ticket the first opened with 200, and the same key from another operator is 409 `helpdesk.message_id_taken`. A guest is not sent a link to it yet (#182 C6).",
         "operationId": "createHelpdeskTicket",
         "parameters": [
           {
@@ -67288,6 +69122,145 @@
         ],
         "x-authorization": "permission",
         "x-permission": "helpdesk_conversations.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/tickets/{conversationId}/guest-link": {
+      "post": {
+        "description": "Mints a new link to the guest's ticket and emails it to the address the conversation holds, in the acknowledgement's copy (`helpdesk.ticket_received`). Once the email is accepted, every older link of the ticket stops working; if it is not (the requester's tickets switched off, no email channel, a refused send) the new link is dropped, the old ones keep working, and the answer is 503 `helpdesk.guest_link_not_sent`. A ticket an account requested, or one with no address, is 422 `helpdesk.not_a_guest_ticket`. A conversation outside the caller's scope is 404 `helpdesk.conversation_not_found`, as a missing one; another organisation's (`helpdesk:oversee@all_orgs`) is 403 `helpdesk.cross_organization_write`. Audited, without the token. At most 10 per operator in 10 minutes: each one emails somebody outside the organisation.",
+        "operationId": "reissueHelpdeskGuestLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "guestLink": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "expiresAt": {
+                          "description": "When the new link stops opening the ticket. The link itself is in the email only.",
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "expiresAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "guestLink"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Email a guest a new link to their ticket",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.process",
+        "x-rate-limit-bespoke": {
+          "max": 10,
+          "timeWindow": "10 minutes"
+        },
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
@@ -96588,7 +98561,8 @@
                                     "ops_commerce",
                                     "ops_platform",
                                     "ops_collaboration",
-                                    "ops_inbox"
+                                    "ops_inbox",
+                                    "support_desk"
                                   ],
                                   "type": "string"
                                 },
@@ -96683,7 +98657,8 @@
                               "ops_commerce",
                               "ops_platform",
                               "ops_collaboration",
-                              "ops_inbox"
+                              "ops_inbox",
+                              "support_desk"
                             ],
                             "type": "string"
                           },
@@ -96884,7 +98859,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -97134,7 +99110,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -97434,7 +99411,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -97729,7 +99707,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -98020,7 +99999,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -98274,7 +100254,8 @@
                         "ops_commerce",
                         "ops_platform",
                         "ops_collaboration",
-                        "ops_inbox"
+                        "ops_inbox",
+                        "support_desk"
                       ],
                       "type": "string"
                     },
@@ -170635,8 +172616,29 @@
                     "required": [
                       "productUnitId"
                     ]
+                  },
+                  {
+                    "required": [
+                      "saved"
+                    ]
                   }
                 ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "saved",
+                        "quantity"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "saved",
+                        "productUnitId"
+                      ]
+                    }
+                  ]
+                },
                 "properties": {
                   "productUnitId": {
                     "description": "Another unit of the line's product to swap the line to (a size M becomes an L), with the line's quantity unless `quantity` is sent too.",
@@ -170648,6 +172650,10 @@
                     "maximum": 999,
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "saved": {
+                    "description": "`true` sets the line aside for later: out of the basket, its money and its hold, into the cart's `saved`. `false` brings a saved line back, through every check `POST /cart/lines` makes, at today's price. Sent alone.",
+                    "type": "boolean"
                   }
                 },
                 "type": "object"
@@ -171276,6 +173282,237 @@
           "cart"
         ],
         "x-rate-limit-service-read": true,
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/cart/suggestions": {
+      "get": {
+        "description": "Product cards for this basket: first those saved together with its products (the precomputed pairs, each above the privacy floor), then those sharing its collections and brands. Only the basket's own shop; never a product in the basket or saved for later, one sold, or one this reader may not see. Empty, never a substitute, for an empty basket or one with nothing related. Never cached.",
+        "operationId": "getCartSuggestions",
+        "parameters": [
+          {
+            "description": "How many cards at most. 8 when omitted.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Display the prices in this currency, as on the product list.",
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "maxLength": 3,
+              "minLength": 3,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "suggestions": {
+                      "description": "Products to offer beside this basket, as the product list's cards: first those saved together with the basket's, then those sharing its collections and brands. Only the basket's own shop, never a product in the basket or saved for later, never one sold or one this reader may not see. Empty for an empty basket or one with nothing related.",
+                      "items": {
+                        "properties": {
+                          "availability": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "bestSeller": {
+                            "type": "boolean"
+                          },
+                          "brand": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "compareAtCents": {
+                            "description": "Deprecated (M29 T29.9) — use `price.compareAtMinor`.",
+                            "maximum": 2147483647,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "featured": {
+                            "type": "boolean"
+                          },
+                          "fields": {
+                            "additionalProperties": true,
+                            "description": "Open by design — the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+                            "type": "object"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "properties": {
+                              "alt": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "onSale": {
+                            "type": "boolean"
+                          },
+                          "price": {
+                            "$ref": "#/components/schemas/Price"
+                          },
+                          "priceCents": {
+                            "description": "Deprecated (M29 T29.9) — minor units of `price.currency`. Use `price`.",
+                            "maximum": 2147483647,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "priceFrom": {
+                            "$ref": "#/components/schemas/Price"
+                          },
+                          "priceRange": {
+                            "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
+                            "properties": {
+                              "maxMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "minMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "minMinor",
+                              "maxMinor"
+                            ],
+                            "type": "object"
+                          },
+                          "pricesVary": {
+                            "description": "True when the variants on sale are sold at more than one price, which is exactly when `priceRange` is present.",
+                            "type": "boolean"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "maxPerOrder": {
+                                  "description": "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability",
+                                "maxPerOrder"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 100,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "variants",
+                          "priceFrom",
+                          "pricesVary",
+                          "fields"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 20,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "suggestions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Products to suggest beside the current cart",
+        "tags": [
+          "cart"
+        ],
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -189723,7 +191960,8 @@
                               "ops_commerce",
                               "ops_platform",
                               "ops_collaboration",
-                              "ops_inbox"
+                              "ops_inbox",
+                              "support_desk"
                             ],
                             "type": "string"
                           },
@@ -189877,7 +192115,8 @@
                             "ops_commerce",
                             "ops_platform",
                             "ops_collaboration",
-                            "ops_inbox"
+                            "ops_inbox",
+                            "support_desk"
                           ],
                           "type": "string"
                         }
@@ -190015,7 +192254,8 @@
                               "ops_commerce",
                               "ops_platform",
                               "ops_collaboration",
-                              "ops_inbox"
+                              "ops_inbox",
+                              "support_desk"
                             ],
                             "type": "string"
                           },
@@ -205624,6 +207864,7 @@
     },
     "/orders/lookup": {
       "post": {
+        "description": "Ten tries per address per ten minutes, shared with `POST /orders/lookup/phone` (429 past it). Beside that, each email has thirty failed tries per hour from any address: past them every try with that email, the right pair included, is the same 404 as a miss until the hour ends, and a right pair costs nothing. A spent budget reads as \"not found\", so a storefront can offer the phone form or signing in on any not-found.",
         "operationId": "lookupOrder",
         "parameters": [
           {
@@ -205746,6 +207987,143 @@
           }
         },
         "summary": "Look up an order's status by number + email (guest)",
+        "tags": [
+          "orders"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 10,
+          "timeWindow": "10 minutes"
+        },
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/orders/lookup/phone": {
+      "post": {
+        "description": "For a buyer who signs in by phone and never reads an email. The phone is printed on the parcel label, so it proves less than an email and is answered less: the status, the shipping and delivery fields and each line's title, quantity and picture, with the tracker; never the address, the email or any price. Ten tries per address per ten minutes, shared with `POST /orders/lookup` (429 past it). Beside that, each phone has ten failed tries per hour from any address: past them every try with that phone, the right pair included, is the same 404 as a miss until the hour ends, and a right pair costs nothing. A spent budget reads as \"not found\", so a storefront can offer the email form or signing in on any not-found; a buyer whose phone is being tried can still look up by email.",
+        "operationId": "lookupOrderByPhone",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "orderNumber": {
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "phone": {
+                    "description": "The phone on the order's delivery address, in any form a person writes it: with its country code, `00`, spaces or dashes, Persian or Arabic digits, or the national form where the instance has a default calling code. An order with no delivery address has no phone to prove.",
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "orderNumber",
+                  "phone"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/PhoneProofOrder"
+                    },
+                    "tracker": {
+                      "properties": {
+                        "entries": {
+                          "items": {
+                            "properties": {
+                              "kind": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "occurredAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "reference": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "type",
+                              "label",
+                              "occurredAt"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "orderNumber": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "orderNumber",
+                        "entries"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "order",
+                    "tracker"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Look up an order's status by number + delivery phone (guest)",
         "tags": [
           "orders"
         ],
@@ -211696,6 +214074,504 @@
         "x-stability": "experimental"
       }
     },
+    "helpdesk.message.created": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "authorType": {
+                        "enum": [
+                          "REQUESTER",
+                          "AGENT",
+                          "SYSTEM",
+                          "INTEGRATION"
+                        ],
+                        "type": "string"
+                      },
+                      "conversationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "kind": {
+                        "enum": [
+                          "TEXT",
+                          "EVENT"
+                        ],
+                        "type": "string"
+                      },
+                      "messageId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "publicSeq": {
+                        "maximum": 2147483647,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "conversationId",
+                      "organizationId",
+                      "messageId",
+                      "publicSeq",
+                      "authorType",
+                      "kind"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "helpdesk.message.created",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A message the requester sees was added to a helpdesk conversation (never an internal note).",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "helpdesk.ticket.assigned": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "assigneeId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "conversationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "departmentId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "conversationId",
+                      "organizationId",
+                      "assigneeId",
+                      "departmentId"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "helpdesk.ticket.assigned",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A helpdesk ticket's owner or team changed: claimed, assigned, transferred, routed or given back.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "helpdesk.ticket.created": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "conversationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "number": {
+                        "maximum": 2147483647,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "priority": {
+                        "enum": [
+                          "LOW",
+                          "NORMAL",
+                          "HIGH",
+                          "URGENT"
+                        ],
+                        "type": "string"
+                      },
+                      "status": {
+                        "enum": [
+                          "NEW",
+                          "OPEN",
+                          "PENDING",
+                          "ON_HOLD",
+                          "SOLVED",
+                          "CLOSED"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "conversationId",
+                      "organizationId",
+                      "number",
+                      "status",
+                      "priority"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "helpdesk.ticket.created",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A helpdesk ticket was opened, numbered in its organisation, with the conversation it is on.",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
+    "helpdesk.ticket.statusChanged": {
+      "post": {
+        "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
+        "parameters": [
+          {
+            "description": "The event's id: the same on every attempt, on a re-send, and to every subscription. Dedupe on it.",
+            "in": "header",
+            "name": "webhook-id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unix seconds when this attempt was signed. Refuse one more than 5 minutes from your clock: it is a replay.",
+            "in": "header",
+            "name": "webhook-timestamp",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`v1,<base64 HMAC-SHA256 of \"<webhook-id>.<webhook-timestamp>.<body>\">` keyed by the subscription's secret, space-separated; two while a rotation's overlap lasts. Accept the request when any one verifies.",
+            "in": "header",
+            "name": "webhook-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "conversationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "from": {
+                        "enum": [
+                          "NEW",
+                          "OPEN",
+                          "PENDING",
+                          "ON_HOLD",
+                          "SOLVED",
+                          "CLOSED"
+                        ],
+                        "type": "string"
+                      },
+                      "number": {
+                        "maximum": 2147483647,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "organizationId": {
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "to": {
+                        "enum": [
+                          "NEW",
+                          "OPEN",
+                          "PENDING",
+                          "ON_HOLD",
+                          "SOLVED",
+                          "CLOSED"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "conversationId",
+                      "organizationId",
+                      "number",
+                      "from",
+                      "to"
+                    ],
+                    "type": "object"
+                  },
+                  "timestamp": {
+                    "description": "When the event happened: the same on every attempt.",
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "helpdesk.ticket.statusChanged",
+                    "description": "The event's key.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "timestamp",
+                  "data"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: the subscription is switched off and not sent again."
+          },
+          "2XX": {
+            "description": "Received. Answer within 15 seconds, and work after."
+          },
+          "default": {
+            "description": "Anything else, a redirect or no answer is tried again, ten attempts over about three days."
+          }
+        },
+        "summary": "A helpdesk ticket's status moved (an operator, the requester's answer or solve, or the auto-solve and auto-close sweeps).",
+        "tags": [
+          "webhooks-sent"
+        ],
+        "x-stability": "experimental"
+      }
+    },
     "kernel.setting.changed": {
       "post": {
         "description": "Sent since 1.0.0, to every enabled subscription to it. Signed by the Standard Webhooks rules; see `docs/webhooks.md`.",
@@ -212870,11 +215746,13 @@
     "dashboard.widget_title_too_long",
     "dashboard.widget_unknown_config_option",
     "department.already_a_member",
+    "department.has_open_work",
     "department.in_use",
     "department.key_taken",
     "department.member_not_found",
     "department.member_not_in_organization",
     "department.not_found",
+    "department.reassign_target_invalid",
     "division_packs.busy",
     "division_packs.conflicts",
     "division_packs.not_found",
@@ -213024,22 +215902,30 @@
     "helpdesk.already_claimed",
     "helpdesk.assignee_not_eligible",
     "helpdesk.bulk_params_invalid",
+    "helpdesk.canned_reply_not_found",
+    "helpdesk.canned_reply_too_long",
+    "helpdesk.canned_shortcut_taken",
+    "helpdesk.canned_team_needs_shared",
     "helpdesk.closed_read_only",
     "helpdesk.conflict",
     "helpdesk.conversation_not_found",
     "helpdesk.cross_organization_write",
     "helpdesk.department_inactive",
     "helpdesk.guest_link_invalid",
+    "helpdesk.guest_link_not_sent",
     "helpdesk.guest_tickets_off",
+    "helpdesk.heartbeat_too_frequent",
     "helpdesk.invalid_transition",
     "helpdesk.message_id_taken",
     "helpdesk.message_not_found",
     "helpdesk.message_not_redactable",
+    "helpdesk.not_a_guest_ticket",
     "helpdesk.not_assigned_to_you",
     "helpdesk.not_message_author",
     "helpdesk.note_not_editable",
     "helpdesk.rate_limited",
     "helpdesk.requester_not_found",
+    "helpdesk.routing_strategy_unknown",
     "helpdesk.stale_reply",
     "helpdesk.ticket_not_found",
     "helpdesk.transfer_not_allowed",

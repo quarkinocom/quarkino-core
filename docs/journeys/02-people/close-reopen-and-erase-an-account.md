@@ -111,6 +111,10 @@ each according to the one map of personal data [src/services/privacy/personal-da
 Orders, the wallet and its ledger, and other records of money are retained. Accounts absorbed into this
 one are erased with it. Documents the law keeps are postponed: each has a date, 1 January after the
 years the instance keeps such documents, fixed now and not moved by a later change of the setting.
+Where the helpdesk runs (#182 C12), each of their open tickets closes and a live chat of theirs ends, the
+desk is told after the commit, the files they sent go with their stored objects, and with a proved address
+the guest tickets opened with it are blanked too and every guest link to it refused afterwards
+([copy and erasure](../00-whole-journeys/data-copy-and-erasure.md)).
 
 **If, and else.**
 

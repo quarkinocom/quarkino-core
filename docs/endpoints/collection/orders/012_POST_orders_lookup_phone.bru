@@ -1,0 +1,20 @@
+meta {
+  name: Look up an order's status by number + delivery phone (guest)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/orders/lookup/phone
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /orders/lookup/phone
+  Tier: public-unauthenticated · Auth: public
+}

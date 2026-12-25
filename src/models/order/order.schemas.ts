@@ -15,6 +15,8 @@ import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
   CUSTOMER_ORDER_FIELDS,
   CUSTOMER_ORDER_LINE_FIELDS,
+  PHONE_PROOF_ORDER_FIELDS,
+  PHONE_PROOF_ORDER_LINE_FIELDS,
   pickFields,
 } from "./customer-order.fields.js";
 
@@ -400,6 +402,44 @@ export const customerOrderComponentSchema = {
   },
 } as const;
 
+/**
+ * A line of the phone proof's answer: what it is, how many, its picture. No
+ * price. `PHONE_PROOF_ORDER_LINE_FIELDS`, which the mapper reads too.
+ */
+const phoneProofOrderLineSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [...PHONE_PROOF_ORDER_LINE_FIELDS],
+  properties: pickFields(
+    customerOrderLineComponentSchema.properties,
+    PHONE_PROOF_ORDER_LINE_FIELDS,
+  ),
+} as const;
+
+/**
+ * The order as `POST /orders/lookup` answers a PHONE proof: the
+ * `PhoneProofOrder` component. A phone is printed on the parcel label beside
+ * the order number, so it proves less than an email, and this answer carries
+ * the status, the tracker's company (`tracker` beside it), the shipping and
+ * delivery fields and the lines' titles, quantities and pictures only. No
+ * address, no email, no price or total, no invoice, no payment, no code or
+ * credit, no consent record. An allow-list of its own,
+ * `PHONE_PROOF_ORDER_FIELDS`, never the customer's order with fields deleted.
+ */
+export const phoneProofOrderComponentSchema = {
+  $id: "PhoneProofOrder",
+  type: "object",
+  additionalProperties: false,
+  required: [...PHONE_PROOF_ORDER_FIELDS],
+  properties: {
+    ...pickFields(
+      customerOrderComponentSchema.properties,
+      PHONE_PROOF_ORDER_FIELDS.filter((k) => k !== "lines"),
+    ),
+    lines: { type: "array", items: phoneProofOrderLineSchema },
+  },
+} as const;
+
 export const customerOrderSchema = { $ref: "CustomerOrder#" } as const;
 
 export const customerOrderResponseSchema = {
@@ -593,6 +633,21 @@ export const orderLookupResponseSchema = {
   type: "object",
   required: ["order", "tracker"],
   properties: { order: customerOrderSchema, tracker: orderTrackerResponseSchema },
+} as const;
+
+/**
+ * The phone lookup's answer: `POST /orders/lookup/phone`.
+ *
+ * A route of its own rather than a second shape of the email lookup's answer,
+ * so each route's response is one plain object a client can be generated from.
+ * The order is `PhoneProofOrder` (the parcel's status, its shipping and
+ * delivery fields, each line's title, quantity and picture), beside the same
+ * tracker the email lookup carries.
+ */
+export const orderPhoneLookupResponseSchema = {
+  type: "object",
+  required: ["order", "tracker"],
+  properties: { order: { $ref: "PhoneProofOrder#" }, tracker: orderTrackerResponseSchema },
 } as const;
 
 /** Recording who received the goods, and when (M50 T50.7, #280). */
@@ -1632,6 +1687,26 @@ export const orderLookupBodySchema = {
   properties: {
     orderNumber: { type: "string", minLength: 1, maxLength: 40 },
     email: { type: "string", format: "email" },
+  },
+  additionalProperties: false,
+} as const;
+
+/** `POST /orders/lookup/phone`: the order number and the phone it was sent to. */
+export const orderPhoneLookupBodySchema = {
+  type: "object",
+  required: ["orderNumber", "phone"],
+  properties: {
+    orderNumber: { type: "string", minLength: 1, maxLength: 40 },
+    phone: {
+      type: "string",
+      minLength: 1,
+      maxLength: 32,
+      description:
+        "The phone on the order's delivery address, in any form a person writes it: with its " +
+        "country code, `00`, spaces or dashes, Persian or Arabic digits, or the national form " +
+        "where the instance has a default calling code. An order with no delivery address has " +
+        "no phone to prove.",
+    },
   },
   additionalProperties: false,
 } as const;

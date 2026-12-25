@@ -78,15 +78,19 @@ model HelpdeskConversation {
   assignee     User?       @relation("HelpdeskConversationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
 
   /// An open ticket, or a chat session not ended. Written only by `recomputeIsOpen`.
-  isOpen   Boolean   @default(true) @map("is_open")
+  isOpen            Boolean   @default(true) @map("is_open")
   /// When `isOpen` last turned false; cleared when it turns true. Retention ages from it.
-  closedAt DateTime? @map("closed_at")
-  isSpam   Boolean   @default(false) @map("is_spam")
-  tags     String[]  @default([])
+  closedAt          DateTime? @map("closed_at")
+  /// #182 C12: when this open guest conversation's operators were told it will
+  /// be purged. The backstop purges only what was noticed 30 days before, and
+  /// after the conversation's last message.
+  backstopNoticedAt DateTime? @map("backstop_noticed_at")
+  isSpam            Boolean   @default(false) @map("is_spam")
+  tags              String[]  @default([])
   /// The desk's optimistic-concurrency token (#182 C5b): raised by every write of the
   /// fields an operator edits (assignment, department, tags, spam), never by a message, so
   /// an `If-Match` read before a new message still matches.
-  version  Int       @default(0)
+  version           Int       @default(0)
 
   /// The last `seq` and `publicSeq` given out, under the row lock.
   lastSeq                Int       @default(0) @map("last_seq")
