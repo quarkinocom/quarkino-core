@@ -102,8 +102,26 @@
       "maxLength": 120
     },
     "text": {
-      "type": "string",
-      "maxLength": 200
+      "description": "A recipe's own words: one text for every language, or the text per language, `en` required. The instance's default language is written, or `en` where the recipe has none (#305).",
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 200
+        },
+        {
+          "type": "object",
+          "required": ["en"],
+          "minProperties": 1,
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      ]
     },
     "placeholder": {
       "description": "The whole value is an input: {{inputs.<name>}}. It takes the input's type.",
@@ -1419,9 +1437,7 @@
           "maxLength": 64
         },
         "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
+          "$ref": "#/$defs/text"
         },
         "countryCodes": {
           "type": "array",

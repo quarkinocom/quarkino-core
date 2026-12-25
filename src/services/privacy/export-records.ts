@@ -1,7 +1,10 @@
 import { prisma } from "../../database/prisma.js";
 import { listAttachmentsForOwners } from "../../repositories/media/attachment.repository.js";
 import { findAssetsByIds } from "../../repositories/media/asset.repository.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
 import { CLAIM_EVIDENCE_GROUP, CLAIM_OWNER_TYPE } from "../media/attachments/groups.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
+import { customerVisibleOrderEntry } from "../timeline/customer-projection.js";
 
 /**
  * The half of the export that is about what a person DID (#547, T547.2b).
@@ -41,6 +44,8 @@ export async function buildRecordSections(user: {
   emailVerifiedAt: Date | null;
   phone?: string | null;
   phoneVerifiedAt?: Date | null;
+  /** The person's own language, which their order's words are given in. */
+  locale?: string | null;
 }): Promise<Record<string, unknown>> {
   const sections: Record<string, unknown> = {};
   // A record is reached by an ADDRESS only where the account has one (M80
@@ -133,6 +138,19 @@ export async function buildRecordSections(user: {
       { originalName: asset.originalName, uploadedAt: iso(asset.createdAt) },
     ]);
   }
+
+  // 🔒 Nothing an operator typed about an order leaves by this door (F-065,
+  // found under #312). A transition stored the operator's note in an event's
+  // `message`, or the transition's label when there was none, and an old row
+  // cannot tell the two apart; `cancelReason` is what an operator types when the
+  // shop cancels. So an event is given with the label the person's own order
+  // tracker shows for it, in their language, and null for one the tracker does
+  // not show; and the reason for a cancellation is not given at all.
+  const locale = user.locale || (await getDefaultLocale());
+  const eventLabel = (type: string): string | null => {
+    const declared = customerVisibleOrderEntry("workflow", type);
+    return declared ? resolveMessage(declared.labelKey, locale) : null;
+  };
 
   sections.orders = orders.map((order) => ({
     orderNumber: order.orderNumber,
@@ -252,7 +270,6 @@ export async function buildRecordSections(user: {
     placedAt: iso(order.createdAt),
     paidAt: iso(order.paidAt),
     cancelledAt: iso(order.cancelledAt),
-    cancelReason: order.cancelReason,
     // A reference and a provider name. Never instrument data — this system does
     // not hold any, and an export is not where it should first appear.
     payment: { provider: order.paymentProviderKey, reference: order.paymentIntentId },
@@ -286,7 +303,7 @@ export async function buildRecordSections(user: {
     })),
     events: order.events.map((event) => ({
       type: event.type,
-      message: event.message,
+      label: eventLabel(event.type),
       at: iso(event.createdAt),
     })),
     // The carrier's label URL and the shop's own postage cost are the SHOP's
