@@ -731,6 +731,15 @@
       "label": "Helpdesk conversation assigned to you",
       "smsForm": "either"
     },
+    "helpdesk.chat_transcript": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "A widget visitor asked for their chat by email: the public messages of the conversation, sent to the address the visitor gave.",
+      "isEnabled": true,
+      "key": "helpdesk.chat_transcript",
+      "label": "Helpdesk chat transcript",
+      "smsForm": "either"
+    },
     "helpdesk.guest_purge_notice": {
       "audienceAdmin": true,
       "audienceUser": false,
@@ -2206,6 +2215,14 @@
       "channel": null,
       "channelKind": "push",
       "eventKey": "helpdesk.assigned",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.chat_transcript:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_transcript",
       "isEnabled": true,
       "position": 0
     },
@@ -4082,6 +4099,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "درخواست شمارهٔ {{ticketNumber}} به شما سپرده شد"
+    },
+    "helpdesk.chat_transcript:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>Here is your chat with {{organizationName}}, as you asked.</p><pre>{{transcript}}</pre>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_transcript",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Your chat with {{organizationName}}"
+    },
+    "helpdesk.chat_transcript:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>این گفتگوی شما با {{organizationName}} است، همان‌طور که خواستید.</p><pre>{{transcript}}</pre>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_transcript",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "گفتگوی شما با {{organizationName}}"
     },
     "helpdesk.guest_purge_notice:email:ADMIN:en": {
       "audience": "ADMIN",

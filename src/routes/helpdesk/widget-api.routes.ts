@@ -86,7 +86,7 @@ export default function widgetApiRoutes(fastify: FastifyInstance) {
       schema: {
         tags,
         summary: "Read a chat widget for a page",
-        operationId: "getHelpdeskWidget",
+        operationId: "getHelpdeskWidgetForPage",
         description:
           "The widget's configuration as the page renders it (appearance, texts, pre-chat form), the teams it offers, and whether anybody is online. The same for every visitor: cacheable for 15 s, and no session or token is read. A widget that is unknown, revoked, switched off or of a suspended organisation is one 404; a browser page whose origin is not on the widget's list is 403.",
         ...stability,
@@ -128,7 +128,7 @@ export default function widgetApiRoutes(fastify: FastifyInstance) {
 
   // Every route below names a visitor, and reads the request's session beside
   // its token (whether it counts is `honouredSession`'s and the widget's to say).
-  void fastify.register(async (scoped) => {
+  void fastify.register((scoped, _options, done) => {
     scoped.addHook("onRequest", scoped.authenticateOptional);
 
     scoped.get(
@@ -489,5 +489,6 @@ export default function widgetApiRoutes(fastify: FastifyInstance) {
       },
       postRealtimeTicket,
     );
+    done();
   });
 }

@@ -105,6 +105,20 @@ const MODEL_EXEMPT: Record<string, string> = {
  * storefront, each with the reason that is correct. Keyed `VERB <full url>`.
  */
 const NOT_NARROWED: Record<string, Row> = {
+  "GET /helpdesk/widgets/:key": {
+    control: "one-named-row",
+    reason:
+      "a chat widget (#183 D3), named by its key, unique across the instance: the route answers " +
+      "that widget and the teams and operators of its own organisation, and lists no other. A " +
+      "widget is embedded by its organisation's site, not reached through a storefront's listing.",
+  },
+  "POST /helpdesk/widgets/:key/visitors": {
+    control: "one-named-row",
+    reason:
+      "a visitor of the one widget the key names (#183 D3), in that widget's organisation; a " +
+      "returning visitor is the one row its token names (a 32-byte token stored as its sha256). " +
+      "A storefront does not make the visitor more or less the widget's.",
+  },
   "GET /helpdesk/guest/tickets/current": {
     control: "addressed-by-secret",
     reason:

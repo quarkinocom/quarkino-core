@@ -324,6 +324,13 @@ export function faTemplates(siteName: string): FaTemplate[] {
       subject: `{{count}} گفت‌وگوی باز مهمان در ${siteName} در {{purgeOn}} پاک می‌شود`,
       body: "<p><strong>{{count}}</strong> گفت‌وگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفت‌وگوها با پیام‌ها و پرونده‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفت‌وگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
     },
+    // #183 D3: the chat transcript a widget visitor asks for.
+    {
+      eventKey: "helpdesk.chat_transcript",
+      audience: "USER",
+      subject: "گفتگوی شما با {{organizationName}}",
+      body: "<p>این گفتگوی شما با {{organizationName}} است، همان‌طور که خواستید.</p><pre>{{transcript}}</pre>",
+    },
   ];
 }
 

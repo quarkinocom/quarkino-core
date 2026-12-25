@@ -53,6 +53,14 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "a visitor by the digest of the token its browser presents (#183 D2): the token is the " +
     "credential, and the service then refuses, as one 401, a visitor whose organisation or widget " +
     "is not the page's (`helpdesk-visitor-identity.test.ts` proves both on two organisations).",
+  "src/repositories/helpdesk/widget-api.repository.ts → findWidgetPage":
+    "#183 D3: one widget's row by its id, which `widgetForPage` resolved from the key a page holds " +
+    "(the key is the credential, `findWidgetByKey`'s reason); the organisation is what the row says, " +
+    "so a filter by organisation would be circular.",
+  "src/repositories/helpdesk/widget-api.repository.ts → findVisitorEmail":
+    "#183 D3: the address of the visitor whose token this request presented, by the id the token " +
+    "resolved (`findVisitorByTokenHash`'s reason): the visitor is already proved to be the widget's, " +
+    "and the widget the organisation's.",
   "src/repositories/helpdesk/visitor.repository.ts → findVisitorStanding":
     "the realtime layer asking whether a visitor principal still stands (#183 D2, K3): by the id " +
     "its own ticket carries, at spend and at each recheck, with no request and no acting " +

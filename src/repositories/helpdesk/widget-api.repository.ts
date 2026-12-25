@@ -71,10 +71,13 @@ export interface VisitorKey {
   userId: string | null;
 }
 
-/** The visitor's own conversations, and of those naming an account only the session's (rule 1). */
-function visitorWhere(key: VisitorKey): Prisma.HelpdeskConversationWhereInput {
+/**
+ * The visitor's own conversations, and of those naming an account only the
+ * session's (rule 1). Every caller spreads it beside `whereForOrg` for the
+ * key's organisation (rule 6: visitor, widget and organisation).
+ */
+function visitorOwn(key: VisitorKey): Prisma.HelpdeskConversationWhereInput {
   return {
-    ...whereForOrg("own_org", key.organizationId),
     requesterVisitorId: key.visitorId,
     requesterVisitor: { widgetId: key.widgetId },
     OR:
@@ -121,7 +124,11 @@ export function findVisitorConversation(
   conversationId: string,
 ): Promise<VisitorConversationRow | null> {
   return prisma.helpdeskConversation.findFirst({
-    where: { id: conversationId, ...visitorWhere(key) },
+    where: {
+      id: conversationId,
+      ...whereForOrg("own_org", key.organizationId),
+      ...visitorOwn(key),
+    },
     select: CONVERSATION_VIEW,
   });
 }
@@ -135,7 +142,12 @@ export function findVisitorTicket(
   conversationId: string,
 ): Promise<RequesterTicketRow | null> {
   return prisma.helpdeskConversation.findFirst({
-    where: { id: conversationId, ...visitorWhere(key), ticket: { isNot: null } },
+    where: {
+      id: conversationId,
+      ...whereForOrg("own_org", key.organizationId),
+      ...visitorOwn(key),
+      ticket: { isNot: null },
+    },
     select: TICKET_VIEW,
   });
 }
@@ -145,7 +157,7 @@ export async function listVisitorConversations(
   key: VisitorKey,
   page: { skip: number; take: number },
 ): Promise<{ rows: VisitorConversationRow[]; total: number }> {
-  const where = visitorWhere(key);
+  const where = { ...whereForOrg("own_org", key.organizationId), ...visitorOwn(key) };
   const [rows, total] = await prisma.$transaction([
     prisma.helpdeskConversation.findMany({
       where,
@@ -162,7 +174,11 @@ export async function listVisitorConversations(
 /** The visitor's conversations that hold a chat not ended, oldest first: what one more chat would sit beside. */
 export function findOpenChatsOfVisitor(key: VisitorKey, client: Tx | typeof prisma = prisma) {
   return client.helpdeskConversation.findMany({
-    where: { ...visitorWhere(key), chatSessions: { some: { state: { not: "ENDED" } } } },
+    where: {
+      ...whereForOrg("own_org", key.organizationId),
+      ...visitorOwn(key),
+      chatSessions: { some: { state: { not: "ENDED" } } },
+    },
     select: { id: true },
     orderBy: { createdAt: "asc" },
   });
@@ -171,7 +187,11 @@ export function findOpenChatsOfVisitor(key: VisitorKey, client: Tx | typeof pris
 /** The visitor's open conversations a realtime ticket may follow: theirs alone, naming no account. */
 export function findFollowableConversations(key: Omit<VisitorKey, "userId">, take: number) {
   return prisma.helpdeskConversation.findMany({
-    where: { ...visitorWhere({ ...key, userId: null }), isOpen: true },
+    where: {
+      ...whereForOrg("own_org", key.organizationId),
+      ...visitorOwn({ ...key, userId: null }),
+      isOpen: true,
+    },
     select: { id: true },
     orderBy: [{ lastMessageAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
     take,

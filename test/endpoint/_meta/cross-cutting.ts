@@ -113,6 +113,16 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "suspension reaches a session established before it. The endpoints are instruments.",
   },
 
+  "helpdesk/widget-security.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "the chat widget's eight security rules (#183 D3, the D2 security review) — each one across " +
+      "the widget's routes: a linked visitor's token opens no account conversation, a session counts " +
+      "only from the instance's origins, the token comes from the header, linking is an act, an idle " +
+      "token opens nothing, one visitor never reads another's, the limits, origin is not " +
+      "authentication. The endpoints are instruments.",
+  },
+
   "admin/helpdesk/cross-organization-audit.test.ts": {
     methods: ["GET"],
     reason:
