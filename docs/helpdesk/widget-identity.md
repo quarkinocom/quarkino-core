@@ -67,7 +67,10 @@ provider hold; the user's stable id on the site is the key; a timestamp bounds t
 - **No overlap at rotation.** A site that rotates must switch before it signs again, as D2 decided
   for the secret. A key id (`kid`) and two live secrets would allow an overlap; not built.
 - **The site's word is trusted for `name` and `email`.** They are kept on the visitor for the
-  operator to read, as the site's latest word, and link nothing.
+  operator to read, as the site's latest word, and link nothing. A name typed at the pre-chat form
+  is never kept on a site user's visitor, so its `name` is only ever the site's: the desk shows it,
+  where the conversation holds none, as `requester.identity: "site"`. Its `email` is not: a
+  transcript may keep a typed address there when the token gave none, so the desk does not show it.
 - **An anonymous chat is not merged into the site user's** when the person signs in on the site: the
   two visitors stay apart. Merging on sign-in is what `instance_session` does for this instance's
   accounts; for a site's users it would need the site to vouch for the anonymous token too.

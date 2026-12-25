@@ -88,7 +88,9 @@ queued`, with its place in the queue where the widget shows it), and routing is 
 
 **Result.** A conversation on the `widget` channel naming the visitor, its first message, and a
 chat session `QUEUED` (or a ticket NEW). The pre-chat name and email are kept on the visitor the
-first time they are given. `pageUrl` is kept without its query and fragment.
+first time they are given, except a name at a `jwt` widget: a site user's visitor keeps only the
+name its site's token gave, and the typed one stays on the conversation, where the desk reads it as
+`typed` (`requester.identity`). `pageUrl` is kept without its query and fragment.
 
 **If, and else.**
 

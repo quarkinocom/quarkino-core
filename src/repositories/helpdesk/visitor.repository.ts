@@ -129,6 +129,20 @@ export async function insertSiteUserVisitor(
   return { row: row!, created: false };
 }
 
+/**
+ * Whether a conversation's visitor is a site's user (#183 D9), and the name the
+ * site's signed token gave it: the desk's requester panel reads it, in the
+ * conversation's organisation. A site's visitor's `name` is the site's word
+ * only: `rememberVisitorContact` writes no typed name onto it. Its `email` is
+ * not read here: a transcript may keep a typed address on it.
+ */
+export function findVisitorSiteName(organizationId: string, visitorId: string) {
+  return prisma.helpdeskVisitor.findFirst({
+    where: { id: visitorId, ...whereForOrg("own_org", organizationId) },
+    select: { externalId: true, name: true },
+  });
+}
+
 /** What the host application now says of its user: their name and address, when it says them. */
 export async function refreshSiteUserVisitor(
   id: string,

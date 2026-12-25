@@ -1018,6 +1018,10 @@ under and no email or phone, and the panel should not offer "email the customer"
 null. An operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`) also
 sees the account fill an empty field, as a shop of one organisation always has. In the thread a
 requester's message has `author: null`: show `requesterName` beside it, never an account's name.
+Beside the name and email, show who vouches for them (`requester.identity`): "from their account",
+"from the site" or "typed, not verified". `typed` beside a `userId` means a sign-in linked the chat
+but the words are still what somebody typed: the panel must not present them as the account's, and
+an operator should not hand out an account's order on their strength.
 
 The writes (#182 C5b):
 

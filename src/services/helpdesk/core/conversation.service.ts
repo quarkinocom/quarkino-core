@@ -7,6 +7,7 @@ import {
   type TypingTarget,
 } from "../../../models/helpdesk/admin-conversations.schemas.js";
 import { findVisibleConversation } from "../../../repositories/helpdesk/conversation.repository.js";
+import { findVisitorSiteName } from "../../../repositories/helpdesk/visitor.repository.js";
 import {
   countOpenConversations,
   countOtherConversationsOf,
@@ -25,6 +26,7 @@ import { listDateContext } from "../../settings/report-settings.js";
 import type { FastifyBaseLogger } from "fastify";
 import { auditConversationRead, auditWideRead } from "./cross-org-audit.js";
 import { staffAuthorId } from "./message-author.js";
+import { shownRequester } from "./requester-identity.js";
 import { speaksForInstance, type OperatorScope } from "./operator-scope.js";
 import { setPresence } from "./presence.service.js";
 import { publishTyping } from "../realtime/live.js";
@@ -247,15 +249,31 @@ export async function getConversation(
   // language written on it. Orders add nothing: the kernel's order port says
   // only whose order it is, never its contact details.
   const readAccount = conversation.requesterUserId !== null && speaksForInstance(scope);
-  const [parts, assignee, account, previousCount] = await Promise.all([
+  const [parts, assignee, account, previousCount, visitor] = await Promise.all([
     readConversationParts(conversation.id, scope.userId),
     conversation.assigneeId ? findOperatorName(conversation.assigneeId) : null,
     readAccount ? findRequesterAccount(conversation.requesterUserId!) : null,
     countOtherConversationsOf(scope, conversation.id, requesterMatch),
+    conversation.requesterVisitorId
+      ? findVisitorSiteName(conversation.organizationId, conversation.requesterVisitorId)
+      : null,
   ]);
   const accountName = account
     ? [account.firstName, account.lastName].filter(Boolean).join(" ") || null
     : null;
+  // #183 D9 follow-up: who vouches for the name and email shown, so a typed
+  // "Sara, sara@…" never reads as Sara's account.
+  const siteVisitor = visitor?.externalId != null;
+  const shown = shownRequester({
+    channel: conversation.channel,
+    requesterUserId: conversation.requesterUserId,
+    requesterName: conversation.requesterName,
+    requesterEmail: conversation.requesterEmail,
+    siteVisitor,
+    siteName: siteVisitor ? (visitor?.name ?? null) : null,
+    accountName,
+    accountEmail: account?.email ?? null,
+  });
   const { session } = parts;
   return {
     conversation: conversationFields(conversation, assignee, parts.readSeq),
@@ -277,8 +295,9 @@ export async function getConversation(
     requester: {
       userId: conversation.requesterUserId,
       visitorId: conversation.requesterVisitorId,
-      name: conversation.requesterName ?? accountName,
-      email: conversation.requesterEmail ?? account?.email ?? null,
+      name: shown.name,
+      email: shown.email,
+      identity: shown.identity,
       phone: conversation.requesterPhone ?? account?.phone ?? null,
       locale: conversation.requesterLocale ?? account?.locale ?? null,
       previousCount,

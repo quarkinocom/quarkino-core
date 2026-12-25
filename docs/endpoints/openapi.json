@@ -62919,13 +62919,22 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
                             "string",
                             "null"
                           ]
+                        },
+                        "identity": {
+                          "description": "Who vouches for the `name` and `email` shown, the weaker of the two. `account`: each is the account's, or was written from it when a signed-in requester opened the ticket. `site`: the requester is a visitor a site's signed token named (`jwt`), and the name is the token's. `typed`: somebody typed one of them, at a pre-chat form, a form or a guest's ticket, and nobody vouched for it. A non-null `userId` with `typed` is a real link to an account (a sign-in happened) beside words that are not the account's: do not hand an account's orders or data to whoever the typed name and address claim to be. With neither shown: `account` when an account is named, `site` for a site's visitor, else `typed`. Never vouches for `phone`.",
+                          "enum": [
+                            "account",
+                            "site",
+                            "typed"
+                          ],
+                          "type": "string"
                         },
                         "locale": {
                           "type": [
@@ -62969,6 +62978,7 @@
                         "email",
                         "phone",
                         "locale",
+                        "identity",
                         "previousCount"
                       ],
                       "type": "object"
@@ -63472,13 +63482,22 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
                             "string",
                             "null"
                           ]
+                        },
+                        "identity": {
+                          "description": "Who vouches for the `name` and `email` shown, the weaker of the two. `account`: each is the account's, or was written from it when a signed-in requester opened the ticket. `site`: the requester is a visitor a site's signed token named (`jwt`), and the name is the token's. `typed`: somebody typed one of them, at a pre-chat form, a form or a guest's ticket, and nobody vouched for it. A non-null `userId` with `typed` is a real link to an account (a sign-in happened) beside words that are not the account's: do not hand an account's orders or data to whoever the typed name and address claim to be. With neither shown: `account` when an account is named, `site` for a site's visitor, else `typed`. Never vouches for `phone`.",
+                          "enum": [
+                            "account",
+                            "site",
+                            "typed"
+                          ],
+                          "type": "string"
                         },
                         "locale": {
                           "type": [
@@ -63522,6 +63541,7 @@
                         "email",
                         "phone",
                         "locale",
+                        "identity",
                         "previousCount"
                       ],
                       "type": "object"
@@ -64049,13 +64069,22 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
                             "string",
                             "null"
                           ]
+                        },
+                        "identity": {
+                          "description": "Who vouches for the `name` and `email` shown, the weaker of the two. `account`: each is the account's, or was written from it when a signed-in requester opened the ticket. `site`: the requester is a visitor a site's signed token named (`jwt`), and the name is the token's. `typed`: somebody typed one of them, at a pre-chat form, a form or a guest's ticket, and nobody vouched for it. A non-null `userId` with `typed` is a real link to an account (a sign-in happened) beside words that are not the account's: do not hand an account's orders or data to whoever the typed name and address claim to be. With neither shown: `account` when an account is named, `site` for a site's visitor, else `typed`. Never vouches for `phone`.",
+                          "enum": [
+                            "account",
+                            "site",
+                            "typed"
+                          ],
+                          "type": "string"
                         },
                         "locale": {
                           "type": [
@@ -64099,6 +64128,7 @@
                         "email",
                         "phone",
                         "locale",
+                        "identity",
                         "previousCount"
                       ],
                       "type": "object"
@@ -64587,13 +64617,22 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
                             "string",
                             "null"
                           ]
+                        },
+                        "identity": {
+                          "description": "Who vouches for the `name` and `email` shown, the weaker of the two. `account`: each is the account's, or was written from it when a signed-in requester opened the ticket. `site`: the requester is a visitor a site's signed token named (`jwt`), and the name is the token's. `typed`: somebody typed one of them, at a pre-chat form, a form or a guest's ticket, and nobody vouched for it. A non-null `userId` with `typed` is a real link to an account (a sign-in happened) beside words that are not the account's: do not hand an account's orders or data to whoever the typed name and address claim to be. With neither shown: `account` when an account is named, `site` for a site's visitor, else `typed`. Never vouches for `phone`.",
+                          "enum": [
+                            "account",
+                            "site",
+                            "typed"
+                          ],
+                          "type": "string"
                         },
                         "locale": {
                           "type": [
@@ -64637,6 +64676,7 @@
                         "email",
                         "phone",
                         "locale",
+                        "identity",
                         "previousCount"
                       ],
                       "type": "object"
@@ -65146,13 +65186,22 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
                             "string",
                             "null"
                           ]
+                        },
+                        "identity": {
+                          "description": "Who vouches for the `name` and `email` shown, the weaker of the two. `account`: each is the account's, or was written from it when a signed-in requester opened the ticket. `site`: the requester is a visitor a site's signed token named (`jwt`), and the name is the token's. `typed`: somebody typed one of them, at a pre-chat form, a form or a guest's ticket, and nobody vouched for it. A non-null `userId` with `typed` is a real link to an account (a sign-in happened) beside words that are not the account's: do not hand an account's orders or data to whoever the typed name and address claim to be. With neither shown: `account` when an account is named, `site` for a site's visitor, else `typed`. Never vouches for `phone`.",
+                          "enum": [
+                            "account",
+                            "site",
+                            "typed"
+                          ],
+                          "type": "string"
                         },
                         "locale": {
                           "type": [
@@ -65196,6 +65245,7 @@
                         "email",
                         "phone",
                         "locale",
+                        "identity",
                         "previousCount"
                       ],
                       "type": "object"
@@ -65675,13 +65725,22 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
                             "string",
                             "null"
                           ]
+                        },
+                        "identity": {
+                          "description": "Who vouches for the `name` and `email` shown, the weaker of the two. `account`: each is the account's, or was written from it when a signed-in requester opened the ticket. `site`: the requester is a visitor a site's signed token named (`jwt`), and the name is the token's. `typed`: somebody typed one of them, at a pre-chat form, a form or a guest's ticket, and nobody vouched for it. A non-null `userId` with `typed` is a real link to an account (a sign-in happened) beside words that are not the account's: do not hand an account's orders or data to whoever the typed name and address claim to be. With neither shown: `account` when an account is named, `site` for a site's visitor, else `typed`. Never vouches for `phone`.",
+                          "enum": [
+                            "account",
+                            "site",
+                            "typed"
+                          ],
+                          "type": "string"
                         },
                         "locale": {
                           "type": [
@@ -65725,6 +65784,7 @@
                         "email",
                         "phone",
                         "locale",
+                        "identity",
                         "previousCount"
                       ],
                       "type": "object"
@@ -68230,13 +68290,22 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
                             "string",
                             "null"
                           ]
+                        },
+                        "identity": {
+                          "description": "Who vouches for the `name` and `email` shown, the weaker of the two. `account`: each is the account's, or was written from it when a signed-in requester opened the ticket. `site`: the requester is a visitor a site's signed token named (`jwt`), and the name is the token's. `typed`: somebody typed one of them, at a pre-chat form, a form or a guest's ticket, and nobody vouched for it. A non-null `userId` with `typed` is a real link to an account (a sign-in happened) beside words that are not the account's: do not hand an account's orders or data to whoever the typed name and address claim to be. With neither shown: `account` when an account is named, `site` for a site's visitor, else `typed`. Never vouches for `phone`.",
+                          "enum": [
+                            "account",
+                            "site",
+                            "typed"
+                          ],
+                          "type": "string"
                         },
                         "locale": {
                           "type": [
@@ -68280,6 +68349,7 @@
                         "email",
                         "phone",
                         "locale",
+                        "identity",
                         "previousCount"
                       ],
                       "type": "object"
@@ -68777,13 +68847,22 @@
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
                       "properties": {
                         "email": {
                           "type": [
                             "string",
                             "null"
                           ]
+                        },
+                        "identity": {
+                          "description": "Who vouches for the `name` and `email` shown, the weaker of the two. `account`: each is the account's, or was written from it when a signed-in requester opened the ticket. `site`: the requester is a visitor a site's signed token named (`jwt`), and the name is the token's. `typed`: somebody typed one of them, at a pre-chat form, a form or a guest's ticket, and nobody vouched for it. A non-null `userId` with `typed` is a real link to an account (a sign-in happened) beside words that are not the account's: do not hand an account's orders or data to whoever the typed name and address claim to be. With neither shown: `account` when an account is named, `site` for a site's visitor, else `typed`. Never vouches for `phone`.",
+                          "enum": [
+                            "account",
+                            "site",
+                            "typed"
+                          ],
+                          "type": "string"
                         },
                         "locale": {
                           "type": [
@@ -68827,6 +68906,7 @@
                         "email",
                         "phone",
                         "locale",
+                        "identity",
                         "previousCount"
                       ],
                       "type": "object"
