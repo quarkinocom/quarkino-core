@@ -1077,6 +1077,78 @@
           },
           "requiresShipping": {
             "type": "boolean"
+          },
+          "saved": {
+            "items": {
+              "properties": {
+                "availability": {
+                  "type": "string"
+                },
+                "compareAtMinor": {
+                  "maximum": 2147483647,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "lineKey": {
+                  "type": "string"
+                },
+                "lineTotalMinor": {
+                  "maximum": 2147483647,
+                  "type": "integer"
+                },
+                "onSale": {
+                  "type": "boolean"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "unitPriceMinor": {
+                  "maximum": 2147483647,
+                  "type": "integer"
+                },
+                "variant": {
+                  "properties": {
+                    "optionValues": {
+                      "additionalProperties": true,
+                      "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                      "type": "object"
+                    },
+                    "productUnitId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "productUnitId",
+                    "optionValues"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "productId",
+                "lineKey",
+                "title",
+                "slug",
+                "unitPriceMinor",
+                "quantity",
+                "lineTotalMinor",
+                "availability"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -1087,6 +1159,7 @@
           "giftPackagingDropped",
           "requiresShipping",
           "lines",
+          "saved",
           "removed",
           "coupons",
           "money"
@@ -169843,8 +169916,29 @@
                     "required": [
                       "productUnitId"
                     ]
+                  },
+                  {
+                    "required": [
+                      "saved"
+                    ]
                   }
                 ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "saved",
+                        "quantity"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "saved",
+                        "productUnitId"
+                      ]
+                    }
+                  ]
+                },
                 "properties": {
                   "productUnitId": {
                     "description": "Another unit of the line's product to swap the line to (a size M becomes an L), with the line's quantity unless `quantity` is sent too.",
@@ -169856,6 +169950,10 @@
                     "maximum": 999,
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "saved": {
+                    "description": "`true` sets the line aside for later: out of the basket, its money and its hold, into the cart's `saved`. `false` brings a saved line back, through every check `POST /cart/lines` makes, at today's price. Sent alone.",
+                    "type": "boolean"
                   }
                 },
                 "type": "object"

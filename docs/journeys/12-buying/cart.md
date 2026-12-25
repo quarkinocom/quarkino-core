@@ -283,6 +283,26 @@ public routes applies.
 
 **Can it be taken back.** Yes, by setting it again.
 
+### J7c. A buyer saves a line for later
+
+**Where they are.** The basket, with a vase they want, but not in this order.
+
+1. They press "Save for later" on the line → `PATCH /cart/lines/{lineKey}` with `saved: true` (alone) → 200 with the basket. The vase is in the cart's `saved`, at today's price, and out of `lines`, the money, the codes and the shipping quote. Its early hold (J3), if any, is given back.
+2. Checkout, a reserve and the abandoned-basket reminder see the basket only: a cart holding nothing but saved lines is empty to all three (`cart.empty`), and an order leaves the saved lines in the cart, still saved.
+3. They press "Move to basket" → the same route with `saved: false` → 200. The line comes back through every check an add makes, at today's price. Adding the same piece from its page (`POST /cart/lines`) brings it back too, rather than answering "already in your cart".
+4. Signing in carries a guest's saved lines across, still saved (J5).
+
+**If, and else.**
+
+| What is different                                       | Answer                                       | What the person sees                | What next                                              |
+| ------------------------------------------------------- | -------------------------------------------- | ----------------------------------- | ------------------------------------------------------ |
+| The piece sold, unpublished or out of season meanwhile  | Left out of `saved`; bringing it back is 409 | It is not in "Saved for later"      | It shows again when it is back; the row is not deleted |
+| `saved` sent with `quantity` or `productUnitId`         | 400                                          | —                                   | Two calls                                              |
+| A saved line's quantity                                 | 404 `cart.line_not_found`                    | —                                   | Bring it back first                                    |
+| Removing the product (`DELETE /cart/lines/{productId}`) | 200                                          | Gone from the basket and from saved | —                                                      |
+
+**Can it be taken back.** Yes, either way, as often as they like.
+
 ## Seen as a product
 
 1. **Fixed (F-128):** a piece taken out of the basket gives its hold back and is on the shelf again.
@@ -293,7 +313,7 @@ public routes applies.
 6. A `reserved` line should say so on read.
 7. `repriced` and `removed` are told once, to whoever reads first. A header widget eats them.
 8. **Fixed (#246):** a line has a quantity a person can set for counted goods, and the cart's money, its codes and checkout all multiply by it. Before, the row had a quantity that only the order composer read: a line of three cost one on the cart page and three at checkout.
-9. No "empty the basket", no "save for later", no sharing a basket between devices as a guest.
+9. No "empty the basket", no sharing a basket between devices as a guest. **Fixed:** "save for later" is J7c.
 10. Whether holding is offered (`reserve_enabled`) is not in the cart's answer.
 11. **Fixed (F-015):** in `authenticateOptional` (`src/plugins/auth.plugin.ts`) only `jwtVerify` sits in the `try`, and `assertImpersonationStillLive` runs outside it, so an ended visit is refused and not made a guest; a token whose session was ended (`sessionIsLive`) is read as a guest.
 12. **Fixed:** the quote applies a code's free delivery as the checkout does: every offer is 0 and
@@ -309,7 +329,7 @@ public routes applies.
 | `GET /cart/`                     | J1, J2  | [GET_cart.md](../../endpoints/scenarios/cart/GET_cart.md)                                       |
 | `POST /cart/lines`               | J1      | [POST_cart_lines.md](../../endpoints/scenarios/cart/POST_cart_lines.md)                         |
 | `DELETE /cart/lines/{productId}` | J1      | [DELETE_cart_lines_productId.md](../../endpoints/scenarios/cart/DELETE_cart_lines_productId.md) |
-| `PATCH /cart/lines/{lineKey}`    | J7      | [PATCH_cart_lines_lineKey.md](../../endpoints/scenarios/cart/PATCH_cart_lines_lineKey.md)       |
+| `PATCH /cart/lines/{lineKey}`    | J7, J7c | [PATCH_cart_lines_lineKey.md](../../endpoints/scenarios/cart/PATCH_cart_lines_lineKey.md)       |
 | `POST /cart/reserve`             | J3      | [POST_cart_reserve.md](../../endpoints/scenarios/cart/POST_cart_reserve.md)                     |
 | `POST /cart/gift`                | J4      | [POST_cart_gift.md](../../endpoints/scenarios/cart/POST_cart_gift.md)                           |
 | `GET /cart/shipping-quote`       | J6      | [GET_cart_shipping-quote.md](../../endpoints/scenarios/cart/GET_cart_shipping-quote.md)         |

@@ -20,14 +20,37 @@ const cartInclude = {
 
 type LoadedCart = Prisma.CartGetPayload<{ include: typeof cartInclude }>;
 
+/** One stored line of a basket. */
+export type CartLineRow = LoadedCart["lines"][number];
+
 /**
  * A cart with its lines and codes. The packaging choice is optional: every
  * load here includes it, but a cart loaded elsewhere with only its lines and
  * codes is still a cart, and a reader that needs the choice reads it then.
+ *
+ * 🔴 `lines` is the BASKET: the lines saved for later are never in it. They are
+ * split off here, where the cart is loaded, so every reader of `lines` (the
+ * money, the holds, the coupons, checkout, the order desk) leaves them out by
+ * construction rather than by remembering to. `savedLines` is the rest, for
+ * the cart's answer and the line routes; a cart built elsewhere may carry none.
  */
 export type CartWithLines = Omit<LoadedCart, "giftPackagingChoice"> & {
   giftPackagingChoice?: LoadedCart["giftPackagingChoice"];
+  savedLines?: CartLineRow[];
 };
+
+/** The basket and the saved lines, apart. */
+function splitSaved(cart: LoadedCart): CartWithLines {
+  return {
+    ...cart,
+    lines: cart.lines.filter((line) => !line.saved),
+    savedLines: cart.lines.filter((line) => line.saved),
+  };
+}
+
+function splitSavedOrNull(cart: LoadedCart | null): CartWithLines | null {
+  return cart ? splitSaved(cart) : null;
+}
 
 /**
  * A guest cart by its cookie token, in ONE organisation (#1106).
@@ -36,14 +59,16 @@ export type CartWithLines = Omit<LoadedCart, "giftPackagingChoice"> & {
  * storefront asking. A token minted on one shop's storefront is not a cart on
  * another's, so a mismatch reads as no cart at all.
  */
-export function findCartByToken(
+export async function findCartByToken(
   token: string,
   organizationId: string,
 ): Promise<CartWithLines | null> {
-  return prisma.cart.findFirst({
-    where: { token, ...whereForOrg("own_org", organizationId) },
-    include: cartInclude,
-  });
+  return splitSavedOrNull(
+    await prisma.cart.findFirst({
+      where: { token, ...whereForOrg("own_org", organizationId) },
+      include: cartInclude,
+    }),
+  );
 }
 
 export interface ProductEntryRow {
@@ -104,18 +129,20 @@ export function findOutgoingReferences(
 }
 
 /** A person's cart in ONE organisation: one each, per `(userId, organizationId)` (#1106). */
-export function findCartByUserId(
+export async function findCartByUserId(
   userId: string,
   organizationId: string,
 ): Promise<CartWithLines | null> {
-  return prisma.cart.findUnique({
-    where: { userId_organizationId: { userId, organizationId } },
-    include: cartInclude,
-  });
+  return splitSavedOrNull(
+    await prisma.cart.findUnique({
+      where: { userId_organizationId: { userId, organizationId } },
+      include: cartInclude,
+    }),
+  );
 }
 
-export function findCartById(id: string): Promise<CartWithLines | null> {
-  return prisma.cart.findUnique({ where: { id }, include: cartInclude });
+export async function findCartById(id: string): Promise<CartWithLines | null> {
+  return splitSavedOrNull(await prisma.cart.findUnique({ where: { id }, include: cartInclude }));
 }
 
 /**
@@ -126,12 +153,22 @@ export function findCartById(id: string): Promise<CartWithLines | null> {
  * request had no organisation to give them. `resolveCartForRequest` passes
  * root when the request sent no storefront key, which is today's behaviour.
  */
-export function createGuestCart(token: string, organizationId: string): Promise<CartWithLines> {
-  return prisma.cart.create({ data: { token, organizationId }, include: cartInclude });
+export async function createGuestCart(
+  token: string,
+  organizationId: string,
+): Promise<CartWithLines> {
+  return splitSaved(
+    await prisma.cart.create({ data: { token, organizationId }, include: cartInclude }),
+  );
 }
 
-export function createUserCart(userId: string, organizationId: string): Promise<CartWithLines> {
-  return prisma.cart.create({ data: { userId, organizationId }, include: cartInclude });
+export async function createUserCart(
+  userId: string,
+  organizationId: string,
+): Promise<CartWithLines> {
+  return splitSaved(
+    await prisma.cart.create({ data: { userId, organizationId }, include: cartInclude }),
+  );
 }
 
 /**
@@ -159,6 +196,33 @@ export function addCartLine(
       data: { cartId, productEntryId, productUnitId: unitId, unitPriceCents, quantity },
     });
   });
+}
+
+/**
+ * Moves a saved line back into the basket, at the price and quantity the
+ * service has just checked, in place of creating one: the unit already has its
+ * row, and the one-line-per-unit rule would refuse a second.
+ */
+export async function restoreSavedCartLine(
+  cartId: string,
+  lineId: string,
+  unitPriceCents: number,
+  quantity: number,
+): Promise<boolean> {
+  const { count } = await prisma.cartLine.updateMany({
+    where: { id: lineId, cartId, saved: true },
+    data: { saved: false, unitPriceCents, quantity },
+  });
+  return count > 0;
+}
+
+/** Sets a basket line aside for later. Returns whether a row changed. */
+export async function saveCartLineForLater(cartId: string, lineId: string): Promise<boolean> {
+  const { count } = await prisma.cartLine.updateMany({
+    where: { id: lineId, cartId, saved: false },
+    data: { saved: true },
+  });
+  return count > 0;
 }
 
 /**
@@ -211,8 +275,9 @@ export async function updateCartLinePrice(
   unitPriceMinor: number,
   productUnitId?: string | null,
 ): Promise<void> {
+  // The basket's lines: a saved one is not re-priced until it comes back.
   await prisma.cartLine.updateMany({
-    where: { cartId, productEntryId, ...(productUnitId ? { productUnitId } : {}) },
+    where: { cartId, saved: false, productEntryId, ...(productUnitId ? { productUnitId } : {}) },
     data: { unitPriceCents: unitPriceMinor },
   });
 }
@@ -223,18 +288,20 @@ export interface UpdateCartFlagsInput {
 }
 
 /** Sets cart-level attributes (gift flag / note). */
-export function updateCartFlags(
+export async function updateCartFlags(
   cartId: string,
   input: UpdateCartFlagsInput,
 ): Promise<CartWithLines> {
-  return prisma.cart.update({
-    where: { id: cartId },
-    data: {
-      ...(input.giftPackaging !== undefined ? { giftPackaging: input.giftPackaging } : {}),
-      ...(input.note !== undefined ? { note: input.note } : {}),
-    },
-    include: cartInclude,
-  });
+  return splitSaved(
+    await prisma.cart.update({
+      where: { id: cartId },
+      data: {
+        ...(input.giftPackaging !== undefined ? { giftPackaging: input.giftPackaging } : {}),
+        ...(input.note !== undefined ? { note: input.note } : {}),
+      },
+      include: cartInclude,
+    }),
+  );
 }
 
 // --- coupons ---------------------------------------------------------------
@@ -289,15 +356,20 @@ export async function takeOrderOutOfCart(
         ]
       : [],
   );
-  if (bought.length > 0) await tx.cartLine.deleteMany({ where: { cartId, OR: bought } });
+  // The basket's lines only: what was saved for later was not bought, and stays.
+  if (bought.length > 0) {
+    await tx.cartLine.deleteMany({ where: { cartId, saved: false, OR: bought } });
+  }
   await tx.cartCoupon.deleteMany({
     where: { cartId, coupon: { redemptions: { some: { orderId: order.id } } } },
   });
   // The packaging choice goes with the flag, or the next basket would be
-  // wrapped in the last one's box.
-  await tx.cartGiftPackaging.deleteMany({ where: { cartId, cart: { lines: { none: {} } } } });
+  // wrapped in the last one's box. A basket holding only saved lines is empty.
+  await tx.cartGiftPackaging.deleteMany({
+    where: { cartId, cart: { lines: { none: { saved: false } } } },
+  });
   await tx.cart.updateMany({
-    where: { id: cartId, lines: { none: {} } },
+    where: { id: cartId, lines: { none: { saved: false } } },
     data: { giftPackaging: false, note: null },
   });
 }
@@ -339,7 +411,7 @@ export function mergeGuestIntoUser(
       where: { token: guestToken, ...whereForOrg("own_org", organizationId) },
       include: cartInclude,
     });
-    if (!guest) return userCart;
+    if (!guest) return splitSaved(userCart);
 
     // A line from before lines named a unit stands for the whole product.
     const sameThing = (
@@ -348,6 +420,9 @@ export function mergeGuestIntoUser(
     ) =>
       a.productEntryId === b.productEntryId &&
       (a.productUnitId === null || b.productUnitId === null || a.productUnitId === b.productUnitId);
+    // Both carts' lines, saved ones included (these are the raw loads): a unit
+    // the account saved for later stays saved, and a guest's saved line comes
+    // across saved.
     for (const line of guest.lines) {
       if (!userCart.lines.some((own) => sameThing(own, line))) {
         await tx.cartLine.create({
@@ -359,6 +434,7 @@ export function mergeGuestIntoUser(
             productUnitId: line.productUnitId,
             quantity: line.quantity,
             unitPriceCents: line.unitPriceCents,
+            saved: line.saved,
           },
         });
       }
@@ -446,6 +522,8 @@ export function mergeGuestIntoUser(
 
     await tx.cart.delete({ where: { id: guest.id } });
 
-    return tx.cart.findUniqueOrThrow({ where: { id: userCart.id }, include: cartInclude });
+    return splitSaved(
+      await tx.cart.findUniqueOrThrow({ where: { id: userCart.id }, include: cartInclude }),
+    );
   });
 }
