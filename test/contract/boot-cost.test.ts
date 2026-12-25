@@ -269,7 +269,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // #1246 T7: + the catalogue of the events a receiver can be sent.
   "/admin/webhooks": 10,
   "/auth": 14,
-  "/cart": 10,
+  // + `GET /cart/suggestions`.
+  "/cart": 11,
   "/cases": 1,
   "/catalog": 9,
   // + `POST /checkout/preview`, the order's money before it is placed.
@@ -363,7 +364,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // + an account's own back-in-stock requests, listed and left.
   // + the order counts, a reorder, the checkout preview and the five gift packaging routes.
   // + `GET /catalog/suggest`, the shop's search box.
-  commerce: 265,
+  // + `GET /cart/suggestions`, what goes with the basket.
+  commerce: 266,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.

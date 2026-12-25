@@ -849,7 +849,8 @@
       "GET /me/returns/{id}",
       "POST /me/returns/{id}/cancel",
       "POST /orders/lookup",
-      "GET /cart/shipping-quote"
+      "GET /cart/shipping-quote",
+      "GET /cart/suggestions"
     ]
   },
   "13-money": {

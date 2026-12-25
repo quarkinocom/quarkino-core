@@ -1,4 +1,10 @@
 import { openResponse } from "../common.schemas.js";
+import { productCardSchema } from "../catalog/catalog-public.schemas.js";
+
+/** How many a basket's suggestions show when the client does not say. */
+export const CART_SUGGESTIONS_DEFAULT = 8;
+/** The most it may ask for: a row under the basket, not a catalogue. */
+export const CART_SUGGESTIONS_MAX = 20;
 
 /**
  * JSON schemas for the public cart API. Mirror the CartView in cart.service.ts.
@@ -316,6 +322,44 @@ export const setLineQuantityBodySchema = {
     },
   },
   additionalProperties: false,
+} as const;
+
+/** `GET /cart/suggestions`: how many, and in what currency the cards are priced. */
+export const cartSuggestionsQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    limit: {
+      type: "integer",
+      minimum: 1,
+      maximum: CART_SUGGESTIONS_MAX,
+      description: `How many cards at most. ${CART_SUGGESTIONS_DEFAULT} when omitted.`,
+    },
+    currency: {
+      type: "string",
+      minLength: 3,
+      maxLength: 3,
+      description: "Display the prices in this currency, as on the product list.",
+    },
+  },
+} as const;
+
+export const cartSuggestionsResponseSchema = {
+  type: "object",
+  required: ["suggestions"],
+  additionalProperties: false,
+  properties: {
+    suggestions: {
+      type: "array",
+      maxItems: CART_SUGGESTIONS_MAX,
+      description:
+        "Products to offer beside this basket, as the product list's cards: first those saved " +
+        "together with the basket's, then those sharing its collections and brands. Only the " +
+        "basket's own shop, never a product in the basket or saved for later, never one sold " +
+        "or one this reader may not see. Empty for an empty basket or one with nothing related.",
+      items: productCardSchema,
+    },
+  },
 } as const;
 
 /** Narrows a removal to one variant's line. */

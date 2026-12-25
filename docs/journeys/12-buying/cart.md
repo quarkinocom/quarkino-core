@@ -303,6 +303,25 @@ public routes applies.
 
 **Can it be taken back.** Yes, either way, as often as they like.
 
+### J8. A buyer is offered what goes with the basket
+
+**Where they are.** The basket page, with a lamp in it.
+
+1. The page asks `GET /cart/suggestions` (`limit`, default 8, at most 20; `currency` as on the product list) → 200 with `suggestions`, the product list's cards.
+2. First come products saved together with the basket's (the pairs behind the related row, each above the privacy floor), then products sharing its collections and brands, most shared first.
+3. They press "Add" on a card → `POST /cart/lines` (J1).
+
+**If, and else.**
+
+| What is different                                  | Answer   | What the person sees | What next |
+| -------------------------------------------------- | -------- | -------------------- | --------- |
+| An empty basket, or nothing related                | 200 `[]` | No row               | —         |
+| A product in the basket or saved, or a sold one    | Left out | —                    | —         |
+| A product of another shop, or one they may not see | Left out | —                    | —         |
+| `limit` past 20, or not a number                   | 400      | —                    | —         |
+
+**Order and time.** Computed on each read, never cached; the pairs are recomputed by the worker off the read path.
+
 ## Seen as a product
 
 1. **Fixed (F-128):** a piece taken out of the basket gives its hold back and is on the shelf again.
@@ -329,6 +348,7 @@ public routes applies.
 | `GET /cart/`                     | J1, J2  | [GET_cart.md](../../endpoints/scenarios/cart/GET_cart.md)                                       |
 | `POST /cart/lines`               | J1      | [POST_cart_lines.md](../../endpoints/scenarios/cart/POST_cart_lines.md)                         |
 | `DELETE /cart/lines/{productId}` | J1      | [DELETE_cart_lines_productId.md](../../endpoints/scenarios/cart/DELETE_cart_lines_productId.md) |
+| `GET /cart/suggestions`          | J8      | [GET_cart_suggestions.md](../../endpoints/scenarios/cart/GET_cart_suggestions.md)               |
 | `PATCH /cart/lines/{lineKey}`    | J7, J7c | [PATCH_cart_lines_lineKey.md](../../endpoints/scenarios/cart/PATCH_cart_lines_lineKey.md)       |
 | `POST /cart/reserve`             | J3      | [POST_cart_reserve.md](../../endpoints/scenarios/cart/POST_cart_reserve.md)                     |
 | `POST /cart/gift`                | J4      | [POST_cart_gift.md](../../endpoints/scenarios/cart/POST_cart_gift.md)                           |

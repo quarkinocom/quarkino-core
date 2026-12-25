@@ -33,6 +33,14 @@
     "note": "the perf cart's five pieces, with no gift packaging chosen"
   },
   {
+    "id": "GET /cart/suggestions",
+    "method": "GET",
+    "path": "/cart/suggestions",
+    "tier": 1,
+    "cookie": "cart_token=perf-cart-token-0001",
+    "note": "the perf cart's five pieces: the saved-together pairs of five products, the reference edges they share (at most 500 read), then the grid's cards for at most sixteen ids, no count"
+  },
+  {
     "id": "DELETE /cart/coupon",
     "method": "DELETE",
     "path": "/cart/coupon",

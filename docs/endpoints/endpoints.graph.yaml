@@ -171,6 +171,17 @@ endpoints:
     settings:
       - shipping_active
       - shipping_free_threshold_basis
+  - id: GET /cart/suggestions
+    method: GET
+    path: /cart/suggestions
+    tier: 1
+    area: cart
+    auth: public
+    featureFlag: cart
+    dependsOn:
+      - GET /cart/
+      - GET /catalog/products
+    settings: []
   - id: GET /catalog/brands
     method: GET
     path: /catalog/brands

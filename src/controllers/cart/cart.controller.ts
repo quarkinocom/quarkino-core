@@ -11,6 +11,8 @@ import {
   type CartView,
 } from "../../services/cart/cart.service.js";
 import { resolveCartForRequest as resolveCart } from "../../services/cart/cart-session.js";
+import { suggestionsForCart } from "../../services/cart/cart-suggestions.service.js";
+import { CART_SUGGESTIONS_DEFAULT } from "../../models/cart/cart.schemas.js";
 import { storefrontReadScope } from "../../services/organization/storefront-key.service.js";
 import { reserveCart } from "../../services/cart/reservation.service.js";
 import {
@@ -79,6 +81,24 @@ export async function postLine(
     await buildCartView(updated, await resolveRequestLocale(request)),
     201,
   );
+}
+
+/**
+ * What to suggest beside the basket. Private to the basket, so never cached.
+ * The basket is found as every cart route finds it; an empty one gets an empty row.
+ */
+export async function getSuggestions(
+  request: FastifyRequest<{ Querystring: { limit?: number; currency?: string } }>,
+  reply: FastifyReply,
+) {
+  const cart = await resolveCart(request, reply);
+  const suggestions = await suggestionsForCart(cart, {
+    limit: request.query.limit ?? CART_SUGGESTIONS_DEFAULT,
+    baseUrl: request.server.config.PUBLIC_APP_URL,
+    currency: request.query.currency ?? null,
+    locale: await resolveRequestLocale(request),
+  });
+  return reply.header("cache-control", "private, no-store").code(200).send({ suggestions });
 }
 
 export async function patchLine(
