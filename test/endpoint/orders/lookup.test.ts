@@ -389,7 +389,7 @@ describe("POST /orders/lookup — a guest finds their order by number and email"
  * exactly where the email was: the number alone opens nothing, and nothing in
  * an answer may tell a phone that has orders from one that has none.
  */
-describe("POST /orders/lookup — a guest finds their order by number and phone", () => {
+describe("POST /orders/lookup/phone — a guest finds their order by number and phone", () => {
   const PHONE = "+393331234567";
 
   /** Every part of an answer a caller can read, so two of them compare whole. */
