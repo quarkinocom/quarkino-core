@@ -256,18 +256,20 @@ describe("the agent serving a chat, of the visitor's messages (D-011 §7.3)", ()
     await prisma.helpdeskReadState.create({
       data: { conversationId: c.id, readerKey: `user:${agent.id}`, userId: agent.id, readSeq: 99 },
     });
-    expect(await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS)).toEqual([
-      { sent: [], reason: "nothing_new" },
-    ]);
+    expect(
+      await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS),
+      "an agent was told of messages they had read",
+    ).toEqual([{ sent: [], reason: "nothing_new" }]);
 
     const other = await world();
     await prisma.helpdeskAgentProfile.create({
       data: { organizationId: other.org.id, userId: other.agent.id, status: "OFFLINE" },
     });
     await visitorWrites(other.c, other.user.id);
-    expect(await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS)).toEqual([
-      { sent: [], reason: "not_here" },
-    ]);
+    expect(
+      await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS),
+      "an agent declared OFFLINE was pushed",
+    ).toEqual([{ sent: [], reason: "not_here" }]);
     expect(sent(VISITOR_MESSAGE)).toEqual([]);
   });
 
@@ -302,9 +304,10 @@ describe("the agent serving a chat, of the visitor's messages (D-011 §7.3)", ()
     });
     await liveChat(c, self.id);
     await visitorWrites(c, self.id);
-    expect(await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS)).toEqual([
-      { sent: [], reason: "looking" },
-    ]);
+    expect(
+      await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS),
+      "an agent was told of their own words",
+    ).toEqual([{ sent: [], reason: "looking" }]);
     expect(sent(VISITOR_MESSAGE), "an agent was told of their own words").toEqual([]);
   });
 
@@ -399,9 +402,10 @@ describe("a chat waiting in its team (D-011 §7.3)", () => {
       where: { id: other.c.id },
       data: { assigneeId: other.agent.id },
     });
-    expect(await runChatJobs(Date.now() + CHAT_WAITING_DELAY_MS)).toEqual([
-      { sent: [], reason: "not_here" },
-    ]);
+    expect(
+      await runChatJobs(Date.now() + CHAT_WAITING_DELAY_MS),
+      "the team was told of a chat taken during the wait",
+    ).toEqual([{ sent: [], reason: "not_here" }]);
     expect(sent("helpdesk.chat_waiting")).toEqual([]);
   });
 
@@ -498,7 +502,9 @@ describe("the requester, of an agent's answers (D-011 §7.3)", () => {
     await answer(agent, c);
     await redis.set(requesterOnlineKey(c.id), "1", "EX", 75);
     const outcomes = await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS);
-    expect(outcomes).toEqual([{ sent: [], reason: "looking" }]);
+    expect(outcomes, "a requester with the chat open was pushed").toEqual([
+      { sent: [], reason: "looking" },
+    ]);
     expect(sent("helpdesk.chat_agent_replied")).toEqual([]);
   });
 
@@ -513,7 +519,7 @@ describe("the requester, of an agent's answers (D-011 §7.3)", () => {
     });
     await liveChat(c, agent.id);
     await answer(agent, c);
-    expect(await jobsOf()).toEqual([]);
+    expect(await jobsOf(), "a guest's chat asked for a notice to an unproved address").toEqual([]);
     expect(await runRequesterEmail(c.id)).toEqual({ sent: false, reason: "no_address" });
   });
 });
@@ -526,6 +532,9 @@ describe("a conversation that is not a live chat", () => {
       data: { state: "ENDED", endedAt: new Date(), endedBy: "agent" },
     });
     await visitorWrites(c, user.id);
-    expect((await jobsOf()).filter((j: Job) => j.name === "helpdesk.notify-chat")).toEqual([]);
+    expect(
+      (await jobsOf()).filter((j: Job) => j.name === "helpdesk.notify-chat"),
+      "a chat notice asked for a chat that has ended",
+    ).toEqual([]);
   });
 });
