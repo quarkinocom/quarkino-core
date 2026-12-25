@@ -16,6 +16,7 @@ const mockQueues = vi.hoisted(() => ({
   helpdeskQueue: { add: vi.fn() },
   HELPDESK_NOTIFY_REQUESTER_JOB: "helpdesk.notify-requester",
   HELPDESK_NOTIFY_TEAM_JOB: "helpdesk.notify-team",
+  HELPDESK_NOTIFY_CHAT_JOB: "helpdesk.notify-chat",
   scheduleReservationRelease: vi.fn(),
 }));
 vi.mock("../../src/lib/queue/queues.js", () => mockQueues);

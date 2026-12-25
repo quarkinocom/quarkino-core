@@ -1182,6 +1182,19 @@ export function settingSpecs(): SettingSpec[] {
       config: { integer: true, min: 0, max: 1440 },
       isPublic: false,
     },
+    // #183 D8 (livechat-product §7.1, D-011 §7.1 rule 6), last so no setting
+    // above moves: whether an operator's push about a visitor's chat message
+    // carries its first words. Off: the push says only how many are unread.
+    // The instance's answer AND the organisation's must be on, so an
+    // organisation can only turn on what the instance allows.
+    {
+      key: "helpdesk_push_preview",
+      group: "helpdesk",
+      label: "Show the first words of a visitor's chat message in an operator's push notification",
+      type: "BOOLEAN",
+      value: false,
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

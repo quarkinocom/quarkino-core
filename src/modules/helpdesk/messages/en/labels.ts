@@ -7,6 +7,10 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_capability.helpdesk.reports": "Read helpdesk reports",
   "helpdesk_capability.helpdesk.work": "Work the helpdesk queues",
   "helpdesk_event.helpdesk.assigned.label": "Helpdesk conversation assigned to you",
+  "helpdesk_event.helpdesk.chat_agent_replied.label": "Helpdesk chat answer waiting",
+  "helpdesk_event.helpdesk.chat_assigned.label": "Helpdesk chat assigned to you",
+  "helpdesk_event.helpdesk.chat_visitor_message.label": "Helpdesk chat visitor wrote",
+  "helpdesk_event.helpdesk.chat_waiting.label": "Helpdesk chat waiting in your team",
   "helpdesk_event.helpdesk.guest_purge_notice.label": "Open guest conversations to be purged (ops)",
   "helpdesk_event.helpdesk.reply_waiting.label": "Helpdesk answer waiting",
   "helpdesk_event.helpdesk.reply_waiting_guest.label": "Helpdesk answer waiting (guest)",
@@ -44,6 +48,8 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
     "Link a chat visitor's conversations to the account they sign in with",
   "helpdesk_setting.helpdesk_pending_auto_solve_days.label":
     "Days a pending helpdesk ticket waits for an answer before it is solved (0: never)",
+  "helpdesk_setting.helpdesk_push_preview.label":
+    "Show the first words of a visitor's chat message in an operator's push notification",
   "helpdesk_setting.helpdesk_retention_days.label":
     "Days a closed helpdesk conversation is kept (30 or more)",
   "helpdesk_setting.helpdesk_unrouted_visible_to.label":

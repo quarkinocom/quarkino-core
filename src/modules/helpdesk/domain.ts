@@ -15,12 +15,13 @@ import { helpdeskRequesterEvents } from "../../services/helpdesk/guest/events.js
 import { HELPDESK_STREAM_KINDS } from "../../services/helpdesk/realtime/kinds.js";
 import { HELPDESK_LIVE_STREAM_KINDS } from "../../services/helpdesk/realtime/live-kinds.js";
 import { helpdeskVisitorPrincipal } from "../../services/helpdesk/chat/visitor-principal.js";
-import { helpdeskChatEvents } from "../../services/helpdesk/chat/events.js";
+import { helpdeskChatEvents as helpdeskTranscriptEvents } from "../../services/helpdesk/chat/events.js";
 import { helpdeskRequesterErased } from "../../services/helpdesk/lifecycle/erasure.js";
 import { helpdeskRetentionEvents } from "../../services/helpdesk/lifecycle/events.js";
 import { HELPDESK_MERGE_STEPS } from "../../services/helpdesk/lifecycle/merge.js";
 import { helpdeskFilesRemoved } from "../../services/helpdesk/lifecycle/organization-delete.js";
 import { helpdeskThreadEvents } from "../../services/helpdesk/notify/events.js";
+import { helpdeskChatEvents as helpdeskChatNoticeEvents } from "../../services/helpdesk/notify/chat-events.js";
 import { helpdeskAutoStatusEvents } from "../../services/helpdesk/ticket/auto-status-events.js";
 import {
   helpdeskAttachmentDoor,
@@ -66,15 +67,16 @@ export const HELPDESK_DOMAIN = {
   // decides who reads one.
   // #182 C10: an agent's answer to the requester, and the operator's notices
   // (assigned to them, the requester answered). #182 C12: the notice
-  // before the guest backstop purges.
+  // before the guest backstop purges. #183 D8: a live chat's notices.
   notificationEvents: [
     ...helpdeskRequesterEvents,
     ...helpdeskThreadEvents,
+    ...helpdeskChatNoticeEvents,
     ...helpdeskRetentionEvents,
     // #182 C11: a pending ticket solved for want of an answer.
     ...helpdeskAutoStatusEvents,
     // #183 D3: the chat transcript a widget visitor asks for.
-    ...helpdeskChatEvents,
+    ...helpdeskTranscriptEvents,
   ],
   uploadPolicies: [helpdeskAttachmentPolicy],
   assetIntents: [helpdeskMessageIntent],

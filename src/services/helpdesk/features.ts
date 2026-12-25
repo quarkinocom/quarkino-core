@@ -5,8 +5,9 @@ import type { FeatureDefinition } from "../features/types.js";
  * The helpdesk's features (#182). `helpdesk_tickets` switches the ticket
  * surfaces a requester and a guest reach (C6): off, every route under
  * `/me/helpdesk` and `/helpdesk` answers as an unknown route, and no guest is
- * emailed. `helpdesk_chat` switches the chat widget's public routes (D3): off,
- * every route under `/helpdesk/widgets` answers as an unknown route.
+ * emailed. `helpdesk_chat` switches live chat: the widget's public routes (D3),
+ * which answer as an unknown route while it is off, and the chat notifications
+ * (#183 D8), whose events declare it, so `notify()` drops every one of them.
  */
 export const HELPDESK_TICKETS_FEATURE = "helpdesk_tickets";
 export const HELPDESK_CHAT_FEATURE = "helpdesk_chat";

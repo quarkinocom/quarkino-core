@@ -10,6 +10,8 @@ import { notify, type NotifyOutcome } from "../../notifications/notify.js";
 import { mintPendingGuestLink, settleGuestLink } from "../guest/guest-link.service.js";
 import { emailDelaySeconds, requesterEmailJobId } from "./dispatcher.js";
 import { REPLY_WAITING_EVENT, REPLY_WAITING_GUEST_EVENT } from "./events.js";
+import { CHAT_AGENT_REPLIED_EVENT } from "./chat-events.js";
+import { wasChatConversation } from "./chat.js";
 
 /**
  * The delayed email to a requester about an agent's answers (#182 C10, D-011
@@ -38,6 +40,11 @@ import { REPLY_WAITING_EVENT, REPLY_WAITING_GUEST_EVENT } from "./events.js";
  * 4. an answer written while it ran, after its read, is past what it claimed
  *    (or past the receipt, when nothing was new): a follow-up job takes it
  *    after another wait. A run that lost the claim leaves that to the winner.
+ *
+ * **A chat** (#183 D8, no ticket, a session ended or not) is emailed the
+ * same way, as `helpdesk.chat_agent_replied`, to a signed-in requester only:
+ * a guest's chat address is one nobody proved, and what may be sent there is
+ * D3's to rule.
  */
 
 /** How many answers one email quotes. Older ones are in the thread. */
@@ -53,14 +60,31 @@ export interface RequesterEmailOutcome {
   quoted?: number;
 }
 
+/** What a ticket's email reads. */
+function ticketOf(
+  conversation: { id: string; organizationId: string },
+  ticket: { number: number; subject: string },
+  replyBody: string,
+) {
+  return {
+    ticketNumber: String(ticket.number),
+    subject: ticket.subject,
+    replyBody,
+    conversationId: conversation.id,
+    organizationId: conversation.organizationId,
+  };
+}
+
 /** One run of the job for one conversation. `now` is the clock a test controls. */
 export async function runRequesterEmail(
   conversationId: string,
   now: Date = new Date(),
 ): Promise<RequesterEmailOutcome> {
   const conversation = await findNoticeConversation(conversationId);
-  if (!conversation?.ticket) return { sent: false, reason: "no_ticket" };
-  if (!conversation.requesterUserId && !conversation.requesterEmail) {
+  if (!conversation) return { sent: false, reason: "no_ticket" };
+  const chat = wasChatConversation(conversation);
+  if (!conversation.ticket && !chat) return { sent: false, reason: "no_ticket" };
+  if (!conversation.requesterUserId && (chat || !conversation.requesterEmail)) {
     return { sent: false, reason: "no_address" };
   }
 
@@ -81,24 +105,32 @@ export async function runRequesterEmail(
     .reverse()
     .map((answer) => answer.body ?? "")
     .join("\n\n");
-  const ticket = {
-    ticketNumber: String(conversation.ticket.number),
-    subject: conversation.ticket.subject,
-    replyBody,
-    conversationId: conversation.id,
-    organizationId: conversation.organizationId,
-  };
   const keyed = {
     onlyKinds: ["email" as const],
     dedupeKey: `reply:${conversation.id}:${upTo}`,
     origin: { type: "helpdesk_conversation", id: conversation.id },
   };
   let outcome: NotifyOutcome;
-  if (conversation.requesterUserId) {
-    outcome = await notify(REPLY_WAITING_EVENT, ticket, {
-      ...keyed,
-      accounts: conversation.requesterUserId,
-    });
+  if (!conversation.ticket) {
+    outcome = await notify(
+      CHAT_AGENT_REPLIED_EVENT,
+      {
+        count: String(answers.length),
+        replyBody,
+        conversationId: conversation.id,
+        organizationId: conversation.organizationId,
+      },
+      { ...keyed, accounts: conversation.requesterUserId! },
+    );
+  } else if (conversation.requesterUserId) {
+    outcome = await notify(
+      REPLY_WAITING_EVENT,
+      ticketOf(conversation, conversation.ticket, replyBody),
+      {
+        ...keyed,
+        accounts: conversation.requesterUserId,
+      },
+    );
   } else {
     // A guest's email carries a new link to the ticket. It is settled after
     // the send: a delivered email's link ends the older ones; one that went
@@ -108,7 +140,11 @@ export async function runRequesterEmail(
     if (!link) return { sent: false, reason: "no_address" };
     outcome = await notify(
       REPLY_WAITING_GUEST_EVENT,
-      { ...ticket, ticketUrl: link.ticketUrl, linkDays: String(link.linkDays) },
+      {
+        ...ticketOf(conversation, conversation.ticket, replyBody),
+        ticketUrl: link.ticketUrl,
+        linkDays: String(link.linkDays),
+      },
       {
         ...keyed,
         // A guest's address is the conversation's, read here.

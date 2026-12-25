@@ -7,6 +7,10 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_capability.helpdesk.reports": "خواندن گزارش‌های میز پشتیبانی",
   "helpdesk_capability.helpdesk.work": "کار در صف‌های میز پشتیبانی",
   "helpdesk_event.helpdesk.assigned.label": "گفتگوی پشتیبانی به شما واگذار شد",
+  "helpdesk_event.helpdesk.chat_agent_replied.label": "پاسخ تازه در گفتگوی پشتیبانی",
+  "helpdesk_event.helpdesk.chat_assigned.label": "گفتگوی پشتیبانی به شما سپرده شد",
+  "helpdesk_event.helpdesk.chat_visitor_message.label": "بازدیدکننده در گفتگوی پشتیبانی نوشت",
+  "helpdesk_event.helpdesk.chat_waiting.label": "گفتگوی پشتیبانی در انتظار تیم شما",
   "helpdesk_event.helpdesk.guest_purge_notice.label":
     "گفتگوهای باز مهمان که پاک خواهند شد (عملیات)",
   "helpdesk_event.helpdesk.reply_waiting.label": "پاسخ پشتیبانی در انتظار شماست",
@@ -45,6 +49,8 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
     "پیوند گفت‌وگوهای بازدیدکننده به حسابی که با آن وارد می‌شود",
   "helpdesk_setting.helpdesk_pending_auto_solve_days.label":
     "روزهایی که تیکت در انتظار پشتیبانی پیش از حل‌شده شدن منتظر پاسخ می‌ماند (۰: هرگز)",
+  "helpdesk_setting.helpdesk_push_preview.label":
+    "نمایش چند واژهٔ نخست پیام بازدیدکننده در اعلان پوش کارشناس",
   "helpdesk_setting.helpdesk_retention_days.label":
     "روزهایی که گفتگوی بستهٔ پشتیبانی نگه داشته می‌شود (۳۰ یا بیشتر)",
   "helpdesk_setting.helpdesk_unrouted_visible_to.label":
