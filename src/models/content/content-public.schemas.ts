@@ -54,6 +54,19 @@ export function usesTrending(sort: string | undefined): boolean {
 /** The resolved, public SEO shape (M8). Always present on a published entry. */
 const seoObject = {
   type: "object",
+  required: [
+    "metaTitle",
+    "metaDescription",
+    "ogImage",
+    "ogImageUrl",
+    "ogType",
+    "canonicalPath",
+    "keywords",
+    "noindex",
+    "twitterCard",
+    "twitterHandle",
+    "jsonLd",
+  ],
   properties: {
     metaTitle: { type: "string" },
     metaDescription: { type: ["string", "null"] },
@@ -187,6 +200,7 @@ export const publicBlockSchema = {
  */
 const engagementCountObject = {
   type: "object",
+  required: ["thisLocale", "translationGroup"],
   properties: {
     thisLocale: { type: "integer" },
     translationGroup: { type: "integer" },
@@ -195,6 +209,7 @@ const engagementCountObject = {
 
 const engagementObject = {
   type: "object",
+  required: ["views", "botFilteringSince", "reactions", "favourites"],
   properties: {
     views: engagementCountObject,
     // The date the view figures changed basis, or null when they never have.
@@ -203,6 +218,7 @@ const engagementObject = {
     botFilteringSince: { type: ["string", "null"] },
     reactions: {
       type: "object",
+      required: ["up", "down", "mine"],
       properties: {
         up: engagementCountObject,
         down: engagementCountObject,
@@ -213,6 +229,7 @@ const engagementObject = {
     },
     favourites: {
       type: "object",
+      required: ["thisLocale", "translationGroup", "mine"],
       properties: {
         thisLocale: { type: "integer" },
         translationGroup: { type: "integer" },
@@ -321,7 +338,26 @@ const saleWindowObject = {
 export const publicEntryComponentSchema = {
   $id: "PublicEntry",
   type: "object",
-  required: ["updatedAt"],
+  // What `buildPublicEntry` always writes, a teaser's included, null where it
+  // may be null. `gated`, `saleWindow`, `options`, `variants` and
+  // `maxPerOrder` are absent where they do not apply.
+  required: [
+    "id",
+    "type",
+    "slug",
+    "urlEncode",
+    "locale",
+    "title",
+    "fields",
+    "blocks",
+    "terms",
+    "availableLocales",
+    "seo",
+    "publishedAt",
+    "updatedAt",
+    "price",
+    "engagement",
+  ],
   properties: {
     id: { type: "string" },
     type: { type: "string" },
@@ -347,6 +383,7 @@ export const publicEntryComponentSchema = {
       type: "array",
       items: {
         type: "object",
+        required: ["taxonomy", "name", "slug"],
         properties: {
           taxonomy: { type: "string" },
           name: { type: "string" },
@@ -358,6 +395,7 @@ export const publicEntryComponentSchema = {
       type: "array",
       items: {
         type: "object",
+        required: ["locale", "slug", "urlEncode", "direction"],
         properties: {
           locale: { type: "string" },
           slug: { type: "string" },
@@ -432,6 +470,8 @@ const trendingMetaSchema = {
 
 export const publicEntryListSchema = {
   type: "object",
+  // `trending` only on a list ranked by it.
+  required: ["entries", "total", "page", "pageSize"],
   properties: {
     entries: { type: "array", items: publicEntrySchema },
     total: { type: "integer" },
