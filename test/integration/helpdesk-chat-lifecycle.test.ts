@@ -255,6 +255,66 @@ describe("runChatIdleSweep — warning, end, close", () => {
     expect(await runChatIdleSweep()).toMatchObject({ closed: 0 });
   });
 
+  it("race — another sweep warns between this one's read and its lock: one warning", async () => {
+    const { a, t, agent } = await world();
+    const { c } = await quietChat(a, t.id, agent.id, 26);
+    let inner: Awaited<ReturnType<typeof runChatIdleSweep>> | undefined;
+    const outer = await runChatIdleSweep(undefined, {
+      hooks: {
+        afterRead: async () => {
+          inner = await runChatIdleSweep();
+        },
+      },
+    });
+    expect(inner).toMatchObject({ warned: 1 });
+    expect(outer).toMatchObject({ warned: 0 });
+    expect(await eventsOf(c.id, "chat_idle_warning")).toHaveLength(1);
+  });
+
+  it("race — between the close pass's read and its lock: a ticket, a new chat, a later end each keep it open", async () => {
+    const { a, t, agent } = await world();
+    const chats = [
+      await quietChat(a, t.id, agent.id, 1),
+      await quietChat(a, t.id, agent.id, 1),
+      await quietChat(a, t.id, agent.id, 1),
+    ];
+    for (const chat of chats) await endChatByRequester(undefined, chat.c.id);
+    await prisma.helpdeskChatSession.updateMany({
+      where: { id: { in: chats.map((chat) => chat.session.id) } },
+      data: { endedAt: ago(61) },
+    });
+    const [ticketed, restarted, endedAgain] = chats as [
+      (typeof chats)[0],
+      (typeof chats)[0],
+      (typeof chats)[0],
+    ];
+    const session = (c: { id: string }, data: object) =>
+      prisma.helpdeskChatSession.create({
+        data: {
+          conversationId: c.id,
+          organizationId: a.id,
+          departmentId: t.id,
+          firstSeq: 9,
+          ...data,
+        },
+      });
+    const result = await runChatIdleSweep(undefined, {
+      hooks: {
+        afterClosableRead: async () => {
+          await ticketOn(ticketed.c, "OPEN");
+          await session(restarted.c, { state: "QUEUED" });
+          await session(endedAgain.c, {
+            state: "ENDED",
+            endedAt: new Date(),
+            endedBy: "requester",
+          });
+        },
+      },
+    });
+    expect(result).toMatchObject({ closed: 0 });
+    for (const chat of chats) expect((await stored(chat.c.id)).isOpen).toBe(true);
+  });
+
   it("race — the visitor's message commits while the sweep waits for the lock: the chat goes on", async () => {
     const { a, t, agent } = await world();
     const { c, session } = await quietChat(a, t.id, agent.id, 31);

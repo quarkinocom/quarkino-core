@@ -3,6 +3,7 @@ import {
   inChatTransaction,
   latestSession,
   lockChatConversation,
+  lockLiveSession,
 } from "../../../../repositories/helpdesk/chat-lifecycle.repository.js";
 import { ConflictError, ForbiddenError, NotFoundError } from "../../../../utils/app-error.js";
 import { AuditAction, recordAudit } from "../../../audit/audit.service.js";
@@ -24,7 +25,8 @@ import { endChatInTransaction, settleChatEnd, type ChatEnd } from "./end.service
  *
  * 1. A conversation that already has a ticket is 409 `helpdesk.ticket_exists`;
  *    a closed one (past its reopen window, or by its requester's erasure) is 409
- *    `helpdesk.closed_read_only`.
+ *    `helpdesk.closed_read_only`. A live chat somebody else serves is 409
+ *    `helpdesk.not_assigned_to_you` without `helpdesk:assign`, as its end is.
  * 2. The live session, if there is one, ends `converted` (`end.service.ts`,
  *    silent: the conversion's own event says both). A chat that had already
  *    ended (by the visitor, the agent or the idle sweep, before or while the
@@ -58,6 +60,7 @@ export interface ChatConversion {
 /** `POST …/convert-to-ticket` (above). */
 export async function convertChatToTicket(
   scope: OperatorScope,
+  verbs: { assign: boolean },
   id: string,
   input: ConvertInput,
   logger?: FastifyBaseLogger,
@@ -75,6 +78,11 @@ export async function convertChatToTicket(
     if (conversation.hasTicket) throw new ConflictError({ messageKey: "helpdesk.ticket_exists" });
     if (!conversation.isOpen) {
       throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
+    }
+
+    const live = await lockLiveSession(tx, visible.id);
+    if (live && !verbs.assign && (live.agentId ?? conversation.assigneeId) !== scope.userId) {
+      throw new ConflictError({ messageKey: "helpdesk.not_assigned_to_you" });
     }
 
     const ended = await endChatInTransaction(tx, visible.id, {

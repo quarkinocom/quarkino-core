@@ -32,7 +32,7 @@ notes: "To an agent who can take a chat now, or to a team with somebody who can;
 | S3  | a lead moves a queued chat to an agent on another team                         | 200; ACTIVE, `acceptedAt` stamped                                      | happy      |
 | S4  | target with no profile, no heartbeat, at their limit, off the team; empty team | 422 `transfer_target_unavailable`; nothing moves                       | validation |
 | S5  | an inactive team                                                               | 422                                                                    | validation |
-| S6  | not theirs without assign; nothing live                                        | 409 `not_assigned_to_you`; 409 `chat_not_live`                         | conflict   |
+| S6  | not theirs without assign; nothing live; an offered chat                       | 409 `not_assigned_to_you`; `chat_not_live`; `chat_transfer_refused`    | conflict   |
 | S7  | its agent sends two transfers at once (rendezvous on the row lock)             | one 200, one 409 `not_assigned_to_you`; one move, one public event     | conflict   |
 | S8  | oversee alone; `oversee@all_orgs` with assign on another organisation's        | 403; 403 `cross_organization_write`                                    | forbidden  |
 | S9  | another team's, another organisation's, a missing one                          | 404                                                                    | notfound   |

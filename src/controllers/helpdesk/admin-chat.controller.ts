@@ -77,6 +77,12 @@ export async function postChatConversion(
   reply: FastifyReply,
 ) {
   const scope = await scopeOf(request);
-  await convertChatToTicket(scope, request.params.id, request.body, request.log);
+  await convertChatToTicket(
+    scope,
+    { assign: mayAssign(request) },
+    request.params.id,
+    request.body,
+    request.log,
+  );
   return reply.code(201).send(await getConversation(scope, request.params.id, request.log));
 }

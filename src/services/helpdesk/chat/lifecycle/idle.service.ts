@@ -51,9 +51,12 @@ export interface IdleSweepResult {
   closed: number;
 }
 
-/** A seam for the race tests: called once a pass has read its rows, before it locks any. */
+/** Seams for the race tests: each called once a pass has read its rows, before it locks any. */
 export interface IdleSweepHooks {
+  /** The warn-and-end pass's. */
   afterRead?: () => Promise<void>;
+  /** The close pass's own: called once it has read the conversations it may close. */
+  afterClosableRead?: () => Promise<void>;
 }
 
 /** Every organisation's timings, read once per sweep. */
@@ -189,7 +192,9 @@ export async function runChatIdleSweep(
     }
   }
 
-  for (const row of await findEndedChatConversations(now, IDLE_PASS_LIMIT)) {
+  const closable = await findEndedChatConversations(now, IDLE_PASS_LIMIT);
+  await options.hooks?.afterClosableRead?.();
+  for (const row of closable) {
     const timings = await timingsOf(row.organizationId);
     if (now.getTime() - row.lastEndedAt.getTime() < timings.reopenMs) continue;
     const closed = await guarded(log, "close", row.conversationId, () =>

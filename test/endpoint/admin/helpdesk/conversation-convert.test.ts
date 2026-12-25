@@ -126,6 +126,16 @@ describe("POST /admin/helpdesk/conversations/{id}/convert-to-ticket — a chat b
       metadata: { ticketNumber: 1, endedSessionId: session.id },
     });
     expect((await stored(c.id)).isOpen).toBe(true);
+    // The desk's thread read carries the new event types (its payload schema is open).
+    const thread = await app.inject({
+      method: "GET",
+      url: `${DESK}/${c.id}/messages`,
+      headers: agent.headers,
+    });
+    expect(thread.statusCode, thread.body).toBe(200);
+    expect(
+      (thread.json().messages as { event: { type?: string } | null }[]).map((m) => m.event?.type),
+    ).toEqual(expect.arrayContaining(["chat_converted", "ticket_status"]));
     // From now on the conversation takes no new chat session.
     expect(await reopenChat(undefined, c.id)).toEqual({ kind: "refused", reason: "ticket" });
   });
@@ -151,6 +161,19 @@ describe("POST /admin/helpdesk/conversations/{id}/convert-to-ticket — a chat b
       expectError(await convert(closed.id, agent.headers, { subject: "x" }), 409, "CONFLICT").key,
     ).toBe("helpdesk.closed_read_only");
     expect(await prisma.helpdeskTicket.count()).toBe(1);
+  });
+
+  it("S9 409 · ownership — somebody else's live chat without helpdesk:assign: not_assigned_to_you; a lead converts it", async () => {
+    const { a, t, c, session } = await world();
+    const colleague = await operator(app, a, ["helpdesk:work"], [t]);
+    const refused = await convert(c.id, colleague.headers, { subject: "Mine now" });
+    expect(expectError(refused, 409, "CONFLICT").key).toBe("helpdesk.not_assigned_to_you");
+    expect((await sessionOf(session.id)).state).toBe("ACTIVE");
+    expect(await prisma.helpdeskTicket.count()).toBe(0);
+    const lead = await operator(app, a, ["helpdesk:work", "helpdesk:assign"], [t]);
+    const res = await convert(c.id, lead.headers, { subject: "Follow up" });
+    expect(res.statusCode, res.body).toBe(201);
+    expect((await sessionOf(session.id)).endedBy).toBe("converted");
   });
 
   it("S4 409 · race — convert and end at once: one ticket, the session ended once, whichever went first", async () => {

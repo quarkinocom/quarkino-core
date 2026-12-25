@@ -161,6 +161,7 @@ ticket.
 | Ended while the conversion waited          | 201; the end keeps its own `endedBy` | —                 |
 | A ticket already                           | 409 `helpdesk.ticket_exists`         | Work the ticket   |
 | The conversation is closed                 | 409 `helpdesk.closed_read_only`      | Open a new ticket |
+| Somebody else's live chat, without assign  | 409 `helpdesk.not_assigned_to_you`   | Ask a lead        |
 
 **What else changes.** `helpdesk.conversation.converted_to_ticket` in the audit log; the ticket's
 NEW → OPEN move written as an internal event.

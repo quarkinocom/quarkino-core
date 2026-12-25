@@ -81,6 +81,15 @@ describe("POST /admin/helpdesk/conversations/{id}/end — the agent ends a live 
       metadata: { sessionId: session.id, by: "agent", missed: true },
     });
     expect((await stored(c.id)).isOpen).toBe(true);
+    const thread = await app.inject({
+      method: "GET",
+      url: `${DESK}/${c.id}/messages`,
+      headers: agent.headers,
+    });
+    expect(thread.statusCode, thread.body).toBe(200);
+    expect(
+      (thread.json().messages as { event: { type?: string } | null }[]).map((m) => m.event?.type),
+    ).toContain("chat_ended");
   });
 
   it("S2 200 · round-trip — a lead with helpdesk:assign ends somebody else's, and a queued one", async () => {

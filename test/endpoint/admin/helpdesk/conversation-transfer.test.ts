@@ -146,6 +146,15 @@ describe("POST /admin/helpdesk/conversations/{id}/transfer — hand a live chat 
     });
     expect(JSON.stringify(entry!.metadata)).not.toContain("knows billing");
     expect(await auditOf("helpdesk.conversation.assigned")).toHaveLength(1);
+    const thread = await app.inject({
+      method: "GET",
+      url: `${DESK}/${c.id}/messages`,
+      headers: peer.headers,
+    });
+    expect(thread.statusCode, thread.body).toBe(200);
+    expect(
+      (thread.json().messages as { event: { type?: string } | null }[]).map((m) => m.event?.type),
+    ).toContain("chat_transferred");
   });
 
   it("S2 200 · round-trip — to a team: QUEUED there, unowned, routed; the visitor told the team's name", async () => {
@@ -239,6 +248,21 @@ describe("POST /admin/helpdesk/conversations/{id}/transfer — hand a live chat 
     await available(a, peer.id);
     const none = await transfer(plain.id, agent.headers, { toAgentId: peer.id, note: "x" });
     expect(expectError(none, 409, "CONFLICT").key).toBe("helpdesk.chat_not_live");
+    // An offered chat (accept mode) waits on its offer: the machine refuses the move.
+    const offered = await conversation(a.id, { departmentId: t1.id, assigneeId: agent.id });
+    await prisma.helpdeskChatSession.create({
+      data: {
+        conversationId: offered.id,
+        organizationId: a.id,
+        departmentId: t1.id,
+        state: "OFFERED",
+        agentId: agent.id,
+        firstSeq: 1,
+      },
+    });
+    const waiting = await transfer(offered.id, agent.headers, { toAgentId: peer.id, note: "x" });
+    expect(expectError(waiting, 409, "CONFLICT").key).toBe("helpdesk.chat_transfer_refused");
+    expect((await stored(offered.id)).assigneeId).toBe(agent.id);
   });
 
   it("S7 409 · conflict — race: its agent sends two transfers at once; one moves it, the other is refused", async () => {
