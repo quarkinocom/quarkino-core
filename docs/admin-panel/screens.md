@@ -49,6 +49,14 @@ took the address meanwhile: ask again with another) or `expired` (ask again). Ta
 - **Inbox**: `/me/notifications`, live through the stream. `/me/inbox` is another list; read both
   scenario documents before choosing.
 
+**What every organisation shares (#222).** For an operator acting in one organisation of several, these screens are read
+only: `roles`, features, tax, shipping (gift packaging is theirs), redirects, menus, customer groups,
+price lists, campaigns, currencies, places and packs, the order workflow, stock reasons, profile fields, terms documents,
+upload policies, notification events, texts and reminders, wallet top-up amounts, and the labels themselves. Show the list and hide its buttons: a write answers 403 `organization.instance_only`. Say once, above the
+list, that it is changed from the instance's own organisation. **Not even read by them**, with the same 403: the whole of
+`service-clients` and `instance` (their menu items are left out), and the tabs for notification channels, carriers and
+broken addresses. The counts `memberCount`, `answerCount` and `assetCount` are absent for them: draw nothing, not zero.
+
 ### `global-search`
 
 `GET /admin/search`: grouped hits, filtered by what the operator may see, each with an `adminPath`.
@@ -803,6 +811,10 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   `agreedTerms` (`key`, `version`, `versionId`, or null) opens the terms it was placed under
   ([documents](#documents)). `refundSupported: false` means the gateway cannot give the money back:
   offer no gateway refund.
+- **The history.** Each of `events` is `{ type, message, note, createdAt }`. `message` is in the
+  reader's language, made when it is read (#312); an event stored before keeps its English sentence.
+  `note` is what an operator typed on the move, for colleagues: show it apart from the message, as
+  the team's. The customer never sees it. The same text and note are in the timeline's payload.
 - **Moves.** Send `expectedState` with `PATCH …/status`: an order no longer in it is 409
   `common.changed_since_read` and nothing is written. Cancelling a placed order needs a `reason` (422
   `order.cancel_reason_required`): the operators' note, which the customer never sees. Offer

@@ -1086,6 +1086,7 @@ export const ERROR_KEYS: readonly string[] = [
   "organization.already_a_member",
   "organization.cannot_leave_root",
   "organization.form_store_unavailable",
+  "organization.instance_only",
   "organization.invitation_already_accepted",
   "organization.invitation_already_pending",
   "organization.invitation_email_required",

@@ -766,6 +766,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   templateResponseSchema: "one template's declared variables",
   orderComponentSchema: "one order's lines and events",
   customerOrderComponentSchema: "one order's lines, as its customer may see them (F-065)",
+  adminOrderComponentSchema: "one order's lines and events, as an operator reads them (#312)",
   phoneProofOrderComponentSchema:
     "one order's lines, as a guest who proved it with its phone may see them",
   orderWorkflowResponseSchema: "the workflow definition — states and transitions",

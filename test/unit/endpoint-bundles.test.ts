@@ -4,6 +4,7 @@ import {
   BUNDLE_SECTION_END,
   BUNDLE_SECTION_START,
   crossLaneRouteCollisions,
+  reachOf,
   renderBundleSections,
   resolveBundles,
   sizeWarnings,
@@ -227,23 +228,37 @@ describe("rendering", () => {
   };
 
   it("says so plainly when nothing in the suite reaches the bundle", () => {
-    const block = renderBundleSections([cartBundle], noWork);
+    const block = reachOf(cartBundle, noWork);
     expect(block).toContain("No test file in the suite reaches any of them");
     expect(block).not.toContain("read those before writing new files");
   });
 
   it("counts what exists, and tells the reader to go and read it", () => {
-    const block = renderBundleSections([cartBundle], {
+    const work = {
       documented: new Set(["GET /cart/"]),
       byPath: new Map([
         ["/cart/", { endpointTests: ["test/endpoint/cart/cart.test.ts"], otherTests: [] }],
       ]),
-    });
-    expect(block).toContain("1 of them already have a scenario document");
+    };
+    expect(renderBundleSections([cartBundle], work)).toContain(
+      "1 of them already have a scenario document",
+    );
+    const block = reachOf(cartBundle, work);
     expect(block).toContain("1 already reached by a test under `test/endpoint/`");
     expect(block).toContain("1 reached by nothing");
     expect(block).toContain("read those before writing new files");
-    expect(block).not.toContain("none of which has a scenario document");
+  });
+
+  it("🔴 keeps the counts out of the document, so a new test cannot make it stale", () => {
+    const reached = {
+      documented: new Set(["GET /cart/"]),
+      byPath: new Map([
+        ["/cart/", { endpointTests: ["test/endpoint/cart/cart.test.ts"], otherTests: [] }],
+      ]),
+    };
+    expect(renderBundleSections([cartBundle], reached)).toBe(
+      renderBundleSections([cartBundle], { ...reached, byPath: new Map() }),
+    );
   });
 });
 

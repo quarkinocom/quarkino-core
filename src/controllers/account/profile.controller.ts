@@ -21,6 +21,9 @@ export async function patchMyProfile(
   // here and separately rejected (422) by the service.
   if (typeof request.body.preferredLocale === "string") {
     request.userLocale = request.body.preferredLocale;
+    // The language was negotiated before the handler, once the guards ran
+    // (#312): asked again, with the language just set.
+    request.localeCode = undefined;
   }
   const effectiveLocale = await resolveRequestLocale(request);
   const steppedUp = verifyStepUpToken(

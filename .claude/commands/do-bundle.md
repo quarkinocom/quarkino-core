@@ -124,7 +124,8 @@ Everything after this happens inside `../qc-wt$2`.
 
 For each endpoint on the issue's checklist, in order:
 
-1. **Audit what already exists first.** Grep for the route path in `test/` before assuming a gap. A
+1. **Audit what already exists first.** `npm run gen:bundles -- --reach` prints
+   what the suite reaches per bundle; grep for the route path in `test/` too before assuming a gap. A
    bundle's generated "Current state" line has been wrong before — T30.8's said all eight endpoints
    were uncovered and two of its acceptance criteria were already met. Where coverage exists,
    reference it from the scenario document rather than writing a second test of one rule; two tests

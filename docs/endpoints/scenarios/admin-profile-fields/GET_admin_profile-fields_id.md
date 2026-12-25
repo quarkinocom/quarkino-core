@@ -13,6 +13,9 @@ notes: "Readable by a user administrator as well as a configurator — seeing wh
 
 # GET /admin/profile-fields/{id} — scenarios
 
+For an operator acting for one organisation `answerCount` is left out, since it counts everybody's (#222), covered by
+`test/endpoint/_meta/instance-writes.test.ts`.
+
 - **Auth:** admin, `profile_fields.view` · **Test:** `test/endpoint/admin/profile-field-endpoints.test.ts`
 
 ## Scenarios

@@ -431,7 +431,7 @@ export async function addLineToOrder(
     if (!sold) {
       await appendOrderEvent(orderId, {
         type: "stock_unavailable_at_sale",
-        message: "The added piece was not available to sell.",
+        messageKey: "order.event.added_piece_unavailable",
         metadata: { pieces: [{ productEntryId: input.productEntryId, productUnitId }] },
       });
     }

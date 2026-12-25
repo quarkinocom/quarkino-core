@@ -4,6 +4,7 @@ Messages the clock sends: "your hold ends soon", "your order waits to be paid", 
 
 ## Who, and what must be true first
 
+- **Changing a reminder is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Operator** "System > Notifications", tab "Reminders": `notifications.list`, `.view`, `.edit`. The occurrences also ask that they speak for the platform: 403 otherwise.
 - The module with the scanner. Four belong to commerce; the fifth, `membership.expiring` (F-235), to the module that composes the membership scanner (_unverified_ which). An instance without them has an empty list.
 - The reminder's event on, with a route and a text. A marketing one also needs `{{unsubscribeUrl}}` in its text and a lawful basis per recipient.

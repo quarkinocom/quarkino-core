@@ -40,6 +40,8 @@ export default function adminLabelRoutes(fastify: FastifyInstance) {
   // A label is shared by every organisation, and the list of who may use it names
   // the operators of all of them (#222): one of them neither reads nor replaces it.
   const operatorsOfTheInstance = instanceOnly("content:manage", "label.operators_instance_only");
+  // The words themselves are shared as well; putting one on a record is not.
+  const words = instanceOnly("content:manage", "organization.instance_only");
 
   fastify.get<{ Querystring: ListQueryInput & { ownerType?: string } }>(
     "/",
@@ -69,6 +71,7 @@ export default function adminLabelRoutes(fastify: FastifyInstance) {
   }>(
     "/",
     {
+      onRequest: words,
       schema: {
         tags: ["admin-labels"],
         summary: "Create a label",
@@ -95,6 +98,7 @@ export default function adminLabelRoutes(fastify: FastifyInstance) {
   }>(
     "/:id",
     {
+      onRequest: words,
       schema: {
         tags: ["admin-labels"],
         summary: "Rename a label, and name it in other languages",
@@ -154,6 +158,7 @@ export default function adminLabelRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string } }>(
     "/:id",
     {
+      onRequest: words,
       schema: {
         tags: ["admin-labels"],
         summary: "Delete a label and every mark it made",

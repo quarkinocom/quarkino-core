@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   getDivisionPack,
   getDivisionPacks,
@@ -26,8 +27,8 @@ export default function adminDivisionPackRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("division_packs.list", "division_packs.list");
   const can_view = fastify.requirePermission("division_packs.view", "division_packs.view");
-  const can_create = fastify.requirePermission("division_packs.create", "division_packs.create");
-  const can_destroy = fastify.requirePermission("division_packs.destroy", "division_packs.destroy");
+  const can_create = instanceWrite(fastify, "division_packs.create", "division_packs.create");
+  const can_destroy = instanceWrite(fastify, "division_packs.destroy", "division_packs.destroy");
 
   const tag = "admin-division-packs";
   const sec = [{ cookieAuth: [] }];

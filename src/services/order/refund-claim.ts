@@ -364,7 +364,7 @@ export async function recordGatewayRefundedTotal(
       orderId,
       {
         type: "partially_refunded",
-        message: "Part of the payment was refunded at the gateway.",
+        messageKey: "order.event.partially_refunded",
         metadata: { refundedMinor: refundedTotalMinor },
       },
       tx,

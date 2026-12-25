@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceRead, instanceWrite } from "../../plugins/instance-guard.js";
 import {
   getNotFoundPaths,
   postNotFoundDismiss,
@@ -83,11 +84,17 @@ export default function adminLinkRoutes(fastify: FastifyInstance) {
   const can_create = fastify.requirePermission("links.create", "links.create");
   const can_edit = fastify.requirePermission("links.edit", "links.edit");
   const can_destroy = fastify.requirePermission("links.destroy", "links.destroy");
+  // A redirect and a path not found are the site's; a short link and a check are
+  // the organisation's own.
+  const site_create = instanceWrite(fastify, "links.create", "links.create");
+  const site_edit = instanceWrite(fastify, "links.edit", "links.edit");
+  const site_destroy = instanceWrite(fastify, "links.destroy", "links.destroy");
 
   fastify.get<{ Querystring: NotFoundListQuery }>(
     "/not-found",
     {
-      onRequest: can_list,
+      // The addresses asked for on every organisation's pages.
+      onRequest: instanceRead(fastify, "links.list", "GET /admin/links/not-found"),
       schema: {
         tags: ["admin-links"],
         summary: "Collected broken URLs, busiest first",
@@ -106,7 +113,7 @@ export default function adminLinkRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string } }>(
     "/not-found/:id/dismiss",
     {
-      onRequest: can_edit,
+      onRequest: site_edit,
       schema: {
         tags: ["admin-links"],
         summary: "Take a collected URL out of the queue",
@@ -125,7 +132,7 @@ export default function adminLinkRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string } }>(
     "/not-found/:id/restore",
     {
-      onRequest: can_edit,
+      onRequest: site_edit,
       schema: {
         tags: ["admin-links"],
         summary: "Put a dismissed URL back in the queue",
@@ -180,7 +187,7 @@ export default function adminLinkRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: RedirectInput }>(
     "/redirects",
     {
-      onRequest: can_create,
+      onRequest: site_create,
       schema: {
         tags: ["admin-links"],
         summary: "Create a redirect",
@@ -207,7 +214,7 @@ export default function adminLinkRoutes(fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string }; Body: Partial<RedirectInput> }>(
     "/redirects/:id",
     {
-      onRequest: can_edit,
+      onRequest: site_edit,
       schema: {
         tags: ["admin-links"],
         summary: "Change a redirect",
@@ -235,7 +242,7 @@ export default function adminLinkRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string } }>(
     "/redirects/:id",
     {
-      onRequest: can_destroy,
+      onRequest: site_destroy,
       schema: {
         tags: ["admin-links"],
         summary: "Delete a redirect",
@@ -251,7 +258,7 @@ export default function adminLinkRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: Omit<RedirectInput, "sourcePath"> }>(
     "/not-found/:id/redirect",
     {
-      onRequest: can_create,
+      onRequest: site_create,
       schema: {
         tags: ["admin-links"],
         summary: "Turn a collected broken URL into a redirect, in one action",

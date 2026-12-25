@@ -8,6 +8,7 @@ do anything in the back office. This file is about the role itself; giving one t
 
 ## Who, and what must be true first
 
+- **Making, changing or removing a role, and what it holds, is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Operator** with `users:manage`, which delivers `roles.list`, `roles.view`, `roles.create`,
   `roles.edit`, `roles.destroy` and `roles.permit`. The narrower `users:read` delivers none of them.
 - **Rank.** A role has a `level`, 0 to 1000. The actor's own level is the highest among the roles they

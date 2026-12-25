@@ -309,7 +309,13 @@ export async function createOrder(
                 ...(l.origin ? { origin: l.origin } : {}),
               })),
             },
-            events: { create: { type: "created", message: `Order placed (${orderNumber}).` } },
+            events: {
+              create: {
+                type: "created",
+                messageKey: "order.event.created",
+                params: { orderNumber },
+              },
+            },
           },
           include: orderInclude,
         });
@@ -667,16 +673,33 @@ export function findUnpaidOrdersFromCart(
   });
 }
 
+/**
+ * What an event says, kept as a catalogue key and its values, and made into
+ * text when it is read, in the reader's language (#312). There is no free
+ * `message` here on purpose: a sentence written in English would be English for
+ * every reader, and an operator's words go in `note`, which only operators read.
+ */
+export interface OrderEventInput {
+  type: string;
+  messageKey: string;
+  params?: Prisma.InputJsonObject;
+  /** What an operator typed, for colleagues. Never shown to the customer (F-065). */
+  note?: string | null;
+  metadata?: Prisma.InputJsonValue;
+}
+
 export function appendOrderEvent(
   orderId: string,
-  input: { type: string; message?: string | null; metadata?: Prisma.InputJsonValue },
+  input: OrderEventInput,
   client: Prisma.TransactionClient = prisma,
 ) {
   return client.orderEvent.create({
     data: {
       orderId,
       type: input.type,
-      message: input.message ?? null,
+      messageKey: input.messageKey,
+      ...(input.params !== undefined ? { params: input.params } : {}),
+      note: input.note?.trim() || null,
       ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
     },
   });

@@ -1,3 +1,4 @@
+import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 import {
   addUserToGroup,
   createCustomerGroup,
@@ -97,7 +98,13 @@ function parseDate(value: string | null | undefined, field: string): Date | null
   return parsed;
 }
 
-export async function listCustomerGroupsForAdmin(query: ListQueryInput = {}) {
+/** Who is in a group is counted over every account, so only for who speaks for the instance (#222). */
+const memberCountOf = async (id: string, reach: OrgReach) =>
+  speaksForTheInstance(reach)
+    ? { memberCount: (await countCustomerGroupReferences(id)).members }
+    : {};
+
+export async function listCustomerGroupsForAdmin(query: ListQueryInput, reach: OrgReach) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = customerGroupListContract.resolve(query, dateContext);
   const { rows, total } = await listCustomerGroupsPage({
@@ -109,17 +116,17 @@ export async function listCustomerGroupsForAdmin(query: ListQueryInput = {}) {
   const withCounts = await Promise.all(
     rows.map(async (row) => ({
       ...toGroupDTO(row),
-      memberCount: (await countCustomerGroupReferences(row.id)).members,
+      ...(await memberCountOf(row.id, reach)),
     })),
   );
   return { groups: withCounts, ...pageMeta(total, page) };
 }
 
 /** One group with its member count, as the list shows it (#129). */
-export async function getCustomerGroupForAdmin(id: string) {
+export async function getCustomerGroupForAdmin(id: string, reach: OrgReach) {
   const row = await findCustomerGroupById(id);
   if (!row) throw new NotFoundError({ messageKey: "customer_group.not_found" });
-  return { ...toGroupDTO(row), memberCount: (await countCustomerGroupReferences(id)).members };
+  return { ...toGroupDTO(row), ...(await memberCountOf(id, reach)) };
 }
 
 /** One price list, as the list shows it (#129). */

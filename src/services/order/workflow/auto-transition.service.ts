@@ -71,7 +71,8 @@ export async function runDueAutoTransitions(): Promise<AutoTransitionSweepResult
               // A timed cancellation is the shop's own decision, so it satisfies
               // the explicit-confirmation guard a customer would have to pass.
               confirm: true,
-              note: `Automatic: ${transition.label} after ${minutes} minutes.`,
+              messageKey: "order.event.auto_transition",
+              params: { label: transition.label, minutes },
             },
           );
           moved += 1;

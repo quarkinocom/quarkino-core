@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   getCurrencies,
   getCurrency,
@@ -38,8 +39,8 @@ export default function adminCurrencyRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("currencies.list", "currencies.list");
   const can_view = fastify.requirePermission("currencies.view", "currencies.view");
-  const can_create = fastify.requirePermission("currencies.create", "currencies.create");
-  const can_edit = fastify.requirePermission("currencies.edit", "currencies.edit");
+  const can_create = instanceWrite(fastify, "currencies.create", "currencies.create");
+  const can_edit = instanceWrite(fastify, "currencies.edit", "currencies.edit");
 
   const tag = "admin-currencies";
   const sec = [{ cookieAuth: [] }];

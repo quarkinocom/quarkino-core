@@ -120,12 +120,28 @@ export const orderEventComponentSchema = {
   required: ["type", "createdAt"],
   properties: {
     type: { type: "string" },
+    /** In the reader's language, made when it is read (#312). */
     message: { type: ["string", "null"] },
     createdAt: { type: "string", format: "date-time" },
   },
 } as const;
 
 const orderEventSchema = { $ref: "OrderEvent#" } as const;
+
+/**
+ * An event as an operator reads it: the same, with the note a colleague typed
+ * on the move (#312). Its own component, used only by `AdminOrder`, so a
+ * customer's order cannot carry the note by sharing a schema (F-065).
+ */
+export const adminOrderEventComponentSchema = {
+  ...orderEventComponentSchema,
+  $id: "AdminOrderEvent",
+  required: ["type", "createdAt", "note"],
+  properties: {
+    ...orderEventComponentSchema.properties,
+    note: { type: ["string", "null"] },
+  },
+} as const;
 
 /**
  * Where an order is going: the address as it stood when it was set, frozen
@@ -535,6 +551,8 @@ export const adminOrderComponentSchema = {
   $id: "AdminOrder",
   properties: {
     ...orderComponentSchema.properties,
+    /** The history, each event with its note (#312). */
+    events: { type: "array", items: { $ref: "AdminOrderEvent#" } },
     /** Who physically received the goods. Personal data; operator-only. */
     handedOverTo: { type: ["string", "null"] },
     /** The operator who handed them over. */

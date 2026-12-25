@@ -4,6 +4,7 @@ Putting a file back: correct four hundred prices, bring in customers, add redire
 
 ## Who, and what must be true first
 
+- **Redirects, places and customers** are the instance's: an operator of one organisation is not offered those files, and naming one is 404 `transfer.unknown_definition` (#222).
 - A signed-in operator with the importer's **write** permission. "Imports" is in the menu (`/data/imports`) if at least one importer is allowed.
 - A file: `.csv`, `.xlsx` or `.jsonl`, up to 25 MB, its first row naming the columns by key or by English label. The size and the types are the `import_file` upload policy, which an administrator may edit.
 - An object store. The worker is not needed: preview and apply run inside the request.

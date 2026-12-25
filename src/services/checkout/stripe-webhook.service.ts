@@ -99,7 +99,7 @@ async function onPaymentSucceeded(event: UnrecordedGatewayEvent): Promise<boolea
     toStateKey,
     { kind: "system", reason: "stripe-webhook" },
     {
-      note: "Payment received.",
+      messageKey: "order.event.payment_received",
     },
   );
   return true;
@@ -118,7 +118,10 @@ async function onPaymentFailed(event: UnrecordedGatewayEvent): Promise<boolean> 
   // the thing the customer retries against, so `startPaymentForOrder` SHOULD
   // take its resume branch here — Stripe is the one provider that implements
   // `resume`. Clearing it would strand a live intent and open a second one.
-  await appendOrderEvent(order.id, { type: "payment_failed", message: "Payment failed." });
+  await appendOrderEvent(order.id, {
+    type: "payment_failed",
+    messageKey: "order.event.payment_failed",
+  });
   return true;
 }
 
@@ -162,7 +165,7 @@ async function onChargeRefunded(event: UnrecordedGatewayEvent): Promise<boolean>
   if (!target) {
     // No refunded state reachable from here — record it and let ops decide.
     await updateOrder(order.id, { paymentStatus: "REFUNDED" });
-    await appendOrderEvent(order.id, { type: "refunded", message: "Payment refunded." });
+    await appendOrderEvent(order.id, { type: "refunded", messageKey: "order.event.refunded" });
     return true;
   }
   await transitionOrder(
@@ -170,7 +173,7 @@ async function onChargeRefunded(event: UnrecordedGatewayEvent): Promise<boolean>
     target,
     { kind: "system", reason: "stripe-refund" },
     {
-      note: "Payment refunded.",
+      messageKey: "order.event.refunded",
       // Stripe already moved the money; asking it again would refund twice.
       skipEffectKeys: ["pre.refund_payment"],
     },

@@ -9267,6 +9267,37 @@ organisation of several; whoever speaks for the instance is answered as before.
 | `GET` and `PUT /admin/labels/{id}/operators`                                     | behaviour | 403 `label.operators_instance_only`: the list names the operators of every organisation                                                                                   |
 | A module's payable kind (`payments.payable.kind`, experimental)                  | behaviour | `organizationOf` is required: a kind without it is refused when it is defined                                                                                             |
 
+### Behaviour: what every organisation shares is written by the instance (#222)
+
+About an operator who acts in one organisation of several; whoever speaks for the instance (acting in its own
+organisation, or holding the permission for every one) is answered as before, and so is an instance with one
+organisation. Each write below answers 403 `organization.instance_only`, before the body or the record is looked
+at. Before, it was done, for every organisation at once. Reading is as it was, but for the last rows.
+
+| Surface                                                                                                                                              | Change    | Detail                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
+| `POST /admin/roles`, `PATCH` and `DELETE /admin/roles/{id}`, `PUT /admin/roles/{id}/capabilities`                                                    | behaviour | A role is held in every organisation. Giving one to a member of their own organisation is unchanged  |
+| `POST`, `PATCH`, `DELETE` under `/admin/shipping/zones`, `/methods`, `/rates`, `/slots`, `/carriers`, and a method's `/window` and `/slots`          | behaviour | Gift packaging is an organisation's own, and unchanged                                               |
+| `POST` and `PATCH` under `/admin/tax/classes` and `/admin/tax/rates`                                                                                 | behaviour | Zones, and every removal, keep their own keys                                                        |
+| `POST /admin/links/redirects`, `PATCH` and `DELETE /admin/links/redirects/{id}`, `POST /admin/links/not-found/{id}/dismiss`, `/restore`, `/redirect` | behaviour | Short links and link checks are an organisation's own, and unchanged                                 |
+| Every write under `/admin/commerce/groups`, `/admin/commerce/price-lists`, `/admin/campaigns`                                                        | behaviour | Coupons are an organisation's own, and unchanged                                                     |
+| Every write under `/admin/currencies`, `/admin/divisions`, `/admin/division-packs`                                                                   | behaviour |                                                                                                      |
+| Every write under `/admin/order-workflow`, `/admin/inventory/reasons`, `/admin/wallet/top-up-products`                                               | behaviour |                                                                                                      |
+| Every write under `/admin/menus`, `/admin/documents`, `/admin/profile-fields`                                                                        | behaviour |                                                                                                      |
+| Every write under `/admin/upload-policies` but `/{id}/simulate`                                                                                      | behaviour |                                                                                                      |
+| Every write under `/admin/notifications/channels`, `/admin/notifications/events`, `/admin/notifications/reminders`                                   | behaviour | The tests that send a message included                                                               |
+| `PUT /admin/features`, `PATCH /admin/features/{key}`                                                                                                 | behaviour |                                                                                                      |
+| `POST`, `PATCH`, `DELETE` under `/admin/service-clients`                                                                                             | behaviour |                                                                                                      |
+| `POST /admin/labels`, `PATCH` and `DELETE /admin/labels/{id}`                                                                                        | behaviour | Putting a label on a record, and taking it off, is unchanged                                         |
+| `POST /admin/system/queues/{queue}/failed/{jobId}/retry`                                                                                             | behaviour |                                                                                                      |
+| `POST /admin/broadcasts/{id}/send`                                                                                                                   | behaviour | 403 `broadcast.instance_only`, as the rest of the broadcasts                                         |
+| `GET /admin/imports` and the import of `seo.redirects` and `geo.divisions`                                                                           | behaviour | Not offered, and 404 `transfer.unknown_definition`                                                   |
+| The labels' operators, `PUT /admin/i18n/locales`, `/admin/i18n/messages/*`                                                                           | behaviour | Open to who holds the capability for every organisation (`content:manage@all_orgs`), who was refused |
+| `GET /admin/system/info`, `/extension-points`, `/queues`, `/queues/{queue}/failed`                                                                   | behaviour | Reading too is the instance's: 403 `organization.instance_only`                                      |
+| `GET /admin/service-clients`, `/{id}`; `GET /admin/realtime`; `GET /admin/retention`, `/dry-run`                                                     | behaviour | As above. `GET /admin/navigation` leaves these screens, and the instance's, out                      |
+| `GET /admin/notifications/channels`, `/{id}`, `/{id}/patterns`; `GET /admin/shipping/carriers`, `/{id}`; `GET /admin/links/not-found`                | behaviour | As above                                                                                             |
+| `GET` of `/admin/commerce/groups`, `/admin/profile-fields`, `/admin/upload-policies`, each with its `/{id}`                                          | behaviour | `memberCount`, `answerCount` and `assetCount` are left out: they count every organisation's          |
+
 ## The helpdesk (D-011)
 
 The helpdesk module and the kernel foundations it rests on, step by step. Every row is additive
@@ -10226,3 +10257,25 @@ a service client bound to an organisation (#303).
 | Operation                              | Change  | Detail                                                                                                                                                                                                                                                |
 | -------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /me/data-export/{token}/download` | meaning | `orders[].events[]` is `{ type, label, at }`: `message` is gone, and `label` is what the person's order tracker shows for the event, in their language, or null. `orders[].cancelReason` is gone. The bundle is a file, not a schema `spec:diff` sees |
+
+### Changed: an order event's text is made when it is read, and the operator's note is apart (#312)
+
+| Operation                                                         | Change   | Detail                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/orders/{id}` and every response carrying `AdminOrder` | additive | `events[]` is the new `AdminOrderEvent` component: the `OrderEvent` fields and `note`, what an operator typed on the move. Only `AdminOrder` uses it                                                                                       |
+| Every response carrying `Order.events[]`                          | meaning  | `message` is in the reader's language, made from a catalogue key when it is read; an event stored before keeps its English sentence. An operator's note is no longer the message of a move: a move names the workflow's label, snapshotted |
+| `GET /admin/timeline/{targetType}/{targetId}`                     | meaning  | An order event's `payload` is its metadata plus `message`, in the reader's language, and `note` where there is one; before, it was the metadata alone, or the stored message when there was none                                           |
+| Database                                                          | additive | `order_events` gains `message_key`, `params` and `note`, all nullable. No row is rewritten                                                                                                                                                 |
+
+### Changed: the personal-data copy gives an operator's text only where the person's own pages show it (#312)
+
+| Operation                              | Change  | Detail                                                                                                                                                                                                                                                                                      |
+| -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/data-export/{token}/download` | meaning | `orders[].cancelReason` is back, given only when the person cancelled, else null. `payments[].reason` is null except for a refused payment. `wallets[].deposits[].reason`, `wallets[].holds[].reason` and `memberships[].usage[].reason` are gone. `wallets[].ledger[].reason` is unchanged |
+
+### Fixed: a WebSocket the client closed before it was served lets its place go (#312)
+
+| Operation                      | Change  | Detail                                                                                                                                                                                          |
+| ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/notifications/stream` | meaning | A socket the client closed between the upgrade and its subscription no longer stays counted. Before, the hub kept its connection, and the person's place among their connections, until restart |
+| `GET /realtime/ws`             | meaning | The same: a socket already closed when it is handed on is let go at once, and its ping timer stops                                                                                              |

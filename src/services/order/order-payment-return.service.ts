@@ -161,7 +161,7 @@ export async function recordPaymentReturned(
       orderId,
       {
         type: "payment_returned",
-        message: "Money received by hand was given back.",
+        messageKey: "order.event.payment_returned",
         metadata: {
           amountMinor: input.amountCents,
           method: input.method,
