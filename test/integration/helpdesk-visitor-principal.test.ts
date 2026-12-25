@@ -60,7 +60,7 @@ async function aVisitor() {
   const page = await widgetForPage(widget.key, SITE);
   const started = await startVisitor(page, { ip: `203.0.113.${(n % 250) + 1}` });
   // The route's order (D3): the token first, and the principal only from what it opened.
-  const visitor = await resolveVisitor(page, started.token);
+  const visitor = await resolveVisitor(page, started.token, "192.0.2.10");
   return { org, widget, visitor, topic: `helpdesk.thread:${unique()}` };
 }
 

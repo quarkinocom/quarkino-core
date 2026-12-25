@@ -30,6 +30,8 @@ const unique = () => `${Date.now().toString(36)}${(n += 1)}`;
 /** A fresh address for each start, so one test's count is not another's. */
 const address = () => `198.51.${(n += 1) % 250}.${Math.floor(Math.random() * 250) + 1}`;
 const SITE = "https://shop.example";
+/** The address a direct call to `resolveVisitor` arrives from: it is required, so a ban cannot be skipped. */
+const TEST_IP = "192.0.2.10";
 
 async function organization(status: "ACTIVE" | "SUSPENDED" = "ACTIVE") {
   return prisma.organization.create({
@@ -124,7 +126,7 @@ describe("the visitor token", () => {
     expect(row).toMatchObject({ widgetId: w.id, organizationId: w.organizationId, locale: "fa" });
     expect(row.userAgent!.length).toBe(256);
 
-    const resolved = await resolveVisitor(await page(w), started.token);
+    const resolved = await resolveVisitor(await page(w), started.token, TEST_IP);
     expect(resolved).toEqual({
       id: started.visitorId,
       organizationId: w.organizationId,
@@ -137,8 +139,8 @@ describe("the visitor token", () => {
     const pw = await page(await widget((await organization()).id));
     const a = await startVisitor(pw, { ip: address() });
     const b = await startVisitor(pw, { ip: address() });
-    expect((await resolveVisitor(pw, a.token)).id).toBe(a.visitorId);
-    expect((await resolveVisitor(pw, b.token)).id).toBe(b.visitorId);
+    expect((await resolveVisitor(pw, a.token, TEST_IP)).id).toBe(a.visitorId);
+    expect((await resolveVisitor(pw, b.token, TEST_IP)).id).toBe(b.visitorId);
     expect(a.visitorId).not.toBe(b.visitorId);
   });
 
@@ -149,8 +151,8 @@ describe("the visitor token", () => {
     const elsewhere = await page(await widget((await organization()).id));
     const { token } = await startVisitor(await page(x), { ip: address() });
 
-    const here = await refusal(resolveVisitor(sibling, token));
-    const there = await refusal(resolveVisitor(elsewhere, token));
+    const here = await refusal(resolveVisitor(sibling, token, TEST_IP));
+    const there = await refusal(resolveVisitor(elsewhere, token, TEST_IP));
     expect(here).toEqual({
       status: 401,
       key: "helpdesk.visitor_token_invalid",
@@ -180,7 +182,7 @@ describe("the visitor token", () => {
       revoked.token,
       other.token,
     ]) {
-      answers.push(await refusal(resolveVisitor(pw, token)));
+      answers.push(await refusal(resolveVisitor(pw, token, TEST_IP)));
     }
     expect(new Set(answers.map((a) => JSON.stringify(a))).size).toBe(1);
     expect(answers[0]).toMatchObject({ status: 401, key: "helpdesk.visitor_token_invalid" });
@@ -192,10 +194,10 @@ describe("the visitor token", () => {
     const seen = async () =>
       (await prisma.helpdeskVisitor.findUniqueOrThrow({ where: { id: visitorId } })).lastSeenAt;
     const first = await seen();
-    await resolveVisitor(pw, token, new Date(first.getTime() + 30_000));
+    await resolveVisitor(pw, token, TEST_IP, new Date(first.getTime() + 30_000));
     expect(await seen()).toEqual(first);
     const later = new Date(first.getTime() + 90_000);
-    await resolveVisitor(pw, token, later);
+    await resolveVisitor(pw, token, TEST_IP, later);
     expect(await seen()).toEqual(later);
   });
 
@@ -472,7 +474,7 @@ describe("linking a visitor on sign-in", () => {
       status: 401,
       key: "helpdesk.visitor_token_invalid",
     });
-    expect(await refusal(resolveVisitor(pw, token))).toMatchObject({ status: 401 });
+    expect(await refusal(resolveVisitor(pw, token, TEST_IP))).toMatchObject({ status: 401 });
     expect(
       (await prisma.helpdeskVisitor.findUniqueOrThrow({ where: { id: visitorId } })).userId,
     ).toBeNull();

@@ -194,7 +194,7 @@ export async function startOrResumeVisitor(
     return { created: false, visitorId: arrived.visitorId };
   }
   if (token !== undefined) {
-    const visitor = await resolveVisitor(widget, token, new Date(), arrival.ip);
+    const visitor = await resolveVisitor(widget, token, arrival.ip);
     return { created: false, visitorId: visitor.id };
   }
   const started = await startVisitor(widget, arrival);

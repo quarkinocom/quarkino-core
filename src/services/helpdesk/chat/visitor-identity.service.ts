@@ -309,26 +309,24 @@ async function siteVisitorAt(widget: PageWidget, token: string, now: Date) {
  * may carry the site's signed token instead (#183 D9): one the verifier
  * refuses is the same 401.
  *
- * Given the request's address `ip`, a standing ban of the visitor, of that
- * address or of its bucket is the same 401 too (D9), and the visitor's last
- * address is noted with its return. Every route passes it.
+ * The request's address `ip` is required, so no caller can skip the ban
+ * check by leaving it out (D9): a standing ban of the visitor, of that address
+ * or of its bucket is the same 401 too, and the visitor's last address is
+ * noted with its return.
  */
 export async function resolveVisitor(
   widget: PageWidget,
   token: unknown,
+  ip: string,
   now: Date = new Date(),
-  ip?: string,
 ): Promise<PresentedVisitor> {
   const row =
     widget.identityMode === "jwt" && looksSigned(token)
       ? await siteVisitorAt(widget, token, now)
       : await visitorAt(widget, token, now);
   if (!row) throw tokenInvalid();
-  let from: VisitorAddress | undefined;
-  if (ip !== undefined) {
-    from = await addressDigests(ip);
-    if (await banCovers(widget.organizationId, row.id, from, now)) throw tokenInvalid();
-  }
+  const from = await addressDigests(ip);
+  if (await banCovers(widget.organizationId, row.id, from, now)) throw tokenInvalid();
   await touchVisitor(row.id, now, new Date(now.getTime() - TOUCH_EVERY_MS), from);
   return {
     id: row.id,

@@ -67,7 +67,7 @@ export interface WidgetCall {
 export async function widgetCall(input: WidgetCallInput): Promise<WidgetCall> {
   const widget = await widgetForPage(input.key, input.origin);
   // The address too: a ban of the visitor, the address or its bucket is the one 401 (#183 D9).
-  const visitor = await resolveVisitor(widget, input.token, new Date(), input.ip);
+  const visitor = await resolveVisitor(widget, input.token, input.ip);
   const sessionUserId =
     input.sessionUserId !== null && (await linkingOffered(widget)) ? input.sessionUserId : null;
   return {

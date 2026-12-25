@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueueMocks } from "../../helpers/queue-mocks.js";
@@ -17,8 +18,17 @@ const { VISITOR_STARTS_PER_MINUTE, WIDGET_VISITOR_STARTS_PER_MINUTE, visitorStil
 const { limitsApi } = await import("../../../src/modules/kernel/public/limits.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { BANS, operator, rootOperator } = await import("../../helpers/helpdesk-desk.js");
-const { base, openChat, organization, prefix64, refusalOf, visitorOf, widget, widgetCall } =
-  await import("../../helpers/helpdesk-widget.js");
+const {
+  base,
+  headersOf,
+  openChat,
+  organization,
+  prefix64,
+  refusalOf,
+  visitorOf,
+  widget,
+  widgetCall,
+} = await import("../../helpers/helpdesk-widget.js");
 
 /**
  * A ban at the widget's routes (#183 D9): a banned visitor, a banned address
@@ -81,6 +91,106 @@ async function unknownTokenAnswer(w: { key: string }, ip: string) {
     await widgetCall(app, "GET", `${base(w)}/conversations`, { token: UNKNOWN_TOKEN, ip }),
   );
 }
+
+/**
+ * Every widget operation that takes the visitor header, read from the
+ * published spec so that a route added later is in this list without anyone
+ * remembering it. Each reaches a production caller of `resolveVisitor`
+ * (`widgetCall`, or the visitor start's resume), which must pass the address.
+ */
+const VISITOR_OPERATIONS: { method: "GET" | "POST"; path: string }[] = (() => {
+  const spec = JSON.parse(readFileSync("docs/endpoints/openapi.json", "utf8")) as {
+    paths: Record<string, Record<string, { parameters?: { in: string; name: string }[] }>>;
+  };
+  const out: { method: "GET" | "POST"; path: string }[] = [];
+  for (const [path, ops] of Object.entries(spec.paths)) {
+    if (!path.startsWith("/helpdesk/widgets/{key}")) continue;
+    for (const [method, op] of Object.entries(ops)) {
+      const takesVisitor = (op.parameters ?? []).some(
+        (p) => p.in === "header" && p.name === "x-helpdesk-visitor",
+      );
+      if (takesVisitor) out.push({ method: method.toUpperCase() as "GET" | "POST", path });
+    }
+  }
+  return out;
+})();
+
+/** A body each operation's schema accepts, so the handler (and the ban) is reached. */
+function requestFor(op: { method: string; path: string }) {
+  const PDF = Buffer.concat([
+    Buffer.from("%PDF-1.7\n"),
+    Buffer.alloc(64, 0x20),
+    Buffer.from("%%EOF"),
+  ]);
+  if (op.path.endsWith("/attachments")) {
+    const boundary = "----qcban";
+    return {
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="a.pdf"\r\n` +
+            "Content-Type: application/pdf\r\n\r\n",
+        ),
+        PDF,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    };
+  }
+  const bodies: Record<string, unknown> = {
+    "/conversations": { body: "hello", clientMessageId: randomUUID() },
+    "/messages": { body: "hello", clientMessageId: randomUUID() },
+    "/rating": { up: true },
+    "/receipts": { readSeq: 1 },
+    "/transcript": {},
+    "/typing": { active: true },
+    "/end": {},
+    "/visitors": {},
+  };
+  if (op.method === "GET") return { headers: {}, payload: undefined };
+  const tail = Object.keys(bodies).find((t) => op.path.endsWith(t));
+  return { headers: {}, payload: tail === undefined ? undefined : bodies[tail] };
+}
+
+describe("every production caller of resolveVisitor", () => {
+  it("🔒 a banned visitor is the unknown token's 401 at every operation that takes the visitor header", async () => {
+    expect(
+      VISITOR_OPERATIONS.length,
+      "the spec must list the widget's operations",
+    ).toBeGreaterThanOrEqual(14);
+    const { w, mod } = await world();
+    const ip = prefix64()(1);
+    const v = await visitorOf(app, w, ip);
+    const chat = await openChat(app, w, { token: v.token, ip });
+    await ban(mod.headers, { visitorId: v.visitorId });
+
+    for (const op of VISITOR_OPERATIONS) {
+      const url = op.path
+        .replace("{key}", w.key)
+        .replace("/conversations/{id}", `/conversations/${chat.conversation.id}`)
+        .replace("/attachments/{id}", "/attachments/cmz0000000000000000000000");
+      const answer = async (token: string) => {
+        const req = requestFor(op);
+        const options: Parameters<typeof app.inject>[0] = {
+          method: op.method,
+          url,
+          headers: { ...headersOf({ token }), ...req.headers },
+          remoteAddress: ip,
+        };
+        if (req.payload !== undefined) options.payload = req.payload as never;
+        return app.inject(options);
+      };
+      const unknown = refusalOf(await answer(UNKNOWN_TOKEN));
+      expect(unknown.status, `${op.method} ${op.path}: an unknown token must reach the 401`).toBe(
+        401,
+      );
+      const banned = await answer(v.token);
+      expect(
+        refusalOf(banned),
+        `${op.method} ${op.path} lets a banned visitor through, so its caller skipped the ban check: ${banned.statusCode} ${banned.body}`,
+      ).toEqual(unknown);
+    }
+  });
+});
 
 describe("a banned visitor", () => {
   it("🔒 every door is the 401 an unknown token gets, word for word, and a lift lets it back", async () => {
