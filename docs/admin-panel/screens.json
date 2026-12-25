@@ -460,9 +460,13 @@
     {
       "id": "helpdesk-desk",
       "phase": 9,
-      "title": "The helpdesk desk: queues, a conversation, its thread, the operator's writes and a live chat's end, transfer and conversion",
+      "title": "The helpdesk desk: queues, a conversation, its thread, the operator's writes, a live chat's end, transfer and conversion, and who can take it",
       "navigation": "engagement.helpdesk",
-      "match": ["/admin/helpdesk/conversations", "/admin/helpdesk/tickets"]
+      "match": [
+        "/admin/helpdesk/conversations",
+        "/admin/helpdesk/tickets",
+        "/admin/helpdesk/operators"
+      ]
     },
     {
       "id": "helpdesk-agent",

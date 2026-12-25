@@ -50,7 +50,7 @@ export interface AvailabilityInputs {
   /** False outside the team's office hours. */
   open: boolean;
   /** The available operators' rooms. */
-  rooms: readonly ChatRoom[];
+  rooms: readonly Pick<ChatRoom, "load" | "capacity">[];
   /** Chats waiting in the queue now. */
   queued: number;
   /** Null: no limit. */

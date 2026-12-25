@@ -1,0 +1,24 @@
+meta {
+  name: Do one thing to many conversations, one result per id
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{baseUrl}}/admin/helpdesk/conversations/bulk
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/helpdesk/conversations/bulk
+  Tier: authenticated-write · Auth: admin
+}

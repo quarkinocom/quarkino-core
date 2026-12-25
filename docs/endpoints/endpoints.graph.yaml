@@ -6078,6 +6078,16 @@ endpoints:
     dependsOn:
       - GET /admin/helpdesk/me
     settings: []
+  - id: GET /admin/helpdesk/operators
+    method: GET
+    path: /admin/helpdesk/operators
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
   - id: POST /admin/helpdesk/tickets
     method: POST
     path: /admin/helpdesk/tickets

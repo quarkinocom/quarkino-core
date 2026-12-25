@@ -82,6 +82,9 @@ const HELPDESK_WIDGET_API =
 const HELPDESK_BANS =
   "shipped with #183 D9 and no panel calls it yet; a ban by email or by account, a ban made from a conversation, and the bulk lift a busy desk asks for may join";
 
+const HELPDESK_OPERATORS =
+  "shipped with #183 and no panel calls it yet; a transfer's accept step, skills and a ticket capacity may add to what a row says, and a search by name may join once a team outgrows a page";
+
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
 
@@ -269,6 +272,7 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/helpdesk/bans": HELPDESK_BANS,
   "POST /admin/helpdesk/bans": HELPDESK_BANS,
   "DELETE /admin/helpdesk/bans/{id}": HELPDESK_BANS,
+  "GET /admin/helpdesk/operators": HELPDESK_OPERATORS,
 
   "GET /me/helpdesk/tickets": HELPDESK_REQUESTER,
   "POST /me/helpdesk/tickets": HELPDESK_REQUESTER,

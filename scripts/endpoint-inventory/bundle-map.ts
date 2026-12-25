@@ -4774,4 +4774,25 @@ export const BUNDLES: BundleDef[] = [
       "A banned visitor's open connection ends at its next recheck.",
     ],
   },
+  {
+    id: "T30.259",
+    title: "Who can take this: the transfer's and the assignment's picker",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/helpdesk/operators"],
+    routes: ["src/routes/helpdesk/admin-operators.routes.ts"],
+    focus:
+      "The operators of the acting organisation who may take a conversation or a team's work " +
+      "(#183). The scenario class is AGREEMENT: the picker decides nothing of its own, so every " +
+      "operator it offers is accepted by the assignment, its `takesChatNow` is the transfer's " +
+      "answer, and one it leaves out is refused, proved by sending the action for each.",
+    extraAcs: [
+      "Every operator listed is accepted by `POST …/assign`; one left out is its 422.",
+      "`takesChatNow` equals the transfer's answer, at and under a limit; `team.takesChatNow` the team transfer's.",
+      "Another organisation's operator is never listed, even with a row on this organisation's team.",
+      "Names only: no address and no phone.",
+    ],
+  },
 ];

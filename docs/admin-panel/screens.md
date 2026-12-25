@@ -1054,7 +1054,9 @@ The writes (#182 C5b):
   row; on a waiting chat it is the pickup, and a 409 `helpdesk.over_capacity` with
   `details: { load, capacity }` means the operator serves their chat limit: say "finish a chat
   first"), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
-  needs a note. Offer only `helpdesk:work` holders of the destination team as assignees.
+  needs a note. Fill the assignee picker from `GET /admin/helpdesk/operators?conversationId={id}`
+  (with `departmentId` when the team changes, #183): whoever it lists, the assignment accepts, and
+  anyone else is the 422 `helpdesk.assignee_not_eligible`, so offer exactly those rows.
 - **Fields**: `PATCH /conversations/{id} { tags }` and `PATCH /tickets/{conversationId} { status,
 priority, subject }`, each with `If-Match` (the conversation's `version`, the ticket's
   `updatedAt`); a 409 `helpdesk.conflict` means somebody else changed it: reload and re-apply.
@@ -1086,10 +1088,17 @@ A live chat (#183 D6), shown when the conversation's `session` is not null:
   had already ended (the visitor, the idle sweep): refresh. The conversation stays open for
   `helpdesk_chat_reopen_minutes`, so the thread stays writable and "convert to ticket" stays
   offered; show "chat ended" rather than moving it out of the list.
-- **Transfer**: `POST …/transfer { toAgentId? , toDepartmentId?, note }`, the note required. Offer
-  as agents only those the panel sees available (ONLINE and present); a 422
-  `helpdesk.transfer_target_unavailable` on the field means they went away meanwhile: ask for
-  another. The answer is `{ transfer }`, not the conversation: after a transfer to a team the
+- **Transfer**: `POST …/transfer { toAgentId? , toDepartmentId?, note }`, the note required. The
+  dialog's list is `GET /admin/helpdesk/operators?conversationId={id}` (with `departmentId` for an
+  agent on another team, #183): a row per operator who may work it there, with a status dot
+  (`status`, `present`), a load bar (`chat.load` of `chat.limit`, and whether the limit is their own,
+  the team's or the default 3, `chat.limitSource`), and `takesChatNow`. Offer only rows with
+  `takesChatNow: true` and grey the rest ("away", "absent", "at their limit"); for a team, offer it
+  when `team.takesChatNow` is true. Those flags are the transfer's own tests, so an offered row is
+  taken; a 422 `helpdesk.transfer_target_unavailable` on the field means they went away meanwhile:
+  refresh the list and ask for another. The bar is routing's count: an operator shown full with
+  `takesChatNow: true` (no limit of their own, at the team's) is still taken by a transfer. The list
+  is paged (`page`, `pageSize`, `total`), by name; it gives no address and no phone. The answer is `{ transfer }`, not the conversation: after a transfer to a team the
   operator is not on, close the conversation's tab (the next read would be a 404).
 - **Convert to ticket**: `POST …/convert-to-ticket { subject, priority? }` → 201, the conversation
   with its ticket. Offer it on a chat with no ticket, ended or not; while the chat is live, to the

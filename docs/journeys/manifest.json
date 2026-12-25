@@ -1114,6 +1114,7 @@
       "POST /admin/helpdesk/widgets/{id}/rotate-secret",
       "POST /admin/helpdesk/conversations/{id}/end",
       "POST /admin/helpdesk/conversations/{id}/transfer",
+      "GET /admin/helpdesk/operators",
       "POST /admin/helpdesk/conversations/{id}/convert-to-ticket",
       "GET /admin/helpdesk/bans",
       "POST /admin/helpdesk/bans",

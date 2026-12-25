@@ -297,7 +297,9 @@ describe("the real bundle map", () => {
   //
   // It did exactly that: 83 and 84 were reserved for M45 and removed here when
   // M45 landed. The next parallel round refills it.
-  const RESERVED_BY_ANOTHER_LANE: Readonly<Record<number, string>> = {};
+  const RESERVED_BY_ANOTHER_LANE: Readonly<Record<number, string>> = {
+    258: "#183's desk files (a message's files and the link that opens one), on feat/helpdesk-desk-files.",
+  };
 
   /**
    * Ids that will never exist, and why — the standing cost of block allocation.

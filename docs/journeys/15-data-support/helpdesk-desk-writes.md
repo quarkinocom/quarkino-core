@@ -140,7 +140,11 @@ A note's edit reaches the open desks as `desk.message_updated`, with its new bod
 
 **Where they are.** A conversation they may assign, or the live chat they serve.
 
-1. To a person → `POST …/assign { assigneeId }`; to a team → `{ departmentId, note }`; or both.
+1. The dialog asks who may take it → `GET /admin/helpdesk/operators?conversationId={id}` (with
+   `departmentId` for another team): whoever is listed may work it there, which is the assignment's
+   own test (`canWorkIn`), so everyone offered is accepted and anyone else is the 422 below. Told
+   with the transfer in [helpdesk-chat-lifecycle.md](helpdesk-chat-lifecycle.md) J4 (#183).
+2. To a person → `POST …/assign { assigneeId }`; to a team → `{ departmentId, note }`; or both.
 
 **Result.** The new owner or the new team's queue. A team change keeps the owner only if they are
 on the new team. The note is on the thread for the next team, not in the audit log.

@@ -71308,6 +71308,273 @@
         "x-stability": "experimental"
       }
     },
+    "/admin/helpdesk/operators": {
+      "get": {
+        "description": "The operators of the organisation `X-Organization` names who may work it in the team it would end up in (`departmentId`, else the conversation's): `helpdesk:work` there, and on that team when it has one. That is the assignment's own test: `POST …/assign` accepts whoever is listed and refuses anyone else (422 `helpdesk.assignee_not_eligible`). Each says what they declared, whether a heartbeat keeps them present, their live chats against their limit (their own, else the team's, else 3, with which), and `takesChatNow`, the transfer's own test (ONLINE, present, under their own limit): false is `POST …/transfer`'s 422 `helpdesk.transfer_target_unavailable`. For a team, `team.takesChatNow` says whether a transfer to the team is taken (somebody other than the caller can take it). Names only: no address and no phone. Ordered by name, then id; paged. A conversation the caller cannot see is 404 `helpdesk.conversation_not_found`; another organisation's team is 404 `department.not_found`. Writes nothing. Asks `helpdesk_conversations.list` and `helpdesk:work` (403 for an overseer without it).",
+        "operationId": "listHelpdeskOperators",
+        "parameters": [
+          {
+            "description": "The conversation to hand over: its team decides who may work it, unless `departmentId` names another.",
+            "in": "query",
+            "name": "conversationId",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The team it would end up in (a transfer's `toDepartmentId`, an assignment's `departmentId`). Absent: the conversation's team; with neither, a conversation with no team.",
+            "in": "query",
+            "name": "departmentId",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "departmentId": {
+                      "description": "The team they were chosen for; null: a conversation with no team.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "operators": {
+                      "description": "Whoever may work it there: everyone listed, an assignment accepts; anyone else, it refuses.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "chat": {
+                            "additionalProperties": false,
+                            "description": "The live chats they serve in the organisation, against the limit routing and a claim count: their own, else the team's, else 3.",
+                            "properties": {
+                              "limit": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "limitSource": {
+                                "description": "`own`: the operator's own limit. `team`: none of their own, the team's. `default`: neither, 3.",
+                                "enum": [
+                                  "own",
+                                  "team",
+                                  "default"
+                                ],
+                                "type": "string"
+                              },
+                              "load": {
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "load",
+                              "limit",
+                              "limitSource"
+                            ],
+                            "type": "object"
+                          },
+                          "displayName": {
+                            "description": "What visitors see them as here; null shows their first name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "firstName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "present": {
+                            "description": "A heartbeat of theirs is live here.",
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "description": "What they declared in this organisation; OFFLINE until they first declare one.",
+                            "enum": [
+                              "ONLINE",
+                              "AWAY",
+                              "OFFLINE"
+                            ],
+                            "type": "string"
+                          },
+                          "takesChatNow": {
+                            "description": "Whether a transfer to them is taken now: ONLINE, present, able to work it there and under their own limit. False is the transfer's 422 `helpdesk.transfer_target_unavailable`.",
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "firstName",
+                          "lastName",
+                          "displayName",
+                          "status",
+                          "present",
+                          "takesChatNow",
+                          "chat"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "team": {
+                      "additionalProperties": false,
+                      "description": "For a team: whether a transfer to the team itself is taken now.",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "takesChatNow": {
+                          "description": "Somebody on it other than the caller can take a chat now. False is the transfer's 422 on `toDepartmentId`.",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "takesChatNow"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "operators",
+                    "departmentId",
+                    "team",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Who may take a conversation, or a team's work",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.process",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/helpdesk/tickets": {
       "post": {
         "description": "In the acting organisation: a conversation on the `agent` channel, its ticket (numbered next, OPEN) and its first message, in one write. The requester is an account (`userId`) or a guest address, never matched to an account. An organisation's operator names only a person the organisation already knows: an active membership the person accepted, or a conversation here in which they wrote. Any other account, and one that does not exist, is the same 422 `helpdesk.requester_not_found`; an operator of the instance may name any account. The ticket's `requesterName` is only what the operator typed, never the account's. A team must be the organisation's and active (422 `helpdesk.department_inactive`). 201; a retry with the same `clientMessageId` answers the ticket the first opened with 200, and the same key from another operator is 409 `helpdesk.message_id_taken`. A guest is not sent a link to it yet (#182 C6).",

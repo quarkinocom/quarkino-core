@@ -115,9 +115,15 @@ these. At most 500 a pass; the rest the next minute.
 
 **Where they are.** The desk, in a live chat.
 
-1. To a colleague → `POST /admin/helpdesk/conversations/{id}/transfer` with `toAgentId` and a
+1. The transfer dialog asks who can take it → `GET /admin/helpdesk/operators?conversationId={id}`
+   (with `departmentId` for another team) → each operator who may work it there, with their status,
+   presence, chats against their limit (`limitSource`: own, team or the default 3) and
+   `takesChatNow`; for a team, `team.takesChatNow`. Those two flags are the transfer's own tests
+   (`canTakeChat`, `teamCanTakeChat`), so a row the dialog greys is a 422 below, and one it offers
+   is taken (#183).
+2. To a colleague → `POST /admin/helpdesk/conversations/{id}/transfer` with `toAgentId` and a
    `note` → `{ transfer }`: ACTIVE with them.
-2. Or to a team → the same with `toDepartmentId` → QUEUED in that team, unowned, routed (not back
+3. Or to a team → the same with `toDepartmentId` → QUEUED in that team, unowned, routed (not back
    to the giver for ten minutes).
 
 **Result.** The note is on the thread for the next agent (internal); the visitor sees "transferred"
@@ -125,21 +131,29 @@ these. At most 500 a pass; the rest the next minute.
 
 **If, and else.**
 
-| What is different                                                         | Answer                                     | What the person sees | Next           |
-| ------------------------------------------------------------------------- | ------------------------------------------ | -------------------- | -------------- |
-| The colleague is offline, away, absent, at their limit                    | 422 `helpdesk.transfer_target_unavailable` | The field marked     | Choose another |
-| Nobody on the team but the giver can take a chat                          | 422 `helpdesk.transfer_target_unavailable` | The field marked     | Another team   |
-| The team is inactive                                                      | 422                                        | The field marked     | Another team   |
-| The colleague cannot work it in that team                                 | 422 `helpdesk.assignee_not_eligible`       | The field marked     | —              |
-| Not their chat, without assign; or their second transfer racing the first | 409 `helpdesk.not_assigned_to_you`         | Refreshed chat       | —              |
-| Nothing live                                                              | 409 `helpdesk.chat_not_live`               | —                    | —              |
-| A chat being offered (accept mode, later)                                 | 409 `helpdesk.chat_transfer_refused`       | —                    | Wait           |
+| What is different                                                         | Answer                                                          | What the person sees | Next           |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------- | -------------- |
+| The colleague is offline, away, absent, at their limit                    | 422 `helpdesk.transfer_target_unavailable`                      | The field marked     | Choose another |
+| The picker: a conversation they cannot see; another organisation's team   | 404 (`helpdesk.conversation_not_found`, `department.not_found`) | Not found            | —              |
+| The picker without `helpdesk:work` (configure or oversee alone)           | 403                                                             | No dialog            | Ask for it     |
+| Nobody on the team but the giver can take a chat                          | 422 `helpdesk.transfer_target_unavailable`                      | The field marked     | Another team   |
+| The team is inactive                                                      | 422                                                             | The field marked     | Another team   |
+| The colleague cannot work it in that team                                 | 422 `helpdesk.assignee_not_eligible`                            | The field marked     | —              |
+| Not their chat, without assign; or their second transfer racing the first | 409 `helpdesk.not_assigned_to_you`                              | Refreshed chat       | —              |
+| Nothing live                                                              | 409 `helpdesk.chat_not_live`                                    | —                    | —              |
+| A chat being offered (accept mode, later)                                 | 409 `helpdesk.chat_transfer_refused`                            | —                    | Wait           |
 
 **What else changes.** `helpdesk.conversation.assigned` and `helpdesk.conversation.transferred` in
 the audit log, neither with the note.
 
 **Order and time.** Availability is read before the transaction (presence is Redis); the rest
-under the conversation's lock.
+under the conversation's lock. The picker is a reading of the same tests a moment earlier: an operator
+who goes away between the two is the 422, which still names the field.
+
+The load and the limit the picker shows are routing's (the operator's own, else the team's, else 3);
+the transfer counts only a limit the operator set (below, "Seen as a product" 2). An operator with
+no limit of their own, at the team's, is shown full and `takesChatNow: true`, and the transfer takes
+them: the flag is what the transfer does.
 
 **Can it be taken back.** Transfer it again.
 
@@ -185,4 +199,5 @@ NEW → OPEN move written as an internal event.
 | ----------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/helpdesk/conversations/{id}/end`               | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_end.md)               |
 | `POST /admin/helpdesk/conversations/{id}/transfer`          | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_transfer.md)          |
+| `GET /admin/helpdesk/operators`                             | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_operators.md)                           |
 | `POST /admin/helpdesk/conversations/{id}/convert-to-ticket` | J5      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_convert-to-ticket.md) |

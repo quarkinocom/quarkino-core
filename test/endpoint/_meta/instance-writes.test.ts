@@ -156,6 +156,7 @@ const READS: Readonly<Record<string, string>> = {
   "/admin/form-fields/{id}/forms": "to make a form.",
   "/admin/helpdesk/conversations/counts": "conversations the operator reaches.",
   "/admin/helpdesk/me": "the caller.",
+  "/admin/helpdesk/operators": "the organisation's own operators who may work its helpdesk.",
   "/admin/i18n/coverage": "the organisation's own entries.",
   "/admin/i18n/translation-memory/": "the organisation's own units.",
   "/admin/i18n/translation-memory/savings": "the organisation's own units.",
