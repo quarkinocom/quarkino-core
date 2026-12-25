@@ -1,3 +1,5 @@
+import { instanceOnly } from "../../plugins/instance-guard.js";
+import { SPEC_FORMS_ARE_THE_INSTANCES } from "../../services/spec/spec-admin.service.js";
 import type { FastifyInstance } from "fastify";
 import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import {
@@ -139,7 +141,7 @@ export default function adminSpecRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: FormBody & { key: string; name: string } }>(
     "/",
     {
-      onRequest: can_create,
+      onRequest: [can_create, instanceOnly("specs.create", SPEC_FORMS_ARE_THE_INSTANCES)],
       schema: {
         tags: [tag],
         summary: "Create a spec form",

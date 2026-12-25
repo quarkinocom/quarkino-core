@@ -12,6 +12,7 @@ import { resolveMessage } from "../../i18n/message-catalog.js";
 import type {
   NavBadgeDefinition,
   NavGroup,
+  NavItemDefinition,
   HiddenNavItem,
   NavPref,
   NavigationResponse,
@@ -25,6 +26,18 @@ export interface NavAdmin {
   grants: readonly string[];
   /** The acting organisation (M33 T33.5b) — badges are counted within it. */
   organizationId: string;
+  /** Whether an operation's route refuses them as not speaking for the instance. */
+  refuses: (operation: string) => boolean;
+}
+
+/** Whether they may create what the item lists: by their rights, and by whose it is. */
+const createsHere = (item: NavItemDefinition, admin: NavAdmin): boolean =>
+  mayCreate(item, admin) && !(item.creates && admin.refuses(item.creates));
+
+/** Whether every operation that changes what the item shows is the instance's to send. */
+function readOnlyHere(item: NavItemDefinition, admin: NavAdmin): boolean {
+  const changes = [item.changes ?? item.creates ?? []].flat();
+  return changes.length > 0 && changes.every((operation) => admin.refuses(operation));
 }
 
 /**
@@ -86,7 +99,8 @@ export async function buildNavigation(
         label: labelOf(item),
         icon: item.icon,
         path: item.path,
-        creatable: mayCreate(item, admin),
+        creatable: createsHere(item, admin),
+        readOnly: readOnlyHere(item, admin),
         ...(badge !== undefined ? { badge } : {}),
       };
     }),
@@ -94,7 +108,7 @@ export async function buildNavigation(
 
   const quickCreate: QuickCreateItem[] = groups
     .flatMap((group) => group.items)
-    .filter((item) => mayCreate(item, admin))
+    .filter((item) => createsHere(item, admin))
     .map((item) => ({ key: item.key, label: labelOf(item), icon: item.icon, path: item.path }));
 
   const pref = await getNavPref(admin.id);

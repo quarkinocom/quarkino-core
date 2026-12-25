@@ -11,8 +11,22 @@ function tree(): NavGroup[] {
       label: "Content",
       icon: "file",
       items: [
-        { key: "content.entries", label: "Entries", icon: "file", path: "/e", creatable: true },
-        { key: "content.media", label: "Media", icon: "img", path: "/m", creatable: false },
+        {
+          key: "content.entries",
+          label: "Entries",
+          icon: "file",
+          path: "/e",
+          creatable: true,
+          readOnly: false,
+        },
+        {
+          key: "content.media",
+          label: "Media",
+          icon: "img",
+          path: "/m",
+          creatable: false,
+          readOnly: false,
+        },
       ],
     },
     {
@@ -26,6 +40,7 @@ function tree(): NavGroup[] {
           icon: "receipt",
           path: "/o",
           creatable: false,
+          readOnly: false,
           badge: 3,
         },
       ],

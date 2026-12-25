@@ -50,6 +50,8 @@ import {
   resolveMemberships,
   type ResolvedMembership,
 } from "../services/organization/membership.service.js";
+import { refusesAsker, type Asker } from "./instance-guard.js";
+import type { NavGroupDefinition, NavItemPlacement } from "../services/admin-nav/types.js";
 import { routeAuthorizationOf } from "../services/authz/route-authorization.js";
 import { assertDeclaredPermissions, permissionGranted } from "../services/authz/catalog.js";
 import { resolvePermissions, scopedPermissionsFor } from "../services/authz/permission-resolver.js";
@@ -110,6 +112,14 @@ export interface AdminIdentity {
 declare module "fastify" {
   interface FastifyInstance {
     authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    /**
+     * Whether an operation, `POST /admin/roles`, refuses somebody as not
+     * speaking for the instance: asked of the guard on its route
+     * (`instance-guard.ts`), for the menu.
+     */
+    adminOperations: {
+      refuses: (operation: string, asker: Asker) => boolean;
+    };
     authenticateAdmin: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
     authenticateOptional: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
     /**
@@ -644,6 +654,19 @@ export default fp(async function authPlugin(fastify: FastifyInstance, options: A
    * `/admin` operation says by `x-authorization` which of the ways it decides
    * (#1465 A3): a client that shows a button has to know what to ask.
    */
+  const refusals = new Map<string, (asker: Asker) => boolean>();
+  const operations = new Set<string>();
+  fastify.decorate("adminOperations", {
+    refuses: (operation: string, asker: Asker) => refusals.get(operation)?.(asker) ?? false,
+  });
+  fastify.addHook("onRoute", function (routeOptions) {
+    const refuses = refusesAsker([routeOptions.onRequest ?? []].flat());
+    const path = routeOptions.url.replace(/:(\w+)/g, "{$1}").replace(/(.)\/$/, "$1");
+    for (const method of [routeOptions.method].flat()) {
+      operations.add(`${method} ${path}`);
+      if (refuses) refusals.set(`${method} ${path}`, refuses);
+    }
+  });
   fastify.addHook("onRoute", function (routeOptions) {
     const tags = [routeOptions.onRequest ?? []]
       .flat()
@@ -673,6 +696,23 @@ export default fp(async function authPlugin(fastify: FastifyInstance, options: A
    */
   fastify.addHook("onReady", function () {
     assertDeclaredPermissions(declared);
+    // A menu item naming an operation nobody registered would never be read
+    // only, and nothing would say why.
+    const items = [
+      ...(options.composition?.slot<NavGroupDefinition>("navGroups").entries ?? []).flatMap(
+        (group) => group.items,
+      ),
+      ...(options.composition?.slot<NavItemPlacement>("navItems").entries ?? []).map(
+        (placement) => placement.item,
+      ),
+    ];
+    for (const { key, creates, changes } of items) {
+      for (const operation of [creates ?? [], changes ?? []].flat()) {
+        if (!operations.has(operation)) {
+          throw new Error(`Nav item "${key}" names "${operation}", which is no operation here.`);
+        }
+      }
+    }
     // And that somebody here could ever hold each (M72 T72.5 AC3): a guard
     // named after a capability only a disabled module declares is refused by
     // name, rather than refusing everybody at the request.

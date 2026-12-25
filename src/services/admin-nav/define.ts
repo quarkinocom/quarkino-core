@@ -40,6 +40,7 @@ export function assertNavCapabilities(
 }
 
 const GROUP_KEY = /^[a-z][a-z0-9_]*$/;
+const OPERATION = /^(POST|PUT|PATCH|DELETE) \/admin\/[^ :]*[^ :/]$/;
 const ITEM_KEY = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
 
 /**
@@ -93,6 +94,14 @@ function assertNavItem(item: NavItemDefinition): void {
   for (const permission of permissionsOf(item)) {
     if (!isDeclaredPermission(permission)) {
       throw new Error(`Nav item "${item.key}" names an unknown permission: "${permission}"`);
+    }
+  }
+  for (const operation of [item.creates ?? [], item.changes ?? []].flat()) {
+    if (!OPERATION.test(operation)) {
+      throw new Error(
+        `Nav item "${item.key}" names "${operation}", which is not an operation: write it as ` +
+          '"POST /admin/roles", or "PATCH /admin/roles/{id}".',
+      );
     }
   }
   if (item.visibleTo !== undefined && typeof item.visibleTo !== "function") {
