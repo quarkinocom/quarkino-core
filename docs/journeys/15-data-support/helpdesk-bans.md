@@ -114,6 +114,7 @@ deleted: the audit log is the ban's record from then on.
    address or /64, 600 a minute per widget from every address together, and D3's per-visitor and
    per-address counts on every act.
 6. A ban by email, by account or from a conversation in one step, and a bulk lift, are not built.
+7. A banned visitor's file links already minted keep working until they expire. That is accepted.
 
 ## Operations told here
 
