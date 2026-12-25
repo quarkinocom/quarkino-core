@@ -24,7 +24,7 @@ export const faCommerceSettingLabels: Readonly<Record<string, string>> = {
   "commerce_setting.inventory_serial_verification_enabled.label":
     "هر کسی می‌تواند اصالت یک شمارهٔ سریال را بررسی کند (عمومی)",
   "commerce_setting.inventory_serial_verification_fields.label":
-    "آنچه آن بررسی فراتر از «اصل» می‌گوید (productTitle، condition، acquiredAt، state؛ با ویرگول)",
+    "آنچه آن بررسی فراتر از «اصل» می‌گوید (`productTitle`، `condition`، `acquiredAt`، `state`؛ با ویرگول)",
   "commerce_setting.membership_allowance_low_percent.label":
     "خبردادن به عضو از کم‌شدن سهمیه‌اش در این درصدِ باقی‌مانده (۰ تا ۱۰۰)",
   "commerce_setting.membership_charge_notice_days.label":

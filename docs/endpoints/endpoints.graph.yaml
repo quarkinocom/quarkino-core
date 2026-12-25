@@ -249,6 +249,16 @@ endpoints:
     dependsOn:
       - GET /catalog/products/{slug}
     settings: []
+  - id: GET /catalog/suggest
+    method: GET
+    path: /catalog/suggest
+    tier: 1
+    area: catalog
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /catalog/products
+    settings: []
   - id: GET /content/{typeKey}
     method: GET
     path: /content/{typeKey}
@@ -885,7 +895,8 @@ endpoints:
     featureFlag: reviews
     dependsOn:
       - POST /content/{typeKey}/{slug}/reviews
-    settings: []
+    settings:
+      - reviews_verified_purchase
   - id: POST /content/{typeKey}/{slug}/reviews
     method: POST
     path: /content/{typeKey}/{slug}/reviews
@@ -899,6 +910,7 @@ endpoints:
       - ugc_banned_words
       - ugc_max_links
       - ugc_pow_bits
+      - reviews_rating_only
   - id: POST /content/{typeKey}/{slug}/ugc-attachment
     method: POST
     path: /content/{typeKey}/{slug}/ugc-attachment
@@ -10164,6 +10176,16 @@ endpoints:
       - POST /auth/otp/verify
     settings:
       - security.notify_on_support_access
+  - id: POST /admin/users/{id}/phone-override
+    method: POST
+    path: /admin/users/{id}/phone-override
+    tier: 4
+    area: admin-users
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/users/{id}
+    settings: []
   - id: PATCH /admin/users/{id}/role
     method: PATCH
     path: /admin/users/{id}/role

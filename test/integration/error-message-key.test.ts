@@ -11,7 +11,8 @@ vi.mock("../../src/services/i18n/locale-settings.js", () => ({
 
 const localePlugin = (await import("../../src/plugins/locale.plugin.js")).default;
 const errorHandlerPlugin = (await import("../../src/plugins/errorHandler.plugin.js")).default;
-const { NotFoundError, ValidationError } = await import("../../src/utils/app-error.js");
+const { BadRequestError, NotFoundError, ValidationError } =
+  await import("../../src/utils/app-error.js");
 const { registerCatalog } = await import("../../src/i18n/message-catalog.js");
 
 // The messages are the units' (M76 D76.4): this file resolves them with no app.
@@ -44,6 +45,19 @@ describe("error message-key localization", () => {
     });
     app.get("/unkeyed", async () => {
       throw new NotFoundError("User not found.");
+    });
+    app.get("/geo", async () => {
+      throw new BadRequestError({
+        messageKey: "geo.level_not_deeper",
+        params: { child: "CITY", parent: "CITY" },
+        terms: { child: "geo.level.CITY", parent: "geo.level.CITY" },
+      });
+    });
+    app.get("/unknown-term", async () => {
+      throw new BadRequestError({
+        messageKey: "coupon.min_subtotal",
+        terms: { amount: "nowhere.NOT_A_KEY" },
+      });
     });
     app.get("/valid", async () => {
       throw new ValidationError({ email: "validation.required", name: "Too short." });
@@ -85,5 +99,28 @@ describe("error message-key localization", () => {
       email: "این فیلد الزامی است.", // key → localized
       name: "Too short.", // plain string → unchanged
     });
+  });
+
+  it("the sentence above a 422's fields is the reader's language, not English (#221)", async () => {
+    const fa = (await get("/valid", "fa")).json().error;
+    expect(fa.message).toBe("برخی فیلدها نیاز به بررسی دارند.");
+    expect(fa.key).toBe("validation.failed");
+    expect((await get("/valid", "en")).json().error.message).toBe(
+      "Some fields need your attention.",
+    );
+  });
+
+  it("names a term by its catalogue key, in the reader's words (#221)", async () => {
+    // «یک CITY نمی‌تواند درون یک CITY…» was what a Persian operator was told.
+    const fa = (await get("/geo", "fa")).json().error.message;
+    expect(fa).toMatch(/^یک شهر نمی‌تواند درون یک شهر باشد\./);
+    const en = (await get("/geo", "en")).json().error.message;
+    expect(en).toMatch(/^A city cannot sit inside a city\./);
+  });
+
+  it("a term the catalogue lacks is inserted as the last part of its key", async () => {
+    expect((await get("/unknown-term", "en")).json().error.message).toBe(
+      "Spend at least NOT_A_KEY to use this code.",
+    );
   });
 });

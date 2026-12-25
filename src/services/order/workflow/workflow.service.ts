@@ -264,7 +264,7 @@ export function validateWorkflowGraph(
 
   const initial = states.filter((state) => state.isInitial);
   if (initial.length === 0) {
-    problems.push({ code: "no_initial_state", detail: "no state is marked as the starting one" });
+    problems.push({ code: "no_initial_state", detail: "" });
   } else if (initial.length > 1) {
     problems.push({
       code: "multiple_initial_states",

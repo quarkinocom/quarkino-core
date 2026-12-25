@@ -14,7 +14,9 @@ import {
   patchUserEmail,
   patchUserRole,
   postUser,
+  postUserPhoneOverride,
 } from "../../controllers/user/admin-user.controller.js";
+import { buildFreshStepUpGuard } from "../../plugins/step-up-guard.js";
 import {
   addressListResponseSchema,
   adminUserListResponseSchema,
@@ -27,6 +29,7 @@ import {
   exportUsersQuerySchema,
   idParamsSchema,
   listUsersQuerySchema,
+  overridePhoneBodySchema,
   userAddressParamsSchema,
 } from "../../models/user/admin-user.schemas.js";
 import { updateProfileBodySchema } from "../../models/account/profile.schemas.js";
@@ -213,10 +216,17 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
           "A phone already used by another account → 409. Changing the phone of an account " +
           "that holds a role is refused (403 `role.cannot_act_on_role_at_or_above_your_level`) " +
           "unless the caller outranks every role it holds, or the account is the caller's own; " +
-          "the other fields compare no rank. A phone that moves loses its verified mark, the " +
-          "person is told by email (`account.phone_changed_by_support`), the audit row " +
-          "`user.phone_change` carries `{ from, to }`, and one account's number moves at most six " +
-          "times an hour (429).",
+          "the other fields compare no rank. A NEW phone is not written (#252): it is held " +
+          "pending (`pendingPhone` on the answer) until the person enters the code sent to it " +
+          "(`POST /me/profile/phone/confirm`), and only then becomes the account's number, " +
+          "verified. The person is told at once at the email and at the old number " +
+          "(`account.phone_change_started_by_support`), and the audit row `user.phone_change` " +
+          "carries `{ from, to, pending: true }`. 422 `account.phone_invalid` or " +
+          "`account.phone_verification_unavailable` (no gateway reaches the number) refuses the " +
+          "whole edit. A phone REMOVED (`null`) is written at once and told " +
+          "(`account.phone_changed_by_support`). One account's number moves at most six times " +
+          "an hour (429). A person who lost their phone and cannot sign in is " +
+          "`POST /admin/users/{id}/phone-override`.",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         body: updateProfileBodySchema,
@@ -233,6 +243,53 @@ export default function adminUserRoutes(fastify: FastifyInstance) {
       },
     },
     patchUser,
+  );
+
+  fastify.post<{ Params: { id: string }; Body: { phone: string; reason: string } }>(
+    "/:id/phone-override",
+    {
+      onRequest: [
+        fastify.requirePermission(
+          "users.phone_override.create",
+          "POST /admin/users/:id/phone-override",
+        ),
+        buildFreshStepUpGuard(fastify),
+      ],
+      schema: {
+        tags: ["admin-users"],
+        summary: "Put a new phone number in force for a person who lost theirs",
+        operationId: "overrideUserPhone",
+        description:
+          "For a person who lost their phone and cannot sign in to enter the code a change " +
+          "waits for (#252). Writes the number at once, unproved: `phoneVerifiedAt` is cleared " +
+          "and set again the first time a code sent to the number signs the person in, so it " +
+          "counts for no step-up until then. Drops any pending change. Needs " +
+          "`phone_override:manage` (held by the super-admin and the developer, and by nobody " +
+          "else unless an instance grants it), a FRESH step-up and a `reason`, kept in the " +
+          "audit row `user.phone_override` `{ from, to, reason }`; the person's activity feed " +
+          "lists the change and who made it, without the reason. The person is told (`account.phone_changed_by_support`). 403 " +
+          "`account.phone_override_not_your_own` for the caller's own account, 403 " +
+          "`account.phone_override_is_the_instances` for an operator acting for one " +
+          "organisation, 403 `role.cannot_act_on_role_at_or_above_your_level` for an account " +
+          "that holds a role the caller does not outrank; 409 `account.phone_in_use`; 422 " +
+          "`account.phone_invalid` or `account.phone_unchanged`; 429 with support's change, at " +
+          "most six an hour.",
+        security: [{ cookieAuth: [] }],
+        params: idParamsSchema,
+        body: overridePhoneBodySchema,
+        response: {
+          200: adminUserResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+          422: errorRef,
+          429: errorRef,
+        },
+      },
+    },
+    postUserPhoneOverride,
   );
 
   fastify.patch<{ Params: { id: string }; Body: ChangeUserEmailBody }>(

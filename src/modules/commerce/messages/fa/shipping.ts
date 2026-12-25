@@ -1,8 +1,8 @@
 /** Persian catalog — shipping zones / methods / rates (M27 T27.8 batch C; M29 T29.21). */
 export const faShipping: Readonly<Record<string, string>> = {
-  "shipping.zone_not_found": "منطقهٔ ارسال یافت نشد.",
-  "shipping.method_not_found": "روش ارسال یافت نشد.",
-  "shipping.rate_not_found": "نرخ ارسال یافت نشد.",
+  "shipping.zone_not_found": "منطقهٔ ارسال پیدا نشد.",
+  "shipping.method_not_found": "روش ارسال پیدا نشد.",
+  "shipping.rate_not_found": "نرخ ارسال پیدا نشد.",
   "shipping.rate_exists": "نرخی برای آن روش و منطقه از قبل وجود دارد.",
   "shipping.zone_key_exists": "منطقهٔ ارسالی با این نامک از قبل وجود دارد.",
   "shipping.method_key_exists": "روش ارسالی با این نامک از قبل وجود دارد.",
@@ -38,7 +38,7 @@ export const faShipping: Readonly<Record<string, string>> = {
   "shipping.rule_field_unknown": "rules[{index}] ({type}): {field} از تنظیمات این قاعده نیست.",
   "shipping.rule_field_not_whole":
     "rules[{index}] ({type}): {field} باید عدد صحیح و صفر یا بیشتر باشد.",
-  "shipping.rule_config_invalid": "rules[{index}] ({type}): {reason}",
+  "shipping.rule_config_invalid": "`rules[{index}]` ({type}): {reason}",
   "shipping.window_lead_days": "باید تعداد روز به‌صورت عدد صحیح و صفر یا بیشتر باشد.",
   "shipping.window_max_advance_days": "باید تعداد روز به‌صورت عدد صحیح و یک یا بیشتر باشد.",
   "shipping.window_never_opens":
@@ -55,10 +55,10 @@ export const faShipping: Readonly<Record<string, string>> = {
     "برای بازه‌های این روش سفارش ثبت شده است. به‌جای حذف، روش را غیرفعال کنید.",
   "shipping.slot_booked":
     "برای این بازه سفارش ثبت شده است. برای توقف ثبت تازه، آن را غیرفعال کنید.",
-  "shipping.slot_not_found": "اسلات تحویل یافت نشد.",
+  "shipping.slot_not_found": "اسلات تحویل پیدا نشد.",
   // شرکت‌های حمل، مرسوله‌ها و رهگیری (T29.23).
   "shipping.carrier_unavailable": "هیچ شرکت حملی برای این روش در دسترس نیست.",
-  "shipping.carrier_not_found": "شرکت حمل یافت نشد.",
+  "shipping.carrier_not_found": "شرکت حمل پیدا نشد.",
   "shipping.carrier_key_exists": "یک شرکت حمل با این کلید از قبل وجود دارد.",
   "shipping.carrier_provider_unknown": "آن ارائه‌دهندهٔ حمل ثبت نشده است.",
   "shipping.unavailable": "این روش ارسال برای سفارش شما در دسترس نیست.",

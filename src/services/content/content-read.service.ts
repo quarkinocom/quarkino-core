@@ -452,6 +452,10 @@ async function buildPublicEntry(
     availableLocales,
     seo,
     publishedAt: entry.publishedAt ? entry.publishedAt.toISOString() : null,
+    // The row's own last write, which a sitemap's `lastmod` and an article's
+    // "updated on" read. A field it inherits from a parent is the parent's
+    // write and does not move it, as it does not move the row.
+    updatedAt: entry.updatedAt.toISOString(),
     price: price ? toPublicPrice(price) : null,
     // ABSENT where it was not resolved — a listing, or anything with no price
     // — rather than present as null. Every payload that had no window before

@@ -55,6 +55,10 @@ describe("a child's level must be deeper than its parent's (AC 3)", () => {
     } catch (error) {
       const params = (error as { messageParams?: Record<string, unknown> }).messageParams;
       expect(params).toEqual({ child: "COUNTRY", parent: "CITY" });
+      // …and names them by catalogue key, so the reader is told them in their
+      // own words, not as the code spells them (#221).
+      const terms = (error as { messageTerms?: Record<string, unknown> }).messageTerms;
+      expect(terms).toEqual({ child: "geo.level.COUNTRY", parent: "geo.level.CITY" });
     }
   });
 

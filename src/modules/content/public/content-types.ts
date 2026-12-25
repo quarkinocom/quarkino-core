@@ -6,7 +6,10 @@
  */
 export {
   findContentTypeById,
+  findContentTypeByKey,
   type ContentTypeWithFields,
 } from "../../../repositories/content/content-type.repository.js";
+/** The fields a type's list card carries, as the catalogue's product card reads them. */
+export { cardFieldsOf, type CardField } from "../../../services/content/card-fields.js";
 export { resolveFields } from "../../../services/content/entry-mappers.js";
 export type { ResolvedContentField } from "../../../models/content/field.types.js";

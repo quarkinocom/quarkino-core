@@ -54,7 +54,7 @@ export const enContentSettingLabels: Readonly<Record<string, string>> = {
   "content_setting.storefront_return_origins.label":
     "Other addresses a payer may return to after paying (one origin per line)",
   "content_setting.term_path_pattern.label":
-    "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug})",
+    "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug}); changing it writes no redirect, so every old term address stops working",
   "content_setting.translation_review_required.label":
     "Require human review of machine translations",
   "content_setting.visit_aggregation_batch_days.label":
@@ -66,4 +66,8 @@ export const enContentSettingLabels: Readonly<Record<string, string>> = {
     "Days an anonymous visitor's hash stays reproducible (1 to 365)",
   "content_setting.visit_trending_window_days.label":
     'Days "trending" looks back over (1 to 90, and not beyond the retention)',
+  // The settings declared beside the main list: the security engine's, the ops
+  // notifications' and the secrets the instance mints (#221).
+  "content_setting.content_preview_secret.label": "Content preview secret (auto-generated)",
+  "content_setting.revalidate_webhook_secret.label": "Revalidation webhook secret (auto-generated)",
 };

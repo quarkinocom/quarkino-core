@@ -331,7 +331,65 @@ export interface ContentTypeConfig {
    * the API could not set it and any config or sale-rule save erased it.
    */
   autoShortLink?: boolean;
+  /**
+   * What a list card of this type carries besides its fixed keys: the fields
+   * named here, under `fields` on the card. An allow-list, because a card is
+   * read twenty-four at a time and a whole document per card is what the page
+   * read is for. Read by the catalogue's product card.
+   */
+  card?: CardTypeConfig;
+  /**
+   * Where an entry of this type lives on the storefront, as a pattern:
+   * `/collections/{slug}`, `/{key}/{slug}`. Absent, an entry is `/{slug}` as
+   * it always was. The canonical, the sitemap and the redirect mirror read it
+   * through the entry's composed address, so all three name one URL.
+   */
+  pathPattern?: string;
 }
+
+const TYPE_PATH_PLACEHOLDER = /\{([^}]*)\}/g;
+
+/**
+ * The messageKey of what is wrong with a type's path pattern, or null when it
+ * is usable. `{slug}` must be the last segment, and appear once: a path is
+ * resolved back to its entry by its last segment, so a slug anywhere else
+ * would publish URLs nothing can answer. `{key}` (the type's key) is optional.
+ * There is no `{locale}`: a canonical path carries none, the language is
+ * negotiated per request.
+ */
+export function typePathPatternProblem(
+  value: unknown,
+):
+  | "config.path_pattern_not_a_pattern"
+  | "config.path_pattern_unknown_placeholder"
+  | "config.path_pattern_slug_last"
+  | null {
+  if (typeof value !== "string") return "config.path_pattern_not_a_pattern";
+  if (!value.startsWith("/") || /[\s?#%]/.test(value) || value.length > 200) {
+    return "config.path_pattern_not_a_pattern";
+  }
+  const names = [...value.matchAll(TYPE_PATH_PLACEHOLDER)].map((match) => match[1]);
+  if (names.some((name) => name !== "slug" && name !== "key")) {
+    return "config.path_pattern_unknown_placeholder";
+  }
+  if (!value.endsWith("/{slug}") || names.filter((name) => name === "slug").length !== 1) {
+    return "config.path_pattern_slug_last";
+  }
+  return null;
+}
+
+/** An entry's path under its type's pattern. */
+export function typePathOf(pattern: string, typeKey: string, slug: string): string {
+  return pattern.replaceAll("{key}", typeKey).replaceAll("{slug}", slug);
+}
+
+/** The fields a list card carries (see `ContentTypeConfig.card`). */
+export interface CardTypeConfig {
+  fields: string[];
+}
+
+/** At most this many fields on a card: a card is a summary, and each one is bytes on every row. */
+export const MAX_CARD_FIELDS = 12;
 
 const KEY_RE = /^[a-z][a-z0-9_-]*$/i;
 const STATUS_KEY_RE = /^[a-z][a-z0-9_]*$/;
@@ -415,6 +473,16 @@ export function readContentTypeConfig(value: unknown): ContentTypeConfig {
   }
   if (typeof value.autoShortLink === "boolean") {
     out.autoShortLink = value.autoShortLink;
+  }
+  if (isObject(value.card) && Array.isArray(value.card.fields)) {
+    out.card = {
+      fields: value.card.fields.filter((key): key is string => typeof key === "string"),
+    };
+  }
+  // A stored pattern that is no longer usable reads as none: `/{slug}`, the
+  // address every entry had before, rather than a URL nothing answers.
+  if (typePathPatternProblem(value.pathPattern) === null) {
+    out.pathPattern = value.pathPattern as string;
   }
   if (isObject(value.case) && typeof value.case.enabled === "boolean") {
     out.case = readCaseConfig(value.case);
@@ -718,6 +786,28 @@ export function normalizeContentTypeConfig(input: unknown): ContentTypeConfig {
   });
 
   section(() => {
+    if (input.card !== undefined && input.card !== null) {
+      if (!isObject(input.card) || !Array.isArray(input.card.fields)) {
+        refuse("config.card", "config.card_must_be_an_object");
+      }
+      if (input.card.fields.length > MAX_CARD_FIELDS) {
+        refuse("config.card.fields", "config.card_too_many_fields", { max: MAX_CARD_FIELDS });
+      }
+      const seen = new Set<string>();
+      input.card.fields.forEach((key, i) => {
+        if (typeof key !== "string" || !STATUS_KEY_RE.test(key)) {
+          refuse(`config.card.fields[${i}]`, "config.card_field_invalid_key", { i });
+        }
+        if (seen.has(key)) {
+          refuse(`config.card.fields[${i}]`, "config.card_field_duplicate", { key });
+        }
+        seen.add(key);
+      });
+      out.card = { fields: [...seen] };
+    }
+  });
+
+  section(() => {
     if (input.case !== undefined && input.case !== null) {
       out.case = normalizeCaseConfig(input.case);
     }
@@ -756,6 +846,28 @@ export function normalizeContentTypeConfig(input: unknown): ContentTypeConfig {
   section(() => {
     if (input.hierarchy !== undefined && input.hierarchy !== null) {
       out.hierarchy = normalizeHierarchyConfig(input.hierarchy);
+    }
+  });
+
+  section(() => {
+    if (input.pathPattern !== undefined && input.pathPattern !== null) {
+      // Each refusal names its key at the throw, where the message check reads it.
+      const problem = typePathPatternProblem(input.pathPattern);
+      if (problem === "config.path_pattern_not_a_pattern") {
+        refuse("config.pathPattern", "config.path_pattern_not_a_pattern");
+      }
+      if (problem === "config.path_pattern_unknown_placeholder") {
+        refuse("config.pathPattern", "config.path_pattern_unknown_placeholder");
+      }
+      if (problem === "config.path_pattern_slug_last") {
+        refuse("config.pathPattern", "config.path_pattern_slug_last");
+      }
+      // One producer of an entry's address: a type whose URLs compose from
+      // its hierarchy already has one, and two would publish two URLs.
+      if (out.hierarchy?.composedUrls === true) {
+        refuse("config.pathPattern", "config.path_pattern_with_composed_urls");
+      }
+      out.pathPattern = input.pathPattern as string;
     }
   });
 

@@ -61,6 +61,15 @@ export function defineFilter(def: FilterDefinition): FilterDefinition {
         `Known indexes: ${[...KNOWN_ENTRY_INDEXES].sort().join(", ")}`,
     );
   }
+  if (index.kind === "index" && index.shortValues) {
+    const short = index.shortValues;
+    if (!short.reason.trim() || !Number.isInteger(short.maxRows) || short.maxRows <= 0) {
+      throw new Error(
+        `Filter "${def.key}" serves its short values unindexed and must say why, with a ` +
+          "positive row bound.",
+      );
+    }
+  }
   if (index.kind === "unindexed") {
     if (!index.reason.trim()) {
       throw new Error(`Filter "${def.key}" is unindexed and must say why.`);

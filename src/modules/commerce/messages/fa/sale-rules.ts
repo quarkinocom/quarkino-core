@@ -60,7 +60,7 @@ export const faSaleRules: Readonly<Record<string, string>> = {
     "برای کاتالوگی که دیده می‌شود ولی فروخته نمی‌شود خاموش کنید — قیمت‌ها از خروجی عمومی حذف می‌شوند.",
   "sale_rules.currencies.main": "ارز قیمت‌گذاری",
   "sale_rules.currencies.main_hint":
-    "قیمت‌ها با این ارز ثبت و دریافت می‌شوند. خالی بگذارید تا ارز پیش‌فرض نمونه استفاده شود.",
+    "قیمت‌ها با این ارز ثبت و دریافت می‌شوند. خالی بگذارید تا ارز پیش‌فرض سامانه استفاده شود.",
   "sale_rules.currencies.display": "ارزهای نمایشی",
   "sale_rules.currencies.display_hint":
     "به‌صورت تبدیل تقریبی کنار قیمت نشان داده می‌شود؛ هرگز مبنای دریافت وجه نیست.",
@@ -78,13 +78,13 @@ export const faSaleRules: Readonly<Record<string, string>> = {
   "sale_rules.tax.behavior_inclusive": "شامل مالیات هستند",
   "sale_rules.tax.behavior_exclusive": "مالیات در پرداخت اضافه می‌شود",
   "sale_rules.tax.default_class": "کلاس مالیاتی پیش‌فرض",
-  "sale_rules.tax.default_class_hint": "برای هر کالایی که کلاس خودش را تعیین نکرده باشد.",
+  "sale_rules.tax.default_class_hint": "برای هر محصولی که کلاس خودش را تعیین نکرده باشد.",
   "sale_rules.tax.address_basis": "مالیات بر اساس",
   "sale_rules.tax.address_basis_hint":
     "مقصد پیش‌فرض اتحادیهٔ اروپاست؛ مبدأ برای فروشگاه صرفاً داخلی زیر آستانه مناسب است.",
   "sale_rules.tax.basis_destination": "مقصد ارسال",
   "sale_rules.tax.basis_origin": "محل فروش ما",
-  "sale_rules.tax.basis_billing": "آدرس صورتحساب",
+  "sale_rules.tax.basis_billing": "نشانی صورت‌حساب",
   "sale_rules.tax.shipping_basis": "مالیات هزینهٔ حمل",
   "sale_rules.tax.shipping_basis_hint": "با خودِ هزینهٔ ارسال چگونه رفتار شود.",
   "sale_rules.tax.shipping_proportional": "به‌تناسب اقلام",
@@ -113,7 +113,7 @@ export const faSaleRules: Readonly<Record<string, string>> = {
   "sale_rules.tax.ip_country_header_hint":
     "هدری که CDN یا پروکسی شما با کد دوحرفی کشور بازدیدکننده پر می‌کند (در Cloudflare: ‏CF-IPCountry). شاهد دوم برای فایل‌ها و خدمات است. اگر چیزی جلوی سایت این هدر را نمی‌گذارد، خالی بگذارید.",
   "sale_rules.tax.evidence_two_matching": "جایی که دو شاهد با هم بخوانند",
-  "sale_rules.tax.evidence_prefer_billing": "همان نشانی صورتحساب",
+  "sale_rules.tax.evidence_prefer_billing": "همان نشانی صورت‌حساب",
   "sale_rules.tax.reverse_charge": "مالیات معکوس برای مشتریان تجاری خارجی",
   "sale_rules.tax.reverse_charge_hint":
     "برای کسب‌وکاری در کشور عضو دیگر که شماره مالیاتی‌اش تأیید شده، مالیات گرفته نمی‌شود. شمارهٔ تأییدنشده همیشه مالیات می‌خورد.",
@@ -153,7 +153,7 @@ export const faSaleRules: Readonly<Record<string, string>> = {
   "sale_rules.general.availability_alert_hint":
     "هنگام رزرو یا فروش یک کالا به بخش عملیات اطلاع بده.",
   // کدهای کالا (T29.16)
-  "sale_rules.product_code.title": "کدهای کالا",
+  "sale_rules.product_code.title": "کدهای محصول",
   "sale_rules.product_code.description":
     "اینکه برای کالای تازه کد به‌صورت خودکار ساخته شود یا نه، و پیشوند آن.",
   "sale_rules.product_code.auto_generate": "ساخت خودکار کد",
@@ -175,7 +175,7 @@ export const faSaleRules: Readonly<Record<string, string>> = {
   "sale_rules.fulfillment.description":
     "اینکه این فروشگاه چه گردش‌کار سفارشی دارد و محدودیت‌های زمانی آن.",
   "sale_rules.fulfillment.workflow": "گردش‌کار سفارش",
-  "sale_rules.fulfillment.workflow_hint": "خالی، از گردش‌کار پیش‌فرض نمونه استفاده می‌کند.",
+  "sale_rules.fulfillment.workflow_hint": "خالی، از گردش‌کار پیش‌فرض سامانه استفاده می‌کند.",
   "sale_rules.fulfillment.finalize_limit_hours": "نهایی‌سازی ظرف (ساعت)",
   "sale_rules.fulfillment.finalize_limit_hours_hint": "صفر یعنی بدون محدودیت.",
   "sale_rules.fulfillment.auto_cancel_hours": "لغو خودکار سفارش پرداخت‌نشده پس از (ساعت)",
@@ -233,13 +233,13 @@ export const faSaleRules: Readonly<Record<string, string>> = {
   // کیف پول مشتری (T29.17)
   "sale_rules.wallet.title": "کیف پول مشتری",
   "sale_rules.wallet.description": "اعتبار فروشگاهی: پرداخت با آن، بازگشت به آن، و کش‌بک.",
-  "sale_rules.wallet.usable_at_checkout": "اجازهٔ پرداخت با کیف‌پول",
+  "sale_rules.wallet.usable_at_checkout": "اجازهٔ پرداخت با کیف پول",
   "sale_rules.wallet.usable_at_checkout_hint":
-    "خاموش، کیف‌پول را فقط مقصد بازگشت وجه نگه می‌دارد — بدون خرج در تسویه.",
-  "sale_rules.wallet.refundable": "بازگشت به کیف‌پول",
-  "sale_rules.wallet.refundable_hint": "بازگشت وجه به‌جای کارت، به‌صورت اعتبار فروشگاهی داده شود.",
+    "خاموش، کیف پول را فقط مقصد بازپرداخت نگه می‌دارد — بدون خرج در تسویه.",
+  "sale_rules.wallet.refundable": "بازگشت به کیف پول",
+  "sale_rules.wallet.refundable_hint": "بازپرداخت به‌جای کارت، به‌صورت اعتبار فروشگاهی داده شود.",
   "sale_rules.wallet.cashback_enabled": "پرداخت کش‌بک",
-  "sale_rules.wallet.cashback_enabled_hint": "بخشی از سفارش به کیف‌پول خریدار برگردانده شود.",
+  "sale_rules.wallet.cashback_enabled_hint": "بخشی از سفارش به کیف پول خریدار برگردانده شود.",
   "sale_rules.wallet.cashback_percent": "نرخ کش‌بک",
   "sale_rules.wallet.cashback_percent_hint": "درصدی از مبلغ خالص پرداختی، یک‌بار به‌ازای هر سفارش.",
   "sale_rules.wallet.cashback_state": "پرداخت هنگامی که سفارش",
@@ -247,5 +247,5 @@ export const faSaleRules: Readonly<Record<string, string>> = {
     "وضعیت گردش‌کاری که کش‌بک را فعال می‌کند — معمولاً پس از تحویل.",
   "sale_rules.wallet.conversion_fee_percent": "کارمزد تبدیل ارز",
   "sale_rules.wallet.conversion_fee_percent_hint":
-    "درصدی که هنگام تبدیل بین کیف‌پول‌های مشتری با ارزهای مختلف دریافت می‌شود. صفر = رایگان.",
+    "درصدی که هنگام تبدیل بین کیف پول‌های مشتری با ارزهای مختلف دریافت می‌شود. صفر = رایگان.",
 };

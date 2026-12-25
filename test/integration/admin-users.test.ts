@@ -170,6 +170,18 @@ describe("admin users API", () => {
     app.inject({ method: "PATCH", url: `/admin/users/${id}`, headers: H(), payload: body });
 
   it("edits a user's profile (name/phone/locale/consent)", async () => {
+    // A new number waits for the code sent to it (#252), which needs a way to send it.
+    const { setFeature } = await import("../helpers/features.js");
+    await setFeature("sms_notifications", true);
+    await prisma.notificationChannel.create({
+      data: {
+        name: "sms-edit",
+        type: "SMS_TWILIO",
+        isActive: true,
+        destinationMatch: [],
+        config: {},
+      },
+    });
     const sofia = await prisma.user.findFirst({ where: { email: "sofia.rossi@example.com" } });
     const res = await patch(sofia!.id, {
       firstName: "Sofia G.",
@@ -181,7 +193,8 @@ describe("admin users API", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().user).toMatchObject({
       firstName: "Sofia G.",
-      phone: "+393401234567",
+      // Not in force until the person enters the code sent to it.
+      pendingPhone: { phone: "+393401234567" },
       locale: "fa",
       marketingConsent: true,
       email: "sofia.rossi@example.com",

@@ -1,0 +1,16 @@
+meta {
+  name: Suggest collections and products for what is being typed into the shop's search
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/catalog/suggest
+  body: none
+  auth: none
+}
+
+docs {
+  GET /catalog/suggest
+  Tier: public-unauthenticated · Auth: public
+}

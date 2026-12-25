@@ -2,6 +2,8 @@ import {} from "../helpers/actors.js";
 import { describe, expect, it } from "vitest";
 import { capabilityGrantsFor } from "../../src/services/authz/capability-registry.js";
 import { systemRoles } from "../../src/services/authz/reference-data.js";
+import { firstPartyComposition } from "../../src/modules/first-party-units.js";
+import { runInComposition } from "../../src/modules/composed.js";
 import { SYSTEM_ROLES, type SystemRoleSpec } from "../../src/services/authz/system-roles.js";
 import {
   CAPABILITIES,
@@ -27,7 +29,12 @@ const DEVELOPER_ONLY = new Set<string>(DEVELOPER_CAPABILITIES);
 
 /** Each role's grants, as the `authz.system-roles` unit writes them. */
 async function grantsSynced(): Promise<Map<string, Set<string>>> {
-  const rows = await systemRoles.rows({} as never, {} as never);
+  // No language set: the seeded names are the English ones (#221), and the grants do not
+  // depend on the language at all.
+  const tx = { setting: { findUnique: async () => null } };
+  const rows = await runInComposition(firstPartyComposition(), () =>
+    systemRoles.rows({ defaultLocale: "en" } as never, tx as never),
+  );
   return new Map(rows.map((row) => [row.key, new Set(row.fields.grants as string[])]));
 }
 

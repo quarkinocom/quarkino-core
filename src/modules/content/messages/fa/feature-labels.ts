@@ -14,7 +14,7 @@ export const faContentFeatureLabels: Readonly<Record<string, string>> = {
     "منوهای ویترین (سربرگ، پابرگ، منوی بزرگ) و دریافت عمومی بر پایهٔ نامک.",
   "content_feature.menus.label": "منوهای ناوبری",
   "content_feature.search.description":
-    "جست‌وجوی عمومی یکپارچهٔ /search در نوشته‌ها و اصطلاح‌های طبقه‌بندی.",
+    "جست‌وجوی عمومی یکپارچهٔ `/search` در نوشته‌ها و اصطلاح‌های طبقه‌بندی.",
   "content_feature.search.label": "جست‌وجوی متن کامل",
   "content_feature.specs.description": "فرم‌های مشخصات ساختاریافته، مقدارهای هر نوشته و مقایسه.",
   "content_feature.specs.label": "برگه‌های مشخصات",

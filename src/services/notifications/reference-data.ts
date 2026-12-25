@@ -281,6 +281,19 @@ export function faTemplates(siteName: string): FaTemplate[] {
       body: "<p>{{greeting}}</p><p>یکی از اعضای تیم ما شمارهٔ موبایل حساب {{siteName}} شما را تغییر داد. زمان تغییر: {{at}}. شمارهٔ کنونی: <strong>{{newPhone}}</strong> (اگر حذف شده باشد، خالی است).</p><p>اگر شما این را نخواسته‌اید، همین حالا با ما تماس بگیرید.</p>",
     },
     {
+      eventKey: "account.phone_change_started_by_support",
+      audience: "USER",
+      subject: "درخواست تغییر شمارهٔ تلفن حساب {{siteName}} شما",
+      body: "<p>{{greeting}}</p><p>در {{at}} یکی از اعضای تیم ما درخواست کرد که شمارهٔ موبایل حساب {{siteName}} شما به <strong>{{newPhone}}</strong> تغییر کند. کدی به آن شماره فرستاده شد. مهلت این درخواست: {{expiresAt}}.</p><p><strong>هنوز چیزی تغییر نکرده است.</strong> تا زمانی که آن کد وارد نشود، حساب شما شمارهٔ کنونی را نگه می‌دارد.</p><p>اگر شما این را نخواسته‌اید، وارد حساب شوید و درخواست را لغو کنید، یا با ما تماس بگیرید.</p>",
+    },
+    {
+      eventKey: "account.phone_change_started_by_support",
+      channelKind: "sms",
+      audience: "USER",
+      subject: "درخواست تغییر شماره",
+      body: "{{siteName}}: پشتیبانی درخواست کرد حساب شما به شمارهٔ {{newPhone}} منتقل شود. تا کد آن وارد نشود چیزی تغییر نمی‌کند. شما نبودید؟ با ما تماس بگیرید.",
+    },
+    {
       eventKey: "account.session_revoked",
       audience: "USER",
       subject: "یک نشست حساب {{siteName}} شما پایان یافت",
@@ -598,6 +611,11 @@ const OPS_SETTINGS: SettingSpec[] = [
     sortOrder: 4,
   },
 ];
+
+/** The ops settings' specs, for the settings' words (#221). */
+export function opsSettingSpecs(): SettingSpec[] {
+  return OPS_SETTINGS;
+}
 
 export const notificationSettings = defineSettings({
   key: "notifications.settings",

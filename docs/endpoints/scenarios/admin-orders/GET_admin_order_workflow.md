@@ -43,3 +43,7 @@ registry would leave every transition form unfillable while the endpoint still a
 
 **Not applicable:** `validation` (no input), `conflict`, `notfound`, `ownership` (instance-wide),
 `feature-gate`, `locale`, `pii`, `list` (unpaginated by design), `ratelimit`.
+
+## In the reader's language (#221)
+
+Each of `problems` carries `messageKey` (`order_workflow.<code>`) and `message`, the problem told in the reader's language; `code` and `detail` are unchanged, bar `no_initial_state`, whose `detail` is now empty (`test/integration/order-workflow.test.ts`).

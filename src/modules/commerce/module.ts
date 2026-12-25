@@ -39,6 +39,7 @@ import { myOrderClaimRoutes, myClaimRoutes } from "../../routes/order/claim.rout
 import catalogRoutes from "../../routes/catalog/catalog.routes.js";
 import serialVerificationRoutes from "../../routes/inventory/verification.routes.js";
 import catalogCollectionRoutes from "../../routes/catalog/catalog-collections.routes.js";
+import catalogSuggestRoutes from "../../routes/catalog/catalog-suggest.routes.js";
 import publicMembershipPlanRoutes from "../../routes/membership/public-plans.routes.js";
 import cartRoutes from "../../routes/cart/cart.routes.js";
 import shippingRoutes from "../../routes/shipping/shipping.routes.js";
@@ -98,6 +99,7 @@ export const commerceModule = defineModule({
     { scope: "public", prefix: "/catalog", feature: "catalog", plugin: catalogRoutes },
     { scope: "public", prefix: "/inventory", feature: "catalog", plugin: serialVerificationRoutes },
     { scope: "public", prefix: "/catalog", feature: "catalog", plugin: catalogCollectionRoutes },
+    { scope: "public", prefix: "/catalog", feature: "catalog", plugin: catalogSuggestRoutes },
     // The membership SHELF (#1043, M48 T48.1a AC6). Its own prefix rather than a
     // corner of `/catalog`: a plan is not a product — it is priced by one — and
     // the two answer different questions, which `/membership/plans` keeps

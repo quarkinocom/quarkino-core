@@ -183,7 +183,12 @@ none, and the label is the key.
 secret. Changing a member's status, end date or removal is 403 unless the operator outranks the member's
 role there. An organisation's `key` and `status` are changed by a platform administrator only (403
 `organization.platform_admin_required`): show them read only to an organisation's own administrator.
-`status`, `expiresAt` and `roleId` of a member are written together or not at all.
+`status`, `expiresAt` and `roleId` of a member are written together or not at all. Giving a member a role,
+or inviting into one, is also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability
+the operator does not hold (`params.capabilities` names them): offer only roles within what they hold (#249).
+Removing, suspending, demoting or dating the organisation's last **undated** administrator is 409
+`organization.would_leave_no_administrator`, even while another holds the role until a date: an administrator
+with an end date does not count (#250). Say so beside an end date set on an administrator.
 
 **Teams** (`/admin/departments`, `departments:manage`, experimental) is a tab of the acting
 organisation: its departments by order, each with its member count; create (a lower snake case key,
@@ -346,7 +351,8 @@ A migration that failed on a row did not activate. One that activated and then f
 in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** stops between rows (409
 `storage.migration_not_running` once it ended). **Remove the source's copies** (`storage.destroy`)
 appears on a migration that ended (`COMPLETED`, `FAILED` or `CANCELLED`), was not a dry run and has no
-`sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` or
+`sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` (whose message names the
+status in the viewer's language, #221) or
 `…source_deletion_requested` (and `…migration_unrecorded` while rows name no location). It removes only what this migration moved and the target still holds.
 Confirm it by typing the source's name. A 409 `storage.source_in_use` names what still points at the
 source (the active, private, fallback or mirror location, or an upload rule).
@@ -366,7 +372,8 @@ is 409 `currency.already_exists`. A rate is a plain positive decimal (422 on `ra
 `displayName`, edit `name`, and open a row only when `childCount` is above zero. A place a
 shipping zone lists is not deleted (409 `geo.named_by_shipping_zone`, naming the zones); a move onto a
 name taken at the new parent is 409 `geo.sibling_name_taken`. A reorder may list some siblings: the rest
-follow.
+follow. A refusal that names a level (`geo.level_not_deeper`, `geo.sibling_name_taken`) names it in the
+viewer's language: show `error.message` as it is (#221).
 
 - **Search** (`GET /admin/divisions/search`) matches any part of any name in any language, and folds
   how a name is written (Arabic or Persian letters, a space or a ZWNJ, digits, accents). Show each hit
@@ -499,13 +506,14 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 
 **Nav** `commerce.order_workflow`. States and transitions of an order. Behaviour follows a state's flags, not its key: show the flags.
 Offer a transition only the `effects` the read returns: one the instance does not know is 422
-`order_workflow.unknown_event` on that column.
+`order_workflow.unknown_event` on that column. Each of `problems` carries `message`, the problem in the
+viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).
 See [order-workflow.md](../order-workflow.md).
 
 ### `service-clients`
 
-**Nav** `system.service_clients`. Machine accounts and keys. A key is shown once. Experimental. A client is retired by `status: DISABLED` and a key by revoking it; there is no hard delete. See
-[service-clients.md](../service-clients.md).
+**Nav** `system.service_clients`. Machine accounts and keys. A key is shown once. Experimental. A client is retired by `status: DISABLED` and a key by revoking it; there is no hard delete. Each of `availableScopes` is named and described in the viewer's language (`label`,
+`description`; #221). See [service-clients.md](../service-clients.md).
 
 ### `webhooks`
 
@@ -582,6 +590,19 @@ options from a list with `config.optionsFrom`: offer the sources of
   computed input, inheritance, the breadcrumb or a reverse relation names is 409
   `content.field_referenced_by_type`; a type its layout templates use is 409 `content.type_in_use`
   (`templates`). A field answer carries `fieldSetKey`.
+- What a list card shows is `config.card.fields`, at most 12 field keys in order: offer only the
+  type's active fields holding text, a number, a choice, a date, a URL or a reference, with no read
+  permission and no members-only gate. Anything else is 422 on `config.card.fields[n]`
+  (`content.card_field_unknown`, `content.card_field_type_not_allowed`,
+  `content.card_field_not_public`). The product type's cards carry them as `fields`.
+- Where the type's entries live is `config.pathPattern`, a text box beside "routable": a path that
+  starts with `/` and ends with `/{slug}`, which may also name `{key}` (the type's key), e.g.
+  `/collections/{slug}`. Empty keeps `/{slug}`. The canonical, the sitemap and the path lookup follow
+  it at once. Say beside the box, plainly, that changing it writes no redirect: every old address of
+  the type stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0). A bad pattern is 422 on `config.pathPattern` (`config.path_pattern_not_a_pattern`,
+  `config.path_pattern_unknown_placeholder`, `config.path_pattern_slug_last`), and so is a pattern on
+  a type whose URLs compose from its hierarchy (`config.path_pattern_with_composed_urls`): disable the
+  box while `hierarchy.composedUrls` is ticked.
 
 The sale rules tab is read-only for an operator whose view has no panels: their save is 403 (#181), so hide the tab or
 its Save button when `panels` is empty.
@@ -595,7 +616,12 @@ shop did) or after them (`after_discount`). The storefront's quote and the check
 **Nav** `content.taxonomy`. Trees of terms, drag to reorder, translation per language. `hierarchical` filters
 the list to trees or flat vocabularies. Any picker of a term uses `GET /admin/terms/` (`q`, `ids`,
 `isActive=true`) and shows each term's vocabulary. A vocabulary in use
-is 409 `taxonomy.in_use` with the counts of fields and entries. Vocabularies, spec forms, layout
+is 409 `taxonomy.in_use` with the counts of fields and entries. A vocabulary's "Term page address"
+(`pathPattern`, e.g. `/brand/{slug}`) overrides the instance's `term_path_pattern` for its terms; empty
+sends `null`, and a pattern the setting would refuse is a 422 on the field with its key. Say beside the
+box, plainly, that changing it writes no redirect: every old address of the vocabulary's terms stops
+working (#304 offers one redirect rule for the whole pattern, before 1.0.0). The same holds for the
+`term_path_pattern` setting, for every vocabulary that keeps it. Vocabularies, spec forms, layout
 templates, sale rules and form questions are the instance's: writing them from one organisation is 403
 with the area's `…_are_the_instances` key.
 
@@ -617,7 +643,9 @@ key needs a member (400 `spec.group_requires_subfield`); a key takes `fieldSetKe
 
 **Nav** `people.users`. List with search and export; a page per person with roles, sessions, activity,
 addresses, orders by way of the orders list, wallet and groups. Deactivate, merge (`absorb`: cannot
-be undone), change email, impersonate. Deletion erases personal data: ask twice. Privacy
+be undone), change email, impersonate. Deletion erases personal data: ask twice.
+Deactivating takes the person's comments and reviews off the storefront, out of every count and average,
+until they are reactivated (#251): say so in the confirmation. Privacy
 requests (exports, postponed erasures, due and overdue) are in `GET /admin/privacy/requests`, read only,
 experimental. Outside identities are in the user's detail; an operator unlinks one and can never link one.
 
@@ -633,8 +661,17 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 - Impersonating a disabled account is 409 `impersonation.subject_disabled`.
 - `GET /admin/users/export` takes every filter the list takes, `label` and the date ranges included:
   pass the grid's filters.
-- Changing a person's phone clears its verification, mails the person and is 429 past six changes of one
-  account's number in an hour.
+- Changing a person's phone does not change it (#252): the new number waits for the code sent to it,
+  which the person enters signed in. Show `pendingPhone` (the number and when it lapses) beside the
+  phone, and say in the save's confirmation that the person must enter the code. The email and the old
+  number are told at once. 422 `account.phone_verification_unavailable` means no gateway reaches the
+  number. Clearing the phone is written at once. 429 past six changes of one account's number in an hour.
+- **Put a number in force for a lost phone**: `POST /admin/users/{id}/phone-override` with `phone` and
+  a `reason` (ask how the caller was verified). It needs `phone_override:manage` and a fresh step-up;
+  the caller's own account, an operator acting for one organisation and a person of equal or higher
+  rank are 403. The number is in force at once but unverified: it counts for no step-up until a code
+  sent to it signs the person in. The reason is kept in the audit log; the person's activity feed
+  lists the change and who made it.
 - A unique profile field holding somebody else's value is 409 `profile_field.value_taken`; a language
   the instance has not enabled is 422 `locale.not_enabled`.
 
@@ -1004,7 +1041,8 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
-**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview.
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. A customer row
+that changes a phone leaves that number unverified (#253): say so on the preview of such a row.
 A preview once the job started is 409 `transfer.import.preview.not_previewable`. Offer "download the
 refused rows": `GET /admin/imports/jobs/{id}/failures` answers the operator's own file, only the failed
 rows, with a column saying why (XLSX for a spreadsheet, CSV otherwise), to correct and upload again; 404

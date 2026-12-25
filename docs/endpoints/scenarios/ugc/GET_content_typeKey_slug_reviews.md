@@ -5,7 +5,8 @@ feature: reviews
 test: test/endpoint/ugc/ugc-reviews.test.ts
 dependsOn:
   - POST /content/{typeKey}/{slug}/reviews
-settings: []
+settings:
+  - reviews_verified_purchase
 i18n: "?locale selects the ENTRY translation, not the reviews"
 notes: "🔴 With display off the LIST is empty but the rating summary is still served — the one place the two reads differ."
 ---
@@ -78,6 +79,31 @@ keys it apart from a signed-in one. Proved in `test/endpoint/ugc/ugc-comments.te
 | S13 | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                                                                            | notfound     |
 | S14 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront                                                         | feature-gate |
 | S15 | 🔒 the same URL as a guest, then signed in (F-057)                                         | guest: public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy        |
+| S16 | 🔴 the author of one review is deactivated, then reactivated (#251)                        | their review leaves `items`, `total` and `summary`, and comes back                                        |
+
+## "Bought this item" (`reviews_verified_purchase`, off by default)
+
+Every review at the top of its thread carries `verifiedPurchase`, always present. It is true only
+when the setting is on and the review's author has a PAID order, placed with the product's own
+organisation, with a line for this product in any of its languages (an order line names the entry in
+the language it was bought in). A pending,
+failed or refunded order is not a purchase, and a guest's review is never marked. The badge says
+that and nothing more: no order, date, amount or author id leaves. The question is asked through the
+kernel's order store (`kernel.references.orders`), for this page's authors only, so the reviews
+read no commerce table, and with commerce off every review is false.
+Held in `test/endpoint/ugc/ugc-reviews-purchase.test.ts`.
+
+| #   | Given / When                                                                                                                                   | Then                                                                                         | Class   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------- |
+| V1  | setting off; a review by a paying buyer                                                                                                        | `verifiedPurchase: false`                                                                    | `happy` |
+| V2  | 🔒 setting on; reviews by a paying buyer, a buyer of a translation, a pending, a refunded and another product's buyer, a non-buyer and a guest | true for the first two and false for the rest; no order field and no author id in the answer | `pii`   |
 
 **Not applicable:** `unauth`/`forbidden` — public by design. `round-trip`, `conflict`, `ownership` —
 no write. `ratelimit` — reads are not limited; the ETag and `max-age=30` are the load control.
+
+## 🔴 An inactive author's posts are not public (#251)
+
+A post whose account is deactivated or deleted leaves the list, its total and every aggregate (the
+average, the count and the breakdown); a guest's post stays, and reactivating the account brings its
+posts back. The reads decide by the account, through one filter (`APPROVED_PUBLIC`), so a status written
+by any path is honoured. Tests: `test/endpoint/ugc/ugc-inactive-authors.test.ts`.

@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { prisma } from "../../database/prisma.js";
 import { ConflictError, ForbiddenError, ServiceUnavailableError } from "../../utils/app-error.js";
-import { resolveCapabilities } from "./capability-resolver.js";
+import { parseScopedCapability, resolveCapabilities } from "./capability-resolver.js";
 import { widestScope, type GrantScope } from "./actions.js";
 import {
   isDeveloperCapability,
@@ -116,10 +116,20 @@ export async function resolveActorAuthorityIn(
     // narrowed by the same mechanism every other scoped read uses — and so the
     // tenancy registry can see that it is. It caught this one on the way in.
     where: { userId, ...whereForOrg("own_org", organizationId), ...liveGrantFilter() },
-    select: { role: { select: { level: true } } },
+    select: {
+      role: { select: { level: true, capabilities: { select: { capability: true } } } },
+    },
   });
   const level = Math.max(global.level, membership?.role?.level ?? 0);
-  return { ...global, level };
+  // What the membership's role grants is held here too (#249): inside an
+  // organisation that role is where an administrator's power comes from, as
+  // `scopedCapabilitiesForContext` reads it, so "only what you hold" must see
+  // it. By bare name, as `assertMayGrant` asks.
+  const capabilities = new Set<AnyCapability>(global.capabilities);
+  for (const row of membership?.role?.capabilities ?? []) {
+    capabilities.add(parseScopedCapability(row.capability).capability as AnyCapability);
+  }
+  return { ...global, level, capabilities };
 }
 
 const UNASSIGNED: ReadonlySet<string> = new Set(UNASSIGNED_BY_DEFAULT);
@@ -147,6 +157,23 @@ export function assertMayGrant(actor: ActorAuthority, requested: readonly string
       params: { capabilities: beyond.join(", ") },
     });
   }
+}
+
+/**
+ * Guard 1, for a role handed to somebody (F-026, #249): the actor must hold
+ * every capability the role carries, by bare name, as `setUserRoles` asks.
+ * The rank (`assertOutranks`) says whose role it may be; this says what it may
+ * carry. A role at or below the actor's level can still carry what the actor
+ * does not hold, and handing it out is escalation by proxy.
+ */
+export function assertMayHandOutRole(
+  actor: ActorAuthority,
+  role: { capabilities: readonly { capability: string }[] },
+): void {
+  assertMayGrant(
+    actor,
+    role.capabilities.map((row) => parseScopedCapability(row.capability).capability),
+  );
 }
 
 /**

@@ -57,3 +57,7 @@ and asserts the stored name did not move, because a status-only assertion passes
 that writes first and answers afterwards.
 
 **Not applicable.** `list`, `feature-gate`, `pii`, `ratelimit`, `ownership`.
+
+## In the reader's language (#221)
+
+`geo.level_not_deeper` and `geo.sibling_name_taken` name the levels in the reader's words (`geo.level.*`: «شهر», "city"), not as the code spells them. `messageParams` keeps the levels' codes; `messageTerms` names their keys (`test/unit/division-validation.test.ts`, `test/integration/error-message-key.test.ts`).

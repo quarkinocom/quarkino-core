@@ -224,7 +224,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
     "هر تغییرمسیر یا یک مسیر دقیق را تطبیق می‌دهد یا یک الگو. «exact» یا «pattern» بنویسید، " +
     "یا ستون را برای قاعدهٔ دقیق خالی بگذارید.",
   "transfer.import.entry.unknown_type":
-    "این نمونه هیچ نوع محتوایی با این کلید ندارد. درون‌ریزی هرگز نوع محتوا نمی‌سازد.",
+    "این سامانه هیچ نوع محتوایی با این کلید ندارد. درون‌ریزی هرگز نوع محتوا نمی‌سازد.",
   "transfer.import.entry.unknown_status": "وضعیت یک محتوا باید DRAFT، PUBLISHED یا ARCHIVED باشد.",
   "transfer.import.entry.unknown_term":
     "هیچ اصطلاحی با این نامک در دسته‌بندی این فیلد نیست. درون‌ریزی هرگز اصطلاح نمی‌سازد.",

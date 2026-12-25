@@ -598,6 +598,82 @@ describe("PATCH /admin/content-types/{id} — everything except the two things t
     await expectPersisted("contentType", { id }, { config: null });
   });
 
+  it("S4c the fields a card carries: named fields of this type a card can carry, kept, and every other refused by path", async () => {
+    const { cookie } = await asAdmin(app);
+    const [id] = await typeWithFields(cookie, ["unit", "badge"]);
+    const picture = await app.inject({
+      method: "POST",
+      url: "/admin/content-fields",
+      headers: { cookie },
+      payload: { key: "picture", label: "Picture", type: "IMAGE" },
+    });
+    expect((await attach({ cookie }, id, { fieldId: picture.json().field.id })).statusCode).toBe(
+      200,
+    );
+
+    const refused = await patchType({ cookie }, id, {
+      config: { card: { fields: ["unit", "nope", "picture"] } },
+    });
+    const envelope = expectFieldValidationError(refused);
+    expect(envelope.details?.fields).toEqual({
+      "config.card.fields[1]": expect.stringContaining("nope"),
+      "config.card.fields[2]": expect.stringContaining("picture"),
+    });
+    expectFieldValidationError(
+      await patchType({ cookie }, id, { config: { card: { fields: ["unit", "unit"] } } }),
+      "config.card.fields[1]",
+    );
+    await expectPersisted("contentType", { id }, { config: null });
+
+    const kept = await patchType({ cookie }, id, {
+      config: { card: { fields: ["badge", "unit"] } },
+    });
+    expect(kept.statusCode, kept.body).toBe(200);
+    await expectPersisted(
+      "contentType",
+      { id },
+      { config: { card: { fields: ["badge", "unit"] } } },
+    );
+    expect((await readType({ cookie }, id)).json().contentType.config.card).toEqual({
+      fields: ["badge", "unit"],
+    });
+  });
+
+  it("S4d where a type's entries live: a pattern ending in its slug is kept, one that could not lead back is refused by path", async () => {
+    const { cookie } = await asAdmin(app);
+    const [id] = await typeWithFields(cookie, ["unit"]);
+
+    for (const pathPattern of ["/{slug}/page", "/c/{locale}/{slug}"]) {
+      const refused = await patchType({ cookie }, id, { config: { pathPattern } });
+      expect(expectFieldValidationError(refused).details?.fields, pathPattern).toEqual({
+        "config.pathPattern": expect.any(String),
+      });
+    }
+    expectFieldValidationError(
+      await patchType({ cookie }, id, {
+        config: {
+          hierarchy: { enabled: true, maxDepth: 3, composedUrls: true },
+          pathPattern: "/c/{slug}",
+        },
+      }),
+      "config.pathPattern",
+    );
+    await expectPersisted("contentType", { id }, { config: null });
+
+    const kept = await patchType({ cookie }, id, {
+      config: { pathPattern: "/collections/{slug}" },
+    });
+    expect(kept.statusCode, kept.body).toBe(200);
+    await expectPersisted(
+      "contentType",
+      { id },
+      { config: { pathPattern: "/collections/{slug}" } },
+    );
+    expect((await readType({ cookie }, id)).json().contentType.config.pathPattern).toBe(
+      "/collections/{slug}",
+    );
+  });
+
   it("S6 refuses an unknown property and an empty name by name", async () => {
     const { cookie } = await asAdmin(app);
     const id = await makeType(cookie);

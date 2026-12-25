@@ -23,6 +23,7 @@ notes: "The row going is the smaller half — the round-trip asserts access stop
 | S3  | unauth               | guest              | 401, **and the membership survives**                                                                 |
 | S4  | 🔴 forbidden         | organisation admin | 403 on a member whose role outranks theirs; in root, also one holding a higher instance role (F-028) |
 | S5  | 🔴 conflict          | platform admin     | 409 when the only other administrator's membership has lapsed (F-029)                                |
+| S6  | 🔴 conflict          | platform admin     | 409 when the only other administrator's membership ends on a date still to come (#250)               |
 
 S1 asserts the 200 before the removal for the same reason S1 on the sibling PATCH does: a 403 after a
 removal and a 403 from an account that never had access are the same status code, and only the
@@ -39,9 +40,11 @@ Removing a member asks the actor to outrank the member's role in that organisati
 organisation every instance role the member holds (S4, F-028). A member removing **themselves**
 (leaving) is asked only the last-administrator rule.
 
-That rule counts only **live** memberships. An administrator whose end date has passed administers
-nothing, whatever their status says, so removing the last live one is a 409 (S5, F-029). Tests:
-`test/endpoint/admin/organizations.test.ts`.
+That rule counts only **undated** memberships (#250), as the instance's own floor counts only undated
+grants. An administrator whose end date has passed administers nothing (S5, F-029), and one whose end
+date is still to come is not one the organisation can rely on (S6). The count and the delete are one
+transaction under the organisation's own advisory lock, the one the PATCH takes, so a removal and a
+concurrent change to the other administrator are counted one after the other. Tests: `test/endpoint/admin/organizations.test.ts`.
 
 ## Existing coverage, referenced rather than repeated
 

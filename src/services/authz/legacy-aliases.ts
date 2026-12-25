@@ -201,6 +201,8 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
   "tax_confirm:manage": { resources: ["users.tax_confirm"], actions: MANAGE },
   // F-277: the one verb of its own resource, which `users:manage` cannot reach by shape.
   "second_factor_reset:manage": { resources: ["users.second_factor"], actions: MANAGE },
+  // #252: the one verb of its own resource, which `users:manage` cannot reach by shape.
+  "phone_override:manage": { resources: ["users.phone_override"], actions: MANAGE },
   "wallet_adjust:manage": { resources: ["users.wallet_adjust"], actions: MANAGE },
   // M81 T81.10: the deposits of every wallet, read. The resource declares
   // `view` and `list`, so READ_ONLY intersects down to them.

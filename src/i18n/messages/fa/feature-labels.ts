@@ -33,7 +33,7 @@ export const faKernelFeatureLabels: Readonly<Record<string, string>> = {
   "kernel_feature.scheduled_exports.description":
     "خروجی‌های دوره‌ای که به فضای ذخیره‌سازی سازگار با S3 بیرون از این سامانه فرستاده می‌شوند. خاموش است تا کسی جز این تصمیم بگیرد: بزرگ‌ترین راه افشای داده در این‌جاست.",
   "kernel_feature.scheduled_exports.label": "خروجی‌های زمان‌بندی‌شده به مقصد بیرونی",
-  "kernel_feature.settings.description": "تنظیمات نمونه، برند و راه‌اندازی پیکربندی عمومی.",
+  "kernel_feature.settings.description": "تنظیمات سامانه، برند و راه‌اندازی پیکربندی عمومی.",
   "kernel_feature.settings.label": "تنظیمات و برند",
   "kernel_feature.sms_notifications.description":
     "رساندن اعلان‌ها با پیامک از راه یک درگاه پیکربندی‌شده. هزینه‌دار: هر پیام هزینه دارد، و دفتر مصرف و هشدارهای نرخ اعمال می‌شوند.",
@@ -47,7 +47,7 @@ export const faKernelFeatureLabels: Readonly<Record<string, string>> = {
     "رساندن اعلان‌ها به مرورگرها و برنامه‌های گوشیِ ثبت‌شدهٔ هر نفر. یک راه ثبت دستگاه به API حساب می‌افزاید.",
   "kernel_feature.web_push_notifications.label": "اعلان‌های فشاری (مرورگرها و برنامه‌های گوشی)",
   "kernel_feature.webhooks.description":
-    "آگاه‌کردن سامانه‌های بیرونی از رویدادهای نمونه: به نشانی‌ای که مشترک رویدادهای دامنه است هر رویداد امضاشده فرستاده می‌شود و تا حدود سه روز دوباره تلاش می‌شود.",
+    "آگاه‌کردن سامانه‌های بیرونی از رویدادهای سامانه: به نشانی‌ای که مشترک رویدادهای دامنه است هر رویداد امضاشده فرستاده می‌شود و تا حدود سه روز دوباره تلاش می‌شود.",
   "kernel_feature.webhooks.label": "وب‌هوک‌های بیرونی",
   "kernel_feature.group.engagement": "تعامل",
 };

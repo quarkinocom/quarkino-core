@@ -22,6 +22,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.broadcast.cancelled": "Broadcast cancelled",
   "kernel_audit.broadcast.created": "Broadcast created",
   "kernel_audit.broadcast.deleted": "Broadcast deleted",
+  "kernel_audit.user.phone_override": "User phone override",
   "kernel_audit.broadcast.previewed": "Broadcast previewed",
   "kernel_audit.broadcast.sent": "Broadcast sent",
   "kernel_audit.broadcast.updated": "Broadcast updated",

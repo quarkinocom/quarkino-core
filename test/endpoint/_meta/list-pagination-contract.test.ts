@@ -47,6 +47,11 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // The shop's search box: a few matches per keystroke, never a page to walk.
+  suggestResponseSchema:
+    "the shop's search box suggestions: at most `limit` (default 5, at most 10) collections and " +
+    "products for what was typed so far, each array capped by `maxItems`; the full, paged answer " +
+    "is `GET /catalog/products?search=`",
   // #182 C5a (D-011 §9): a thread is read from a point, by `seq`, not by page.
   messageListResponseSchema:
     "a helpdesk conversation's thread: paged by `afterSeq`/`beforeSeq` and `limit` (at most 100), " +

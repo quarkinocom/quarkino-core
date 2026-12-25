@@ -3431,6 +3431,11 @@
           "type": {
             "type": "string"
           },
+          "updatedAt": {
+            "description": "When the entry itself was last written: an edit, a publish, a translation saved on it. A value it inherits from a parent entry does not move it.",
+            "format": "date-time",
+            "type": "string"
+          },
           "urlEncode": {
             "type": "string"
           },
@@ -3478,6 +3483,9 @@
             "type": "array"
           }
         },
+        "required": [
+          "updatedAt"
+        ],
         "type": "object"
       },
       "PublicMenuItem": {
@@ -4100,6 +4108,27 @@
           },
           "marketingConsent": {
             "type": "boolean"
+          },
+          "pendingPhone": {
+            "additionalProperties": false,
+            "description": "A new number support asked for, waiting for the code sent to it (#252); null when there is none. Not the account's number, and no way in, until the code is entered.",
+            "properties": {
+              "expiresAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "phone",
+              "expiresAt"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "phone": {
             "type": [
@@ -5536,6 +5565,7 @@
                               "tax_confirm:manage",
                               "wallet_adjust:manage",
                               "second_factor_reset:manage",
+                              "phone_override:manage",
                               "payments:review",
                               "coupon_release:manage",
                               "translation_review:manage",
@@ -5925,6 +5955,7 @@
                               "tax_confirm:manage",
                               "wallet_adjust:manage",
                               "second_factor_reset:manage",
+                              "phone_override:manage",
                               "payments:review",
                               "coupon_release:manage",
                               "translation_review:manage",
@@ -6279,6 +6310,7 @@
                               "tax_confirm:manage",
                               "wallet_adjust:manage",
                               "second_factor_reset:manage",
+                              "phone_override:manage",
                               "payments:review",
                               "coupon_release:manage",
                               "translation_review:manage",
@@ -25145,6 +25177,23 @@
                   "config": {
                     "additionalProperties": true,
                     "properties": {
+                      "card": {
+                        "description": "What a list card of this type carries besides its own keys: the fields named, under `fields` on the card, in this order. At most 12; each an active field of this type holding text, a number, a choice, a date, a URL or a reference, with no read permission and no members-only gate. Read by the catalogue's product card.",
+                        "properties": {
+                          "fields": {
+                            "items": {
+                              "maxLength": 128,
+                              "type": "string"
+                            },
+                            "maxItems": 50,
+                            "type": "array"
+                          }
+                        },
+                        "type": [
+                          "object",
+                          "null"
+                        ]
+                      },
                       "inheritsFrom": {
                         "properties": {
                           "fieldKey": {
@@ -25153,6 +25202,14 @@
                         },
                         "type": [
                           "object",
+                          "null"
+                        ]
+                      },
+                      "pathPattern": {
+                        "description": "Where this type's entries live on the storefront, e.g. `/collections/{slug}` or `/{key}/{slug}` (`key` is the type's key). Must start with `/` and end with `/{slug}`. The canonical, the sitemap and the path lookup follow it. Absent or null, an entry is `/{slug}`. Refused beside `hierarchy.composedUrls`. Changing it writes no redirect: every old address of the type stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0).",
+                        "maxLength": 200,
+                        "type": [
+                          "string",
                           "null"
                         ]
                       },
@@ -100927,6 +100984,14 @@
                           },
                           "detail": {
                             "type": "string"
+                          },
+                          "message": {
+                            "description": "The problem in the reader's language, naming `detail` (#221).",
+                            "type": "string"
+                          },
+                          "messageKey": {
+                            "description": "The catalogue key of `message`, `order_workflow.<code>` (#221).",
+                            "type": "string"
                           }
                         },
                         "type": "object"
@@ -101217,6 +101282,14 @@
                           },
                           "detail": {
                             "type": "string"
+                          },
+                          "message": {
+                            "description": "The problem in the reader's language, naming `detail` (#221).",
+                            "type": "string"
+                          },
+                          "messageKey": {
+                            "description": "The catalogue key of `message`, `order_workflow.<code>` (#221).",
+                            "type": "string"
                           }
                         },
                         "type": "object"
@@ -101474,6 +101547,14 @@
                             "type": "string"
                           },
                           "detail": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "description": "The problem in the reader's language, naming `detail` (#221).",
+                            "type": "string"
+                          },
+                          "messageKey": {
+                            "description": "The catalogue key of `message`, `order_workflow.<code>` (#221).",
                             "type": "string"
                           }
                         },
@@ -101837,6 +101918,14 @@
                           },
                           "detail": {
                             "type": "string"
+                          },
+                          "message": {
+                            "description": "The problem in the reader's language, naming `detail` (#221).",
+                            "type": "string"
+                          },
+                          "messageKey": {
+                            "description": "The catalogue key of `message`, `order_workflow.<code>` (#221).",
+                            "type": "string"
                           }
                         },
                         "type": "object"
@@ -102103,6 +102192,14 @@
                             "type": "string"
                           },
                           "detail": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "description": "The problem in the reader's language, naming `detail` (#221).",
+                            "type": "string"
+                          },
+                          "messageKey": {
+                            "description": "The catalogue key of `message`, `order_workflow.<code>` (#221).",
                             "type": "string"
                           }
                         },
@@ -125983,6 +126080,7 @@
                         "tax_confirm:manage",
                         "wallet_adjust:manage",
                         "second_factor_reset:manage",
+                        "phone_override:manage",
                         "payments:review",
                         "coupon_release:manage",
                         "translation_review:manage",
@@ -126061,6 +126159,7 @@
                         "tax_confirm:manage@own",
                         "wallet_adjust:manage@own",
                         "second_factor_reset:manage@own",
+                        "phone_override:manage@own",
                         "payments:review@own",
                         "coupon_release:manage@own",
                         "translation_review:manage@own",
@@ -126139,6 +126238,7 @@
                         "tax_confirm:manage@all_orgs",
                         "wallet_adjust:manage@all_orgs",
                         "second_factor_reset:manage@all_orgs",
+                        "phone_override:manage@all_orgs",
                         "payments:review@all_orgs",
                         "coupon_release:manage@all_orgs",
                         "translation_review:manage@all_orgs",
@@ -126210,7 +126310,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 78,
+                    "maxItems": 79,
                     "type": "array"
                   },
                   "description": {
@@ -126944,6 +127044,7 @@
                         "tax_confirm:manage",
                         "wallet_adjust:manage",
                         "second_factor_reset:manage",
+                        "phone_override:manage",
                         "payments:review",
                         "coupon_release:manage",
                         "translation_review:manage",
@@ -127022,6 +127123,7 @@
                         "tax_confirm:manage@own",
                         "wallet_adjust:manage@own",
                         "second_factor_reset:manage@own",
+                        "phone_override:manage@own",
                         "payments:review@own",
                         "coupon_release:manage@own",
                         "translation_review:manage@own",
@@ -127100,6 +127202,7 @@
                         "tax_confirm:manage@all_orgs",
                         "wallet_adjust:manage@all_orgs",
                         "second_factor_reset:manage@all_orgs",
+                        "phone_override:manage@all_orgs",
                         "payments:review@all_orgs",
                         "coupon_release:manage@all_orgs",
                         "translation_review:manage@all_orgs",
@@ -127171,7 +127274,7 @@
                       ],
                       "type": "string"
                     },
-                    "maxItems": 78,
+                    "maxItems": 79,
                     "type": "array"
                   },
                   "version": {
@@ -129732,13 +129835,29 @@
                         "additionalProperties": false,
                         "properties": {
                           "description": {
+                            "description": "What it lets a client do, in the reader's language.",
                             "type": "string"
+                          },
+                          "descriptionKey": {
+                            "description": "The catalogue key of `description`; null where its unit names none.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "key": {
                             "type": "string"
                           },
                           "label": {
+                            "description": "Its name, in the reader's language (#221).",
                             "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "The catalogue key of `label`; null where its unit names none.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -152226,6 +152345,13 @@
                           "name": {
                             "type": "string"
                           },
+                          "pathPattern": {
+                            "description": "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "updatedAt": {
                             "format": "date-time",
                             "type": "string"
@@ -152237,7 +152363,8 @@
                           "name",
                           "hierarchical",
                           "contentTypeKeys",
-                          "isActive"
+                          "isActive",
+                          "pathPattern"
                         ],
                         "type": "object"
                       },
@@ -152358,6 +152485,14 @@
                     "maxLength": 160,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "pathPattern": {
+                    "description": "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`. Changing it writes no redirect: every old address of the vocabulary's terms stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0).",
+                    "maxLength": 200,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -152409,6 +152544,13 @@
                         "name": {
                           "type": "string"
                         },
+                        "pathPattern": {
+                          "description": "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "updatedAt": {
                           "format": "date-time",
                           "type": "string"
@@ -152420,7 +152562,8 @@
                         "name",
                         "hierarchical",
                         "contentTypeKeys",
-                        "isActive"
+                        "isActive",
+                        "pathPattern"
                       ],
                       "type": "object"
                     }
@@ -152462,6 +152605,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -152666,6 +152819,13 @@
                         "name": {
                           "type": "string"
                         },
+                        "pathPattern": {
+                          "description": "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "terms": {
                           "items": {
                             "$ref": "#/components/schemas/TermNode"
@@ -152790,6 +152950,14 @@
                     "maxLength": 160,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "pathPattern": {
+                    "description": "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`. Changing it writes no redirect: every old address of the vocabulary's terms stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0).",
+                    "maxLength": 200,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "type": "object"
@@ -152837,6 +153005,13 @@
                         "name": {
                           "type": "string"
                         },
+                        "pathPattern": {
+                          "description": "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "updatedAt": {
                           "format": "date-time",
                           "type": "string"
@@ -152848,7 +153023,8 @@
                         "name",
                         "hierarchical",
                         "contentTypeKeys",
-                        "isActive"
+                        "isActive",
+                        "pathPattern"
                       ],
                       "type": "object"
                     }
@@ -152890,6 +153066,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -153183,6 +153369,13 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "pathPattern": {
+                          "description": "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "terms": {
                           "items": {
@@ -158766,7 +158959,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "Updates editable profile fields. `email` and any unknown field are rejected (400). A phone already used by another account → 409. Changing the phone of an account that holds a role is refused (403 `role.cannot_act_on_role_at_or_above_your_level`) unless the caller outranks every role it holds, or the account is the caller's own; the other fields compare no rank. A phone that moves loses its verified mark, the person is told by email (`account.phone_changed_by_support`), the audit row `user.phone_change` carries `{ from, to }`, and one account's number moves at most six times an hour (429).",
+        "description": "Updates editable profile fields. `email` and any unknown field are rejected (400). A phone already used by another account → 409. Changing the phone of an account that holds a role is refused (403 `role.cannot_act_on_role_at_or_above_your_level`) unless the caller outranks every role it holds, or the account is the caller's own; the other fields compare no rank. A NEW phone is not written (#252): it is held pending (`pendingPhone` on the answer) until the person enters the code sent to it (`POST /me/profile/phone/confirm`), and only then becomes the account's number, verified. The person is told at once at the email and at the old number (`account.phone_change_started_by_support`), and the audit row `user.phone_change` carries `{ from, to, pending: true }`. 422 `account.phone_invalid` or `account.phone_verification_unavailable` (no gateway reaches the number) refuses the whole edit. A phone REMOVED (`null`) is written at once and told (`account.phone_changed_by_support`). One account's number moves at most six times an hour (429). A person who lost their phone and cannot sign in is `POST /admin/users/{id}/phone-override`.",
         "operationId": "updateUser",
         "parameters": [
           {
@@ -160482,6 +160675,157 @@
         ],
         "x-authorization": "permission",
         "x-permission": "impersonation.readonly.create",
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/users/{id}/phone-override": {
+      "post": {
+        "description": "For a person who lost their phone and cannot sign in to enter the code a change waits for (#252). Writes the number at once, unproved: `phoneVerifiedAt` is cleared and set again the first time a code sent to the number signs the person in, so it counts for no step-up until then. Drops any pending change. Needs `phone_override:manage` (held by the super-admin and the developer, and by nobody else unless an instance grants it), a FRESH step-up and a `reason`, kept in the audit row `user.phone_override` `{ from, to, reason }`; the person's activity feed lists the change and who made it, without the reason. The person is told (`account.phone_changed_by_support`). 403 `account.phone_override_not_your_own` for the caller's own account, 403 `account.phone_override_is_the_instances` for an operator acting for one organisation, 403 `role.cannot_act_on_role_at_or_above_your_level` for an account that holds a role the caller does not outrank; 409 `account.phone_in_use`; 422 `account.phone_invalid` or `account.phone_unchanged`; 429 with support's change, at most six an hour.",
+        "operationId": "overrideUserPhone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "phone": {
+                    "examples": [
+                      "+989121234567"
+                    ],
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "description": "Why, in the operator's words: how the caller was verified. Kept in the log.",
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "phone",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  },
+                  "required": [
+                    "user"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Put a new phone number in force for a person who lost theirs",
+        "tags": [
+          "admin-users"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "users.phone_override.create",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -170752,6 +171096,10 @@
                     "brands": {
                       "items": {
                         "properties": {
+                          "id": {
+                            "description": "The brand's entry id: what `?brand=` on `/catalog/products` takes.",
+                            "type": "string"
+                          },
                           "logo": {
                             "properties": {
                               "alt": {
@@ -170773,6 +171121,9 @@
                             "type": "string"
                           }
                         },
+                        "required": [
+                          "id"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -170923,6 +171274,11 @@
                           "featured": {
                             "type": "boolean"
                           },
+                          "fields": {
+                            "additionalProperties": true,
+                            "description": "Open by design — the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+                            "type": "object"
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -170954,6 +171310,9 @@
                               "null"
                             ]
                           },
+                          "priceFrom": {
+                            "$ref": "#/components/schemas/Price"
+                          },
                           "priceRange": {
                             "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
                             "properties": {
@@ -170971,6 +171330,10 @@
                               "maxMinor"
                             ],
                             "type": "object"
+                          },
+                          "pricesVary": {
+                            "description": "True when the variants on sale are sold at more than one price, which is exactly when `priceRange` is present.",
+                            "type": "boolean"
                           },
                           "slug": {
                             "type": "string"
@@ -171025,7 +171388,10 @@
                           }
                         },
                         "required": [
-                          "variants"
+                          "variants",
+                          "priceFrom",
+                          "pricesVary",
+                          "fields"
                         ],
                         "type": "object"
                       },
@@ -171134,6 +171500,10 @@
                               "null"
                             ]
                           },
+                          "id": {
+                            "description": "The collection's entry id: what `?collectionId=` on `/catalog/products` takes.",
+                            "type": "string"
+                          },
                           "slug": {
                             "type": "string"
                           },
@@ -171141,6 +171511,9 @@
                             "type": "string"
                           }
                         },
+                        "required": [
+                          "id"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -171291,6 +171664,11 @@
                           "featured": {
                             "type": "boolean"
                           },
+                          "fields": {
+                            "additionalProperties": true,
+                            "description": "Open by design — the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+                            "type": "object"
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -171322,6 +171700,9 @@
                               "null"
                             ]
                           },
+                          "priceFrom": {
+                            "$ref": "#/components/schemas/Price"
+                          },
                           "priceRange": {
                             "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
                             "properties": {
@@ -171339,6 +171720,10 @@
                               "maxMinor"
                             ],
                             "type": "object"
+                          },
+                          "pricesVary": {
+                            "description": "True when the variants on sale are sold at more than one price, which is exactly when `priceRange` is present.",
+                            "type": "boolean"
                           },
                           "slug": {
                             "type": "string"
@@ -171393,7 +171778,10 @@
                           }
                         },
                         "required": [
-                          "variants"
+                          "variants",
+                          "priceFrom",
+                          "pricesVary",
+                          "fields"
                         ],
                         "type": "object"
                       },
@@ -171572,6 +171960,19 @@
             }
           },
           {
+            "description": "`default` (when omitted): every count is over the products all the filters match, as before. `disjunctive`: each group's counts (brand, availability, each attribute, collections) ignore that group's own filter and keep every other, so a multi-select panel can show what ticking one more value of a group would add. `total` is always the products all the filters match.",
+            "in": "query",
+            "name": "facetMode",
+            "required": false,
+            "schema": {
+              "enum": [
+                "default",
+                "disjunctive"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           }
         ],
@@ -171654,6 +172055,38 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "collections": {
+                      "description": "The published collections the matching products are in, through the product type's REFERENCE fields, most products first; each count is the list's `total` with that collection applied. Empty when none is.",
+                      "items": {
+                        "properties": {
+                          "count": {
+                            "type": "integer"
+                          },
+                          "id": {
+                            "description": "What `?collectionId=` takes.",
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "title",
+                          "count"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "total": {
+                      "description": "How many products the filters match: the list's `total` for the same query.",
+                      "type": "integer"
                     }
                   },
                   "type": "object"
@@ -171814,6 +172247,25 @@
             }
           },
           {
+            "description": "Only these products, by entry id, comma-separated, at most 100, in the order given: a saved list, a hand-picked row. Each comes once. An id naming no published product this reader may see is absent and not counted, never refused. The other filters still narrow and `page`/`pageSize` still page. The order is the ids', so `sort` or `inStockFirst` beside them is a 400 `content.filter_ids_take_no_sort`.",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "maxLength": 6400,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The products whose `availability` is `in_stock` first, then the rest, each part in `sort`'s order (newest when none is given). Off by default: without it the order is the sort's alone, as before.",
+            "in": "query",
+            "name": "inStockFirst",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "$ref": "#/components/parameters/AcceptLanguage"
           }
         ],
@@ -171866,6 +172318,11 @@
                           "featured": {
                             "type": "boolean"
                           },
+                          "fields": {
+                            "additionalProperties": true,
+                            "description": "Open by design — the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+                            "type": "object"
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -171897,6 +172354,9 @@
                               "null"
                             ]
                           },
+                          "priceFrom": {
+                            "$ref": "#/components/schemas/Price"
+                          },
                           "priceRange": {
                             "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
                             "properties": {
@@ -171914,6 +172374,10 @@
                               "maxMinor"
                             ],
                             "type": "object"
+                          },
+                          "pricesVary": {
+                            "description": "True when the variants on sale are sold at more than one price, which is exactly when `priceRange` is present.",
+                            "type": "boolean"
                           },
                           "slug": {
                             "type": "string"
@@ -171968,7 +172432,10 @@
                           }
                         },
                         "required": [
-                          "variants"
+                          "variants",
+                          "priceFrom",
+                          "pricesVary",
+                          "fields"
                         ],
                         "type": "object"
                       },
@@ -172228,6 +172695,300 @@
         "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated",
         "x-stability": "experimental"
+      }
+    },
+    "/catalog/suggest": {
+      "get": {
+        "operationId": "suggestCatalog",
+        "parameters": [
+          {
+            "description": "What has been typed so far, matched against TITLES only (a product's, a collection's, a brand's), folded as the product list's `search` folds: Arabic and Persian letters typed for one another, Persian and Arabic-Indic digits, marks, spaces, ZWNJ and punctuation. One or two letters are answered.",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many collections, brands and products, each, at most. 5 when omitted.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 10,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Display the products' prices in this currency, as on the product list.",
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "maxLength": 3,
+              "minLength": 3,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "brands": {
+                      "description": "Published brands every visitor may read whose title holds the query, by title. `id` is what the product list's `brand` takes; `slug` opens its page.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 10,
+                      "type": "array"
+                    },
+                    "collections": {
+                      "description": "Published collections every visitor may read whose title holds the query, by title. `id` is what the product list's `collectionId` takes; `slug` opens its page.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 10,
+                      "type": "array"
+                    },
+                    "products": {
+                      "description": "The newest products whose title holds the query, as the product list's cards: gated, priced and narrowed to the shop as the grid is. The title alone, not the list's `search`, which also reads the reference and the tagline.",
+                      "items": {
+                        "properties": {
+                          "availability": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "bestSeller": {
+                            "type": "boolean"
+                          },
+                          "brand": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "compareAtCents": {
+                            "description": "Deprecated (M29 T29.9) — use `price.compareAtMinor`.",
+                            "maximum": 2147483647,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "featured": {
+                            "type": "boolean"
+                          },
+                          "fields": {
+                            "additionalProperties": true,
+                            "description": "Open by design — the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+                            "type": "object"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "properties": {
+                              "alt": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "onSale": {
+                            "type": "boolean"
+                          },
+                          "price": {
+                            "$ref": "#/components/schemas/Price"
+                          },
+                          "priceCents": {
+                            "description": "Deprecated (M29 T29.9) — minor units of `price.currency`. Use `price`.",
+                            "maximum": 2147483647,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "priceFrom": {
+                            "$ref": "#/components/schemas/Price"
+                          },
+                          "priceRange": {
+                            "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
+                            "properties": {
+                              "maxMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "minMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "minMinor",
+                              "maxMinor"
+                            ],
+                            "type": "object"
+                          },
+                          "pricesVary": {
+                            "description": "True when the variants on sale are sold at more than one price, which is exactly when `priceRange` is present.",
+                            "type": "boolean"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "maxPerOrder": {
+                                  "description": "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability",
+                                "maxPerOrder"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 100,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "variants",
+                          "priceFrom",
+                          "pricesVary",
+                          "fields"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 10,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "collections",
+                    "brands",
+                    "products"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Suggest collections and products for what is being typed into the shop's search",
+        "tags": [
+          "catalog"
+        ],
+        "x-rate-limit-service-read": true,
+        "x-rate-limit-tier": "public-unauthenticated"
       }
     },
     "/checkout/": {
@@ -172861,7 +173622,7 @@
                     "type": "string"
                   },
                   "expectedTotalMinor": {
-                    "maximum": 9007199254740991,
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -178092,8 +178853,15 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "verifiedPurchase": {
+                            "description": "The author has a paid order holding this item, in any of its languages. Always false unless the shop turns on `reviews_verified_purchase`, and for a guest's review. Says only that: never which order, when or for how much.",
+                            "type": "boolean"
                           }
                         },
+                        "required": [
+                          "verifiedPurchase"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -178210,6 +178978,18 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "bodySource"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "rating"
+                    ]
+                  }
+                ],
                 "properties": {
                   "attachmentAssetId": {
                     "type": "string"
@@ -178251,6 +179031,7 @@
                     "type": "string"
                   },
                   "bodySource": {
+                    "description": "The review's text. Required, unless `reviews_rating_only` is on and a signed-in customer sends only a `rating` (no `title`): that review is moderated as the type says, as one with text is.",
                     "maxLength": 20000,
                     "minLength": 1,
                     "type": "string"
@@ -178274,9 +179055,6 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "bodySource"
-                ],
                 "type": "object"
               }
             }
@@ -211257,6 +212035,8 @@
     "account.phone_code_invalid",
     "account.phone_in_use",
     "account.phone_invalid",
+    "account.phone_override_is_the_instances",
+    "account.phone_override_not_your_own",
     "account.phone_required",
     "account.phone_unchanged",
     "account.phone_verification_unavailable",
@@ -211520,6 +212300,10 @@
     "common.changed_since_read",
     "common.temporarily_unavailable",
     "config.auto_short_link_not_boolean",
+    "config.card_field_duplicate",
+    "config.card_field_invalid_key",
+    "config.card_must_be_an_object",
+    "config.card_too_many_fields",
     "config.case_awaits_customer_status_unknown",
     "config.case_doc_type_duplicate",
     "config.case_doc_type_invalid_key",
@@ -211563,6 +212347,10 @@
     "config.hierarchy_enabled_not_boolean",
     "config.hierarchy_max_depth_out_of_range",
     "config.hierarchy_urls_need_hierarchy",
+    "config.path_pattern_not_a_pattern",
+    "config.path_pattern_slug_last",
+    "config.path_pattern_unknown_placeholder",
+    "config.path_pattern_with_composed_urls",
     "config.reverse_relation_duplicate_key",
     "config.reverse_relation_invalid_key",
     "config.reverse_relation_label_not_string",
@@ -211589,6 +212377,9 @@
     "content.breadcrumb_via_term_unknown",
     "content.breadcrumb_via_type_invalid",
     "content.breadcrumb_via_type_unknown",
+    "content.card_field_not_public",
+    "content.card_field_type_not_allowed",
+    "content.card_field_unknown",
     "content.case_form_slug_unpublished",
     "content.field_album_access",
     "content.field_album_asset_kind",
@@ -211636,6 +212427,7 @@
     "content.filter_contains_string",
     "content.filter_expected_object",
     "content.filter_group_array",
+    "content.filter_ids_take_no_sort",
     "content.filter_in_requires_array",
     "content.filter_invalid_node",
     "content.filter_needs_operator",

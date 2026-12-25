@@ -57,6 +57,21 @@ const { expectPersisted } = await import("../../helpers/round-trip.js");
 const { bustFeatureStatesCache } = await import("../../../src/lib/cache/feature-flags-cache.js");
 const { bustCurrencyConfigCache } = await import("../../../src/lib/cache/currency-cache.js");
 const { issueTokenPair } = await import("../../../src/services/auth/token.service.js");
+const { setFeature } = await import("../../helpers/features.js");
+
+/** An SMS gateway and the feature: a new number waits for a code that must be able to go (#252). */
+async function smsReaches() {
+  await setFeature("sms_notifications", true);
+  await prisma.notificationChannel.create({
+    data: {
+      name: "sms-test",
+      type: "SMS_TWILIO",
+      isActive: true,
+      destinationMatch: [],
+      config: {},
+    },
+  });
+}
 
 let app: FastifyInstance;
 
@@ -420,7 +435,8 @@ describe("PATCH /admin/users/{id} — correcting a record", () => {
     expect(audit[0]).toMatchObject({ targetId: person.id, actorId: admin.id });
   });
 
-  it("S1b 200 🔒 — a number the operator moves loses its verified mark; one repeated keeps it (F-069)", async () => {
+  it("S1b 200 🔒 — a number the operator moves waits for its code, the old one keeps its mark; one repeated changes nothing (F-069, #252)", async () => {
+    await smsReaches();
     const admin = await asAdmin(app, ["users:manage"]);
     const person = await customer();
     const proved = new Date("2026-01-01T00:00:00.000Z");
@@ -436,7 +452,8 @@ describe("PATCH /admin/users/{id} — correcting a record", () => {
     });
     await expectPersisted("user", { id: person.id }, { phoneVerifiedAt: proved });
 
-    // A new number was proved by nobody, so the identity checks must not trust it.
+    // A new number was proved by nobody, so it is not the account's until its code is
+    // entered (#252): the old number keeps its place and its mark.
     const moved = await call("PATCH", `/admin/users/${person.id}`, admin.cookie, {
       phone: "+393334445566",
     });
@@ -444,31 +461,30 @@ describe("PATCH /admin/users/{id} — correcting a record", () => {
     await expectPersisted(
       "user",
       { id: person.id },
-      { phone: "+393334445566", phoneVerifiedAt: null },
+      { phone: "+393331112233", phoneVerifiedAt: proved, pendingPhone: "+393334445566" },
     );
   });
 
-  it("S1c 200 🔒 — moving a number tells the person and logs from where to where (F-068)", async () => {
+  it("S1c 200 🔒 — removing a number is written at once, tells the person and logs from where (F-068)", async () => {
     const admin = await asAdmin(app, ["users:manage"]);
     const person = await customer();
     await prisma.user.update({ where: { id: person.id }, data: { phone: "+393337778899" } });
 
-    const res = await call("PATCH", `/admin/users/${person.id}`, admin.cookie, {
-      phone: "+393330001122",
-    });
+    const res = await call("PATCH", `/admin/users/${person.id}`, admin.cookie, { phone: null });
     expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+    await expectPersisted("user", { id: person.id }, { phone: null });
 
     const told = mockNotify.notify.mock.calls.filter(
       ([event]) => event === "account.phone_changed_by_support",
     );
     expect(told).toHaveLength(1);
-    expect(told[0]![1]).toMatchObject({ newPhone: "+393330001122" });
+    expect(told[0]![1]).toMatchObject({ newPhone: "" });
     const audit = await prisma.auditLog.findFirst({
       where: { targetId: person.id, action: "user.phone_change" },
     });
     expect(audit).toMatchObject({
       actorId: admin.id,
-      metadata: { from: "+393337778899", to: "+393330001122" },
+      metadata: { from: "+393337778899", to: null },
     });
 
     // A name correction moves no number, and tells nobody anything.
@@ -478,6 +494,7 @@ describe("PATCH /admin/users/{id} — correcting a record", () => {
   });
 
   it("S1d 429 🔒 — one account's number moves at most six times an hour (F-068)", async () => {
+    await smsReaches();
     const admin = await asAdmin(app, ["users:manage"]);
     const person = await customer();
     const statuses: number[] = [];
@@ -488,7 +505,8 @@ describe("PATCH /admin/users/{id} — correcting a record", () => {
       statuses.push(res.statusCode);
     }
     expect(statuses).toEqual([200, 200, 200, 200, 200, 200, 429]);
-    await expectPersisted("user", { id: person.id }, { phone: "+393330001105" });
+    // The last change support asked for is the pending one (#252).
+    await expectPersisted("user", { id: person.id }, { pendingPhone: "+393330001105" });
   });
 
   it("🔴 S2 400 — an email in the body is REFUSED, not quietly ignored", async () => {

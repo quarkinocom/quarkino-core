@@ -3,10 +3,10 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.sort_with_search":
     "جست‌وجوی «q» بر اساس ارتباط مرتب می‌شود و نمی‌تواند «sort» هم بگیرد. یکی را حذف کنید.",
   // ── content types / fields ─────────────────────────────────────────────
-  "content.type_not_found": "نوع محتوا یافت نشد.",
+  "content.type_not_found": "نوع محتوا پیدا نشد.",
   "content.field_not_attached": "این فیلد به این نوع محتوا متصل نیست.",
   "content.negative_reaction_not_offered": "این محتوا واکنش منفی نمی‌پذیرد.",
-  "content.relation_type_unknown": "«{type}» رابطه‌ای نیست که این نمونه ارائه کند.",
+  "content.relation_type_unknown": "«{type}» رابطه‌ای نیست که این سامانه ارائه کند.",
   "content.relation_target_unknown": "«{targetType}» از انواع قابل ذخیره نیست.",
   "entry.seo_path_not_rooted": "باید مسیری از همین سایت باشد که با «/» شروع می‌شود.",
   "entry.seo_keyword_too_long": "هر کلیدواژه حداکثر {limit} نویسه می‌تواند داشته باشد.",
@@ -28,10 +28,10 @@ export const faContent: Readonly<Record<string, string>> = {
   "entry.pin_until_invalid": "زمان پایان سنجاق باید یک تاریخ و ساعت باشد.",
   "entry.pin_until_in_the_past": "زمان پایان سنجاق نمی‌تواند در گذشته باشد.",
   "entry.pin_until_too_far": "سنجاق نمی‌تواند بیش از {days} روز دوام بیاورد.",
-  "content.not_found": "محتوا یافت نشد.",
+  "content.not_found": "محتوا پیدا نشد.",
   "content.locale_not_available": "این محتوا به زبان درخواست‌شده در دسترس نیست.",
-  "content.field_not_found": "فیلد محتوا یافت نشد.",
-  "content.relation_not_found": "رابطه یافت نشد.",
+  "content.field_not_found": "فیلد محتوا پیدا نشد.",
+  "content.relation_not_found": "رابطه پیدا نشد.",
   "content.type_in_use":
     "«{key}» هنوز {entries} ورودی، {fields} فیلد و {templates} قالب چیدمان دارد و حذف نمی‌شود.",
   "content.type_key_exists": "نوع محتوایی با این کلید از قبل وجود دارد.",
@@ -55,7 +55,7 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.preview_token_mismatch": "توکن پیش‌نمایش با این محتوا مطابقت ندارد.",
   // ── breadcrumb `via` ───────────────────────────────────────────────────
   "content.breadcrumb_via_term_invalid":
-    "مقدار `via` نامعتبر است: انتظار term:<taxonomy>/<slug> می‌رفت.",
+    "مقدار `via` نامعتبر است: انتظار `term:<taxonomy>/<slug>` می‌رفت.",
   "content.breadcrumb_via_taxonomy_unknown": "دسته‌بندی ناشناخته در `via`.",
   "content.breadcrumb_via_term_unknown": "ترم ناشناخته در `via`.",
   "content.breadcrumb_not_classified": "این ورودی زیر آن ترم دسته‌بندی نشده است.",
@@ -86,15 +86,15 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.field_group_requires_subfield": "فیلد GROUP به حداقل یک زیرفیلد نیاز دارد.",
   "content.field_gallery_asset_kind": "assetKind گالری باید IMAGE یا VIDEO باشد.",
   "content.field_album_asset_kind": "assetKind آلبوم باید IMAGE، VIDEO یا RAW باشد.",
-  "content.field_album_access": "دسترسی آلبوم باید public، members یا lead باشد.",
-  "content.field_lead_form_slug_context": "leadFormSlug فقط روی آلبوم با دسترسی lead معتبر است.",
+  "content.field_album_access": "دسترسی آلبوم باید `public`، `members` یا `lead` باشد.",
+  "content.field_lead_form_slug_context": "leadFormSlug فقط روی آلبوم با دسترسی `lead` معتبر است.",
   "content.field_unique_requires_shared":
     "یک فیلد تنها زمانی می‌تواند میان ترجمه‌ها یکتا باشد که مشترک هم باشد.",
   "content.field_shared_nested": "تنها یک فیلد سطح‌اول می‌تواند میان ترجمه‌ها مشترک باشد.",
-  "content.field_facet_not_boolean": "facet باید true یا false باشد.",
+  "content.field_facet_not_boolean": "`facet` باید `true` یا `false` باشد.",
   "content.field_facet_single_choice": "تنها یک فیلد تک‌انتخابی می‌تواند فیلتر کاتالوگ باشد.",
   "content.field_facet_nested": "تنها یک فیلد سطح‌اول می‌تواند فیلتر کاتالوگ باشد.",
-  "content.field_variant_not_boolean": "variantOption باید true یا false باشد.",
+  "content.field_variant_not_boolean": "variantOption باید `true` یا `false` باشد.",
   "content.field_variant_single_choice": "تنها یک فیلد تک‌انتخابی می‌تواند گزینهٔ تنوع باشد.",
   "content.field_variant_nested": "تنها یک فیلد سطح‌اول می‌تواند گزینهٔ تنوع باشد.",
   "content.field_variant_needs_own_options":
@@ -109,11 +109,13 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.filter_too_many": "فیلتر شرط‌های بیش از حد دارد.",
   "content.filter_needs_operator": "یک گزارهٔ فیلتر به عملگر نیاز دارد.",
   "content.filter_in_requires_array": "`in` به یک آرایهٔ ناخالی از مقادیر ساده نیاز دارد.",
-  "content.filter_value_scalar": "مقدار گزاره باید ساده (scalar) باشد.",
+  "content.filter_value_scalar": "مقدار گزاره باید ساده باشد، نه فهرست یا شیء.",
   "content.filter_contains_string": "`contains` به یک مقدار رشته‌ای نیاز دارد.",
   "content.filter_surface_too_large":
     "«{key}» روی فهرستی به این بزرگی (بیش از {max} مورد) در دسترس نیست.",
   "content.filter_unknown": "«{key}» فیلتری نیست که این فهرست ارائه کند.",
+  "content.filter_ids_take_no_sort":
+    "«ids» ترتیب فهرست را تعیین می‌کند، پس «{param}» را نمی‌توان همراه آن فرستاد.",
   "content.surface_unknown": "«{surface}» فهرستی نیست که این API توصیف کند. موجود: {allowed}.",
   "content.filter_wrong_surface": "«{key}» در فهرست {surface} در دسترس نیست.",
   "content.filter_wrong_content_type": "«{key}» بر {type} اعمال نمی‌شود.",
@@ -125,10 +127,10 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.filter_unknown_operator": "عملگر فیلتر ناشناخته: {op}",
   "content.filter_operator_needs_scalar": "`{op}` به یک مقدار عددی یا رشته‌ای نیاز دارد.",
   // ── entries ────────────────────────────────────────────────────────────
-  "entry.not_found": "ورودی یافت نشد.",
+  "entry.not_found": "ورودی پیدا نشد.",
   "entry.not_deleted": "این ورودی حذف نشده است و چیزی برای بازگرداندن وجود ندارد.",
   "entry.deleted_filter_forbidden": "فهرست کردن ورودی‌های حذف‌شده به اجازهٔ حذف آن‌ها نیاز دارد.",
-  "entry.version_not_found": "نسخه یافت نشد.",
+  "entry.version_not_found": "نسخه پیدا نشد.",
   "entry.slug_needs_alnum": "اسلاگ باید حداقل یک کاراکتر حرفی-عددی داشته باشد.",
   "entry.slug_reserved": "«{slug}» نشانی‌ای است که سایت از آن استفاده می‌کند. رزروشده: {reserved}.",
   "entry.slug_exists": "ورودی‌ای با این اسلاگ برای این نوع و زبان از قبل وجود دارد.",
@@ -141,7 +143,7 @@ export const faContent: Readonly<Record<string, string>> = {
   "entry.schedule_already_published":
     "این مطلب هم‌اکنون منتشر شده است؛ به‌جای آن زمان لغو انتشارش را تعیین کنید.",
   "entry.schedule_must_be_future": "{label} باید در آینده باشد.",
-  "entry.translation_source_not_found": "مطلب مبدأ برای ترجمه یافت نشد.",
+  "entry.translation_source_not_found": "مطلب مبدأ برای ترجمه پیدا نشد.",
   "entry.translation_locale_exists": "ترجمهٔ «{locale}» از قبل در این گروه وجود دارد.",
   "entry.shared_field_value_taken":
     "مقدار «{value}» برای {field} قبلاً استفاده شده است. این مقدار یک آیتم را در تمام زبان‌ها می‌شناسد، پس قابل استفادهٔ دوباره نیست.",
@@ -150,7 +152,7 @@ export const faContent: Readonly<Record<string, string>> = {
   // ── entry blocks (composition) ─────────────────────────────────────────
   "block.type_invalid": "blockTypeId باید به یک نوع محتوای فعال از نوع BLOCK اشاره کند.",
   "block.no_nesting": "نمی‌توان بلوک‌ها را داخل یک ورودی از نوع BLOCK ترکیب کرد.",
-  "block.not_found": "بلوک روی این ورودی یافت نشد.",
+  "block.not_found": "بلوک روی این ورودی پیدا نشد.",
   "block.id_set_mismatch":
     "ترتیب تازه باید همهٔ بلوک‌های این نوشته را، هرکدام دقیقاً یک بار، فهرست کند.",
   "content.field_reorder_not_a_permutation":
@@ -159,7 +161,7 @@ export const faContent: Readonly<Record<string, string>> = {
   "block.too_many": "یک ورودی حداکثر می‌تواند {max} بلوک داشته باشد.",
   "block.window_backwards": "پایان نمایش بلوک باید پس از آغاز آن باشد.",
   // ── album (gated downloads / lead capture) ─────────────────────────────
-  "album.not_found": "فایل دانلود یافت نشد.",
+  "album.not_found": "فایل دانلود پیدا نشد.",
   "album.email_required": "یک ایمیل معتبر الزامی است.",
   "album.consent_required": "برای دانلود، رضایت الزامی است.",
   "album.not_lead_gated": "این آلبوم پشت یک فرم محافظت نشده است.",
@@ -174,7 +176,7 @@ export const faContent: Readonly<Record<string, string>> = {
   "reference.publish_unpublished_refs":
     "انتشار ممکن نیست: برخی ورودی‌های ارجاع‌شده منتشر نشده‌اند.",
   "reference.entries_not_published": "هنوز منتشر نشده: {titles}.",
-  "reference.country_not_found": "کشور یافت نشد.",
+  "reference.country_not_found": "کشور پیدا نشد.",
   "content.field_in_use":
     "این فیلد به یک یا چند نوع محتوا متصل است. ابتدا آن را جدا کنید یا به‌جای آن غیرفعالش کنید.",
   "content.field_controls_another":
@@ -187,6 +189,12 @@ export const faContent: Readonly<Record<string, string>> = {
     "قوانین فروش از مسیر قوانین فروشِ همان نوع محتوا تغییر می‌کنند که هر قانون را بررسی و تغییر را ثبت می‌کند.",
   "content.inherits_from_not_reference":
     'config.inheritsFrom.fieldKey "{fieldKey}" باید یک فیلد REFERENCE از این نوع باشد.',
+  "content.card_field_unknown":
+    "config.card.fields فیلد «{fieldKey}» را نام برده که فیلد فعالی از این نوع نیست.",
+  "content.card_field_type_not_allowed":
+    "config.card.fields: «{fieldKey}» تصویر، گروه، آلبوم، طبقه‌بندی یا متن غنی است و کارت آن را نمی‌آورد.",
+  "content.card_field_not_public":
+    "config.card.fields: «{fieldKey}» مجوز خواندن دارد یا فقط برای اعضاست، و کارت را همه می‌خوانند.",
   "content.breadcrumb_parent_not_reference":
     'config.breadcrumbParentField "{fieldKey}" باید یک فیلد REFERENCE از این نوع باشد.',
   "content.spec_form_key_unknown":

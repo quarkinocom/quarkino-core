@@ -211,11 +211,18 @@ export function assertWithinBounds(
   for (const [key, raw] of Object.entries(requested)) {
     if (raw === undefined || raw === null || raw === "") continue;
     const filter = REGISTRY.get(key);
-    if (!filter || filter.index.kind !== "unindexed") continue;
-    if (estimatedRows > filter.index.maxRows) {
+    if (!filter) continue;
+    // An indexed filter is bounded only for the values its index cannot serve.
+    const maxRows =
+      filter.index.kind === "unindexed"
+        ? filter.index.maxRows
+        : filter.index.shortValues?.isShort(filter.parse(raw))
+          ? filter.index.shortValues.maxRows
+          : undefined;
+    if (maxRows !== undefined && estimatedRows > maxRows) {
       throw new BadRequestError({
         messageKey: "content.filter_surface_too_large",
-        params: { key, max: filter.index.maxRows },
+        params: { key, max: maxRows },
       });
     }
   }

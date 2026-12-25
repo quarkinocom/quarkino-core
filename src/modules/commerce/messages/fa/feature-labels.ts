@@ -7,8 +7,9 @@ export const faCommerceFeatureLabels: Readonly<Record<string, string>> = {
   "commerce_feature.checkout.description":
     "پرداخت Stripe، چرخهٔ عمر سفارش، پیگیری و نمای سفارش‌های مشتری.",
   "commerce_feature.checkout.label": "پرداخت و سفارش‌ها",
-  "commerce_feature.coupons.description": "موتور کوپن (شرط‌ها و اثرها) که روی سبد اعمال می‌شود.",
-  "commerce_feature.coupons.label": "کوپن‌ها و تخفیف‌ها",
+  "commerce_feature.coupons.description":
+    "موتور کد تخفیف (شرط‌ها و اثرها) که روی سبد اعمال می‌شود.",
+  "commerce_feature.coupons.label": "کدهای تخفیف و تخفیف‌ها",
   "commerce_feature.group.commerce": "فروشگاه",
   "commerce_feature.shipping.description": "منطقه‌های ارسال، روش‌ها و پیشنهاد نرخ.",
   "commerce_feature.shipping.label": "ارسال",

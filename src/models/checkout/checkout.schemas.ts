@@ -1,3 +1,5 @@
+import { MONEY_AMOUNT_MAX } from "../../lib/money/amount-ceiling.js";
+
 /** Request schema for POST /checkout. */
 
 const addressSchema = {
@@ -192,12 +194,13 @@ const { consentAccepted: _consent, ...previewProperties } = checkoutBodySchema.p
 export const checkoutPreviewBodySchema = {
   type: "object",
   // The checkout's ids and figure, bounded here: the preview is new, so a
-  // bound refuses nothing anyone sent before.
+  // bound refuses nothing anyone sent before. The figure's bound is the money
+  // ceiling every amount has, which no total can pass.
   properties: {
     ...previewProperties,
     shippingMethodId: { type: "string", minLength: 1, maxLength: 64 },
     walletId: { type: "string", minLength: 1, maxLength: 64 },
-    expectedTotalMinor: { type: "integer", minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
+    expectedTotalMinor: { type: "integer", minimum: 0, maximum: MONEY_AMOUNT_MAX },
   },
   additionalProperties: false,
 } as const;

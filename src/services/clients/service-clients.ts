@@ -13,6 +13,8 @@ import { isValidCidr } from "../security/ip-address.js";
 import { listDateContext } from "../settings/report-settings.js";
 import type { ClientScope } from "./define.js";
 import { mintKey } from "./keys.js";
+import { clientScopeInLocale } from "./scope-labels.js";
+import { FALLBACK_LOCALE } from "../../i18n/locales.js";
 import { declaredClientScope, declaredClientScopes } from "./registry.js";
 
 /**
@@ -152,7 +154,11 @@ export function availableClientScopes(): readonly ClientScope[] {
   return declaredClientScopes();
 }
 
-export async function listServiceClients(query: ListQueryInput, now: Date = new Date()) {
+export async function listServiceClients(
+  query: ListQueryInput,
+  locale: string = FALLBACK_LOCALE,
+  now: Date = new Date(),
+) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = serviceClientListContract.resolve(query, dateContext);
   const [rows, total] = await Promise.all([
@@ -167,7 +173,7 @@ export async function listServiceClients(query: ListQueryInput, now: Date = new 
   ]);
   return {
     serviceClients: rows.map((row) => ({ ...clientView(row), liveKeys: row._count.keys })),
-    availableScopes: availableClientScopes().map((scope) => ({ ...scope })),
+    availableScopes: availableClientScopes().map((scope) => clientScopeInLocale(scope, locale)),
     ...pageMeta(total, page),
   };
 }
