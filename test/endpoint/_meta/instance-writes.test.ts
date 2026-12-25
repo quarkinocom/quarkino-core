@@ -313,9 +313,9 @@ describe("the instance's records, written from inside one organisation (#222)", 
       ] as const) {
         const list = (await app.inject({ url, headers })).json<Record<string, { id: string }[]>>();
         const row = list[rows]![0]!;
-        expect(count in row, `${url} for ${shown ? "the instance" : "a shop"}`).toBe(shown);
+        expect.soft(count in row, `${url} for ${shown ? "the instance" : "a shop"}`).toBe(shown);
         const read = await app.inject({ url: `${url}/${row.id}`, headers });
-        expect(count in read.json<Record<string, object>>()[one]!, `${url}/{id}`).toBe(shown);
+        expect.soft(count in read.json<Record<string, object>>()[one]!, `${url}/{id}`).toBe(shown);
       }
     }
   });
