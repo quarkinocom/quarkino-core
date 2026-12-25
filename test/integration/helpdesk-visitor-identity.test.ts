@@ -212,6 +212,28 @@ describe("the visitor token", () => {
       token: expect.any(String),
     });
   });
+
+  it("🔒 counts an IPv6 /64 as one address: a new address in the same prefix is no new budget", async () => {
+    const pw = await page(await widget((await organization()).id));
+    // A prefix of its own each run, so a count a previous run left in Redis is not this one's.
+    const hex = () => Math.floor(Math.random() * 0xffff).toString(16);
+    const prefix = `2001:db8:${hex()}:${hex()}`;
+    for (let i = 1; i <= VISITOR_STARTS_PER_MINUTE; i += 1) {
+      await startVisitor(pw, { ip: `${prefix}::${i.toString(16)}` });
+    }
+    expect(
+      await refusal(
+        startVisitor(pw, { ip: `${prefix}:dead:beef:0:${VISITOR_STARTS_PER_MINUTE + 1}` }),
+      ),
+      "an 11th address of one /64 started a visitor: the limit counts the whole address, not the /64",
+    ).toMatchObject({ status: 429, key: "helpdesk.visitor_start_limited" });
+    await expect(startVisitor(pw, { ip: `2001:db8:${hex()}:${hex()}::1` })).resolves.toMatchObject({
+      token: expect.any(String),
+    });
+    // Each visitor still keeps its own address's digest, for a ban.
+    const hashes = await prisma.helpdeskVisitor.findMany({ select: { ipHash: true } });
+    expect(new Set(hashes.map((h) => h.ipHash)).size).toBe(VISITOR_STARTS_PER_MINUTE + 1);
+  });
 });
 
 describe("the page a widget is used from", () => {

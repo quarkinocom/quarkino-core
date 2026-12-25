@@ -26,6 +26,7 @@ import { AuditAction, recordAudit } from "../../audit/audit.service.js";
 import { addressHashKey } from "../../security/address-key.js";
 import { hashAddress } from "../../security/ip-address.js";
 import { organizationById, resolveSettingValue } from "../../settings/setting-resolution.js";
+import { visitorStartBucket } from "./address-bucket.js";
 import { originAllowed } from "./widget-origins.js";
 
 /**
@@ -154,17 +155,21 @@ export interface StartedVisitor {
 /**
  * A new visitor of the widget, and its token, answered this once.
  *
- * At most {@link VISITOR_STARTS_PER_MINUTE} a minute from one address (429
- * `helpdesk.visitor_start_limited`), counted under the address's keyed digest so the
- * count's key names no address. The visitor keeps that digest (as an IP
- * block's, so a ban can match it), a truncated user agent and a locale.
+ * At most {@link VISITOR_STARTS_PER_MINUTE} a minute from one address bucket (429
+ * `helpdesk.visitor_start_limited`): an IPv4 address, or an IPv6 /64, which one
+ * person holds whole ({@link visitorStartBucket}). Counted under the bucket's
+ * keyed digest, so the count's key names no address. The visitor keeps the full
+ * address's digest (as an IP block's, so a ban can match it), a truncated user
+ * agent and a locale.
  */
 export async function startVisitor(
   widget: PageWidget,
   arrival: VisitorArrival,
 ): Promise<StartedVisitor> {
-  const ipHash = hashAddress(arrival.ip, await addressHashKey());
-  const verdict = await limitsApi.hit(`helpdesk:visitor-start:${ipHash}`, {
+  const key = await addressHashKey();
+  const ipHash = hashAddress(arrival.ip, key);
+  const bucketHash = hashAddress(visitorStartBucket(arrival.ip), key);
+  const verdict = await limitsApi.hit(`helpdesk:visitor-start:${bucketHash}`, {
     limit: VISITOR_STARTS_PER_MINUTE,
     windowSeconds: 60,
   });

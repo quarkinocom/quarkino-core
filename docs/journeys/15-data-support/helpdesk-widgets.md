@@ -123,8 +123,9 @@ the secret.
    It opens one widget of one organisation; anywhere else, missing, malformed, unknown or revoked, it
    is one 401 `helpdesk.visitor_token_invalid`. It has no expiry: it lives as long as its visitor,
    until an erasure (or a ban, D9) revokes it, or retention takes a visitor no conversation has
-   named for 30 days. At most 10 new visitors a minute from one address
-   (429 `helpdesk.visitor_start_limited`).
+   named for 30 days. At most 10 new visitors a minute from one IPv4 address, or from one IPv6
+   /64, which one person holds whole (429 `helpdesk.visitor_start_limited`); each visitor still
+   keeps its own address's digest, for a ban.
 2. **A page's origin** must be one of the widget's sites exactly (403 `helpdesk.origin_not_allowed`);
    `https://shop.example.evil.test` is not `https://shop.example`. A request with no `Origin` comes
    from no browser's page and is not held to it.
