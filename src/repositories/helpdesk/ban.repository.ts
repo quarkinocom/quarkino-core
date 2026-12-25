@@ -39,7 +39,10 @@ export async function standingBanCovers(probe: BanProbe, now: Date): Promise<boo
   ];
   if (probe.visitorId !== null) covers.push({ visitorId: probe.visitorId });
   const row = await prisma.helpdeskBan.findFirst({
-    where: { organizationId: probe.organizationId, AND: [standing(now), { OR: covers }] },
+    where: {
+      ...whereForOrg("own_org", probe.organizationId),
+      AND: [standing(now), { OR: covers }],
+    },
     select: { id: true },
   });
   return row !== null;

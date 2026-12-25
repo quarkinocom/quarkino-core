@@ -131,6 +131,34 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "authentication. The endpoints are instruments.",
   },
 
+  "helpdesk/widget-availability.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "the widget's availability (#183, the reconciliation with D5) — one rule across the page " +
+      "(GET /helpdesk/widgets/{key}) and the start (POST …/conversations): both follow D5's plan " +
+      "for the team, office hours and queue limit included, and the start reads it afresh, never " +
+      "the page's cache.",
+  },
+  "helpdesk/widget-bans.test.ts": {
+    methods: ["GET", "POST", "DELETE"],
+    reason:
+      "a visitor ban at the widget's routes (#183 D9) — one rule across every route that resolves a " +
+      "visitor: a banned visitor, address or /64 is refused with the answer an unrelated refusal " +
+      "gets (an unknown token's 401, a busy address's 429), so a ban is no oracle; a lifted or " +
+      "expired ban lets them back, an open connection ends at its recheck, another organisation's " +
+      "ban touches nobody. The desk's ban routes are instruments; their own files are " +
+      "`admin/helpdesk/ban-*.test.ts` and `bans-list.test.ts`.",
+  },
+
+  "helpdesk/widget-jwt.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "the `jwt` identity mode (#183 D9) — one rule across the widget's routes: a site's signed " +
+      "token opens its user's one visitor per widget only when it is honestly made (HS256, the " +
+      "widget's current secret, its audience, an expiry at most ten minutes ahead), and every " +
+      "refusal is the 401 an unknown visitor token gets. The endpoints are instruments.",
+  },
+
   "admin/helpdesk/cross-organization-audit.test.ts": {
     methods: ["GET"],
     reason:

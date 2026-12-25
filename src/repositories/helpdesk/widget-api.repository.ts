@@ -202,7 +202,10 @@ export async function lockVisitor(tx: Tx, visitorId: string): Promise<boolean> {
   return rows.length === 1;
 }
 
-/** Keep what the visitor told the pre-chat form, where the visitor has nothing yet. */
+/**
+ * Keep what the visitor told the pre-chat form, where the visitor has nothing
+ * yet; never a name on a site's visitor, whose name is the site's word.
+ */
 export async function rememberVisitorContact(
   tx: Tx,
   visitorId: string,
@@ -212,7 +215,9 @@ export async function rememberVisitorContact(
     const value = contact[field];
     if (value === null) continue;
     await tx.helpdeskVisitor.updateMany({
-      where: { id: visitorId, [field]: null },
+      // A site's visitor (#183 D9) keeps the site's word for its name, which
+      // the desk shows as the site's: a typed one stays on the conversation.
+      where: { id: visitorId, [field]: null, ...(field === "name" ? { externalId: null } : {}) },
       data: { [field]: value },
     });
   }

@@ -24,8 +24,8 @@ const NO_ORACLE =
 
 /**
  * An organisation's visitor bans (#183 D9, livechat-product §12): who may no
- * longer reach its chat widgets. Guarded by `helpdesk:moderate`
- * (`helpdesk_moderation.block`). No feature: the module being composed is the
+ * longer reach its chat widgets. Guarded by `helpdesk:moderate`: the list by
+ * `helpdesk_moderation.list`, a ban and its lifting by `.block`. No feature: the module being composed is the
  * switch, as for the widgets themselves.
  */
 export default function adminHelpdeskBanRoutes(fastify: FastifyInstance) {
@@ -34,7 +34,7 @@ export default function adminHelpdeskBanRoutes(fastify: FastifyInstance) {
   fastify.get<{ Querystring: BanListQuery }>(
     "/bans",
     {
-      onRequest: fastify.requirePermission("helpdesk_moderation.block", "GET /admin/helpdesk/bans"),
+      onRequest: fastify.requirePermission("helpdesk_moderation.list", "GET /admin/helpdesk/bans"),
       schema: {
         tags: [tag],
         summary: "The organisation's visitor bans",

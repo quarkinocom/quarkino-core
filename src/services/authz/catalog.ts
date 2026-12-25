@@ -134,7 +134,9 @@ export const RESOURCES: readonly ResourceDef[] = [
     group: "engagement",
     actions: ["view", "list", "create", "edit", "destroy", "config"],
   },
-  { key: "helpdesk_moderation", group: "engagement", actions: ["edit", "block"] },
+  // `list` reads the organisation's visitor bans (#183 D9); `block` makes and
+  // lifts one, `edit` redacts and marks spam.
+  { key: "helpdesk_moderation", group: "engagement", actions: ["list", "edit", "block"] },
   { key: "helpdesk_reports", group: "engagement", actions: ["report", "export"] },
   {
     key: "ugc",

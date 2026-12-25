@@ -90,6 +90,11 @@ realtime reset.
    the conversation holds: what the person gave this organisation when they wrote. An operator of
    the instance (acting at the root, or with `helpdesk:oversee@all_orgs`) also sees the person's
    account fill what is missing; a seller's operator in a marketplace never sees the account.
+   `requester.identity` says who vouches for the name and email shown: `account`, `site` (a `jwt`
+   widget's site user, named by its token) or `typed`, the weaker of the two, so a chat typed
+   at a pre-chat form and linked by a later sign-in still reads `typed` beside its `userId`.
+   The list, the realtime summary and search show the bare `requesterName` with no `identity`:
+   the operator judges who wrote in the conversation itself, so the panel draws no mark on a list row.
 2. The thread → `GET /admin/helpdesk/conversations/{id}/messages` → the newest 50 by `seq`, oldest
    first, notes marked `INTERNAL`, with `lastSeq` and `hasMore`. An operator's message names them
    (`author`); a requester's message has `author: null`, and the panel names them by the
