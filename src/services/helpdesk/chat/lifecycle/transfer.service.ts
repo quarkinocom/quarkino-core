@@ -5,12 +5,7 @@ import {
   lockChatConversation,
   lockLiveSession,
 } from "../../../../repositories/helpdesk/chat-lifecycle.repository.js";
-import {
-  ConflictError,
-  ForbiddenError,
-  NotFoundError,
-  ValidationError,
-} from "../../../../utils/app-error.js";
+import { ConflictError, ForbiddenError, NotFoundError } from "../../../../utils/app-error.js";
 import { AuditAction, recordAudit } from "../../../audit/audit.service.js";
 import { visibleConversationOrThrow } from "../../core/conversation.service.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../../core/message.service.js";
@@ -18,7 +13,7 @@ import type { OperatorScope } from "../../core/operator-scope.js";
 import { publishAndMark } from "../../realtime/republish.js";
 import { assign, settleMove, type AssignmentMove } from "../../routing/assignment.service.js";
 import { nextChatState, type ChatState } from "../chat-state.js";
-import { canTakeChat, teamCanTakeChat } from "./availability.js";
+import { canTakeChat, targetUnavailable, teamCanTakeChat } from "./availability.js";
 
 /**
  * Handing a live chat to another agent or another team (#183 D6,
@@ -83,12 +78,6 @@ export interface ChatTransfer {
   event: HelpdeskMessageRow | null;
 }
 
-const unavailable = (field: "toAgentId" | "toDepartmentId") =>
-  new ValidationError(
-    { [field]: "helpdesk.transfer_target_unavailable" },
-    { messageKey: "helpdesk.transfer_target_unavailable" },
-  );
-
 /** `POST …/transfer` (above). */
 export async function transferChat(
   scope: OperatorScope,
@@ -109,9 +98,9 @@ export async function transferChat(
   const organizationId = visible.organizationId;
   if (toAgentId !== undefined) {
     const team = toDepartmentId ?? visible.departmentId;
-    if (!(await canTakeChat(organizationId, toAgentId, team))) throw unavailable("toAgentId");
+    if (!(await canTakeChat(organizationId, toAgentId, team))) throw targetUnavailable("toAgentId");
   } else if (!(await teamCanTakeChat(organizationId, toDepartmentId!, scope.userId))) {
-    throw unavailable("toDepartmentId");
+    throw targetUnavailable("toDepartmentId");
   }
   const departmentName = toDepartmentId
     ? await findDepartmentName(organizationId, toDepartmentId)

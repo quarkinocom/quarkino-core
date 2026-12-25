@@ -770,7 +770,7 @@ private asset, and draw an icon by kind in the library and the picker. A private
 (`private_links.create`, from the capability `media:private_link`, plus the permission of the file's
 content), with an optional `variant` (`original` by default, or one of the file's renditions), answers
 201 `{ url, expiresAt, expiresInSeconds, variant }`, good for a few minutes (the setting
-`media_private_link_ttl_seconds`, 120 by default). Open `url` in a new tab without the session cookie,
+`media_private_link_ttl_seconds`, 120 by default). Open `url` (a path on the API: see [the desk's files](#helpdesk-desk)) in a new tab without the session cookie,
 or copy it with its countdown. A file still being scanned, or quarantined, gets a link that answers 404
 when opened; the asset read does not say why. A file the operator may not open is 404. A
 public file is 409 `media.private_link_public_file` (use its URL); a case document
@@ -1054,7 +1054,8 @@ an operator should not hand out an account's order on their strength.
 each under its message by name and size. `pending` is a file the scan has not cleared yet: show it
 greyed, "being checked", with no open action. An infected file is never listed. Opening one →
 `GET …/conversations/{id}/attachments/{attachmentId}/link` → `{ url, expiresAt, expiresInSeconds,
-variant }`: open `url` at once, in a new tab, without a session. Never store it or put it in a page
+variant }`: `url` is a path on the API (`/media/private/<token>`), as every private link's is, so put the
+API's address before it where the panel is served from another. Open it at once, in a new tab, without a session. Never store it or put it in a page
 others see: it is good for a few minutes and opens the file for whoever holds it. Ask for a
 fresh link on every click. A note's files are the desk's alone and open the same way. A 404
 `media.media_not_found` is a file that is not on this conversation, is not scanned yet, or was
@@ -1078,8 +1079,11 @@ The writes (#182 C5b):
   `details: { load, capacity }` means the operator serves their chat limit: say "finish a chat
   first"), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
   needs a note. Fill the assignee picker from `GET /admin/helpdesk/operators?conversationId={id}`
-  (with `departmentId` when the team changes, #183): whoever it lists, the assignment accepts, and
-  anyone else is the 422 `helpdesk.assignee_not_eligible`, so offer exactly those rows.
+  (with `departmentId` when the team changes, #183): for a lead (`helpdesk:assign`) whoever it lists,
+  the assignment accepts, and anyone else is the 422 `helpdesk.assignee_not_eligible`, so offer
+  exactly those rows. An agent without `helpdesk:assign` may only hand over the live chat they serve,
+  and is held to the transfer's test there too (422 `helpdesk.transfer_target_unavailable` on
+  `assigneeId` or `departmentId`): offer them the transfer, not this.
 - **Fields**: `PATCH /conversations/{id} { tags }` and `PATCH /tickets/{conversationId} { status,
 priority, subject }`, each with `If-Match` (the conversation's `version`, the ticket's
   `updatedAt`); a 409 `helpdesk.conflict` means somebody else changed it: reload and re-apply.
@@ -1120,8 +1124,9 @@ A live chat (#183 D6), shown when the conversation's `session` is not null:
   when `team.takesChatNow` is true. Those flags are the transfer's own tests, so an offered row is
   taken; a 422 `helpdesk.transfer_target_unavailable` on the field means they went away meanwhile:
   refresh the list and ask for another. The bar is the limit routing, a claim and the transfer all
-  count, so a row shown full is never `takesChatNow`. To go past the limit, a lead assigns
-  (`POST …/assign`), which does not count it: offer that, not the transfer, for a full row. The list
+  count, so a row shown full is never `takesChatNow`. To go past the limit, a lead
+  (`helpdesk:assign`) assigns (`POST …/assign`), which does not count it for them: offer them that, not
+  the transfer, for a full row, and never to an agent, whose assignment meets the transfer's test. The list
   is paged (`page`, `pageSize`, `total`), by name; it gives no address and no phone. The answer is `{ transfer }`, not the conversation: after a transfer to a team the
   operator is not on, close the conversation's tab (the next read would be a 404).
 - **Convert to ticket**: `POST …/convert-to-ticket { subject, priority? }` → 201, the conversation
@@ -1166,6 +1171,14 @@ three. The routing strategy, a picker of
 `PUT …/settings { routingStrategy }`. Explain each: `manual` (agents claim), `round_robin` (the
 available member assigned longest ago), `least_loaded` (the one with the fewest open conversations).
 A 422 `helpdesk.routing_strategy_unknown` means the picker is stale: reload it.
+
+Live chat (#183 D5), in the same form and the same `PUT`: **office hours** (`officeHours`: a time
+zone, weekly hours per weekday as `[start, end)` minutes, and dates that differ; empty means always
+open), **queue limit** (`maxQueueLength`; empty is no limit, 0 lets no chat wait) and **chats per
+operator** (`maxConcurrentChats`; empty is 3). Send a field only when it was edited; send null to
+clear it. A 422 `helpdesk.office_hours_invalid` on `officeHours` names the first problem in
+`fieldParams.officeHours` (`issue`, `at`): mark that row. Say beside the hours that a chat already
+waiting when they close is still served.
 
 **An operator's own chat limit** (#183), beside the team's "chats per operator": list the team's
 operators from `GET /admin/helpdesk/operators?departmentId={id}` (it asks `helpdesk:work`), each with
@@ -1216,7 +1229,8 @@ token. Link the example client (`docs/helpdesk/widget-example/`).
 
 ### `helpdesk-bans`
 
-**Nav** a Bans tab of the helpdesk's settings (`helpdesk:moderate`), and a **Ban** action on a chat
+**Nav** a Bans tab of the desk, `engagement.helpdesk` (`helpdesk:moderate`; not under the settings, which a
+`support_lead` has no item for), and a **Ban** action on a chat
 whose requester is a widget visitor (#183 D9). A list from `GET /admin/helpdesk/bans` (`state`
 `active` or `expired`, `visitorId`, `sort=expiresAt`), each row with the visitor's `name` (or its
 site's `externalId`, or "an anonymous visitor"; with `visitor.identified` the site vouched for the
@@ -1234,14 +1248,6 @@ on an address or network ban) or `covers` (no address recorded for this visitor:
 alone). **Lift** is `DELETE …/bans/{id}`, from
 the next request; a 404 `helpdesk.ban_not_found` means somebody lifted it already: reload. No
 address is ever shown: the core keeps none.
-
-Live chat (#183 D5), in the same form and the same `PUT`: **office hours** (`officeHours`: a time
-zone, weekly hours per weekday as `[start, end)` minutes, and dates that differ; empty means always
-open), **queue limit** (`maxQueueLength`; empty is no limit, 0 lets no chat wait) and **chats per
-operator** (`maxConcurrentChats`; empty is 3). Send a field only when it was edited; send null to
-clear it. A 422 `helpdesk.office_hours_invalid` on `officeHours` names the first problem in
-`fieldParams.officeHours` (`issue`, `at`): mark that row. Say beside the hours that a chat already
-waiting when they close is still served.
 
 ### `ugc`
 

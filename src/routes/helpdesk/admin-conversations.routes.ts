@@ -556,6 +556,9 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
         description:
           "`helpdesk:assign`, or `helpdesk:work` handing over a chat the caller is serving " +
           "(theirs, with a live session); anything else is 403 `helpdesk.transfer_not_allowed`. " +
+          "That hand-over meets the transfer's test: the operator named, or somebody on the other " +
+          "team, must be able to take a chat now, else 422 `helpdesk.transfer_target_unavailable`; " +
+          "`helpdesk:assign` goes past an operator's chat limit. " +
           "A team must be the organisation's and active (422 `helpdesk.department_inactive`); a " +
           "person must hold `helpdesk:work` there and be on the team it ends up with (422 " +
           "`helpdesk.assignee_not_eligible`); a move to another team needs a `note` (422 " +

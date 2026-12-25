@@ -25,7 +25,9 @@ import { presentAmong } from "./presence.service.js";
  *
  * - **Listed:** `canWorkIn` for the team it would end up in, the test
  *   `assign` refuses with 422 `helpdesk.assignee_not_eligible`. Whoever is
- *   listed, `POST …/assign` accepts; whoever is not, it refuses.
+ *   listed, `POST …/assign` accepts from a holder of `helpdesk:assign`;
+ *   whoever is not, it refuses. An agent handing over the chat they serve is
+ *   held to the two tests below, on that route as on the transfer.
  * - **`takesChatNow`:** `canTakeChat`, the test `POST …/transfer` refuses an
  *   agent with (422 `helpdesk.transfer_target_unavailable`): ONLINE, present,
  *   able to work it there, under their limit.

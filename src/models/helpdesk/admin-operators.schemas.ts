@@ -86,7 +86,7 @@ export const operatorListResponseSchema = {
       type: "array",
       items: operatorRowSchema,
       description:
-        "Whoever may work it there: everyone listed, an assignment accepts; anyone else, it refuses.",
+        "Whoever may work it there: everyone listed, an assignment accepts from a holder of `helpdesk:assign`; anyone else, it refuses. An agent handing over the chat they serve is held to `takesChatNow`.",
     },
     departmentId: {
       type: ["string", "null"],

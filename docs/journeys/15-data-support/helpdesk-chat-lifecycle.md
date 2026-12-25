@@ -132,18 +132,18 @@ these. At most 500 a pass; the rest the next minute.
 
 **If, and else.**
 
-| What is different                                                         | Answer                                                          | What the person sees | Next           |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------- | -------------- |
-| The colleague is offline, away, absent, at their limit                    | 422 `helpdesk.transfer_target_unavailable`                      | The field marked     | Choose another |
-| The colleague is at their limit and a lead wants them to have it anyway   | The lead assigns instead: `POST …/assign` does not count it     | Theirs               | —              |
-| The picker: a conversation they cannot see; another organisation's team   | 404 (`helpdesk.conversation_not_found`, `department.not_found`) | Not found            | —              |
-| The picker without `helpdesk:work` (configure or oversee alone)           | 403                                                             | No dialog            | Ask for it     |
-| Nobody on the team but the giver can take a chat                          | 422 `helpdesk.transfer_target_unavailable`                      | The field marked     | Another team   |
-| The team is inactive                                                      | 422                                                             | The field marked     | Another team   |
-| The colleague cannot work it in that team                                 | 422 `helpdesk.assignee_not_eligible`                            | The field marked     | —              |
-| Not their chat, without assign; or their second transfer racing the first | 409 `helpdesk.not_assigned_to_you`                              | Refreshed chat       | —              |
-| Nothing live                                                              | 409 `helpdesk.chat_not_live`                                    | —                    | —              |
-| A chat being offered (accept mode, later)                                 | 409 `helpdesk.chat_transfer_refused`                            | —                    | Wait           |
+| What is different                                                         | Answer                                                                            | What the person sees | Next           |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------- | -------------- |
+| The colleague is offline, away, absent, at their limit                    | 422 `helpdesk.transfer_target_unavailable`                                        | The field marked     | Choose another |
+| The colleague is at their limit and a lead wants them to have it anyway   | The lead assigns instead: `POST …/assign` does not count it for `helpdesk:assign` | Theirs               | —              |
+| The picker: a conversation they cannot see; another organisation's team   | 404 (`helpdesk.conversation_not_found`, `department.not_found`)                   | Not found            | —              |
+| The picker without `helpdesk:work` (configure or oversee alone)           | 403                                                                               | No dialog            | Ask for it     |
+| Nobody on the team but the giver can take a chat                          | 422 `helpdesk.transfer_target_unavailable`                                        | The field marked     | Another team   |
+| The team is inactive                                                      | 422                                                                               | The field marked     | Another team   |
+| The colleague cannot work it in that team                                 | 422 `helpdesk.transfer_target_unavailable`                                        | The field marked     | —              |
+| Not their chat, without assign; or their second transfer racing the first | 409 `helpdesk.not_assigned_to_you`                                                | Refreshed chat       | —              |
+| Nothing live                                                              | 409 `helpdesk.chat_not_live`                                                      | —                    | —              |
+| A chat being offered (accept mode, later)                                 | 409 `helpdesk.chat_transfer_refused`                                              | —                    | Wait           |
 
 **What else changes.** `helpdesk.conversation.assigned` and `helpdesk.conversation.transferred` in
 the audit log, neither with the note.
@@ -158,8 +158,9 @@ else 3. With none of their own, the team's holds: at it the transfer is the 422 
 above the team's wins. The picker shows that same limit, so a row shown full is never
 `takesChatNow`. Before, one setting meant three things: with no limit of their own an
 operator was full for routing and a claim at the team's limit, yet a transfer counted none; that is
-gone. A lead who means to go past the limit assigns (`POST …/assign`), a deliberate act that does
-not count it.
+gone. A lead (`helpdesk:assign`) who means to go past the limit assigns (`POST …/assign`), a deliberate
+act that does not count it. The same route is no way past it for the agent: handing over the chat they
+serve, they meet this test there too.
 
 **Can it be taken back.** Transfer it again.
 

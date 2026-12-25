@@ -21,7 +21,7 @@ notes: "Who may take a conversation or a team's work: the transfer's and the ass
 
 The thing that can go wrong here is not a status code: it is a dialog that offers somebody the action then refuses, or hides somebody it would take. So every answer is the very function the action decides with, not a second reading of it (`src/services/helpdesk/routing/operators.service.ts`):
 
-- **Who is listed** is `canWorkIn` for the team it would end up in: `helpdesk:work` in the organisation through an active membership, and on that team when it has one. It is the test `POST …/assign` refuses with 422 `helpdesk.assignee_not_eligible`. S4 sends the assignment to every operator offered (each 200) and to two left out (each 422).
+- **Who is listed** is `canWorkIn` for the team it would end up in: `helpdesk:work` in the organisation through an active membership, and on that team when it has one. It is the test `POST …/assign` refuses with 422 `helpdesk.assignee_not_eligible`. S4 sends the assignment to every operator offered (each 200) and to two left out (each 422). That holds for a holder of `helpdesk:assign`; an agent handing over the chat they serve meets the transfer's test on that route too, so only rows with `takesChatNow` are taken from them.
 - **`takesChatNow`** is `canTakeChat`, the transfer's test for an agent: ONLINE, present, able to work it there, under their limit. S5 sends the transfer to every operator offered and compares each answer with the flag, at and under their own limit and the team's, and to one left out (422).
 - **`team.takesChatNow`** is `teamCanTakeChat`, the transfer's test for a team, with the caller left out as the transfer leaves them. S6 sends the transfer to the team before and after somebody on it becomes available.
 
