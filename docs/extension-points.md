@@ -334,18 +334,19 @@ deprecated point that goes needs the merge request to be a breaking one.
 
 ## `adminSearch`
 
-| Key           | Owner      |
-| ------------- | ---------- |
-| `users`       | kernel     |
-| `media`       | kernel     |
-| `entries`     | content    |
-| `terms`       | content    |
-| `spec_forms`  | content    |
-| `orders`      | commerce   |
-| `coupons`     | commerce   |
-| `submissions` | engagement |
-| `cases`       | engagement |
-| `ugc`         | engagement |
+| Key                      | Owner      |
+| ------------------------ | ---------- |
+| `users`                  | kernel     |
+| `media`                  | kernel     |
+| `entries`                | content    |
+| `terms`                  | content    |
+| `spec_forms`             | content    |
+| `orders`                 | commerce   |
+| `coupons`                | commerce   |
+| `submissions`            | engagement |
+| `cases`                  | engagement |
+| `ugc`                    | engagement |
+| `helpdesk_conversations` | helpdesk   |
 
 ## `bulkActions`
 
@@ -418,6 +419,9 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `ugc.pending`                  | engagement |
 | `ugc.recent`                   | engagement |
 | `ugc.top_reported`             | engagement |
+| `helpdesk.open`                | helpdesk   |
+| `helpdesk.unassigned`          | helpdesk   |
+| `helpdesk.mine`                | helpdesk   |
 
 ## `reports`
 
@@ -1649,23 +1653,24 @@ No entries yet.
 
 ## `widgetCategories`
 
-| Key          | Owner  |
-| ------------ | ------ |
-| `users`      | kernel |
-| `security`   | kernel |
-| `sales`      | kernel |
-| `leads`      | kernel |
-| `content`    | kernel |
-| `system`     | kernel |
-| `activity`   | kernel |
-| `media`      | kernel |
-| `coupons`    | kernel |
-| `newsletter` | kernel |
-| `taxonomy`   | kernel |
-| `shipping`   | kernel |
-| `specs`      | kernel |
-| `cases`      | kernel |
-| `ugc`        | kernel |
+| Key             | Owner    |
+| --------------- | -------- |
+| `users`         | kernel   |
+| `security`      | kernel   |
+| `sales`         | kernel   |
+| `leads`         | kernel   |
+| `content`       | kernel   |
+| `system`        | kernel   |
+| `activity`      | kernel   |
+| `media`         | kernel   |
+| `coupons`       | kernel   |
+| `newsletter`    | kernel   |
+| `taxonomy`      | kernel   |
+| `shipping`      | kernel   |
+| `specs`         | kernel   |
+| `cases`         | kernel   |
+| `ugc`           | kernel   |
+| `helpdesk.desk` | helpdesk |
 
 ## `uploadPolicies`
 
