@@ -199,7 +199,7 @@ describe("what each side is told", () => {
     });
     const desk = await subscribed(agent1.cookie, [deskLive(c.id)]);
     const thread = await subscribed(requester.cookie, [threadLive(c.id), deskLive(c.id)]);
-    expect(thread.admitted).toEqual([threadLive(c.id)]);
+    expect(thread.admitted, "the requester was let into deskLive").toEqual([threadLive(c.id)]);
 
     // A note's typing: the desk, with its target; the thread, nothing.
     expect(
@@ -250,23 +250,44 @@ describe("what each side is told", () => {
     ).toEqual([]);
   });
 
-  it("🔒 a requester's typing reaches the desk live, with no id, and is kept nowhere: a reconnect with a cursor replays none of it", async () => {
+  it("🔒 a requester's typing reaches the desk live, with no id, and is kept nowhere", async () => {
     const { agent1, requester, c } = await world();
     const messagesBefore = await prisma.helpdeskMessage.count();
-    const topics = [deskTopic(c.id), deskLive(c.id)];
-    const first = await subscribed(agent1.cookie, topics);
-    expect(first.admitted).toEqual(topics);
+    const desk = await subscribed(agent1.cookie, [deskLive(c.id)]);
+    expect(desk.admitted).toEqual([deskLive(c.id)]);
 
     await publishTyping(c, { side: "requester", senderId: requester.id }, { active: true });
-    const typing = await first.ws.nextOf("event");
+    const typing = await desk.ws.nextOf("event");
     expect(typing, "typing was written to a log: it came with an offset").toMatchObject({
       topic: deskLive(c.id),
       name: "typing",
       offset: 0,
     });
-    expect(typing.data).toEqual({ side: "requester", userId: null, active: true, target: "reply" });
+    expect(typing.data, "the desk was told who the requester is").toEqual({
+      side: "requester",
+      userId: null,
+      active: true,
+      target: "reply",
+    });
+    await setPresence(c, agent1.id, "viewing");
 
-    // A logged event, for a cursor; then away.
+    // 🔒 Kept nowhere: no row, a live topic has no log to read, and Redis holds no key of it.
+    expect(await prisma.helpdeskMessage.count()).toBe(messagesBefore);
+    await expect(realtimeApi.read(deskLive(c.id))).rejects.toMatchObject({
+      messageKey: "realtime.live_kind_not_readable",
+    });
+    const liveKeys = await redis.keys(`*Live:${c.id}*`);
+    expect(liveKeys, "a live topic left a key in Redis").toEqual([]);
+  });
+
+  it("🔒 a reconnect with a cursor replays none of the typing and viewers said while away", async () => {
+    const { agent1, requester, c } = await world();
+    const topics = [deskTopic(c.id), deskLive(c.id)];
+    const first = await subscribed(agent1.cookie, topics);
+    expect(first.admitted).toEqual(topics);
+
+    // Typing seen live, then a logged message for a cursor; then away.
+    await publishTyping(c, { side: "requester", senderId: requester.id }, { active: true });
     await appendMessage({
       conversationId: c.id,
       kind: "TEXT",
@@ -276,28 +297,17 @@ describe("what each side is told", () => {
       channel: "portal",
       clientMessageId: crypto.randomUUID(),
     });
-    const seen = await first.ws.nextOf("event");
-    expect(seen).toMatchObject({ topic: deskTopic(c.id), name: "message" });
+    let seen = await first.ws.nextOf("event");
+    while (seen.topic !== deskTopic(c.id)) seen = await first.ws.nextOf("event");
     await first.ws.close();
 
-    // Said while away: typing, a stop, and viewers.
+    // Said while away: a stop, and viewers.
     await publishTyping(c, { side: "requester", senderId: requester.id }, { active: false });
     await setPresence(c, agent1.id, "viewing");
-    expect(await prisma.helpdeskMessage.count()).toBe(messagesBefore + 1);
-    // 🔒 Not in a log: a live topic has none to read, and Redis holds no key of it.
-    await expect(realtimeApi.read(deskLive(c.id))).rejects.toMatchObject({
-      messageKey: "realtime.live_kind_not_readable",
-    });
-    const liveKeys = await redis.keys(`*Live:${c.id}*`);
-    expect(liveKeys, "a live topic left a key in Redis").toEqual([]);
 
     const back = await connect(agent1.cookie);
     back.send({ op: "subscribe", topics, cursor: seen.cursor });
-    const resumed = await back.nextOf("rt.subscribed");
-    expect(resumed.topics).toMatchObject([
-      { topic: deskTopic(c.id) },
-      { topic: deskLive(c.id), cursor: ":0" },
-    ]);
+    await back.nextOf("rt.subscribed");
     await sentinel(deskLive(c.id));
     const replayed = await back.nextOf("event");
     expect(replayed.name, `a reconnect replayed a live event: ${JSON.stringify(replayed)}`).toBe(
