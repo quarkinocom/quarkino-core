@@ -45,16 +45,31 @@ const { makeCustomer, makeOrder, nextIp } = await import("./_fixtures.js");
 const { AUTH_DEFAULT_CALLING_CODE_KEY, AUTH_SETTINGS_GROUP } =
   await import("../../../src/services/settings/auth-settings.js");
 
+const { createRedisConnection } = await import("../../../src/lib/queue/connection.js");
+const { resetDegradableCountersForTests } =
+  await import("../../../src/services/security/degradable-counter.js");
+const { GUEST_LOOKUP_BUDGET_PREFIX, GUEST_LOOKUP_FAILURES_PER_PROOF } =
+  await import("../../../src/services/order/guest-lookup-budget.js");
+
 let app: FastifyInstance;
+// The proof budgets live in Redis for an hour, so a rerun would inherit the
+// last run's misses on the same phone; each test starts from none.
+const redis = createRedisConnection();
 
 beforeAll(async () => {
   app = await buildApp();
   await app.ready();
 });
-afterAll(async () => app.close());
+afterAll(async () => {
+  await app.close();
+  await redis.quit();
+});
 beforeEach(async () => {
   await resetDatabase();
   await seedOrderWorkflowForTest();
+  const budgets = await redis.keys(`${GUEST_LOOKUP_BUDGET_PREFIX}*`);
+  if (budgets.length > 0) await redis.del(...budgets);
+  resetDegradableCountersForTests();
   vi.clearAllMocks();
 });
 
@@ -561,5 +576,110 @@ describe("POST /orders/lookup — a guest finds their order by number and phone"
     const before = await prisma.orderEvent.count({ where: { orderId: order.id } });
     await lookup({ orderNumber: order.orderNumber, phone: "+393339999999" });
     expect(await prisma.orderEvent.count({ where: { orderId: order.id } })).toBe(before);
+  });
+});
+
+/**
+ * 🔴 THE BUDGET PER PROOF, BESIDE THE ONE PER ADDRESS.
+ *
+ * Every try here comes from an address of its own, so the route's per-address
+ * limit never fires and only the proof's budget can refuse. The tries that
+ * race are fired together and awaited together (a rendezvous), never spaced
+ * by a delay: what is asserted is that concurrent misses cannot pass the
+ * limit, which a staggered run would not exercise.
+ */
+describe("POST /orders/lookup — ten failed tries per phone, or per email, per hour", () => {
+  const PHONE = "+393337654321";
+  const LIMIT = GUEST_LOOKUP_FAILURES_PER_PROOF;
+  const seen = (res: Awaited<ReturnType<typeof lookup>>) => ({
+    status: res.statusCode,
+    body: res.body,
+    length: res.headers["content-length"],
+    cache: res.headers["cache-control"],
+  });
+  /** `n` misses on `proof`, each from its own address, all in flight at once. */
+  const missTogether = (n: number, proof: Record<string, string>) =>
+    Promise.all(
+      Array.from({ length: n }, (_, i) =>
+        lookup({ orderNumber: `ORD-2999-${String(900000 + i)}`, ...proof }),
+      ),
+    );
+
+  it("B1 404 — 🔴 ten misses from ten addresses on one phone, then the right pair is refused like a miss", async () => {
+    expect(LIMIT).toBe(10);
+    const order = await makeOrder({ email: "guest-b1@example.test", phone: PHONE });
+
+    const misses = await missTogether(LIMIT, { phone: PHONE });
+    expect(misses.map((res) => res.statusCode)).toEqual(Array(LIMIT).fill(404));
+
+    const right = await lookup({ orderNumber: order.orderNumber, phone: PHONE });
+    // Byte for byte the answer to a number nobody holds, on a phone nobody has tried.
+    const miss = await lookup({ orderNumber: "ORD-2999-999999", phone: "+12025550147" });
+    expect(miss.statusCode).toBe(404);
+    expect(seen(right)).toEqual(seen(miss));
+
+    // The buyer whose phone is being tried still has the email door.
+    const byEmail = await lookup({ orderNumber: order.orderNumber, email: order.email });
+    expect(byEmail.statusCode).toBe(200);
+  });
+
+  it("B2 200/404 — the boundary: nine misses leave the right pair open, the tenth closes it", async () => {
+    const order = await makeOrder({ phone: PHONE });
+    await missTogether(LIMIT - 1, { phone: PHONE });
+    // Twice: the right pair answers, and gives back what it took, so the
+    // second is still inside the budget. Counting the hit twice (the lookup
+    // reads the order twice) would close it here.
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(200);
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(200);
+
+    await missTogether(1, { phone: PHONE });
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(404);
+  });
+
+  it("B3 200 — the right pair never spends the budget, however often it is used", async () => {
+    const order = await makeOrder({ phone: PHONE });
+    // One after another: each try takes a hit up front and a match gives it
+    // back, so tries IN FLIGHT do hold the budget until they answer. More than
+    // ten at once on one phone is an attack, and is refused like one.
+    for (let i = 0; i < LIMIT + 2; i += 1) {
+      const res = await lookup({ orderNumber: order.orderNumber, phone: PHONE });
+      expect(res.statusCode, `right pair ${i + 1}`).toBe(200);
+    }
+    await missTogether(LIMIT - 1, { phone: PHONE });
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(200);
+  });
+
+  it("B4 404 — the phone written five ways is one budget, not five", async () => {
+    const order = await makeOrder({ phone: PHONE });
+    const ways = ["+39 333 765 4321", "00393337654321", "+۳۹۳۳۳۷۶۵۴۳۲۱", "+39-333-7654321", PHONE];
+    await Promise.all(
+      Array.from({ length: LIMIT }, (_, i) =>
+        lookup({ orderNumber: `ORD-2999-${String(900000 + i)}`, phone: ways[i % ways.length]! }),
+      ),
+    );
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(404);
+  });
+
+  it("B5 404 — the email door has its own budget, the same way, and spending it leaves the phone door open", async () => {
+    const order = await makeOrder({ email: "guest-b5@example.test", phone: PHONE });
+    // Another case is the same email, so the same budget.
+    const misses = await missTogether(LIMIT, { email: "Guest-B5@Example.TEST" });
+    expect(misses.map((res) => res.statusCode)).toEqual(Array(LIMIT).fill(404));
+    const right = await lookup({ orderNumber: order.orderNumber, email: "guest-b5@example.test" });
+    const miss = await lookup({ orderNumber: "ORD-2999-999999", email: "nobody@example.test" });
+    expect(seen(right)).toEqual(seen(miss));
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(200);
+  });
+
+  it("B6 — the budget is stored under a keyed digest, never the phone or the email", async () => {
+    await missTogether(1, { phone: PHONE });
+    await missTogether(1, { email: "guest-b6@example.test" });
+    const keys = await redis.keys(`${GUEST_LOOKUP_BUDGET_PREFIX}*`);
+    expect(keys).toHaveLength(2);
+    for (const key of keys) {
+      expect(key).toMatch(new RegExp(`^${GUEST_LOOKUP_BUDGET_PREFIX}(phone|email):[0-9a-f]{64}$`));
+      expect(key).not.toContain("3337654321");
+      expect(key).not.toContain("guest-b6");
+    }
   });
 });

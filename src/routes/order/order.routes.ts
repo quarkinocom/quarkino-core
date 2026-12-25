@@ -267,7 +267,8 @@ export function myOrderRoutes(fastify: FastifyInstance) {
 /**
  * Guest order visibility: look an order up by its number and the matching email,
  * or the phone on its delivery address. POST (never PII in a URL/query) and
- * rate-limited to blunt enumeration: one budget per address for both.
+ * rate-limited to blunt enumeration: one budget per address for both, and one
+ * of failed tries per phone and per email (`guest-lookup-budget.ts`).
  */
 export function orderLookupRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: { orderNumber: string; email?: string; phone?: string } }>(
@@ -277,6 +278,12 @@ export function orderLookupRoutes(fastify: FastifyInstance) {
       schema: {
         tags: ["orders"],
         summary: "Look up an order's status by number and email or phone (guest)",
+        description:
+          "Ten tries per address per ten minutes (429 past it). Beside that, each phone and " +
+          "each email has ten failed tries per hour, from any address: past them every try " +
+          "with that phone or email, the right pair included, is the same 404 as a miss, " +
+          "until the hour ends. A right pair costs nothing. A person whose phone is being " +
+          "tried can still look the order up by its email, which has a budget of its own.",
         operationId: "lookupOrder",
         body: orderLookupBodySchema,
         response: { 200: orderLookupResponseSchema, 400: errorRef, 404: errorRef, 429: errorRef },

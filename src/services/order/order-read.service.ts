@@ -10,6 +10,7 @@ import {
 } from "../../repositories/order/order.repository.js";
 import type { CustomerOrderView, PhoneProofOrderView } from "../../models/order/order.types.js";
 import { toPhoneProofOrder } from "../../models/order/order.mappers.js";
+import { withinGuestLookupBudget } from "./guest-lookup-budget.js";
 import {
   presentCustomerOrder,
   presentCustomerOrders,
@@ -158,15 +159,46 @@ export async function loadGuestOrder(
   orderNumber: string,
   proof: GuestOrderProof,
 ): Promise<OrderWithDetail> {
+  const order = await matchGuestOrder(orderNumber, proof);
+  if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
+  return order;
+}
+
+/** The order the pair proves, or null for every way of not matching. */
+async function matchGuestOrder(
+  orderNumber: string,
+  proof: GuestOrderProof,
+): Promise<OrderWithDetail | null> {
   const order = await findOrderByNumber(orderNumber.trim());
   const matches =
     order !== null &&
     (proof.email !== undefined
       ? order.email.toLowerCase() === proof.email.trim().toLowerCase()
       : await provesPhone(order, proof.phone));
-  if (!order || !matches || !(await isCustomerVisibleOrder(order))) {
-    throw new NotFoundError({ messageKey: "order.not_found" });
-  }
+  return order && matches && (await isCustomerVisibleOrder(order)) ? order : null;
+}
+
+/**
+ * `loadGuestOrder` spending the proof's budget of failed tries
+ * (`guest-lookup-budget.ts`): ten per phone, or per email, per hour. A spent
+ * budget is the same 404 as a miss, the right pair included; a match costs
+ * nothing. A phone with no lookup form can match nothing and is not counted.
+ */
+async function loadGuestOrderWithinBudget(
+  orderNumber: string,
+  proof: GuestOrderProof,
+): Promise<OrderWithDetail> {
+  const normalised =
+    proof.email !== undefined
+      ? proof.email.trim().toLowerCase()
+      : phoneKey(proof.phone, (await otpPolicy()).defaultCallingCode);
+  if (normalised === null) return loadGuestOrder(orderNumber, proof);
+  let order: OrderWithDetail | null = null;
+  const matched = await withinGuestLookupBudget(
+    { kind: proof.email !== undefined ? "email" : "phone", normalised },
+    async () => (order = await matchGuestOrder(orderNumber, proof)) !== null,
+  );
+  if (!matched || !order) throw new NotFoundError({ messageKey: "order.not_found" });
   return order;
 }
 
@@ -181,6 +213,11 @@ export async function getGuestOrderStatus(
   proof: GuestOrderProof,
   reader: CustomerOrderReader = { locale: "en" },
 ): Promise<CustomerOrderView | PhoneProofOrderView> {
-  const view = await presentCustomerOrder(await loadGuestOrder(orderNumber, proof), reader);
+  // The lookup's first read, so the one that spends the proof's budget; the
+  // tracker read after it finds the order this one already proved.
+  const view = await presentCustomerOrder(
+    await loadGuestOrderWithinBudget(orderNumber, proof),
+    reader,
+  );
   return proof.email !== undefined ? view : toPhoneProofOrder(view);
 }

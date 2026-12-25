@@ -7,6 +7,7 @@ dependsOn:
   - GET /me/orders/{id}
 settings:
   - "rate limit: 10 / 10 minutes, bespoke, by IP"
+  - "failure budget: 10 / hour per phone and per email, keyed digest, in Redis"
   - auth_default_calling_code
 i18n: per-locale
 notes: "🔴 The two refusals are compared byte for byte. The order number carries five random characters since #875, so the pair is no longer an address plus an index."
@@ -126,6 +127,24 @@ quantities and pictures, beside the same tracker. It leaves out the order's `id`
 every price and total, on the order and on each line (P8). The email proof answers the customer's
 order as before (P9).
 
+### 🔒 Ten failed tries per phone, and per email, per hour
+
+The budget per address does not stop someone with many addresses walking order numbers against one
+phone. So each phone, and each email the same way, has ten failed tries per hour from any address
+(`guest-lookup-budget.ts`). Past them, every try with that phone, **the right pair included**, is the
+same 404 as a miss until the hour ends: a budget that still let the right pair through would stop no
+one, since wrong pairs are refused anyway (B1). The person whose phone is being tried can still use
+the email, which has a budget of its own (B1, B5); the route's description says so.
+
+Only failures count. Each try takes a hit before the order is read, atomically, and a match gives it
+back, so a right pair costs nothing (B2, B3) and misses arriving together cannot pass ten. The cost
+of that: while more than ten tries on one phone are in flight, the right pair waits like the rest.
+The key is an HMAC of the normalised phone (the comparison's own form, so `00`, spaces and Persian
+digits share one budget, B4) or of the lower-cased email, keyed with the instance's
+`address_hash_key` under a context of its own; neither is stored in the clear (B6). A phone with
+fewer than six digits can match nothing and is not counted. When Redis is unreachable the counter
+falls back to each instance's own window rather than closing guest lookup for everyone.
+
 ## What the lenses produced
 
 - **The security lens** asked about a timing oracle — `loadGuestOrder` returns early for an unknown
@@ -162,6 +181,12 @@ order as before (P9).
 | P7   | 🔴 an order whose stored phone is `n/a`, looked up with `n/a`, `nope`, `-`, `12`                                | the same 404 as an unknown number: a key needs six digits on both sides                                                                         | notfound   |
 | P8   | 🔴 the right number and phone                                                                                   | 200 `PhoneProofOrder`: exactly its 18 keys, each line exactly `title`, `quantity`, `image`; no address, email, id or money anywhere in the body | pii        |
 | P9   | the right number and email                                                                                      | 200 the customer's order, with `id`, `email`, `shipTo`, the totals and the line prices                                                          | happy      |
+| B1   | 🔴 ten misses on one phone from ten addresses, fired together, then the right pair                              | 404, byte for byte a miss on an untried phone; the same order by email is 200                                                                   | ratelimit  |
+| B2   | nine misses, the right pair twice, one more miss, the right pair                                                | 200, 200, then 404: the boundary, and a match counted once                                                                                      | ratelimit  |
+| B3   | the right pair twelve times, then nine misses, then the right pair                                              | 200 throughout: a right pair spends nothing                                                                                                     | ratelimit  |
+| B4   | ten misses with the phone written five ways                                                                     | the right pair is 404: one budget, not five                                                                                                     | ratelimit  |
+| B5   | ten misses on one email in another case, then the right email                                                   | 404 like a miss; the phone door for the same order is 200                                                                                       | ratelimit  |
+| B6   | a miss by phone and one by email                                                                                | two Redis keys, each a 64-hex digest; no phone or email in them                                                                                 | pii        |
 | P6   | a failed phone lookup                                                                                           | nothing is written                                                                                                                              | round-trip |
 
 **Not applicable:** `unauth` (the endpoint is public by design — S3 is the refusal that matters),

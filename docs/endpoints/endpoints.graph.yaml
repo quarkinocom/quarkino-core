@@ -2681,6 +2681,8 @@ endpoints:
       - GET /me/orders/{id}
     settings:
       - "rate limit: 10 / 10 minutes, bespoke, by IP"
+      - "failure budget: 10 / hour per phone and per email, keyed digest, in
+        Redis"
       - auth_default_calling_code
   - id: GET /payments/methods
     method: GET

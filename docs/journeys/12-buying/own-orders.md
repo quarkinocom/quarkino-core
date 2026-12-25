@@ -84,6 +84,7 @@ stateDiagram-v2
 
 1. Number and email, or number and phone → `POST /orders/lookup` (both in the body, so that neither is in an address or a log) → 200 with the order and its tracker. The phone is the one on the order's delivery address, written any way a person writes it: with its country code, `00`, spaces, Persian or Arabic digits, or the national form where the shop has a default calling code.
 2. A phone proves less than an email (it is on the parcel label, beside a number that runs in sequence), so it is answered less: `PhoneProofOrder`, the status, the shipping and delivery fields and the lines' titles, quantities and pictures, with the tracker. No address, no email, no price or total, no invoice, no payment, no code or credit used. The email proof answers the whole order, as before.
+3. Ten failed tries per phone, and per email, per hour, from any address, beside the ten per address per ten minutes. Past them every try with that phone or email is the same 404 as a miss, the right pair included, until the hour ends; a right pair costs nothing. A buyer whose phone is being tried looks the order up by its email instead, which has its own ten.
 
 **If, and else.**
 
