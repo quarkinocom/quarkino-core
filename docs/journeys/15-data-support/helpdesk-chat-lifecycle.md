@@ -87,7 +87,9 @@ conversation in a new session (J3), or the agent converts it (J5).
 
 **Order and time.** Every minute; the warning and the end are idempotent across two sweeps. The
 quiet clock is the requester's and the agent's last public message (and when an agent took it),
-never the warning or a transfer's line. Each organisation's own timings.
+never the warning or a transfer's line. Each organisation's own timings, and the sweep reads only
+the chats due by them: another organisation's chats not yet due, however many, hold up none of
+these. At most 500 a pass; the rest the next minute.
 
 **Can it be taken back.** A closed conversation is not reopened; the visitor starts a new one.
 

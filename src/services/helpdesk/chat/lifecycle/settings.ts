@@ -1,4 +1,9 @@
-import { organizationById, resolveSettingValue } from "../../../settings/setting-resolution.js";
+import type { SettingValue } from "../../../../models/settings/setting.types.js";
+import {
+  organizationById,
+  resolveSettingValues,
+  resolveSettingValuesOfEveryOrganization,
+} from "../../../settings/setting-resolution.js";
 
 /**
  * How long a chat may be quiet, and how long after its end a visitor's
@@ -40,22 +45,49 @@ function minutes(raw: unknown, bounds: { default: number; min: number; max: numb
   return Math.min(bounds.max, Math.max(bounds.min, n));
 }
 
-/** The organisation's chat timings, each held to its bounds. */
-export async function chatTimingsOf(organizationId: string): Promise<ChatTimings> {
-  const org = organizationById(organizationId);
-  const [idle, warning, reopen] = await Promise.all([
-    resolveSettingValue(IDLE_MINUTES_SETTING, org),
-    resolveSettingValue(IDLE_WARNING_MINUTES_SETTING, org),
-    resolveSettingValue(REOPEN_MINUTES_SETTING, org),
-  ]);
-  const idleMinutes = minutes(idle, IDLE_MINUTES);
-  const lead = Math.min(minutes(warning, IDLE_WARNING_MINUTES), idleMinutes - 1);
+const KEYS = [IDLE_MINUTES_SETTING, IDLE_WARNING_MINUTES_SETTING, REOPEN_MINUTES_SETTING] as const;
+
+/** The timings a set of resolved values gives, each held to its bounds. */
+function timingsFrom(values: ReadonlyMap<string, SettingValue>): ChatTimings {
+  const idleMinutes = minutes(values.get(IDLE_MINUTES_SETTING), IDLE_MINUTES);
+  const lead = Math.min(
+    minutes(values.get(IDLE_WARNING_MINUTES_SETTING), IDLE_WARNING_MINUTES),
+    idleMinutes - 1,
+  );
   return {
     idleMs: idleMinutes * MINUTE_MS,
     warnAfterMs: (idleMinutes - lead) * MINUTE_MS,
-    reopenMs: minutes(reopen, REOPEN_MINUTES) * MINUTE_MS,
+    reopenMs: minutes(values.get(REOPEN_MINUTES_SETTING), REOPEN_MINUTES) * MINUTE_MS,
   };
 }
 
-/** The shortest quiet any organisation can be warned after: what the sweep reads from. */
-export const SHORTEST_WARN_AFTER_MS = MINUTE_MS;
+/** The organisation's chat timings, each held to its bounds. */
+export async function chatTimingsOf(organizationId: string): Promise<ChatTimings> {
+  return timingsFrom(await resolveSettingValues(KEYS, organizationById(organizationId)));
+}
+
+/** Every organisation's chat timings: the instance's, and each organisation's that answers differently. */
+export interface EveryChatTimings {
+  instance: ChatTimings;
+  /** Only the organisations with an override of their own; every other one runs on `instance`. */
+  organizations: Map<string, ChatTimings>;
+  /** One organisation's timings. */
+  of(organizationId: string): ChatTimings;
+}
+
+/**
+ * Every organisation's chat timings in two reads, whatever their number: what
+ * the idle sweep asks its due rows by (`idle.service.ts`).
+ */
+export async function everyChatTimings(): Promise<EveryChatTimings> {
+  const values = await resolveSettingValuesOfEveryOrganization(KEYS);
+  const instance = timingsFrom(values.instance);
+  const organizations = new Map(
+    [...values.organizations].map(([id, own]) => [id, timingsFrom(own)] as const),
+  );
+  return {
+    instance,
+    organizations,
+    of: (organizationId) => organizations.get(organizationId) ?? instance,
+  };
+}

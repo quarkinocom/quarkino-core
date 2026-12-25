@@ -1513,6 +1513,13 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "organisation — a `findUnique` has no `where` a predicate can be added to, and the " +
     "organisation is half the address. This is the old model-wide reason, now attached to the " +
     "one function it was actually true of.",
+  "organization-setting.repository.ts → findOverridesOfEveryOrganization":
+    "the helpdesk chat idle sweep (#183 D6) runs as the SYSTEM every minute over every " +
+    "organisation, and asks each one's rows by its own timings. It reads every organisation's " +
+    "overrides of the three chat timing keys in one query, so the sweep can ask the database only " +
+    "for what is due; narrowed, it would be one read per organisation every minute. The " +
+    "resolver applies the same rules as for one organisation, and nothing it reads reaches a " +
+    "reader: it becomes due times.",
   "grant-sweep.service.ts → sweepExpiredGrants":
     "the expired-grant sweep (#150) runs as the SYSTEM on a schedule, over every organisation, " +
     "with no actor and no acting context. Narrowing it would leave every other organisation's " +
