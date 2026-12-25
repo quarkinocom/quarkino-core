@@ -1275,7 +1275,7 @@
       "isPublic": false,
       "key": "helpdesk_auto_close_days",
       "label": "Days a solved helpdesk ticket stays reopenable before it is closed",
-      "sortOrder": 197,
+      "sortOrder": 199,
       "type": "NUMBER",
       "value": 4
     },
@@ -1289,7 +1289,7 @@
       "isPublic": false,
       "key": "helpdesk_email_delay_seconds",
       "label": "Seconds an agent's answer waits before the requester is emailed",
-      "sortOrder": 196,
+      "sortOrder": 198,
       "type": "NUMBER",
       "value": 120
     },
@@ -1337,7 +1337,7 @@
       "isPublic": false,
       "key": "helpdesk_pending_auto_solve_days",
       "label": "Days a pending helpdesk ticket waits for an answer before it is solved (0: never)",
-      "sortOrder": 198,
+      "sortOrder": 200,
       "type": "NUMBER",
       "value": 7
     },
