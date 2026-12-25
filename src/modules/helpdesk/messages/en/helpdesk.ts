@@ -80,4 +80,17 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
     "You already serve {capacity} chats, your limit. Finish one before taking another.",
   "helpdesk.office_hours_invalid":
     "These office hours cannot be read. Check the time zone, the weekdays and each interval.",
+  // #182 C13: the back office's search box.
+  "helpdesk.search.group": "Helpdesk",
+  "helpdesk.search.ticket_title": "Ticket #{number}: {subject}",
+  "helpdesk.search.conversation_title": "Conversation with {name}",
+  "helpdesk.search.no_name": "No name given",
+  "helpdesk.search.conversation_open": "Open",
+  "helpdesk.search.conversation_closed": "Closed",
+  "helpdesk.search.status.new": "New",
+  "helpdesk.search.status.open": "Open",
+  "helpdesk.search.status.pending": "Pending",
+  "helpdesk.search.status.on_hold": "On hold",
+  "helpdesk.search.status.solved": "Solved",
+  "helpdesk.search.status.closed": "Closed",
 };

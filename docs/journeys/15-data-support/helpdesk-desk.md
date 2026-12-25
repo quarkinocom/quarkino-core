@@ -7,6 +7,10 @@ conversation, its thread, and the two small writes that say what the operator ha
 looking at. Answering, assigning, tagging and the rest of what an operator writes are told in
 [helpdesk-desk-writes.md](helpdesk-desk-writes.md) (C5b).
 
+For a client other than the panel, [the operator API handbook](../../helpdesk-operator-api.md)
+gathers the desk's reads and writes, the stream kinds and catch-up, presence, routing, the refusals and
+the scope rules in one place.
+
 ## Who, and what must be true first
 
 | Who                             | What they reach                                                                                                  |
@@ -157,11 +161,16 @@ live desk kind (D7) exists; C9's kinds are the logged ones.
    holds on its own orders do not reach the panel yet: the kernel's order port carries none.
 4. The detail does not list participants or who is viewing. Following answers the participants
    ([helpdesk-desk-writes.md](helpdesk-desk-writes.md), J4); who is viewing comes with C9.
-4. A ticket can close without an operator: when its requester's account is erased (`requester_erased`,
+5. A ticket can close without an operator: when its requester's account is erased (`requester_erased`,
    #182 C12), and an open guest conversation, answered or not, is purged by the retention backstop once
    its last public message is older than `helpdesk_retention_days`, after a notice to the organisation's
    ops inbox 30 days before. A reply restarts its clock; only closing it moves it to the closed clock,
    so a ticket left open after an answer still goes in the end.
+
+6. The back office's search box finds a conversation by ticket number, subject, requester name and
+   the email or phone the conversation holds, and the dashboard shows the badges as tiles (#182 C13,
+   [panel-shell.md](../04-instance/panel-shell.md) J3, [dashboard.md](../04-instance/dashboard.md)).
+   A seller's operator finds nobody by an address the seller was not given.
 
 ## Operations told here
 

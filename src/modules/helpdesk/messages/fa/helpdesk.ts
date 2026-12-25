@@ -82,4 +82,17 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
     "شما هم‌اکنون {capacity} گفتگو را پاسخ می‌دهید که سقف شماست. پیش از برداشتن گفتگوی دیگر، یکی را به پایان برسانید.",
   "helpdesk.office_hours_invalid":
     "این ساعت‌های کاری خوانا نیست. منطقهٔ زمانی، روزهای هفته و هر بازه را بررسی کنید.",
+  // #182 C13: the back office's search box.
+  "helpdesk.search.group": "پشتیبانی",
+  "helpdesk.search.ticket_title": "تیکت #{number}: {subject}",
+  "helpdesk.search.conversation_title": "گفتگو با {name}",
+  "helpdesk.search.no_name": "بدون نام",
+  "helpdesk.search.conversation_open": "باز",
+  "helpdesk.search.conversation_closed": "بسته",
+  "helpdesk.search.status.new": "جدید",
+  "helpdesk.search.status.open": "باز",
+  "helpdesk.search.status.pending": "در انتظار پاسخ مشتری",
+  "helpdesk.search.status.on_hold": "معلق",
+  "helpdesk.search.status.solved": "حل‌شده",
+  "helpdesk.search.status.closed": "بسته",
 };

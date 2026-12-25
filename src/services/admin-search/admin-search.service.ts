@@ -4,11 +4,18 @@ import { BadRequestError } from "../../utils/app-error.js";
 import type {} from "../../generated/prisma/enums.js";
 import { type CapabilitySet } from "../authz/capabilities.js";
 import { getFeatureStates } from "../features/feature-flags.service.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
 import { providersForCapabilities } from "./registry.js";
 import type { AdminSearchContext, AdminSearchGroup, AdminSearchResponse } from "./types.js";
 
 const DEFAULT_LIMIT = 5;
 const MAX_LIMIT = 20;
+
+/** Who is searching, and in which language (#182 C13). */
+export interface AdminSearcher {
+  userId: string;
+  locale: string;
+}
 
 export interface AdminSearchParams {
   q?: string;
@@ -37,6 +44,7 @@ export async function adminSearch(
   capabilities: CapabilitySet,
   viewer: Viewer,
   organizationId: string,
+  searcher: AdminSearcher,
   /** `AdminSearchContext.opensAccounts`: the reader's reach over accounts. */
   opensAccounts = organizationId === ROOT_ORGANIZATION_ID,
 ): Promise<AdminSearchResponse> {
@@ -56,7 +64,13 @@ export async function adminSearch(
       (!provider.feature || states[provider.feature] !== false),
   );
 
-  const ctx: AdminSearchContext = { viewer, organizationId, opensAccounts };
+  const ctx: AdminSearchContext = {
+    viewer,
+    organizationId,
+    userId: searcher.userId,
+    locale: searcher.locale,
+    opensAccounts,
+  };
   const settled = await Promise.allSettled(providers.map((p) => p.run(query, limit, ctx)));
 
   const groups: AdminSearchGroup[] = [];
@@ -66,7 +80,10 @@ export async function adminSearch(
   settled.forEach((result, i) => {
     const provider = providers[i]!;
     if (result.status !== "fulfilled" || result.value.length === 0) return;
-    groups.push({ provider: provider.key, label: provider.label, hits: result.value });
+    const label = provider.labelKey
+      ? resolveMessage(provider.labelKey, searcher.locale, { fallback: provider.label })
+      : provider.label;
+    groups.push({ provider: provider.key, label, hits: result.value });
     total += result.value.length;
   });
 

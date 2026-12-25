@@ -41,4 +41,12 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
     "چه کسی گفتگوهای پشتیبانیِ بدون واحد را می‌بیند",
   "helpdesk_setting.helpdesk_unrouted_visible_to.option.agents": "همهٔ کارشناسان",
   "helpdesk_setting.helpdesk_unrouted_visible_to.option.leads": "فقط سرپرستان واحد",
+  "helpdesk_widget.category.desk": "پشتیبانی",
+  "helpdesk_widget.mine.description": "گفتگوهای باز پشتیبانی که به شما واگذار شده‌اند.",
+  "helpdesk_widget.mine.title": "واگذارشده به من",
+  "helpdesk_widget.open.description": "گفتگوهای باز پشتیبانی که می‌توانید ببینید.",
+  "helpdesk_widget.open.title": "گفتگوهای باز",
+  "helpdesk_widget.unassigned.description":
+    "گفتگوهای باز پشتیبانی که می‌توانید ببینید و به کسی واگذار نشده‌اند.",
+  "helpdesk_widget.unassigned.title": "گفتگوهای واگذارنشده",
 };

@@ -40,4 +40,12 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
     "Who sees helpdesk conversations routed to no department",
   "helpdesk_setting.helpdesk_unrouted_visible_to.option.agents": "Every agent",
   "helpdesk_setting.helpdesk_unrouted_visible_to.option.leads": "Department leads only",
+  "helpdesk_widget.category.desk": "Helpdesk",
+  "helpdesk_widget.mine.description": "Open helpdesk conversations assigned to you.",
+  "helpdesk_widget.mine.title": "Assigned to me",
+  "helpdesk_widget.open.description": "Open helpdesk conversations you may see.",
+  "helpdesk_widget.open.title": "Open conversations",
+  "helpdesk_widget.unassigned.description":
+    "Open helpdesk conversations you may see that nobody owns.",
+  "helpdesk_widget.unassigned.title": "Unassigned conversations",
 };

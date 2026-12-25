@@ -182,6 +182,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "narrowed, though the scan cannot see it: the `where` ANDs `conversationWhere(scope)`, whose " +
     "first clause is `whereForOrg`, into the list and its count. The desk's list test plants " +
     "another organisation's row and fails when the clause is dropped.",
+  // --- #182 C13: the back office's search over the helpdesk, through the same predicate ---
+  "src/repositories/helpdesk/search.repository.ts → searchVisibleConversations":
+    "narrowed, though the scan cannot see it: `conversationWhere(scope)` is the first term of its " +
+    "`AND`, so the search box never finds, nor counts, a conversation of another organisation " +
+    "(admin-search S3 and M1, and the derived-surfaces matrix, fail when it is dropped).",
   "src/repositories/helpdesk/desk.repository.ts → countOtherConversationsOf":
     "narrowed the same way: `conversationWhere(scope)` is the first term of its `AND`, so the " +
     "requester panel never counts a conversation of another organisation (conversation-get S5).",
