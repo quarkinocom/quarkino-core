@@ -344,6 +344,11 @@ export default fp(async function swaggerPlugin(
           description: "Back-office shipping: zones, methods, and per-destination rates.",
         },
         {
+          name: "admin-gift-packaging",
+          description:
+            "The gift wrapping a basket may choose: a few options per shop, each priced per currency.",
+        },
+        {
           name: "admin-coupons",
           description: "Back-office coupon management: rule-based discount codes.",
         },

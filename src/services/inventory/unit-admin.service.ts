@@ -41,6 +41,8 @@ export interface UnitView {
   tracksQuantity: boolean;
   lowStockThreshold: number | null;
   stopSellThreshold: number | null;
+  /** The most one order may take of it; null is no cap. */
+  maxPerOrder: number | null;
   /** When it was retired (M79 D79.5); null while it can be sold. */
   retiredAt: string | null;
   /** The combination a variant is; empty on a product's own unit. */
@@ -65,6 +67,7 @@ const VIEW = {
   tracksQuantity: true,
   lowStockThreshold: true,
   stopSellThreshold: true,
+  maxPerOrder: true,
   retiredAt: true,
   optionValues: true,
   saleFrom: true,
@@ -150,6 +153,7 @@ export async function listUnitsForAdmin(
 export interface ThresholdsBody {
   lowStockThreshold?: number | null;
   stopSellThreshold?: number | null;
+  maxPerOrder?: number | null;
 }
 
 /** Sets either threshold, or clears it with `null`. */
@@ -181,6 +185,7 @@ export async function setUnitThresholds(
       data: {
         ...(body.lowStockThreshold !== undefined ? { lowStockThreshold: low } : {}),
         ...(body.stopSellThreshold !== undefined ? { stopSellThreshold: stop } : {}),
+        ...(body.maxPerOrder !== undefined ? { maxPerOrder: body.maxPerOrder } : {}),
       },
       select: { ...VIEW, translationGroupId: true },
     });
@@ -200,10 +205,12 @@ export async function setUnitThresholds(
       before: {
         lowStockThreshold: current.lowStockThreshold,
         stopSellThreshold: current.stopSellThreshold,
+        maxPerOrder: current.maxPerOrder,
       },
       after: {
         lowStockThreshold: unit.lowStockThreshold,
         stopSellThreshold: unit.stopSellThreshold,
+        maxPerOrder: unit.maxPerOrder,
       },
     },
   });

@@ -71,22 +71,32 @@ it can.
   and kept as prose: the draft's prices are still being negotiated, and showing a customer a figure
   an operator has not agreed to is worse than showing them nothing. The endpoint's answer is
   currently the right one.
-- **The customer lens** asked for a status filter, which this list does not have. Not a defect —
-  `defaultListContract` declares what it supports and refuses the rest by name (S7). Recorded because
-  the absence reads as an oversight and is not one.
+- **The customer lens** asked for a status filter. It is `category`: see below.
 
-| #   | Given / When                                                   | Then                                                                              | Class       |
-| --- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------- |
-| S1  | two orders, one older                                          | 200, newest first, `total` 2, `cache-control: private, no-store`                  | happy       |
-| S2  | a customer who has never ordered                               | 200 with an empty list and `total` 0 — not a 404                                  | happy, list |
-| S3  | 🔴 another customer's order exists                             | it is absent from the rows **and** from the total                                 | ownership   |
-| S4  | 🔴 a `draft` order belonging to this customer                  | absent from the rows and the total — `customerVisible` is a property of the state | list        |
-| S5  | 🔴 `createdFrom=2999-01-01`                                    | zero rows **and** a total of zero — the count takes the same `where`              | list        |
-| S6  | `page=1&pageSize=2` then `page=2&pageSize=2` over three orders | 2 then 1, no row on both pages                                                    | list        |
-| S7  | `pageSize=0`, `pageSize=9999`, then `?statuss=paid`            | 400 `REQUEST_VALIDATION` each time, naming the field                              | validation  |
-| S8  | no cookie, then a garbage token                                | 401 both times                                                                    | unauth      |
-| S9  | 🔴 an order carrying a Stripe `paymentIntentId`                | no credential material and no payment secret anywhere in the body                 | pii         |
-| S10 | a successful read                                              | `x-ratelimit-limit` is present and positive                                       | ratelimit   |
+## `category`: the tabs of a history
+
+A storefront shows the history in tabs, "to pay", "on the way", "done", "cancelled", and each tab is
+a group of states, not a state: a shop adds its own `in_atelier` and it belongs in "on the way".
+`category` takes the workflow's groups, comma-separated (`PENDING,PROCESSING`), and narrows to orders
+whose state is in one of them; the rows and `total` narrow together (S11). The groups are an enum on
+the wire, so a misspelt or empty one is a 400 naming `category` (S12), not an empty tab. A state is
+in the group its own row declares, which is why no setting maps them. The count of each tab is
+`GET /me/orders/counts`.
+
+| #   | Given / When                                                                                           | Then                                                                              | Class       |
+| --- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ----------- |
+| S1  | two orders, one older                                                                                  | 200, newest first, `total` 2, `cache-control: private, no-store`                  | happy       |
+| S2  | a customer who has never ordered                                                                       | 200 with an empty list and `total` 0 — not a 404                                  | happy, list |
+| S3  | 🔴 another customer's order exists                                                                     | it is absent from the rows **and** from the total                                 | ownership   |
+| S4  | 🔴 a `draft` order belonging to this customer                                                          | absent from the rows and the total — `customerVisible` is a property of the state | list        |
+| S5  | 🔴 `createdFrom=2999-01-01`                                                                            | zero rows **and** a total of zero — the count takes the same `where`              | list        |
+| S6  | `page=1&pageSize=2` then `page=2&pageSize=2` over three orders                                         | 2 then 1, no row on both pages                                                    | list        |
+| S7  | `pageSize=0`, `pageSize=9999`, then `?statuss=paid`                                                    | 400 `REQUEST_VALIDATION` each time, naming the field                              | validation  |
+| S8  | no cookie, then a garbage token                                                                        | 401 both times                                                                    | unauth      |
+| S9  | 🔴 an order carrying a Stripe `paymentIntentId`                                                        | no credential material and no payment secret anywhere in the body                 | pii         |
+| S10 | a successful read                                                                                      | `x-ratelimit-limit` is present and positive                                       | ratelimit   |
+| S11 | 🔴 orders in four states and a draft; `category=PROCESSING`, then `PENDING,CANCELLED`, then `REFUNDED` | the paid and shipped ones, `total` 2; the pending and cancelled ones; empty       | list        |
+| S12 | `category=SHIPPED` (a state, not a group), then `category=PENDING,`                                    | 400 `REQUEST_VALIDATION` naming `category` both times                             | validation  |
 
 **Not applicable:** `forbidden` (the session is the authorisation; there is no capability to lack),
 `notfound` (a collection), `round-trip` and `conflict` (a read), `feature-gate` (not gated),

@@ -950,6 +950,9 @@ No entries yet.
 | `WebhookEvent`              | payments   |
 | `Cart`                      | commerce   |
 | `CartCoupon`                | commerce   |
+| `CartGiftPackaging`         | commerce   |
+| `GiftPackagingOption`       | commerce   |
+| `GiftPackagingPrice`        | commerce   |
 | `CartLine`                  | commerce   |
 | `Coupon`                    | commerce   |
 | `CouponRedemption`          | commerce   |
@@ -1155,6 +1158,7 @@ No entries yet.
 | `commerce.shipments`                    | commerce |
 | `commerce.stock-movements`              | commerce |
 | `commerce.inventory-items`              | commerce |
+| `commerce.gift-packaging-prices`        | commerce |
 
 ## `domainEvents`
 
@@ -1593,6 +1597,9 @@ No entries yet.
 | `auth.otp.test_number`                        | kernel |
 | `broadcast.deleted`                           | kernel |
 | `user.phone_override`                         | kernel |
+| `gift_packaging_option.create`                | kernel |
+| `gift_packaging_option.update`                | kernel |
+| `gift_packaging_option.delete`                | kernel |
 
 ## `clientScopes`
 

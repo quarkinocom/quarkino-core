@@ -36,6 +36,7 @@ const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../
 const { expectError, expectValidationError } = await import("../../helpers/contract.js");
 const { expectPersisted, expectRowCount } = await import("../../helpers/round-trip.js");
 const { makeCustomer, makeOrder } = await import("./_fixtures.js");
+const { asAdmin } = await import("../../helpers/actors.js");
 
 let app: FastifyInstance;
 
@@ -58,6 +59,9 @@ const cancel = (customer: Customer, id: string, payload: Record<string, unknown>
     headers: { cookie: customer.cookie },
     payload,
   });
+
+const list = (customer: Customer) =>
+  app.inject({ method: "GET", url: "/me/orders/", headers: { cookie: customer.cookie } });
 
 describe("POST /me/orders/{id}/cancel — the customer stops their own order", () => {
   it("S1 200 — cancels an unpaid order, and the row says so", async () => {
@@ -308,5 +312,80 @@ describe("POST /me/orders/{id}/cancel — the customer stops their own order", (
         JSON.stringify(order2).includes("Ordered the wrong size"),
       "the cancellation reason reached neither the order row nor its events",
     ).toBe(true);
+  });
+});
+
+describe("the customer's order says who cancelled it and why, in a ready reason", () => {
+  const read = (customer: Customer, id: string, locale = "en") =>
+    app.inject({
+      method: "GET",
+      url: `/me/orders/${id}`,
+      headers: { cookie: customer.cookie, "accept-language": locale },
+    });
+  const adminCancel = async (id: string, body: Record<string, unknown>) => {
+    const { cookie } = await asAdmin(app, ["orders:manage"]);
+    return app.inject({
+      method: "PATCH",
+      url: `/admin/orders/${id}/status`,
+      headers: { cookie },
+      payload: { status: "cancelled", ...body },
+    });
+  };
+  const NOTE = "Internal: the buyer sounded odd on the phone, ask Bob";
+
+  it("S10 200 — not cancelled: `cancellation` is null", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    expect((await read(customer, order.id)).json().order.cancellation).toBeNull();
+  });
+
+  it("S11 200 — the customer's own cancel: by customer, customer_request, and their words are not echoed as the reason", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    const res = await cancel(customer, order.id, { confirm: true, reason: "Changed my mind" });
+    expect(res.statusCode, res.body).toBe(200);
+    const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(res.json().order.cancellation).toEqual({
+      by: "customer",
+      at: row.cancelledAt!.toISOString(),
+      reasonKey: "customer_request",
+      reason: "You cancelled the order",
+    });
+    const fa = (await read(customer, order.id, "fa")).json().order.cancellation;
+    expect(fa.reasonKey).toBe("customer_request");
+    expect(fa.reason).not.toBe("You cancelled the order");
+  });
+
+  it("S12 200 — 🔒 the shop cancels with a ready reason and a note: the customer reads the reason, never the note", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    const res = await adminCancel(order.id, {
+      reason: NOTE,
+      cancellationReasonKey: "out_of_stock",
+    });
+    expect(res.statusCode, res.body).toBe(200);
+
+    for (const view of [await read(customer, order.id), await list(customer)]) {
+      expect(view.body).not.toContain("ask Bob");
+    }
+    expect((await read(customer, order.id)).json().order.cancellation).toMatchObject({
+      by: "shop",
+      reasonKey: "out_of_stock",
+      reason: "An item is no longer available",
+    });
+  });
+
+  it("S13 200 — the shop cancels naming no reason: shop_decision; an unknown key is a 400", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    expectValidationError(
+      await adminCancel(order.id, { reason: NOTE, cancellationReasonKey: "the_buyer_is_rude" }),
+      "cancellationReasonKey",
+    );
+    expect((await adminCancel(order.id, { reason: NOTE })).statusCode).toBe(200);
+    expect((await read(customer, order.id)).json().order.cancellation).toMatchObject({
+      by: "shop",
+      reasonKey: "shop_decision",
+    });
   });
 });

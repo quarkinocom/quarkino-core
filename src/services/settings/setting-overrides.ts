@@ -213,6 +213,12 @@ export const INSTANCE_ONLY_KEYS: Readonly<Record<string, string>> = {
     "tracking codes are unique across the instance. A prefix that varied per tenant is a " +
     "collision waiting to be found, and the code is a credential.",
   ugc_pow_bits: "the anti-automation cost. An abuse control, and one a tenant could lower to zero.",
+  reviews_verified_purchase:
+    "what the one storefront tells every shopper about a review's author. A per-tenant answer " +
+    "would mark the same kind of review two ways on the same product grid.",
+  reviews_rating_only:
+    "a rating with no text is published without a moderator reading it, so it is an abuse " +
+    "control, and the one review form the storefront renders asks the same thing everywhere.",
   impersonation_notify_customer:
     "whether a customer is told that support signed in as them. A disclosure decision about the " +
     "instance's own staff, and one a tenant lowering it would be lowering for accounts the " +

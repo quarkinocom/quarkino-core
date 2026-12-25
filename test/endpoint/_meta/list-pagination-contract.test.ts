@@ -47,6 +47,11 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * an exemption from a MISCLASSIFICATION belongs in `NOT_A_LIST` instead.
  */
 const EXEMPT: Readonly<Record<string, string>> = {
+  // The shop's search box: a few matches per keystroke, never a page to walk.
+  suggestResponseSchema:
+    "the shop's search box suggestions: at most `limit` (default 5, at most 10) collections and " +
+    "products for what was typed so far, each array capped by `maxItems`; the full, paged answer " +
+    "is `GET /catalog/products?search=`",
   // #182 C5a (D-011 §9): a thread is read from a point, by `seq`, not by page.
   messageListResponseSchema:
     "a helpdesk conversation's thread: paged by `afterSeq`/`beforeSeq` and `limit` (at most 100), " +
@@ -124,12 +129,24 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "one draft order with the codes the request took off it, bounded by the codes an order may carry; not a list view",
   // #94: what a shipping form is built from. Both arrays are what the registries
   // hold, bounded by the build and not by data, and read whole by the form.
+  // A shop's gift packaging options: a handful an operator types in (a box, a
+  // bag, a ribbon), ordered by position and read whole by one settings tab.
+  giftPackagingListResponseSchema:
+    "the gift packaging options an operator keeps, a handful typed in by hand; read whole by one settings tab",
   shippingDescriptorsResponseSchema:
     "the shipping rule types and carrier providers the registries hold, bounded by the build; read whole by a form",
   // #1470 D7: one tax zone, one tax rate. `countryCodes` and `components` are
   // the parts of the one row, not rows; the zones and rates are paged by their lists.
   taxZoneSchema: "one tax zone with its own country, region and postcode lists; not a list view",
   taxRateSchema: "one tax rate with its own components; not a list view",
+  // One gift packaging option with its prices, one per currency: the parts of
+  // the one row, read and written whole.
+  giftPackagingOptionSchema:
+    "one gift packaging option with its own prices, one per currency; not a list view",
+  // The answer to a reorder: what went into the cart and what did not, bounded
+  // by the lines of the one order being bought again.
+  reorderResponseSchema:
+    "the outcome of one reorder: the lines added and skipped, bounded by the one order's own lines",
   // #1470 D2: one delivery with the tries made at it. `attemptLog` is that
   // delivery's own history, bounded by its route and its retries; the
   // collection of deliveries is `listDeliveriesResponseSchema`, which is paged.

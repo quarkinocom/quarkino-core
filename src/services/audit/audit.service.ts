@@ -824,6 +824,11 @@ export const AuditAction = {
    * theirs, with the reason, and without the code a change otherwise waits for.
    */
   UserPhoneOverride: "user.phone_override",
+  /// The gift wrapping a shop offers, and its prices: a price written here is
+  /// what every basket that chooses the option is then charged.
+  GiftPackagingOptionCreated: "gift_packaging_option.create",
+  GiftPackagingOptionUpdated: "gift_packaging_option.update",
+  GiftPackagingOptionDeleted: "gift_packaging_option.delete",
 } as const;
 
 /**
@@ -1004,6 +1009,8 @@ export const AuditTargetType = {
   /// is what makes it worth recording.
   History: "history",
   MembershipPlanCategory: "membership_plan_category",
+  /// A way the shop wraps a basket as a gift, with its prices.
+  GiftPackagingOption: "gift_packaging_option",
   /// M48 T48.1a — what is sold: a term, an allowance, or both.
   MembershipPlan: "membership_plan",
   /// M48 T48.1b — what a customer holds.

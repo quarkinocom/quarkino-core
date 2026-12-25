@@ -373,4 +373,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.helpdesk.ticket.created": "Helpdesk ticket created",
   "kernel_audit.helpdesk.ticket.updated": "Helpdesk ticket updated",
   "kernel_audit.auth.otp.test_number": "Auth otp test number",
+  "kernel_audit.gift_packaging_option.create": "Gift packaging option create",
+  "kernel_audit.gift_packaging_option.update": "Gift packaging option update",
+  "kernel_audit.gift_packaging_option.delete": "Gift packaging option delete",
 };

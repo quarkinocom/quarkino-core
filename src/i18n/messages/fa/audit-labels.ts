@@ -372,4 +372,7 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.helpdesk.ticket.created": "ساخت تیکت پشتیبانی",
   "kernel_audit.helpdesk.ticket.updated": "ویرایش تیکت پشتیبانی",
   "kernel_audit.auth.otp.test_number": "کد ورود شمارهٔ آزمایشی",
+  "kernel_audit.gift_packaging_option.create": "ساخت گزینهٔ کادوپیچی",
+  "kernel_audit.gift_packaging_option.update": "ویرایش گزینهٔ کادوپیچی",
+  "kernel_audit.gift_packaging_option.delete": "حذف گزینهٔ کادوپیچی",
 };

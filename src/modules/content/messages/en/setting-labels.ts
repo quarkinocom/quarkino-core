@@ -54,7 +54,7 @@ export const enContentSettingLabels: Readonly<Record<string, string>> = {
   "content_setting.storefront_return_origins.label":
     "Other addresses a payer may return to after paying (one origin per line)",
   "content_setting.term_path_pattern.label":
-    "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug})",
+    "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug}); changing it writes no redirect, so every old term address stops working",
   "content_setting.translation_review_required.label":
     "Require human review of machine translations",
   "content_setting.visit_aggregation_batch_days.label":

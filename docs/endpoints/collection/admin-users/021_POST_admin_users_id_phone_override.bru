@@ -1,0 +1,28 @@
+meta {
+  name: Put a new phone number in force for a person who lost theirs
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/admin/users/:id/phone-override
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/users/{id}/phone-override
+  Tier: authenticated-write · Auth: admin
+}

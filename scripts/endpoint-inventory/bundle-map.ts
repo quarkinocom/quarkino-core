@@ -65,6 +65,7 @@ export const BUNDLES: BundleDef[] = [
     routes: [
       "src/routes/catalog/catalog.routes.ts",
       "src/routes/catalog/catalog-collections.routes.ts",
+      "src/routes/catalog/catalog-suggest.routes.ts",
     ],
     focus:
       "The storefront's read path: filtering, sorting, pagination, faceting and per-slug detail across products, collections and brands. It is the highest-traffic surface in the product and the one where an N+1 or a missing index is most expensive.",
@@ -4503,6 +4504,24 @@ export const BUNDLES: BundleDef[] = [
       "A number changed within the cooling-off window refuses the send and the step-up.",
       "Another account's requests are never listed, and a leave never touches them.",
       "An account made by a phone number waits with no address, one row per unit.",
+    ],
+  },
+  {
+    // The next id after main's last. Another open branch may take it too;
+    // whichever lands second renumbers.
+    id: "T30.247",
+    title: "Admin gift packaging",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: ["admin-gift-packaging"],
+    routes: ["src/routes/admin/gift-packaging.routes.ts"],
+    focus:
+      "The wrappings a basket may choose, each priced per currency. The scenario class is MONEY " +
+      "THAT MUST AGREE: the basket, the preview and the placed order charge the same sum.",
+    extraAcs: [
+      "A list of prices sent on an edit replaces the old one, and the answer says the active currencies the option is offered nowhere in.",
+      "An option switched off or removed leaves the baskets that chose it on their next read; a placed order keeps its packaging line.",
     ],
   },
 ];

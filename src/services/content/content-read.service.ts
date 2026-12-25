@@ -434,7 +434,9 @@ async function buildPublicEntry(
     webUrl,
     siteName: seoDefaults.defaultTitle,
     ...(price ? { price: toPublicPrice(price) } : {}),
-    ...(variants ? { variants: variants.variants, variesBy: variants.options } : {}),
+    ...(variants && variants.variants.length > 0
+      ? { variants: variants.variants, variesBy: variants.options }
+      : {}),
   });
 
   return {
@@ -450,6 +452,10 @@ async function buildPublicEntry(
     availableLocales,
     seo,
     publishedAt: entry.publishedAt ? entry.publishedAt.toISOString() : null,
+    // The row's own last write, which a sitemap's `lastmod` and an article's
+    // "updated on" read. A field it inherits from a parent is the parent's
+    // write and does not move it, as it does not move the row.
+    updatedAt: entry.updatedAt.toISOString(),
     price: price ? toPublicPrice(price) : null,
     // ABSENT where it was not resolved — a listing, or anything with no price
     // — rather than present as null. Every payload that had no window before
@@ -467,7 +473,11 @@ async function buildPublicEntry(
         }
       : {}),
     // ABSENT for a product without variants, for the same reason.
-    ...(variants ? { options: variants.options, variants: variants.variants } : {}),
+    ...(variants && variants.variants.length > 0
+      ? { options: variants.options, variants: variants.variants }
+      : {}),
+    // ABSENT unless a cap is set, so an uncapped product serves as it did.
+    ...(variants?.maxPerOrder != null ? { maxPerOrder: variants.maxPerOrder } : {}),
     engagement,
   };
 }

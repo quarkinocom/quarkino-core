@@ -14,7 +14,7 @@ import { createRedisConnection } from "../queue/connection.js";
  *
  * ## What the key carries, and why each part
  *
- * `facets:v2:<generation>:<sha256 of the input>`. The input is the filter set,
+ * `facets:v3:<generation>:<sha256 of the input>`. The input is the filter set,
  * the reader's **entitlement keys** and the **storefront**: a members-only
  * piece counted into an anonymous visitor's sidebar is a disclosure (M48), and
  * one shop's counts are not another's (#1106). The canonical form sorts the
@@ -22,7 +22,10 @@ import { createRedisConnection } from "../queue/connection.js";
  * **locale** too, since the product type's facet fields carry labels (#1286).
  *
  * `v2` since #1286 changed the answer's shape: an entry written under `v1`
- * would have served the old shape to a new release for up to its TTL.
+ * would have served the old shape to a new release for up to its TTL. `v3`
+ * since the answer carries `collections` and `total`, for the same reason. The
+ * counting mode (`facetMode`) is part of the input, so a disjunctive answer is
+ * never served for a default request.
  *
  * ## How it goes stale, and for how long
  *
@@ -38,7 +41,7 @@ import { createRedisConnection } from "../queue/connection.js";
  * request computes, which is what it did before.
  */
 
-const PREFIX = "facets:v2:";
+const PREFIX = "facets:v3:";
 const GENERATION_KEY = `${PREFIX}generation`;
 export const FACETS_TTL_SECONDS = 60;
 

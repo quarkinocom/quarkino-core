@@ -3,6 +3,7 @@ import {
   ORDER_STORE_KEY,
   type BuyersOrder,
   type OrderStore,
+  type PurchasedProduct,
 } from "../../modules/kernel/public/order-store.js";
 import { defineStrategy } from "../strategies/define.js";
 import { strategyFor } from "../strategies/registry.js";
@@ -21,6 +22,9 @@ export const noOrderStore = defineStrategy(ORDER_STORE, {
     buyersOrder() {
       return Promise.resolve(null);
     },
+    paidBuyersOf() {
+      return Promise.resolve(new Set<string>());
+    },
   },
 });
 
@@ -34,4 +38,17 @@ const orderStore = (): OrderStore =>
  */
 export function findBuyersOrder(orderId: string, userId: string): Promise<BuyersOrder | null> {
   return orderStore().buyersOrder(orderId, userId);
+}
+
+/**
+ * Which of `userIds` have a paid order holding `product`, in any of its
+ * languages, with its own seller. Empty for no one asked about, and wherever
+ * no enabled module keeps orders.
+ */
+export function findPaidBuyers(
+  product: PurchasedProduct,
+  userIds: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (userIds.length === 0) return Promise.resolve(new Set<string>());
+  return orderStore().paidBuyersOf(product, userIds);
 }

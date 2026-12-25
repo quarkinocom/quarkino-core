@@ -24,6 +24,10 @@ const { bustPages, pageKey } = await import("../../src/lib/cache/content-page-ca
  * The migration's backfill, which moved existing flat compositions into rows,
  * was a transformation of rows a fresh install never has; its cases (AC2, AC4,
  * AC5, and the round trip) went with it at the squash (M73 T73.6, D73.6).
+ *
+ * Re-captured once since, for one key added on purpose: the composed page's
+ * `entry` carries `updatedAt`, the row's own last write, as every public entry
+ * does since that field was added. Nothing else in the payload moved.
  */
 
 /** The composed-page payload captured on `main` before M46 changed the model. */

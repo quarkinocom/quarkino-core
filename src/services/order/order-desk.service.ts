@@ -1256,14 +1256,17 @@ export async function listDraftShippingOptions(
 ): Promise<OrderShippingOptions> {
   const order = await loadDraft(orderId, access);
   const { priceCtx, lines } = await compositionInputFor(order);
-  const { freeShipping } = await draftDiscounts(order, lines, priceCtx.currency);
+  const discounts = await draftDiscounts(order, lines, priceCtx.currency);
   return listOrderShippingOptions(
     {
       userId: order.userId,
       currency: priceCtx.currency,
       priceContext: priceCtx,
       lines,
-      freeShipping,
+      freeShipping: discounts.freeShipping,
+      // The discount the draft's composition passes, so a "free over X" the
+      // shop measures after the codes' discount lists the fee it then charges.
+      discountMinor: discounts.discountMinor + requestedDiscountOf(order),
     },
     order.shipTo as AddressSnapshot | null,
     locale,

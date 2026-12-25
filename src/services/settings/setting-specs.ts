@@ -659,7 +659,8 @@ export function settingSpecs(): SettingSpec[] {
       // and for search; `{slug}` is required, `{key}` is the vocabulary's key.
       key: "term_path_pattern",
       group: "seo",
-      label: "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug})",
+      label:
+        "Public path of a term page ({key} and {slug}, e.g. /{key}/{slug}); changing it writes no redirect, so every old term address stops working",
       type: "TEXT",
       value: "/{key}/{slug}",
       isPublic: false,
@@ -796,6 +797,26 @@ export function settingSpecs(): SettingSpec[] {
       type: "NUMBER",
       value: 0,
       isPublic: false,
+    },
+    // Reviews: two choices a shop makes, both off until it does.
+    {
+      key: "reviews_verified_purchase",
+      group: "ugc",
+      label:
+        'Mark a review "bought this item" when its author has a paid order holding the product',
+      type: "BOOLEAN",
+      value: false,
+      isPublic: false,
+    },
+    {
+      key: "reviews_rating_only",
+      group: "ugc",
+      label:
+        "Accept a review that is only a rating, from a signed-in customer (moderated as a review with text is)",
+      type: "BOOLEAN",
+      value: false,
+      // The review form reads it, to know whether the text box may stay empty.
+      isPublic: true,
     },
     // instance — install/root-level identity, gated to the developer/owner tier
     // (M26 T26.3, `instance:manage`). A SUPER_ADMIN never sees or edits this

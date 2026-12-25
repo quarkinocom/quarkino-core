@@ -34,26 +34,40 @@ stateDiagram-v2
 
 1. `GET /me/orders/` (`page`, `pageSize`, newest first) → orders with their lines and money, and the totals of the list. Each order is cut to the customer's allow-list (`src/models/order/customer-order.fields.ts`): no operator ids, no operators' reasons, and `agreedTerms`, the terms version it was placed under or null.
 2. They open one → `GET /me/orders/{id}` → the same shape, one order.
-3. The page decides what buttons to show. The answer does not say whether it may be paid, cancelled or returned; the page has to guess from `status`, `paymentStatus`, `paidAt`, `handedOverAt`.
+   Each order also carries what the page draws without another call: `statusCategory` (the
+   workflow's group of the state: `PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `REFUNDED`,
+   for the tab and the colour) and `statusLabel` (the state's name in the reader's language, an
+   operator's translation first); `lastPayment` (the latest attempt: id, status, tracking code,
+   method, when it failed or was cancelled; null before any); `deliverySlot` (the booked date and
+   band, null without one). Each line carries `lineTotalCents` (the agreed price where there is one,
+   else the unit price, times the quantity), `variant` (the unit and its option values, null for a
+   product without variants), and `slug` and `image` as the product is today, null once it is gone
+   or unpublished.
+3. The history in tabs: `GET /me/orders/?category=PENDING` (or `PROCESSING`, `COMPLETED`,
+   `CANCELLED`, `REFUNDED`, comma-separated for a tab of several), and the badge on each tab from
+   `GET /me/orders/counts` (one count per group, zero included, and `total`). A shop's own state is
+   in the group it was given.
+4. "Buy again" → `POST /me/orders/{id}/reorder` → 200 with the basket, `added[]` and `skipped[]`: each line went through the checks an add of it makes, at today's price; a refused one is skipped with that add's key (`cart.piece_no_longer_available`, `cart.max_per_order`, `cart.piece_already_in_cart`, …) and the rest still went in. The gift packaging line is left out silently: the wrapping is chosen again on the basket.
+5. The page decides what buttons to show. The answer does not say whether it may be paid, cancelled or returned; the page has to guess from `status`, `paymentStatus`, `paidAt`, `handedOverAt`.
 
 **Result.** The order as it was frozen: what was sold, at what price, where to.
 
 **If, and else.**
 
-| What is different                        | Answer                                          | What the person sees       | What next                                                                    |
-| ---------------------------------------- | ----------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| Never bought                             | 200, empty                                      | Empty text                 | Shop                                                                         |
-| Past the last page                       | 200, empty                                      | —                          | —                                                                            |
-| Page size too large, unknown query field | 400                                             | —                          | —                                                                            |
-| Another's id, a draft's id               | 404 `order.not_found`                           | Not found                  | —                                                                            |
-| Session ran out                          | 401                                             | Sign-in                    | Back to the same page                                                        |
-| Bought as a guest before the account     | Not in the list                                 | "Where is my order?"       | J3; nothing moves a guest order to an account here (_unverified_ for merges) |
-| An instance's own state                  | 200, its key in `status`                        | `in_atelier`               | There is no localised name in this answer; the tracker has none for it       |
-| The product was deleted                  | 200, the line as sold                           | A line with no link        | —                                                                            |
-| The kind's module is off                 | 200, `kindAvailable: false`                     | —                          | —                                                                            |
-| Another organisation's storefront        | _unverified_ whether the list is narrowed by it | —                          | —                                                                            |
-| Another language                         | Titles as they were sold                        | —                          | —                                                                            |
-| Other currency                           | Each order has its own                          | A list with two currencies | Never add them up                                                            |
+| What is different                        | Answer                                                                             | What the person sees           | What next                                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------- |
+| Never bought                             | 200, empty                                                                         | Empty text                     | Shop                                                                         |
+| Past the last page                       | 200, empty                                                                         | —                              | —                                                                            |
+| Page size too large, unknown query field | 400                                                                                | —                              | —                                                                            |
+| Another's id, a draft's id               | 404 `order.not_found`                                                              | Not found                      | —                                                                            |
+| Session ran out                          | 401                                                                                | Sign-in                        | Back to the same page                                                        |
+| Bought as a guest before the account     | Not in the list                                                                    | "Where is my order?"           | J3; nothing moves a guest order to an account here (_unverified_ for merges) |
+| An instance's own state                  | 200, its key in `status`, its group in `statusCategory`, its name in `statusLabel` | `in_atelier`, "In the atelier" | The name is the operator's translation, else the base name                   |
+| The product was deleted or unpublished   | 200, the line as sold; `slug` and `image` null                                     | A line with no link            | —                                                                            |
+| The kind's module is off                 | 200, `kindAvailable: false`                                                        | —                              | —                                                                            |
+| Another organisation's storefront        | _unverified_ whether the list is narrowed by it                                    | —                              | —                                                                            |
+| Another language                         | Titles as they were sold                                                           | —                              | —                                                                            |
+| Other currency                           | Each order has its own                                                             | A list with two currencies     | Never add them up                                                            |
 
 **What else changes.** Nothing; reads. **Order and time.** Reading right after paying may still say `pending_payment` until the notice arrives. **Can it be taken back.** —
 
@@ -91,7 +105,11 @@ stateDiagram-v2
 
 **Result.** `cancelled`, for good. The money is on its way; the pieces can be bought by others at once.
 
-An unpaid order is also cancelled when its buyer checks the same basket out again ([checkout](checkout.md)): reason `superseded`, by the system, with no `order.cancelled` email. The list shows it as cancelled beside the order that replaced it; no response says why.
+An unpaid order is also cancelled when its buyer checks the same basket out again ([checkout](checkout.md)): reason `superseded`, by the system, with no `order.cancelled` email. The list shows it as cancelled beside the order that replaced it, with `cancellation: {by: "system", reasonKey: "superseded"}`.
+
+**Who cancelled, and why.** A cancelled order carries `cancellation`: `by` (`customer`, `shop` or `system`), `at`, `reasonKey` and `reason`, its sentence in the reader's language. The reason is a ready one from a catalogue (`customer_request`, `out_of_stock`, `payment_not_received`, `superseded`, `shop_decision`): an operator names one with `cancellationReasonKey` when cancelling, and without one it is read from who cancelled and how. The catalogue is fixed in code and a shop cannot add to it: a cause that fits none of them is `shop_decision`, and a page can rely on knowing every key. What the operator typed as `reason` is their note and never reaches the customer; nor are the customer's own words echoed back as the reason. Refunds are not listed on it yet.
+
+A guest's unpaid order becomes the account's when the guest signs in from the same browser (#277): the sign-in's merge claims the orders its basket's token proves are theirs, unpaid or part paid and still pending, on the same storefront. It is then in this list, with a `claimed_by_account` entry on its timeline. A paid guest order is not moved.
 
 **If, and else.**
 
@@ -126,18 +144,20 @@ An unpaid order is also cancelled when its buyer checks the same basket out agai
 2. **Fixed (F-065):** `toCustomerOrderDTO` in `src/models/order/order.mappers.ts` picks fields from an allow-list (`CUSTOMER_ORDER_FIELDS`, `CUSTOMER_ORDER_LINE_FIELDS`, in `src/models/order/customer-order.fields.ts`), so operator ids and written reasons are not returned to the buyer or a guest.
 3. **Fixed (F-518):** amounts in messages (`formattedTotal`, `formattedRefund`) are written in the currency's own decimals; a currency the shop does not list keeps two (`formatAmountForMessage`, `src/services/order/workflow/effects.ts`).
 4. "May I cancel, pay, return" belongs in the answer; every client re-derives it.
-5. A state's name in the buyer's language is missing.
+5. **Fixed:** a state's name in the buyer's language is `statusLabel`, and its group is `statusCategory`.
 6. No mail at order time: a guest who lost the page has no number to look up with.
 7. Guests have no cancel and no withdrawal.
 8. "Refunded" for a transfer is a promise, not a fact.
-9. No search, no filter, no export of own orders; no "buy again".
+9. No search, no export of own orders. **Fixed:** "buy again" is `POST /me/orders/{id}/reorder`. **Fixed:** the list filters by state group (`category`), and `GET /me/orders/counts` counts each.
 
 ## Operations told here
 
-| Operation                     | Journey | Scenario document                                                                           |
-| ----------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| `GET /me/orders/`             | J1      | [GET_me_orders.md](../../endpoints/scenarios/orders/GET_me_orders.md)                       |
-| `GET /me/orders/{id}`         | J1      | [GET_me_orders_id.md](../../endpoints/scenarios/orders/GET_me_orders_id.md)                 |
-| `GET /me/orders/{id}/tracker` | J2      | [GET_me_orders_id_tracker.md](../../endpoints/scenarios/orders/GET_me_orders_id_tracker.md) |
-| `POST /orders/lookup`         | J3      | [POST_orders_lookup.md](../../endpoints/scenarios/orders/POST_orders_lookup.md)             |
-| `POST /me/orders/{id}/cancel` | J4      | [POST_me_orders_id_cancel.md](../../endpoints/scenarios/orders/POST_me_orders_id_cancel.md) |
+| Operation                      | Journey | Scenario document                                                                             |
+| ------------------------------ | ------- | --------------------------------------------------------------------------------------------- |
+| `GET /me/orders/`              | J1      | [GET_me_orders.md](../../endpoints/scenarios/orders/GET_me_orders.md)                         |
+| `POST /me/orders/{id}/reorder` | J1      | [POST_me_orders_id_reorder.md](../../endpoints/scenarios/orders/POST_me_orders_id_reorder.md) |
+| `GET /me/orders/counts`        | J1      | [GET_me_orders_counts.md](../../endpoints/scenarios/orders/GET_me_orders_counts.md)           |
+| `GET /me/orders/{id}`          | J1      | [GET_me_orders_id.md](../../endpoints/scenarios/orders/GET_me_orders_id.md)                   |
+| `GET /me/orders/{id}/tracker`  | J2      | [GET_me_orders_id_tracker.md](../../endpoints/scenarios/orders/GET_me_orders_id_tracker.md)   |
+| `POST /orders/lookup`          | J3      | [POST_orders_lookup.md](../../endpoints/scenarios/orders/POST_orders_lookup.md)               |
+| `POST /me/orders/{id}/cancel`  | J4      | [POST_me_orders_id_cancel.md](../../endpoints/scenarios/orders/POST_me_orders_id_cancel.md)   |

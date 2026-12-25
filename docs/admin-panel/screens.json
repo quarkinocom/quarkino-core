@@ -219,7 +219,7 @@
       "phase": 4,
       "title": "Shipping",
       "navigation": "commerce.shipping",
-      "match": ["/admin/shipping"]
+      "match": ["/admin/shipping", "/admin/gift-packaging"]
     },
     {
       "id": "tax",

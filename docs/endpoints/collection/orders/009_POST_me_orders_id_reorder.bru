@@ -1,11 +1,11 @@
 meta {
-  name: Cancel one of my orders (guarded, pre-dispatch only)
+  name: Put one of my orders' lines in my basket again
   type: http
-  seq: 7
+  seq: 9
 }
 
 post {
-  url: {{baseUrl}}/me/orders/:id/cancel
+  url: {{baseUrl}}/me/orders/:id/reorder
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /me/orders/{id}/cancel
+  POST /me/orders/{id}/reorder
   Tier: authenticated-write · Auth: user
 }

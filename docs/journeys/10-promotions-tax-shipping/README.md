@@ -98,6 +98,7 @@ stateDiagram-v2
 - [Shipping methods and offers](shipping-methods-and-offers.md): the ways to deliver, their rules, and what a visitor is shown.
 - [Delivery windows and slots](delivery-windows-and-slots.md): days, hours and seats.
 - [Carriers](carriers.md): who carries it, and the secrets to talk to them.
+- [Gift packaging](gift-packaging.md): the wrappings a basket may choose, priced per currency, and the line they make on the order.
 
 ## The neighbours
 

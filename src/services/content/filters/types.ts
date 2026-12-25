@@ -37,6 +37,20 @@ export type IndexSupport =
        * second catches a predicate the planner will not use the index for.
        */
       readonly name: string;
+      /**
+       * The values the index cannot serve, when some exist: a trigram index
+       * holds nothing for a text under three characters, and reading it for one
+       * reads all of it. Those values take an unindexed predicate instead, and
+       * carry the same bound an unindexed filter does.
+       */
+      readonly shortValues?: {
+        /** Whether these parameters are among them. */
+        readonly isShort: (params: FilterParams) => boolean;
+        /** Why the index does not serve them. */
+        readonly reason: string;
+        /** The largest surface they may run on, in rows. */
+        readonly maxRows: number;
+      };
     }
   | {
       readonly kind: "unindexed";

@@ -39,11 +39,12 @@ A guest keeps the public directive and its validator. A caller who sends a crede
 next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
 `test/endpoint/public/catalog.test.ts`.
 
-| #   | Given / When                                       | Then                                                                                                          | Class |
-| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----- |
-| S21 | two published brands                               | 200; both, with slug, title and logo, and `total: 2`                                                          | happy |
-| S22 | a page past the end                                | 200 with an empty array and the true `total`                                                                  | list  |
-| S23 | 🔒 the same URL as a guest, then signed in (F-057) | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy |
+| #    | Given / When                                                                                   | Then                                                                                                          | Class |
+| ---- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----- |
+| S21  | two published brands                                                                           | 200; both, with slug, title and logo, and `total: 2`                                                          | happy |
+| S22  | a page past the end                                                                            | 200 with an empty array and the true `total`                                                                  | list  |
+| S21a | two brands, a product of each; the second card's `id` sent as `?brand=` to `/catalog/products` | the card's `id` is the brand's entry id, and the list holds that brand's product alone                        | happy |
+| S23  | 🔒 the same URL as a guest, then signed in (F-057)                                             | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy |
 
 **Not applicable:** `validation` (paging only, and the shared list contract's bounds are asserted in
 `_meta/list-pagination-contract`), `round-trip` (read-only), `unauth` and `forbidden` (public),

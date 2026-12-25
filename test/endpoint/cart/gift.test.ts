@@ -154,11 +154,16 @@ describe("POST /cart/gift — gift packaging and the gift note", () => {
     await expectPersisted("cart", {}, { note: "x".repeat(500) });
   });
 
-  it("S9 — a missing `giftPackaging` is a 400 that names the field", async () => {
+  it("S9 — an empty body is a 400; a note alone leaves the packaging as it was", async () => {
     const cookie = await openGuestCart(app);
-    expectValidationError(await gift(cookie, { note: "no flag" }), "giftPackaging");
-    // Nothing was written by the refusal.
+    // `giftPackaging` is no longer required: a key may name the option instead,
+    // and a note may be set on its own. Sending nothing at all is still refused.
+    expectError(await gift(cookie, {}), 400, "REQUEST_VALIDATION");
     await expectPersisted("cart", {}, { note: null, giftPackaging: false });
+
+    const noteOnly = await gift(cookie, { note: "no flag" });
+    expect(noteOnly.statusCode).toBe(200);
+    await expectPersisted("cart", {}, { note: "no flag", giftPackaging: false });
   });
 
   it("S10 — a non-boolean flag and an undeclared property are both refused", async () => {

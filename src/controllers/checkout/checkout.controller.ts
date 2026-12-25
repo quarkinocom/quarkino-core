@@ -3,6 +3,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { resolveCartForRequest } from "../../services/cart/cart-session.js";
 import {
   createOrderFromCart,
+  previewCheckout,
   type CheckoutBody,
 } from "../../services/checkout/checkout.service.js";
 import { startPaymentForOrder } from "../../services/checkout/payment.service.js";
@@ -46,6 +47,21 @@ export async function postCheckout(
     .header("cache-control", "private, no-store")
     .code(201)
     .send({ order: toOrderDTO(order) });
+}
+
+/** The order a checkout would place, priced and not placed. */
+export async function postCheckoutPreview(
+  request: FastifyRequest<{ Body: Omit<CheckoutBody, "consentAccepted"> }>,
+  reply: FastifyReply,
+) {
+  const cart = await resolveCartForRequest(request, reply);
+  const preview = await previewCheckout(
+    cart,
+    request.body ?? {},
+    request.authUserId ?? null,
+    await edgeCountry(request.headers),
+  );
+  return reply.header("cache-control", "private, no-store").code(200).send(preview);
 }
 
 export async function postPay(
