@@ -1351,6 +1351,16 @@
       "type": "NUMBER",
       "value": 7
     },
+    "helpdesk_push_preview": {
+      "config": null,
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_push_preview",
+      "label": "Show the first words of a visitor's chat message in an operator's push notification",
+      "sortOrder": 202,
+      "type": "BOOLEAN",
+      "value": false
+    },
     "helpdesk_retention_days": {
       "config": {
         "integer": true,

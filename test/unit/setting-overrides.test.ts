@@ -154,6 +154,12 @@ describe("the override classification (#153)", () => {
     // Whether a chat visitor who signs in is linked to their account is the
     // widget organisation's answer, as its chat and its customers are its own;
     // the link reads it for the widget's organisation.
+    //
+    // #183 D8 raises it from 51 to 52 with `helpdesk_push_preview`. Whether
+    // an operator's push carries a visitor's first words is the organisation's
+    // answer about its own visitors' words; the reader requires the instance's
+    // answer AND the organisation's, so an override can only narrow
+    // (`notify/attention.ts`).
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -170,6 +176,7 @@ describe("the override classification (#153)", () => {
       "helpdesk_intake_forms",
       "helpdesk_link_visitor_on_sign_in",
       "helpdesk_pending_auto_solve_days",
+      "helpdesk_push_preview",
       "helpdesk_unrouted_visible_to",
       "i18n_missing_default_locale_alert",
       "i18n_ops_locale",

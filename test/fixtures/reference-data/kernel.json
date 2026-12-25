@@ -749,6 +749,42 @@
       "label": "Helpdesk conversation assigned to you",
       "smsForm": "either"
     },
+    "helpdesk.chat_agent_replied": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An agent answered a signed-in requester's chat while their chat was not open. Their devices are told after ten seconds, without the words; the email follows after a short delay with up to three answers, unless they have received them meanwhile.",
+      "isEnabled": true,
+      "key": "helpdesk.chat_agent_replied",
+      "label": "Helpdesk chat answer waiting",
+      "smsForm": "either"
+    },
+    "helpdesk.chat_assigned": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "A live chat was assigned to the operator, by a colleague or by routing. Never sent for one they took themselves, nor while they have it open.",
+      "isEnabled": true,
+      "key": "helpdesk.chat_assigned",
+      "label": "Helpdesk chat assigned to you",
+      "smsForm": "either"
+    },
+    "helpdesk.chat_visitor_message": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "The visitor wrote in a chat the operator serves while they were not looking at it. Their messages are collected for ten seconds and told in one notification, at most once in 30 seconds; it carries a message's first words only if the preview setting is on.",
+      "isEnabled": true,
+      "key": "helpdesk.chat_visitor_message",
+      "label": "Helpdesk chat visitor wrote",
+      "smsForm": "either"
+    },
+    "helpdesk.chat_waiting": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "A visitor's chat has waited in the operator's team without being picked up. Sent to the team's online operators only, at most once in 30 seconds each, and never to one who has it open.",
+      "isEnabled": true,
+      "key": "helpdesk.chat_waiting",
+      "label": "Helpdesk chat waiting in your team",
+      "smsForm": "either"
+    },
     "helpdesk.guest_purge_notice": {
       "audienceAdmin": true,
       "audienceUser": false,
@@ -2274,6 +2310,54 @@
       "channel": null,
       "channelKind": "push",
       "eventKey": "helpdesk.assigned",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.chat_agent_replied:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_agent_replied",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.chat_agent_replied:push:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_agent_replied",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.chat_assigned:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.chat_assigned",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.chat_assigned:push:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_assigned",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.chat_visitor_message:push:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_visitor_message",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.chat_waiting:push:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_waiting",
       "isEnabled": true,
       "position": 0
     },
@@ -4702,6 +4786,150 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "درخواست شمارهٔ {{ticketNumber}} به شما سپرده شد"
+    },
+    "helpdesk.chat_agent_replied:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>We answered you in your support chat:</p><blockquote>{{replyBody}}</blockquote><p>To reply, open the chat again.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_agent_replied",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "New answer in your support chat"
+    },
+    "helpdesk.chat_agent_replied:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>در گفتگوی پشتیبانی به شما پاسخ دادیم:</p><blockquote>{{replyBody}}</blockquote><p>برای پاسخ دادن، گفتگو را دوباره باز کنید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_agent_replied",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "پاسخ تازه در گفتگوی پشتیبانی شما"
+    },
+    "helpdesk.chat_agent_replied:push:USER:en": {
+      "audience": "USER",
+      "body": "Unread answers: {{count}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_agent_replied",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "New answer in your support chat"
+    },
+    "helpdesk.chat_agent_replied:push:USER:fa": {
+      "audience": "USER",
+      "body": "پاسخ‌های خوانده‌نشده: {{count}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_agent_replied",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "پاسخ تازه در گفتگوی پشتیبانی شما"
+    },
+    "helpdesk.chat_assigned:inbox:USER:en": {
+      "audience": "USER",
+      "body": "Open it in the desk to answer.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.chat_assigned",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "A chat with {{visitorName}} is assigned to you"
+    },
+    "helpdesk.chat_assigned:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "برای پاسخ دادن، آن را در میز پشتیبانی باز کنید.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.chat_assigned",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "گفتگو با {{visitorName}} به شما سپرده شد"
+    },
+    "helpdesk.chat_assigned:push:USER:en": {
+      "audience": "USER",
+      "body": "Open it in the desk to answer.",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_assigned",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "A chat is assigned to you"
+    },
+    "helpdesk.chat_assigned:push:USER:fa": {
+      "audience": "USER",
+      "body": "برای پاسخ دادن، آن را در میز پشتیبانی باز کنید.",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_assigned",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "یک گفتگو به شما سپرده شد"
+    },
+    "helpdesk.chat_visitor_message:push:USER:en": {
+      "audience": "USER",
+      "body": "{{preview}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_visitor_message",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Unread chat messages: {{count}}"
+    },
+    "helpdesk.chat_visitor_message:push:USER:fa": {
+      "audience": "USER",
+      "body": "{{preview}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_visitor_message",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "پیام‌های خوانده‌نشدهٔ گفتگو: {{count}}"
+    },
+    "helpdesk.chat_waiting:push:USER:en": {
+      "audience": "USER",
+      "body": "A visitor is waiting for an answer.",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_waiting",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "A chat is waiting in your team"
+    },
+    "helpdesk.chat_waiting:push:USER:fa": {
+      "audience": "USER",
+      "body": "بازدیدکننده‌ای منتظر پاسخ است.",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.chat_waiting",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "گفتگویی در تیم شما در انتظار است"
     },
     "helpdesk.guest_purge_notice:email:ADMIN:en": {
       "audience": "ADMIN",

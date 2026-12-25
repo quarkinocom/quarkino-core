@@ -70,6 +70,11 @@ const DECLARED_PARTIAL_DOUBLES: Readonly<Record<string, string>> = {
     "not a double: the real `createRedisConnection` under a real BullMQ queue, because " +
     '"one email job per conversation" is BullMQ refusing a second job of one id, which only ' +
     "a real queue can say (#182 C10). No cache path is stood in for.",
+  "test/integration/helpdesk-chat-notify.test.ts":
+    "not a double: the real `createRedisConnection` under a real BullMQ queue, because " +
+    '"a burst of messages is one notice" is BullMQ refusing a second job of one id, and the ' +
+    "presence keys and notice windows it writes are the real Redis keys (#183 D8). No cache " +
+    "path is stood in for.",
   "test/integration/realtime-inbox.test.ts":
     "not a double: the real `createRedisConnection`, wrapped to COUNT its calls. M81 " +
     "T81.5's AC8 is that five hundred sockets cost the process two connections, and the " +

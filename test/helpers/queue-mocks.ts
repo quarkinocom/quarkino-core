@@ -112,6 +112,7 @@ export function makeQueueMocks() {
     HELPDESK_REPUBLISH_JOB: "helpdesk.republish",
     HELPDESK_NOTIFY_REQUESTER_JOB: "helpdesk.notify-requester",
     HELPDESK_NOTIFY_TEAM_JOB: "helpdesk.notify-team",
+    HELPDESK_NOTIFY_CHAT_JOB: "helpdesk.notify-chat",
     scheduleHelpdeskRouteSweep: vi.fn(),
     scheduleHelpdeskDepartedSweep: vi.fn(),
     scheduleHelpdeskRetention: vi.fn(),

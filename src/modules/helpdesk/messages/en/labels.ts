@@ -7,6 +7,10 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_capability.helpdesk.reports": "Read helpdesk reports",
   "helpdesk_capability.helpdesk.work": "Work the helpdesk queues",
   "helpdesk_event.helpdesk.assigned.label": "Helpdesk conversation assigned to you",
+  "helpdesk_event.helpdesk.chat_agent_replied.label": "Helpdesk chat answer waiting",
+  "helpdesk_event.helpdesk.chat_assigned.label": "Helpdesk chat assigned to you",
+  "helpdesk_event.helpdesk.chat_visitor_message.label": "Helpdesk chat visitor wrote",
+  "helpdesk_event.helpdesk.chat_waiting.label": "Helpdesk chat waiting in your team",
   "helpdesk_event.helpdesk.guest_purge_notice.label": "Open guest conversations to be purged (ops)",
   "helpdesk_event.helpdesk.reply_waiting.label": "Helpdesk answer waiting",
   "helpdesk_event.helpdesk.reply_waiting_guest.label": "Helpdesk answer waiting (guest)",
@@ -16,6 +20,9 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.ticket_auto_solved_guest.label":
     "Helpdesk ticket solved for want of an answer (guest)",
   "helpdesk_event.helpdesk.ticket_received.label": "Helpdesk ticket received",
+  "helpdesk_feature.helpdesk_chat.description":
+    "Visitors of the organisations' sites chat with their support agents through an embedded widget: they read the widget and who is online, start a chat, write, send files, end and rate it.",
+  "helpdesk_feature.helpdesk_chat.label": "Helpdesk live chat",
   "helpdesk_feature.helpdesk_tickets.description":
     "Requesters open, read and answer their support tickets: signed in, in their account, and as a guest through the link they were emailed.",
   "helpdesk_feature.helpdesk_tickets.label": "Helpdesk tickets",
@@ -34,6 +41,8 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
     "Link a chat visitor's conversations to the account they sign in with",
   "helpdesk_setting.helpdesk_pending_auto_solve_days.label":
     "Days a pending helpdesk ticket waits for an answer before it is solved (0: never)",
+  "helpdesk_setting.helpdesk_push_preview.label":
+    "Show the first words of a visitor's chat message in an operator's push notification",
   "helpdesk_setting.helpdesk_retention_days.label":
     "Days a closed helpdesk conversation is kept (30 or more)",
   "helpdesk_setting.helpdesk_unrouted_visible_to.label":

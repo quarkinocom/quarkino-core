@@ -12,12 +12,13 @@ import {
 } from "../../../repositories/helpdesk/notify.repository.js";
 import { notify } from "../../notifications/notify.js";
 import { organizationById, resolveSettingValue } from "../../settings/setting-resolution.js";
-import { attendingOf } from "../core/presence.service.js";
-import { canSee, type ConversationAccess } from "../core/visibility.js";
-import { operatorScopeIn } from "../core/operator-scope.js";
 import type { AssignmentMove } from "../routing/assignment.service.js";
 import { TICKET_RECEIVED_EVENT } from "../guest/events.js";
 import { ASSIGNED_EVENT, REPLY_WAITING_EVENT, REQUESTER_REPLIED_EVENT } from "./events.js";
+import { collapseKeyOf, originOf, reachableOperators } from "./reach.js";
+import { enqueueChatNotice, isChatConversation, noticeChatAssigned } from "./chat.js";
+
+export { collapseKeyOf } from "./reach.js";
 
 /**
  * Who the helpdesk tells what (#182 C10, D-011 §7.1 rule 2): the one place
@@ -53,7 +54,8 @@ import { ASSIGNED_EVENT, REPLY_WAITING_EVENT, REQUESTER_REPLIED_EVENT } from "./
  * - A requester's "thread open" presence (`hd:req-online`) has no writer, so
  *   an account's push about an answer is not suppressed by it, and the email
  *   always waits the full delay.
- * - Tickets only: a conversation without a ticket (a chat) is the chat lanes'.
+ * - A live chat's notices are `chat.ts`'s (#183 D8): a conversation with no
+ *   ticket and a session that has not ended is handed there from here.
  */
 
 /** What every notice's copy reads: the ticket, by number and subject. */
@@ -65,14 +67,6 @@ function ticketContext(conversation: NoticeConversation & { ticket: { number: nu
     organizationId: conversation.organizationId,
   };
 }
-
-const originOf = (conversation: { id: string }) => ({
-  type: "helpdesk_conversation",
-  id: conversation.id,
-});
-
-/** What a device folds a conversation's pushes into: one notification per conversation. */
-export const collapseKeyOf = (conversationId: string) => `helpdesk.${conversationId}`;
 
 /** The delayed email's job id: one per conversation at a time (BullMQ refuses a `:`). */
 export const requesterEmailJobId = (conversationId: string) => `nr-${conversationId}`;
@@ -105,32 +99,14 @@ async function guarded(what: string, conversationId: string, work: () => Promise
   }
 }
 
+type TicketNoticeConversation = NoticeConversation & {
+  ticket: { number: number; subject: string };
+};
+
 async function ticketConversation(conversationId: string) {
   const conversation = await findNoticeConversation(conversationId);
   if (!conversation?.ticket) return null;
-  return conversation as NoticeConversation & { ticket: { number: number; subject: string } };
-}
-
-/**
- * The operators among `candidates` who may be told about this conversation:
- * not the actor, not attending it, and seeing it from its organisation. `at`
- * is where the conversation is after the write (an assignment's new place).
- */
-async function reachableOperators(
-  candidates: readonly string[],
-  at: ConversationAccess & { id: string },
-  actorId: string | null,
-): Promise<string[]> {
-  const unique = [...new Set(candidates)].filter((id) => id !== actorId);
-  if (unique.length === 0) return [];
-  const attending = new Set((await attendingOf(at.id)).map((a) => a.userId));
-  const out: string[] = [];
-  for (const userId of unique) {
-    if (attending.has(userId)) continue;
-    const scope = await operatorScopeIn(userId, at.organizationId);
-    if (scope && canSee(scope, at)) out.push(userId);
-  }
-  return out;
+  return conversation as TicketNoticeConversation;
 }
 
 // ---------------------------------------------------------------------------
@@ -158,21 +134,34 @@ export function noticeAppended(message: HelpdeskMessageRow, now: Date = new Date
  * inside the wait share one email (`requester-email.ts`).
  */
 async function agentAnswered(message: HelpdeskMessageRow): Promise<void> {
-  const conversation = await ticketConversation(message.conversationId);
-  if (!conversation) return;
+  const found = await findNoticeConversation(message.conversationId);
+  if (!found) return;
+  const chat = isChatConversation(found);
+  if (!found.ticket && !chat) return;
+  const conversation = found;
   if (!conversation.requesterUserId && !conversation.requesterEmail) return;
   // A requester who is the answering agent (staff testing their own desk) is
   // told of their own words neither now nor by email.
   if (conversation.requesterUserId && conversation.requesterUserId === message.authorUserId) return;
 
-  if (conversation.requesterUserId) {
-    await notify(REPLY_WAITING_EVENT, ticketContext(conversation), {
-      accounts: conversation.requesterUserId,
-      onlyKinds: ["push"],
-      dedupeKey: `reply-push:${conversation.id}:${message.publicSeq}`,
-      collapseKey: collapseKeyOf(conversation.id),
-      origin: originOf(conversation),
-    });
+  if (chat) {
+    // #183 D8: a chat's requester is told by its own notice, decided when
+    // sent. Only an account: a guest's email would go to an address nobody
+    // proved, which D3's rules govern (not built here).
+    if (!conversation.requesterUserId) return;
+    await enqueueChatNotice({ conversationId: conversation.id, side: "requester" });
+  } else if (conversation.requesterUserId && conversation.ticket) {
+    await notify(
+      REPLY_WAITING_EVENT,
+      ticketContext({ ...conversation, ticket: conversation.ticket }),
+      {
+        accounts: conversation.requesterUserId,
+        onlyKinds: ["push"],
+        dedupeKey: `reply-push:${conversation.id}:${message.publicSeq}`,
+        collapseKey: collapseKeyOf(conversation.id),
+        origin: originOf(conversation),
+      },
+    );
   }
 
   const delay = await emailDelaySeconds(conversation.organizationId);
@@ -219,7 +208,15 @@ export interface TeamNoticeJob {
  * ({@link runTeamNotice}).
  */
 async function requesterWrote(message: HelpdeskMessageRow, now: Date): Promise<void> {
-  const conversation = await ticketConversation(message.conversationId);
+  const found = await findNoticeConversation(message.conversationId);
+  if (found && !found.ticket && isChatConversation(found)) {
+    // #183 D8: its agent, or while nobody serves it its team, told after a wait.
+    if (found.assigneeId) await enqueueChatNotice({ conversationId: found.id, side: "agent" });
+    else if (found.departmentId)
+      await enqueueChatNotice({ conversationId: found.id, side: "team" });
+    return;
+  }
+  const conversation = found?.ticket ? (found as TicketNoticeConversation) : null;
   if (!conversation) return;
   if (conversation.assigneeId) {
     const accounts = await reachableOperators(
@@ -291,7 +288,18 @@ export function noticeMoved(move: AssignmentMove): Promise<void> {
     if (!move.changed || !move.event || !assigneeId) return;
     if (assigneeId === move.from.assigneeId) return;
     const actorId = move.by === "system" ? null : move.by.userId;
-    const conversation = await ticketConversation(move.conversationId);
+    const found = await findNoticeConversation(move.conversationId);
+    if (found && !found.ticket && isChatConversation(found)) {
+      // #183 D8: a live chat's assignment has its own notice.
+      await noticeChatAssigned(found, {
+        assigneeId,
+        departmentId: move.to.departmentId,
+        actorId,
+        eventId: move.event.id,
+      });
+      return;
+    }
+    const conversation = found?.ticket ? (found as TicketNoticeConversation) : null;
     if (!conversation) return;
     const at = {
       id: conversation.id,

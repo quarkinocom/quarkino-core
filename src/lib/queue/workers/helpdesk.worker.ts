@@ -3,6 +3,7 @@ import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import {
   HELPDESK_AUTO_CLOSE_JOB,
+  HELPDESK_NOTIFY_CHAT_JOB,
   HELPDESK_NOTIFY_REQUESTER_JOB,
   HELPDESK_PENDING_AUTO_SOLVE_JOB,
   HELPDESK_NOTIFY_TEAM_JOB,
@@ -12,6 +13,7 @@ import {
 import { logger } from "../../logger.js";
 import { runRequesterEmail } from "../../../services/helpdesk/notify/requester-email.js";
 import { runTeamNotice } from "../../../services/helpdesk/notify/dispatcher.js";
+import { parseChatNoticeJob, runChatNotice } from "../../../services/helpdesk/notify/chat.js";
 import { runHelpdeskRepublish } from "../../../services/helpdesk/realtime/republish.js";
 import { runHelpdeskRetention } from "../../../services/helpdesk/lifecycle/retention.js";
 import {
@@ -37,6 +39,8 @@ import {
  *   email telling a requester of an agent's answers (#182 C10, §7.3);
  * - `helpdesk.notify-team`, at once, one per requester message on a ticket
  *   nobody owns: its team told, once a minute (#182 C10, §7.3);
+ * - `helpdesk.notify-chat`, delayed, one per conversation and side at a
+ *   time: a chat's notices, decided when they are sent (#183 D8);
  * - `helpdesk.route` (#182 C8), which hands a team's queue out;
  * - `helpdesk.unassign-departed` (#182 C8), which gives back what somebody who
  *   may no longer work it still owns;
@@ -73,6 +77,12 @@ export async function processHelpdeskJob(job: Job): Promise<void> {
       throw new Error("helpdesk.notify-team: the job names no message");
     }
     await runTeamNotice({ conversationId, seq, authorUserId, window });
+    return;
+  }
+  if (job.name === HELPDESK_NOTIFY_CHAT_JOB) {
+    const notice = parseChatNoticeJob(job.data);
+    if (!notice) throw new Error("helpdesk.notify-chat: the job names no conversation");
+    await runChatNotice(notice);
     return;
   }
   if (job.name === HELPDESK_ROUTE_JOB) {

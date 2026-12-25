@@ -20,6 +20,7 @@ import { helpdeskRetentionEvents } from "../../services/helpdesk/lifecycle/event
 import { HELPDESK_MERGE_STEPS } from "../../services/helpdesk/lifecycle/merge.js";
 import { helpdeskFilesRemoved } from "../../services/helpdesk/lifecycle/organization-delete.js";
 import { helpdeskThreadEvents } from "../../services/helpdesk/notify/events.js";
+import { helpdeskChatEvents } from "../../services/helpdesk/notify/chat-events.js";
 import { helpdeskAutoStatusEvents } from "../../services/helpdesk/ticket/auto-status-events.js";
 import {
   helpdeskAttachmentDoor,
@@ -65,10 +66,11 @@ export const HELPDESK_DOMAIN = {
   // decides who reads one.
   // #182 C10: an agent's answer to the requester, and the operator's notices
   // (assigned to them, the requester answered). #182 C12: the notice
-  // before the guest backstop purges.
+  // before the guest backstop purges. #183 D8: a live chat's notices.
   notificationEvents: [
     ...helpdeskRequesterEvents,
     ...helpdeskThreadEvents,
+    ...helpdeskChatEvents,
     ...helpdeskRetentionEvents,
     // #182 C11: a pending ticket solved for want of an answer.
     ...helpdeskAutoStatusEvents,

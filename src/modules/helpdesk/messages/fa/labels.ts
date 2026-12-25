@@ -7,6 +7,10 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_capability.helpdesk.reports": "خواندن گزارش‌های میز پشتیبانی",
   "helpdesk_capability.helpdesk.work": "کار در صف‌های میز پشتیبانی",
   "helpdesk_event.helpdesk.assigned.label": "گفتگوی پشتیبانی به شما واگذار شد",
+  "helpdesk_event.helpdesk.chat_agent_replied.label": "پاسخ تازه در گفتگوی پشتیبانی",
+  "helpdesk_event.helpdesk.chat_assigned.label": "گفتگوی پشتیبانی به شما سپرده شد",
+  "helpdesk_event.helpdesk.chat_visitor_message.label": "بازدیدکننده در گفتگوی پشتیبانی نوشت",
+  "helpdesk_event.helpdesk.chat_waiting.label": "گفتگوی پشتیبانی در انتظار تیم شما",
   "helpdesk_event.helpdesk.guest_purge_notice.label":
     "گفتگوهای باز مهمان که پاک خواهند شد (عملیات)",
   "helpdesk_event.helpdesk.reply_waiting.label": "پاسخ پشتیبانی در انتظار شماست",
@@ -17,6 +21,9 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.ticket_auto_solved_guest.label":
     "تیکت پشتیبانی به‌خاطر بی‌پاسخ ماندن حل‌شده شد (مهمان)",
   "helpdesk_event.helpdesk.ticket_received.label": "تیکت پشتیبانی دریافت شد",
+  "helpdesk_feature.helpdesk_chat.description":
+    "بازدیدکنندگان سایت‌های سازمان‌ها با ابزارک جاسازی‌شده با کارشناسان پشتیبانی گفتگو می‌کنند: ابزارک و کارشناسان آنلاین را می‌بینند، گفتگو را آغاز می‌کنند، می‌نویسند، پرونده می‌فرستند، آن را پایان می‌دهند و امتیاز می‌دهند.",
+  "helpdesk_feature.helpdesk_chat.label": "گفتگوی زندهٔ پشتیبانی",
   "helpdesk_feature.helpdesk_tickets.description":
     "درخواست‌کنندگان تیکت‌های پشتیبانی خود را باز می‌کنند، می‌خوانند و پاسخ می‌دهند: با ورود، در حساب خود، و به‌عنوان مهمان با پیوندی که برایشان ایمیل شده است.",
   "helpdesk_feature.helpdesk_tickets.label": "تیکت‌های پشتیبانی",
@@ -35,6 +42,8 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
     "پیوند گفت‌وگوهای بازدیدکننده به حسابی که با آن وارد می‌شود",
   "helpdesk_setting.helpdesk_pending_auto_solve_days.label":
     "روزهایی که تیکت در انتظار پشتیبانی پیش از حل‌شده شدن منتظر پاسخ می‌ماند (۰: هرگز)",
+  "helpdesk_setting.helpdesk_push_preview.label":
+    "نمایش چند واژهٔ نخست پیام بازدیدکننده در اعلان پوش کارشناس",
   "helpdesk_setting.helpdesk_retention_days.label":
     "روزهایی که گفتگوی بستهٔ پشتیبانی نگه داشته می‌شود (۳۰ یا بیشتر)",
   "helpdesk_setting.helpdesk_unrouted_visible_to.label":

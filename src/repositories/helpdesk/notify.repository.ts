@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { operatorReaderKey } from "./desk.repository.js";
 import { REQUESTER_READER } from "./requester.repository.js";
 
 /**
@@ -20,7 +21,16 @@ export function findNoticeConversation(conversationId: string) {
       assigneeId: true,
       departmentId: true,
       lastEmailedPublicSeq: true,
+      isOpen: true,
+      lastSeq: true,
+      requesterName: true,
       ticket: { select: { number: true, subject: true } },
+      // #183 D8: the live chat session, if any (at most one has not ended).
+      chatSessions: {
+        where: { state: { not: "ENDED" } },
+        select: { state: true, agentId: true },
+        take: 1,
+      },
     },
   });
 }
@@ -83,4 +93,65 @@ export async function departmentMemberIds(
     select: { userId: true },
   });
   return rows.map((row) => row.userId);
+}
+
+// ---------------------------------------------------------------------------
+// #183 D8: what a chat notice counts and quotes
+// ---------------------------------------------------------------------------
+
+/** The requester's readable messages: public text, not redacted. */
+const REQUESTER_TEXT = {
+  visibility: "PUBLIC",
+  kind: "TEXT",
+  authorType: "REQUESTER",
+  redactedAt: null,
+} as const;
+
+/** How far an operator has read the conversation, in `seq`; 0 when never. */
+export async function operatorReadSeq(conversationId: string, userId: string): Promise<number> {
+  const row = await prisma.helpdeskReadState.findUnique({
+    where: { conversationId_readerKey: { conversationId, readerKey: operatorReaderKey(userId) } },
+    select: { readSeq: true },
+  });
+  return row?.readSeq ?? 0;
+}
+
+/** How many of the requester's messages are after `afterSeq`. */
+export function countRequesterMessagesAfter(
+  conversationId: string,
+  afterSeq: number,
+): Promise<number> {
+  return prisma.helpdeskMessage.count({
+    where: { conversationId, ...REQUESTER_TEXT, seq: { gt: afterSeq } },
+  });
+}
+
+/** The newest of the requester's messages after `afterSeq`: its text, or null. */
+export async function newestRequesterTextAfter(
+  conversationId: string,
+  afterSeq: number,
+): Promise<string | null> {
+  const row = await prisma.helpdeskMessage.findFirst({
+    where: { conversationId, ...REQUESTER_TEXT, seq: { gt: afterSeq } },
+    orderBy: { seq: "desc" },
+    select: { body: true },
+  });
+  return row?.body ?? null;
+}
+
+/** How many public text answers by an agent are after `afterPublicSeq`. */
+export function countAgentAnswersAfter(
+  conversationId: string,
+  afterPublicSeq: number,
+): Promise<number> {
+  return prisma.helpdeskMessage.count({
+    where: {
+      conversationId,
+      visibility: "PUBLIC",
+      kind: "TEXT",
+      authorType: "AGENT",
+      redactedAt: null,
+      publicSeq: { gt: afterPublicSeq },
+    },
+  });
 }
