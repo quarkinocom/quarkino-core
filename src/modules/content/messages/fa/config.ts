@@ -25,9 +25,9 @@ export const faConfig: Readonly<Record<string, string>> = {
   "config.path_pattern_not_a_pattern":
     "config.pathPattern باید مسیری حداکثر ۲۰۰ نویسه باشد که با / شروع شود و فاصله، ?، # یا % نداشته باشد.",
   "config.path_pattern_unknown_placeholder":
-    "config.pathPattern فقط می‌تواند از جانشین‌های slug و key (کلید نوع) استفاده کند.",
+    "config.pathPattern فقط می‌تواند از جانشین‌های `slug` و `key` (کلید نوع) استفاده کند.",
   "config.path_pattern_slug_last":
-    "config.pathPattern باید با جانشین slug به‌عنوان آخرین بخش خودش تمام شود و آن را یک بار به کار ببرد، تا هر مسیر به مدخل خودش برگردد.",
+    "config.pathPattern باید با جانشین `slug` به‌عنوان آخرین بخش خودش تمام شود و آن را یک بار به کار ببرد، تا هر مسیر به مدخل خودش برگردد.",
   "config.path_pattern_with_composed_urls":
     "روی نوعی که نشانی‌هایش از سلسله‌مراتب ساخته می‌شود نمی‌توان config.pathPattern گذاشت: هر مدخل دو نشانی پیدا می‌کرد.",
   "config.config_layout_must_be_an_object": 'config.layout باید یک شیء با کلید "enabled" باشد.',
