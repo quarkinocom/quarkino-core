@@ -145,7 +145,8 @@ the deactivation's `department.update` entry carries `reassignedTo` and `moved`.
    picks it up by hand → `POST /admin/helpdesk/conversations/{id}/claim` (told in
    [helpdesk-desk-writes.md](helpdesk-desk-writes.md) J1) → 200, the chat served by them.
 4. Offline, the widget's `offlineMode` decides: `ticket` (the default) opens the visitor's message
-   as a NEW ticket from chat; `queued_chat` queues it for whoever comes back.
+   as a NEW ticket from chat; `queued_chat` queues it for whoever comes back. With the instance's
+   tickets off (`helpdesk_tickets`) it always queues: the visitor could never read a ticket.
 
 **If, and else.**
 
@@ -155,6 +156,7 @@ the deactivation's `department.update` entry carries `reassignedTo` and `moved`.
 | Somebody picked it up first                            | 409 `helpdesk.already_claimed`                   | It leaves the queue   | —                     |
 | Everybody leaves while it waits (`offlineMode` ticket) | After 3 minutes' wait, a NEW ticket              | The chat is a ticket  | Answered by email     |
 | The office hours end while it waits                    | Nothing: whoever is there still serves it        | —                     | —                     |
+| Tickets off, or presence unreadable (Redis away)       | The sweep converts nothing; the chat waits       | —                     | —                     |
 
 **What else changes.** A chat turned into a ticket ends its session as `converted` (`missed` when no
 agent answered), writes an internal `chat_offline` event with the reason, and is routed as a ticket.
