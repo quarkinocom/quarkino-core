@@ -145,7 +145,7 @@ describe("M27 T27.8 — batch C errors localize on the wire", () => {
       headers: { cookie },
     });
     expect(fa.statusCode).toBe(404);
-    expect(fa.json().error).toMatchObject({ code: "NOT_FOUND", message: "سفارش یافت نشد." });
+    expect(fa.json().error).toMatchObject({ code: "NOT_FOUND", message: "سفارش پیدا نشد." });
     expect(fa.headers["content-language"]).toBe("fa");
 
     const en = await app.inject({

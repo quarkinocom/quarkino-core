@@ -201,7 +201,7 @@ describe("the IPPanel SMS provider (M80 T80.10)", () => {
       // every other gateway in turn; it is a pattern code that is not there.
       respond(404, {
         data: null,
-        meta: { status: false, message: "اطلاعات درخواستی یافت نشد", message_code: "400-1" },
+        meta: { status: false, message: "اطلاعات درخواستی پیدا نشد", message_code: "400-1" },
       });
       const { failureClass } = await failureOf(() =>
         smsIppanelProvider.send(makeConfig(), pattern()),
@@ -326,7 +326,7 @@ describe("the IPPanel SMS provider (M80 T80.10)", () => {
       // Recorded 2026-10-11: a 404 carrying the code documented for a refused key.
       respond(404, {
         data: null,
-        meta: { status: false, message: "اطلاعات درخواستی یافت نشد", message_code: "400-1" },
+        meta: { status: false, message: "اطلاعات درخواستی پیدا نشد", message_code: "400-1" },
       });
       expect(await smsIppanelProvider.describePattern!(makeConfig(), "nope")).toBeNull();
       respond(404, {});

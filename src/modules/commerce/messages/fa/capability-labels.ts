@@ -2,9 +2,9 @@
 export const faCommerceCapabilityLabels: Readonly<Record<string, string>> = {
   "commerce_capability.claims.manage": "مدیریت مرجوعی‌ها و شکایت‌ها",
   "commerce_capability.costing_policy.manage": "مدیریت سیاست بهای تمام‌شده",
-  "commerce_capability.coupon_publish.manage": "انتشار کوپن‌ها",
-  "commerce_capability.coupon_release.manage": "آزادکردن کوپن‌ها",
-  "commerce_capability.coupons.manage": "مدیریت کوپن‌ها",
+  "commerce_capability.coupon_publish.manage": "انتشار کدهای تخفیف",
+  "commerce_capability.coupon_release.manage": "آزادکردن کدهای تخفیف",
+  "commerce_capability.coupons.manage": "مدیریت کدهای تخفیف",
   "commerce_capability.inventory_config.manage": "پیکربندی انبار",
   "commerce_capability.inventory_cost.manage": "مدیریت هزینه‌های انبار",
   "commerce_capability.order_desk.author": "کار در میز سفارش‌ها",

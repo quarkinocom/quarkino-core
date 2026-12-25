@@ -7,7 +7,7 @@ export const faKernelCapabilityLabels: Readonly<Record<string, string>> = {
   "kernel_capability.history.search": "جست‌وجو در تاریخچهٔ تغییرات",
   "kernel_capability.impersonation.manage": "ورود به جای مشتری",
   "kernel_capability.impersonation_readonly.manage": "ورود به جای مشتری، فقط خواندنی",
-  "kernel_capability.instance.manage": "مدیریت نمونه: تنظیمات نصب و راه‌اندازی",
+  "kernel_capability.instance.manage": "مدیریت سامانه: تنظیمات نصب و راه‌اندازی",
   "kernel_capability.locales.manage": "فعال و غیرفعال کردن زبان‌ها",
   "kernel_capability.media.author": "بارگذاری رسانه",
   "kernel_capability.media.manage": "مدیریت رسانه",

@@ -2,14 +2,14 @@
 export const faCheckout: Readonly<Record<string, string>> = {
   "checkout.signin_required": "برای تکمیل سفارش لطفاً وارد شوید.",
   "checkout.terms_required": "برای ثبت سفارش باید شرایط را بپذیرید.",
-  "checkout.email_required": "برای تسویه‌حساب یک آدرس ایمیل الزامی است.",
+  "checkout.email_required": "برای تسویه‌حساب یک نشانی ایمیل الزامی است.",
   "checkout.account_email_required":
     "حساب شما ایمیل ندارد. برای رسید و خبرهای این سفارش یک ایمیل وارد کنید.",
   "checkout.shipping_option_invalid": "یک گزینهٔ ارسال معتبر انتخاب کنید.",
   "checkout.field_required": "این اطلاعات برای تسویه لازم است.",
   "checkout.digital_requires_account":
     "فایل‌ها فقط به دارندگان حساب کاربری فروخته می‌شوند. لطفاً وارد شوید یا حساب بسازید.",
-  "checkout.shipping_address_required": "برای تحویل درب منزل یک آدرس ارسال الزامی است.",
+  "checkout.shipping_address_required": "برای تحویل درب منزل یک نشانی ارسال الزامی است.",
   "checkout.billing_country_required":
     "کشور صورت‌حساب خود را وارد کنید: مالیات فایل‌ها و خدمات بر اساس محل شما محاسبه می‌شود.",
   "checkout.shipping_service_required":

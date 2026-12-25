@@ -4,5 +4,5 @@
  * See the English file for why there is only one key here.
  */
 export const faOnboarding: Readonly<Record<string, string>> = {
-  "onboarding.step_unknown": "این مرحله‌ی راهنما بخشی از تور این نمونه نیست.",
+  "onboarding.step_unknown": "این مرحله‌ی راهنما بخشی از تور این سامانه نیست.",
 };

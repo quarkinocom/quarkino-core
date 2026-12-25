@@ -1,11 +1,11 @@
 /** Persian catalog — orders (customer + admin) (M27 T27.8 batch C). */
 export const faOrder: Readonly<Record<string, string>> = {
-  "order.not_found": "سفارش یافت نشد.",
+  "order.not_found": "سفارش پیدا نشد.",
   "order.field_option.line_kind": "انواع کالایی که این فروشگاه می‌فروشد",
   "order.line_kind_unknown": "نوع کالایی با نام «{kind}» در اینجا وجود ندارد.",
   "order.line_kind_unavailable":
     "اقلام از نوع «{kind}» فعلاً قابل فروش یا رسیدگی نیستند: قابلیتی که آن‌ها را ارائه می‌کند خاموش است.",
-  "order.cancel_must_confirm": "لغو باید صراحتاً تأیید شود (confirm: true).",
+  "order.cancel_must_confirm": "لغو باید صراحتاً تأیید شود (`confirm: true`).",
   "order.invoice_after_paid": "فاکتور پس از پرداخت سفارش در دسترس خواهد بود.",
   "order.invalid_eta": "تاریخ تخمینی تحویل نامعتبر است.",
   "order.already_refunded": "این سفارش قبلاً بازپرداخت شده است.",
@@ -49,7 +49,7 @@ export const faOrder: Readonly<Record<string, string>> = {
     "وضعیت «{state}» ادعای {demand} دارد اما هیچ چیز آن را محقق نمی‌کند: مسیر ورود ({via}) فاقد «{effectKey}» است.",
   "order_workflow.unknown_effect": "اثر ناشناختهٔ گردش‌کار: {key}.",
   "order_workflow.unknown_event":
-    "رویداد اعلان ناشناخته در «{key}»: این نمونه رویدادی به نام «{event}» نمی‌فرستد.",
+    "رویداد اعلان ناشناخته در «{key}»: این سامانه رویدادی به نام «{event}» نمی‌فرستد.",
   "order_workflow.effect_wrong_kind":
     "«{key}» یک اثر از نوع {kind} است و جای آن در {field} نیست — آن را به {home} منتقل کنید.",
   "order_workflow.unknown_capability": "دسترسی ناشناخته: {key}.",

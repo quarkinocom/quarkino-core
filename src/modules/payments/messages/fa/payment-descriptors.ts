@@ -28,7 +28,7 @@ export const faPaymentDescriptors: Readonly<Record<string, string>> = {
   "payment.credential.terminal_number": "شماره ترمینال",
   "payment.credential.terminal_key": "کلید ترمینال",
   "payment.credential.username": "نام کاربری",
-  "payment.credential.password": "گذرواژه",
+  "payment.credential.password": "رمز عبور",
   "payment.credential.acceptor_id": "شناسه پذیرنده (Acceptor)",
   "payment.credential.rsa_public_key": "کلید عمومی RSA درگاه (PEM)",
   "payment.credential.merchant_configuration_id": "شناسه پیکربندی پذیرنده",

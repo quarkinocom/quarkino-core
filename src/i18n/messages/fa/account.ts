@@ -1,10 +1,10 @@
 /** Persian catalog — account profile / addresses (M27 T27.6 batch A). */
 export const faAccount: Readonly<Record<string, string>> = {
-  "account.email_in_use": "این آدرس ایمیل قبلاً استفاده شده است.",
+  "account.email_in_use": "این نشانی ایمیل قبلاً استفاده شده است.",
   "account.phone_in_use": "این شمارهٔ تلفن قبلاً استفاده شده است.",
-  "account.email_required": "حساب در این سامانه به آدرس ایمیل نیاز دارد.",
+  "account.email_required": "حساب در این سامانه به نشانی ایمیل نیاز دارد.",
   "account.phone_required": "حساب در این سامانه به شمارهٔ تلفن نیاز دارد.",
-  "account.identifier_required": "حساب به آدرس ایمیل یا شمارهٔ تلفن نیاز دارد.",
+  "account.identifier_required": "حساب به نشانی ایمیل یا شمارهٔ تلفن نیاز دارد.",
   "account.phone_changed_too_often":
     "شمارهٔ تلفن خود را بیش از حد تغییر داده‌اید. کمی بعد دوباره تلاش کنید.",
   "account.country_unknown": "کد کشور ناشناخته است.",
@@ -33,7 +33,7 @@ export const faAccount: Readonly<Record<string, string>> = {
   "account.preference_type": "پاسخ این ترجیح فقط بله یا خیر است.",
   "account.preference.order_updates": "به‌روزرسانی‌های ارسال",
   "account.preference.order_updates_hint":
-    "ایمیل در مراحل آماده‌سازی، تحویل به پست و رسیدن سفارش. رسید خرید، لغو سفارش و بازگشت وجه " +
+    "ایمیل در مراحل آماده‌سازی، تحویل به پست و رسیدن سفارش. رسید خرید، لغو سفارش و بازپرداخت " +
     "همیشه ارسال می‌شود.",
   "account.preference.community_replies": "پاسخ به نوشته‌های شما",
   "account.preference.community_replies_hint":
@@ -42,5 +42,5 @@ export const faAccount: Readonly<Record<string, string>> = {
     "این دو حساب فعلاً قابل ادغام نیستند ({reason}). چیزی تغییر نکرد؛ پس از رفع آن می‌توان دوباره درخواست کرد.",
   "account.merge_refused": "این دو حساب ادغام نمی‌شوند ({reason}).",
   "account.merge_reason_required": "دلیل ادغام این دو حساب را بنویسید، حداکثر در ۵۰۰ نویسه.",
-  "address.not_found": "نشانی یافت نشد.",
+  "address.not_found": "نشانی پیدا نشد.",
 };

@@ -69,7 +69,7 @@ describe("M27 T27.6 — batch A errors localize", () => {
     vi.clearAllMocks();
   });
 
-  it("a missing user is 'کاربر یافت نشد.' in fa and 'User not found.' in en", async () => {
+  it("a missing user is 'کاربر پیدا نشد.' in fa and 'User not found.' in en", async () => {
     const cookie = await adminCookie();
     const fa = await app.inject({
       method: "GET",
@@ -77,7 +77,7 @@ describe("M27 T27.6 — batch A errors localize", () => {
       headers: { cookie },
     });
     expect(fa.statusCode).toBe(404);
-    expect(fa.json().error).toMatchObject({ code: "NOT_FOUND", message: "کاربر یافت نشد." });
+    expect(fa.json().error).toMatchObject({ code: "NOT_FOUND", message: "کاربر پیدا نشد." });
     expect(fa.headers["content-language"]).toBe("fa");
 
     const en = await app.inject({
