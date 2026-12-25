@@ -1,13 +1,9 @@
 import {
   findOfferedDepartments,
-  findOnlineAgentIds,
   findWidgetPage,
 } from "../../../repositories/helpdesk/widget-api.repository.js";
 import { findWidgetByKey } from "../../../repositories/helpdesk/widget.repository.js";
 import { NotFoundError } from "../../../utils/app-error.js";
-import { canWorkIn } from "../routing/assignment.service.js";
-import { presentAmong } from "../routing/presence.service.js";
-import { candidatesFor } from "../routing/routing.service.js";
 import type { WidgetConfig } from "../../../models/helpdesk/widget-config.schemas.js";
 import {
   resolveVisitor,
@@ -16,26 +12,50 @@ import {
   type PageWidget,
   type VisitorArrival,
 } from "./visitor-identity.service.js";
+import { teamChatAvailability, type ChatAvailability } from "./routing/availability.service.js";
 
 /**
  * What a page that embeds a chat widget reads before anybody writes (#183 D3,
- * livechat-technical §3.1, §6): the widget's configuration, who is online, and
+ * livechat-technical §3.1, §6): the widget's configuration, whether a chat is
+ * taken now (D5's availability: office hours, operators, capacity, queue), and
  * the visitor it starts or resumes.
  *
  * None of these reads a session or links anything (rule 4 of the D2 security
  * review): loading a page is not an act in the widget.
  */
 
-/** How long one widget's availability is kept in this process (§14: never a query per page view). */
+/**
+ * How long one widget's availability is kept in this process (§14: never a
+ * query per page view). A page may read an "online" up to this long after an
+ * office-hours boundary or the last operator leaving (and the route's
+ * `Cache-Control: public, max-age=15` adds the browser's or a proxy's copy);
+ * starting a chat never reads it: D5's start plan is read afresh then.
+ */
 export const AVAILABILITY_CACHE_MS = 5_000;
 /** How long one widget's origins are kept for the CORS answer. */
 export const ORIGINS_CACHE_MS = 5_000;
 
 export type AvailabilityState = "online" | "offline";
 
-export interface WidgetAvailability {
+/**
+ * Why a widget (or one of its teams) is offline, as a visitor may read it:
+ * `outside_hours` (with `opensAt`) when the team's office hours are closed,
+ * else `unavailable`. D5's finer reasons (nobody available, the queue full,
+ * the team switched off) all read `unavailable`: each means the same form to
+ * the visitor, and none says who is or is not there.
+ */
+export type OfflineReasonView = "outside_hours" | "unavailable";
+
+export interface TeamAvailability {
   state: AvailabilityState;
-  departments: { id: string; state: AvailabilityState }[];
+  /** Offline only. */
+  reason?: OfflineReasonView;
+  /** With `outside_hours`: when the hours next open; null when they never do. */
+  opensAt?: string | null;
+}
+
+export interface WidgetAvailability extends TeamAvailability {
+  departments: ({ id: string } & TeamAvailability)[];
 }
 
 interface Held<T> {
@@ -68,52 +88,59 @@ export function resetWidgetCachesForTests(): void {
 }
 
 /**
- * Whether anybody could take a chat in the department now (§6), or in the
- * organisation's unrouted queue: an operator who declared themselves ONLINE,
- * whose heartbeat is live, and who may work it there. Capacity is D5's: an
- * operator at their limit still counts here, and the chat queues.
+ * D5's verdict as the widget shows it. `busy` (somebody is there, everybody at
+ * their limit, the queue has room) reads `online`: a chat started then is live
+ * and waits in the queue, exactly as D5's start plan says.
  */
-async function departmentOnline(organizationId: string, departmentId: string | null) {
-  if (departmentId !== null) {
-    return (await candidatesFor(organizationId, departmentId)).length > 0;
+export function teamAvailabilityView(verdict: ChatAvailability): TeamAvailability {
+  if (verdict.state !== "offline") return { state: "online" };
+  if (verdict.reason === "outside_hours") {
+    return { state: "offline", reason: "outside_hours", opensAt: verdict.opensAt ?? null };
   }
-  const online = await findOnlineAgentIds(organizationId);
-  const present = await presentAmong(organizationId, online);
-  for (const userId of present.keys()) {
-    if (await canWorkIn(userId, organizationId, null)) return true;
-  }
-  return false;
+  return { state: "offline", reason: "unavailable" };
+}
+
+/** The earliest of the teams' openings; null when none of them ever opens. */
+function earliest(openings: readonly (string | null | undefined)[]): string | null {
+  const known = openings.filter((at): at is string => typeof at === "string").sort();
+  return known[0] ?? null;
 }
 
 /**
- * The widget's availability: each department it offers, and overall online
- * when any of them (or, offering none, the organisation's unrouted queue) is.
- * Business hours are not consulted: no calendar is stored yet (D4 is the pure
- * arithmetic), so availability is who is here.
+ * The widget's availability (§6), from D5's `teamChatAvailability`: each team
+ * it offers, as its office hours, its operators, their capacity and its queue
+ * limit say; overall online when any of them is, or, offering none, when the
+ * organisation's unrouted queue is. Offline overall, it reads `outside_hours`
+ * only when every team is outside its hours (opening at the earliest of
+ * theirs), else `unavailable`. Kept {@link AVAILABILITY_CACHE_MS} per widget.
  */
 export async function availabilityOf(
   widget: Pick<PageWidget, "id" | "organizationId">,
   departmentIds: readonly string[],
+  now: Date = new Date(),
 ): Promise<WidgetAvailability> {
   const held = recall(availabilityCache, widget.id);
   if (held) return held;
   const departments: WidgetAvailability["departments"] = [];
   for (const id of departmentIds) {
-    departments.push({
-      id,
-      state: (await departmentOnline(widget.organizationId, id)) ? "online" : "offline",
-    });
+    const verdict = await teamChatAvailability(widget.organizationId, id, now);
+    departments.push({ id, ...teamAvailabilityView(verdict) });
   }
-  const anyOnline =
-    departmentIds.length === 0
-      ? await departmentOnline(widget.organizationId, null)
-      : departments.some((d) => d.state === "online");
-  return remember(
-    availabilityCache,
-    widget.id,
-    { state: anyOnline ? "online" : "offline", departments },
-    AVAILABILITY_CACHE_MS,
-  );
+  let overall: TeamAvailability;
+  if (departmentIds.length === 0) {
+    overall = teamAvailabilityView(await teamChatAvailability(widget.organizationId, null, now));
+  } else if (departments.some((d) => d.state === "online")) {
+    overall = { state: "online" };
+  } else if (departments.every((d) => d.reason === "outside_hours")) {
+    overall = {
+      state: "offline",
+      reason: "outside_hours",
+      opensAt: earliest(departments.map((d) => d.opensAt)),
+    };
+  } else {
+    overall = { state: "offline", reason: "unavailable" };
+  }
+  return remember(availabilityCache, widget.id, { ...overall, departments }, AVAILABILITY_CACHE_MS);
 }
 
 export interface WidgetPageView {

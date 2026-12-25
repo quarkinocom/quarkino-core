@@ -23,8 +23,8 @@ flowchart LR
   page[Page loads] --> config[GET widget]
   config --> start[POST visitors: token]
   start --> open[POST conversations]
-  open -->|someone online, or queued_chat| chat[Queued chat]
-  open -->|nobody online, ticket mode| ticket[A ticket, answered by email]
+  open -->|live, or queued_chat| chat[Queued chat]
+  open -->|offline, ticket mode| ticket[A ticket, answered by email]
   chat --> thread[Messages, receipts, typing]
   thread --> ended[POST end]
   ended --> rate[POST rating]
@@ -38,8 +38,10 @@ flowchart LR
 
 1. The page asks for the widget → `GET /helpdesk/widgets/{key}` → 200: its name, its organisation,
    its configuration (texts, appearance, pre-chat form, features), the teams it offers and whether
-   anybody is online now (`availability`: an operator who declared themselves online, with a live
-   heartbeat, who may work in that team). Cacheable for 15 seconds; no token or session is read.
+   a chat is taken now (`availability`, D5's: inside the team's office hours, with an operator
+   available who has room, or with the queue below its limit; `busy` reads `online`). Offline
+   carries a `reason`: `outside_hours` with `opensAt`, else `unavailable`; no operator is named or
+   counted. Cacheable for 15 seconds, and kept 5 seconds per widget; no token or session is read.
 2. A page that has no token yet starts a visitor → `POST /helpdesk/widgets/{key}/visitors` (empty
    body) → 201 `{visitorId, token}`. The token is answered **once**; the page keeps it in its own
    storage. A page with a token sends it in the header → 200 `{visitorId}`.
@@ -64,10 +66,13 @@ the visitor's act (J2), never by a page load.
 1. They fill the pre-chat form, if the widget has one, and write → `POST
 /helpdesk/widgets/{key}/conversations` `{body, clientMessageId, preChat?: {name?, email?, phone?, departmentId?},
 pageUrl?}` → 201 `{conversation, message}`.
-2. Someone online, or the widget's offline mode `queued_chat`: a **queued chat** (`chat.state:
-queued`, with its place in the queue where the widget shows it), and routing is asked to hand it
-   to an operator. Nobody online and the mode `ticket`: a **ticket** (`kind: ticket`, `chat: null`),
-   answered by email like a guest's ([helpdesk-guest-tickets.md](helpdesk-guest-tickets.md)).
+2. Live or offline is D5's start plan (`chatStartPlan`), read afresh: the team's office hours, who
+   is available, their capacity and the queue limit. Live (online or busy), or offline with the
+   widget's offline mode `queued_chat`: a **queued chat** (`chat.state: queued`, with its place in
+   the queue where the widget shows it), and routing is asked to hand it to an operator. Offline
+   (outside the hours, nobody available, the queue full) in `ticket` mode with tickets on: a
+   **ticket** (`kind: ticket`, `chat: null`, D5's `openOfflineTicket`), answered by email like a
+   guest's ([helpdesk-guest-tickets.md](helpdesk-guest-tickets.md)).
 3. They read the thread → `GET …/conversations/{id}` and `GET …/conversations/{id}/messages`
    (`afterSeq` pages forward after a reconnect, `beforeSeq` scrolls back), write → `POST
 …/conversations/{id}/messages`, tell how far they read → `POST …/receipts`, and that they are
@@ -85,7 +90,7 @@ first time they are given. `pageUrl` is kept without its query and fragment.
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------- | ------------------ |
 | The same `clientMessageId` again                                             | 200, the first answer; nothing opened                                                       | The same chat          | Carry on           |
 | A chat of theirs has not ended                                               | 409 `helpdesk.chat_already_open`, `details.conversationId`                                  | The open chat          | Carry on in it     |
-| Nobody online, ticket mode, no email in `preChat`                            | 422 `preChat.email`: `helpdesk.offline_email_required`                                      | The email field marked | Give it            |
+| Offline (outside hours, nobody, queue full), ticket mode, no email           | 422 `preChat.email`: `helpdesk.offline_email_required`                                      | The email field marked | Give it            |
 | A team the widget does not offer                                             | 422 `preChat.departmentId`: `helpdesk.widget_department_invalid`                            | The form again         | Pick another       |
 | A sixth conversation in an hour (21st from one address)                      | 429 `helpdesk.rate_limited`                                                                 | "Try again later"      | Wait               |
 | A 21st message in a minute (61st from one address)                           | 429 `helpdesk.rate_limited`                                                                 | "Slow down"            | Wait               |

@@ -53,15 +53,6 @@ export async function findOfferedDepartments(organizationId: string, ids: readon
   return ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
 }
 
-/** The organisation's operators who declared themselves ONLINE: the unrouted queue's candidates. */
-export async function findOnlineAgentIds(organizationId: string): Promise<string[]> {
-  const rows = await prisma.helpdeskAgentProfile.findMany({
-    where: { status: "ONLINE", ...whereForOrg("own_org", organizationId) },
-    select: { userId: true },
-  });
-  return rows.map((row) => row.userId);
-}
-
 /** Who the visitor is to the conversation they ask for: their id, their widget, the account the session proved. */
 export interface VisitorKey {
   organizationId: string;

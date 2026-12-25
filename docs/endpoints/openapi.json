@@ -188557,13 +188557,29 @@
                   "properties": {
                     "availability": {
                       "additionalProperties": false,
-                      "description": "Whether anybody could take a chat now: online when an operator who declared themselves online, with a live heartbeat, may work it. Offline, the widget shows the offline form.",
+                      "description": "Whether a chat is taken now, as the helpdesk's chat routing judges it: inside the team's office hours, with an operator available (declared online, a live heartbeat, allowed to work it) who has room, or with the queue below its limit. Online, a chat starts and queues; offline, the widget shows the offline form. Kept up to 5 seconds per widget, and the answer is cacheable for 15.",
                       "properties": {
                         "departments": {
                           "items": {
                             "additionalProperties": false,
                             "properties": {
                               "id": {
+                                "type": "string"
+                              },
+                              "opensAt": {
+                                "description": "With `outside_hours`: when the office hours next open; null when they never do.",
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reason": {
+                                "description": "`outside_hours`: the team's office hours are closed (see `opensAt`). `unavailable`: nobody can take a chat now (nobody available, the queue full, or the team switched off).",
+                                "enum": [
+                                  "outside_hours",
+                                  "unavailable"
+                                ],
                                 "type": "string"
                               },
                               "state": {
@@ -188581,6 +188597,22 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "opensAt": {
+                          "description": "With `outside_hours`: when the office hours next open; null when they never do.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "reason": {
+                          "description": "`outside_hours`: the team's office hours are closed (see `opensAt`). `unavailable`: nobody can take a chat now (nobody available, the queue full, or the team switched off).",
+                          "enum": [
+                            "outside_hours",
+                            "unavailable"
+                          ],
+                          "type": "string"
                         },
                         "state": {
                           "enum": [

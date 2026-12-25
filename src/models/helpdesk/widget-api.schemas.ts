@@ -21,6 +21,18 @@ const BODY_MAX = 10_000;
 const nullableDateTime = { type: ["string", "null"], format: "date-time" } as const;
 const ID = { type: "string", minLength: 1, maxLength: 64 } as const;
 const STATE = { type: "string", enum: ["online", "offline"] } as const;
+/** Why it is offline, as a visitor may read it; absent while online. */
+const OFFLINE_REASON = {
+  type: "string",
+  enum: ["outside_hours", "unavailable"],
+  description:
+    "`outside_hours`: the team's office hours are closed (see `opensAt`). `unavailable`: nobody can take a chat now (nobody available, the queue full, or the team switched off).",
+} as const;
+const OPENS_AT = {
+  type: ["string", "null"],
+  format: "date-time",
+  description: "With `outside_hours`: when the office hours next open; null when they never do.",
+} as const;
 
 export const widgetKeyParamsSchema = {
   type: "object",
@@ -93,16 +105,23 @@ export const widgetPageSchema = {
       additionalProperties: false,
       required: ["state", "departments"],
       description:
-        "Whether anybody could take a chat now: online when an operator who declared themselves online, with a live heartbeat, may work it. Offline, the widget shows the offline form.",
+        "Whether a chat is taken now, as the helpdesk's chat routing judges it: inside the team's office hours, with an operator available (declared online, a live heartbeat, allowed to work it) who has room, or with the queue below its limit. Online, a chat starts and queues; offline, the widget shows the offline form. Kept up to 5 seconds per widget, and the answer is cacheable for 15.",
       properties: {
         state: STATE,
+        reason: OFFLINE_REASON,
+        opensAt: OPENS_AT,
         departments: {
           type: "array",
           items: {
             type: "object",
             additionalProperties: false,
             required: ["id", "state"],
-            properties: { id: { type: "string" }, state: STATE },
+            properties: {
+              id: { type: "string" },
+              state: STATE,
+              reason: OFFLINE_REASON,
+              opensAt: OPENS_AT,
+            },
           },
         },
       },

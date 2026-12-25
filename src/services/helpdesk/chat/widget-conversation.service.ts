@@ -47,9 +47,7 @@ import {
   ValidationError,
 } from "../../../utils/app-error.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../../utils/pagination.js";
-import { isFeatureEnabled } from "../../features/feature-state.js";
 import { appendMessageInTransaction, type AppendAuthor } from "../core/message.service.js";
-import { HELPDESK_TICKETS_FEATURE } from "../features.js";
 import { noticeAppended, noticeTicketOpened } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { attachmentsOfMessages, linkAttachments } from "../requester/attachments.service.js";
@@ -57,12 +55,11 @@ import { replyAsRequester } from "../requester/thread.service.js";
 import { toRequesterMessage, type RequesterMessageView } from "../requester/ticket-view.js";
 import { requestRouting } from "../routing/triggers.js";
 import { issueGuestLink } from "../guest/guest-link.service.js";
-import { openTicket } from "../ticket/ticket.service.js";
 import { endChatByRequester, settleChatEnd } from "./lifecycle/end.service.js";
 import { reopenChatInTransaction, type ReopenOutcome } from "./lifecycle/reopen.service.js";
+import { chatStartPlan, openOfflineTicket } from "./offline.service.js";
 import { spendVisitorLimit } from "./visitor-limits.js";
 import { actingAccount, readKey, type WidgetCall } from "./widget-call.js";
-import { availabilityOf } from "./widget-page.service.js";
 import { shows, toVisitorConversation, type VisitorConversationView } from "./widget-view.js";
 
 /**
@@ -189,12 +186,6 @@ async function departmentFor(
   return offered.length === 1 ? offered[0]! : null;
 }
 
-/** A ticket's subject from the message: its first line, at most 120 characters. */
-function subjectOf(body: string): string {
-  const line = body.split(/\r?\n/).find((l) => l.trim() !== "") ?? body;
-  return Array.from(line.trim()).slice(0, 120).join("") || "Chat";
-}
-
 export interface OpenedWidgetConversation {
   conversation: VisitorConversationView;
   message: RequesterMessageView;
@@ -215,8 +206,11 @@ export interface OpenedWidgetConversation {
  *    id (only one this request may read: rule 1);
  * 4. the department: the pre-chat answer, which must be one the widget offers
  *    (422), else the widget's only one, else the organisation's unrouted queue;
- * 5. online: a chat, queued. Offline (nobody could take it, §4.4): the widget's
- *    `offlineMode` says, `ticket` (with tickets switched on) opens a ticket and
+ * 5. live or offline as D5's `chatStartPlan` says for that department (or the
+ *    unrouted queue): its office hours, who is available, their capacity and
+ *    the queue limit. Live (online or busy): a chat, queued. Offline: the
+ *    plan's outcome, from the widget's `offlineMode` and the instance's
+ *    tickets; `ticket` opens D5's offline ticket (`openOfflineTicket`) and
  *    needs an address to answer (422 `preChat.email`), `queued_chat` queues
  *    the chat for whoever comes;
  * 6. after the commit: the message published, the requester's notices, and
@@ -251,16 +245,10 @@ export async function openWidgetConversation(
   const key = { ...readKey(call), userId };
   const page = await pageOf(call);
   const departmentId = await departmentFor(page, input.preChat?.departmentId);
-  const availability = await availabilityOf(
-    call.widget,
-    departmentId === null ? page.departmentIds : [departmentId],
-  );
-  const online =
-    departmentId === null
-      ? availability.state === "online"
-      : availability.departments.some((d) => d.id === departmentId && d.state === "online");
-  const asTicket =
-    !online && page.offlineMode === "ticket" && (await isFeatureEnabled(HELPDESK_TICKETS_FEATURE));
+  // D5's plan, read afresh (never the page's cached availability): office
+  // hours, operators, their capacity and the queue limit decide live or not.
+  const plan = await chatStartPlan(organizationId, departmentId, page.offlineMode, now);
+  const asTicket = !plan.live && plan.outcome === "ticket";
   const email = input.preChat?.email?.trim() || null;
   if (asTicket && email === null) {
     throw new ValidationError({ "preChat.email": "helpdesk.offline_email_required" });
@@ -312,12 +300,7 @@ export async function openWidgetConversation(
         clientMessageId: input.clientMessageId,
       });
       if (asTicket) {
-        await openTicket(tx, {
-          conversationId: conversation.id,
-          organizationId,
-          subject: subjectOf(input.body),
-          source: { type: "chat", id: conversation.id },
-        });
+        await openOfflineTicket(tx, { conversationId: conversation.id, organizationId });
       } else {
         await insertChatSession(tx, {
           conversationId: conversation.id,
