@@ -335,41 +335,126 @@ export async function claimOrderRefund(
   });
 }
 
+/** What a gateway's refund notice did to the order, decided under its lock. */
+export interface GatewayRefundNoticeVerdict {
+  /** The part the notice added to `refundedCents`; 0 when it was all counted. */
+  addedMinor: number;
+  /**
+   * The card's part is back in full. The caller moves the order to refunded on
+   * this, never on `addedMinor`: our own refund of the whole card part was
+   * counted when it was claimed, so its notice adds nothing and must still move
+   * the order.
+   */
+  whole: boolean;
+}
+
+/** The key of the attempt a gateway's notice writes. Never one a claim derives. */
+export function gatewayNoticeKey(orderId: string, refundedTotalMinor: number): string {
+  return `refund:gateway-notice:${orderId}:${refundedTotalMinor}`;
+}
+
 /**
- * Records what the gateway says it has refunded of the card's part, in all,
- * when that is less than the whole (#9: F-103).
+ * Records a refund the gateway announced in a notice, partial or whole: the one
+ * writer of a notice's money (#9: F-103).
+ *
+ * `gatewayRefundedMinor` is the charge's refunded total so far, as the notice
+ * names it, or null when it names none, which means all of the card's part
+ * that is left. The card's part is `total − walletApplied`: the wallet's part
+ * never reached the gateway, and money a person took or gave back by hand is
+ * not on the charge.
+ *
+ * 🔴 It used to write only a part. A notice for the whole changed the order's
+ * state and left `refundedCents` where it was, so an order refunded in full
+ * from the gateway's dashboard said 3000 of 12000 refunded, and the sales and
+ * tax reports counted the other 9000 as income. A part had no attempt either,
+ * so the reports could not date it.
  *
  * Under the order's row lock, like every other writer of `refundedCents`
- * (#573): a refund claimed from the panel between a read and a write here
- * would otherwise be erased. RAISED, never lowered: a panel refund was counted
- * when it was claimed, and its own notice from the gateway must not count it
- * twice. Answers whether anything moved.
+ * (#573). The total is RAISED to the gateway's figure, never lowered, and the
+ * raise is written as an attempt for exactly the difference, SUCCEEDED, from
+ * a `NOTICE`. So:
+ *   - a repeated, late or out-of-order notice finds its figure counted and
+ *     writes nothing;
+ *   - a refund we started was counted when it was claimed, before the gateway
+ *     was called, so its notice finds it counted, whether our call has
+ *     answered yet (PENDING) or never will (ERROR). An ERROR attempt is left
+ *     to the person who resolves it: the notice names a total and no refund,
+ *     so it cannot say which attempt went through.
  */
-export async function recordGatewayRefundedTotal(
+export async function recordGatewayRefundNotice(
   orderId: string,
-  refundedTotalMinor: number,
-): Promise<boolean> {
+  gatewayRefundedMinor: number | null,
+): Promise<GatewayRefundNoticeVerdict | null> {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
     const order = await tx.order.findUnique({
       where: { id: orderId },
-      select: { refundedCents: true },
-    });
-    if (!order) return false;
-    // The gateway counts its own refunds; what went back by hand is on top.
-    const refundedCents = refundedTotalMinor + (await moneyByHand(orderId, tx)).refundedMinor;
-    if (refundedCents <= order.refundedCents) return false;
-    await tx.order.update({ where: { id: orderId }, data: { refundedCents } });
-    await appendOrderEvent(
-      orderId,
-      {
-        type: "partially_refunded",
-        messageKey: "order.event.partially_refunded",
-        metadata: { refundedMinor: refundedTotalMinor },
+      select: {
+        totalCents: true,
+        walletAppliedCents: true,
+        refundedCents: true,
+        currency: true,
+        paymentProviderKey: true,
+        paymentIntentId: true,
       },
-      tx,
-    );
-    return true;
+    });
+    if (!order?.paymentIntentId) return null;
+
+    const byHand = await moneyByHand(orderId, tx);
+    const cardMinor = Math.max(0, order.totalCents - order.walletAppliedCents);
+    // The most the gateway can have refunded: its charge, less what went back
+    // by hand, which `refundedCents` counts already.
+    const gatewayMostMinor = Math.max(0, cardMinor - byHand.heldMinor - byHand.refundedMinor);
+    if (gatewayRefundedMinor !== null && gatewayRefundedMinor > gatewayMostMinor) {
+      logger.warn(
+        { orderId, gatewayRefundedMinor, gatewayMostMinor },
+        "a gateway refund notice names more than its charge holds; counted up to the charge",
+      );
+    }
+    const gatewayMinor = Math.min(gatewayRefundedMinor ?? gatewayMostMinor, gatewayMostMinor);
+    // The gateway counts its own refunds; what went back by hand is on top.
+    const target = gatewayMinor + byHand.refundedMinor;
+    const whole = target >= cardMinor;
+    const addedMinor = Math.max(0, target - order.refundedCents);
+    if (addedMinor === 0) return { addedMinor, whole };
+
+    await tx.order.update({
+      where: { id: orderId },
+      // An increment by the attempt's own amount, like a claim's: the two
+      // cannot disagree, and the value under this lock is the one raised.
+      data: { refundedCents: { increment: addedMinor } },
+    });
+    const now = new Date();
+    await tx.orderRefundAttempt.create({
+      data: {
+        orderId,
+        outcome: "SUCCEEDED",
+        amountMinor: addedMinor,
+        currencyCode: order.currency,
+        refundedBeforeMinor: order.refundedCents,
+        providerKey: order.paymentProviderKey ?? DEFAULT_PAYMENT_PROVIDER,
+        providerRef: order.paymentIntentId,
+        // Its own prefix, so a claim's lookup by key can never take it for an
+        // open claim of its own.
+        idempotencyKey: gatewayNoticeKey(orderId, target),
+        claimedAt: now,
+        answeredAt: now,
+        refundRef: null,
+        refundRefSource: "NOTICE",
+      },
+    });
+    if (!whole) {
+      await appendOrderEvent(
+        orderId,
+        {
+          type: "partially_refunded",
+          messageKey: "order.event.partially_refunded",
+          metadata: { refundedMinor: gatewayMinor },
+        },
+        tx,
+      );
+    }
+    return { addedMinor, whole };
   });
 }
 

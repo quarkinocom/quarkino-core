@@ -172,3 +172,38 @@ its refunded state, with that state's effects, for any amount. The notice now ca
 back in full the order stays where it is: `refundedCents` is raised to the notice's amount (never
 lowered, so a panel refund's own notice counts nothing twice) and a `partially_refunded` event is
 written. The full amount moves it as before. A notice that names no amount is taken as the whole.
+
+## The whole refund counted once, as an attempt
+
+Held in `test/integration/gateway-refund-notice.test.ts`, and on the customer's side in
+`test/endpoint/orders/refunds.test.ts` (R11). A notice for the whole moved the order to refunded
+and left `refundedCents` where it was: an order of €100 refunded from the gateway's dashboard, €30
+and then the rest, said €30 refunded, and the sales and tax reports counted the other €70 as
+income. A part raised the total but wrote no refund attempt, so the reports could not date it and
+the customer's `refunds[]` did not list it.
+
+A part and the whole now go through one writer, under the order's row lock
+(`recordGatewayRefundNotice`). It raises `refundedCents` to the gateway's figure for the card's part
+(`total − walletApplied`, less what was taken or given back by hand; a notice with no amount means
+all of it that is left) and writes a SUCCEEDED attempt for exactly the difference, with
+`refundRefSource` `NOTICE` and no `refundRef`, since the notice names a charge total and no refund.
+The order moves to refunded once the card's part is back in full, on the writer's own verdict.
+
+| Given / When                                                       | Then                                                                                |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| €30, then €100, from the dashboard                                 | €100 refunded, two attempts (€30, €70), the order refunded                          |
+| the same notice again, or an older figure arriving late            | nothing written; the total never goes down                                          |
+| an order with €20 from the wallet, refunded in full                | €80 refunded: the wallet's part never reached the gateway                           |
+| a figure larger than the charge                                    | counted up to the charge, and a warning logged                                      |
+| our own €30 refund, announced while our call is still PENDING      | counted once, by the claim; the attempt is answered SUCCEEDED when our call returns |
+| our own €30 refund whose call never answered (ERROR), announced    | counted once; the attempt stays ERROR for the person who resolves it                |
+| the same, then a notice for €45                                    | only the €15 more is written, as a NOTICE attempt                                   |
+| our own refund of the whole card part, announced                   | nothing added; the order moves to refunded; the gateway is not called again         |
+| an invoiced order, refunded in part and in full from the dashboard | no credit note is issued, as before                                                 |
+
+A notice cannot settle an ERROR attempt: it names the charge's total and no refund, so it cannot say
+which attempt went through. Our claim was counted before the gateway was called, so a notice for the
+same money finds it counted; the attempt is left for `POST /admin/refund-attempts/{id}/resolve`.
+One case is not covered: a dashboard refund whose notice lands while a claim of ours is PENDING is
+hidden by the claim, and if that claim is later released (refused, or resolved as failed) the order
+sits below the gateway's figure until the gateway's next notice.
