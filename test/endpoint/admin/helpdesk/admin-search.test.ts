@@ -77,10 +77,13 @@ function sameAnswer(
   qb: string,
 ) {
   expect(qa.length, "the two addresses must be of one length, so the bodies are").toBe(qb.length);
-  expect(a.statusCode).toBe(b.statusCode);
-  expect(a.headers["content-length"]).toBe(b.headers["content-length"]);
-  expect(a.headers["cache-control"]).toBe(b.headers["cache-control"]);
-  expect(a.body.split(qa).join("<q>")).toBe(b.body.split(qb).join("<q>"));
+  const leak =
+    "an address this organisation does not hold answered differently from one nobody holds: " +
+    "the search confirms the person exists elsewhere";
+  expect(a.body.split(qa).join("<q>"), leak).toBe(b.body.split(qb).join("<q>"));
+  expect(a.statusCode, leak).toBe(b.statusCode);
+  expect(a.headers["content-length"], leak).toBe(b.headers["content-length"]);
+  expect(a.headers["cache-control"], leak).toBe(b.headers["cache-control"]);
 }
 
 describe("GET /admin/search — helpdesk conversations", () => {
