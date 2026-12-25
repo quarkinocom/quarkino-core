@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Job } from "bullmq";
 import type { FastifyInstance } from "fastify";
 import { makeQueueMocks } from "../helpers/queue-mocks.js";
 
@@ -15,6 +16,7 @@ const { endChatByRequester } =
 const { runChatIdleSweep } =
   await import("../../src/services/helpdesk/chat/lifecycle/idle.service.js");
 const { reopenChat } = await import("../../src/services/helpdesk/chat/lifecycle/reopen.service.js");
+const { processHelpdeskJob } = await import("../../src/lib/queue/workers/helpdesk.worker.js");
 const { beat } = await import("../../src/services/helpdesk/routing/presence.service.js");
 const { DESK_MODULES, conversation, eventsOf, operator, organization, stored, team, ticketOn } =
   await import("../helpers/helpdesk-desk.js");
@@ -253,6 +255,13 @@ describe("runChatIdleSweep — warning, end, close", () => {
     expect((await stored(recent.c.id)).isOpen).toBe(true);
     expect((await stored(ticketed.c.id)).isOpen).toBe(true);
     expect(await runChatIdleSweep()).toMatchObject({ closed: 0 });
+  });
+
+  it("runs as the helpdesk worker's `helpdesk.chat-idle` job", async () => {
+    const { a, t, agent } = await world();
+    const { session } = await quietChat(a, t.id, agent.id, 31);
+    await processHelpdeskJob({ name: "helpdesk.chat-idle", data: {} } as Job);
+    expect(await sessionOf(session.id)).toMatchObject({ state: "ENDED", endedBy: "idle" });
   });
 
   it("race — another sweep warns between this one's read and its lock: one warning", async () => {
