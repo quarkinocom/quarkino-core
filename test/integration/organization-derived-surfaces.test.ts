@@ -260,9 +260,12 @@ describe("the helpdesk's search and tiles disclose neither rows nor counts acros
 
     const a = await adminSearch({ q: token, types }, CAPS, viewer, orgA, { userId: opA, locale: "en" });
     const b = await adminSearch({ q: token, types }, CAPS, viewer, orgB, { userId: opB, locale: "en" });
-    expect(a.total).toBe(1);
+    expect(a.total, "the helpdesk's search counted another organisation's conversations").toBe(1);
     expect(b.total).toBe(2);
-    expect(await deskTileCount("open", opA, orgA)).toBe(1);
+    expect(
+      await deskTileCount("open", opA, orgA),
+      "the helpdesk's open tile counted another organisation's conversations",
+    ).toBe(1);
     expect(await deskTileCount("open", opB, orgB)).toBe(2);
     // Acting in an organisation one is not a member of reaches nothing.
     expect(await deskTileCount("open", opA, orgB)).toBe(0);
