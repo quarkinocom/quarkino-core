@@ -275,11 +275,13 @@ export const widgetReceiptBodySchema = {
     deliveredSeq: {
       type: "integer",
       minimum: 0,
+      maximum: 2_147_483_647,
       description: "The newest message the widget has received (its `seq`).",
     },
     readSeq: {
       type: "integer",
       minimum: 0,
+      maximum: 2_147_483_647,
       description: "The newest message the visitor has seen; reading implies receiving.",
     },
   },

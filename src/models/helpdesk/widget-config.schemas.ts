@@ -60,6 +60,7 @@ const preChatField = {
   properties: {
     key: {
       type: "string",
+      maxLength: 32,
       pattern: "^[a-z][a-z0-9_]{0,31}$",
       description: "What the answer is stored under. Unique within the form.",
     },
@@ -81,7 +82,7 @@ const preChatField = {
         additionalProperties: false,
         required: ["value", "label"],
         properties: {
-          value: { type: "string", pattern: "^[A-Za-z0-9_-]{1,40}$" },
+          value: { type: "string", maxLength: 40, pattern: "^[A-Za-z0-9_-]{1,40}$" },
           label: labelMap,
         },
       },
@@ -101,8 +102,8 @@ export const widgetConfigSchema = {
       type: "object",
       additionalProperties: false,
       properties: {
-        primaryColor: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$" },
-        textColor: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$" },
+        primaryColor: { type: "string", maxLength: 7, pattern: "^#[0-9A-Fa-f]{6}$" },
+        textColor: { type: "string", maxLength: 7, pattern: "^#[0-9A-Fa-f]{6}$" },
         position: { type: "string", enum: ["bottom-right", "bottom-left"] },
         launcherIcon: { type: "string", enum: ["chat", "help"] },
         offsetX: { type: "integer", minimum: 0, maximum: 200 },

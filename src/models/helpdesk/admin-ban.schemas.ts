@@ -141,6 +141,7 @@ export const createBanBodySchema = {
   properties: {
     visitorId: {
       type: "string",
+      maxLength: 64,
       pattern: ID_PATTERN,
       description: "One of the organisation's visitors (the conversation names it).",
     },
