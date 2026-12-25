@@ -9,6 +9,7 @@ dependsOn:
 settings:
   - checkout_guest_enabled
   - reserve_ttl_hours
+  - shipping_free_threshold_basis
 i18n: n/a
 notes: "🔴 Issue #863 — a repeated checkout on the same cart now supersedes the first, unpaid order (cancelled as superseded) instead of making a SECOND one; with the same Idempotency-Key, the repeat is answered with the first order. Count orders FOR THE CART; a global count is a different question wearing the same shape."
 perf:
@@ -23,6 +24,11 @@ perf:
 
 The single most consequential write in the product: it takes money's word for it, freezes the rules
 that produced the total, and holds the stock.
+
+A method's "free over X" is measured against the shipped lines before the basket's codes take their
+discount, unless the shop's `shipping_free_threshold_basis` is `after_discount`; then after it, with
+the discount `GET /cart/shipping-quote` reads, so the quote and the fee agree
+(`test/endpoint/cart/free-shipping.test.ts` S3, S4).
 
 ## 🔴 A repeated checkout makes a second order — issue #863
 
@@ -68,11 +74,10 @@ is answered as below: its second checkout supersedes the first order.
   so one person's key sent again on another storefront is refused, never answered with the first
   shop's order.
 - **The answer is kept secret-boxed**: it is an order with an address, an email and a phone.
-- **Known hole, left on purpose:** a guest who signs in between the two presses is a new owner, so the
-  second press runs. Signing in merges the guest's basket into the account's and deletes it, while
-  the guest's order keeps holding its pieces: the second press is refused on them (409
-  `checkout.piece_unavailable`) until that order is paid, cancelled or expires. Nothing here reaches
-  that order from the account's basket.
+- **A guest who signs in between the two presses** is a new owner, so the second press runs. Signing
+  in merges the guest's basket into the account's, and the account claims the guest's unpaid order
+  of it with it (#277), so the second press supersedes it as below, or is refused 409
+  `checkout.payment_in_flight` while its payment is at a gateway.
 
 K1 to K6 are held by `test/endpoint/checkout/idempotency.test.ts`; the registration rule and the
 storefront by `test/integration/idempotency-key.test.ts`.
@@ -117,8 +122,13 @@ they were:
   A gateway's confirmation for a cancelled order is not applied: the attempt is marked and the
   operators are told (`afterConfirmed` in `src/services/order/order-payable-kind.ts`), as for an order
   the 48-hour sweep cancelled while its payer was at the gateway.
-- **A guest who signed in.** The guest basket is merged into the account's and deleted, and its
-  order keeps holding the pieces, so it is not found from the account's basket.
+- **A guest who signed in** (#277). The merge at sign-in claims the guest's unpaid orders of that
+  basket: in a state of the workflow's PENDING category, unpaid or part paid, of the same storefront,
+  and proved by the basket's own token, never by an email. Each is given the account and moved to
+  the account's basket, with a `claimed_by_account` entry on its timeline, so the account's next
+  checkout supersedes it. A paid or cancelled guest order, and another storefront's, stay where they
+  are. G1 to G3 are held by `test/endpoint/checkout/guest-claim.test.ts`; G1 was seen failing first
+  with the 409 `checkout.piece_unavailable` it answered before.
 
 A replay of the earlier checkout's `Idempotency-Key` still answers its first `201`, the order now
 cancelled. U1 to U7 are held by `test/endpoint/checkout/supersede.test.ts`.
@@ -200,6 +210,7 @@ disagree the day the rule changes.
 | S23 | M with its own price, L at the product's                                         | each order line carries the price its cart line showed                                                                               | happy              |
 | S24 | a variant retired while it is in the cart                                        | 409 `cart.variant_retired`, naming the product; no order; the cart then drops the line and checks out                                | conflict           |
 | S25 | an order placed before its product was given variants, then paid and cancelled   | settles and restocks on the unit the line named, which the first variant promoted                                                    | round-trip         |
+| S26 | 🔴 a line of 8 whose unit was capped at 4 after it was added                     | 422 `cart.max_per_order` naming the cap and the product; no order (`order-cap.test.ts` S4)                                           | validation         |
 | K1  | a guest's checkout, then the same request with the same key                      | 201 twice, the same order, `Idempotent-Replayed: true`; one order; the token in no column                                            | happy + round-trip |
 | K2  | a signed-in buyer, the same                                                      | the same order; the record is the account's                                                                                          | happy              |
 | K3  | the same key with another email                                                  | 422 `idempotency.key_reused`; one order                                                                                              | validation         |

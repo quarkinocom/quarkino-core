@@ -33,5 +33,7 @@ Eight migrations:
 - Wallet top-ups by bank transfer, the payment methods, and who may use a label are worked from the instance's own
   organisation too.
 - A module of yours that declares a payable kind must say `organizationOf`, or the instance does not start.
+- A guest's order that was joined to an account before the upgrade does not tie its buyer. One joined after it does,
+  where the buyer signs in with the basket they bought from.
 - An order an operator wrote before the upgrade and its customer paid online does not tie that person: they appear at
   the next thing they do themselves.

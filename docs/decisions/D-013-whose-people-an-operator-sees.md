@@ -88,8 +88,10 @@ What may an operator of one organisation see of a person, and what decides it?
   So a small organisation does not pay for the size of the instance. One with a hundred thousand
   customers of its own waits for its list, and a stored list is the thing to weigh again then.
 
-- A customer who bought as a guest and registered later is not seen until they do something signed
-  in. Their order is, as before.
+- A customer who bought as a guest is seen once they sign in with the basket they bought from: its
+  token shows that they placed the order. One who signs in from another device is not, until they do
+  something signed in; their order is seen, as before. That the address on an order is theirs is
+  never enough: a seller can type anybody's.
 - An operator's first sale to somebody who has an account and has never dealt with the organisation
   is made out to the address. The desk says that an account exists and no more, thirty times an
   hour for one operator, and each answer is on the audit log.

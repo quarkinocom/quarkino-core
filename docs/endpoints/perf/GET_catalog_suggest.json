@@ -1,0 +1,34 @@
+{
+  "id": "GET /catalog/suggest",
+  "tier": 1,
+  "p50": 111,
+  "p90": 148,
+  "p95": 181,
+  "p99": 272,
+  "mean": 116.82,
+  "rps": 85,
+  "successRate": 1,
+  "target": {
+    "good": 50,
+    "great": 30
+  },
+  "verdict": "fail",
+  "great": false,
+  "commit": "31446285",
+  "date": "2026-12-24T20:25:58.163Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v26.13.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 2007,
+      "entry": 3045,
+      "order": 6000
+    }
+  },
+  "note": "anonymous, the search box's default five, for a word every one of the 2 000 perf products holds in its title: the worst case for a keystroke. Titles only, off the folded-title trigram index, no count; over 3045 entry rows; ?q=bag; 10 connections"
+}

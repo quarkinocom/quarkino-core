@@ -61,6 +61,12 @@ export const CAPABILITIES = [
   // developer out of the box and by no operational role; an instance may grant
   // it to a support role it trusts to verify people.
   "second_factor_reset:manage",
+  // PUTTING A PHONE NUMBER IN FORCE for somebody who lost theirs (#252), without
+  // the code a change otherwise waits for. The second-factor reset's reasoning:
+  // it is the account-recovery power for an account that signs in by phone, on
+  // an operator's word that the caller is who they say they are, so it is held
+  // by the super-admin and the developer and by no operational role.
+  "phone_override:manage",
   // THE PAYMENTS QUEUE, for what is not an order's (M81 T81.8). Confirming or
   // refusing a receipt for a wallet top-up, or for a record a module declared
   // payable, writes money on an operator's word. An order's payment keeps

@@ -21,6 +21,12 @@ is in. The scenario asserts the empty answer **first**, then creates a collectio
 same endpoint returns it — so the empty response is proved to be an empty catalogue rather than a
 broken query, which is the ambiguity a single empty assertion leaves.
 
+## A card names its id
+
+Each card carries the collection's entry `id` beside its slug: it is what `?collectionId=` on
+`GET /catalog/products` takes, so a page with a filter panel and a sort goes from this list straight to
+the grid, without reading `GET /catalog/collections/{slug}` first only to learn the id.
+
 ## Collections here, and the other kind
 
 This is the _catalogue_ collection — a `collection` content type whose entries are products. It is
@@ -38,10 +44,11 @@ A guest keeps the public directive and its validator. A caller who sends a crede
 next reader. Both answers carry `Vary: Cookie, Authorization`. Proved in
 `test/endpoint/public/catalog.test.ts`.
 
-| #   | Given / When                                        | Then                                                                                                          | Class |
-| --- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----- |
-| S27 | an instance with no collections, then one published | 200 empty first, then the published collection                                                                | list  |
-| S28 | 🔒 the same URL as a guest, then signed in (F-057)  | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy |
+| #    | Given / When                                                                           | Then                                                                                                          | Class |
+| ---- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----- |
+| S27  | an instance with no collections, then one published                                    | 200 empty first, then the published collection                                                                | list  |
+| S27a | a collection with one member of two products; the card's `id` sent as `?collectionId=` | the card's `id` is the collection's entry id, and the list holds the member alone                             | happy |
+| S28  | 🔒 the same URL as a guest, then signed in (F-057)                                     | guest: the public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy |
 
 **Not applicable:** `validation` (paging only), `round-trip` (read-only), `unauth` and `forbidden`
 (public), `notfound` (takes no id), `conflict`, `ownership`, `feature-gate`, `locale`, `pii`,

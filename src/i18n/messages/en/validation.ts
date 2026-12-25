@@ -7,7 +7,7 @@
  */
 export const enValidation: Readonly<Record<string, string>> = {
   "validation.required": "This field is required.",
-  "validation.type": "Must be of type {type}.",
+  "validation.type": "Must be {type}.",
   "validation.minLength": "Must be at least {limit} character(s).",
   "validation.maxLength": "Must be at most {limit} character(s).",
   "validation.minItems": "Must have at least {limit} item(s).",
@@ -19,6 +19,22 @@ export const enValidation: Readonly<Record<string, string>> = {
   "validation.format": "Must be a valid {format}.",
   "validation.additionalProperties": "Unknown field.",
   "validation.invalid": "Invalid value.",
+  // The JSON-schema types and formats `validation.type` and `validation.format`
+  // name, in the reader's words (#221).
+  "validation.type_name.string": "text",
+  "validation.type_name.number": "a number",
+  "validation.type_name.integer": "a whole number",
+  "validation.type_name.boolean": "true or false",
+  "validation.type_name.object": "an object",
+  "validation.type_name.array": "a list",
+  "validation.type_name.null": "empty",
+  "validation.format_name.date": "date",
+  "validation.format_name.date_time": "date and time",
+  "validation.format_name.time": "time",
+  "validation.format_name.email": "email address",
+  "validation.format_name.uri": "web address",
+  "validation.format_name.uuid": "identifier",
+  "validation.format_name.binary": "file",
   // Domain-level "some fields need attention" (thrown as ValidationError with a
   // per-field map in `details.fields`, not from AJV request validation).
   "validation.failed": "Some fields need your attention.",

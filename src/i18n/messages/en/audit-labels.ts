@@ -22,6 +22,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.broadcast.cancelled": "Broadcast cancelled",
   "kernel_audit.broadcast.created": "Broadcast created",
   "kernel_audit.broadcast.deleted": "Broadcast deleted",
+  "kernel_audit.user.phone_override": "User phone override",
   "kernel_audit.broadcast.previewed": "Broadcast previewed",
   "kernel_audit.broadcast.sent": "Broadcast sent",
   "kernel_audit.broadcast.updated": "Broadcast updated",
@@ -372,4 +373,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.helpdesk.ticket.created": "Helpdesk ticket created",
   "kernel_audit.helpdesk.ticket.updated": "Helpdesk ticket updated",
   "kernel_audit.auth.otp.test_number": "Auth otp test number",
+  "kernel_audit.gift_packaging_option.create": "Gift packaging option create",
+  "kernel_audit.gift_packaging_option.update": "Gift packaging option update",
+  "kernel_audit.gift_packaging_option.delete": "Gift packaging option delete",
 };

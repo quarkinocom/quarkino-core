@@ -3,7 +3,7 @@ export const faAuth: Readonly<Record<string, string>> = {
   "auth.user_gone": "این کاربر دیگر وجود ندارد.",
   "auth.current_password_incorrect": "رمز عبور فعلی نادرست است.",
   "auth.password_reset_invalid":
-    "این پیوند بازنشانی گذرواژه دیگر معتبر نیست. یک درخواست تازه بفرستید.",
+    "این پیوند بازنشانی رمز عبور دیگر معتبر نیست. یک درخواست تازه بفرستید.",
   "auth.refresh_invalid": "توکن تازه‌سازی نامعتبر است.",
   "auth.handoff_invalid": "این پیوند ورود دیگر معتبر نیست. پیوند تازه‌ای بخواهید.",
   "auth.refresh_expired": "توکن تازه‌سازی منقضی شده است.",
@@ -14,7 +14,7 @@ export const faAuth: Readonly<Record<string, string>> = {
   "auth.otp.too_soon":
     "همین حالا کدی فرستاده شد. {seconds} ثانیهٔ دیگر می‌توانید دوباره درخواست کنید.",
   "auth.otp.identifier_not_allowed": "در این سامانه کد ورود به این نوع نشانی فرستاده نمی‌شود.",
-  "auth.otp.identifier_invalid": "این نه آدرس ایمیل است و نه شمارهٔ تلفن.",
+  "auth.otp.identifier_invalid": "این نه نشانی ایمیل است و نه شمارهٔ تلفن.",
   "auth.otp.channel_unavailable": "در حال حاضر کد ورود از این راه فرستاده نمی‌شود.",
   "auth.otp.code_length": "کد {length} رقم دارد.",
   "auth.otp_no_active_code": "کد فعالی برای این ایمیل وجود ندارد. یک کد جدید درخواست کنید.",
@@ -29,10 +29,10 @@ export const faAuth: Readonly<Record<string, string>> = {
   "auth.invalid_or_expired_google_credential": "اعتبارنامهٔ گوگل نامعتبر یا منقضی شده است.",
   "auth.google_credential_is_missing_required_profile":
     "اعتبارنامهٔ گوگل فیلدهای نمایه‌ای موردنیاز را ندارد.",
-  "auth.this_google_account_s_email_address": "آدرس ایمیل این حساب گوگل تأیید نشده است.",
+  "auth.this_google_account_s_email_address": "نشانی ایمیل این حساب گوگل تأیید نشده است.",
   "auth.refresh_reused":
     "این توکن تازه‌سازی قبلاً استفاده شده است. به‌عنوان اقدام احتیاطی همهٔ نشست‌ها خارج شدند.",
-  "auth.invalid_credentials": "ایمیل یا گذرواژه نادرست است.",
+  "auth.invalid_credentials": "ایمیل یا رمز عبور نادرست است.",
   "auth.impersonated_session_cannot_be_refreshed":
     "نشست پشتیبانی تمدیدشدنی نیست. از حالت جعل هویت خارج شوید و دوباره وارد شوید.",
   "auth.support_session_cannot_use_the_admin_area":

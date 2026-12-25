@@ -65,6 +65,7 @@ export const BUNDLES: BundleDef[] = [
     routes: [
       "src/routes/catalog/catalog.routes.ts",
       "src/routes/catalog/catalog-collections.routes.ts",
+      "src/routes/catalog/catalog-suggest.routes.ts",
     ],
     focus:
       "The storefront's read path: filtering, sorting, pagination, faceting and per-slug detail across products, collections and brands. It is the highest-traffic surface in the product and the one where an N+1 or a missing index is most expensive.",
@@ -3755,7 +3756,13 @@ export const BUNDLES: BundleDef[] = [
     areas: [],
     // F-277 joins it by ID for the same reason: removing a person's lost second step is the
     // other act on an account that only a named capability and a fresh step-up may do.
-    ids: ["POST /admin/users/{id}/absorb", "DELETE /admin/users/{id}/second-factor"],
+    // #252 joins it by ID for the same reason again: putting a number in force for a person who
+    // lost their phone is account recovery, behind a named capability and a fresh step-up.
+    ids: [
+      "POST /admin/users/{id}/absorb",
+      "DELETE /admin/users/{id}/second-factor",
+      "POST /admin/users/{id}/phone-override",
+    ],
     routes: ["src/routes/admin/user-merge.routes.ts", "src/routes/admin/user-sessions.routes.ts"],
     focus:
       "One account absorbing another (M81 T81.12): a person's rows and balance moved, an " +
@@ -4500,7 +4507,25 @@ export const BUNDLES: BundleDef[] = [
     ],
   },
   {
+    // The next id after main's last. Another open branch may take it too;
+    // whichever lands second renumbers.
     id: "T30.247",
+    title: "Admin gift packaging",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: ["admin-gift-packaging"],
+    routes: ["src/routes/admin/gift-packaging.routes.ts"],
+    focus:
+      "The wrappings a basket may choose, each priced per currency. The scenario class is MONEY " +
+      "THAT MUST AGREE: the basket, the preview and the placed order charge the same sum.",
+    extraAcs: [
+      "A list of prices sent on an edit replaces the old one, and the answer says the active currencies the option is offered nowhere in.",
+      "An option switched off or removed leaves the baskets that chose it on their next read; a placed order keeps its packaging line.",
+    ],
+  },
+  {
+    id: "T30.248",
     title: "The people of an organisation",
     lane: "L7",
     phase: 3,

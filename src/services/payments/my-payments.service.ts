@@ -4,6 +4,7 @@ import {
   listActivePaymentMethods,
 } from "../../repositories/payments/payment-method.repository.js";
 import {
+  findLatestPaymentTransactionsFor,
   findPaymentTransactionById,
   findPaymentTransactionByProviderRef,
   listPaymentTransactionsOf,
@@ -57,6 +58,36 @@ export async function toPaymentRecord(transaction: PaymentTransaction): Promise<
   const [method = null] = transaction.methodKey
     ? await findPaymentMethodsByKeys([transaction.methodKey])
     : [];
+  return recordOf(transaction, method);
+}
+
+/**
+ * The latest payment of each of several records of one kind, by the record's
+ * id, as their payer reads it: one read of the attempts and one of their
+ * methods for the whole page. A record with no attempt is absent.
+ */
+export async function latestPaymentRecordsFor(
+  relatedType: string,
+  relatedIds: readonly string[],
+): Promise<Map<string, PaymentRecord>> {
+  const latest = await findLatestPaymentTransactionsFor(relatedType, relatedIds);
+  const keys = [
+    ...new Set([...latest.values()].flatMap((tx) => (tx.methodKey ? [tx.methodKey] : []))),
+  ];
+  const methods = new Map(
+    (keys.length > 0 ? await findPaymentMethodsByKeys(keys) : []).map((m) => [m.key, m]),
+  );
+  const records = new Map<string, PaymentRecord>();
+  for (const [id, tx] of latest) {
+    records.set(id, recordOf(tx, tx.methodKey ? (methods.get(tx.methodKey) ?? null) : null));
+  }
+  return records;
+}
+
+function recordOf(
+  transaction: PaymentTransaction,
+  method: Awaited<ReturnType<typeof findPaymentMethodsByKeys>>[number] | null,
+): PaymentRecord {
   const offline = method ? method.isOffline : transaction.providerKey === "offline";
   const open = transaction.status === "PENDING" || transaction.status === "CLAIMED";
   return {

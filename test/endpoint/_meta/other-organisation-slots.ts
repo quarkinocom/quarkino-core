@@ -62,6 +62,7 @@ export const SLOTS: Readonly<Record<string, string>> = {
   "fiscal-documents {id}": "LegalDocument",
   "form-fields {id}": "FormFieldDefinition",
   "forms {id}": "Form",
+  "gift-packaging {id}": "GiftPackagingOption",
   "helpdesk/conversations {id}": "HelpdeskConversation",
   "helpdesk/conversations/messages {mid}": "HelpdeskMessage",
   "helpdesk/tickets {conversationId}": "HelpdeskConversation",

@@ -80,4 +80,17 @@ describe("AJV validation localization", () => {
     // The key is the field path `name`, not a human label.
     expect(Object.keys(res.json().error.details.fields)).toEqual(["name"]);
   });
+
+  it("names a type and a format in the reader's words, not as the schema spells them (#221)", async () => {
+    // «باید از نوع integer باشد» was what a Persian operator was told.
+    const fa = (await post({ email: "a@b.c", role: "a", age: "old" }, "fa")).json();
+    expect(fa.error.details.fields.age).toBe("باید عدد صحیح باشد.");
+    const en = (await post({ email: "a@b.c", role: "a", age: "old" }, "en")).json();
+    expect(en.error.details.fields.age).toBe("Must be a whole number.");
+  });
+
+  it("the sentence above the fields is in the reader's language too (#221)", async () => {
+    const fa = (await post({ role: "a" }, "fa")).json();
+    expect(fa.error.message).toMatch(/[\u0600-\u06FF]/);
+  });
 });

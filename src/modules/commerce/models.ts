@@ -56,6 +56,32 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     exportSection: "carts",
   }),
   defineModel({
+    model: "CartGiftPackaging",
+    scope: scoped("Cart"),
+    // Which wrapping a person's basket chose: theirs as the basket is.
+    personalData: {
+      holds: "personal",
+      link: { by: "parent", via: "Cart", through: "cart" },
+      export: "full",
+      erase: "delete",
+    },
+    retention: retained("goes with its cart."),
+    exportSection: "carts",
+  }),
+  defineModel({
+    model: "GiftPackagingOption",
+    scope: scoped(),
+    // A shop's wrapping catalogue: a box and its picture, nobody's data.
+    personalData: NO,
+    retention: retained(),
+  }),
+  defineModel({
+    model: "GiftPackagingPrice",
+    scope: scoped("GiftPackagingOption"),
+    personalData: NO,
+    retention: retained("goes with its option."),
+  }),
+  defineModel({
     model: "CartLine",
     scope: scoped("Cart"),
     personalData: {

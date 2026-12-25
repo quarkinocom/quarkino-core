@@ -349,7 +349,7 @@ describe("M30 bundle map covers the whole surface", () => {
       // session alone decides whose they are.
       "T30.246",
       // #222, D-013: the people of an organisation. Two endpoints, a door of their own.
-      "T30.247",
+      "T30.248",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

@@ -83,3 +83,7 @@ no feature. `locale`: no translatable content; a scope's label is the declaring 
   (`docs/endpoints/perf/GET_admin_service_clients.json`): p95 31 ms, p50 19 ms, against 300 clients
   of two keys each, one live and one revoked, on the built artifact. An instance will hold tens of
   clients; 300 is there so the count of live keys has something to count.
+
+## In the reader's language (#221)
+
+Each of `availableScopes` carries its `label` and `description` in the reader's language where the catalogue words it, with `labelKey` and `descriptionKey`; a scope it has no words for keeps its own and null keys (`test/endpoint/admin/service-clients.test.ts`, `test/contract/client-scope-labels.test.ts`).

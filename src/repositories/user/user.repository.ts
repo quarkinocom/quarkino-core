@@ -797,6 +797,23 @@ export function applyPendingPhoneChange(id: string, phone: string) {
 }
 
 /**
+ * A number an operator puts in force for a person who lost theirs (#252).
+ * Unproved: `phoneVerifiedAt` is cleared, and set again the first time a code
+ * sent to the number signs the person in, so it counts for no step-up until
+ * then. A pending change is dropped: this is the number now. Tracked, as every
+ * write of `phone` is, so the step-up cooldown reads it.
+ */
+export function overrideUserPhone(id: string, phone: string) {
+  return writeUserTracked(id, {
+    phone,
+    phoneVerifiedAt: null,
+    pendingPhone: null,
+    pendingPhoneCodeHash: null,
+    pendingPhoneExpiresAt: null,
+  });
+}
+
+/**
  * A number an identity provider vouches for (M81 T81.11), on an account that
  * has none or has this one unverified. Tracked, as every write of `phone` is.
  * A pending change is left alone: it is the person's own request for another

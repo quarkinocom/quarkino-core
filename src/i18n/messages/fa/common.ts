@@ -92,7 +92,7 @@ export const faCommon: Readonly<Record<string, string>> = {
     "اشتراک‌های وب‌هوک متعلق به کل سامانه‌اند و تنها اپراتوری که از طرف کل سامانه عمل می‌کند آن‌ها را مدیریت می‌کند.",
   "webhook.url_invalid": "این نشانی برای ارسال وب‌هوک معتبر نیست.",
   "webhook.url_not_https": "وب‌هوک فقط از راه https فرستاده می‌شود.",
-  "webhook.url_private": "وب‌هوک به میزبان خصوصی، loopback یا محلی فرستاده نمی‌شود.",
+  "webhook.url_private": "وب‌هوک به میزبان خصوصی، خودِ همین دستگاه یا شبکهٔ محلی فرستاده نمی‌شود.",
   "webhook.event_unknown": "رویداد دامنه‌ای با کلید «{event}» در این سامانه تعریف نشده است.",
   "webhook.delivery_not_found": "این اشتراک چنین ارسالی ندارد.",
   "webhook.delivery_pending":
@@ -120,7 +120,7 @@ export const faCommon: Readonly<Record<string, string>> = {
   "broadcast.asset_unknown": "چنین فایلی وجود ندارد.",
   "broadcast.class_switched_off":
     "پیام‌های همگانی این دسته خاموش‌اند: رویداد اعلان «{event}» غیرفعال است.",
-  "broadcast.kind_feature_off": "این نوع کانال در این نمونه خاموش است.",
+  "broadcast.kind_feature_off": "این نوع کانال در این سامانه خاموش است.",
   "broadcast.kill_switch": "کانال‌های هزینه‌دار خاموش‌اند (کلید قطع).",
   "broadcast.queue_unavailable":
     "این پخش به صف نرفت، پس ارسال نشد و هنوز پیش‌نویس است. کمی بعد دوباره تلاش کنید.",
@@ -147,5 +147,5 @@ export const faCommon: Readonly<Record<string, string>> = {
   "documents.body_too_long": "متن بیش از حد طولانی است.",
   "documents.locale_invalid": "این یک کد زبان نیست.",
   "broadcast.service_needs_confirmation":
-    "پیام خدماتی چیزی نمی‌فروشد و رضایتی نمی‌پرسد. با confirmService: true بگویید که چنین است، یا کلاس را حذف کنید تا بازاریابی فرستاده شود.",
+    "پیام خدماتی چیزی نمی‌فروشد و رضایتی نمی‌پرسد. با `confirmService: true` بگویید که چنین است، یا کلاس را حذف کنید تا بازاریابی فرستاده شود.",
 };

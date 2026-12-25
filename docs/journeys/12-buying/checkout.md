@@ -115,6 +115,38 @@ flowchart TD
 
 **If, and else.** None: an empty list; the page still may call "pay", which uses the default provider and not this list. A method whose provider declares a required credential or setting the method does not hold is not listed [src/services/payments/method-credentials.ts]. A lower-case currency: not matched against a method that lists its currencies. Instructions are not here; they come when the payment starts. Titles are as the operator typed them, in one language. The online methods in the list cannot be chosen: `POST /checkout/{orderId}/pay` takes no method. Only an offline one's `key` is used. To choose an online one, a signed-in buyer needs the `payments` switch and [paying for a record](../13-money/paying-for-a-record.md).
 
+### J5. The last step shows the order's money before it is placed
+
+**Where they are.** The review step, with a method, an address and perhaps store credit chosen.
+
+1. The page sends what it will send to place the order, without `consentAccepted` →
+   `POST /checkout/preview` → 200 `{currencyCode, money{subtotalMinor, giftPackagingMinor, discountMinor, shippingMinor,
+taxMinor, totalMinor}, wallet, payableMinor, expectedTotalMinor}`, `private, no-store`. A wrapping
+   chosen in the basket is a line of the order: inside `subtotalMinor`, and said apart in
+   `giftPackagingMinor`; the order holds it as a line with `origin: "gift_packaging"`, at 0 for a
+   free wrapping, so the order always says which one was chosen.
+2. The server prices it as `POST /checkout/` does, through the same steps and the same composition:
+   the lines at today's prices, the codes, the delivery to that address, the tax of that place, the
+   billing country's refusal. With `useWallet`, `wallet{appliedMinor, shortfallMinor}` is what the
+   balance would cover and what is left to pay; `payableMinor` is that rest
+   [src/services/checkout/checkout.service.ts, `previewCheckout`].
+3. The page shows the figures and, when the buyer confirms, sends `POST /checkout/` with
+   `expectedTotalMinor` from the preview: a total that moved in between is refused 409
+   `checkout.price_changed`, and nothing is charged that was not shown.
+
+**Result.** No order, no hold, no wallet hold, no audit: an earlier unpaid order of the basket is not
+superseded. The basket is read as `GET /cart/` reads it, so a line sold since is pruned and a code
+that no longer applies is dropped, as that read does; a signed-in buyer's wallet is opened by the
+read if they had none.
+
+**If, and else.** Each refusal is the order's: 400 for a body the order would refuse (a missing
+method or address; `consentAccepted` is not part of this body), 403 for a guest where the shop takes
+none, 404 with the `checkout` switch off, 409 for a held piece or an empty basket, 422 for a missing
+required field, a wallet refusal or a billing country the shop does not sell to. The general ceiling
+is 20 a minute.
+
+**Can it be taken back.** Nothing to take back.
+
 ## Seen as a product
 
 1. **Fixed (F-203, F-140):** a delivery method with windows, a form or several services can be bought: the body takes `deliverySlotId`, `deliveryDate`, `deliveryFormAnswers` and `shippingMethodKey`.
@@ -127,10 +159,11 @@ flowchart TD
    still frozen beside it. See [terms documents](terms-documents.md).
 6. A 409 that names no piece, and is the same for one's own open order.
 7. **Fixed:** `POST /checkout/` takes `Idempotency-Key`. A repeat after a lost answer, with the same key and body, is answered with the order the first press placed and places none; a guest's record is named by a hash of the cart token. A client that sends no key is answered as before: a second press without one supersedes the first order (item 8), and does not answer it again ([the repeat](#j1-a-customer-checks-out-a-piece-to-be-delivered)).
-8. **Fixed:** a buyer who changes the basket's delivery or address and checks out again was refused on their own piece; the unpaid order is now superseded by the new checkout. A guest who signed in in between is not reached, and is refused on the guest order's pieces until it is paid, cancelled or expires.
+8. **Fixed:** a buyer who changes the basket's delivery or address and checks out again was refused on their own piece; the unpaid order is now superseded by the new checkout. **Fixed (#277):** a guest who signed in in between is reached too: the sign-in's merge gives the account the guest's unpaid order of that basket, proved by its token, and the account's checkout supersedes it.
 9. A buyer gets nothing in writing until the order is paid, and a guest gets no link back to it.
 10. `price_changed` carries bare numbers; the currency is not beside them.
-11. `expectedTotalMinor` is optional; a client that forgets it charges what it never showed.
+11. `expectedTotalMinor` is optional; a client that forgets it charges what it never showed. The
+    preview (J5) answers the figure to send.
 12. `customer_required_fields` are read from the address, so a basket of files must send an address to send a phone number.
 
 ## Operations told here
@@ -139,3 +172,4 @@ flowchart TD
 | ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
 | `POST /checkout/`               | J1, J2, J3 | [POST_checkout.md](../../endpoints/scenarios/checkout/POST_checkout.md)                               |
 | `GET /checkout/payment-methods` | J4         | [GET_checkout_payment_methods.md](../../endpoints/scenarios/checkout/GET_checkout_payment_methods.md) |
+| `POST /checkout/preview`        | J5         | [POST_checkout_preview.md](../../endpoints/scenarios/checkout/POST_checkout_preview.md)               |

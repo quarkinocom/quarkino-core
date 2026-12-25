@@ -78,6 +78,7 @@ describe("the slot", () => {
     "commerce:commerce.shipments",
     "commerce:commerce.stock-movements",
     "commerce:commerce.inventory-items",
+    "commerce:commerce.gift-packaging-prices",
   ];
   /**
    * The checks the core's units contribute. The lists above are the core's:
@@ -545,6 +546,19 @@ describe("#1331: every table holding amounts in a currency holds its minor unit"
             acquisitionCurrencyCode: "USD",
             acquisitionCostBaseMinor: 50,
             acquisitionRateApplied: "0.5",
+          },
+        }),
+    ],
+    [
+      "GiftPackagingPrice",
+      "giftPackagingPrices",
+      false,
+      async () =>
+        prisma.giftPackagingPrice.create({
+          data: {
+            option: { create: { key: `wrap-${next()}`.toLowerCase(), name: "Box" } },
+            currencyCode: "USD",
+            amountMinor: 450,
           },
         }),
     ],

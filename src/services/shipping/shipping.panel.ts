@@ -36,10 +36,29 @@ export const shippingSalePanel = defineSalePanel({
       labelKey: "sale_rules.shipping.allowed_methods",
       hintKey: "sale_rules.shipping.allowed_methods_hint",
     },
+    {
+      key: "shipping_free_threshold_basis",
+      type: "select",
+      labelKey: "sale_rules.shipping.free_threshold_basis",
+      hintKey: "sale_rules.shipping.free_threshold_basis_hint",
+      options: [
+        {
+          value: "before_discount",
+          labelKey: "sale_rules.shipping.free_threshold_before_discount",
+        },
+        { value: "after_discount", labelKey: "sale_rules.shipping.free_threshold_after_discount" },
+      ],
+    },
   ],
   defaults: {
     shipping_active: true,
     // Empty ⇒ every enabled method is allowed (today's behaviour).
     shipping_allowed_methods: [],
+    // What a "free over X" threshold is measured against: the basket before
+    // its codes' discount, as it always was, unless the shop says after. Both
+    // are common (Shopify's free-shipping rate reads the cart after discounts,
+    // WooCommerce lets the shop choose with "apply minimum order rule before
+    // coupon discount"), so the default keeps what this shop already did.
+    shipping_free_threshold_basis: "before_discount",
   },
 });

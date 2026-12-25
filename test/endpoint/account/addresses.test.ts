@@ -338,6 +338,28 @@ describe("POST /me/addresses/ — save one", () => {
   });
 });
 
+describe("POST and PATCH /me/addresses — a family name is optional", () => {
+  it("S11 201 round-trip — an address with no lastName is saved, and reads back null", async () => {
+    const user = await asUser(app);
+    const { lastName: _dropped, ...oneName } = MILAN;
+    const res = await create(user.cookie, oneName);
+    expect(res.statusCode, res.body).toBe(201);
+    const { address } = res.json();
+    expect(address.lastName).toBeNull();
+    expect(Object.keys(address).sort()).toEqual(ADDRESS_KEYS);
+    await expectPersisted("address", { id: address.id }, { firstName: "Sofia", lastName: null });
+  });
+
+  it("S9 200 — a lastName is cleared with null, and an empty one is still refused", async () => {
+    const user = await asUser(app);
+    const id = await saved(user.cookie, MILAN);
+    const cleared = await edit(user.cookie, id, { lastName: null });
+    expect(cleared.statusCode, cleared.body).toBe(200);
+    expect(cleared.json().address.lastName).toBeNull();
+    expectValidationError(await edit(user.cookie, id, { lastName: "" }), "lastName");
+  });
+});
+
 describe("POST and PATCH /me/addresses — an address that names its place", () => {
   const TEHRAN = {
     firstName: "Sara",

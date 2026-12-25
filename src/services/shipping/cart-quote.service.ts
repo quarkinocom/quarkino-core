@@ -8,6 +8,7 @@ import { buildPriceContext } from "../catalog/price.service.js";
 import { resolveActiveLines } from "../cart/cart-lines.js";
 import { buildShippingLine } from "./shipping-line.js";
 import { resolveShippingOffers, type ResolveOffersInput } from "./shipping.service.js";
+import { resolveCartDiscounts } from "../coupon/coupon-cart.service.js";
 
 /**
  * What the shop would charge to ship THIS basket to a destination (F-494).
@@ -51,8 +52,14 @@ export async function quoteShippingForCart(
       data: entries.get(line.productId)?.data ?? null,
     }),
   );
+  // The codes, as checkout reads them: what they take off (for a threshold the
+  // shop measures after the discount) and whether one pays the delivery. Read
+  // only; a code that no longer applies is dropped by the cart's own read.
+  const discounts = await resolveCartDiscounts(cart, lines, priceCtx.currency);
   return resolveShippingOffers({
     ...destination,
+    discountMinor: discounts.discountMinor,
+    freeShippingByCode: discounts.freeShipping,
     currency: priceCtx.currency,
     lines: shippingLines,
     subtotalMinor: shippingLines.reduce((sum, l) => sum + l.unitPriceMinor * l.quantity, 0),

@@ -39,6 +39,7 @@ import { myOrderClaimRoutes, myClaimRoutes } from "../../routes/order/claim.rout
 import catalogRoutes from "../../routes/catalog/catalog.routes.js";
 import serialVerificationRoutes from "../../routes/inventory/verification.routes.js";
 import catalogCollectionRoutes from "../../routes/catalog/catalog-collections.routes.js";
+import catalogSuggestRoutes from "../../routes/catalog/catalog-suggest.routes.js";
 import publicMembershipPlanRoutes from "../../routes/membership/public-plans.routes.js";
 import cartRoutes from "../../routes/cart/cart.routes.js";
 import shippingRoutes from "../../routes/shipping/shipping.routes.js";
@@ -59,6 +60,7 @@ import adminOrderRoutes from "../../routes/admin/orders.routes.js";
 import adminReservationRoutes from "../../routes/admin/reservations.routes.js";
 import adminOrderWorkflowRoutes from "../../routes/admin/order-workflow.routes.js";
 import adminShippingRoutes from "../../routes/admin/shipping.routes.js";
+import adminGiftPackagingRoutes from "../../routes/admin/gift-packaging.routes.js";
 import adminCouponRoutes from "../../routes/admin/coupons.routes.js";
 import adminCouponRulebookRoutes from "../../routes/admin/coupon-rulebooks.routes.js";
 import adminCampaignRoutes from "../../routes/admin/campaigns.routes.js";
@@ -97,6 +99,7 @@ export const commerceModule = defineModule({
     { scope: "public", prefix: "/catalog", feature: "catalog", plugin: catalogRoutes },
     { scope: "public", prefix: "/inventory", feature: "catalog", plugin: serialVerificationRoutes },
     { scope: "public", prefix: "/catalog", feature: "catalog", plugin: catalogCollectionRoutes },
+    { scope: "public", prefix: "/catalog", feature: "catalog", plugin: catalogSuggestRoutes },
     // The membership SHELF (#1043, M48 T48.1a AC6). Its own prefix rather than a
     // corner of `/catalog`: a plan is not a product — it is priced by one — and
     // the two answer different questions, which `/membership/plans` keeps
@@ -151,6 +154,13 @@ export const commerceModule = defineModule({
       plugin: adminOrderWorkflowRoutes,
     },
     { scope: "admin", prefix: "/shipping", feature: "shipping", plugin: adminShippingRoutes },
+    // The gift wrapping a basket may choose, priced per currency.
+    {
+      scope: "admin",
+      prefix: "/gift-packaging",
+      feature: "cart",
+      plugin: adminGiftPackagingRoutes,
+    },
     { scope: "admin", prefix: "/coupons", feature: "coupons", plugin: adminCouponRoutes },
     // The promotion behind the codes (M55 T55.4c). Its own prefix rather than a
     // sub-path of `/coupons`: a rulebook outlives any one code and T55.4d puts

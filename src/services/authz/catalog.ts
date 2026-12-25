@@ -201,6 +201,10 @@ export const RESOURCES: readonly ResourceDef[] = [
   // it by shape: whoever may edit a profile may not thereby open an account that
   // asked for more than a password. `destroy`, because what is done is a removal.
   { key: "users.second_factor", group: "people", actions: ["destroy"] },
+  // PUTTING A NUMBER IN FORCE without its code (#252). Its own sub-resource on the
+  // same precedent: whoever may edit a profile may ask for a number to be changed,
+  // which waits for the code; only this puts one in force on an operator's word.
+  { key: "users.phone_override", group: "people", actions: ["create"] },
   // MINTING STORE CREDIT (#942). Its own sub-resource on the `users.tax_confirm`
   // precedent immediately above, and for a sharper version of the same reason.
   //

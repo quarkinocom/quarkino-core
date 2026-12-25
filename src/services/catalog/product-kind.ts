@@ -66,10 +66,34 @@ export const SERVICE_KIND = defineLineKind({
 /** What commerce contributes to its own slot. */
 export const BUILT_IN_LINE_KINDS = [PHYSICAL_KIND, DIGITAL_KIND, SERVICE_KIND] as const;
 
+/**
+ * The gift wrapping a basket chose, as a line of its order: taxed where the
+ * goods are delivered, but no parcel of its own, no weight, no stock.
+ *
+ * Stored on the line (`GIFT_PACKAGING`) so every later reader (the desk's
+ * recomposition, an edit, a return) reads the same answer checkout did, rather
+ * than reading `PHYSICAL` and weighing a box that never ships alone. It is not
+ * a kind a product may be: it is never offered in the product editor, and no
+ * module contributes it.
+ */
+export const GIFT_PACKAGING_KIND = defineLineKind({
+  key: "gift_packaging",
+  label: "Gift packaging",
+  // Taxed as the goods it wraps are: the physical kind's supply, asked of it.
+  supply: PHYSICAL_KIND.implementation.supply,
+  requiresShipping: false,
+  holdsStock: false,
+  needsAccount: false,
+  deliversDownloads: false,
+});
+
 export const DEFAULT_PRODUCT_KIND: ProductKind = storedKind(PHYSICAL_KIND.key);
 
 const BUILT_IN: ReadonlyMap<string, LineKind> = new Map(
-  BUILT_IN_LINE_KINDS.map((kind) => [storedKind(kind.key), kind.implementation]),
+  [...BUILT_IN_LINE_KINDS, GIFT_PACKAGING_KIND].map((kind) => [
+    storedKind(kind.key),
+    kind.implementation,
+  ]),
 );
 
 /** The id a `product_kind` field names in `config.optionsFrom`. */

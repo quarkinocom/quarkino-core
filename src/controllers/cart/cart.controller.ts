@@ -6,6 +6,7 @@ import {
   setCartGift,
   setCartNote,
   setLineQuantity,
+  swapLineUnit,
   type CartView,
 } from "../../services/cart/cart.service.js";
 import { resolveCartForRequest as resolveCart } from "../../services/cart/cart-session.js";
@@ -26,6 +27,14 @@ import { resolveMessage } from "../../i18n/message-catalog.js";
  * T27.8).
  */
 async function sendCart(request: FastifyRequest, reply: FastifyReply, view: CartView, code = 200) {
+  return reply
+    .header("cache-control", "private, no-store")
+    .code(code)
+    .send({ cart: await cartPayload(request, view) });
+}
+
+/** The cart as every cart answer carries it, its dropped codes' reasons in the reader's language. */
+export async function cartPayload(request: FastifyRequest, view: CartView) {
   const locale = await resolveRequestLocale(request);
   const couponsDropped = view.couponsDropped.map((drop) => ({
     code: drop.code,
@@ -34,10 +43,14 @@ async function sendCart(request: FastifyRequest, reply: FastifyReply, view: Cart
       fallback: drop.reasonKey,
     }),
   }));
-  return reply
-    .header("cache-control", "private, no-store")
-    .code(code)
-    .send({ cart: { ...view, couponsDropped } });
+  const giftPackagingDropped = view.giftPackagingDropped
+    ? {
+        reason: resolveMessage(view.giftPackagingDropped.reasonKey, locale, {
+          fallback: view.giftPackagingDropped.reasonKey,
+        }),
+      }
+    : null;
+  return { ...view, couponsDropped, giftPackagingDropped };
 }
 
 export async function getCart(request: FastifyRequest, reply: FastifyReply) {
@@ -68,11 +81,23 @@ export async function postLine(
 }
 
 export async function patchLine(
-  request: FastifyRequest<{ Params: { lineKey: string }; Body: { quantity: number } }>,
+  request: FastifyRequest<{
+    Params: { lineKey: string };
+    Body: { quantity?: number; productUnitId?: string };
+  }>,
   reply: FastifyReply,
 ) {
   const cart = await resolveCart(request, reply);
-  const updated = await setLineQuantity(cart, request.params.lineKey, request.body.quantity);
+  const { quantity, productUnitId } = request.body;
+  const updated = productUnitId
+    ? await swapLineUnit(
+        cart,
+        request.params.lineKey,
+        productUnitId,
+        storefrontReadScope(request),
+        quantity,
+      )
+    : await setLineQuantity(cart, request.params.lineKey, quantity!);
   return sendCart(
     request,
     reply,
@@ -101,11 +126,13 @@ export async function deleteLine(
 }
 
 export async function postGift(
-  request: FastifyRequest<{ Body: { giftPackaging: boolean; note?: string | null } }>,
+  request: FastifyRequest<{
+    Body: { giftPackaging?: boolean; giftPackagingKey?: string | null; note?: string | null };
+  }>,
   reply: FastifyReply,
 ) {
   const cart = await resolveCart(request, reply);
-  let updated = await setCartGift(cart, request.body.giftPackaging);
+  let updated = await setCartGift(cart, request.body);
   if (request.body.note !== undefined) updated = await setCartNote(updated, request.body.note);
   return sendCart(
     request,

@@ -1,5 +1,6 @@
 import { defineReferenceData } from "../../data/reference/define.js";
 import { tableStore } from "../../data/reference/stores.js";
+import { seedLocale, seedText } from "../../data/reference/seed-text.js";
 
 /**
  * Commerce's pricing reference data (M71 T71.4): the `default` customer group,
@@ -21,12 +22,13 @@ export const customerGroups = defineReferenceData({
   // demotes this one, and a sync that promoted it back would leave two.
   converge: [],
   default: ["isDefault", "name", "taxExempt", "priceDisplayMode", "sortOrder"],
-  rows: () => [
+  rows: async (context, tx) => [
     {
       key: "default",
       fields: {
         isDefault: true,
-        name: "Retail",
+        // In the instance's language (#221).
+        name: seedText("customer_group.seed.default.name", await seedLocale(context, tx), "Retail"),
         taxExempt: false,
         priceDisplayMode: "INCLUSIVE",
         sortOrder: 0,

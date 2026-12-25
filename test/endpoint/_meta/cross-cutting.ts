@@ -105,6 +105,14 @@ export interface CrossCuttingFile {
 export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
   // --- one rule, asserted across every endpoint it could reach --------------
 
+  "cart/order-cap.test.ts": {
+    methods: ["GET", "PATCH", "POST"],
+    reason:
+      "the per-order cap of a unit (`maxPerOrder`) — set on the unit's thresholds, said on the " +
+      "product's page, and refused at every door that sets a quantity: adding a line, changing its " +
+      "quantity, and checkout. One rule across those doors; the endpoints are instruments.",
+  },
+
   "admin/acting-organization.test.ts": {
     methods: ["GET"],
     reason:

@@ -118,6 +118,18 @@ describe("POST /checkout/ — a new checkout of a basket supersedes its unpaid o
       supersededBy: newId,
       orderNumber: replaced.orderNumber,
     });
+    // Its buyer is told the system replaced it, in a ready reason.
+    const looked = await app.inject({
+      method: "POST",
+      url: "/orders/lookup",
+      remoteAddress: anIp(),
+      payload: { orderNumber: earlier.orderNumber, email: "guest@example.com" },
+    });
+    expect(looked.statusCode, looked.body).toBe(200);
+    expect(looked.json().order.cancellation).toMatchObject({
+      by: "system",
+      reasonKey: "superseded",
+    });
 
     // One piece, one hold, the new order's.
     const holds = await prisma.reservation.findMany({ where: { status: "ACTIVE" } });

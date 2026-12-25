@@ -120,6 +120,8 @@ describe("basket lines, holds and codes (#12)", () => {
     const bought = await addCartLine(cart.id, bag.id, 1000);
     const kept = await addCartLine(cart.id, later1.id, 1000);
     await prisma.cart.update({ where: { id: cart.id }, data: { giftPackaging: true, note: "x" } });
+    const box = await prisma.giftPackagingOption.create({ data: { key: "box", name: "Box" } });
+    await prisma.cartGiftPackaging.create({ data: { cartId: cart.id, optionId: box.id } });
     const take = (line: typeof bought) =>
       prisma.$transaction((tx) =>
         takeOrderOutOfCart(cart.id, { id: randomUUID(), lines: [line] }, tx),
@@ -127,8 +129,12 @@ describe("basket lines, holds and codes (#12)", () => {
 
     await take(bought);
     expect(await cartOf(cart.id)).toMatchObject({ lines: [{ id: kept.id }], note: "x" });
+    // A basket with something left keeps its wrapping, which box included.
+    expect(await prisma.cartGiftPackaging.count({ where: { cartId: cart.id } })).toBe(1);
     await take(kept);
     expect(await cartOf(cart.id)).toMatchObject({ lines: [], note: null, giftPackaging: false });
+    // An emptied basket starts afresh: the next one is not wrapped in this box.
+    expect(await prisma.cartGiftPackaging.count({ where: { cartId: cart.id } })).toBe(0);
   });
 
   it("🔴 F-142: a basket past the last bounded tier pays the last tier", () => {

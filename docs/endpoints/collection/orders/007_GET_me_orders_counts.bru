@@ -1,0 +1,20 @@
+meta {
+  name: How many of my orders each state group holds
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/me/orders/counts
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/orders/counts
+  Tier: authenticated-read · Auth: user
+}

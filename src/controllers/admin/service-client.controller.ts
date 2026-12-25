@@ -12,6 +12,7 @@ import {
   type UpdateServiceClientInput,
 } from "../../services/clients/service-clients.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 
 /**
  * Service clients at the desk (M81 T81.13).
@@ -24,7 +25,9 @@ export async function getServiceClients(
   request: FastifyRequest<{ Querystring: ListQueryInput }>,
   reply: FastifyReply,
 ) {
-  return reply.code(200).send(await listServiceClients(request.query));
+  return reply
+    .code(200)
+    .send(await listServiceClients(request.query, await resolveRequestLocale(request)));
 }
 
 export async function getServiceClientById(

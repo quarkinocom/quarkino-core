@@ -47,14 +47,14 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                   | The answer                               | What the person sees                     | What next                                         |
-| --------------------------------------------------- | ---------------------------------------- | ---------------------------------------- | ------------------------------------------------- |
-| The person gave the shop no address                 | 200, `email: null`                       | A name and no way to write               | Look at their order or ticket                     |
-| The address is on the account and in no record here | 200, empty, as for an address nobody has | Nothing                                  | Nothing. Saying more would say who has an account |
-| The person has no name                              | 200, both names null                     | An empty name                            | Show the email held here, else "No name"          |
-| They bought as a guest and registered later         | 200, absent                              | Nothing, though the order is in the list | They appear when they do something signed in      |
-| A filter of the accounts' list, such as `status`    | 400 with the field                       | The filter's own message                 | There is none here: the account is not the shop's |
-| The operator speaks for the instance                | 200, the acting organisation's people    | The same rows, not more                  | The accounts are at `people.users`                |
+| What is different                                         | The answer                               | What the person sees                     | What next                                                                                 |
+| --------------------------------------------------------- | ---------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| The person gave the shop no address                       | 200, `email: null`                       | A name and no way to write               | Look at their order or ticket                                                             |
+| The address is on the account and in no record here       | 200, empty, as for an address nobody has | Nothing                                  | Nothing. Saying more would say who has an account                                         |
+| The person has no name                                    | 200, both names null                     | An empty name                            | Show the email held here, else "No name"                                                  |
+| They bought as a guest and signed in from another browser | 200, absent                              | Nothing, though the order is in the list | They appear when they do something signed in; from the same browser they are here at once |
+| A filter of the accounts' list, such as `status`          | 400 with the field                       | The filter's own message                 | There is none here: the account is not the shop's                                         |
+| The operator speaks for the instance                      | 200, the acting organisation's people    | The same rows, not more                  | The accounts are at `people.users`                                                        |
 
 **What else changes.** Nothing. Reading the list is not audited.
 
@@ -93,7 +93,7 @@ list when the last record that ties them is purged.
 1. An organisation cannot take its people out as a file, bring some in, or keep a filtered list yet
    (quarkinocom/quarkino-core#296).
 2. Nor can it write to them together: broadcasts and newsletter subscribers are the instance's.
-3. Nothing tells the operator that a guest's order belongs to somebody who registered since. The order is seen, the
+3. Nothing tells the operator that a guest's order belongs to somebody who signed in elsewhere since. The order is seen, the
    person is not.
 
 ## Operations told here

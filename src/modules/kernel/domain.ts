@@ -90,6 +90,8 @@ export const KERNEL_DOMAIN = {
     "users:merge",
     // F-277: removing a lost second step for somebody else.
     "second_factor_reset:manage",
+    // #252: putting a number in force for somebody who lost theirs.
+    "phone_override:manage",
     // M81 T81.13: the callers that are not people, and their keys.
     "service_clients:manage",
     // M81 T81.4: what the live connections are doing, read.

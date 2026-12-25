@@ -8,7 +8,7 @@ export const faTranslation: Readonly<Record<string, string>> = {
   "translation.entity_type_not_translatable": "«{entityType}» یک نوع موجودیتِ قابل ترجمه نیست.",
   "translation.rows_are_the_instances":
     "این رکورد بین همهٔ سازمان‌ها مشترک است، پس فقط تیم خود سامانه یا دارندهٔ این مجوز برای همهٔ سازمان‌ها می‌تواند آن را ترجمه کند.",
-  "translation.entity_not_found": "موجودیتِ موردنظر برای ترجمه یافت نشد.",
+  "translation.entity_not_found": "موجودیتِ موردنظر برای ترجمه پیدا نشد.",
   "translation.option_value_unknown":
     "برچسب گزینه به مقداری ارجاع می‌دهد که جزو گزینه‌های مبدأ نیست: {value}.",
 };

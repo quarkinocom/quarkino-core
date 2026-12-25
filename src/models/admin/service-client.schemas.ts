@@ -133,8 +133,19 @@ const clientScopeSchema = {
   additionalProperties: false,
   properties: {
     key: { type: "string" },
-    label: { type: "string" },
-    description: { type: "string" },
+    label: { type: "string", description: "Its name, in the reader's language (#221)." },
+    labelKey: {
+      type: ["string", "null"],
+      description: "The catalogue key of `label`; null where its unit names none.",
+    },
+    description: {
+      type: "string",
+      description: "What it lets a client do, in the reader's language.",
+    },
+    descriptionKey: {
+      type: ["string", "null"],
+      description: "The catalogue key of `description`; null where its unit names none.",
+    },
   },
   required: ["key", "label", "description"],
 } as const;

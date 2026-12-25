@@ -115,6 +115,17 @@ knows at once [src/services/clients/client-versions.ts].
    [src/services/settings/public-settings.ts]. Images are addresses, ready to use.
 2. The site draws what is there and leaves out what is not: a key that is not public is absent, not
    `null`.
+3. Facts the shop shows that are not one of those keys (opening hours by weekday, the seals and
+   certificates in the footer, a second address) → `GET /content/singletons/{key}`, a singleton the
+   operator defines for them, such as `site-footer` with a repeating group `openingHours`
+   (`day`, `opens`, `closes`) and a group `trustSeals` (`image`, `url`, `label`). Its fields are typed,
+   translated per language and published like any entry, and its read is negotiated as an entry's is
+   (`reading-the-site.md`, J4). The core has no public setting key for such facts, and adds none:
+   each key on the public list is one more value every instance carries and the panel shows, the shape
+   of opening hours or of a seal differs from shop to shop, and a national scheme's seal is one shop's
+   business, not the core's. A singleton is the same answer the mature headless systems give (a single
+   type in Strapi, a singleton in Directus, a metaobject in Shopify): site-wide content the operator
+   shapes, rather than settings the platform names.
 
 **Result.** The page matches the panel, within five minutes.
 

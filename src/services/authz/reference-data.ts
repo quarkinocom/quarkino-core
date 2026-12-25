@@ -9,6 +9,7 @@ import { captureChanges } from "../history/capture.js";
 import { invalidateRole } from "./capability-resolver.js";
 import { capabilityGrantsFor } from "./capability-registry.js";
 import { SYSTEM_ROLES } from "./system-roles.js";
+import { seedLocale, seedText } from "../../data/reference/seed-text.js";
 
 /**
  * The five system roles and their grants, as the kernel's reference data (M71
@@ -146,17 +147,20 @@ export const systemRoles = defineReferenceData({
   since: "1.0.0",
   converge: ["level", "sortOrder", "isSystem", "grants"],
   default: ["name", "description"],
-  rows: () =>
-    SYSTEM_ROLES.map((spec) => ({
+  rows: async (context, tx) => {
+    const locale = await seedLocale(context, tx);
+    return SYSTEM_ROLES.map((spec) => ({
       key: spec.key,
       fields: {
         level: spec.level,
         sortOrder: spec.sortOrder,
         isSystem: true,
         grants: [...new Set([...spec.capabilities, ...capabilityGrantsFor(spec.key)])].sort(),
-        name: spec.name,
-        description: spec.description,
+        // In the instance's language (#221), the role's spec the English.
+        name: seedText(`role.seed.${spec.key}.name`, locale, spec.name),
+        description: seedText(`role.seed.${spec.key}.description`, locale, spec.description),
       },
-    })),
+    }));
+  },
   store: roleStore,
 });

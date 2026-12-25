@@ -33,7 +33,7 @@ flowchart TD
 
 **Where they are.** The account page; "My wallet" is new to them.
 
-1. `GET /me/wallets/` → the wallets, paged. If they had none, one was just made per configured currency, titled "Store credit", with balance 0.
+1. `GET /me/wallets/` → the wallets, paged. If they had none, one was just made per configured currency, titled "Store credit" in the reader's language, with balance 0.
 2. The page shows **available** as the big number and, if anything is held, "held" beside it. `balance` is what the ledger says; `available` is that less open holds (a checkout in progress).
 3. They open one: `GET /me/wallets/{id}` → the same numbers and a page of the latest entries.
 
@@ -41,17 +41,17 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                   | Answer                                         | What the person sees                                                                   | What next                                                           |
-| --------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Provisioning switched off and none opened for them  | 200, empty                                     | "No wallet"; the page has no call to make one                                          | Ask support ([wallet desk](wallet-desk.md)); **dead end** by itself |
-| Opens `GET /me/wallets/{id}` directly before a list | 404 if it does not exist: detail makes nothing | Not found                                                                              | Open the list                                                       |
-| Another person's id                                 | 404 `wallet.not_found`                         | Not found                                                                              | —                                                                   |
-| The counter and the ledger disagree                 | 200 with `drifted: true` and `driftMinor`      | If the page shows it, an internal fault; money moves answer 409 `wallet.balance_drift` | **Dead end** for them; operators get the nightly mismatch           |
-| Frozen                                              | 200 with its status                            | Balance, but moves and top-ups are refused                                             | Support; no reason is given                                         |
-| Several currencies                                  | One wallet each, never added together          | Two numbers                                                                            | —                                                                   |
-| Another language                                    | Title "Store credit" is stored in English      | English in every language, until somebody renames it, and nobody can                   | —                                                                   |
-| `wallet` switched off later                         | The switch's refusal                           | The page is gone; the credit remains                                                   | —                                                                   |
-| Session ended                                       | 401                                            | Sign in                                                                                | —                                                                   |
+| What is different                                   | Answer                                                                    | What the person sees                                                                   | What next                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Provisioning switched off and none opened for them  | 200, empty                                                                | "No wallet"; the page has no call to make one                                          | Ask support ([wallet desk](wallet-desk.md)); **dead end** by itself |
+| Opens `GET /me/wallets/{id}` directly before a list | 404 if it does not exist: detail makes nothing                            | Not found                                                                              | Open the list                                                       |
+| Another person's id                                 | 404 `wallet.not_found`                                                    | Not found                                                                              | —                                                                   |
+| The counter and the ledger disagree                 | 200 with `drifted: true` and `driftMinor`                                 | If the page shows it, an internal fault; money moves answer 409 `wallet.balance_drift` | **Dead end** for them; operators get the nightly mismatch           |
+| Frozen                                              | 200 with its status                                                       | Balance, but moves and top-ups are refused                                             | Support; no reason is given                                         |
+| Several currencies                                  | One wallet each, never added together                                     | Two numbers                                                                            | —                                                                   |
+| Another language                                    | The title of a wallet the system opened is read in the request's language | "اعتبار فروشگاهی" in Persian; a wallet an operator named keeps its name                | —                                                                   |
+| `wallet` switched off later                         | The switch's refusal                                                      | The page is gone; the credit remains                                                   | —                                                                   |
+| Session ended                                       | 401                                                                       | Sign in                                                                                | —                                                                   |
 
 **What else changes.** New wallet rows on a read. **Order and time.** Two first looks at once make one wallet: a unique owner and code. **Can it be taken back.** There is no closing of a wallet.
 
@@ -61,7 +61,7 @@ flowchart TD
 
 1. `GET /me/wallets/{id}/summary?from=…&to=…` → opening, closing, and the total of each kind of movement. The page shows "you had, you have".
 2. `GET /me/wallets/{id}/entries?kind=…&from=…&to=…`, by cursor → each with a code, kind, direction, amount, balance after, reason.
-3. One line: `GET /me/wallets/{id}/entries/{entryId}` → what it was for (order, transfer, adjustment).
+3. One line: `GET /me/wallets/{id}/entries/{entryId}` → what it was for (order, transfer, adjustment). An entry about an order carries `reference.label`, the order's number, in the list and in the line, so the page can say which order without asking for it.
 
 **Result.** They can name the entry's code to support.
 
@@ -119,7 +119,7 @@ flowchart TD
 2. **Found (F-645):** src/models/wallet/wallet.schemas.ts:53 — a customer is shown `drifted` and `driftMinor`, the instance's internal alarm.
 3. No quote before a conversion (checked). Nobody should move money without seeing the rate, the fee and the result. Proposal: a read that answers what would happen, and a rate the customer accepted sent back with the move.
 4. The fee is on top, so "move everything" cannot be expressed. Offer "from this amount" beside it.
-5. "Store credit" is stored in English (checked) and cannot be renamed by anyone. Use the key and translate it.
+5. **Fixed (#243):** a wallet the system opened is called by `wallet.title.store_credit` in the reader's language, and an operator renames every such wallet by overriding that sentence. A wallet an operator titled keeps its title [src/services/wallet/wallet.service.ts, `walletTitle`].
 6. `GET /me/wallets/` writes; `GET /me/wallets/{id}` does not. A page that opens a saved link behaves differently from one that lists.
 7. No list of holds: "available" is less than "balance" with no line that says why.
 8. Emails only. Credit arriving on a phone-only account is silent.

@@ -275,7 +275,7 @@ const variantsSchema = {
   type: "array",
   items: {
     type: "object",
-    required: ["id", "code", "options", "price", "availability"],
+    required: ["id", "code", "options", "price", "availability", "maxPerOrder"],
     properties: {
       id: { type: "string" },
       code: { type: ["string", "null"] },
@@ -284,6 +284,11 @@ const variantsSchema = {
       ),
       price: priceSchema,
       availability: { type: "string" },
+      maxPerOrder: {
+        type: ["integer", "null"],
+        description:
+          "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+      },
     },
   },
 } as const;
@@ -316,6 +321,7 @@ const saleWindowObject = {
 export const publicEntryComponentSchema = {
   $id: "PublicEntry",
   type: "object",
+  required: ["updatedAt"],
   properties: {
     id: { type: "string" },
     type: { type: "string" },
@@ -362,8 +368,20 @@ export const publicEntryComponentSchema = {
     },
     seo: seoObject,
     publishedAt: { type: ["string", "null"] },
+    updatedAt: {
+      type: "string",
+      format: "date-time",
+      description:
+        "When the entry itself was last written: an edit, a publish, a translation saved on it. " +
+        "A value it inherits from a parent entry does not move it.",
+    },
     price: priceSchema,
     saleWindow: saleWindowObject,
+    maxPerOrder: {
+      type: "integer",
+      description:
+        "The most one order may take of a product without variants, present only when the shop set a cap; a product with variants says it on each variant.",
+    },
     options: variantOptionsSchema,
     variants: variantsSchema,
     engagement: engagementObject,

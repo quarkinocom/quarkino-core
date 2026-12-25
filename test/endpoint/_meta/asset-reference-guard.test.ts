@@ -69,6 +69,12 @@ interface Classification {
 }
 
 const ASSET_READS: Record<string, Classification> = {
+  "src/services/catalog/catalog-read.service.ts::productImagesOf": {
+    trust: "internal",
+    reason:
+      "the featured image ids are read off product rows the caller already loaded (a buyer's own " +
+      "order lines, a published card); it only asks which of them still exist, and no id comes off a request",
+  },
   "src/services/content/collection-read.service.ts::hydrate": {
     trust: "internal",
     reason:
@@ -148,7 +154,7 @@ const ASSET_READS: Record<string, Classification> = {
     trust: "internal",
     reason: "resolves the asset of a CaseDocument row this system wrote; the id is never a request",
   },
-  "src/services/catalog/catalog-read.service.ts::listProductCards": {
+  "src/services/catalog/catalog-read.service.ts::cardsFor": {
     trust: "internal",
     reason: "a read that resolves ids already stored on catalog rows",
   },

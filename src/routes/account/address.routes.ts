@@ -54,7 +54,11 @@ export default function addressRoutes(fastify: FastifyInstance) {
           "`countryCode`, because per-country formats are reference data this instance does not " +
           "carry (#879, wave decision \u00a76.7). A postcode that belongs to another country is " +
           "therefore accepted here — and since #879 it can no longer pull a shipping zone from " +
-          "that other country, because a zone naming countries only applies inside them.",
+          "that other country, because a zone naming countries only applies inside them. " +
+          "The shop's `customer_required_fields` (a family name, a phone, a company) are asked " +
+          "at checkout only: an address saved here without them is 201, and `POST /checkout/` " +
+          "refuses it with 422 naming each missing field. A storefront that wants to ask before " +
+          "the last step reads the rule and asks here.",
         security: [secured],
         body: createAddressBodySchema,
         response: {
@@ -77,7 +81,9 @@ export default function addressRoutes(fastify: FastifyInstance) {
         tags: ["profile"],
         summary: "Update a saved address",
         operationId: "updateMyAddress",
-        description: "`zip` is free text, bounded only by length — see the create for why (#879).",
+        description:
+          "`zip` is free text, bounded only by length — see the create for why (#879). The " +
+          "shop's `customer_required_fields` are asked at checkout only, as on the create.",
         security: [secured],
         params: addressIdParamsSchema,
         body: updateAddressBodySchema,

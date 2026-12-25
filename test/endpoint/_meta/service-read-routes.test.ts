@@ -33,6 +33,8 @@ const SERVICE_READ_ROUTES = [
   "/catalog/products",
   "/catalog/products/{slug}",
   "/catalog/products/{slug}/variant",
+  // The shop's search box, rendered by its server as the grid is.
+  "/catalog/suggest",
   "/checkout/payment-methods",
   "/collections/{key}",
   "/config/",

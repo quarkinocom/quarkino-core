@@ -10,7 +10,7 @@ export const faKernelReportLabels: Readonly<Record<string, string>> = {
   "kernel_report.field.channel": "کانال",
   "kernel_report.field.clicked": "کلیک‌شده",
   "kernel_report.field.cost": "هزینه",
-  "kernel_report.field.cost_instance_currency": "هزینه (به ارز نمونه)",
+  "kernel_report.field.cost_instance_currency": "هزینه (به ارز سامانه)",
   "kernel_report.field.costing": "هزینه‌گذاری",
   "kernel_report.field.engagement": "تعامل",
   "kernel_report.field.event": "رویداد",
@@ -20,7 +20,7 @@ export const faKernelReportLabels: Readonly<Record<string, string>> = {
   "kernel_report.field.failed_terminal": "ناموفق: پایانی",
   "kernel_report.field.failed_unclassified": "ناموفق: دسته‌بندی‌نشده",
   "kernel_report.field.in_flight": "در جریان",
-  "kernel_report.field.instance_currency": "ارز نمونه",
+  "kernel_report.field.instance_currency": "ارز سامانه",
   "kernel_report.field.open_rate": "نرخ بازشدن",
   "kernel_report.field.opened": "بازشده",
   "kernel_report.field.provider": "ارائه‌دهنده",
@@ -33,6 +33,6 @@ export const faKernelReportLabels: Readonly<Record<string, string>> = {
     "برای هر رویداد و نوع کانال: چند پیام فرستاده شد، ارائه‌دهنده چندتا را پذیرفت، چندتا ناموفق بود و، گروه‌بندی‌شده بر پایهٔ نوع خطا، چرا؛ و چندتا باز و کلیک شد.\n\nتعامل در تحویل‌های جداگانه شمرده می‌شود، هرگز در ردیف‌های ردیابی: پیامی با سه پیوند ردیابی‌شدهٔ کلیک‌شده یک خواننده است و شمردن ردیف‌ها سه می‌گفت. در کانالی که اصلاً نمی‌تواند بازشدن را گزارش کند (پیامک، اعلان فوری، صندوق درون‌برنامه) ستون‌های تعامل `not_supported` می‌خوانند نه صفر، چون نرخ بازشدن صفر روی کانالی بی پیکسل بازشدن عددی است که کسی به خاطرش کانالی را کنار می‌گذارد.\n\nارسال‌های آزمایشی اپراتور کنار گذاشته می‌شوند. پیام‌های واقعی با هزینهٔ واقعی‌اند و دفتر مصرف آن‌ها را می‌شمارد، اما فروشگاه در خدمت مشتری نیستند، و این تنها پرسشی است که از این گزارش پرسیده می‌شود.",
   "kernel_report.notifications_delivery_analytics.label": "تحلیل تحویل اعلان‌ها",
   "kernel_report.notifications_provider_cost.description":
-    "آنچه این نمونه در بازه برای ارائه‌دهندگان اعلان هزینه کرده، به تفکیک نوع کانال و ارائه‌دهنده، به ارز خود ارائه‌دهنده و تبدیل‌شده به ارز نمونه، با نرخ تبدیل و تاریخی که از آن معتبر شده است. پیام‌هایی که هزینهٔ ثبت‌شده ندارند جداگانه و به‌عنوان بی‌هزینه‌گذاری شمرده می‌شوند، هرگز صفر، چون صفر ارائه‌دهنده‌ای را پنهان می‌کند که کسی برایش قیمت نگذاشته است. ارسال‌های ردشده کنار گذاشته می‌شوند: کلید توقف و سقف‌های نرخ هزینه‌ای ندارند.",
+    "آنچه این سامانه در بازه برای ارائه‌دهندگان اعلان هزینه کرده، به تفکیک نوع کانال و ارائه‌دهنده، به ارز خود ارائه‌دهنده و تبدیل‌شده به ارز سامانه، با نرخ تبدیل و تاریخی که از آن معتبر شده است. پیام‌هایی که هزینهٔ ثبت‌شده ندارند جداگانه و به‌عنوان بی‌هزینه‌گذاری شمرده می‌شوند، هرگز صفر، چون صفر ارائه‌دهنده‌ای را پنهان می‌کند که کسی برایش قیمت نگذاشته است. ارسال‌های ردشده کنار گذاشته می‌شوند: کلید توقف و سقف‌های نرخ هزینه‌ای ندارند.",
   "kernel_report.notifications_provider_cost.label": "هزینهٔ ارائه‌دهندگان اعلان",
 };

@@ -56,3 +56,7 @@ reachability rule were relaxed.
 
 **Not applicable:** `validation` (a key is the only input), `list`, `ownership`, `feature-gate`,
 `locale`, `pii`, `ratelimit`.
+
+## In the reader's language (#221)
+
+Each of `problems` carries `messageKey` (`order_workflow.<code>`) and `message`, the problem told in the reader's language; `code` and `detail` are unchanged, bar `no_initial_state`, whose `detail` is now empty (`test/integration/order-workflow.test.ts`).

@@ -130,6 +130,7 @@ async function assertLevelChange(division: Division, level: DivisionLevel): Prom
       throw new BadRequestError({
         messageKey: "geo.level_not_deeper",
         params: { child: child.level, parent: level },
+        terms: { child: `geo.level.${child.level}`, parent: `geo.level.${level}` },
       });
     }
   }
@@ -274,7 +275,11 @@ async function translatingSiblingCollision<T>(
     return await write();
   } catch (error) {
     if (isUniqueViolation(error)) {
-      throw new ConflictError({ messageKey: "geo.sibling_name_taken", params: { name, level } });
+      throw new ConflictError({
+        messageKey: "geo.sibling_name_taken",
+        params: { name, level },
+        terms: { level: `geo.level.${level}` },
+      });
     }
     throw error;
   }

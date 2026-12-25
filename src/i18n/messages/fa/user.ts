@@ -1,6 +1,6 @@
 /** Persian catalog — admin user management (M27 T27.6 batch A). */
 export const faUser: Readonly<Record<string, string>> = {
-  "user.not_found": "کاربر یافت نشد.",
+  "user.not_found": "کاربر پیدا نشد.",
   "user.instance_only":
     "حساب کاربری متعلق به خود شخص است، نه یک سازمان. برای کار با آن در سازمان اصلی خودِ نمونه فعالیت کنید.",
   "user.unnamed": "حساب بی‌نام {reference}",

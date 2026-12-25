@@ -179,6 +179,22 @@ async function seedMerchandising(prisma: PrismaClient): Promise<void> {
         priority: 10,
       },
     });
+    // Two wrappings a basket can choose, priced in the shop's own currency.
+    for (const [position, key, name, amountMinor] of [
+      [0, "demo-box", "Gift box", 450],
+      [1, "demo-ribbon", "Ribbon and card", 200],
+    ] as const) {
+      await prisma.giftPackagingOption.upsert({
+        where: { organizationId_key: { organizationId: ROOT_ORGANIZATION_ID, key } },
+        update: {},
+        create: {
+          key,
+          name,
+          position,
+          prices: { create: [{ currencyCode: currency.code, amountMinor }] },
+        },
+      });
+    }
   }
 }
 

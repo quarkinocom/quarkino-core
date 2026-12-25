@@ -2,16 +2,20 @@ import type { FastifyInstance } from "fastify";
 import {
   getMyOrderById,
   getMyOrderInvoice,
+  getMyOrderCounts,
   getMyOrders,
   postCancelMyOrder,
   postOrderLookup,
   postWithdrawMyOrder,
+  postReorderMyOrder,
   getMyOrderDocumentList,
   getMyOrderDocumentPdf,
   getMyOrderTrackerById,
 } from "../../controllers/order/order.controller.js";
 import {
   customerOrderListResponseSchema,
+  myOrderCountsResponseSchema,
+  myOrdersQuerySchema,
   customerOrderResponseSchema,
   invoiceResponseSchema,
   orderCancelBodySchema,
@@ -21,13 +25,14 @@ import {
   orderTrackerResponseSchema,
   orderWithdrawBodySchema,
   orderWithdrawalResponseSchema,
+  reorderResponseSchema,
   orderDocumentListResponseSchema,
   orderDocumentPdfParamsSchema,
   orderDocumentRenderPendingSchema,
 } from "../../models/order/order.schemas.js";
 import { errorRef, fileResponse } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
-import { listQuerySchema } from "../../models/list.schemas.js";
+import { requireFeature } from "../../plugins/require-feature.js";
 
 /**
  * A signed-in customer's own orders. Every route is authenticated and scoped to
@@ -37,19 +42,41 @@ import { listQuerySchema } from "../../models/list.schemas.js";
 export function myOrderRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticate);
 
-  fastify.get<{ Querystring: PageRequest }>(
+  fastify.get<{ Querystring: PageRequest & { category?: string } }>(
     "/",
     {
       schema: {
         tags: ["orders"],
         summary: "List my orders (newest first)",
         operationId: "listMyOrders",
+        description:
+          "`category` narrows to orders whose state is in one of the workflow's groups, " +
+          "comma-separated (`PENDING,PROCESSING`): a shop's own state is in the group it was " +
+          "given. The rows and `total` narrow together. An unknown group is a 400.",
         security: [{ cookieAuth: [] }],
-        querystring: listQuerySchema,
+        querystring: myOrdersQuerySchema,
         response: { 200: customerOrderListResponseSchema, 400: errorRef, 401: errorRef },
       },
     },
     getMyOrders,
+  );
+
+  fastify.get(
+    "/counts",
+    {
+      schema: {
+        tags: ["orders"],
+        summary: "How many of my orders each state group holds",
+        operationId: "countMyOrders",
+        description:
+          "One count per group (`PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `REFUNDED`), " +
+          "zero included, and `total`: what the list shows with no `category`. A draft an " +
+          "operator is building is not counted, as the list does not show it.",
+        security: [{ cookieAuth: [] }],
+        response: { 200: myOrderCountsResponseSchema, 401: errorRef },
+      },
+    },
+    getMyOrderCounts,
   );
 
   fastify.get<{ Params: { id: string } }>(
@@ -89,6 +116,36 @@ export function myOrderRoutes(fastify: FastifyInstance) {
       },
     },
     postCancelMyOrder,
+  );
+
+  fastify.post<{ Params: { id: string } }>(
+    "/:id/reorder",
+    {
+      onRequest: requireFeature("cart"),
+      schema: {
+        tags: ["orders"],
+        summary: "Put one of my orders' lines in my basket again",
+        operationId: "reorderMyOrder",
+        description:
+          "Each line goes through the checks `POST /cart/lines` makes, one at a time: added at " +
+          "its quantity and today's price, or skipped with the key that add refuses it with " +
+          "(`cart.piece_no_longer_available`, `cart.max_per_order`, …). The others still go in. A " +
+          "line the basket holds already is skipped and left as it is. Not my order, or a " +
+          "draft: 404. The `cart` feature off: 404.",
+        security: [{ cookieAuth: [] }],
+        params: orderIdParamsSchema,
+        response: {
+          200: reorderResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          404: errorRef,
+          409: errorRef,
+          422: errorRef,
+          503: errorRef,
+        },
+      },
+    },
+    postReorderMyOrder,
   );
 
   fastify.post<{ Params: { id: string }; Body: { reason?: string } }>(

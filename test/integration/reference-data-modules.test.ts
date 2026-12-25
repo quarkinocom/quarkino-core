@@ -127,6 +127,12 @@ describe("the modules' reference data (M71 T71.4)", () => {
     await expect(pinText(synced)).toMatchFileSnapshot("../fixtures/reference-data/modules.json");
   });
 
+  it("names the default customer group in the instance's language (#221)", async () => {
+    await sync({ context: { ...CONTEXT, defaultLocale: "fa" } });
+    const group = await prisma.customerGroup.findUniqueOrThrow({ where: { key: "default" } });
+    expect(group.name).toBe("خرده‌فروشی");
+  });
+
   it("changes nothing on a second sync", async () => {
     await withoutRestoredRows(prisma);
     await sync();

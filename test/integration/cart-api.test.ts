@@ -196,6 +196,11 @@ describe("public cart API (T5.7)", () => {
       "coupons",
       "couponsDropped",
       "giftPackaging",
+      // Gift packaging options: what the basket is offered, the one it gets,
+      // and a choice taken off because it is no longer offered.
+      "giftPackagingDropped",
+      "giftPackagingOption",
+      "giftPackagingOptions",
       "id",
       "lines",
       "money",

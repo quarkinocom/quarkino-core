@@ -55,6 +55,19 @@ It no longer carries `closedByAdminId`, `createdByAdminId`, `priceLockedBy`, `re
 `manualDiscountReason` or `suppressionReason`, and a line no longer carries `reason` or `overrideReason`.
 A field added to the order reaches the customer only by being named in that list. S6b asserts it on this read (`test/endpoint/orders/my-orders.test.ts`, "S6b 200 🔒 — no operator's id and no operator's written reason (F-065)").
 
+## What the order page reads without another call
+
+The page of an order used to ask four other endpoints for what it draws: the workflow for the state's
+group and name, the payments for the latest attempt, the slot for the seat, the catalogue for each
+line's picture and link. The order answers them now, computed once for the page (one read each,
+whatever the page holds), and they are `required` on `CustomerOrder`. They are declared optional on
+the shared `Order` component, which the operator's reads serialise and do not fill. `statusLabel` is
+the name the `order.state_changed` email uses (`state-label.ts`). `lastPayment` is the record
+`GET /me/payments/{id}` answers, cut to what the page shows; no gateway reference reaches it. `slug`
+and `image` are the catalogue's today, null for a product that is gone or unpublished: the line is
+the order's, the page is the catalogue's. `lineTotalCents` is one definition, the agreed price where
+there is one, times the quantity, before the order's discount, shipping and tax.
+
 ## The asymmetry in the handover fields
 
 `handedOverAt` is on the customer's shape and `handedOverTo` is not (D50.7). The recipient is
@@ -63,17 +76,23 @@ buyer's. The pair travels together on the admin shape because the recipient with
 recorded them is half a chain of custody. S8 asserts the split by setting both and checking only one
 comes back, plus the name's absence from the raw body.
 
-| #   | Given / When                                                                                                    | Then                                                                           | Class     |
-| --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------- |
-| S1  | an order in `pending_payment`, then one in `delivered`                                                          | 200 both times, with the lines and the money — two states, not one golden case | happy     |
-| S2  | 🔴 another customer's id, and an id that never existed                                                          | 404 both, and the two responses are **byte-identical**                         | notfound  |
-| S3  | an id that is not an identifier at all (`../../etc/passwd`)                                                     | refused as 404/400, never a 500                                                | notfound  |
-| S4  | 🔴 this customer's own `draft` order                                                                            | 404 — `customerVisible` is a property of the state, not of the owner           | ownership |
-| S5  | no cookie, then a garbage token                                                                                 | 401 both times                                                                 | unauth    |
-| S6  | 🔴 an order whose row **has** `OrderEvent`s                                                                     | the response has no `events` property — the projection, not an empty table     | contract  |
-| S6b | 🔴 an order carrying an operator's id and a written reason on each of the six columns and on a line (**F-065**) | 200; none of the six keys, and no `reason` or `overrideReason` on any line     | pii       |
-| S7  | an order carrying a Stripe `paymentIntentId`                                                                    | no credential material and no payment secret in the body                       | pii       |
-| S8  | an order with `handedOverAt` **and** `handedOverTo` recorded                                                    | `handedOverAt` is returned; the recipient's name appears nowhere               | pii       |
+| #   | Given / When                                                                                                               | Then                                                                                                                                                                                                                  | Class     |
+| --- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| S1  | an order in `pending_payment`, then one in `delivered`                                                                     | 200 both times, with the lines and the money — two states, not one golden case                                                                                                                                        | happy     |
+| S2  | 🔴 another customer's id, and an id that never existed                                                                     | 404 both, and the two responses are **byte-identical**                                                                                                                                                                | notfound  |
+| S3  | an id that is not an identifier at all (`../../etc/passwd`)                                                                | refused as 404/400, never a 500                                                                                                                                                                                       | notfound  |
+| S4  | 🔴 this customer's own `draft` order                                                                                       | 404 — `customerVisible` is a property of the state, not of the owner                                                                                                                                                  | ownership |
+| S5  | no cookie, then a garbage token                                                                                            | 401 both times                                                                                                                                                                                                        | unauth    |
+| S6  | 🔴 an order whose row **has** `OrderEvent`s                                                                                | the response has no `events` property — the projection, not an empty table                                                                                                                                            | contract  |
+| S6b | 🔴 an order carrying an operator's id and a written reason on each of the six columns and on a line (**F-065**)            | 200; none of the six keys, and no `reason` or `overrideReason` on any line                                                                                                                                            | pii       |
+| S7  | an order carrying a Stripe `paymentIntentId`                                                                               | no credential material and no payment secret in the body                                                                                                                                                              | pii       |
+| S8  | an order with `handedOverAt` **and** `handedOverTo` recorded                                                               | `handedOverAt` is returned; the recipient's name appears nowhere                                                                                                                                                      | pii       |
+| S11 | an order in `pending_payment`, read in `en` and in `fa`; then a cancelled one                                              | `statusCategory` `PENDING` both; `statusLabel` in each language; `CANCELLED` for the second                                                                                                                           | happy     |
+| S12 | no payment, then a failed attempt, then a newer pending one                                                                | `lastPayment` null; the failed one in full; the newer one; no gateway reference in the body; the list the same                                                                                                        | happy     |
+| S13 | a booked seat, then the seat released                                                                                      | `deliverySlot` with its date and band; then null                                                                                                                                                                      | happy     |
+| S14 | 🔴 a line of a variant with a picture, quantity 3; an agreed price; the product unpublished                                | `variant`, `slug`, `image`, `lineTotalCents` 3 × the price; then 3 × the agreed price; then `slug` and `image` null, the variant kept                                                                                 | happy     |
+| S15 | a guest order through `POST /orders/lookup`, a product without variants                                                    | the same fields: `variant`, `slug`, `image` null, `lastPayment` and `deliverySlot` null                                                                                                                               | happy     |
+| S16 | 🔒 not cancelled; cancelled by the customer; by the shop with a ready reason and a note; by the shop with none; superseded | `cancellation` null; `customer`/`customer_request`; `shop`/`out_of_stock`, the note nowhere in the read or the list; `shop`/`shop_decision`; `system`/`superseded` (`cancel.test.ts` S10–S13, `supersede.test.ts` U1) | pii       |
 
 **Not applicable:** `forbidden` (no capability to lack; S4 is the ownership refusal), `round-trip`
 and `conflict` (a read), `list` (a single resource), `feature-gate` (not gated), `validation` (the

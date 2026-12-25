@@ -91,7 +91,9 @@ score moves with the 15-minute fold [src/config/constants.ts:353].
    `GET /content/{typeKey}/by-url/{urlEncode}`. Both choose the locale from `?locale`, then the
    browser's languages, then the account, then the default. Back come fields (references and media
    resolved, inherited values merged), blocks in order, terms, the other locales, SEO, price,
-   engagement counts, and for a product its options and variants.
+   engagement counts, and for a product its options and variants. `publishedAt` and `updatedAt`
+   date it: `updatedAt` is the entry's own last write, which an "updated on" line and a feed read; a
+   value it inherits from a parent does not move it.
 2. The page draws; the visit is counted behind it, at most once per reader per window, bots apart.
 
 **Result.** The visitor reads.

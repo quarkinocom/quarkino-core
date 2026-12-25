@@ -11,7 +11,7 @@ export const faMoney: Readonly<Record<string, string>> = {
   "money.amount_too_large":
     "این مبلغ، یا جمعی که می‌سازد، بیش از حد قابل ذخیره است: بیشترین مقدار ۲٬۱۴۷٬۴۸۳٬۶۴۷ واحد از کوچک‌ترین واحد ارز است.",
   "money.currency_mismatch": "مبالغ {left} و {right} با هم قابل جمع نیستند.",
-  "currency.not_found": "ارز «{code}» یافت نشد.",
+  "currency.not_found": "ارز «{code}» پیدا نشد.",
   "currency.no_default": "هیچ ارز پیش‌فرضی تنظیم نشده است.",
   "currency.invalid_code": "کد ارز باید سه حرف بزرگ لاتین باشد (ISO 4217).",
   "currency.invalid_minor_unit": "واحد خرد باید عددی صحیح بین ۰ تا ۸ باشد.",
@@ -21,7 +21,7 @@ export const faMoney: Readonly<Record<string, string>> = {
   "currency.rate_same_pair": "یک ارز نمی‌تواند نرخی نسبت به خودش داشته باشد.",
   "currency.already_exists": "ارز «{code}» از قبل وجود دارد.",
   "currency.default_required":
-    "نمونه به یک ارز پیش‌فرض نیاز دارد — ابتدا ارز دیگری را پیش‌فرض کنید.",
+    "سامانه به یک ارز پیش‌فرض نیاز دارد — ابتدا ارز دیگری را پیش‌فرض کنید.",
   "currency.default_must_be_active":
     "ارز پیش‌فرض باید فعال باشد — ابتدا آن را فعال کنید یا ارز دیگری را پیش‌فرض کنید.",
   "currency.in_use": "ارز «{code}» هنوز در استفاده است توسط: {blockers}.",

@@ -960,22 +960,22 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**169 bundles · 1026 endpoints · 7 lanes.**
+**170 bundles · 1036 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
 | ----------------------- | -------- | ------- | --------- |
-| L1 public-read          | 1, 3     | 9       | 54        |
-| L2 storefront-commerce  | 1, 2, 3  | 12      | 60        |
+| L1 public-read          | 1, 3     | 9       | 55        |
+| L2 storefront-commerce  | 1, 2, 3  | 12      | 63        |
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 149       |
-| L6 commerce-back-office | 3        | 42      | 288       |
+| L6 commerce-back-office | 3        | 43      | 294       |
 | L7 platform-back-office | 3        | 65      | 377       |
 
 ---
 
-## Phase 1 bundles — 6 bundles, 51 endpoints
+## Phase 1 bundles — 6 bundles, 52 endpoints
 
 ### T30.8 — Infrastructure, public config & reference data `effort:S` · deps: T30.6
 
@@ -1033,11 +1033,11 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 1 · lane L1 public-read · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 1 · lane L1 public-read · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
-**Affected files (likely):** `src/routes/catalog/catalog.routes.ts` · `src/routes/catalog/catalog-collections.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+**Affected files (likely):** `src/routes/catalog/catalog.routes.ts` · `src/routes/catalog/catalog-collections.routes.ts` · `src/routes/catalog/catalog-suggest.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
 
 **Sub-tasks:**
 
@@ -1049,6 +1049,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `GET /catalog/products`
 - [ ] `GET /catalog/products/{slug}`
 - [ ] `GET /catalog/products/{slug}/variant`
+- [ ] `GET /catalog/suggest`
 
 **Acceptance Criteria (AC):**
 
@@ -1272,7 +1273,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 2 bundles — 15 bundles, 106 endpoints
+## Phase 2 bundles — 15 bundles, 109 endpoints
 
 ### T30.14 — Sign-in: one-time codes, Google, password & the second factor `effort:L` · deps: T30.6
 
@@ -1574,7 +1575,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 💰 Finance
 
-**Current state:** Phase 2 · lane L2 storefront-commerce · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L2 storefront-commerce · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1589,6 +1590,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `POST /checkout/{orderId}/pay`
 - [ ] `POST /checkout/pay-link`
 - [ ] `GET /checkout/payment-methods`
+- [ ] `POST /checkout/preview`
 - [ ] `GET /checkout/return/{providerKey}`
 - [ ] `GET /shipping/offers`
 
@@ -1628,7 +1630,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 2 · lane L2 storefront-commerce · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L2 storefront-commerce · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1640,7 +1642,9 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `GET /me/orders/{id}`
 - [ ] `POST /me/orders/{id}/cancel`
 - [ ] `GET /me/orders/{id}/invoice`
+- [ ] `POST /me/orders/{id}/reorder`
 - [ ] `POST /me/orders/{id}/withdraw`
+- [ ] `GET /me/orders/counts`
 - [ ] `POST /orders/lookup`
 
 **Acceptance Criteria (AC):**
@@ -1993,7 +1997,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 148 bundles, 869 endpoints
+## Phase 3 bundles — 149 bundles, 875 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -7617,7 +7621,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7626,6 +7630,7 @@ passes because a fixture happens to be present is worse than no scenario.
 **Sub-tasks:**
 
 - [ ] `POST /admin/users/{id}/absorb`
+- [ ] `POST /admin/users/{id}/phone-override`
 - [ ] `DELETE /admin/users/{id}/second-factor`
 
 **Acceptance Criteria (AC):**
@@ -9032,7 +9037,50 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-### T30.247 — The people of an organisation `effort:S` · deps: T30.6
+### T30.247 — Admin gift packaging `effort:S` · deps: T30.6
+
+**Goal / why:** The wrappings a basket may choose, each priced per currency. The scenario class is MONEY THAT MUST AGREE: the basket, the preview and the placed order charge the same sum.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/gift-packaging.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/gift-packaging/`
+- [ ] `POST /admin/gift-packaging/`
+- [ ] `GET /admin/gift-packaging/{id}`
+- [ ] `PATCH /admin/gift-packaging/{id}`
+- [ ] `DELETE /admin/gift-packaging/{id}`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A list of prices sent on an edit replaces the old one, and the answer says the active currencies the option is offered nowhere in.
+2. An option switched off or removed leaves the baskets that chose it on their next read; a placed order keeps its packaging line.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.248 — The people of an organisation `effort:S` · deps: T30.6
 
 **Goal / why:** Who dealt with the acting organisation (#222, D-013), and nothing of the accounts behind them.
 

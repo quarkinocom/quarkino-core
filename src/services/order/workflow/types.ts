@@ -137,6 +137,12 @@ export interface TransitionInput {
   confirm?: boolean;
   reason?: string | null;
   /**
+   * The ready reason a cancellation is told to its customer by, from
+   * `ORDER_CANCELLATION_REASONS`, recorded on the move's timeline entry. An
+   * operator's `reason` stays theirs; this is the one the customer reads.
+   */
+  cancellationReasonKey?: string;
+  /**
    * The state the caller read the order in (#132). A move from any other state
    * is refused 409 `common.changed_since_read`, whether the order had moved
    * before the request or moves between its read and its claim. Omitted, the

@@ -1,6 +1,6 @@
 import { findOrderById } from "../../repositories/order/order.repository.js";
-import { toCustomerOrderDTO } from "../../models/order/order.mappers.js";
-import type { CustomerOrderDTO } from "../../models/order/order.types.js";
+import type { CustomerOrderView } from "../../models/order/order.types.js";
+import { presentCustomerOrder, type CustomerOrderReader } from "./customer-order-view.js";
 import { transitionOrder, availableTransitions } from "./workflow/transition.service.js";
 import { resolveOrderState } from "./workflow/workflow.service.js";
 import { ConflictError } from "../../utils/app-error.js";
@@ -96,7 +96,8 @@ export async function cancelMyOrder(
   userId: string,
   orderId: string,
   input: CancelOrderInput,
-): Promise<CustomerOrderDTO> {
+  reader: CustomerOrderReader = { locale: "en" },
+): Promise<CustomerOrderView> {
   const order = await loadMyOrder(userId, orderId);
 
   const options = await availableTransitions(order.stateKey, { kind: "customer", userId });
@@ -118,11 +119,13 @@ export async function cancelMyOrder(
     { kind: "customer", userId },
     { confirm: input.confirm, reason: input.reason ?? null },
   );
-  return toCustomerOrderDTO(updated);
+  // Read back, so its timeline holds the move just written: who cancelled is
+  // read from that entry.
+  return presentCustomerOrder((await findOrderById(orderId)) ?? updated, reader);
 }
 
 export interface WithdrawalResult {
-  order: CustomerOrderDTO;
+  order: CustomerOrderView;
   withdrawal: { deadline: string; notes: string[] };
 }
 
@@ -159,6 +162,7 @@ export async function requestWithdrawal(
   userId: string,
   orderId: string,
   reason?: string | null,
+  reader: CustomerOrderReader = { locale: "en" },
 ): Promise<WithdrawalResult> {
   const order = await loadMyOrder(userId, orderId);
 
@@ -178,7 +182,7 @@ export async function requestWithdrawal(
 
   const refreshed = await findOrderById(orderId);
   return {
-    order: toCustomerOrderDTO(refreshed ?? order),
+    order: await presentCustomerOrder(refreshed ?? order, reader),
     withdrawal: {
       // From the CLAIM's own frozen deadline rather than recomputed, so the
       // figure the customer is shown is the one the claim was accepted under.

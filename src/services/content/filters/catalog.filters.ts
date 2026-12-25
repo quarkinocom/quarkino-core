@@ -1,6 +1,7 @@
 import { Prisma } from "../../../generated/prisma/client.js";
 import { intKeySql } from "../../../repositories/catalog/price-key.js";
 import { unitOnOfferSql } from "../../../utils/unit-on-offer-sql.js";
+import { isShortSearch, TRIGRAM_LENGTH } from "../../../utils/short-search.js";
 import { BadRequestError } from "../../../utils/app-error.js";
 import { defineFilter } from "./define.js";
 import type { FilterDefinition } from "./types.js";
@@ -294,21 +295,32 @@ export const catalogFilters: FilterDefinition[] = [
     surfaces: ["catalog_list"],
     contentTypes: ["product"],
     public: true,
+    // A part of a word in the title, the reference or the tagline, compared
+    // after `text_search_normalise` on both sides: Arabic and Persian letters
+    // people type for one another, Persian and Arabic-Indic digits, marks,
+    // spaces, ZWNJ and punctuation all fold, so "كيف" finds "کیف" and "۵۰۰"
+    // finds "500". Punctuation folds away, so `%` and `_` are no wildcards. A
+    // query that is nothing but punctuation matches nothing, as the places'
+    // search does. Not the full-text search, which `?q` on the content list is.
     index: {
-      kind: "unindexed",
-      reason:
-        "three `ILIKE '%term%'` comparisons. A leading wildcard cannot use a btree, and this is " +
-        "deliberately NOT the full-text search — `?q` on the content list is that, with its own " +
-        "GIN index. This is the catalogue's quick title/reference lookup and is bounded rather " +
-        "than promoted.",
-      maxRows: 50_000,
+      kind: "index",
+      name: "entries_search_text_trgm_idx",
+      shortValues: {
+        isShort: (params) => isShortSearch(params.value as string),
+        reason:
+          `a query of fewer than ${TRIGRAM_LENGTH} letters or digits holds no trigram, and a ` +
+          "trigram index asked for one reads every entry it holds. A two-letter word is a real " +
+          "search, so it is answered rather than refused: by `strpos` over the same folded text, " +
+          "which the planner cannot read off the index, bounded as the comparison it replaced was.",
+        maxRows: 50_000,
+      },
     },
     schema: STRING_SCHEMA,
     parse: (raw) => ({ value: requireString(raw, "search").trim() }),
-    toSql: (params) => {
-      const like = `%${params.value as string}%`;
-      return Prisma.sql`(title ILIKE ${like} OR data->>'reference' ILIKE ${like} OR data->>'tagline' ILIKE ${like})`;
-    },
+    toSql: (params) =>
+      isShortSearch(params.value as string)
+        ? Prisma.sql`(text_search_normalise(${params.value}) <> '' AND strpos(entries_search_text(title, data), text_search_normalise(${params.value})) > 0)`
+        : Prisma.sql`(text_search_normalise(${params.value}) <> '' AND entries_search_text(title, data) LIKE '%' || text_search_normalise(${params.value}) || '%')`,
   }),
   defineFilter({
     key: "collection_id",
