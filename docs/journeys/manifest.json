@@ -57,7 +57,8 @@
       "POST /me/security/webauthn/register/options",
       "POST /me/security/webauthn/register/verify",
       "DELETE /me/security/webauthn/{id}",
-      "POST /me/security/step-up/options"
+      "POST /me/security/step-up/options",
+      "POST /me/security/step-up/phone-code"
     ]
   },
   "02-people": {
@@ -641,6 +642,8 @@
       "POST /inventory/waitlist",
       "GET /inventory/waitlist/unsubscribe/{token}",
       "POST /inventory/waitlist/unsubscribe/{token}",
+      "GET /me/waitlist",
+      "DELETE /me/waitlist/{productUnitId}",
       "POST /inventory/warranty/register",
       "GET /admin/inventory/items/{serial}/warranty",
       "GET /admin/inventory/locations",

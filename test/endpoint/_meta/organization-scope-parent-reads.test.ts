@@ -189,6 +189,9 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
   "src/services/order/claim/claim.service.ts → findOwnedClaim":
     "the customer's own claim, bounded by `claim.userId !== userId` and answered as 404 on a " +
     "mismatch. A claimant has no acting organisation; their own account is the tighter bound.",
+  "src/services/inventory/waitlist.ts → listOwnWaitlist":
+    "the account's own back-in-stock requests, `where: { userId }`. A storefront caller has no " +
+    "acting organisation and their account bounds this more tightly than one would.",
   "src/services/membership/subscription.service.ts → listOwnSubscriptions":
     "the customer's own memberships, `where: { userId }`. A storefront caller has no acting " +
     "organisation and their account bounds this more tightly than one would.",

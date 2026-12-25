@@ -114,8 +114,14 @@ describe("a recipient a kind cannot deliver to is a recorded skip", () => {
       { orderNumber: "ORD-1", formattedTotal: "€100" },
       { user: [PHONE, "buyer@example.com"], dedupeKey: "order-1" },
     );
-    expect(jobs()).toMatchObject([{ to: "buyer@example.com", channelKind: "email" }]);
-    const rows = await deliveries("order.confirmation");
+    // The email kind's answer: the confirmation also has an inbox route, which
+    // is the account's and asked of nobody here.
+    expect(jobs().filter((job) => job.channelKind === "email")).toMatchObject([
+      { to: "buyer@example.com", channelKind: "email" },
+    ]);
+    const rows = (await deliveries("order.confirmation")).filter(
+      (row) => row.channelKind === "email",
+    );
     expect(rows.map((row) => [row.recipient, row.status, row.error]).sort()).toEqual([
       [PHONE, "SKIPPED", "no email address for the email kind"],
       ["buyer@example.com", "QUEUED", null],

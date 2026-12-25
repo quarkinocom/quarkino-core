@@ -1,0 +1,20 @@
+meta {
+  name: How many of my notifications are unread
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/me/inbox/unread-count
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/inbox/unread-count
+  Tier: authenticated-read · Auth: user
+}

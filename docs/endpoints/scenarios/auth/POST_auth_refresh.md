@@ -8,6 +8,7 @@ dependsOn:
 settings:
   - auth_session_idle_days
   - auth_session_max_days
+  - auth_refresh_reuse_seconds
 i18n: n/a
 notes: "rotation with theft detection — replaying a stale token revokes the whole chain. M81 T81.21: how long a session lasts is two settings, and a session past its absolute end is a lapsed one, closed by expiry and never by revocation."
 perf:
@@ -118,3 +119,19 @@ are `docs/api-contract-standards.md` §9; the scenarios are in
   body, or the reverse, is `401 auth.refresh_invalid`; the refusal spends and revokes nothing.
 - No token in the body is `401 auth.refresh_missing`. A `refresh_token` cookie on the same request
   is not a fallback.
+
+## The reuse interval (`auth_refresh_reuse_seconds`, off by default)
+
+A client whose refresh answer was lost (a dropped connection, a closed tab) sends the same token again
+and, read as theft, signs its owner out everywhere. Where the owner sets a window (0 to 60 seconds), a
+replay of the token **just** rotated, within that many seconds of its rotation, is answered with the
+successor that rotation issued: the same refresh token, and a fresh access token for the same
+session. The successor is kept in Redis in the secret box for exactly the window; no row is written,
+so no second chain exists. The successor must still be live, travel the same way, and the account
+must still be allowed in. After the window, for an older token of the chain, or with no kept
+successor (no Redis), the replay is theft as before and every session ends.
+
+Precedent: Auth0's reuse interval (the rotation overlap period, `leeway`), off by default, where a
+reuse after it revokes the family. Auth0 issues a new token inside its window; this answers with
+the successor already issued, so the replay makes no second chain. Two refreshes at one moment are unchanged: the loser of the
+claim is refused `auth.refresh_invalid` (F-014). Pinned in `test/endpoint/auth/refresh-reuse.test.ts`.

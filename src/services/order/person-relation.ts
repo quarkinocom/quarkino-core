@@ -32,3 +32,18 @@ export const heldHere = definePersonRelation({
     WHERE c.organization_id = ${organizationId} AND c.user_id IS NOT NULL
       AND r.status = 'ACTIVE' AND r.order_id IS NULL`,
 });
+
+/**
+ * Asked to be told when a piece is back. The entry's address is not offered as a
+ * contact detail: where the person typed none, it is a copy of their account's.
+ */
+export const waitsHere = definePersonRelation({
+  key: "commerce.waitlist",
+  because: "asked to be told when a piece is back, while signed in, and still waits",
+  records: (organizationId) => Prisma.sql`
+    SELECT w.user_id, w.created_at AS first_at, w.created_at AS last_at, true AS ties,
+      NULL::text AS email, NULL::text AS phone
+    FROM stock_waitlist_entries w JOIN product_units p ON p.id = w.product_unit_id
+    WHERE p.organization_id = ${organizationId} AND w.user_id IS NOT NULL
+      AND w.unsubscribed_at IS NULL`,
+});

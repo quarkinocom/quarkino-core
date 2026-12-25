@@ -21,6 +21,11 @@ import {
 } from "../../src/repositories/ugc/ugc-reaction.repository.js";
 import { addReport, countReports } from "../../src/repositories/ugc/ugc-report.repository.js";
 import { upsertProfile } from "../../src/repositories/ugc/public-profile.repository.js";
+import { composeFirstParty } from "../helpers/composition.js";
+
+// A review's status change states content.review.changed, and the event catalogue is the
+// modules': this file calls the repositories with no app, so it composes them (M76 D76.4).
+await composeFirstParty();
 
 // T24.1 — the UGC repositories, the GDPR posture, and the aggregates.
 

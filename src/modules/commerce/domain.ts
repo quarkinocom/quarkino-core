@@ -1,6 +1,11 @@
-import { heldHere, orderedHere } from "../../services/order/person-relation.js";
+import { heldHere, orderedHere, waitsHere } from "../../services/order/person-relation.js";
 import { COMMERCE_MERGE_STEPS } from "./account-merge.js";
-import { ORDER_PLACED, ORDER_STATE_CHANGED } from "./public/events.js";
+import {
+  CAMPAIGN_CHANGED,
+  ORDER_PLACED,
+  ORDER_STATE_CHANGED,
+  PRICE_CHANGED,
+} from "./public/events.js";
 import type { Contributions } from "../contributions.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
 import { ALL_SALE_PANELS } from "../../services/commerce/sale-rules/panels.js";
@@ -83,7 +88,7 @@ export const COMMERCE_DOMAIN = {
     "subscriptions:report",
   ]),
   filterPoints: [PRICE_ADJUST, CART_LINE_VALIDATE],
-  domainEvents: [ORDER_PLACED, ORDER_STATE_CHANGED],
+  domainEvents: [ORDER_PLACED, ORDER_STATE_CHANGED, CAMPAIGN_CHANGED, PRICE_CHANGED],
   strategySlots: [LINE_KINDS],
   // M80 T80.3: and the ledger entries an order writes, in the wallet's registry.
   // M81 T81.8: and an order as something that can be paid for, in the payments
@@ -107,7 +112,7 @@ export const COMMERCE_DOMAIN = {
   // #222: how many orders a person has, and what they spent.
   personSummaries: [ordersOfPerson],
   // Who is an organisation's customer.
-  personRelations: [orderedHere, heldHere],
+  personRelations: [orderedHere, heldHere, waitsHere],
   // B8: a document's rendered pages go before it when a postponed erasure of it
   // is carried out.
   erasureDischargeSteps: [documentRendersRemoved],

@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import type { User } from "../../generated/prisma/client.js";
+import { asciiDigits, completePhoneNumber } from "../../utils/phone.js";
 
 /**
  * What a person may type in the "who are you" box (M34 T34.4b).
@@ -53,7 +54,8 @@ export function normalise(type: IdentifierType, raw: string): string | null {
       // Punctuation is presentation: `+39 333 123 4567`, `+39-333-1234567` and
       // `+393331234567` are one number, and a person will type whichever their
       // contacts app showed them.
-      const digits = trimmed.replace(PHONE_DIGITS, "");
+      // `۰۹۱۲…` and `٠٩١٢…` are `0912…` typed on another keyboard.
+      const digits = asciiDigits(trimmed).replace(PHONE_DIGITS, "");
       const value = digits.startsWith("+") ? `+${digits.slice(1).replace(/\+/g, "")}` : digits;
       // Short enough to be a typo rather than a number. Deliberately not a full
       // E.164 validation: this is a lookup key, and refusing a legitimate
@@ -98,15 +100,39 @@ export function candidateTypes(raw: string): IdentifierType[] {
 export async function findUserByIdentifier(
   raw: string,
   enabled: readonly IdentifierType[],
+  options: { defaultCallingCode?: string | null } = {},
 ): Promise<{ user: User; type: IdentifierType; value: string } | null> {
   for (const type of candidateTypes(raw)) {
     if (!enabled.includes(type)) continue;
-    const value = normalise(type, raw);
-    if (!value) continue;
-    const user = await prisma.user.findUnique({ where: identifierWhere(type, value) });
-    if (user) return { user, type, value };
+    for (const value of lookupForms(type, raw, options.defaultCallingCode ?? null)) {
+      const user = await prisma.user.findUnique({ where: identifierWhere(type, value) });
+      if (user) return { user, type, value };
+    }
   }
   return null;
+}
+
+/**
+ * The stored forms an identifier may be under, the loose form first.
+ *
+ * A phone number is stored in E.164 when it came through a one-time code
+ * (`otp.service.ts` completes `0912…` with the instance's calling code before
+ * the account is made), so the national form a person types at the password
+ * box is not the key that account is under. Trying the completed form second
+ * finds it; trying the loose form first keeps every account stored under the
+ * number as typed reachable exactly as before. With no calling code there is
+ * no completed form, and nothing is guessed.
+ */
+function lookupForms(
+  type: IdentifierType,
+  raw: string,
+  defaultCallingCode: string | null,
+): string[] {
+  const value = normalise(type, raw);
+  if (!value) return [];
+  if (type !== "phone") return [value];
+  const completed = completePhoneNumber(raw.trim(), defaultCallingCode);
+  return completed && completed !== value ? [value, completed] : [value];
 }
 
 /** The unique-key predicate for one identifier type. */

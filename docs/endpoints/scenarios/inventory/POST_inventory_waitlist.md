@@ -122,3 +122,10 @@ Asserting the three responses are identical proves nothing on its own — three 
 same way are also identical. Asserting the three database outcomes differ proves the cases were really
 different but says nothing about what the caller learned. The claim is the CONJUNCTION, so splitting it
 into two tests would leave each of them true and the property unproved.
+
+## Signed in, without an address
+
+A signed-in caller may leave `email` out. The account's own address is taken; an account made by a phone number, which
+has none, waits as the account (email null, one row per account and unit by a partial unique index) and is told by text
+and inbox. A guest without `email` is 422 `inventory.waitlist_email_required`, nothing written. `consent: true` is still
+required of everybody: the row is the consent record. Pinned in `test/endpoint/inventory/waitlist-account.test.ts`.

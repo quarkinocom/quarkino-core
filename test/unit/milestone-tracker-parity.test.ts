@@ -113,6 +113,13 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "covers; the work is tracked on the new tracker's #222.",
   },
   "T30.246": {
+    by: "T30.16",
+    reason:
+      "the step-up's phone code is account security, which T30.16 covers and which is at the " +
+      "ten-endpoint cap; an account's own back-in-stock requests ride with it as the same " +
+      "passwordless customer. The work is tracked on the new tracker, in the storefront work's pull request.",
+  },
+  "T30.247": {
     by: "T30.56",
     reason:
       "the people of an organisation (#222, D-013) are the users' list T30.56 covers, for the operators " +

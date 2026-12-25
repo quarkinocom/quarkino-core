@@ -277,21 +277,9 @@ export interface PaymentRowsReach {
   restEverywhere: boolean;
 }
 
-function withinReach(reach: PaymentRowsReach): Prisma.PaymentTransactionWhereInput {
-  const { kindsEverywhere, kindsWithADesk, restEverywhere } = reach;
-  // Everything: said by no condition at all, which is also what counts fastest.
-  if (restEverywhere && kindsWithADesk.every((kind) => kindsEverywhere.includes(kind))) return {};
-  return {
-    OR: [
-      whereForOrg("own_org", reach.organizationId),
-      { relatedType: { in: [...kindsEverywhere] } },
-      // `notIn` alone drops a row with no kind at all.
-      ...(restEverywhere
-        ? [{ relatedType: null }, { relatedType: { notIn: [...kindsWithADesk] } }]
-        : []),
-    ],
-  };
-}
+/** Whether that is every payment there is. */
+const readsEverything = ({ kindsEverywhere, kindsWithADesk, restEverywhere }: PaymentRowsReach) =>
+  restEverywhere && kindsWithADesk.every((kind) => kindsEverywhere.includes(kind));
 
 export interface AdminTransactionFilters {
   trackingCode?: string;
@@ -333,7 +321,19 @@ export async function listPaymentTransactionsForAdmin(
   const where: Prisma.PaymentTransactionWhereInput = {
     AND: [
       filters.listFilter ?? {},
-      withinReach(inReach),
+      // Everything is said by no condition at all, which is also what counts fastest.
+      readsEverything(inReach)
+        ? {}
+        : {
+            OR: [
+              whereForOrg("own_org", inReach.organizationId),
+              { relatedType: { in: [...inReach.kindsEverywhere] } },
+              // `notIn` alone drops a row with no kind at all.
+              ...(inReach.restEverywhere
+                ? [{ relatedType: null }, { relatedType: { notIn: [...inReach.kindsWithADesk] } }]
+                : []),
+            ],
+          },
       {
         ...(filters.trackingCode
           ? { trackingCode: { contains: filters.trackingCode, mode: "insensitive" } }

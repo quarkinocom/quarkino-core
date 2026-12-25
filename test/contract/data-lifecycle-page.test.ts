@@ -10,7 +10,7 @@ import { COMMAND_NAMES } from "../../src/cli/run.js";
 import { cli } from "../helpers/cli.js";
 import { inFirstParty } from "../helpers/composition.js";
 import { prisma, resetDatabase } from "../helpers/db.js";
-import { LEFT_BEHIND, BOOKKEEPING } from "../helpers/recipe-parity.js";
+import { LEFT_BEHIND, BOOKKEEPING, FACTS_STATED } from "../helpers/recipe-parity.js";
 import { changedTables, fingerprint, tableDigests } from "../helpers/table-fingerprint.js";
 
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
@@ -148,9 +148,12 @@ describe("a recipe written from the page (M71 T71.12 AC2)", () => {
     expect(removed.out.at(-1)).toBe("✓ events removed.");
     // What a removal keeps by design (`LEFT_BEHIND`), and of that only what this
     // recipe wrote: its application record and its audit entries. A content
-    // type and a menu keep no change history.
+    // type and a menu keep no change history. The menu's making and its removal
+    // were each told to webhooks (`content.menu.changed`), and a told fact is
+    // not untold (`FACTS_STATED`): a storefront must hear the menu went away.
     const changed = changedTables(digests, await tableDigests(prisma, { ignore: BOOKKEEPING }));
-    expect(changed.filter((table) => !(table in LEFT_BEHIND))).toEqual([]);
-    expect(changed).toEqual(["audit_logs", "recipe_applications"]);
+    const kept = { ...LEFT_BEHIND, ...FACTS_STATED };
+    expect(changed.filter((table) => !(table in kept))).toEqual([]);
+    expect(changed).toEqual(["audit_logs", "domain_event_outbox", "recipe_applications"]);
   });
 });

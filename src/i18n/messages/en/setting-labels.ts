@@ -38,6 +38,8 @@ export const enKernelSettingLabels: Readonly<Record<string, string>> = {
     "A password needs a lower case letter, an upper case letter, a digit and a symbol",
   "kernel_setting.auth_password_reuse_window.label":
     "Previous passwords that may not be reused (0 to 24; 0 is no check)",
+  "kernel_setting.auth_refresh_reuse_seconds.label":
+    "Seconds a rotated refresh token may be replayed for the same successor (0 to 60; 0 is off)",
   "kernel_setting.auth_registration_open.label": "A first sign-in may create an account",
   "kernel_setting.auth_required_identifiers.label":
     "What every account must have (email, phone; comma-separated)",

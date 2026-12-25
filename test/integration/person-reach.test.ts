@@ -12,7 +12,9 @@ const { asAdmin, asOperatorIn } = await import("../helpers/actors.js");
 const { setFeature } = await import("../helpers/features.js");
 const { makeProduct, seedShop } = await import("../endpoint/checkout/_fixtures.js");
 const { markActedOnByOwner } = await import("../../src/repositories/order/order.repository.js");
-const { isPersonOf } = await import("../../src/services/user/person-reach.js");
+const { ensureImplicitUnit } =
+  await import("../../src/repositories/catalog/product-unit.repository.js");
+const { isPersonOf, personOf } = await import("../../src/services/user/person-reach.js");
 
 /**
  * Whose people an operator sees (#222): two organisations, a customer of each
@@ -140,6 +142,22 @@ describe("what ties a person to an organisation", () => {
             valuesJson: [],
           },
         }),
+      "form with a phone and no address": (userId) =>
+        prisma.formSubmission.create({
+          data: {
+            organizationId: a.id,
+            formId: form.id,
+            userId,
+            contactPhone: "+15550002222",
+            valuesJson: [],
+          },
+        }),
+      waitlist: async (userId) => {
+        const unit = await ensureImplicitUnit(entry.id);
+        await prisma.stockWaitlistEntry.create({
+          data: { productUnitId: unit.id, userId, unsubscribeToken: next("u") },
+        });
+      },
       case: (userId) =>
         prisma.case.create({
           data: {
@@ -179,6 +197,26 @@ describe("what ties a person to an organisation", () => {
       expect(await sees(a, id), way).toBe(true);
       expect(await sees(b, id), way).toBe(false);
     }
+  });
+});
+
+describe("a request to be told when a piece is back", () => {
+  it("ties the person while it waits, and shows no address, which may be a copy of the account's", async () => {
+    const type = await prisma.contentType.create({
+      data: { key: next("t"), name: "T", kind: "COLLECTION" },
+    });
+    const entry = await prisma.entry.create({
+      data: { organizationId: a.id, contentTypeId: type.id, title: "E", slug: next("e"), data: {} },
+    });
+    const unit = await ensureImplicitUnit(entry.id);
+    const { id } = await person("Lea");
+    const { email } = await prisma.user.findUniqueOrThrow({ where: { id } });
+    await prisma.stockWaitlistEntry.create({
+      data: { productUnitId: unit.id, userId: id, email, unsubscribeToken: next("u") },
+    });
+    expect((await personOf(id, a.id))?.email).toBeNull();
+    await prisma.stockWaitlistEntry.updateMany({ data: { unsubscribedAt: new Date() } });
+    expect(await sees(a, id)).toBe(false);
   });
 });
 

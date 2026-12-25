@@ -2554,6 +2554,15 @@
     "note": "the default page of twenty, each client with a live key and a revoked one to count (`perf:seed --back-office`)"
   },
   {
+    "id": "GET /admin/people/",
+    "method": "GET",
+    "path": "/admin/people/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "order",
+    "note": "the default page of twenty, of the root organisation's people by its orders"
+  },
+  {
     "id": "GET /admin/departments/",
     "method": "GET",
     "path": "/admin/departments/",

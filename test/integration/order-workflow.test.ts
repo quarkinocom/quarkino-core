@@ -482,8 +482,11 @@ describe("order workflow (T29.13)", () => {
         // T41.4a: an address with no account behind it, carrying a link back to
         // the record it was read from. The address still comes from the ORDER and
         // never from a request body — which is the whole point of the type.
+        // And the account kinds are named for a guest as well, so the guest,
+        // who has no account, is given nothing on the text and the inbox.
         expect.objectContaining({
           anonymous: expect.objectContaining({ address: "buyer@x.com", originType: "order" }),
+          accountKinds: ["sms", "inbox", "push"],
         }),
       );
 

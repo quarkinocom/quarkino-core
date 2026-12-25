@@ -26,6 +26,12 @@ headers and the envelope. `spec:diff` reads each payload there as it reads a res
 gone or no longer always sent, or a new enum value, is a break; for an event not marked `stable`, it
 is allowed in a minor release, as it is for an experimental operation.
 
+No entry's `since` is above the API contract's version (#244, held by
+`test/unit/webhook-catalogue-since.test.ts`). The list includes the events a shop's front end rebuilds
+its pages on, each named in [`docs/webhooks.md`](../../../webhooks.md#the-events-a-storefront-rebuilds-on)
+with its payload; their emitters are proved by their own integration tests, named in each event's
+`contractTest`.
+
 | #   | Given / When                                                      | Then                                                                                      | Class        |
 | --- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------ |
 | S1  | the instance as composed                                          | 200; each event once, with `since`, stability and schema; `webhook.test` last             | list         |

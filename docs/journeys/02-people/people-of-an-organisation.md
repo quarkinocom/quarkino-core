@@ -12,7 +12,7 @@ The rule and its reasons: [D-013](../../decisions/D-013-whose-people-an-operator
   `users:manage` and `users:read` both give the two.
 - No feature switch. A module that is off adds no relations.
 - **A person is here because of what they did**, signed in as themselves: placed or paid an order, kept a
-  piece in their basket, sent a form, opened a case, wrote a review or a comment, wrote to the helpdesk,
+  piece in their basket, asked to be told when one is back, sent a form, opened a case, wrote a review or a comment, wrote to the helpdesk,
   accepted an invitation. And because an operator here entered them as a new account.
 - **What an operator does ties nobody**: a draft, a desk order nobody paid online, a payment recorded by
   hand, a ticket opened for somebody, a membership granted, an invitation not accepted.

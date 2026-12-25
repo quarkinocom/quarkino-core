@@ -209,7 +209,7 @@ describe("GET /admin/payments/transactions", () => {
 
 describe("the payments made before the column", () => {
   const migration = readFileSync(
-    join("prisma/migrations/20270127090004_commerce__order_payments_organization/migration.sql"),
+    join("prisma/migrations/20270128090004_commerce__order_payments_organization/migration.sql"),
     "utf8",
   );
   const [fill, ...rest] = migration.split(/(?=^DO \$\$)/m);

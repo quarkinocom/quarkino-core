@@ -1,0 +1,20 @@
+meta {
+  name: Where your most recent data-export request has got to
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/me/data-export
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/data-export
+  Tier: authenticated-read · Auth: user
+}

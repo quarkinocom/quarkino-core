@@ -427,7 +427,9 @@ describe("GET /notifications/track/click/{token} — a redirector with nowhere t
     // did, answers no dispute, and nothing is owed to anybody by keeping it.
     expect(declared.erase).toBe("delete");
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: user.id, email: user.email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: user.id, email: user.email, verifiedEmail: user.email }),
+    );
 
     expect(await prisma.notificationTrackingEvent.count({ where: { deliveryId: row.id } })).toBe(0);
   });

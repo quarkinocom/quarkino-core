@@ -153,6 +153,18 @@ describe("contact numbers (M54 T54.1)", () => {
     expect(res.json().phone.number).toBe("+393401234567");
   });
 
+  it("stores the E.164 form of a number typed in Persian or Arabic digits", async () => {
+    const user = await asUser(app);
+    const persian = await add(user.cookie, { number: "+۳۹ ۳۴۰ ۱۲۳ ۴۵۶۷" });
+    expect(persian.statusCode, persian.body).toBe(201);
+    expect(persian.json().phone.number).toBe("+393401234567");
+    const row = await prisma.userPhone.findFirstOrThrow({ where: { userId: user.id } });
+    expect(row.number).toBe("+393401234567");
+    const arabic = await add(user.cookie, { number: "+٣٩٠٢١٢٣٤٥٦٧٨" });
+    expect(arabic.statusCode, arabic.body).toBe(201);
+    expect(arabic.json().phone.number).toBe("+390212345678");
+  });
+
   it("AC3 — refuses a number with no country code, NAMING the expected format", async () => {
     const user = await asUser(app);
     const res = await add(user.cookie, { number: "3401234567" });

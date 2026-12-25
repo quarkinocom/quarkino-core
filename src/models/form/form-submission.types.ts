@@ -62,7 +62,9 @@ export interface SubmissionListItemDTO {
   formSlug: string;
   formTitle: string;
   contactName: string | null;
-  contactEmail: string;
+  /** Null when the sender gave only a phone. */
+  contactEmail: string | null;
+  contactPhone: string | null;
   isRead: boolean;
   status: FormSubmissionStatus;
   replyCount: number;
@@ -77,7 +79,8 @@ export interface SubmissionDetailDTO {
   /** The account it was submitted from, resolved (#545); null for a guest. */
   user: ActorRef | null;
   contactName: string | null;
-  contactEmail: string;
+  /** Null when the sender gave only a phone; a reply then cannot be emailed. */
+  contactEmail: string | null;
   contactPhone: string | null;
   values: SubmissionValueDTO[];
   isRead: boolean;

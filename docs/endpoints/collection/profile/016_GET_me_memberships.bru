@@ -1,0 +1,20 @@
+meta {
+  name: The memberships this account holds
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/me/memberships
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/memberships
+  Tier: authenticated-read · Auth: user
+}

@@ -1,0 +1,34 @@
+{
+  "id": "GET /admin/people/",
+  "tier": 4,
+  "p50": 63,
+  "p90": 81,
+  "p95": 97,
+  "p99": 104,
+  "mean": 64.65,
+  "rps": 152.9,
+  "successRate": 1,
+  "target": {
+    "good": 100,
+    "great": 50
+  },
+  "verdict": "pass",
+  "great": false,
+  "commit": "6b1855ec",
+  "date": "2026-12-24T23:40:46.583Z",
+  "seedProfile": "large",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v26.13.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 102007,
+      "entry": 5045,
+      "order": 206000
+    }
+  },
+  "note": "the default page of twenty, of the root organisation's people by its orders; over 206000 order rows; 10 connections; as admin"
+}

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { NotFoundError } from "../../utils/app-error.js";
+import { NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { reportsChanged } from "../reports/invalidation.js";
 import { organizationById, resolveSettingValue } from "../settings/setting-resolution.js";
 import { getStorefrontUrl } from "../settings/storefront-url.js";
@@ -56,7 +56,12 @@ export type JoinWaitlistInput = (
   | { productUnitId: string; productEntryId?: undefined }
   | { productEntryId: string; productUnitId?: undefined }
 ) & {
-  email: string;
+  /**
+   * The address to write to. Optional for a signed-in waiter: their account's
+   * own address is taken, and an account with none (made by a phone number)
+   * waits as the account, told by text and inbox.
+   */
+  email?: string | null;
   userId?: string | null;
   locale?: string;
 };
@@ -141,7 +146,22 @@ async function unitOfProduct(
  * are asking again.
  */
 export async function joinWaitlist(input: JoinWaitlistInput): Promise<void> {
-  const email = input.email.trim().toLowerCase();
+  const typed = input.email?.trim().toLowerCase() || null;
+  const account = input.userId
+    ? await prisma.user.findUnique({
+        where: { id: input.userId },
+        select: { email: true, phone: true },
+      })
+    : null;
+  const email = typed ?? account?.email?.trim().toLowerCase() ?? null;
+  // A guest names an address; an account with neither an address nor a phone
+  // has nothing to be told on.
+  if (!email && !account?.phone) {
+    throw new ValidationError(
+      { email: "inventory.waitlist_email_required" },
+      { messageKey: "inventory.waitlist_email_required" },
+    );
+  }
   const unit =
     input.productUnitId !== undefined
       ? await publishedUnit(input.productUnitId)
@@ -150,10 +170,16 @@ export async function joinWaitlist(input: JoinWaitlistInput): Promise<void> {
   // is not published: the join does not tell a draft from nothing.
   if (!unit) throw new NotFoundError({ messageKey: "inventory.unit_not_found" });
 
-  const existing = await prisma.stockWaitlistEntry.findUnique({
-    where: { productUnitId_email: { productUnitId: unit.id, email } },
-    select: { id: true, unsubscribedAt: true },
-  });
+  // By the address where there is one; an account with none, by the account.
+  const existing = email
+    ? await prisma.stockWaitlistEntry.findUnique({
+        where: { productUnitId_email: { productUnitId: unit.id, email } },
+        select: { id: true, unsubscribedAt: true },
+      })
+    : await prisma.stockWaitlistEntry.findFirst({
+        where: { productUnitId: unit.id, userId: input.userId!, email: null },
+        select: { id: true, unsubscribedAt: true },
+      });
 
   if (existing) {
     // Already waiting: nothing to do, and nothing to say. Only a previous
@@ -186,7 +212,8 @@ export async function joinWaitlist(input: JoinWaitlistInput): Promise<void> {
     });
   } catch (error) {
     // A double press: the other request made the row between the look above and
-    // this create, on the unique pair. The promise is the same, and so is the
+    // this create, on the unique pair (or, for an account with no address, the
+    // partial index on the account). The promise is the same, and so is the
     // answer (F-452).
     if (isUniqueViolation(error)) return;
     throw error;
@@ -209,7 +236,7 @@ export async function unsubscribeFromWaitlist(token: string): Promise<void> {
 
 /** Who bought: the order's address, and its account when it has one. */
 export interface WaitlistBuyer {
-  email: string;
+  email: string | null;
   userId?: string | null;
 }
 
@@ -231,7 +258,7 @@ export async function markWaitlistPurchased(
       productUnitId,
       purchasedAt: null,
       OR: [
-        { email: buyer.email.trim().toLowerCase() },
+        ...(buyer.email ? [{ email: buyer.email.trim().toLowerCase() }] : []),
         ...(buyer.userId ? [{ userId: buyer.userId }] : []),
       ],
     },
@@ -318,7 +345,7 @@ export async function notifyWaitlistForUnit(
     // First come, first served (D38.2). The order is the promise.
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: slots,
-    select: { id: true, email: true, locale: true, unsubscribeToken: true },
+    select: { id: true, email: true, userId: true, locale: true, unsubscribeToken: true },
   });
   if (queue.length === 0) return 0;
 
@@ -349,7 +376,11 @@ export async function notifyWaitlistForUnit(
       {
         // The language the promise was made in, resolved at JOIN time.
         locale: waiter.locale,
-        user: waiter.email,
+        // The email to the address the promise was made to; the text and the
+        // inbox row to the account, where the waiter had one.
+        ...(waiter.email ? { user: waiter.email } : {}),
+        ...(waiter.userId ? { accounts: waiter.userId } : {}),
+        accountKinds: ["sms", "inbox", "push"],
         // The moment as well as the place (F-218). The place alone made the
         // first mail's key every later one's, so somebody who left and came
         // back was owed a mail the delivery layer then dropped as a repeat.
@@ -404,4 +435,69 @@ export async function runWaitlistSweep(now: Date = new Date()): Promise<number> 
     notified += await notifyWaitlistForUnit(unit.productUnitId, now);
   }
   return notified;
+}
+
+/** One standing request of the caller's own, as `GET /me/waitlist` lists it. */
+export interface OwnWaitlistEntry {
+  productUnitId: string;
+  /** The product's title, or null where its product is gone. */
+  title: string | null;
+  /** The address it will be written to; null where the account has none. */
+  email: string | null;
+  joinedAt: string;
+  /** When they were told the product returned; null while still waiting. */
+  notifiedAt: string | null;
+}
+
+/**
+ * The caller's own standing requests: those of their account, still open (not
+ * bought, not left), newest first. Rows an address made before they signed in
+ * are not here, because nothing ties them to the account but the address.
+ */
+export async function listOwnWaitlist(userId: string): Promise<OwnWaitlistEntry[]> {
+  const rows = await prisma.stockWaitlistEntry.findMany({
+    where: { userId, purchasedAt: null, unsubscribedAt: null },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 200,
+    select: {
+      productUnitId: true,
+      email: true,
+      createdAt: true,
+      notifiedAt: true,
+      productUnit: { select: { translationGroupId: true } },
+    },
+  });
+  const groups = [...new Set(rows.map((row) => row.productUnit.translationGroupId))];
+  const titles = new Map<string, string>();
+  if (groups.length > 0) {
+    const entries = await prisma.entry.findMany({
+      where: { translationGroupId: { in: groups }, deletedAt: null },
+      orderBy: { createdAt: "asc" },
+      select: { translationGroupId: true, title: true },
+    });
+    for (const entry of entries) {
+      if (entry.translationGroupId && !titles.has(entry.translationGroupId)) {
+        titles.set(entry.translationGroupId, entry.title);
+      }
+    }
+  }
+  return rows.map((row) => ({
+    productUnitId: row.productUnitId,
+    title: titles.get(row.productUnit.translationGroupId) ?? null,
+    email: row.email,
+    joinedAt: row.createdAt.toISOString(),
+    notifiedAt: row.notifiedAt?.toISOString() ?? null,
+  }));
+}
+
+/**
+ * Take the caller's account off a unit's list. Every open row of the account
+ * for the unit, whatever address it holds. Idempotent and silent, as the
+ * unsubscribe link is: a unit the account was not waiting for is the same 204.
+ */
+export async function leaveOwnWaitlist(userId: string, productUnitId: string): Promise<void> {
+  await prisma.stockWaitlistEntry.updateMany({
+    where: { userId, productUnitId, unsubscribedAt: null, purchasedAt: null },
+    data: { unsubscribedAt: new Date() },
+  });
 }

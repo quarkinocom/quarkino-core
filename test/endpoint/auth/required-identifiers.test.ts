@@ -334,7 +334,7 @@ describe("an account without an email is an ordinary account (AC4)", () => {
   });
 
   it("is found for erasure by its account and never by an empty address", () => {
-    const subject = { id: "user_1", email: null };
+    const subject = { id: "user_1", email: null, verifiedEmail: null };
     // An address-keyed model: with no address there is nothing to match, and
     // `{ email: null }` would have matched every row that has none.
     expect(whereForSubject("DownloadGrant", subject)).toEqual({ email: { in: [] } });

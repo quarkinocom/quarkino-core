@@ -115,7 +115,9 @@ export const ENGAGEMENT_MODELS: readonly ModelDeclaration[] = Object.freeze([
     scope: scoped(),
     personalData: {
       holds: "personal",
-      link: { by: "column", via: "userId", and: "contactEmail" },
+      // A guest's lead that gave only a phone is found through the account's
+      // VERIFIED phone, never an unverified one.
+      link: { by: "column", via: "userId", and: "contactEmail", verifiedPhone: "contactPhone" },
       export: "full",
       erase: "detach",
       // Owner-confirmed 2026-08-26: keep the enquiry, scrub what the person

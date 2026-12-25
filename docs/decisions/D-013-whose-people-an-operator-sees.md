@@ -20,7 +20,7 @@ What may an operator of one organisation see of a person, and what decides it?
 ## The decision
 
 1. **An organisation sees the people who have done something there, signed in as themselves.** An
-   order placed or paid, a piece in their own basket, a form, a case, a review or a comment, a
+   order placed or paid, a piece in their own basket, a request to be told when one is back, a form, a case, a review or a comment, a
    message to the helpdesk, an accepted invitation. And whoever its operators entered as a new
    account that nobody held before (`person_introductions`).
 2. **An operator cannot make that relation.** It opens a person's page, so whoever could make one
@@ -73,7 +73,21 @@ What may an operator of one organisation see of a person, and what decides it?
 ## What it costs
 
 - The list reads the organisation's own orders, forms, cases, posts and conversations each time.
-  <!-- numbers -->
+  Measured with 100,000 people, 200,000 orders and 200,000 payments between two organisations
+  (median, on a desktop, from inside the process):
+
+  |                                                            | An organisation of 60 people | One of 100,000 |
+  | ---------------------------------------------------------- | ---------------------------- | -------------- |
+  | May this person be seen, asked before every page about one | 4 ms                         | 4 ms           |
+  | One person                                                 | 9 ms                         | 9 ms           |
+  | The addresses of a page of twenty                          | 5 ms                         | 5 ms           |
+  | The list, a page                                           | 13 ms                        | 669 ms         |
+  | A search                                                   | 6 ms                         | 1.1 s          |
+  | Its payments, a page                                       | 2 ms                         | 35 ms          |
+
+  So a small organisation does not pay for the size of the instance. One with a hundred thousand
+  customers of its own waits for its list, and a stored list is the thing to weigh again then.
+
 - A customer who bought as a guest and registered later is not seen until they do something signed
   in. Their order is, as before.
 - An operator's first sale to somebody who has an account and has never dealt with the organisation

@@ -30,7 +30,7 @@ Validate against the **enabled** locales; an unknown locale falls back to the de
 
 ## Data — two patterns
 
-- **Sisterhood (row-per-locale)** for large content (`Entry`): each locale is its own row, linked to its translations by a shared `sisterhood` token; the same slug can repeat per locale. Reads pick the row for the negotiated locale, with fallback to the default locale's sibling.
+- **Sisterhood (row-per-locale)** for large content (`Entry`): each locale is its own row, linked to its translations by a shared `sisterhood` token; the same slug can repeat per locale. Reads pick the row for the negotiated locale (the instance's default locale when none is asked for). There is **no fallback to another language**: when the entry has no published row in that locale, the read answers 404 — `content.locale_not_available` with `availableLocales` when a sibling exists in another locale, so the front end can offer a switch, otherwise `content.not_found` (`notFoundInLocale` in `src/services/content/content-read.service.ts`).
 - **Mapping (locale→value)** for small models — taxonomy/terms/tags, spec names, content-type/form names, setting labels, coupon/shipping names: store a per-locale map, not extra rows.
 
 ## Two user/admin locale fields
