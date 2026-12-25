@@ -97,3 +97,4 @@ The journeys end in "Seen as a product". Four of those findings stop a whole job
 | [helpdesk-own-tickets.md](helpdesk-own-tickets.md)     | A signed-in requester asks, follows, replies and solves | 9          |
 | [helpdesk-guest-tickets.md](helpdesk-guest-tickets.md) | A guest asks, and answers through an emailed link       | 6          |
 | [helpdesk-widgets.md](helpdesk-widgets.md)             | A chat widget: its sites, its visitors, its secret      | 6          |
+| [helpdesk-widget-chat.md](helpdesk-widget-chat.md)     | A visitor chats through a widget, ends and rates it     | 15         |

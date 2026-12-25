@@ -62,6 +62,9 @@ const HELPDESK_ROUTING =
 const HELPDESK_WIDGETS =
   "shipped with #183 D2 and no panel or widget calls it yet; an avatar and a launcher image (stored files), proactive rules and a grace window for the signing secret may join, and the config may grow with the first widget the routes of #183 D3 serve";
 
+const HELPDESK_WIDGET_API =
+  "shipped with #183 D3 and no widget calls it yet; typing (D7), the reopen window and transfers (D6), bans (D9) and an attachment on the opening message may add to these routes, and the answers may grow with the first widget embedded on a live site";
+
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
 
@@ -248,6 +251,21 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "POST /helpdesk/guest/tickets/current/messages": HELPDESK_REQUESTER,
   "POST /helpdesk/guest/tickets/current/receipts": HELPDESK_REQUESTER,
   "GET /helpdesk/guest/attachments/{id}/link": HELPDESK_REQUESTER,
+  "GET /helpdesk/widgets/{key}": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/visitors": HELPDESK_WIDGET_API,
+  "GET /helpdesk/widgets/{key}/conversations": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations": HELPDESK_WIDGET_API,
+  "GET /helpdesk/widgets/{key}/conversations/{id}": HELPDESK_WIDGET_API,
+  "GET /helpdesk/widgets/{key}/conversations/{id}/messages": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/messages": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/receipts": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/typing": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/end": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/rating": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/transcript": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/attachments": HELPDESK_WIDGET_API,
+  "GET /helpdesk/widgets/{key}/attachments/{id}/link": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/realtime-tickets": HELPDESK_WIDGET_API,
   "GET /realtime/sse": REALTIME,
   "GET /realtime/probe": REALTIME,
   "GET /admin/realtime/":

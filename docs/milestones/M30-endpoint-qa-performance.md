@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**167 bundles · 1024 endpoints · 7 lanes.**
+**169 bundles · 1039 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 9       | 57        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 148       |
-| L6 commerce-back-office | 3        | 44      | 295       |
+| L6 commerce-back-office | 3        | 46      | 310       |
 | L7 platform-back-office | 3        | 63      | 372       |
 
 ---
@@ -1993,7 +1993,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 146 bundles, 867 endpoints
+## Phase 3 bundles — 148 bundles, 882 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -8979,6 +8979,101 @@ repeated here. On top of it, this bundle must show:
 1. A site is stored as a browser sends Origin, so a page is matched by equality alone.
 2. The signing secret is sealed on the row and in no list, read, audit row or log.
 3. Making the secret needs a fresh step-up; the previous one stops verifying at once.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.253 — The chat widget's public API: the widget, its visitor, and a chat's thread `effort:L` · deps: T30.6
+
+**Goal / why:** Public, unauthenticated routes a seller's site calls (#183 D3, livechat-technical §3.1). The scenario class is THE TOKEN ALONE: a visitor's token opens only that visitor's conversations naming no account, at this widget; a session counts only from the instance's own origins; the widget's sites get no credentialed CORS answer.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` and 8 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/widget-api.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /helpdesk/widgets/{key}`
+- [ ] `GET /helpdesk/widgets/{key}/conversations`
+- [ ] `POST /helpdesk/widgets/{key}/conversations`
+- [ ] `GET /helpdesk/widgets/{key}/conversations/{id}`
+- [ ] `GET /helpdesk/widgets/{key}/conversations/{id}/messages`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/messages`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/receipts`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/typing`
+- [ ] `POST /helpdesk/widgets/{key}/visitors`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A linked visitor's token alone opens no account conversation, at any door.
+2. A token in the query string or the body is never read.
+3. Linking happens on an act, never on a page load.
+4. A token idle past 90 days is the same 401 as an unknown one.
+5. Two chats opened at once by one visitor make one, proved by a rendezvous.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.254 — The chat widget's public API: a chat's end, rating, transcript, files and live updates `effort:M` · deps: T30.6
+
+**Goal / why:** What a widget visitor does around a chat (#183 D3). The scenario class is BOUNDED BY THE VISITOR: a rating once, after the end; a transcript only to the visitor's own kept address, within its limits; a file only in the visitor's own conversation; a realtime ticket naming only conversations the token alone may read.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document. No test file in the suite reaches any of them — this bundle writes the first.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/widget-api.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /helpdesk/widgets/{key}/attachments/{id}/link`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/attachments`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/end`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/rating`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/transcript`
+- [ ] `POST /helpdesk/widgets/{key}/realtime-tickets`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A transcript goes to the address kept on the visitor; another one is 409.
+2. A rating is stored once, on an ended chat, and erased with the requester.
+3. A realtime ticket never names a conversation that names an account.
 
 **Definition of Done (DoD):**
 

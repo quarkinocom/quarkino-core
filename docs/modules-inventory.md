@@ -14,8 +14,8 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| `helpdesk`   | —                               | 1        | 7            | 1       | 4         |
-| **all**      |                                 | 38       | 188          | 31      | 34        |
+| `helpdesk`   | —                               | 2        | 8            | 1       | 4         |
+| **all**      |                                 | 39       | 189          | 31      | 34        |
 
 ### `kernel` — The kernel
 
@@ -410,9 +410,9 @@ None.
 Tickets and live chat: conversations between a requester and an organisation's support agents, routed to the organisation's departments, with internal notes beside the public thread.
 
 - **Depends on:** the kernel only
-- **Features (1):** `helpdesk_tickets`
+- **Features (2):** `helpdesk_tickets`, `helpdesk_chat`
 
-**Route groups (7)**
+**Route groups (8)**
 
 | Scope  | Mounted at        | Feature gate       | Plugin                            |
 | ------ | ----------------- | ------------------ | --------------------------------- |
@@ -423,6 +423,7 @@ Tickets and live chat: conversations between a requester and an organisation's s
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskWidgetRoutes`       |
 | me     | `/me/helpdesk`    | `helpdesk_tickets` | `requesterRoutes`                 |
 | public | `/helpdesk`       | `helpdesk_tickets` | `requesterGuestRoutes`            |
+| public | `/helpdesk`       | `helpdesk_chat`    | `widgetApiRoutes`                 |
 
 **Workers (1)**
 

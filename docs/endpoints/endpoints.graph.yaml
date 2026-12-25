@@ -991,6 +991,155 @@ endpoints:
     settings:
       - helpdesk_guest_tickets_enabled
       - helpdesk_guest_link_days
+  - id: GET /helpdesk/widgets/{key}
+    method: GET
+    path: /helpdesk/widgets/{key}
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn: []
+    settings: []
+  - id: GET /helpdesk/widgets/{key}/attachments/{id}/link
+    method: GET
+    path: /helpdesk/widgets/{key}/attachments/{id}/link
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - POST /helpdesk/widgets/{key}/conversations/{id}/attachments
+    settings: []
+  - id: GET /helpdesk/widgets/{key}/conversations
+    method: GET
+    path: /helpdesk/widgets/{key}/conversations
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - POST /helpdesk/widgets/{key}/visitors
+    settings: []
+  - id: POST /helpdesk/widgets/{key}/conversations
+    method: POST
+    path: /helpdesk/widgets/{key}/conversations
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - POST /helpdesk/widgets/{key}/visitors
+    settings: []
+  - id: GET /helpdesk/widgets/{key}/conversations/{id}
+    method: GET
+    path: /helpdesk/widgets/{key}/conversations/{id}
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - POST /helpdesk/widgets/{key}/conversations
+    settings: []
+  - id: POST /helpdesk/widgets/{key}/conversations/{id}/attachments
+    method: POST
+    path: /helpdesk/widgets/{key}/conversations/{id}/attachments
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - GET /helpdesk/widgets/{key}/conversations/{id}
+    settings: []
+  - id: POST /helpdesk/widgets/{key}/conversations/{id}/end
+    method: POST
+    path: /helpdesk/widgets/{key}/conversations/{id}/end
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - GET /helpdesk/widgets/{key}/conversations/{id}
+    settings: []
+  - id: GET /helpdesk/widgets/{key}/conversations/{id}/messages
+    method: GET
+    path: /helpdesk/widgets/{key}/conversations/{id}/messages
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - GET /helpdesk/widgets/{key}/conversations/{id}
+    settings: []
+  - id: POST /helpdesk/widgets/{key}/conversations/{id}/messages
+    method: POST
+    path: /helpdesk/widgets/{key}/conversations/{id}/messages
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - GET /helpdesk/widgets/{key}/conversations/{id}
+    settings: []
+  - id: POST /helpdesk/widgets/{key}/conversations/{id}/rating
+    method: POST
+    path: /helpdesk/widgets/{key}/conversations/{id}/rating
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - POST /helpdesk/widgets/{key}/conversations/{id}/end
+    settings: []
+  - id: POST /helpdesk/widgets/{key}/conversations/{id}/receipts
+    method: POST
+    path: /helpdesk/widgets/{key}/conversations/{id}/receipts
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - GET /helpdesk/widgets/{key}/conversations/{id}/messages
+    settings: []
+  - id: POST /helpdesk/widgets/{key}/conversations/{id}/transcript
+    method: POST
+    path: /helpdesk/widgets/{key}/conversations/{id}/transcript
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - GET /helpdesk/widgets/{key}/conversations/{id}
+    settings: []
+  - id: POST /helpdesk/widgets/{key}/conversations/{id}/typing
+    method: POST
+    path: /helpdesk/widgets/{key}/conversations/{id}/typing
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - GET /helpdesk/widgets/{key}/conversations/{id}
+    settings: []
+  - id: POST /helpdesk/widgets/{key}/realtime-tickets
+    method: POST
+    path: /helpdesk/widgets/{key}/realtime-tickets
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - POST /helpdesk/widgets/{key}/conversations
+    settings: []
+  - id: POST /helpdesk/widgets/{key}/visitors
+    method: POST
+    path: /helpdesk/widgets/{key}/visitors
+    tier: 2
+    area: helpdesk
+    auth: public
+    featureFlag: helpdesk_chat
+    dependsOn:
+      - GET /helpdesk/widgets/{key}
+    settings: []
   - id: GET /inventory/verify/{serial}
     method: GET
     path: /inventory/verify/{serial}

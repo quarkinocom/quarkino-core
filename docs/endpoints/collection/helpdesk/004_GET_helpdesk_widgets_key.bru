@@ -1,0 +1,20 @@
+meta {
+  name: Read a chat widget for a page
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/helpdesk/widgets/:key
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+docs {
+  GET /helpdesk/widgets/{key}
+  Tier: public-unauthenticated · Auth: public
+}
