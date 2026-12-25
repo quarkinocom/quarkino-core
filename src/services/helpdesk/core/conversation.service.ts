@@ -4,6 +4,7 @@ import {
   MESSAGE_PAGE_DEFAULT,
   type ConversationView,
   type PresenceState,
+  type TypingTarget,
 } from "../../../models/helpdesk/admin-conversations.schemas.js";
 import { findVisibleConversation } from "../../../repositories/helpdesk/conversation.repository.js";
 import {
@@ -26,6 +27,7 @@ import { auditConversationRead, auditWideRead } from "./cross-org-audit.js";
 import { staffAuthorId } from "./message-author.js";
 import { speaksForInstance, type OperatorScope } from "./operator-scope.js";
 import { setPresence } from "./presence.service.js";
+import { publishTyping } from "../realtime/live.js";
 
 /**
  * The operator's reads of the helpdesk (#182 C5a, D-011 §9.1).
@@ -359,4 +361,17 @@ export async function recordReceipt(scope: OperatorScope, id: string, readSeq: n
 export async function recordPresence(scope: OperatorScope, id: string, state: PresenceState) {
   const conversation = await visibleConversationOrThrow(scope, id);
   await setPresence(conversation, scope.userId, state);
+}
+
+/**
+ * `POST /admin/helpdesk/conversations/{id}/typing` (#183 D7): said live, kept
+ * nowhere. A note's typing reaches the desk only (`publishTyping`).
+ */
+export async function recordTyping(
+  scope: OperatorScope,
+  id: string,
+  typing: { active: boolean; target: TypingTarget },
+) {
+  const conversation = await visibleConversationOrThrow(scope, id);
+  await publishTyping(conversation, { side: "agent", userId: scope.userId }, typing);
 }

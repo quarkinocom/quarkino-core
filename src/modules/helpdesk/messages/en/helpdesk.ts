@@ -75,4 +75,7 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.visitor_linked_elsewhere":
     "These chats belong to another account. Sign in with that account, or start a new chat.",
   "helpdesk.visitor_start_limited": "Too many new chats from this address. Try again in a minute.",
+  // #183 D7: typing, said live.
+  "helpdesk.typing_too_frequent":
+    "Typing is told at most once every 2 seconds. Keep typing; the next one will be taken.",
 };

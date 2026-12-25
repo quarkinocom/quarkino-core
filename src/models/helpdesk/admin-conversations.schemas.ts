@@ -46,6 +46,10 @@ export const CHAT_STATES = ["QUEUED", "OFFERED", "ACTIVE", "ENDED"] as const;
 export const PRESENCE_STATES = ["viewing", "typing", "left"] as const;
 export type PresenceState = (typeof PRESENCE_STATES)[number];
 
+/** Where an operator types (#183 D7): the reply the requester reads, or a note they never do. */
+export const TYPING_TARGETS = ["reply", "note"] as const;
+export type TypingTarget = (typeof TYPING_TARGETS)[number];
+
 /** The most messages one page of a thread holds. */
 export const MESSAGE_PAGE_MAX = 100;
 export const MESSAGE_PAGE_DEFAULT = 50;
@@ -432,6 +436,26 @@ export const presenceBodySchema = {
     },
   },
   required: ["state"],
+} as const;
+
+export const typingBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    active: {
+      type: "boolean",
+      description:
+        "`true` while the caller types, again at most every 2 s; `false` when they stop.",
+    },
+    target: {
+      type: "string",
+      enum: [...TYPING_TARGETS],
+      description:
+        "Where they type. `reply` is told to the requester too; `note` to the desk only. " +
+        "Required, so that a client that forgets it never tells the requester of a note.",
+    },
+  },
+  required: ["active", "target"],
 } as const;
 
 // ---------------------------------------------------------------------------

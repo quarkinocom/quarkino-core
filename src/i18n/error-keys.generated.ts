@@ -703,6 +703,7 @@ export const ERROR_KEYS: readonly string[] = [
   "helpdesk.ticket_not_found",
   "helpdesk.transfer_not_allowed",
   "helpdesk.transfer_note_required",
+  "helpdesk.typing_too_frequent",
   "helpdesk.visitor_linked_elsewhere",
   "helpdesk.visitor_start_limited",
   "helpdesk.visitor_token_invalid",
