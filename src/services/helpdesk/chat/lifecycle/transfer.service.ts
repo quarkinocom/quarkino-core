@@ -4,7 +4,6 @@ import {
   inChatTransaction,
   lockChatConversation,
   lockLiveSession,
-  moveChatSession,
 } from "../../../../repositories/helpdesk/chat-lifecycle.repository.js";
 import {
   ConflictError,
@@ -53,8 +52,8 @@ import { canTakeChat, teamCanTakeChat } from "./availability.js";
  * transaction: it checks the team is the organisation's and active under a
  * share lock (a deactivation waits, then refuses it), that the person can work
  * it, writes the internal event with the note, and is settled after the commit
- * (published, audited as an assignment, routed). This adds the session's move,
- * a PUBLIC SYSTEM event for the visitor, `{ type: "chat_transferred", to }`
+ * (published, audited as an assignment, routed). The session follows its
+ * owner in there too (`followAssignment`). This adds a PUBLIC SYSTEM event for the visitor, `{ type: "chat_transferred", to }`
  * (with the team's id and name for a team; never the agent's identity: whether
  * the visitor sees agents' names is the widget's setting), and its own audit
  * entry, `helpdesk.conversation.transferred`, without the note.
@@ -149,15 +148,8 @@ export async function transferChat(
     }
 
     const to = outcome.kind === "change" ? outcome.t.to : session.state;
-    await moveChatSession(tx, session.id, session.state, {
-      state: to,
-      ...(outcome.kind === "change" && outcome.t.agent === "set" ? { agentId: toAgentId! } : {}),
-      ...(outcome.kind === "change" && outcome.t.agent === "clear" ? { agentId: null } : {}),
-      ...(outcome.kind === "change" && outcome.t.stamp === "acceptedAt"
-        ? { acceptedAt: new Date() }
-        : {}),
-      ...(toDepartmentId !== undefined ? { departmentId: toDepartmentId } : {}),
-    });
+    // The session moved with its owner inside `assign` (D5's `followAssignment`,
+    // the same transition as `outcome`): it is written in that one place only.
     const { message } = await appendMessageInTransaction(tx, {
       conversationId: visible.id,
       kind: "EVENT",
