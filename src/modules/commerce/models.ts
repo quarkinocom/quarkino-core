@@ -645,7 +645,9 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     personalData: {
       holds: "personal",
       link: { by: "parent", via: "Order", through: "order" },
-      export: "full",
+      // Each event as its tracker's label, never its stored message: a transition
+      // kept an operator's note there (F-065, #312).
+      export: "summary",
       erase: "retain",
       reason: "the order's own history — see `Order`.",
     },
