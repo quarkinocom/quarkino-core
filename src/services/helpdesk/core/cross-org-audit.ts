@@ -9,8 +9,9 @@ import type { OperatorScope } from "./operator-scope.js";
  * Only `helpdesk:oversee@all_orgs` reaches past the acting organisation, so
  * only its reads are recorded, and only when they did reach past it:
  *
- * - one conversation (its detail, its thread): when the conversation is
- *   another organisation's. The entry names it and its organisation.
+ * - one conversation (its detail, its thread, a link to one of its files):
+ *   when the conversation is another organisation's. The entry names it and
+ *   its organisation, and `read` says which of the three it was.
  * - a list, the counts or a search (the back office's search box, #182 C13):
  *   when the scope spans every organisation, one entry per request naming the
  *   scope, never one per conversation.
@@ -26,7 +27,7 @@ import type { OperatorScope } from "./operator-scope.js";
 const MODEL = "HelpdeskConversation";
 const CONVERSATION_TARGET = "helpdesk_conversation";
 
-export type ConversationRead = "conversation" | "messages";
+export type ConversationRead = "conversation" | "messages" | "attachment";
 export type WideRead = "list" | "counts" | "search";
 
 export async function auditConversationRead(

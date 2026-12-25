@@ -18,6 +18,7 @@ import {
   paginationQueryProperties,
 } from "../common.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
+import { requesterAttachmentSchema } from "./requester.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
 
 /** What the conversation list can be sorted and searched by (`docs/list-contract.md`). */
@@ -295,6 +296,14 @@ const messageSchema = {
     rev: { type: "integer", description: "Rises on a note's edit and on a redaction." },
     editedAt: nullableDateTime,
     redactedAt: nullableDateTime,
+    attachments: {
+      type: "array",
+      items: requesterAttachmentSchema,
+      description:
+        "Its files, in the order they were sent, as the requester's thread lists them: `pending` " +
+        "until the scan clears one, an infected one never. A note's files are the desk's alone. " +
+        "Open one with `GET …/attachments/{attachmentId}/link`.",
+    },
     createdAt: dateTime,
   },
   required: [
@@ -312,6 +321,7 @@ const messageSchema = {
     "rev",
     "editedAt",
     "redactedAt",
+    "attachments",
     "createdAt",
   ],
 } as const;
@@ -509,6 +519,13 @@ const setStatusSchema = {
   type: "string",
   enum: [...SETTABLE_STATUSES],
   description: "The ticket's status to set with it (C4's machine). Ignored without a ticket.",
+} as const;
+
+export const attachmentIdParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { id: ID, attachmentId: ID },
+  required: ["id", "attachmentId"],
 } as const;
 
 export const messageIdParamsSchema = {

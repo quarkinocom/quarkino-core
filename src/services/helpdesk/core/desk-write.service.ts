@@ -51,6 +51,7 @@ import { noticeAppended } from "../notify/dispatcher.js";
 import type { OperatorScope } from "./operator-scope.js";
 import type { BULK_ACTION_NAMES } from "../../../models/helpdesk/admin-conversations.schemas.js";
 import { fillFromCannedReply } from "../canned/canned-reply.service.js";
+import { attachmentsOfMessages } from "../requester/attachments.service.js";
 
 /**
  * The operator desk's writes on a conversation (#182 C5b, D-011 §9.1).
@@ -148,10 +149,13 @@ async function auditIntervention(
 
 const messageNotFound = () => new NotFoundError({ messageKey: "helpdesk.message_not_found" });
 
-/** A message as the desk answers it: the thread's fields, a staff author by name only. */
+/** A message as the desk answers it: the thread's fields, a staff author by name only, its files. */
 async function messageView(m: HelpdeskMessageRow) {
   const authorId = staffAuthorId(m);
-  const author = authorId ? await findOperatorName(authorId) : null;
+  const [author, files] = await Promise.all([
+    authorId ? findOperatorName(authorId) : null,
+    attachmentsOfMessages([m.id]),
+  ]);
   return {
     id: m.id,
     seq: m.seq,
@@ -169,6 +173,7 @@ async function messageView(m: HelpdeskMessageRow) {
     rev: m.rev,
     editedAt: m.editedAt,
     redactedAt: m.redactedAt,
+    attachments: files.get(m.id) ?? [],
     createdAt: m.createdAt,
   };
 }

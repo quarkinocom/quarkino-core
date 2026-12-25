@@ -6,6 +6,7 @@ import type {
 import { permissionGranted } from "../../services/authz/catalog.js";
 import { resolveScopedCapabilities } from "../../services/authz/capability-resolver.js";
 import {
+  attachmentLink,
   countConversations,
   getConversation,
   listConversations,
@@ -106,6 +107,23 @@ export async function getConversationMessages(
     .code(200)
     .send(
       await listMessages(await scopeOf(request), request.params.id, request.query, request.log),
+    );
+}
+
+/** `GET …/attachments/{attachmentId}/link`: a signed link to one file of a visible conversation. */
+export async function getConversationAttachmentLink(
+  request: FastifyRequest<{ Params: { id: string; attachmentId: string } }>,
+  reply: FastifyReply,
+) {
+  return reply
+    .code(200)
+    .send(
+      await attachmentLink(
+        await scopeOf(request),
+        request.params.id,
+        request.params.attachmentId,
+        request.log,
+      ),
     );
 }
 

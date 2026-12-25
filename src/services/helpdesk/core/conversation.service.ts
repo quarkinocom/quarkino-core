@@ -30,6 +30,7 @@ import { shownRequester } from "./requester-identity.js";
 import { speaksForInstance, type OperatorScope } from "./operator-scope.js";
 import { setPresence } from "./presence.service.js";
 import { publishTyping } from "../realtime/live.js";
+import { attachmentsOfMessages, mintAttachmentLink } from "../requester/attachments.service.js";
 
 /**
  * The operator's reads of the helpdesk (#182 C5a, D-011 §9.1).
@@ -339,6 +340,8 @@ export async function listMessages(
   const hasMore = rows.length > limit;
   const page = rows.slice(0, limit);
   if (!forward) page.reverse();
+  // One read for the page's files, as the requester's thread reads them.
+  const files = await attachmentsOfMessages(page.map((m) => m.id));
   return {
     messages: page.map((m) => ({
       id: m.id,
@@ -355,11 +358,46 @@ export async function listMessages(
       rev: m.rev,
       editedAt: m.editedAt,
       redactedAt: m.redactedAt,
+      attachments: files.get(m.id) ?? [],
       createdAt: m.createdAt,
     })),
     lastSeq: conversation.lastSeq,
     hasMore,
   };
+}
+
+/**
+ * `GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link`: a
+ * short-lived signed link to one file of a conversation the operator may see,
+ * minted through the helpdesk's door (`desk-file-access.ts`), which the kernel
+ * asks again when the link is redeemed.
+ *
+ * The conversation first, through the desk's one door: outside the scope it is
+ * the 404 `helpdesk.conversation_not_found`. Then the door: a file that is not
+ * on a message of this conversation, one not yet scanned, one found bad and
+ * one that does not exist are the kernel's one 404 `media.media_not_found`,
+ * the requester's refusal. A note's file opens, as the note does. A file of
+ * another organisation's conversation, read by an overseer of every
+ * organisation, is audited as the thread's read is; the redemption itself is
+ * not audited (`mintDoorLink`).
+ */
+export async function attachmentLink(
+  scope: OperatorScope,
+  id: string,
+  attachmentId: string,
+  logger?: FastifyBaseLogger,
+) {
+  const conversation = await visibleConversationOrThrow(scope, id);
+  const link = await mintAttachmentLink(
+    {
+      operatorId: scope.userId,
+      actingOrganizationId: scope.orgId,
+      conversationId: conversation.id,
+    },
+    attachmentId,
+  );
+  await auditConversationRead(scope, conversation, "attachment", logger);
+  return link;
 }
 
 /**

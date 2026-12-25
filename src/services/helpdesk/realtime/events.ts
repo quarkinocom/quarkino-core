@@ -112,7 +112,10 @@ export async function deskMessage(message: HelpdeskMessageRow): Promise<Said> {
   // A requester is named by nobody's account (#182 T1): the event has no
   // reader to ask, so it carries what every reader of the desk may see.
   const authorId = staffAuthorId(message);
-  const author = authorId ? await findAuthorName(authorId) : null;
+  const [author, files] = await Promise.all([
+    authorId ? findAuthorName(authorId) : null,
+    attachmentsOfMessages([message.id]),
+  ]);
   const redacted = message.redactedAt !== null;
   return {
     kind: HELPDESK_DESK_STREAM,
@@ -139,6 +142,8 @@ export async function deskMessage(message: HelpdeskMessageRow): Promise<Said> {
       event: (message.event as Record<string, unknown> | null) ?? null,
       channel: message.channel,
       clientMessageId: message.clientMessageId,
+      // The files as `GET …/messages` lists them; opened by the desk's link route.
+      attachments: files.get(message.id) ?? [],
       createdAt: message.createdAt.toISOString(),
     },
   };
