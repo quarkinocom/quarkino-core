@@ -11,7 +11,7 @@ name: CI
 #
 # - `tests`, on every push to a pull request that is not a draft: only the tests
 #   the change can reach (`scripts/test-impacted.ts`, which runs everything when
-#   it cannot tell), in three shards, and the generated files. Not required:
+#   it cannot tell), in six shards, and the generated files. Not required:
 #   the queue still runs the whole gate. It is here so a pull request learns of
 #   a red test before it spends a place in the queue, and so the suites run on
 #   GitHub's runners rather than on the author's machine.
@@ -98,17 +98,17 @@ jobs:
           npx tsx scripts/gate/run.ts --ci --group contract -- $ALLOW
 
   tests:
-    name: tests ${{ matrix.shard }}/3
+    name: tests ${{ matrix.shard }}/6
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       CI_NODE_INDEX: ${{ matrix.shard }}
-      CI_NODE_TOTAL: "3"
+      CI_NODE_TOTAL: "6"
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quarkino_core_test
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quarkino_core_test
       REDIS_URL: redis://localhost:6379
@@ -142,7 +142,7 @@ jobs:
       - name: The tests the change reaches
         run: |
           base=$(git merge-base "origin/${{ github.base_ref }}" HEAD)
-          npx tsx scripts/test-impacted.ts --base "$base" -- --shard=${{ matrix.shard }}/3
+          npx tsx scripts/test-impacted.ts --base "$base" -- --shard=${{ matrix.shard }}/6
       - name: Generated files
         if: matrix.shard == 1
         run: npx tsx scripts/gate/run.ts --ci --group generators
