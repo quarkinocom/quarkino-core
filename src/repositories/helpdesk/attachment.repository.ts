@@ -98,7 +98,9 @@ export async function findMessagesCarryingAsset(assetId: string) {
     select: {
       visibility: true,
       kind: true,
-      conversation: { select: { id: true, organizationId: true, requesterUserId: true } },
+      conversation: {
+        select: { id: true, organizationId: true, requesterUserId: true, requesterVisitorId: true },
+      },
     },
   });
 }

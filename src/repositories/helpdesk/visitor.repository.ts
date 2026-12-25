@@ -37,6 +37,7 @@ export const VISITOR_TOKEN_SELECT = {
   tokenHash: true,
   userId: true,
   revokedAt: true,
+  lastSeenAt: true,
 } as const satisfies Prisma.HelpdeskVisitorSelect;
 
 export type VisitorTokenRow = Prisma.HelpdeskVisitorGetPayload<{

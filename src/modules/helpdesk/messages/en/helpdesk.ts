@@ -64,4 +64,21 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.visitor_linked_elsewhere":
     "These chats belong to another account. Sign in with that account, or start a new chat.",
   "helpdesk.visitor_start_limited": "Too many new chats from this address. Try again in a minute.",
+  // #183 D3: the chat widget's public API.
+  "helpdesk.chat_already_open":
+    "You already have a chat open here. Carry on in it, or end it before starting another.",
+  "helpdesk.chat_ended": "This chat has ended. Start a new one to write again.",
+  "helpdesk.chat_not_ended": "A chat can be rated once it has ended.",
+  "helpdesk.not_a_chat":
+    "This conversation is not a chat: it became a request the team answers by message.",
+  "helpdesk.already_rated": "This chat has already been rated.",
+  "helpdesk.offline_email_required":
+    "Nobody can answer right now. Leave your email address and we will reply there.",
+  "helpdesk.widget_feature_off": "This chat does not offer that.",
+  "helpdesk.transcript_address_fixed":
+    "Transcripts go to the email address you gave before. Leave this field empty to use it.",
+  "helpdesk.transcript_email_required": "Give the email address to send the transcript to.",
+  "helpdesk.chat_not_open": "There is no open chat to follow.",
+  "helpdesk.widget.transcript_you": "You",
+  "helpdesk.widget.transcript_support": "Support",
 };

@@ -13,12 +13,20 @@ export interface ConversationAccessRow {
   departmentId: string | null;
   assigneeId: string | null;
   requesterUserId: string | null;
+  /** The widget visitor it is with (#183 D3), whom the `thread` audience admits as a principal. */
+  requesterVisitorId: string | null;
 }
 
 export function findConversationAccess(id: string): Promise<ConversationAccessRow | null> {
   return prisma.helpdeskConversation.findUnique({
     where: { id },
-    select: { organizationId: true, departmentId: true, assigneeId: true, requesterUserId: true },
+    select: {
+      organizationId: true,
+      departmentId: true,
+      assigneeId: true,
+      requesterUserId: true,
+      requesterVisitorId: true,
+    },
   });
 }
 

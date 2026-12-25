@@ -6,6 +6,7 @@ import {
 } from "../../../repositories/helpdesk/realtime.repository.js";
 import { operatorScopeIn, type OperatorScope } from "../core/operator-scope.js";
 import { canSee } from "../core/visibility.js";
+import { VISITOR_PRINCIPAL_TYPE } from "../chat/visitor-principal.js";
 
 /**
  * Who may read each of the helpdesk's topics (#182 C9, D-011 §5.3 and §8.2).
@@ -21,8 +22,9 @@ import { canSee } from "../core/visibility.js";
  * organisation only where they are a member: REST lets them read it there,
  * audited, from their own organisation; the socket does not (§8.6).
  *
- * The requester's audience (`thread`) is the conversation's own account, and
- * nobody else: not an operator, not an overseer, not a principal.
+ * The requester's audience (`thread`) is the conversation's own account, or
+ * its own widget visitor (#183 D3) where the conversation names no account,
+ * and nobody else: not an operator, not an overseer, no other principal.
  *
  * ## The two caches (§5.3, "Audience cost")
  *
@@ -154,8 +156,27 @@ export function mayReadDesk(subject: StreamSubject, conversationId: string): Pro
   });
 }
 
-/** `helpdesk.thread:<conversationId>`: the conversation's own signed-in requester, only. */
+/**
+ * `helpdesk.thread:<conversationId>`: the conversation's own signed-in
+ * requester; or its widget visitor (#183 D3), a principal, while the
+ * conversation names no account. A visitor linked to an account reads that
+ * account's conversations with the account's own ticket, never on the visitor
+ * token's principal (rule 1 of the D2 security review): a recheck carries no
+ * session, so the principal is held to what the token alone opens.
+ */
 export function mayReadThread(subject: StreamSubject, conversationId: string): Promise<boolean> {
+  const principal = subject.principal;
+  if (principal !== null) {
+    if (principal.type !== VISITOR_PRINCIPAL_TYPE) return Promise.resolve(false);
+    return admitted(async (fresh) => {
+      const access = await accessOf(conversationId, fresh);
+      return (
+        access !== null &&
+        access.requesterVisitorId === principal.id &&
+        access.requesterUserId === null
+      );
+    });
+  }
   const userId = personOf(subject);
   if (userId === null) return Promise.resolve(false);
   return admitted(async (fresh) => {

@@ -24,6 +24,7 @@ import adminHelpdeskWidgetRoutes from "../../routes/helpdesk/admin-widgets.route
 import { defineModule } from "../define.js";
 import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
 import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
+import widgetApiRoutes from "../../routes/helpdesk/widget-api.routes.js";
 import { HELPDESK_UNIT } from "./unit.js";
 
 /**
@@ -55,6 +56,8 @@ export const helpdeskModule = defineModule({
       feature: "helpdesk_tickets",
       plugin: requesterGuestRoutes,
     },
+    // #183 D3: the chat widget's public API, under each widget's key.
+    { scope: "public", prefix: "/helpdesk", feature: "helpdesk_chat", plugin: widgetApiRoutes },
   ],
   workers: [{ queue: QueueName.Helpdesk, start: startHelpdeskWorker }],
   schedules: [

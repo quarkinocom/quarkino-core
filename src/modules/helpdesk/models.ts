@@ -167,9 +167,10 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       // Its states and times, beside the conversation it belongs to.
       export: "summary",
       // The session stays, as the conversation does: its times are the
-      // organisation's metrics. Where the person was browsing goes.
+      // organisation's metrics. Where the person was browsing goes, and what
+      // they wrote beside their rating (#183 D3); the verdict stays, as a metric.
       erase: "detach",
-      columns: ["pageUrl"],
+      columns: ["pageUrl", "ratingComment"],
       note: "`agentId` names the operator who served the chat, who acted; it stays, as the conversation's assignee does.",
     },
     merge: "stays",

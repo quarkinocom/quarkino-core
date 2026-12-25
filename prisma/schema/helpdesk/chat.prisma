@@ -73,6 +73,12 @@ model HelpdeskChatSession {
   pageUrl      String?   @map("page_url")
   /// When the idle warning was sent, so it is sent once.
   idleWarnedAt DateTime? @map("idle_warned_at")
+  /// The requester's verdict once it ended (#183 D3): up or down, given once.
+  ratingUp      Boolean?  @map("rating_up")
+  /// What they wrote beside it: their words, erased with them.
+  ratingComment String?   @map("rating_comment")
+  /// When they rated it; set exactly when `ratingUp` is (a CHECK).
+  ratedAt       DateTime? @map("rated_at")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 

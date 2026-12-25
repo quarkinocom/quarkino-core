@@ -17,7 +17,7 @@ import { whereForOrg } from "../../services/authz/scope.js";
 /** The reader key of the requester's own place in a conversation (`HelpdeskReadState`). */
 export const REQUESTER_READER = "requester";
 
-const TICKET_VIEW = {
+export const TICKET_VIEW = {
   id: true,
   organizationId: true,
   // Never the requester's address or name: the view is what they are shown.
