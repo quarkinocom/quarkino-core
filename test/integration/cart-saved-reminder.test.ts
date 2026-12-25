@@ -61,9 +61,10 @@ describe("the abandoned-basket reminder reads the basket, not the saved lines", 
     const mixed = await idleCart([{ saved: false }, { saved: true }]);
 
     expect((await scan()).map((due) => due.subjectId)).toEqual([mixed]);
-    expect(await cartAbandonedScanner.stillDue(savedOnly)).toMatchObject({ due: false });
-    expect(await cartAbandonedScanner.stillDue(mixed)).toMatchObject({ due: true });
-    expect(await cartAbandonedScanner.message(mixed)).toMatchObject({
+    const now = new Date();
+    expect(await cartAbandonedScanner.stillDue(savedOnly, now)).toMatchObject({ due: false });
+    expect(await cartAbandonedScanner.stillDue(mixed, now)).toMatchObject({ due: true });
+    expect(await cartAbandonedScanner.message(mixed, now)).toMatchObject({
       message: { context: { itemCount: "1" } },
     });
   });
