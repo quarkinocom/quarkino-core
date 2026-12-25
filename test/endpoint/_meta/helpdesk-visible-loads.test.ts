@@ -124,6 +124,10 @@ const NAMES_NONE = new Set([
   "PATCH /widgets/:id",
   "DELETE /widgets/:id",
   "POST /widgets/:id/rotate-secret",
+  // #183 D9: a visitor's bans; the id is the ban's, and no conversation is read.
+  "GET /bans",
+  "POST /bans",
+  "DELETE /bans/:id",
 ]);
 
 function filesUnder(dir: string): string[] {

@@ -81,4 +81,11 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.chat_not_open": "There is no open chat to follow.",
   "helpdesk.widget.transcript_you": "You",
   "helpdesk.widget.transcript_support": "Support",
+  // #183 D9: visitor bans.
+  "helpdesk.ban_not_found": "Ban not found.",
+  "helpdesk.visitor_not_found": "Visitor not found.",
+  "helpdesk.ban_invalid": "Some of this ban's details need your attention.",
+  "helpdesk.ban_expiry_past": "Choose an end in the future, or leave it empty to ban until lifted.",
+  "helpdesk.ban_address_unknown":
+    "This visitor's address was not recorded, so it cannot be banned. Ban the visitor alone.",
 };

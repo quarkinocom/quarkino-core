@@ -46,9 +46,9 @@ export const visitorHeadersSchema = {
   properties: {
     "x-helpdesk-visitor": {
       type: "string",
-      maxLength: 128,
+      maxLength: 4096,
       description:
-        "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once. Missing, unknown, revoked, idle for more than 90 days, or another widget's: one 401. Never put it in a URL or a body.",
+        "The visitor token `POST /helpdesk/widgets/{key}/visitors` answered once; or, at a widget whose `identityMode` is `jwt`, the site's own signed token for its user (HS256, signed with the widget's secret, `aud` the widget's key, `sub` the site's user id, `exp` at most 10 minutes ahead). Missing, unknown, revoked, idle for more than 90 days, another widget's, a signed token refused for any reason, or a party the organisation banned: one 401. Never put it in a URL or a body.",
     },
   },
 } as const;

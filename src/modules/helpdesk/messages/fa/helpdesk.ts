@@ -83,4 +83,12 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.chat_not_open": "گفتگوی بازی برای دنبال کردن وجود ندارد.",
   "helpdesk.widget.transcript_you": "شما",
   "helpdesk.widget.transcript_support": "پشتیبانی",
+  // #183 D9: visitor bans.
+  "helpdesk.ban_not_found": "مسدودسازی پیدا نشد.",
+  "helpdesk.visitor_not_found": "بازدیدکننده پیدا نشد.",
+  "helpdesk.ban_invalid": "برخی از جزئیات این مسدودسازی نیاز به بررسی دارد.",
+  "helpdesk.ban_expiry_past":
+    "زمان پایانی در آینده انتخاب کنید، یا آن را خالی بگذارید تا مسدودسازی تا برداشتن آن بماند.",
+  "helpdesk.ban_address_unknown":
+    "نشانی این بازدیدکننده ثبت نشده است و نمی‌توان آن را مسدود کرد. تنها خود بازدیدکننده را مسدود کنید.",
 };

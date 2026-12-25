@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { appendMessage } from "../../src/services/helpdesk/core/message.service.js";
-import { asOperatorIn, type GrantableCapability } from "./actors.js";
+import { asAdminWithCapability, asOperatorIn, type GrantableCapability } from "./actors.js";
 import { prisma } from "./db.js";
 
 /**
@@ -179,4 +179,15 @@ export function widgetIn(
   return prisma.helpdeskWidget.create({
     data: { organizationId, key: `hw_${unique()}${unique()}`, name: "Shop chat", ...over },
   });
+}
+
+export const BANS = "/admin/helpdesk/bans";
+
+/**
+ * An operator of the instance's own organisation, `org_root` (#183 D9): an
+ * admin whose standing is the root, acting there without `X-Organization`.
+ */
+export async function rootOperator(app: FastifyInstance, grants: readonly GrantableCapability[]) {
+  const actor = await asAdminWithCapability(app, grants);
+  return { ...actor, headers: { cookie: actor.cookie } };
 }

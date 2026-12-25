@@ -126,3 +126,31 @@ export async function openChat(
 
 /** The access token inside an actor's cookie, for a bearer request. */
 export const bearerOf = (cookie: string) => cookie.replace(/^access_token=/, "");
+
+/**
+ * A fresh IPv6 /64 per call (#183 D9), and addresses in it: the bans' tests
+ * tell one address from its neighbour in the same /64.
+ */
+export function prefix64(): (host: number) => string {
+  n += 1;
+  const net = `2001:db8:${(n % 0xffff).toString(16)}:${Math.floor(Math.random() * 0xffff).toString(16)}`;
+  return (host: number) => `${net}::${host.toString(16)}`;
+}
+
+/** What a refusal says, with nothing that varies between two of the same kind. */
+export function refusalOf(res: { statusCode: number; json: () => unknown }) {
+  const { error } = res.json() as {
+    error: { code: string; key: string; message: string; details?: Record<string, unknown> };
+  };
+  const details = error.details ? { ...error.details } : undefined;
+  if (details && typeof details.retryAfterSeconds === "number") {
+    details.retryAfterSeconds = "<n>";
+  }
+  return {
+    status: res.statusCode,
+    code: error.code,
+    key: error.key,
+    message: error.message,
+    details,
+  };
+}

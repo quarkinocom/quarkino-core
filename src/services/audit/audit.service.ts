@@ -824,6 +824,10 @@ export const AuditAction = {
   HelpdeskWidgetSecretRotated: "helpdesk.widget.secret_rotated",
   /** #183 D2 — a signed-in person's widget visitor was linked to their account: how many conversations came with it. */
   HelpdeskVisitorLinked: "helpdesk.visitor.linked",
+  /** #183 D9 — an operator banned a widget visitor: the ban, what it covers and until when. Never a digest. */
+  HelpdeskVisitorBanned: "helpdesk.visitor.banned",
+  /** #183 D9 — an operator lifted a visitor's ban. */
+  HelpdeskVisitorUnbanned: "helpdesk.visitor.unbanned",
 } as const;
 
 /**

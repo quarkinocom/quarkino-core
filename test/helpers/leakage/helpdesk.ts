@@ -49,6 +49,13 @@ export const HELPDESK_ROW_FACTORIES: RowFactoryKit = {
     }),
   HelpdeskVisitor: (organizationId) =>
     prisma.helpdeskVisitor.create({ data: { organizationId, tokenHash: `t-${uid()}${uid()}` } }),
+  // A ban of one visitor, held to its organisation by the two-column key (#183 D9).
+  HelpdeskBan: async (organizationId) => {
+    const visitor = await prisma.helpdeskVisitor.create({
+      data: { organizationId, tokenHash: `t-${uid()}${uid()}` },
+    });
+    return prisma.helpdeskBan.create({ data: { organizationId, visitorId: visitor.id } });
+  },
   // A guest's link to their conversation, held to its organisation by the two-column key (#182 C6).
   HelpdeskGuestLink: async (organizationId) => {
     const conversation = await prisma.helpdeskConversation.create({

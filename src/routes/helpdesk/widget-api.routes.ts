@@ -59,7 +59,9 @@ const WIDGET_PATH = /^\/helpdesk\/widgets\/([A-Za-z0-9_-]{1,64})(?:\/|$)/;
  * (and its organisation) first; feature `helpdesk_chat`.
  *
  * 🔒 **Who is asking.** The visitor is the `X-Helpdesk-Visitor` header's
- * token, and nothing else: never a query, a body or a form field. A session
+ * token (or, at a `jwt` widget, the site's signed token, #183 D9), and nothing
+ * else: never a query, a body or a form field. A banned visitor, address or
+ * /64 is answered as an unknown token is: a ban is never told. A session
  * the request carries counts only from no browser page or one of the
  * instance's own, and only where the widget offers linking; then an
  * account's conversations open beside it, never on the token alone.
@@ -106,7 +108,7 @@ export default function widgetApiRoutes(fastify: FastifyInstance) {
         summary: "Start or resume a widget visitor",
         operationId: "startHelpdeskWidgetVisitor",
         description:
-          "Without `X-Helpdesk-Visitor`: a new visitor and its token, answered this once (201). With it: the same visitor resumed (200, no token); a token refused for any reason is one 401, and the widget starts afresh without it. Never links an account: that happens when the visitor acts. At most ten new visitors a minute from one address (an IPv6 /64 counts as one).",
+          "Without `X-Helpdesk-Visitor`: a new visitor and its token, answered this once (201). With it: the same visitor resumed (200, no token); a token refused for any reason is one 401, and the widget starts afresh without it. Never links an account: that happens when the visitor acts. At a widget whose `identityMode` is `jwt`, the header may carry the site's signed token instead: the site user's one visitor is started on their first arrival and resumed on every later one, from any browser (200, no token: the signed token is the credential on every call); a signed token refused for any reason is the one 401. At most ten new visitors a minute from one address (an IPv6 /64 counts as one), and 600 a minute for the widget from every address together; a returning visitor is never counted. A visitor, address or /64 the organisation banned is answered exactly as these refusals are: the 401 where a token was presented, the 429 where none was.",
         ...stability,
 
         params: widgetKeyParamsSchema,

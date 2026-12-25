@@ -2,13 +2,17 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyBaseLogger } from "fastify";
 import { limitsApi } from "../../../modules/kernel/public/limits.js";
 import {
+  findSiteUserVisitor,
   findVisitorByTokenHash,
   findVisitorStanding,
+  insertSiteUserVisitor,
   insertVisitor,
   inVisitorTransaction,
   linkVisitorToUser,
+  refreshSiteUserVisitor,
   stampVisitorConversations,
   touchVisitor,
+  type VisitorAddress,
   type VisitorTokenRow,
 } from "../../../repositories/helpdesk/visitor.repository.js";
 import {
@@ -23,10 +27,9 @@ import {
   UnauthorizedError,
 } from "../../../utils/app-error.js";
 import { AuditAction, recordAudit } from "../../audit/audit.service.js";
-import { addressHashKey } from "../../security/address-key.js";
-import { hashAddress } from "../../security/ip-address.js";
 import { organizationById, resolveSettingValue } from "../../settings/setting-resolution.js";
-import { visitorStartBucket } from "./address-bucket.js";
+import { looksSigned, siteUserAt } from "./site-token.js";
+import { addressDigests, banCovers, visitorBanned } from "./visitor-bans.js";
 import { originAllowed } from "./widget-origins.js";
 
 /**
@@ -57,8 +60,10 @@ import { originAllowed } from "./widget-origins.js";
  *   and no rotation: it is "returned only on creation", and a returning
  *   browser is the same visitor for as long as the row stands. It ends when the visitor
  *   is revoked (`revokedAt`: an erasure replaces the digest with one of a value
- *   nobody holds and stamps it, #182 C12; a ban will, D9) or purged by
- *   retention, 30 days after no conversation names it.
+ *   nobody holds and stamps it, #182 C12) or purged by retention, 30 days
+ *   after no conversation names it. A ban does not revoke it (#183 D9): it
+ *   refuses the token while it stands, with the same 401, and a lifted or
+ *   expired ban lets it back.
  * - **One answer for every refusal.** A missing token, a malformed one, an
  *   unknown one, a revoked one and another widget's are the same 401
  *   `helpdesk.visitor_token_invalid`, so the answer cannot be asked which.
@@ -93,6 +98,17 @@ const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 /** New visitors from one address, a minute (livechat-technical §3.1). */
 export const VISITOR_STARTS_PER_MINUTE = 10;
 /**
+ * New visitors of one widget, a minute, from every address together (#183
+ * D9): the ceiling that stops one site's widget being flooded with visitors
+ * from many addresses, each under its own ten. A shop's busiest minute starts
+ * far fewer chats than this (a visitor is started when the chat is opened, and
+ * resumed after); past it, new visitors wait a minute and returning ones are
+ * never counted. The trade-off: a flood from enough addresses can hold the
+ * widget's new visitors back for as long as it lasts. That is abuse
+ * throttling, not a spend ceiling (AGENTS.md rule 8).
+ */
+export const WIDGET_VISITOR_STARTS_PER_MINUTE = 600;
+/**
  * How long a visitor token stays good with nobody presenting it (#183 D3, from
  * the D2 security review). A token is a bearer credential kept in a browser's
  * storage; one copied from a shared or a stolen device should not open the
@@ -111,12 +127,16 @@ const USER_AGENT_MAX = 256;
 const LOCALE_SHAPE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
 
 const tokenInvalid = () => new UnauthorizedError({ messageKey: "helpdesk.visitor_token_invalid" });
+const startLimited = (retryAfterSeconds: number) =>
+  new LimitReachedError(retryAfterSeconds, { messageKey: "helpdesk.visitor_start_limited" });
 
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 
 /** A widget a page may talk to: known, not revoked, switched on, and its organisation active. */
 export interface PageWidget {
   id: string;
+  /** Its public key: the audience a site's signed token names (#183 D9). */
+  key: string;
   organizationId: string;
   identityMode: string;
   allowedOrigins: readonly string[];
@@ -149,6 +169,7 @@ export async function widgetForPage(key: unknown, origin: unknown): Promise<Page
   }
   return {
     id: row.id,
+    key: row.key,
     organizationId: row.organizationId,
     identityMode: row.identityMode,
     allowedOrigins: row.allowedOrigins,
@@ -182,30 +203,61 @@ export async function startVisitor(
   widget: PageWidget,
   arrival: VisitorArrival,
 ): Promise<StartedVisitor> {
-  const key = await addressHashKey();
-  const ipHash = hashAddress(arrival.ip, key);
-  const bucketHash = hashAddress(visitorStartBucket(arrival.ip), key);
-  const verdict = await limitsApi.hit(`helpdesk:visitor-start:${bucketHash}`, {
-    limit: VISITOR_STARTS_PER_MINUTE,
-    windowSeconds: 60,
-  });
-  if (!verdict.allowed) {
-    throw new LimitReachedError(verdict.retryAfterSeconds, {
-      messageKey: "helpdesk.visitor_start_limited",
-    });
-  }
+  const from = await addressDigests(arrival.ip);
+  // A banned address is answered as a busy one: the ban is never told (D9).
+  if (await banCovers(widget.organizationId, null, from)) throw await bannedStart(from);
+  await spendVisitorStart(widget, from);
 
   const token = randomBytes(TOKEN_BYTES).toString("base64url");
-  const locale = arrival.locale && LOCALE_SHAPE.test(arrival.locale) ? arrival.locale : null;
   const { id } = await insertVisitor({
     organizationId: widget.organizationId,
     widgetId: widget.id,
     tokenHash: digest(token),
-    ipHash,
-    userAgent: arrival.userAgent ? arrival.userAgent.slice(0, USER_AGENT_MAX) : null,
-    locale,
+    ...from,
+    ...arrivalFacts(arrival),
   });
   return { token, visitorId: id };
+}
+
+/**
+ * The 429 a banned address's visitor start is answered (#183 D9): the busy
+ * address's, its `Retry-After` counted down over a minute window of its own as
+ * a real limit's is, so neither the body nor the header is a constant a
+ * banned party could tell from a limit by.
+ */
+async function bannedStart(from: VisitorAddress): Promise<LimitReachedError> {
+  const window = await limitsApi.hit(`helpdesk:visitor-start:held:${from.bucketHash}`, {
+    limit: 1,
+    windowSeconds: 60,
+  });
+  return startLimited(window.allowed ? 60 : window.retryAfterSeconds);
+}
+
+/** The user agent, truncated, and the locale, when it is one. */
+function arrivalFacts(arrival: VisitorArrival) {
+  return {
+    userAgent: arrival.userAgent ? arrival.userAgent.slice(0, USER_AGENT_MAX) : null,
+    locale: arrival.locale && LOCALE_SHAPE.test(arrival.locale) ? arrival.locale : null,
+  };
+}
+
+/**
+ * Count one new visitor against its address bucket (ten a minute) and its
+ * widget ({@link WIDGET_VISITOR_STARTS_PER_MINUTE}); 429
+ * `helpdesk.visitor_start_limited` over either. The bucket first, so one
+ * address over its own ten spends nothing of the widget's ceiling.
+ */
+async function spendVisitorStart(widget: PageWidget, from: VisitorAddress): Promise<void> {
+  const mine = await limitsApi.hit(`helpdesk:visitor-start:${from.bucketHash}`, {
+    limit: VISITOR_STARTS_PER_MINUTE,
+    windowSeconds: 60,
+  });
+  if (!mine.allowed) throw startLimited(mine.retryAfterSeconds);
+  const site = await limitsApi.hit(`helpdesk:visitor-start:w:${widget.id}`, {
+    limit: WIDGET_VISITOR_STARTS_PER_MINUTE,
+    windowSeconds: 60,
+  });
+  if (!site.allowed) throw startLimited(site.retryAfterSeconds);
 }
 
 /** The visitor a token opens at a widget. */
@@ -237,24 +289,112 @@ async function visitorAt(
 }
 
 /**
+ * The visitor a site's signed token names at a `jwt` widget (#183 D9): the one
+ * visitor of the widget for that site user, whichever browser presents it.
+ * Null for every refusal alike: a token `site-token.ts` refuses, a site user
+ * not started here yet, a revoked visitor.
+ */
+async function siteVisitorAt(widget: PageWidget, token: string, now: Date) {
+  const user = await siteUserAt(widget, token, now);
+  if (!user) return null;
+  const row = await findSiteUserVisitor(widget.organizationId, widget.id, user.externalId);
+  if (!row || row.revokedAt !== null) return null;
+  return row;
+}
+
+/**
  * The visitor the presented token opens at this widget, or 401
  * `helpdesk.visitor_token_invalid`: the same body for a missing, malformed,
- * unknown, revoked or another widget's token.
+ * unknown, revoked or another widget's token. At a `jwt` widget the header
+ * may carry the site's signed token instead (#183 D9): one the verifier
+ * refuses is the same 401.
+ *
+ * Given the request's address `ip`, a standing ban of the visitor, of that
+ * address or of its bucket is the same 401 too (D9), and the visitor's last
+ * address is noted with its return. Every route passes it.
  */
 export async function resolveVisitor(
   widget: PageWidget,
   token: unknown,
   now: Date = new Date(),
+  ip?: string,
 ): Promise<PresentedVisitor> {
-  const row = await visitorAt(widget, token, now);
+  const row =
+    widget.identityMode === "jwt" && looksSigned(token)
+      ? await siteVisitorAt(widget, token, now)
+      : await visitorAt(widget, token, now);
   if (!row) throw tokenInvalid();
-  await touchVisitor(row.id, now, new Date(now.getTime() - TOUCH_EVERY_MS));
+  let from: VisitorAddress | undefined;
+  if (ip !== undefined) {
+    from = await addressDigests(ip);
+    if (await banCovers(widget.organizationId, row.id, from, now)) throw tokenInvalid();
+  }
+  await touchVisitor(row.id, now, new Date(now.getTime() - TOUCH_EVERY_MS), from);
   return {
     id: row.id,
     organizationId: row.organizationId,
     widgetId: row.widgetId!,
     userId: row.userId,
   };
+}
+
+/** What a site user's signed arrival at a `jwt` widget answered (#183 D9). */
+export interface SiteUserArrival {
+  visitorId: string;
+  created: boolean;
+}
+
+/**
+ * A site user's arrival at a `jwt` widget with the site's signed token (#183
+ * D9): their visitor, started on their first arrival, the same one on every
+ * later arrival from any browser. No visitor token is minted: the site's
+ * token is the credential, presented on every call.
+ *
+ * - A token the verifier refuses, a revoked visitor, and a standing ban of the
+ *   visitor, the address or its bucket are the one 401.
+ * - A new site user counts as a new visitor does against the address's and
+ *   the widget's limits (429 `helpdesk.visitor_start_limited`); a returning
+ *   one never does.
+ * - The name and address the token gives are kept on the visitor, as the
+ *   site's latest word: the operator reads them. They link no account.
+ */
+export async function arriveSiteUser(
+  widget: PageWidget,
+  token: string,
+  arrival: VisitorArrival,
+  now: Date = new Date(),
+): Promise<SiteUserArrival> {
+  const user = await siteUserAt(widget, token, now);
+  if (!user) throw tokenInvalid();
+  const from = await addressDigests(arrival.ip);
+  const known = await findSiteUserVisitor(widget.organizationId, widget.id, user.externalId);
+  if (known?.revokedAt) throw tokenInvalid();
+  if (await banCovers(widget.organizationId, known?.id ?? null, from, now)) throw tokenInvalid();
+  const facts = {
+    ...(user.name !== undefined ? { name: user.name } : {}),
+    ...(user.email !== undefined ? { email: user.email } : {}),
+  };
+  if (known) {
+    await refreshSiteUserVisitor(known.id, facts);
+    await touchVisitor(known.id, now, new Date(now.getTime() - TOUCH_EVERY_MS), from);
+    return { visitorId: known.id, created: false };
+  }
+
+  await spendVisitorStart(widget, from);
+  const { row, created } = await insertSiteUserVisitor({
+    organizationId: widget.organizationId,
+    widgetId: widget.id,
+    // A digest of a value nobody holds: this visitor opens by its site's token only.
+    tokenHash: digest(randomBytes(TOKEN_BYTES).toString("base64url")),
+    externalId: user.externalId,
+    name: user.name ?? null,
+    email: user.email ?? null,
+    ...from,
+    ...arrivalFacts(arrival),
+  });
+  if (row.revokedAt !== null) throw tokenInvalid();
+  if (!created) await refreshSiteUserVisitor(row.id, facts);
+  return { visitorId: row.id, created };
 }
 
 /** What a sign-in beside a visitor token did. */
@@ -340,18 +480,20 @@ export async function linkVisitorOnSignIn(
 /**
  * Whether a visitor may stay connected (the `helpdesk.visitor` principal's
  * `stillStands`, K3): it exists and is not revoked, its widget is switched on
- * and not revoked, and its organisation is active. Asked when a ticket is spent
+ * and not revoked, its organisation is active, and no standing ban names it
+ * (#183 D9). Asked when a ticket is spent
  * and at every recheck, so a revoked visitor, a switched-off widget and a
  * suspended seller each end an open connection within one recheck.
  */
 export async function visitorStillStands(visitorId: string): Promise<boolean> {
   const row = await findVisitorStanding(visitorId);
-  return (
+  const stands =
     row !== null &&
     row.revokedAt === null &&
     row.widget !== null &&
     row.widget.isActive &&
     row.widget.revokedAt === null &&
-    row.organization.status === "ACTIVE"
-  );
+    row.organization.status === "ACTIVE";
+  // A banned visitor's connection ends at the next recheck (#183 D9).
+  return stands && !(await visitorBanned(visitorId));
 }
