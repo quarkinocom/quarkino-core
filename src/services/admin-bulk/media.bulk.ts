@@ -22,7 +22,7 @@ export const mediaBulkActions: BulkActionDefinition[] = [
     },
     run: async (id, _params, ctx) => {
       await getMediaInOrganization(id, ctx.organizationId);
-      await deleteMedia(id, undefined, { actorId: ctx.actorId });
+      await deleteMedia(id, undefined, { actorId: ctx.actorId, cause: "operator" });
     },
   }),
 ];

@@ -50,6 +50,10 @@ const NO_ACTOR: Readonly<Record<string, string>> = {
     "visitor was linked to, the subject of the ban and nobody who acted; the visitor's own name " +
     "and the site's id for it sit beside it. Who banned, and who lifted, is on the audit log, " +
     "which resolves actors; the ban row keeps no operator.",
+  chatLimitResponseSchema:
+    "an operator's own chat limit (#183). Its `userId` is the OPERATOR the limit is for, the id " +
+    "the caller named in the path and nobody who acted. Who set it is on the audit log " +
+    "(`helpdesk.operator.chat_limit_updated`), which resolves actors; the profile keeps no setter.",
   memberSchema:
     "a member of a department (#181). Its `userId` is the PERSON on the team, the subject of the " +
     "row and nobody who acted, and the row already carries their email and name beside it. Who " +

@@ -73,7 +73,9 @@ event for every requester: the core has no account ticket path, and a template h
 2. → `GET /helpdesk/guest/tickets/current/messages` → its public thread.
 3. → `POST /helpdesk/guest/tickets/current/messages` `{body, clientMessageId}` → 201; words only.
 4. → `POST /helpdesk/guest/tickets/current/receipts` `{readSeq}`.
-5. → `GET /helpdesk/guest/attachments/{id}/link` → a signed link to a file on their thread.
+5. → `GET /helpdesk/guest/attachments/{id}/link` → a signed link to a file on their thread. A
+   message the team redacts takes its files with it: no longer listed, and a link minted before
+   no longer opens.
 
 **If, and else.**
 

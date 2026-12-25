@@ -186,6 +186,25 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the helpdesk's visitor bans (#183 D9, ADR D-011) moderate who may open a support case from " +
       "a site, as the cases routes T30.39 do; the work is tracked on the new tracker's epic #183, which carries its checklist.",
   },
+  "T30.258": {
+    by: "T30.39",
+    reason:
+      "the desk's files (ADR D-011 §9.4) are a support case's documents, opened by the operator " +
+      "who may see the case, as the cases desk T30.39 does; the work is tracked on the new " +
+      "tracker's epic #182, which carries its checklist.",
+  },
+  "T30.260": {
+    by: "T30.39",
+    reason:
+      "an operator's own chat limit (#183, ADR D-011) is a setting of an operator's support desk, " +
+      "as the cases desk T30.39 is; the work is tracked on the new tracker's epic #183, which carries its checklist.",
+  },
+  "T30.259": {
+    by: "T30.39",
+    reason:
+      "who can take a conversation, the transfer's and the assignment's picker (#183, ADR D-011), " +
+      "serves an operator's support desk, as the cases desk T30.39 does; the work is tracked on the new tracker's epic #183, which carries its checklist.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:

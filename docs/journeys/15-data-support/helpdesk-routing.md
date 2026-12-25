@@ -14,7 +14,7 @@ the scope rules in one place.
 | --------------------------------------- | ------------------------------------------------------------------------------------ |
 | Agent (`helpdesk:work`)                 | Read their own desk state, beat, declare ONLINE, AWAY or OFFLINE                     |
 | Overseer (`helpdesk:oversee`) alone     | Read their own desk state; never available, no beat, no status                       |
-| Configurer (`helpdesk:configure`)       | Read and set how each team's queue is routed                                         |
+| Configurer (`helpdesk:configure`)       | Read and set how each team's queue is routed; set an operator's own chat limit       |
 | Organisation operator (`departments:*`) | Deactivate a team, moving its open conversations (`reassignTo`)                      |
 | The system                              | Route, every 30 s and on each trigger; give back what nobody may own                 |
 | The system (chat)                       | Hand a waiting chat to somebody with room; turn a chat nobody can take into a ticket |
@@ -46,7 +46,7 @@ flowchart TD
 **Where they are.** The panel, signed in, acting in their organisation.
 
 1. The panel reads their state → `GET /admin/helpdesk/me` → `status`, `present`, `available`,
-   their teams, and the heartbeat's cadence (every 30 s, lives 75 s, which outlives a hidden tab's throttled timer).
+   their teams, their live chats against their limit (`chat`, and each team's, #183), and the heartbeat's cadence (every 30 s, lives 75 s, which outlives a hidden tab's throttled timer).
 2. They switch on → `PUT /admin/helpdesk/me/status` with `ONLINE` → the same view.
 3. While the tab is open the panel beats → `POST /admin/helpdesk/me/heartbeat` → 204, every 30 s.
 
@@ -193,11 +193,46 @@ and an agent taking the chat meet at the conversation's row lock: one wins, the 
 
 **Can it be taken back.** A ticket is not a chat again.
 
+### J5. A lead sets how many chats one operator serves at once (#183)
+
+**Where they are.** The helpdesk's settings, on a team's operators, holding `helpdesk:configure`.
+
+1. They see each operator's limit and where it comes from → `GET /admin/helpdesk/operators?departmentId={id}`
+   → `chat.limit` and `chat.limitSource` (`own`, `team`, `default`) per row (this read asks
+   `helpdesk:work`).
+2. They set one → `PUT /admin/helpdesk/operators/{userId}/chat-limit` with `{ maxConcurrentChats }`
+   (1 to 100, or null) → `{ chatLimit }`.
+3. The operator sees it → `GET /admin/helpdesk/me` → `chat { load, own, limit, limitSource }`, and
+   each of `departments` with its own `chat { limit, limitSource }`.
+
+**Result.** Their own limit, in this organisation, whatever team a chat comes from: routing and a
+claim hand them no chat past it, a transfer to them is refused at it. Null removes it: routing, a
+claim and a transfer take the team's `maxConcurrentChats` (J2), else 3.
+
+**If, and else.**
+
+| What is different                                                | Answer                            | What the person sees | Next                         |
+| ---------------------------------------------------------------- | --------------------------------- | -------------------- | ---------------------------- |
+| 0, over 100, not a whole number                                  | 400                               | The field marked     | 1 to 100, or empty           |
+| Somebody with no `helpdesk:work` here, or another organisation's | 404 `helpdesk.operator_not_found` | Not found            | —                            |
+| `helpdesk:assign` without `helpdesk:configure` (a stock lead)    | 403                               | No limit field       | Ask for `helpdesk:configure` |
+| The operator for themselves                                      | 403                               | Read only on `/me`   | Ask a lead                   |
+| The same value again                                             | 200, nothing written to the log   | —                    | —                            |
+
+**What else changes.** `helpdesk.operator.chat_limit_updated` in the audit log, with `from` and `to`
+(null: none of their own). A change routes the operator's teams at once: a raised limit may hand
+them what waits.
+
+**Order and time.** At once; a chat they already serve is never taken away by a lower limit.
+
+**Can it be taken back.** Set it back, or null for the team's.
+
 ## Seen as a product
 
 1. A conversation with no team (from the portal, a form, an import) is never routed: a lead assigns it.
    A chat with no team waits for a pickup by anybody who may work unrouted conversations.
-2. No capacity cap on tickets, no skills yet. Chats have a cap; a lead's assignment may exceed it.
+2. No capacity cap on tickets, no skills yet. Chats have a cap (an operator's own, J5, else the
+   team's, else 3); a lead's assignment may exceed it.
 3. A busy pass waits for the next sweep, at most 30 s.
 4. Somebody who gives a conversation back is not handed it again by routing for ten minutes
    (`hd:route-not:<conversationId>`), even when nobody else is available; a lead may still assign it
@@ -206,10 +241,11 @@ and an agent taking the chat meet at the conversation's row lock: one wins, the 
 
 ## Operations told here
 
-| Operation                                       | Journey | Scenario document                                                                                  |
-| ----------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `GET /admin/helpdesk/me`                        | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_me.md)                      |
-| `PUT /admin/helpdesk/me/status`                 | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/PUT_admin_helpdesk_me_status.md)               |
-| `POST /admin/helpdesk/me/heartbeat`             | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_me_heartbeat.md)           |
-| `GET /admin/helpdesk/departments/{id}/settings` | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_departments_id_settings.md) |
-| `PUT /admin/helpdesk/departments/{id}/settings` | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/PUT_admin_helpdesk_departments_id_settings.md) |
+| Operation                                           | Journey | Scenario document                                                                                      |
+| --------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `GET /admin/helpdesk/me`                            | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_me.md)                          |
+| `PUT /admin/helpdesk/me/status`                     | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/PUT_admin_helpdesk_me_status.md)                   |
+| `POST /admin/helpdesk/me/heartbeat`                 | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_me_heartbeat.md)               |
+| `GET /admin/helpdesk/departments/{id}/settings`     | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_departments_id_settings.md)     |
+| `PUT /admin/helpdesk/departments/{id}/settings`     | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/PUT_admin_helpdesk_departments_id_settings.md)     |
+| `PUT /admin/helpdesk/operators/{userId}/chat-limit` | J5      | [scenario](../../endpoints/scenarios/admin-helpdesk/PUT_admin_helpdesk_operators_userId_chat-limit.md) |

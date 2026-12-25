@@ -75,6 +75,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { expectUnnamedMediaDeletion } = await import("../../helpers/assets.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { expectPersisted, expectGone } = await import("../../helpers/round-trip.js");
 const { expectError, expectNoPii } = await import("../../helpers/contract.js");
@@ -666,6 +667,13 @@ describe("DELETE /me/cases/{id}/documents/{docId} — remove one", () => {
     await expectGone("asset", { id: asset.id });
     await expectGone("caseDocument", { id: doc.id });
     expect(objects.has(asset.storageKey), "the identity document is still in storage").toBe(false);
+    // …and its name does not stay in the audit log either: the customer took
+    // their own file back, so the media layer's entry describes it and does
+    // not name it.
+    await expectUnnamedMediaDeletion(asset.id, "owner", {
+      mimeType: asset.mimeType,
+      sizeBytes: asset.sizeBytes,
+    });
   });
 
   it("S1c 204 — bytes another asset shares are NOT taken with it (#893)", async () => {

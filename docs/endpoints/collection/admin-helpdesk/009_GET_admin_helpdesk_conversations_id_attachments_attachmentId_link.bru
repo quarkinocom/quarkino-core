@@ -1,0 +1,25 @@
+meta {
+  name: Get a short-lived link to a file of a conversation
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin/helpdesk/conversations/:id/attachments/:attachmentId/link
+  body: none
+  auth: none
+}
+
+params:path {
+  attachmentId: replace-me-attachmentId
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link
+  Tier: authenticated-read · Auth: admin
+}

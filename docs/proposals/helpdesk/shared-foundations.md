@@ -228,7 +228,7 @@ Default grants (`grantedTo`) [inference]:
 - `super_admin` gets all of them.
 - A new **system role `support_agent`**, level 40 like the operational roles, gets
   `helpdesk:work`.
-- A **`support_lead`** gets `work`, `assign`, `reports` and `moderate`.
+- A **`support_lead`** gets `work`, `assign`, `oversee`, `moderate` and `reports`.
 
 Custom roles remain the operator's.
 

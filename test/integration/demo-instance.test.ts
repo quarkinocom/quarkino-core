@@ -254,6 +254,9 @@ const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
     "the visitors and addresses an organisation banned (#183 D9). The same `helpdesk` module, " +
     "not run here; and with it run the list would still be empty, on purpose: a ban answers a " +
     "real visitor's misconduct, and a demo that showed one would teach operators to ban by default.",
+  "/admin/helpdesk/operators":
+    "who may take a conversation (#183). The same `helpdesk` module, not run here; with it run, " +
+    "the list is the organisation's operators who hold `helpdesk:work` there.",
 
   // --- the feature is off -------------------------------------------------
   "/admin/wallet/top-up-products/":
@@ -477,6 +480,7 @@ describe("the demo instance (T62.6)", () => {
       "/admin/helpdesk/bans",
       "/admin/helpdesk/canned-replies",
       "/admin/helpdesk/conversations",
+      "/admin/helpdesk/operators",
       "/admin/helpdesk/widgets",
     ]);
     expect(

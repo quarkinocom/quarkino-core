@@ -512,6 +512,23 @@ describe("reopenChat — a new session on the same conversation", () => {
     expect((await stored(c.id)).assigneeId).toBe(agent.id);
   });
 
+  it("within the window, its agent available but at the team's limit with none of their own: QUEUED, not served", async () => {
+    const { a, t, agent, c } = await endedChat();
+    await prisma.helpdeskAgentProfile.create({
+      data: { organizationId: a.id, userId: agent.id, status: "ONLINE" },
+    });
+    await beat(a.id, agent.id);
+    await prisma.helpdeskDepartmentSettings.create({
+      data: { organizationId: a.id, departmentId: t.id, maxConcurrentChats: 1 },
+    });
+    await quietChat(a, t.id, agent.id, 1); // serving 1: the team's limit
+    const outcome = await reopenChat(undefined, c.id);
+    expect(
+      outcome,
+      "the reopen counts the team's limit for an agent with none of their own",
+    ).toMatchObject({ kind: "live", session: { state: "QUEUED", agentId: null } });
+  });
+
   it("refuses: past the window, with a ticket, closed, never a chat", async () => {
     const expired = await endedChat(61);
     expect(await reopenChat(undefined, expired.c.id)).toEqual({

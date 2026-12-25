@@ -90,7 +90,7 @@ export const helpdeskRequesterErased = defineAccountErasureStep({
     }
 
     return async () => {
-      await removeHelpdeskFiles(assetIds, "helpdesk: the requester was erased");
+      await removeHelpdeskFiles(assetIds, "helpdesk: the requester was erased", "erasure");
       if (address) await revokeGuestLinksForAddress(address, now);
       for (const { conversationId, moved } of moves) {
         if (moved) await publishTicketChanged(conversationId, { moved });

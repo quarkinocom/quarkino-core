@@ -5855,6 +5855,17 @@ endpoints:
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}
     settings: []
+  - id: GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link
+    method: GET
+    path: /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}/messages
+    settings:
+      - media_private_link_ttl_seconds
   - id: POST /admin/helpdesk/conversations/{id}/claim
     method: POST
     path: /admin/helpdesk/conversations/{id}/claim
@@ -6076,6 +6087,27 @@ endpoints:
     auth: admin
     featureFlag: —
     dependsOn:
+      - GET /admin/helpdesk/me
+    settings: []
+  - id: GET /admin/helpdesk/operators
+    method: GET
+    path: /admin/helpdesk/operators
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: PUT /admin/helpdesk/operators/{userId}/chat-limit
+    method: PUT
+    path: /admin/helpdesk/operators/{userId}/chat-limit
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/operators
       - GET /admin/helpdesk/me
     settings: []
   - id: POST /admin/helpdesk/tickets

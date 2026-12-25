@@ -36,9 +36,12 @@ import { canTakeChat, teamCanTakeChat } from "./availability.js";
  *
  * - **An agent** (`toAgentId`, with `toDepartmentId` if they are to take it in
  *   another team): they must be able to take a chat now (`availability.ts`:
- *   ONLINE, present, able to work it there, under their own limit), else 422
- *   `helpdesk.transfer_target_unavailable`. The session stays ACTIVE with its
- *   new agent (from the queue, it becomes ACTIVE).
+ *   ONLINE, present, able to work it there, under their limit: their own,
+ *   else that of the team the chat goes to, else 3, as routing and a claim
+ *   count it), else 422 `helpdesk.transfer_target_unavailable`. The session
+ *   stays ACTIVE with its new agent (from the queue, it becomes ACTIVE). A lead
+ *   who means to go past the limit assigns instead (`POST …/assign`), which
+ *   does not count it.
  * - **A team** (`toDepartmentId` alone): somebody on it other than the caller
  *   must be able to take a chat now, else the same 422. The session goes back
  *   to QUEUED in that team, unowned, and routing is asked to hand it out.

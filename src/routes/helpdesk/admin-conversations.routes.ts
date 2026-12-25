@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import {
   deleteConversationParticipant,
+  getConversationAttachmentLink,
   getConversationById,
   getConversationCounts,
   getConversationMessages,
@@ -21,6 +22,7 @@ import {
 } from "../../controllers/helpdesk/admin-conversations.controller.js";
 import {
   assignBodySchema,
+  attachmentIdParamsSchema,
   bulkBodySchema,
   bulkResponseSchema,
   conversationIfMatchHeadersSchema,
@@ -47,6 +49,7 @@ import {
   type TypingTarget,
 } from "../../models/helpdesk/admin-conversations.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
+import { privateLinkResponseSchema } from "../../models/media/media.schemas.js";
 import { IF_MATCH_REQUIRED } from "../../models/openapi-extensions.js";
 import type {
   ConversationListQuery,
@@ -211,6 +214,42 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
       },
     },
     getConversationMessages,
+  );
+
+  fastify.get<{ Params: { id: string; attachmentId: string } }>(
+    "/conversations/:id/attachments/:attachmentId/link",
+    {
+      onRequest: fastify.requirePermission(
+        "helpdesk_conversations.view",
+        "GET /admin/helpdesk/conversations/:id/attachments/:attachmentId/link",
+      ),
+      schema: {
+        tags: [tag],
+        summary: "Get a short-lived link to a file of a conversation",
+        operationId: "getHelpdeskConversationAttachmentLink",
+        description:
+          "A signed link, valid for a few minutes, to one file on a message of the conversation, " +
+          "a note's included: the `url` opens without a session until `expiresAt`, and only while " +
+          "the caller may still see the conversation (a team left, an assignment taken away or a " +
+          "membership suspended since closes it). A file that is not on this conversation, one " +
+          "not yet scanned, one found infected and one that does not exist are the same 404 " +
+          "`media.media_not_found`. Another organisation's conversation, read by an overseer of " +
+          "every organisation, is audited as its thread's read is." +
+          SCOPE_NOTE +
+          NOT_FOUND_NOTE,
+        "x-stability": STABILITY,
+        security: sec,
+        params: attachmentIdParamsSchema,
+        response: {
+          200: privateLinkResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getConversationAttachmentLink,
   );
 
   fastify.post<{ Params: { id: string }; Body: { readSeq: number } }>(
@@ -405,10 +444,12 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
       ),
       schema: {
         tags: [tag],
-        summary: "Take a message's text away for good",
+        summary: "Take a message's text and files away for good",
         operationId: "redactHelpdeskConversationMessage",
         description:
-          "`helpdesk:moderate`. The body goes; the row, its `seq` and `publicSeq` stay, with " +
+          "`helpdesk:moderate`. The body goes, and the message's files with it (`attachments` " +
+          "is `[]`; no reader lists or opens them again, a link already minted included); the " +
+          "row, its `seq` and `publicSeq` stay, with " +
           "`redactedAt` and who did it; `rev` rises; the `reason` is audited. Irreversible: a " +
           "redacted message, or an event (no text), is 409 `helpdesk.message_not_redactable`. " +
           "The last public message redacted takes the list's preview with it." +

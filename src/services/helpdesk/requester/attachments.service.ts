@@ -13,6 +13,7 @@ import {
 import { findLiveGuestLinkById } from "../../../repositories/helpdesk/guest-link.repository.js";
 import { findVisitorStanding } from "../../../repositories/helpdesk/visitor.repository.js";
 import type { RequesterTicketRow } from "../../../repositories/helpdesk/requester.repository.js";
+import { operatorMayReadFile, operatorReaderId } from "../core/desk-file-access.js";
 import { ValidationError } from "../../../utils/app-error.js";
 import { assetIntent, defineAssetIntent, mayReferenceAsset } from "../../media/asset-intent.js";
 import { defineUploadPolicy } from "../../media/define.js";
@@ -39,6 +40,9 @@ import type { RequesterAttachmentView } from "./ticket-view.js";
  *   requester of a conversation where the file is on a PUBLIC message. A note's
  *   file is never theirs, and a revoked guest link closes its file links too,
  *   as a revoked widget visitor closes theirs (#183 D3).
+ * - **The desk** reads the same files on every message it lists, and opens
+ *   one through the same door as an operator who may see the conversation, a
+ *   note's file included (`desk-file-access.ts`).
  */
 
 export const HELPDESK_ATTACHMENT_POLICY = "helpdesk_attachment";
@@ -164,29 +168,48 @@ export async function attachmentsOfMessages(
   return byMessage;
 }
 
-/** The reader a link is minted for: an account, a guest link, or a widget visitor (#183 D3). */
-export type AttachmentReader = { userId: string } | { guestLinkId: string } | { visitorId: string };
+/**
+ * The reader a link is minted for: an account, a guest link, a widget visitor
+ * (#183 D3), or an operator reading one conversation in the organisation they
+ * act in.
+ */
+export type AttachmentReader =
+  | { userId: string }
+  | { guestLinkId: string }
+  | { visitorId: string }
+  | { operatorId: string; actingOrganizationId: string; conversationId: string };
 
 const readerString = (reader: AttachmentReader): string =>
-  "userId" in reader
-    ? `user:${reader.userId}`
-    : "guestLinkId" in reader
-      ? `guest:${reader.guestLinkId}`
-      : `visitor:${reader.visitorId}`;
+  "operatorId" in reader
+    ? `operator:${operatorReaderId(reader.operatorId, reader.actingOrganizationId, reader.conversationId)}`
+    : "userId" in reader
+      ? `user:${reader.userId}`
+      : "guestLinkId" in reader
+        ? `guest:${reader.guestLinkId}`
+        : `visitor:${reader.visitorId}`;
 
 /**
- * Whether this reader may read this file now: it is on a PUBLIC message of a
- * conversation that is theirs (their account's, or the one their live guest
- * link opens).
+ * Whether this reader may read this file now: for a requester, it is on a
+ * PUBLIC message of a conversation that is theirs (their account's, or the one
+ * their live guest link opens); for an operator, it is on a message of the
+ * conversation their link names, which they may still see.
  */
 async function mayRead(reader: string, assetId: string): Promise<boolean> {
   const colon = reader.indexOf(":");
   const kind = reader.slice(0, colon);
   const id = reader.slice(colon + 1);
   if (colon <= 0 || id === "") return false;
-  const messages = (await findMessagesCarryingAsset(assetId)).filter(
-    (message) => message.visibility === "PUBLIC" && message.kind === "TEXT",
+  const carrying = (await findMessagesCarryingAsset(assetId)).filter(
+    (message) => message.kind === "TEXT",
   );
+  if (kind === "operator") {
+    // A note's file is the desk's: every visibility, before the requester's filter.
+    return operatorMayReadFile(
+      id,
+      carrying.map((message) => message.conversation.id),
+    );
+  }
+  const messages = carrying.filter((message) => message.visibility === "PUBLIC");
   if (messages.length === 0) return false;
   if (kind === "user") {
     return messages.some((message) => message.conversation.requesterUserId === id);

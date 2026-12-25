@@ -121,6 +121,11 @@ is REFUSED, and the response says how many records use it.
 `?force=true` proceeds and writes a `media.force_deleted` audit entry naming the
 actor and the attachment count — the same shape as `content.item_field_removed`.
 The unforced path is refused, so an entry in that log means somebody chose it.
+Every delete, forced or not, also says why (`cause`): the file's name
+(`originalName`) is kept only for an operator's own delete (`operator`); a
+redaction, a purge, an erasure or a person taking their own file back keeps its
+type and size instead, so the name does not outlive the file in the log
+([privacy](privacy.md)).
 
 **The row goes before the object.** The other order leaves a row pointing at an
 object that may no longer exist — a broken asset every reader trips over — where

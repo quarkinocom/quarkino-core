@@ -1,0 +1,24 @@
+meta {
+  name: Write a canned reply
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/admin/helpdesk/canned-replies
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/helpdesk/canned-replies
+  Tier: authenticated-write · Auth: admin
+}

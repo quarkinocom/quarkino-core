@@ -393,4 +393,5 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
     "Helpdesk conversation converted to ticket",
   "kernel_audit.helpdesk.visitor.banned": "Helpdesk visitor banned",
   "kernel_audit.helpdesk.visitor.unbanned": "Helpdesk visitor unbanned",
+  "kernel_audit.helpdesk.operator.chat_limit_updated": "Helpdesk operator chat limit updated",
 };

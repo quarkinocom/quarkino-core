@@ -139,7 +139,7 @@ export async function routeChatQueue(
     const handed = await handOutChat(chat, candidate.userId, log);
     if (handed === "assigned") {
       assigned += 1;
-      const room = { load: candidate.room.load + 1, capacity: candidate.room.capacity };
+      const room = { ...candidate.room, load: candidate.room.load + 1 };
       if (hasRoom(room)) {
         pool.set(candidate.userId, {
           ...candidate,
