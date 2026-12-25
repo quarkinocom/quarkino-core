@@ -158,7 +158,7 @@ describe("GET /admin/helpdesk/conversations — the conversations the caller may
     const mine = await team(a.id);
     await unroutedToLeads(a.id);
     const agent = await operator(app, a, ["helpdesk:work"], [mine]);
-    const lead = await operator(app, a, ["helpdesk:work"], [mine], true);
+    const lead = await operator(app, a, ["helpdesk:work"], [mine], { lead: true });
     const unrouted = await conversation(a.id);
     const queued = await conversation(a.id, { departmentId: mine.id });
 

@@ -23,7 +23,6 @@ vi.mock("../../src/services/notifications/notify.js", async (importOriginal) => 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { asUser } = await import("../helpers/actors.js");
-const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
 const { setFeature } = await import("../helpers/features.js");
 const { closeSockets, openWs } = await import("../helpers/realtime.js");
 const { syncNotificationEvents } = await import("../../src/services/notifications/events/sync.js");
@@ -248,12 +247,9 @@ describe("the helpdesk in the instance's own organisation (`org_root`)", () => {
     const offTeam = await rootOperator(app, ["helpdesk:work"]);
     const overseer = await rootOperator(app, ["helpdesk:oversee"]);
     // Enrolled in org_root by the trigger like everybody, an operator only of B:
-    // their grants through B's role, none of the instance's (the helper's
-    // actor also holds them globally, which an invited operator never does).
+    // their grants through B's role, none of the instance's.
     const b = await organization();
     const elsewhere = await operator(app, b, ["helpdesk:work", "helpdesk:oversee"]);
-    await prisma.roleAssignment.deleteMany({ where: { userId: elsewhere.id } });
-    await invalidateUser(elsewhere.id);
     const customer = await asUser(app);
     const t = await rootTeam(member);
     const unrouted = queueTopic(ROOT, null);
