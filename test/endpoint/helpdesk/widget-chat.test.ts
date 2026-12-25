@@ -59,7 +59,8 @@ vi.mock("../../../src/services/helpdesk/chat/typing.js", () => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { resetRecipientCounts } = await import("../../helpers/recipient-counts.js");
+const { recipientCounterKeys, resetRecipientCounts } =
+  await import("../../helpers/recipient-counts.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { syncReferenceData } = await import("../../../src/data/reference/sync.js");
@@ -75,7 +76,6 @@ const { MAX_FORM_FILE_BYTES } = await import("../../../src/services/media/policy
 const { buildExportBundle } = await import("../../../src/services/privacy/export-bundle.js");
 const { RECIPIENT_DAILY, recipientDigest } =
   await import("../../../src/services/helpdesk/notify/recipient-limit.js");
-const { createRedisConnection } = await import("../../../src/lib/queue/connection.js");
 const { softDeleteUserIfAllowed } =
   await import("../../../src/repositories/user/user.repository.js");
 
@@ -1025,18 +1025,13 @@ describe("one recipient's daily count (#183 D3 review)", () => {
 
   it("🔒 the counter is keyed by a digest of the address, never the address", async () => {
     await transcriptTo("Digest.Me@Example.test");
-    const redis = createRedisConnection();
-    try {
-      const keys = await redis.keys("*helpdesk:mail:r:*");
-      expect(keys.length, "a transcript must be counted for its recipient").toBeGreaterThan(0);
-      expect(
-        keys.join(" ").toLowerCase(),
-        "a counter key must never hold the recipient's address",
-      ).not.toContain("digest.me");
-      const digest = await recipientDigest("digest.me@example.test");
-      expect(keys.some((key) => key.includes(digest))).toBe(true);
-    } finally {
-      redis.disconnect();
-    }
+    const keys = await recipientCounterKeys();
+    expect(keys.length, "a transcript must be counted for its recipient").toBeGreaterThan(0);
+    expect(
+      keys.join(" ").toLowerCase(),
+      "a counter key must never hold the recipient's address",
+    ).not.toContain("digest.me");
+    const digest = await recipientDigest("digest.me@example.test");
+    expect(keys.some((key) => key.includes(digest))).toBe(true);
   });
 });
