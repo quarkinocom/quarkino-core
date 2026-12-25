@@ -63,7 +63,7 @@ const { transferRunQueue } = await import("../../src/lib/queue/queues.js");
 const { getExporter } = await import("../../src/services/export/registry.js");
 const { parseImportFile } = await import("../../src/services/import/parse-file.js");
 const { previewImport } = await import("../../src/services/import/preview.js");
-const { applyImport } = await import("../../src/services/import/apply.js");
+const { applyImport, MAX_SKIPS_PER_REASON } = await import("../../src/services/import/apply.js");
 const { lockTree } = await import("../../src/repositories/geo/division.repository.js");
 const { DIVISION_SKIP } = await import("../../src/services/import/definitions/divisions.import.js");
 const { resolveImportColumns } = await import("../../src/services/import/dynamic-columns.js");
@@ -450,26 +450,33 @@ describe("a preview's progress", () => {
 });
 
 describe("a re-import's skip reasons", () => {
+  // The cap is the test's, so that going over it takes a handful of rows (#276).
   it("are kept per reason, so many unchanged rows never crowd out an edited one", async () => {
+    expect(MAX_SKIPS_PER_REASON, "what a run lists where nobody says otherwise").toBe(200);
     const rows = [
       province(),
-      ...Array.from({ length: 250 }, (_, index) =>
+      ...Array.from({ length: 4 }, (_, index) =>
         city({ key: `c-${index}`, name: `City ${index}`, name_fa: `شهر ${index}` }),
       ),
     ];
     await run(csv(rows));
-    await updateDivisionForAdmin((await bySource("custom:c-249")).id, { name: "Renamed" });
-    const { applied } = await run(csv(rows));
+    await updateDivisionForAdmin((await bySource("custom:c-3")).id, { name: "Renamed" });
+    const resolved = await importer();
+    const parsed = await parseImportFile(csv(rows), "csv", resolved);
+    const applied = await applyImport(resolved, parsed, await contextFor(), {
+      mode: "best_effort",
+      maxSkipsPerReason: 2,
+    });
     expect(applied.skipCounts).toEqual({
-      [DIVISION_SKIP.unchanged]: 250,
+      [DIVISION_SKIP.unchanged]: 4,
       [DIVISION_SKIP.edited]: 1,
     });
-    expect(applied.skips).toHaveLength(201);
-    expect(applied.skips.at(-1)).toEqual({
-      rowNumber: 252,
-      key: DIVISION_SKIP.edited,
-      column: "name",
-    });
+    expect(applied.skips.map(({ rowNumber, key }) => [rowNumber, key])).toEqual([
+      [2, DIVISION_SKIP.unchanged],
+      [3, DIVISION_SKIP.unchanged],
+      [6, DIVISION_SKIP.edited],
+    ]);
+    expect(applied.skips.at(-1)).toMatchObject({ column: "name" });
   });
 });
 

@@ -69,7 +69,7 @@ import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js
  * holding the permission with `:all_orgs`. A tenant's operator holding
  * `content_types.edit` used to reshape every organisation's entries.
  */
-const TYPES_ARE_THE_INSTANCES = "content.types_are_the_instances";
+export const TYPES_ARE_THE_INSTANCES = "content.types_are_the_instances";
 
 /** A light row for list views — the heavy `fields` array is omitted here. */
 export interface ContentTypeListItem {

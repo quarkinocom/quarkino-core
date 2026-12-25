@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { ALL_CAPABILITIES, asOperatorIn } from "../../helpers/actors.js";
+import { ALL_CAPABILITIES, asAdminWithCapability, asOperatorIn } from "../../helpers/actors.js";
 import { composeFirstParty } from "../../helpers/composition.js";
 import { sample, slotOf, type Document } from "./admin-document.js";
 import { SLOTS, WORD, WORDS } from "./other-organisation-slots.js";
@@ -14,6 +15,7 @@ const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { allFeatures } = await import("../../../src/services/features/registry.js");
 const { tableScope } = await import("../../../src/services/authz/scoped-tables.js");
+const { allNavGroups } = await import("../../../src/services/admin-nav/registry.js");
 const { mintStepUpToken } = await import("../../../src/services/security/step-up.service.js");
 
 /**
@@ -71,7 +73,6 @@ const OPEN: Readonly<Record<string, string>> = {
   "POST /admin/inventory/transfers": "stock moved between the organisation's own locations.",
   "POST /admin/media/editor": "a file of the organisation's own library.",
   "POST /admin/orders/drafts/customers": "an account made for an order, which is theirs (D-013).",
-  "POST /admin/organizations": "refused by `assertPlatformAdmin`.",
   "POST /admin/organizations/{id}/invitations":
     "their own organisation (`organization-access.ts`).",
   "POST /admin/organizations/{id}/storefront-keys":
@@ -90,6 +91,7 @@ const OPEN: Readonly<Record<string, string>> = {
 
 /** Refused inside an organisation even to who holds the permission for every one, and why. */
 const FROM_THE_ROOT_ONLY: Readonly<Record<string, string>> = {
+  "POST /admin/organizations": "there is no organisation to act inside before one exists.",
   "POST /admin/settings/": "inside an organisation a setting is that organisation's answer (#153).",
   "DELETE /admin/settings/{key}": "as above: it would remove the setting, not the answer.",
   "POST /admin/retention/purge":
@@ -309,6 +311,29 @@ async function sendAll(
   return answers;
 }
 
+/** The panel's screens, and which operations each one owns (`docs/admin-panel/screens.json`). */
+const SCREENS = (
+  JSON.parse(readFileSync("docs/admin-panel/screens.json", "utf8")) as {
+    screens: { navigation: string | null; match: string[] }[];
+  }
+).screens;
+
+/** A person's memberships are given on the person's page, though the groups' screen owns the path. */
+const ON_A_PERSON = "/admin/commerce/customers/";
+
+interface MenuItem {
+  key: string;
+  creatable: boolean;
+  readOnly: boolean;
+}
+async function menuOf(headers: Record<string, string>) {
+  const menu = (await app.inject({ url: "/admin/navigation?badges=false", headers })).json<{
+    groups: { items: MenuItem[] }[];
+    quickCreate: { key: string }[];
+  }>();
+  return { items: menu.groups.flatMap(({ items }) => items), quickCreate: menu.quickCreate };
+}
+
 describe("the instance's records, written from inside one organisation (#222)", () => {
   let shop: { id: string; key: string };
   beforeEach(async () => {
@@ -410,6 +435,10 @@ describe("the instance's records, written from inside one organisation (#222)", 
         .groups.flatMap(({ items }) => items.map(({ key }) => key));
     const own = [
       "system.service_clients",
+      "system.storage",
+      "system.webhooks",
+      "system.languages",
+      "system.messages",
       "system.retention",
       "system.realtime",
       "system.instance",
@@ -418,6 +447,115 @@ describe("the instance's records, written from inside one organisation (#222)", 
     expect(inside.filter((key) => own.includes(key))).toEqual([]);
     const everywhere = await paths((await asOperatorIn(app, shop, EVERYWHERE)).headers);
     expect(everywhere).toEqual(expect.arrayContaining(own));
+  });
+
+  it("🔴 says in the menu what is read only here, as the routes refuse it", async () => {
+    const operator = await asOperatorIn(app, shop, ALL_CAPABILITIES);
+    const bare = (name: string) => name.replace(/\/$/, "");
+    const answers = (await sendAll(operator)).map(({ name, path, status, key }) => ({
+      name: bare(name),
+      path,
+      refused: status === 403 && OF_THE_INSTANCE.test(key),
+    }));
+    const refused = new Map(answers.map((answer) => [answer.name, answer.refused]));
+    const menu = await menuOf(operator.headers);
+    const declared = allNavGroups().flatMap(({ items }) => items);
+    const silent: string[] = [];
+    for (const item of menu.items) {
+      const { creates, changes, instanceOnly } = declared.find(({ key }) => key === item.key)!;
+      expect
+        .soft(instanceOnly, `${item.key} is the instance's, and is in the menu`)
+        .toBe(undefined);
+      const named = [changes ?? creates ?? []].flat();
+      if (named.length === 0) silent.push(item.key);
+      for (const operation of [creates ?? [], named].flat()) {
+        expect.soft(refused.has(operation), `${item.key}: ${operation} was sent`).toBe(true);
+      }
+      expect
+        .soft(item.readOnly, `${item.key} is read only: ${named.join(", ")}`)
+        .toBe(named.length > 0 && named.every((operation) => refused.get(operation)));
+      if (item.creatable) {
+        expect.soft(refused.get(creates ?? ""), `${item.key} is created by ${creates}`).toBe(false);
+      }
+      // And of the whole screen, not only of what the item names.
+      const screens = SCREENS.filter(({ navigation }) => navigation === item.key);
+      const writes = answers
+        .filter(({ name, path }) => {
+          const owner = SCREENS.flatMap(({ match, navigation }) =>
+            match.map((prefix) => ({ prefix, navigation })),
+          )
+            .filter(({ prefix }) => bare(path) === prefix || path.startsWith(`${prefix}/`))
+            .sort((a, b) => b.prefix.length - a.prefix.length)[0];
+          return (
+            owner?.navigation === item.key &&
+            OPEN[name] !== "writes nothing." &&
+            !path.startsWith(ON_A_PERSON)
+          );
+        })
+        .map(({ name, refused: no }) => ({ name, no }));
+      if (screens.length === 0 || writes.length === 0) continue;
+      expect
+        .soft(
+          item.readOnly ? writes.filter(({ no }) => !no).map(({ name }) => name) : [],
+          `${item.key} is called read only, and these are open`,
+        )
+        .toEqual([]);
+      expect
+        .soft(
+          item.readOnly || writes.some(({ no }) => !no),
+          `${item.key} is not called read only, and every write of its screen is refused`,
+        )
+        .toBe(true);
+    }
+    expect(silent.sort(), "say what changes these (`changes`), or list them as read alone").toEqual(
+      [
+        "data.exports",
+        "data.imports",
+        "data.reports",
+        "overview.dashboard",
+        "people.people",
+        "system.audit",
+      ],
+    );
+    expect(menu.items.filter(({ readOnly }) => readOnly).length).toBeGreaterThan(12);
+    expect(menu.quickCreate.map(({ key }) => key).sort()).toEqual(
+      menu.items
+        .filter(({ creatable }) => creatable)
+        .map(({ key }) => key)
+        .sort(),
+    );
+  }, 200_000);
+
+  it("calls nothing read only for who speaks for the instance, as on an instance with one organisation", async () => {
+    const creatable = allNavGroups()
+      .flatMap(({ items }) => items)
+      .filter((item) => item.creatable)
+      .map(({ key }) => key)
+      .sort();
+    const root = await asAdminWithCapability(app, ALL_CAPABILITIES);
+    const everywhere = await asOperatorIn(app, shop, EVERYWHERE);
+    for (const [who, headers, but] of [
+      ["the root", { cookie: root.cookie }, []],
+      // Making an organisation is the root's alone.
+      ["every organisation", everywhere.headers, ["people.organizations"]],
+    ] as const) {
+      const { items } = await menuOf(headers);
+      expect
+        .soft(
+          items.filter(({ readOnly }) => readOnly),
+          who,
+        )
+        .toEqual([]);
+      expect
+        .soft(
+          items
+            .filter((item) => item.creatable)
+            .map(({ key }) => key)
+            .sort(),
+          who,
+        )
+        .toEqual(creatable.filter((key) => !(but as readonly string[]).includes(key)));
+    }
   });
 
   it("refuses none of them to an operator who holds the permission for every organisation", async () => {

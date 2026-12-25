@@ -15,6 +15,7 @@ export const walletTopUpProductsNavItem = defineNavItem({
     labelKey: "wallet_nav.item.commerce_wallet_top_up_products",
     icon: "wallet",
     path: "/commerce/wallet-top-up-products",
+    changes: "POST /admin/wallet/top-up-products",
     capability: null,
     permission: "wallet_top_up_products.list",
     order: 41,

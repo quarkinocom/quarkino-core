@@ -50,7 +50,7 @@ export const faAuthz: Readonly<Record<string, string>> = {
   "authz.resource.notifications": "اعلان‌ها",
   "authz.resource.features": "قابلیت‌ها",
   "authz.resource.audit": "گزارش ممیزی",
-  "authz.resource.instance": "اینستنس",
+  "authz.resource.instance": "سامانه",
   "authz.resource.locales": "زبان‌ها",
   "authz.denial.granted": "مجاز است.",
   "authz.denial.unknown_permission": "چنین دسترسی‌ای وجود ندارد. املا را بررسی کنید.",
@@ -59,7 +59,7 @@ export const faAuthz: Readonly<Record<string, string>> = {
   "authz.denial.not_a_member": "عضو فعال آن سازمان نیست.",
   "authz.denial.no_roles_in_context": "این حساب اینجا هیچ نقشی ندارد، پس هیچ دسترسی‌ای هم ندارد.",
   "authz.denial.capability_not_in_organization_role":
-    "در سطح اینستنس دارد، اما نقشی که داخل این سازمان دارد این دسترسی را نمی‌دهد.",
+    "در سطح سامانه دارد، اما نقشی که داخل این سازمان دارد این دسترسی را نمی‌دهد.",
   "authz.denial.developer_tier_not_reachable_by_wildcard":
     "دسترسی سطح نصب فقط با اعطای صریح به دست می‌آید؛ وایلدکارت هرگز آن را پوشش نمی‌دهد.",
   "authz.denial.no_grant_covers": "هیچ‌یک از نقش‌های این حساب این دسترسی را نمی‌دهد.",

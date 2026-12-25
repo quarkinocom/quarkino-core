@@ -66,7 +66,7 @@ export const faContent: Readonly<Record<string, string>> = {
   // ── field config validation ────────────────────────────────────────────
   "content.field_requires_option": "این نوع فیلد به حداقل یک گزینه نیاز دارد.",
   "content.field_option_source_unknown":
-    "هیچ ماژولی در این نصب فهرست گزینه‌ی «{source}» را عرضه نمی‌کند.",
+    "هیچ ماژولی در این سامانه فهرست گزینه‌ی «{source}» را عرضه نمی‌کند.",
   "content.field_options_with_source":
     "فیلدی که گزینه‌هایش را از یک فهرست می‌گیرد گزینه‌ای از خودش ندارد.",
   "content.field_facet_needs_own_options":

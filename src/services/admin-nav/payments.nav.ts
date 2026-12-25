@@ -15,6 +15,7 @@ export const paymentTransactionsNavItem = defineNavItem({
     labelKey: "payments_nav.item.commerce_payment_transactions",
     icon: "credit-card",
     path: "/commerce/payment-transactions",
+    changes: "POST /admin/payments/transactions/{id}/confirm",
     capability: null,
     visibleTo: ({ capabilities, grants }) => worksTheQueue({ capabilities, grants }, "read"),
     order: 12,

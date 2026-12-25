@@ -35,8 +35,8 @@ const SCOPE_CALLS = /assertMayAdministerOrganization\(|organizationForAdmin\(/;
  * A route that is deliberately NOT organisation-scoped, with the reason.
  *
  * Both are platform-administrator acts over the COLLECTION rather than over one
- * organisation, so there is no `:id` to check — they call `assertPlatformAdmin`
- * instead, which the rule below also requires. Keyed by method + path so a
+ * organisation, so there is no `:id` to check — they call `assertPlatformAdmin`,
+ * or stand behind `platformOnly`, instead, which the rule below also requires. Keyed by method + path so a
  * change to either re-opens the question.
  */
 const COLLECTION_ROUTES: Record<string, string> = {
@@ -81,7 +81,7 @@ export function checksOrganization(block: RouteBlock): boolean {
 }
 
 export function checksPlatformAdmin(block: RouteBlock): boolean {
-  return /assertPlatformAdmin\(/.test(block.source);
+  return /(assertPlatformAdmin|platformOnly)\(/.test(block.source);
 }
 
 describe("organisation-scope conventions (M33 T33.4c)", () => {

@@ -58,7 +58,7 @@ export const faKernelEventLabels: Readonly<Record<string, string>> = {
   "kernel_event.notification.spend_threshold.label": "هزینهٔ اعلان‌ها به آستانه رسید",
   "kernel_event.ops.erasure_sweep.stuck.label":
     "پاک‌سازی به‌تعویق‌افتاده‌ای موعدش رسیده و انجام نشد",
-  "kernel_event.ops.export_quota.exceeded.label": "خروجی‌های یک کاربر از آستانهٔ حجم گذشت",
+  "kernel_event.ops.export_quota.exceeded.label": "خروجی‌های یک اپراتور از آستانهٔ حجم گذشت",
   "kernel_event.ops.media_scan.failing.label": "اسکنر ویروس از پاسخ بازمانده است",
   "kernel_event.ops.upload_sweep.large.label":
     "پاک‌سازی بارگذاری‌های رهاشده شمار غیرعادی‌ای را حذف کرد",

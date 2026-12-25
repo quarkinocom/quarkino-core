@@ -36,7 +36,7 @@ import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js
  * instance, so only the instance changes it (#1448, #1449, F-041). That is
  * acting in the root organisation, or holding the permission with `:all_orgs`.
  */
-const VOCABULARIES_ARE_THE_INSTANCES = "taxonomy.vocabularies_are_the_instances";
+export const VOCABULARIES_ARE_THE_INSTANCES = "taxonomy.vocabularies_are_the_instances";
 
 async function loadTaxonomy(id: string) {
   const taxonomy = await findTaxonomyById(id);

@@ -94531,6 +94531,7 @@
                                   "type": "integer"
                                 },
                                 "creatable": {
+                                  "description": "Whether the operator may create one, in the organisation they act in.",
                                   "type": "boolean"
                                 },
                                 "icon": {
@@ -94544,6 +94545,10 @@
                                 },
                                 "path": {
                                   "type": "string"
+                                },
+                                "readOnly": {
+                                  "description": "True where every organisation shares what the screen shows and it is changed from the instance's own organisation: draw the list without its buttons. Never true for whoever acts there, so never on an instance with one organisation. False says nothing about the operator's own permissions, and a screen may still have a tab that refuses.",
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -94551,7 +94556,8 @@
                                 "label",
                                 "icon",
                                 "path",
-                                "creatable"
+                                "creatable",
+                                "readOnly"
                               ],
                               "type": "object"
                             },
@@ -94777,6 +94783,7 @@
                                   "type": "integer"
                                 },
                                 "creatable": {
+                                  "description": "Whether the operator may create one, in the organisation they act in.",
                                   "type": "boolean"
                                 },
                                 "icon": {
@@ -94790,6 +94797,10 @@
                                 },
                                 "path": {
                                   "type": "string"
+                                },
+                                "readOnly": {
+                                  "description": "True where every organisation shares what the screen shows and it is changed from the instance's own organisation: draw the list without its buttons. Never true for whoever acts there, so never on an instance with one organisation. False says nothing about the operator's own permissions, and a screen may still have a tab that refuses.",
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -94797,7 +94808,8 @@
                                 "label",
                                 "icon",
                                 "path",
-                                "creatable"
+                                "creatable",
+                                "readOnly"
                               ],
                               "type": "object"
                             },

@@ -45,7 +45,7 @@ import { assertSpeaksForTheInstance, type OrgReach } from "../../authz/org-reach
  * instance, so only the instance changes it (#1448, #1449, F-041). That is
  * acting in the root organisation, or holding the permission with `:all_orgs`.
  */
-const LAYOUT_TEMPLATES_ARE_THE_INSTANCES = "layout.templates_are_the_instances";
+export const LAYOUT_TEMPLATES_ARE_THE_INSTANCES = "layout.templates_are_the_instances";
 
 /**
  * Layout templates (M46 T46.2a, T46.2b).
