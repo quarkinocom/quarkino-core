@@ -678,7 +678,7 @@ describe("files, at their bounds", () => {
     expect(expectError(res, 409, "CONFLICT").key).toBe("helpdesk.closed_read_only");
   });
 
-  it(`a file over ${MAX_FORM_FILE_BYTES} bytes is 422 `upload.too_large`, async () => {
+  it(`a file over ${MAX_FORM_FILE_BYTES} bytes is refused with 422 upload.too_large`, async () => {
     const { w, v, id } = await aChat();
     const big = Buffer.concat([PDF, Buffer.alloc(MAX_FORM_FILE_BYTES, 0x20)]);
     const part = multipart("big.pdf", "application/pdf", big);
