@@ -171,6 +171,9 @@ const SAFE: Record<string, string> = {
     "The provider's key, a required string on the column and in `updatePaymentMethodBodySchema` " +
     "(no null): a method with no provider cannot be stored. Read only to judge the effective " +
     "(provider, isOffline) pair (F-528).",
+  "src/services/payments/my-payments.service.ts::incomingPaymentWaysFor::row.providerKey":
+    "Not a PATCH: a read naming the way a payment came in, its method when one is on record, " +
+    "else its gateway. `providerKey` is a required column with no null; no request reaches it.",
   "src/services/payments/payment-method.service.ts::updatePaymentMethodAdmin::existing.isOffline":
     "A boolean column with no null in its schema; there is no clearing a flag. Read only to " +
     "judge the effective (provider, isOffline) pair (F-528).",
