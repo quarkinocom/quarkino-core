@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { composeFirstParty } from "../helpers/composition.js";
+import { resetRecipientCounts } from "../helpers/recipient-counts.js";
 
 /**
  * The ticket's two timed moves (#182 C11, `ticketing-technical.md` §8):
@@ -67,6 +68,7 @@ const ago = (days: number) => new Date(NOW.getTime() - days * DAY);
 
 beforeEach(async () => {
   await resetDatabase();
+  await resetRecipientCounts();
   mockQueues.notificationDeliveryQueue.add.mockReset();
   seams.afterRead = null;
   await syncNotificationEvents(prisma);

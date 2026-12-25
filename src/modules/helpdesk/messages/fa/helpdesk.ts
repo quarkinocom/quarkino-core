@@ -102,4 +102,25 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.transfer_target_unavailable":
     "اکنون کسی در آنجا نمی‌تواند این گفتگو را بپذیرد: آفلاین یا دور است، به سقف خود رسیده یا اجازهٔ کار روی آن را ندارد. مقصد دیگری انتخاب کنید.",
   "helpdesk.ticket_exists": "این گفت‌وگو هم‌اکنون یک تیکت است.",
+  // #183 D3: the chat widget's public API.
+  "helpdesk.chat_already_open":
+    "شما همین حالا گفتگوی بازی در اینجا دارید. در همان ادامه دهید یا پیش از آغاز گفتگوی دیگر آن را پایان دهید.",
+  "helpdesk.chat_ended": "این گفتگو پایان یافته است. برای نوشتن دوباره، گفتگوی تازه‌ای آغاز کنید.",
+  "helpdesk.chat_not_ended": "گفتگو را پس از پایانش می‌توان ارزیابی کرد.",
+  "helpdesk.not_a_chat":
+    "این گفتگو، گفتگوی زنده نیست: به درخواستی تبدیل شده که تیم با پیام به آن پاسخ می‌دهد.",
+  "helpdesk.already_rated": "این گفتگو پیش‌تر ارزیابی شده است.",
+  "helpdesk.offline_email_required":
+    "اکنون کسی برای پاسخ در دسترس نیست. نشانی ایمیل خود را بگذارید تا در آنجا پاسخ دهیم.",
+  "helpdesk.widget_feature_off": "این گفتگو چنین امکانی ندارد.",
+  "helpdesk.transcript_address_fixed":
+    "متن گفتگو به نشانی ایمیلی فرستاده می‌شود که پیش‌تر داده‌اید. برای استفاده از همان، این فیلد را خالی بگذارید.",
+  "helpdesk.transcript_email_required": "نشانی ایمیلی را که متن گفتگو به آن فرستاده شود بنویسید.",
+  "helpdesk.chat_not_open": "گفتگوی بازی برای دنبال کردن وجود ندارد.",
+  "helpdesk.widget.transcript_you": "شما",
+  "helpdesk.widget.transcript_support": "پشتیبانی",
+  "helpdesk.transcript_account_no_email":
+    "حساب شما نشانی ایمیلی برای فرستادن متن گفتگو ندارد. نخست در حساب خود یکی بیفزایید.",
+  "helpdesk.transcript_awaits_answer":
+    "متن گفتگو را پس از آنکه یکی از اعضای تیم در این گفتگو پاسخ داد می‌توان ایمیل کرد.",
 };

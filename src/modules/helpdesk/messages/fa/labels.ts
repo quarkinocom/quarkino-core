@@ -17,6 +17,10 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.ticket_auto_solved_guest.label":
     "تیکت پشتیبانی به‌خاطر بی‌پاسخ ماندن حل‌شده شد (مهمان)",
   "helpdesk_event.helpdesk.ticket_received.label": "تیکت پشتیبانی دریافت شد",
+  "helpdesk_event.helpdesk.chat_transcript.label": "رونوشت گفت‌وگوی پشتیبانی",
+  "helpdesk_feature.helpdesk_chat.description":
+    "بازدیدکنندگان سایت‌های سازمان‌ها از راه ابزارک جاسازی‌شده با پشتیبانان گفت‌وگو می‌کنند: ابزارک و حاضران را می‌بینند، گفت‌وگو را آغاز می‌کنند، می‌نویسند، پرونده می‌فرستند، آن را پایان می‌دهند و امتیاز می‌دهند.",
+  "helpdesk_feature.helpdesk_chat.label": "گفت‌وگوی زندهٔ پشتیبانی",
   "helpdesk_feature.helpdesk_tickets.description":
     "درخواست‌کنندگان تیکت‌های پشتیبانی خود را باز می‌کنند، می‌خوانند و پاسخ می‌دهند: با ورود، در حساب خود، و به‌عنوان مهمان با پیوندی که برایشان ایمیل شده است.",
   "helpdesk_feature.helpdesk_tickets.label": "تیکت‌های پشتیبانی",

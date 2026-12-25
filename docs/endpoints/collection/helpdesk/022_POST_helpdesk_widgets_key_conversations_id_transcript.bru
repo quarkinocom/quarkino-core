@@ -1,17 +1,18 @@
 meta {
-  name: Reply on my ticket
+  name: Email me my chat
   type: http
-  seq: 13
+  seq: 22
 }
 
 post {
-  url: {{baseUrl}}/me/helpdesk/tickets/:id/messages
+  url: {{baseUrl}}/helpdesk/widgets/:key/conversations/:id/transcript
   body: json
   auth: none
 }
 
 params:path {
   id: replace-me-id
+  key: replace-me-key
 }
 
 headers {
@@ -23,6 +24,6 @@ body:json {
 }
 
 docs {
-  POST /me/helpdesk/tickets/{id}/messages
+  POST /helpdesk/widgets/{key}/conversations/{id}/transcript
   Tier: authenticated-write · Auth: user
 }

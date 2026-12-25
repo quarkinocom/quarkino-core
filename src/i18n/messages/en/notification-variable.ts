@@ -232,4 +232,6 @@ export const enNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.conversationId": "Conversation id",
   "notification.variable.purgeOn": "Purge date",
   "notification.variable.windowDays": "Days kept",
+  // #183 D3: the chat transcript a widget visitor asks for.
+  "notification.variable.transcript": "The conversation's messages",
 };

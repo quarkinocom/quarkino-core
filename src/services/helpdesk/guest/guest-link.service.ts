@@ -14,6 +14,7 @@ import { UnauthorizedError } from "../../../utils/app-error.js";
 import { notify } from "../../notifications/notify.js";
 import { organizationById, resolveSettingValue } from "../../settings/setting-resolution.js";
 import { getStorefrontUrl } from "../../settings/storefront-url.js";
+import { spendRecipient } from "../notify/recipient-limit.js";
 import { TICKET_RECEIVED_EVENT } from "./events.js";
 
 /**
@@ -73,7 +74,9 @@ export interface IssuedGuestLink {
  * Issue a new link to a guest's conversation and email it to the guest's
  * address; every older link of the conversation is revoked in the same
  * transaction. Null when the conversation is not a guest's ticket (an
- * account's, or one with no address), which is the caller's 404.
+ * account's, or one with no address), which is the caller's 404, and when the
+ * address has had its five helpdesk emails today (`RECIPIENT_DAILY`; nothing
+ * minted, nothing sent).
  *
  * The token is returned to nobody: it goes in the email and is gone.
  */
@@ -83,6 +86,9 @@ export async function issueGuestLink(
 ): Promise<IssuedGuestLink | null> {
   const conversation = await findGuestConversationForLink(conversationId);
   if (!conversation?.requesterEmail || !conversation.ticket) return null;
+  // The recipient's daily count of helpdesk emails nobody signed for (#183 D3
+  // review): over it, no link is minted and nothing is sent; the ticket stands.
+  if (!(await spendRecipient(conversation.requesterEmail)).allowed) return null;
 
   const token = generateOpaqueToken();
   const days = await guestLinkDays();
@@ -102,7 +108,8 @@ export async function issueGuestLink(
     TICKET_RECEIVED_EVENT,
     {
       ticketNumber: String(conversation.ticket.number),
-      subject: conversation.ticket.subject,
+      // No subject: it is what the guest typed, and the address is unproved
+      // (#183 D3 review). The email carries the number and the link only.
       ticketUrl: `${storefront}${GUEST_TICKET_PATH}#${token}`,
       linkDays: String(days),
       organizationId: conversation.organizationId,
@@ -151,6 +158,9 @@ export async function mintPendingGuestLink(
 ): Promise<PendingGuestLink | null> {
   const conversation = await findGuestConversationForLink(conversationId);
   if (!conversation?.requesterEmail || !conversation.ticket) return null;
+  // The recipient's daily count of helpdesk emails nobody signed for (#183 D3
+  // review): over it, no link is minted and nothing is sent; the ticket stands.
+  if (!(await spendRecipient(conversation.requesterEmail)).allowed) return null;
   const token = generateOpaqueToken();
   const days = await guestLinkDays();
   const link = await insertGuestLink({

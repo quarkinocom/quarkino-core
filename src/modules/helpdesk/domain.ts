@@ -14,6 +14,7 @@ import { ticketFromFormHandler } from "../../services/helpdesk/ticket/intake.ser
 import { helpdeskRequesterEvents } from "../../services/helpdesk/guest/events.js";
 import { HELPDESK_STREAM_KINDS } from "../../services/helpdesk/realtime/kinds.js";
 import { helpdeskVisitorPrincipal } from "../../services/helpdesk/chat/visitor-principal.js";
+import { helpdeskChatEvents } from "../../services/helpdesk/chat/events.js";
 import { helpdeskRequesterErased } from "../../services/helpdesk/lifecycle/erasure.js";
 import { helpdeskRetentionEvents } from "../../services/helpdesk/lifecycle/events.js";
 import { HELPDESK_MERGE_STEPS } from "../../services/helpdesk/lifecycle/merge.js";
@@ -71,6 +72,8 @@ export const HELPDESK_DOMAIN = {
     ...helpdeskRetentionEvents,
     // #182 C11: a pending ticket solved for want of an answer.
     ...helpdeskAutoStatusEvents,
+    // #183 D3: the chat transcript a widget visitor asks for.
+    ...helpdeskChatEvents,
   ],
   uploadPolicies: [helpdeskAttachmentPolicy],
   assetIntents: [helpdeskMessageIntent],

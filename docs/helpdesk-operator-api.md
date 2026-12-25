@@ -290,6 +290,18 @@ Every error has the standard envelope ([api-contract-standards.md](api-contract-
 | `helpdesk.chat_transfer_refused`       | 409    | The chat is offered to an agent who has not answered yet                                    | Wait, then try again                       |
 | `helpdesk.transfer_target_unavailable` | 422    | Nobody there can take a chat now: offline, away, at their limit or unable to work it        | Offer another agent or team                |
 | `helpdesk.ticket_exists`               | 409    | The conversation is a ticket already                                                        | Open the ticket                            |
+| `helpdesk.chat_already_open`           | 409    | The widget's side only: the visitor already has a chat open on this widget                  | Carry on in it                             |
+| `helpdesk.chat_ended`                  | 409    | The widget's side only: the chat has ended and its reopen window passed                     | Start a new conversation                   |
+| `helpdesk.chat_not_ended`              | 409    | The widget's side only: a rating before the chat ended                                      | Offer the rating at the end                |
+| `helpdesk.not_a_chat`                  | 409    | The widget's side only: the conversation is a ticket, not a chat                            | Show it as a request                       |
+| `helpdesk.already_rated`               | 409    | The widget's side only: the chat was rated already                                          | Hide the rating                            |
+| `helpdesk.offline_email_required`      | 422    | The widget's side only: nobody can answer now, and no email was given                       | Ask for an email address                   |
+| `helpdesk.widget_feature_off`          | 403    | The widget's side only: the widget does not offer that (rating, transcript, files)          | Hide the action                            |
+| `helpdesk.transcript_address_fixed`    | 409    | The widget's side only: another address than the one given before                           | Leave the field empty                      |
+| `helpdesk.transcript_email_required`   | 422    | The widget's side only: no address to send a transcript to                                  | Ask for one                                |
+| `helpdesk.chat_not_open`               | 409    | The widget's side only: no open chat to follow                                              | Start a chat                               |
+| `helpdesk.transcript_account_no_email` | 422    | The widget's side only: the signed-in account has no email                                  | Ask them to add one to their account       |
+| `helpdesk.transcript_awaits_answer`    | 409    | The widget's side only: a transcript to an unproved address before the team answered        | Offer it once an operator has written      |
 | `helpdesk.canned_reply_not_found`      | 404    | No such canned reply, or one the operator may not use                                       | Reload the picker                          |
 | `helpdesk.canned_shortcut_taken`       | 409    | The shortcut is used by another reply                                                       | Mark the shortcut field                    |
 | `helpdesk.canned_team_needs_shared`    | 422    | A team on a personal reply                                                                  | Ask to share it                            |

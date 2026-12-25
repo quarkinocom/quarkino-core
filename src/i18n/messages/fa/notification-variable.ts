@@ -232,4 +232,6 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.conversationId": "شناسهٔ گفت‌وگو",
   "notification.variable.purgeOn": "تاریخ پاک‌سازی",
   "notification.variable.windowDays": "روزهای نگه‌داری",
+  // #183 D3: the chat transcript a widget visitor asks for.
+  "notification.variable.transcript": "پیام‌های گفتگو",
 };

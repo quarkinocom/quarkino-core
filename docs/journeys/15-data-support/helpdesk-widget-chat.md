@@ -1,0 +1,200 @@
+# A visitor's chat through a widget
+
+Somebody on a seller's site opens the chat widget, writes, is answered by an operator, ends the chat
+and rates it; when nobody is online, they leave a request instead (#183 D3,
+`livechat-technical.md` §3.1). Every route is under the widget's public key, so the widget, and
+with it the organisation, is known before anything else is read.
+
+## Who, and what must be true first
+
+- **A visitor** on a page of one of the widget's `allowedOrigins`, or on no browser page at all
+  (no `Origin`: a native app). Their credential is the visitor token, sent in the
+  `X-Helpdesk-Visitor` header and nowhere else.
+- The module `helpdesk` is composed and the feature `helpdesk_chat` is on (off by default); off,
+  every route here answers 404 like an unknown route. The widget is active, not revoked, and its
+  organisation is not suspended ([helpdesk-widgets.md](helpdesk-widgets.md)).
+- An offline request (a ticket) needs `helpdesk_tickets` on as well. A transcript needs an email
+  channel.
+
+## The map
+
+```mermaid
+flowchart LR
+  page[Page loads] --> config[GET widget]
+  config --> start[POST visitors: token]
+  start --> open[POST conversations]
+  open -->|someone online, or queued_chat| chat[Queued chat]
+  open -->|nobody online, ticket mode| ticket[A ticket, answered by email]
+  chat --> thread[Messages, receipts, typing]
+  thread --> ended[POST end]
+  ended --> rate[POST rating]
+  ended --> transcript[POST transcript]
+  thread --> rt[POST realtime-tickets]
+```
+
+## Journeys
+
+### J1. The page loads the widget
+
+1. The page asks for the widget → `GET /helpdesk/widgets/{key}` → 200: its name, its organisation,
+   its configuration (texts, appearance, pre-chat form, features), the teams it offers and whether
+   anybody is online now (`availability`: an operator who declared themselves online, with a live
+   heartbeat, who may work in that team). Cacheable for 15 seconds; no token or session is read.
+2. A page that has no token yet starts a visitor → `POST /helpdesk/widgets/{key}/visitors` (empty
+   body) → 201 `{visitorId, token}`. The token is answered **once**; the page keeps it in its own
+   storage. A page with a token sends it in the header → 200 `{visitorId}`.
+
+**If, and else.**
+
+| What is different                                                       | Answer                               | What they see              | Next                  |
+| ----------------------------------------------------------------------- | ------------------------------------ | -------------------------- | --------------------- |
+| The widget is unknown, off, revoked, or its organisation suspended      | 404 `helpdesk.widget_not_found`      | No widget                  | None                  |
+| The page's origin is not on the widget's list                           | 403 `helpdesk.origin_not_allowed`    | No widget                  | None                  |
+| The token opens nothing (unknown, revoked, another widget's, idle 90 d) | 401 `helpdesk.visitor_token_invalid` | Nothing; the page drops it | Start without a token |
+| An eleventh new visitor in a minute from one address (an IPv6 /64)      | 429 `helpdesk.visitor_start_limited` | "Try again in a minute"    | Wait                  |
+| `token` sent in the body or the query                                   | 400: the field is not allowed        | Nothing                    | Use the header        |
+
+**What else changes.** Starting writes a visitor row (the token's sha256, never the token; the
+address as a keyed digest). A returning visitor's `lastSeenAt` is written at most every few
+minutes. Nothing links an account here, even when the page carries a session: linking is done by
+the visitor's act (J2), never by a page load.
+
+### J2. They write to the team
+
+1. They fill the pre-chat form, if the widget has one, and write → `POST
+/helpdesk/widgets/{key}/conversations` `{body, clientMessageId, preChat?: {name?, email?, phone?, departmentId?},
+pageUrl?}` → 201 `{conversation, message}`.
+2. Someone online, or the widget's offline mode `queued_chat`: a **queued chat** (`chat.state:
+queued`, with its place in the queue where the widget shows it), and routing is asked to hand it
+   to an operator. Nobody online and the mode `ticket`: a **ticket** (`kind: ticket`, `chat: null`),
+   answered by email like a guest's ([helpdesk-guest-tickets.md](helpdesk-guest-tickets.md)).
+3. They read the thread → `GET …/conversations/{id}` and `GET …/conversations/{id}/messages`
+   (`afterSeq` pages forward after a reconnect, `beforeSeq` scrolls back), write → `POST
+…/conversations/{id}/messages`, tell how far they read → `POST …/receipts`, and that they are
+   typing → `POST …/typing` (204). The list of their conversations is `GET …/conversations`.
+4. For live updates the page takes a realtime ticket → `POST /helpdesk/widgets/{key}/realtime-tickets`
+   → `{ticket, expiresInSeconds, topics}` and opens the stream with it (D-011 §5.1).
+
+**Result.** A conversation on the `widget` channel naming the visitor, its first message, and a
+chat session `QUEUED` (or a ticket NEW). The pre-chat name and email are kept on the visitor the
+first time they are given. `pageUrl` is kept without its query and fragment.
+
+**If, and else.**
+
+| What is different                                                            | Answer                                                                     | What they see          | Next               |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------- | ------------------ |
+| The same `clientMessageId` again                                             | 200, the first answer; nothing opened                                      | The same chat          | Carry on           |
+| A chat of theirs has not ended                                               | 409 `helpdesk.chat_already_open`, `details.conversationId`                 | The open chat          | Carry on in it     |
+| Nobody online, ticket mode, no email in `preChat`                            | 422 `preChat.email`: `helpdesk.offline_email_required`                     | The email field marked | Give it            |
+| A team the widget does not offer                                             | 422 `preChat.departmentId`: `helpdesk.widget_department_invalid`           | The form again         | Pick another       |
+| A sixth conversation in an hour (21st from one address)                      | 429 `helpdesk.rate_limited`                                                | "Try again later"      | Wait               |
+| A 21st message in a minute (61st from one address)                           | 429 `helpdesk.rate_limited`                                                | "Slow down"            | Wait               |
+| A message after the chat ended                                               | 409 `helpdesk.chat_ended`                                                  | "This chat has ended"  | Start a new one    |
+| Another visitor's conversation, another widget's, or one that does not exist | 404 `helpdesk.conversation_not_found`                                      | Nothing                | None               |
+| The conversation became a ticket                                             | A message is the visitor's reply on the ticket, reopening it as tickets do | Their reply            | Wait for the email |
+
+**Signed in.** On a widget whose identity mode is `instance_session`, where the organisation has
+not switched `helpdesk_link_visitor_on_sign_in` off, a visitor whose page carries a session of the
+instance, **sent from one of the instance's own origins** (or from no browser page), is linked to that account by their first act
+(opening, writing, uploading): their earlier conversations naming nobody, and what they wrote in
+them, are stamped with the account. From then on a conversation naming the account opens **only
+beside that account's session**; the token alone opens just the ones naming nobody, and the page
+may start a new chat as a new visitor would. A session from the seller's site (a cookie it managed
+to send, a bearer token it holds) never counts. A visitor linked to another account is 409
+`helpdesk.visitor_linked_elsewhere`: the widget drops its token and starts a new visitor. **The
+widget drops its token when the person signs out** (the client note in
+[experimental.md](../../admin-panel/experimental.md)), so a shared device does not hand the next person the previous
+one's anonymous chats.
+
+**What else changes.** The first message is published to the thread's subscribers; a ticket opened
+offline by a visitor naming no account is acknowledged by the guest-link email (the ticket's number
+and the link, nothing the visitor typed; not sent, and no link minted, once the address has had
+its five helpdesk emails today, while the ticket still opens), and an account's by its inbox; a chat asks routing. A message in a chat notifies nobody by
+email (the operator is in the chat); one on a ticket follows the ticket's notifications.
+
+### J3. The chat ends, and they rate it
+
+1. The visitor ends the chat → `POST …/conversations/{id}/end` → 200, the conversation with
+   `chat.state: ended` and `isOpen: false`. An operator ending it (D6) reads the same.
+2. They rate it → `POST …/conversations/{id}/rating` `{up, comment?}` → 200, the rating on the
+   chat.
+3. They ask for the transcript → `POST …/conversations/{id}/transcript` `{email?}` → 202. The public
+   thread is emailed to the requester's own address: for a conversation that names an account, the
+   account's address, whatever the body or the visitor holds (on a shared computer the visitor may
+   still carry an address a guest typed before somebody else signed in); for one that names
+   nobody, the address the visitor gave (pre-chat or here, then kept). An operator's name shows
+   where the widget shows names.
+
+**If, and else.**
+
+| What is different                                                                                             | Answer                                            | What they see                          | Next                |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------- | ------------------- |
+| The chat already ended                                                                                        | 200, as it stands                                 | The ended chat                         | Rate it             |
+| The conversation is a ticket                                                                                  | 409 `helpdesk.not_a_chat`                         | Nothing to end                         | None                |
+| Rating before the end                                                                                         | 409 `helpdesk.chat_not_ended`                     | The rating hidden                      | End it first        |
+| Rating twice                                                                                                  | 409 `helpdesk.already_rated`                      | The rating given                       | None                |
+| The widget offers no rating, no files or no transcript                                                        | 403 `helpdesk.widget_feature_off`                 | The control hidden                     | None                |
+| No address known and none given                                                                               | 422 `email`: `helpdesk.transcript_email_required` | The email field                        | Give it             |
+| The conversation names an account that has no email address                                                   | 422 `helpdesk.transcript_account_no_email`        | "Add an address to your account"       | Add one             |
+| An address nobody proved (typed, or an account's unverified one) and no operator has answered yet             | 409 `helpdesk.transcript_awaits_answer`           | "Available once the team has answered" | Wait for the answer |
+| The address has had five helpdesk emails today (transcripts and acknowledgements, any widget or organisation) | 429 `helpdesk.rate_limited`                       | "Try again tomorrow"                   | Wait                |
+| An address other than the one kept                                                                            | 409 `helpdesk.transcript_address_fixed`           | "We send to the address you gave"      | Leave it empty      |
+| A second transcript of the conversation within the hour; a sixth a day                                        | 429 `helpdesk.rate_limited`                       | "Try again later"                      | Wait                |
+
+**What else changes.** Ending writes an internal `chat_ended` event to the thread, closes the
+session (with its `endedBy`), marks it missed when no operator ever answered, and closes a
+conversation that has no ticket: a message after it starts a new conversation (a reopen window is
+D6's). The rating is stored on the chat session (`ratingUp`, `ratingComment`, `ratedAt`), is part of
+the requester's export, and its comment is erased with the requester.
+
+### J4. They send a file
+
+1. They pick a file → `POST …/conversations/{id}/attachments` (multipart, field `file`) → 201
+   `{id, …}`. The `helpdesk_attachment` policy decides: private; JPEG, PNG, WebP or PDF; at most
+   10 MB. The file is bound to this conversation.
+2. They send it by naming it in a message's `attachmentIds` (J2).
+3. Either side opens it → `GET /helpdesk/widgets/{key}/attachments/{id}/link` → a link valid for a
+   few minutes.
+
+**If, and else.**
+
+| What is different                                         | Answer                          | What they see     | Next            |
+| --------------------------------------------------------- | ------------------------------- | ----------------- | --------------- |
+| A type the policy refuses                                 | 422 `upload.type_not_allowed`   | "Not this file"   | Pick another    |
+| Over 10 MB                                                | 422 `upload.too_large`          | "Too large"       | Pick another    |
+| The conversation is closed                                | 409 `helpdesk.closed_read_only` | Read only         | Start a new one |
+| A 21st file in an hour                                    | 429 `helpdesk.rate_limited`     | "Try again later" | Wait            |
+| A note's file, another visitor's, one that does not exist | 404                             | Nothing           | None            |
+
+A file cannot ride on the opening message: an upload is bound to a conversation, and the
+conversation does not exist until it is opened. The page opens with text and sends the file next.
+
+## Seen as a product
+
+- A visitor without an account chats as easily as one with: the token is the identity, and the
+  account joins only when the person proves it on the instance's own page.
+- The seller's site is trusted to embed the widget, not to speak for the person: its origin opens
+  the widget's answers to its scripts (`Access-Control-Allow-Origin`, never with credentials), and
+  nothing else.
+- Every refusal names what to do next; none is a dead end except reaching for somebody else's
+  conversation, which is the same 404 as one that never existed.
+
+## Operations told here
+
+| Operation                                                     | Journey | Scenario document                                                                                        |
+| ------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `GET /helpdesk/widgets/{key}`                                 | J1      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_widgets_key.md)                               |
+| `POST /helpdesk/widgets/{key}/visitors`                       | J1      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_widgets_key_visitors.md)                     |
+| `GET /helpdesk/widgets/{key}/conversations`                   | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_widgets_key_conversations.md)                 |
+| `POST /helpdesk/widgets/{key}/conversations`                  | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_widgets_key_conversations.md)                |
+| `GET /helpdesk/widgets/{key}/conversations/{id}`              | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_widgets_key_conversations_id.md)              |
+| `GET /helpdesk/widgets/{key}/conversations/{id}/messages`     | J2      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_widgets_key_conversations_id_messages.md)     |
+| `POST /helpdesk/widgets/{key}/conversations/{id}/messages`    | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_widgets_key_conversations_id_messages.md)    |
+| `POST /helpdesk/widgets/{key}/conversations/{id}/receipts`    | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_widgets_key_conversations_id_receipts.md)    |
+| `POST /helpdesk/widgets/{key}/conversations/{id}/typing`      | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_widgets_key_conversations_id_typing.md)      |
+| `POST /helpdesk/widgets/{key}/realtime-tickets`               | J2      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_widgets_key_realtime-tickets.md)             |
+| `POST /helpdesk/widgets/{key}/conversations/{id}/end`         | J3      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_widgets_key_conversations_id_end.md)         |
+| `POST /helpdesk/widgets/{key}/conversations/{id}/rating`      | J3      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_widgets_key_conversations_id_rating.md)      |
+| `POST /helpdesk/widgets/{key}/conversations/{id}/transcript`  | J3      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_widgets_key_conversations_id_transcript.md)  |
+| `POST /helpdesk/widgets/{key}/conversations/{id}/attachments` | J4      | [scenario](../../endpoints/scenarios/helpdesk/POST_helpdesk_widgets_key_conversations_id_attachments.md) |
+| `GET /helpdesk/widgets/{key}/attachments/{id}/link`           | J4      | [scenario](../../endpoints/scenarios/helpdesk/GET_helpdesk_widgets_key_attachments_id_link.md)           |

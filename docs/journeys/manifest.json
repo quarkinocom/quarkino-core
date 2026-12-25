@@ -1126,7 +1126,22 @@
       "GET /helpdesk/guest/tickets/current/messages",
       "POST /helpdesk/guest/tickets/current/messages",
       "POST /helpdesk/guest/tickets/current/receipts",
-      "GET /helpdesk/guest/attachments/{id}/link"
+      "GET /helpdesk/guest/attachments/{id}/link",
+      "GET /helpdesk/widgets/{key}",
+      "POST /helpdesk/widgets/{key}/visitors",
+      "GET /helpdesk/widgets/{key}/conversations",
+      "POST /helpdesk/widgets/{key}/conversations",
+      "GET /helpdesk/widgets/{key}/conversations/{id}",
+      "GET /helpdesk/widgets/{key}/conversations/{id}/messages",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/messages",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/receipts",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/typing",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/end",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/rating",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/transcript",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/attachments",
+      "GET /helpdesk/widgets/{key}/attachments/{id}/link",
+      "POST /helpdesk/widgets/{key}/realtime-tickets"
     ]
   }
 }

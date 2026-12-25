@@ -1,11 +1,11 @@
 meta {
-  name: Get one of my helpdesk tickets
+  name: Get a short-lived link to a file of my ticket
   type: http
-  seq: 6
+  seq: 9
 }
 
 get {
-  url: {{baseUrl}}/me/helpdesk/tickets/:id
+  url: {{baseUrl}}/me/helpdesk/attachments/:id/link
   body: none
   auth: none
 }
@@ -19,6 +19,6 @@ headers {
 }
 
 docs {
-  GET /me/helpdesk/tickets/{id}
+  GET /me/helpdesk/attachments/{id}/link
   Tier: authenticated-read · Auth: user
 }

@@ -1,13 +1,17 @@
 meta {
-  name: Open a helpdesk ticket
+  name: Reply on my ticket
   type: http
-  seq: 11
+  seq: 28
 }
 
 post {
-  url: {{baseUrl}}/me/helpdesk/tickets
+  url: {{baseUrl}}/me/helpdesk/tickets/:id/messages
   body: json
   auth: none
+}
+
+params:path {
+  id: replace-me-id
 }
 
 headers {
@@ -19,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /me/helpdesk/tickets
+  POST /me/helpdesk/tickets/{id}/messages
   Tier: authenticated-write · Auth: user
 }

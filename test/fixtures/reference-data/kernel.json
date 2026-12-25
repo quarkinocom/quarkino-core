@@ -749,6 +749,15 @@
       "label": "Helpdesk conversation assigned to you",
       "smsForm": "either"
     },
+    "helpdesk.chat_transcript": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "A widget visitor asked for their chat by email: the public messages of the conversation, sent to the address the visitor gave.",
+      "isEnabled": true,
+      "key": "helpdesk.chat_transcript",
+      "label": "Helpdesk chat transcript",
+      "smsForm": "either"
+    },
     "helpdesk.guest_purge_notice": {
       "audienceAdmin": true,
       "audienceUser": false,
@@ -2274,6 +2283,14 @@
       "channel": null,
       "channelKind": "push",
       "eventKey": "helpdesk.assigned",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.chat_transcript:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_transcript",
       "isEnabled": true,
       "position": 0
     },
@@ -4703,6 +4720,30 @@
       "patternRef": null,
       "subject": "درخواست شمارهٔ {{ticketNumber}} به شما سپرده شد"
     },
+    "helpdesk.chat_transcript:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>Here is your chat with {{organizationName}}, as you asked.</p><pre>{{transcript}}</pre>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_transcript",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Your chat with {{organizationName}}"
+    },
+    "helpdesk.chat_transcript:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>این گفتگوی شما با {{organizationName}} است، همان‌طور که خواستید.</p><pre>{{transcript}}</pre>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_transcript",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "گفتگوی شما با {{organizationName}}"
+    },
     "helpdesk.guest_purge_notice:email:ADMIN:en": {
       "audience": "ADMIN",
       "body": "<p><strong>{{count}}</strong> open helpdesk conversations of guests have had no message for close to {{windowDays}} days. They will be purged, with their messages and files, on <strong>{{purgeOn}}</strong>.</p><p>To keep one, answer it or close it before then: an answer starts its window again, and a closed conversation is kept for the retention window from its close.</p>",
@@ -4873,7 +4914,7 @@
     },
     "helpdesk.ticket_received:email:USER:en": {
       "audience": "USER",
-      "body": "<p>We received your request <strong>#{{ticketNumber}}</strong>: {{subject}}.</p><p><a href=\"{{ticketUrl}}\">Open your request</a> to read our answers and reply. The link works for {{linkDays}} days; keep it to yourself, as anyone who has it can read the conversation.</p>",
+      "body": "<p>We received your request <strong>#{{ticketNumber}}</strong>.</p><p><a href=\"{{ticketUrl}}\">Open your request</a> to read our answers and reply. The link works for {{linkDays}} days; keep it to yourself, as anyone who has it can read the conversation.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.ticket_received",
@@ -4885,7 +4926,7 @@
     },
     "helpdesk.ticket_received:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد: {{subject}}.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "body": "<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.ticket_received",

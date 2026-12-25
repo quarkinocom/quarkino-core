@@ -58,7 +58,11 @@ describe("docs/helpdesk-operator-api.md names what an operator client must handl
 
   it("🔴 every error key the helpdesk throws", () => {
     const keys = Object.keys(enHelpdesk).filter(
-      (key) => !key.startsWith("helpdesk.search.") && !key.startsWith("helpdesk.nav."),
+      (key) =>
+        !key.startsWith("helpdesk.search.") &&
+        !key.startsWith("helpdesk.nav.") &&
+        // The words a transcript is written with, not refusals.
+        !key.startsWith("helpdesk.widget."),
     );
     expect(keys.length).toBeGreaterThanOrEqual(20);
     const missing = keys.filter((key) => !HANDBOOK.includes(`\`${key}\``));

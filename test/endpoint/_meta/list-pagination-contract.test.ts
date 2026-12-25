@@ -106,6 +106,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "a ticket's thread, paged by `afterSeq`/`beforeSeq` and `limit` (at most 100) over a gapless " +
     "`seq`, with `lastSeq` beside it: the cursor a chat client already keeps, and a page number " +
     "would move under it as messages arrive",
+  // #183 D3: a realtime ticket names the topics it opens.
+  widgetRealtimeTicketSchema:
+    "a one-use realtime ticket and the thread topics it opens: the visitor's open conversations, " +
+    "at most 16 (the realtime layer's ceiling of topics per connection), not a collection to page",
   requesterMessageSchema:
     "one message; its `attachments` are the files on it, at most five (the reply's own bound), " +
     "read whole with the message",
@@ -827,6 +831,10 @@ const NOT_A_LIST: Readonly<Record<string, string>> = {
   broadcastMessageResponseSchema:
     "ONE rendered message (#222). The envelope is `message`, an object; the array inside it is " +
     "`buttons`, the ones its author wrote, at most what a chat message holds.",
+  widgetPageSchema:
+    "ONE chat widget as its page renders it (#183 D3), not a collection. The arrays inside it are " +
+    "the teams the widget offers (`widget.departments`, `availability.departments`), chosen by its " +
+    "operator and read whole by the pre-chat form, and its configuration's form fields.",
   widgetConfigSchema:
     "ONE chat widget's configuration (#183 D2), not a collection. The arrays inside it are its " +
     "pre-chat form's `fields` (at most 10) and each select field's `options` (at most 20): a form " +

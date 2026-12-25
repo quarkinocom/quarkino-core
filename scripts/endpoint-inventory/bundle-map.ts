@@ -4651,4 +4651,63 @@ export const BUNDLES: BundleDef[] = [
       "A conversion copies no message: the ticket is the same conversation.",
     ],
   },
+  {
+    id: "T30.253",
+    title: "The chat widget's public API: the widget, its visitor, and a chat's thread",
+    lane: "L6",
+    phase: 3,
+    effort: "L",
+    areas: [],
+    ids: [
+      "GET /helpdesk/widgets/{key}",
+      "POST /helpdesk/widgets/{key}/visitors",
+      "GET /helpdesk/widgets/{key}/conversations",
+      "POST /helpdesk/widgets/{key}/conversations",
+      "GET /helpdesk/widgets/{key}/conversations/{id}",
+      "GET /helpdesk/widgets/{key}/conversations/{id}/messages",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/messages",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/receipts",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/typing",
+    ],
+    routes: ["src/routes/helpdesk/widget-api.routes.ts"],
+    focus:
+      "Public, unauthenticated routes a seller's site calls (#183 D3, livechat-technical §3.1). " +
+      "The scenario class is THE TOKEN ALONE: a visitor's token opens only that visitor's " +
+      "conversations naming no account, at this widget; a session counts only from the " +
+      "instance's own origins; the widget's sites get no credentialed CORS answer.",
+    extraAcs: [
+      "A linked visitor's token alone opens no account conversation, at any door.",
+      "A token in the query string or the body is never read.",
+      "Linking happens on an act, never on a page load.",
+      "A token idle past 90 days is the same 401 as an unknown one.",
+      "Two chats opened at once by one visitor make one, proved by a rendezvous.",
+    ],
+  },
+  {
+    id: "T30.254",
+    title: "The chat widget's public API: a chat's end, rating, transcript, files and live updates",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "POST /helpdesk/widgets/{key}/conversations/{id}/end",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/rating",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/transcript",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/attachments",
+      "GET /helpdesk/widgets/{key}/attachments/{id}/link",
+      "POST /helpdesk/widgets/{key}/realtime-tickets",
+    ],
+    routes: ["src/routes/helpdesk/widget-api.routes.ts"],
+    focus:
+      "What a widget visitor does around a chat (#183 D3). The scenario class is BOUNDED BY THE " +
+      "VISITOR: a rating once, after the end; a transcript only to the visitor's own kept address, " +
+      "within its limits; a file only in the visitor's own conversation; a realtime ticket naming " +
+      "only conversations the token alone may read.",
+    extraAcs: [
+      "A transcript goes to the address kept on the visitor; another one is 409.",
+      "A rating is stored once, on an ended chat, and erased with the requester.",
+      "A realtime ticket never names a conversation that names an account.",
+    ],
+  },
 ];

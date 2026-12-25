@@ -438,7 +438,7 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "helpdesk.ticket_received",
       audience: "USER",
       subject: `${siteName} درخواست شمارهٔ {{ticketNumber}} شما را دریافت کرد`,
-      body: '<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد: {{subject}}.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+      body: '<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
     },
     {
       eventKey: "helpdesk.ticket_received",
@@ -509,6 +509,13 @@ export function faTemplates(siteName: string): FaTemplate[] {
       audience: "ADMIN",
       subject: `{{count}} گفت‌وگوی باز مهمان در ${siteName} در {{purgeOn}} پاک می‌شود`,
       body: "<p><strong>{{count}}</strong> گفت‌وگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفت‌وگوها با پیام‌ها و پرونده‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفت‌وگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
+    },
+    // #183 D3: the chat transcript a widget visitor asks for.
+    {
+      eventKey: "helpdesk.chat_transcript",
+      audience: "USER",
+      subject: "گفتگوی شما با {{organizationName}}",
+      body: "<p>این گفتگوی شما با {{organizationName}} است، همان‌طور که خواستید.</p><pre>{{transcript}}</pre>",
     },
   ];
 }

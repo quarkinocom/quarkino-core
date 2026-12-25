@@ -1,0 +1,28 @@
+meta {
+  name: Get a realtime ticket for my open conversations
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/helpdesk/widgets/:key/realtime-tickets
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /helpdesk/widgets/{key}/realtime-tickets
+  Tier: authenticated-write · Auth: user
+}

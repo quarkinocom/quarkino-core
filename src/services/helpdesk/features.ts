@@ -5,9 +5,11 @@ import type { FeatureDefinition } from "../features/types.js";
  * The helpdesk's features (#182). `helpdesk_tickets` switches the ticket
  * surfaces a requester and a guest reach (C6): off, every route under
  * `/me/helpdesk` and `/helpdesk` answers as an unknown route, and no guest is
- * emailed. `helpdesk_chat` arrives with the widget (D3).
+ * emailed. `helpdesk_chat` switches the chat widget's public routes (D3): off,
+ * every route under `/helpdesk/widgets` answers as an unknown route.
  */
 export const HELPDESK_TICKETS_FEATURE = "helpdesk_tickets";
+export const HELPDESK_CHAT_FEATURE = "helpdesk_chat";
 
 export const helpdeskFeatures: FeatureDefinition[] = [
   defineFeature({
@@ -19,6 +21,18 @@ export const helpdeskFeatures: FeatureDefinition[] = [
     descriptionKey: "helpdesk_feature.helpdesk_tickets.description",
     group: "engagement",
     // Off by default: an organisation answers tickets once it has people to answer them.
+    defaultEnabled: false,
+    capability: null,
+  }),
+  defineFeature({
+    key: HELPDESK_CHAT_FEATURE,
+    label: "Helpdesk live chat",
+    labelKey: "helpdesk_feature.helpdesk_chat.label",
+    description:
+      "Visitors of the organisations' sites chat with their support agents through an embedded widget: they read the widget and who is online, start a chat, write, send files, end and rate it.",
+    descriptionKey: "helpdesk_feature.helpdesk_chat.description",
+    group: "engagement",
+    // Off by default: a widget on a site is an answer somebody must give at once.
     defaultEnabled: false,
     capability: null,
   }),

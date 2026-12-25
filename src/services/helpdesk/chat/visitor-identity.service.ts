@@ -50,9 +50,12 @@ import { originAllowed } from "./widget-origins.js";
  *   Presented at another widget, of the same organisation or another, it opens
  *   nothing there. A visitor is an organisation's own, so two sellers never
  *   share one, and an operator of one never reads another's.
- * - **Its lifetime.** That of the visitor. The design gives it no expiry and no
- *   rotation: it is "returned only on creation", and a returning browser is
- *   the same visitor for as long as the row stands. It ends when the visitor
+ * - **Its lifetime.** That of the visitor, while the visitor keeps coming
+ *   back: a token whose visitor was last seen more than
+ *   {@link VISITOR_IDLE_DAYS} days ago opens nothing again (#183 D3), with the
+ *   same 401 as every other refusal. Otherwise the design gives it no expiry
+ *   and no rotation: it is "returned only on creation", and a returning
+ *   browser is the same visitor for as long as the row stands. It ends when the visitor
  *   is revoked (`revokedAt`: an erasure replaces the digest with one of a value
  *   nobody holds and stamps it, #182 C12; a ban will, D9) or purged by
  *   retention, 30 days after no conversation names it.
@@ -89,6 +92,19 @@ const TOKEN_BYTES = 32;
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 /** New visitors from one address, a minute (livechat-technical §3.1). */
 export const VISITOR_STARTS_PER_MINUTE = 10;
+/**
+ * How long a visitor token stays good with nobody presenting it (#183 D3, from
+ * the D2 security review). A token is a bearer credential kept in a browser's
+ * storage; one copied from a shared or a stolen device should not open the
+ * threads behind it for ever. Ninety days lets a customer who chats once a
+ * season come back to their place, and it is the longest a support thread is
+ * usually followed up; past it the widget starts a new visitor, and the old
+ * conversations stay with the organisation (and with the account, once
+ * linked). A constant rather than a setting: an organisation lengthening it
+ * would widen what a stolen token opens, which is not a seller's trade-off.
+ */
+export const VISITOR_IDLE_DAYS = 90;
+const VISITOR_IDLE_MS = VISITOR_IDLE_DAYS * 86_400_000;
 /** A returning visitor's `lastSeenAt` is written at most this often. */
 const TOUCH_EVERY_MS = 60_000;
 const USER_AGENT_MAX = 256;
@@ -201,7 +217,11 @@ export interface PresentedVisitor {
 }
 
 /** The row a token's digest names, held to the widget; null for every refusal alike. */
-async function visitorAt(widget: PageWidget, token: unknown): Promise<VisitorTokenRow | null> {
+async function visitorAt(
+  widget: PageWidget,
+  token: unknown,
+  now: Date,
+): Promise<VisitorTokenRow | null> {
   if (typeof token !== "string" || !TOKEN_SHAPE.test(token)) return null;
   const hash = digest(token);
   const row = await findVisitorByTokenHash(hash);
@@ -210,6 +230,9 @@ async function visitorAt(widget: PageWidget, token: unknown): Promise<VisitorTok
   if (!same || row.revokedAt !== null) return null;
   // Another organisation's visitor, or another widget's of the same one: not here.
   if (row.organizationId !== widget.organizationId || row.widgetId !== widget.id) return null;
+  // Idle too long: refused before anything touches it, so presenting it again
+  // does not bring it back.
+  if (now.getTime() - row.lastSeenAt.getTime() > VISITOR_IDLE_MS) return null;
   return row;
 }
 
@@ -223,7 +246,7 @@ export async function resolveVisitor(
   token: unknown,
   now: Date = new Date(),
 ): Promise<PresentedVisitor> {
-  const row = await visitorAt(widget, token);
+  const row = await visitorAt(widget, token, now);
   if (!row) throw tokenInvalid();
   await touchVisitor(row.id, now, new Date(now.getTime() - TOUCH_EVERY_MS));
   return {
@@ -241,7 +264,8 @@ export type LinkOutcome =
   /** Linking is not offered here: the widget's identity mode, or the organisation's switch. */
   | { linked: false; reason: "not_offered" };
 
-async function linkingOffered(widget: PageWidget): Promise<boolean> {
+/** Whether linking a signed-in visitor to their account is offered at this widget. */
+export async function linkingOffered(widget: PageWidget): Promise<boolean> {
   if (widget.identityMode !== "instance_session") return false;
   const on = await resolveSettingValue(
     LINK_ON_SIGN_IN_SETTING,
@@ -270,8 +294,9 @@ export async function linkVisitorOnSignIn(
   token: unknown,
   userId: string,
   logger?: FastifyBaseLogger,
+  now: Date = new Date(),
 ): Promise<LinkOutcome> {
-  const row = await visitorAt(widget, token);
+  const row = await visitorAt(widget, token, now);
   if (!row) throw tokenInvalid();
   if (!(await linkingOffered(widget))) return { linked: false, reason: "not_offered" };
   if (row.userId !== null && row.userId !== userId) {

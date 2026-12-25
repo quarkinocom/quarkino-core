@@ -16,6 +16,10 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.ticket_auto_solved_guest.label":
     "Helpdesk ticket solved for want of an answer (guest)",
   "helpdesk_event.helpdesk.ticket_received.label": "Helpdesk ticket received",
+  "helpdesk_event.helpdesk.chat_transcript.label": "Helpdesk chat transcript",
+  "helpdesk_feature.helpdesk_chat.description":
+    "Visitors of the organisations' sites chat with their support agents through an embedded widget: they read the widget and who is online, start a chat, write, send files, end and rate it.",
+  "helpdesk_feature.helpdesk_chat.label": "Helpdesk live chat",
   "helpdesk_feature.helpdesk_tickets.description":
     "Requesters open, read and answer their support tickets: signed in, in their account, and as a guest through the link they were emailed.",
   "helpdesk_feature.helpdesk_tickets.label": "Helpdesk tickets",

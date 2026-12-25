@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1656 keys.
+1666 keys.
 
 ## kernel (755)
 
@@ -1569,18 +1569,23 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |
 
-## helpdesk (44)
+## helpdesk (54)
 
 | Key                                    | Status | Code                  |
 | -------------------------------------- | ------ | --------------------- |
 | `helpdesk.already_claimed`             | 409    | `CONFLICT`            |
+| `helpdesk.already_rated`               | 409    | `CONFLICT`            |
 | `helpdesk.assignee_not_eligible`       | 422    | `VALIDATION_FAILED`   |
 | `helpdesk.bulk_params_invalid`         | 422    | `VALIDATION_FAILED`   |
 | `helpdesk.canned_reply_not_found`      | 404    | `NOT_FOUND`           |
 | `helpdesk.canned_reply_too_long`       | 422    | `VALIDATION_FAILED`   |
 | `helpdesk.canned_shortcut_taken`       | 409    | `CONFLICT`            |
 | `helpdesk.canned_team_needs_shared`    | 422    | `VALIDATION_FAILED`   |
+| `helpdesk.chat_already_open`           | 409    | `CONFLICT`            |
+| `helpdesk.chat_ended`                  | 409    | `CONFLICT`            |
+| `helpdesk.chat_not_ended`              | 409    | `CONFLICT`            |
 | `helpdesk.chat_not_live`               | 409    | `CONFLICT`            |
+| `helpdesk.chat_not_open`               | 409    | `CONFLICT`            |
 | `helpdesk.chat_transfer_refused`       | 409    | `CONFLICT`            |
 | `helpdesk.closed_read_only`            | 409    | `CONFLICT`            |
 | `helpdesk.conflict`                    | 409    | `CONFLICT`            |
@@ -1595,6 +1600,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.message_id_taken`            | 409    | `CONFLICT`            |
 | `helpdesk.message_not_found`           | 404    | `NOT_FOUND`           |
 | `helpdesk.message_not_redactable`      | 409    | `CONFLICT`            |
+| `helpdesk.not_a_chat`                  | 409    | `CONFLICT`            |
 | `helpdesk.not_a_guest_ticket`          | 422    | `VALIDATION_FAILED`   |
 | `helpdesk.not_assigned_to_you`         | 409    | `CONFLICT`            |
 | `helpdesk.not_message_author`          | 403    | `FORBIDDEN`           |
@@ -1608,6 +1614,9 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.stale_reply`                 | 409    | `CONFLICT`            |
 | `helpdesk.ticket_exists`               | 409    | `CONFLICT`            |
 | `helpdesk.ticket_not_found`            | 404    | `NOT_FOUND`           |
+| `helpdesk.transcript_account_no_email` | 422    | `VALIDATION_FAILED`   |
+| `helpdesk.transcript_address_fixed`    | 409    | `CONFLICT`            |
+| `helpdesk.transcript_awaits_answer`    | 409    | `CONFLICT`            |
 | `helpdesk.transfer_not_allowed`        | 403    | `FORBIDDEN`           |
 | `helpdesk.transfer_note_required`      | 422    | `VALIDATION_FAILED`   |
 | `helpdesk.transfer_target_unavailable` | 422    | `VALIDATION_FAILED`   |
@@ -1615,6 +1624,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.visitor_start_limited`       | 429    | `RATE_LIMITED`        |
 | `helpdesk.visitor_token_invalid`       | 401    | `UNAUTHORIZED`        |
 | `helpdesk.widget_config_invalid`       | 422    | `VALIDATION_FAILED`   |
+| `helpdesk.widget_feature_off`          | 403    | `FORBIDDEN`           |
 | `helpdesk.widget_not_found`            | 404    | `NOT_FOUND`           |
 | `helpdesk.widget_revoked`              | 409    | `CONFLICT`            |
 

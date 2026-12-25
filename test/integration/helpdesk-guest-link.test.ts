@@ -18,6 +18,7 @@ const mockQueues = vi.hoisted(() => ({
 vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { resetRecipientCounts } = await import("../helpers/recipient-counts.js");
 const { syncNotificationEvents } = await import("../../src/services/notifications/events/sync.js");
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
 const { setFeature } = await import("../helpers/features.js");
@@ -29,6 +30,7 @@ const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/c
 await composeFirstParty();
 
 beforeEach(async () => {
+  await resetRecipientCounts();
   await resetDatabase();
   mockQueues.notificationDeliveryQueue.add.mockClear();
   await syncNotificationEvents(prisma);
@@ -102,6 +104,49 @@ describe("issueGuestLink (#182 C6)", () => {
     expect(delivery.trackedLinks.join(" ")).not.toContain(token);
 
     expect(await resolveGuestToken(token)).toMatchObject({ conversationId: conversation.id });
+  });
+
+  it("🔒 the email carries the ticket's number and the link, and nothing the guest typed (#183 D3 review)", async () => {
+    const conversation = await aGuestConversation();
+    await issueGuestLink(conversation.id);
+    const job = mockQueues.notificationDeliveryQueue.add.mock.calls.at(-1)![1] as {
+      rendered: Record<string, unknown>;
+    };
+    const text = JSON.stringify(job.rendered);
+    expect(text).toContain("#7");
+    expect(text, "the acknowledgement must not carry the subject the guest typed").not.toContain(
+      "Where is my parcel",
+    );
+  });
+
+  it("🔒 one address gets at most five acknowledgements a day; past that nothing is minted or sent (#183 D3 review)", async () => {
+    const issued = [];
+    for (let i = 0; i < 6; i += 1) {
+      const conversation = await prisma.helpdeskConversation.create({
+        data: {
+          organizationId: ROOT_ORGANIZATION_ID,
+          channel: "portal",
+          requesterEmail: "busy@example.test",
+        },
+      });
+      await prisma.helpdeskTicket.create({
+        data: {
+          conversationId: conversation.id,
+          organizationId: ROOT_ORGANIZATION_ID,
+          number: 100 + i,
+          subject: "x",
+        },
+      });
+      issued.push(await issueGuestLink(conversation.id));
+    }
+    expect(issued.slice(0, 5).every((link) => link !== null)).toBe(true);
+    expect(
+      issued[5],
+      "a sixth acknowledgement to one address in a day must not be sent",
+    ).toBeNull();
+    expect(
+      await prisma.notificationDelivery.count({ where: { eventKey: "helpdesk.ticket_received" } }),
+    ).toBe(5);
   });
 
   it("issues nothing for an account's conversation, which has no guest to email", async () => {

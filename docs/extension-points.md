@@ -646,6 +646,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `helpdesk.guest_purge_notice`              | helpdesk   |
 | `helpdesk.ticket_auto_solved`              | helpdesk   |
 | `helpdesk.ticket_auto_solved_guest`        | helpdesk   |
+| `helpdesk.chat_transcript`                 | helpdesk   |
 
 ## `fieldTypes`
 
