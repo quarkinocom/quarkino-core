@@ -145,6 +145,7 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.policyKey": "سیاست",
   "notification.variable.policyName": "نام سیاست",
   "notification.variable.postId": "شناسه نوشته",
+  "notification.variable.preview": "پیش‌نمایش پیام",
   "notification.variable.processed": "پردازش‌شده",
   "notification.variable.product": "محصول",
   "notification.variable.providerKey": "ارائه‌دهنده",
@@ -220,6 +221,7 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.userId": "شناسه کاربر",
   "notification.variable.validTo": "معتبر تا",
   "notification.variable.verifyUrl": "پیوند تأیید",
+  "notification.variable.visitorName": "نام بازدیدکننده",
   "notification.variable.walletId": "شناسه کیف پول",
   "notification.variable.wallets": "کیف پول‌ها",
   "notification.variable.windowMinutes": "بازه به دقیقه",
@@ -232,4 +234,6 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.conversationId": "شناسهٔ گفت‌وگو",
   "notification.variable.purgeOn": "تاریخ پاک‌سازی",
   "notification.variable.windowDays": "روزهای نگه‌داری",
+  // #183 D3: the chat transcript a widget visitor asks for.
+  "notification.variable.transcript": "پیام‌های گفتگو",
 };

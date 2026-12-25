@@ -24,15 +24,37 @@ export function team(organizationId: string, key = `t_${unique()}`) {
   return prisma.department.create({ data: { organizationId, key, name: { en: "Team" } } });
 }
 
-/** An operator of `org` with `grants`, on `teams` (`lead` makes them each team's lead). */
+/** How far an {@link operator} reaches, and where they lead. */
+export interface OperatorOptions {
+  /** Each of `teams` is led by them. */
+  lead?: boolean;
+  /**
+   * `grants` held GLOBALLY as well, through a role assignment: they then hold
+   * them in the instance's own organisation (where everybody is enrolled) and
+   * at the root. Only for a test whose subject is that reach; an operator an
+   * organisation invites never has it.
+   */
+  allOrgs?: boolean;
+}
+
+/**
+ * An operator of `org` with `grants`, on `teams`, as an invitation leaves one:
+ * the grants come through the membership's role in `org` and nowhere else.
+ *
+ * Every account is enrolled in `org_root` by a trigger, so an actor that also
+ * held its grants through a global role assignment held them in `org_root`
+ * too, and a refusal aimed there was decided by that grant, not by the
+ * product. `asOperatorIn` (since #321) mints the global assignment only when
+ * `allOrgs` asks for it.
+ */
 export async function operator(
   app: FastifyInstance,
   org: { id: string; key: string },
   grants: readonly GrantableCapability[],
   teams: readonly { id: string }[] = [],
-  lead = false,
+  { lead = false, allOrgs = false }: OperatorOptions = {},
 ) {
-  const actor = await asOperatorIn(app, org, grants);
+  const actor = await asOperatorIn(app, org, grants, { allOrgs });
   for (const t of teams) {
     await prisma.departmentMember.create({
       data: { departmentId: t.id, userId: actor.id, isLead: lead },
@@ -242,3 +264,84 @@ export async function eventsOf(conversationId: string, type: string) {
 export function auditOf(action: string) {
   return prisma.auditLog.findMany({ where: { action }, orderBy: { createdAt: "asc" } });
 }
+
+export const WIDGETS = "/admin/helpdesk/widgets";
+
+/** A chat widget of the organisation, written straight to its table (#183 D2). */
+export function widgetIn(
+  organizationId: string,
+  over: { name?: string; isActive?: boolean; revokedAt?: Date; allowedOrigins?: string[] } = {},
+) {
+  return prisma.helpdeskWidget.create({
+    data: { organizationId, key: `hw_${unique()}${unique()}`, name: "Shop chat", ...over },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Live chats waiting for an agent (#183 D5)
+// ---------------------------------------------------------------------------
+
+/** A widget of the organisation and a visitor who came by it. */
+export async function widgetVisitor(organizationId: string, offlineMode = "ticket") {
+  const widget = await prisma.helpdeskWidget.create({
+    data: { organizationId, key: `wk_${unique()}${unique()}`, name: "Widget", offlineMode },
+  });
+  const visitor = await prisma.helpdeskVisitor.create({
+    data: { organizationId, widgetId: widget.id, tokenHash: `vt_${unique()}${unique()}` },
+  });
+  return { widget, visitor };
+}
+
+export interface QueuedChatOver {
+  departmentId?: string | null;
+  queuedAt?: Date;
+  visitorId?: string;
+}
+
+/**
+ * A chat waiting in its team's queue: a conversation nobody owns, the
+ * visitor's first message written through the real append, and its QUEUED
+ * session.
+ */
+export async function queuedChat(organizationId: string, over: QueuedChatOver = {}) {
+  const c = await prisma.helpdeskConversation.create({
+    data: {
+      organizationId,
+      channel: "chat",
+      requesterName: "Visitor",
+      requesterEmail: `v-${unique()}@x.test`,
+      ...(over.visitorId ? { requesterVisitorId: over.visitorId } : {}),
+      ...(over.departmentId ? { departmentId: over.departmentId } : {}),
+    },
+  });
+  await appendMessage({
+    conversationId: c.id,
+    kind: "TEXT",
+    visibility: "PUBLIC",
+    author: { type: "REQUESTER" },
+    body: "Where is my order?",
+    channel: "chat",
+  });
+  const session = await prisma.helpdeskChatSession.create({
+    data: {
+      conversationId: c.id,
+      organizationId,
+      departmentId: over.departmentId ?? null,
+      state: "QUEUED",
+      firstSeq: 1,
+      ...(over.queuedAt ? { queuedAt: over.queuedAt } : {}),
+    },
+  });
+  return { ...c, session };
+}
+
+/** The conversation's latest chat session as stored. */
+export function sessionOf(conversationId: string) {
+  return prisma.helpdeskChatSession.findFirstOrThrow({
+    where: { conversationId },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+/** The organisation's visitor bans (#183 D9). */
+export const BANS = "/admin/helpdesk/bans";

@@ -101,10 +101,12 @@ const S = "src/services/";
  */
 const CORE_ANSWERS: Record<string, Row> = {
   "HelpdeskWidget[key]": {
-    answers: "no-writer",
+    answers: "race-resolved",
+    decidedIn: `${S}helpdesk/chat/widget-admin.service.ts`,
     why:
-      "#183 D1 adds the table and no service writes it yet. The key is public, random and made " +
-      "by the server, never supplied by a caller; the widget lane that writes it owns this row",
+      "the key is minted by the server (#183 D2), 144 random bits, and never supplied by a " +
+      "caller, so no caller can ask for a taken one. `createWidget` mints another and retries, " +
+      "up to three times, on a violation of `helpdesk_widgets_key_key`; no statement fails.",
   },
   "StorageWrite[location+key]": {
     answers: "upsert",

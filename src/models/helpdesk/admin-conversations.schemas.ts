@@ -46,6 +46,10 @@ export const CHAT_STATES = ["QUEUED", "OFFERED", "ACTIVE", "ENDED"] as const;
 export const PRESENCE_STATES = ["viewing", "typing", "left"] as const;
 export type PresenceState = (typeof PRESENCE_STATES)[number];
 
+/** Where an operator types (#183 D7): the reply the requester reads, or a note they never do. */
+export const TYPING_TARGETS = ["reply", "note"] as const;
+export type TypingTarget = (typeof TYPING_TARGETS)[number];
+
 /** The most messages one page of a thread holds. */
 export const MESSAGE_PAGE_MAX = 100;
 export const MESSAGE_PAGE_DEFAULT = 50;
@@ -204,6 +208,9 @@ const conversationSummarySchema = {
   required: [...CONVERSATION_REQUIRED, "ticket", "session"],
 } as const;
 
+/** Who vouches for the requester's name and email at the desk (`requester-identity.ts`). */
+export const REQUESTER_IDENTITIES = ["account", "site", "typed"] as const;
+
 const requesterSchema = {
   type: "object",
   additionalProperties: false,
@@ -211,7 +218,9 @@ const requesterSchema = {
     "Who the conversation is with: the snapshot it was opened with. For an operator of the " +
     "instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills " +
     "what the snapshot lacks: its name, email, phone and language. An organisation's operator " +
-    "sees only the snapshot, which holds what the requester gave that organisation. " +
+    "sees only the snapshot, which holds what the requester gave that organisation. For a site's " +
+    "visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. " +
+    "`identity` says who vouches for the `name` and `email` shown. " +
     "`previousCount` counts only conversations the caller may see.",
   properties: {
     userId: { type: ["string", "null"] },
@@ -220,12 +229,35 @@ const requesterSchema = {
     email: { type: ["string", "null"] },
     phone: { type: ["string", "null"] },
     locale: { type: ["string", "null"] },
+    identity: {
+      type: "string",
+      enum: REQUESTER_IDENTITIES,
+      description:
+        "Who vouches for the `name` and `email` shown, the weaker of the two. `account`: each is " +
+        "the account's, or was written from it when a signed-in requester opened the ticket. " +
+        "`site`: the requester is a visitor a site's signed token named (`jwt`), and the name is " +
+        "the token's. `typed`: somebody typed one of them, at a pre-chat form, a form or a guest's " +
+        "ticket, and nobody vouched for it. A non-null `userId` with `typed` is a real link to an " +
+        "account (a sign-in happened) beside words that are not the account's: do not hand an " +
+        "account's orders or data to whoever the typed name and address claim to be. With " +
+        "neither shown: `account` when an account is named, `site` for a site's visitor, else " +
+        "`typed`. Never vouches for `phone`.",
+    },
     previousCount: {
       type: "integer",
       description: "The requester's other conversations here that the caller may see.",
     },
   },
-  required: ["userId", "visitorId", "name", "email", "phone", "locale", "previousCount"],
+  required: [
+    "userId",
+    "visitorId",
+    "name",
+    "email",
+    "phone",
+    "locale",
+    "identity",
+    "previousCount",
+  ],
 } as const;
 
 const conversationDetailSchema = {
@@ -432,6 +464,26 @@ export const presenceBodySchema = {
     },
   },
   required: ["state"],
+} as const;
+
+export const typingBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    active: {
+      type: "boolean",
+      description:
+        "`true` while the caller types, again at most every 2 s; `false` when they stop.",
+    },
+    target: {
+      type: "string",
+      enum: [...TYPING_TARGETS],
+      description:
+        "Where they type. `reply` is told to the requester too; `note` to the desk only. " +
+        "Required, so that a client that forgets it never tells the requester of a note.",
+    },
+  },
+  required: ["active", "target"],
 } as const;
 
 // ---------------------------------------------------------------------------

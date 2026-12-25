@@ -382,4 +382,15 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.helpdesk.canned_reply.updated": "Helpdesk canned reply updated",
   "kernel_audit.helpdesk.canned_reply.deleted": "Helpdesk canned reply deleted",
   "kernel_audit.helpdesk.guest_link.reissued": "Helpdesk guest link reissued",
+  "kernel_audit.helpdesk.widget.created": "Helpdesk widget created",
+  "kernel_audit.helpdesk.widget.updated": "Helpdesk widget updated",
+  "kernel_audit.helpdesk.widget.revoked": "Helpdesk widget revoked",
+  "kernel_audit.helpdesk.widget.secret_rotated": "Helpdesk widget secret rotated",
+  "kernel_audit.helpdesk.visitor.linked": "Helpdesk visitor linked",
+  "kernel_audit.helpdesk.chat.ended": "Helpdesk chat ended",
+  "kernel_audit.helpdesk.conversation.transferred": "Helpdesk conversation transferred",
+  "kernel_audit.helpdesk.conversation.converted_to_ticket":
+    "Helpdesk conversation converted to ticket",
+  "kernel_audit.helpdesk.visitor.banned": "Helpdesk visitor banned",
+  "kernel_audit.helpdesk.visitor.unbanned": "Helpdesk visitor unbanned",
 };

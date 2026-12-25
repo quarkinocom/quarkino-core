@@ -63,3 +63,18 @@ the dashboard (#20 D14); the row below is in `test/endpoint/admin/dashboard-labe
 | S8  | no cookie, then a garbage token                                                                     | 401 both times                                                                                                                                                  | unauth       |
 | S9  | 🔴 `orders.recent`, `sales.timeseries`, `sales.revenue` on a shop with EUR (default) and USD orders | `orders.recent` items carry `currency`; the timeseries and the stat carry `unit: "minor_units"` and `currency: "EUR"` and add up the EUR orders only — **#134** | money        |
 | L1  | the card refresh read in `fa`                                                                       | the title in Persian, with its `titleKey`                                                                                                                       | locale       |
+
+## The helpdesk's tiles (#182 C13)
+
+Where the opt-in `helpdesk` module runs: `helpdesk.open`, `helpdesk.unassigned` and `helpdesk.mine`,
+each a `stat`, under the module's own heading `helpdesk.desk`, for `helpdesk:work`. Each is the desk's
+badge of the same name (`all`, `unassigned`, `mine` of `GET /admin/helpdesk/conversations/counts`)
+for the operator reading it, built from `operatorScopeIn` with the account and the acting
+organisation. What an operator sees in the helpdesk is theirs, so the tiles answer for `self` and are
+cached per operator (`selfScoped`, 30 s). Test: `test/endpoint/admin/helpdesk/dashboard-tiles.test.ts`.
+
+| #   | Given / When                                                                     | Then                                                                                               | Class     |
+| --- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------- |
+| T1  | 🔴 two operators of one organisation, in two teams, read back to back, cache hot | each reads their own figures, equal to their own badges; an organisation-keyed cache would fail    | ownership |
+| T2  | an overseer of A, an overseer of B                                               | each counts their own organisation; B's never in A's                                               | ownership |
+| T3  | the catalogue in `fa`; an operator without `helpdesk:work`                       | the three tiles, titled in Persian, under `پشتیبانی`; none for the other, and a direct read is 403 | forbidden |

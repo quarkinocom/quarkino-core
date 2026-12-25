@@ -1,5 +1,8 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { PresenceState } from "../../models/helpdesk/admin-conversations.schemas.js";
+import type {
+  PresenceState,
+  TypingTarget,
+} from "../../models/helpdesk/admin-conversations.schemas.js";
 import { permissionGranted } from "../../services/authz/catalog.js";
 import { resolveScopedCapabilities } from "../../services/authz/capability-resolver.js";
 import {
@@ -9,6 +12,7 @@ import {
   listMessages,
   recordPresence,
   recordReceipt,
+  recordTyping,
   type ConversationListQuery,
   type MessageListQuery,
 } from "../../services/helpdesk/core/conversation.service.js";
@@ -120,6 +124,16 @@ export async function postConversationPresence(
 ) {
   assertReader(request);
   await recordPresence(await scopeOf(request), request.params.id, request.body.state);
+  return reply.code(204).send();
+}
+
+/** `POST …/typing` (#183 D7): a reader's typing, said live and kept nowhere. */
+export async function postConversationTyping(
+  request: FastifyRequest<{ Params: Params; Body: { active: boolean; target: TypingTarget } }>,
+  reply: FastifyReply,
+) {
+  assertReader(request);
+  await recordTyping(await scopeOf(request), request.params.id, request.body);
   return reply.code(204).send();
 }
 

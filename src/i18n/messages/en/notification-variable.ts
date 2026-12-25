@@ -145,6 +145,7 @@ export const enNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.policyKey": "Policy",
   "notification.variable.policyName": "Policy name",
   "notification.variable.postId": "Post id",
+  "notification.variable.preview": "Message preview",
   "notification.variable.processed": "Processed",
   "notification.variable.product": "Product",
   "notification.variable.providerKey": "Provider",
@@ -220,6 +221,7 @@ export const enNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.userId": "User id",
   "notification.variable.validTo": "Valid until",
   "notification.variable.verifyUrl": "Verification link",
+  "notification.variable.visitorName": "Visitor name",
   "notification.variable.walletId": "Wallet id",
   "notification.variable.wallets": "Wallets",
   "notification.variable.windowMinutes": "Window in minutes",
@@ -232,4 +234,6 @@ export const enNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.conversationId": "Conversation id",
   "notification.variable.purgeOn": "Purge date",
   "notification.variable.windowDays": "Days kept",
+  // #183 D3: the chat transcript a widget visitor asks for.
+  "notification.variable.transcript": "The conversation's messages",
 };

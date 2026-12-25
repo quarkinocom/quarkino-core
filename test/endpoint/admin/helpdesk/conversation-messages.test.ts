@@ -124,7 +124,7 @@ describe("GET /admin/helpdesk/conversations/{id}/messages — a conversation's m
     const t = await team(a.id);
     await unroutedToLeads(a.id);
     const agent = await operator(app, a, ["helpdesk:work"], [t]);
-    const lead = await operator(app, a, ["helpdesk:work"], [t], true);
+    const lead = await operator(app, a, ["helpdesk:work"], [t], { lead: true });
     const unrouted = await conversation(a.id);
     expect((await read(unrouted.id, agent.headers)).statusCode).toBe(404);
     expect((await read(unrouted.id, lead.headers)).statusCode).toBe(200);

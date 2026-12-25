@@ -1,0 +1,28 @@
+meta {
+  name: Upload a file to send on my ticket
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{baseUrl}}/me/helpdesk/tickets/:id/attachments
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/helpdesk/tickets/{id}/attachments
+  Tier: authenticated-write · Auth: user
+}

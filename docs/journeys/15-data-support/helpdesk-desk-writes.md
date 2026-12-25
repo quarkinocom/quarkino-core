@@ -5,6 +5,10 @@ answer it or write a note, take it, hand it on, tag it, follow it, mark it spam,
 status and priority, open a ticket for somebody who called, and do some of it to many at once.
 Reading is told in [helpdesk-desk.md](helpdesk-desk.md).
 
+For a client other than the panel, [the operator API handbook](../../helpdesk-operator-api.md)
+gathers the desk's reads and writes, the stream kinds and catch-up, presence, routing, the refusals and
+the scope rules in one place.
+
 ## Who, and what must be true first
 
 | Who                                              | What they may write                                                                          |
@@ -51,13 +55,15 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                    | Answer                             | What the person sees | Next              |
-| ------------------------------------ | ---------------------------------- | -------------------- | ----------------- |
-| A colleague claimed it a moment ago  | 409 `helpdesk.already_claimed`     | "Somebody took it"   | Refresh the queue |
-| They claim one they already own      | 200, nothing written               | Nothing changes      | —                 |
-| The conversation is closed           | 409 `helpdesk.closed_read_only`    | "Closed"             | —                 |
-| They release one that is not theirs  | 409 `helpdesk.not_assigned_to_you` | "Not yours"          | Ask a lead        |
-| A lead (`assign`) releases another's | 200; the event says `unassign`     | Back in the queue    | —                 |
+| What is different                    | Answer                             | What the person sees  | Next              |
+| ------------------------------------ | ---------------------------------- | --------------------- | ----------------- |
+| A colleague claimed it a moment ago  | 409 `helpdesk.already_claimed`     | "Somebody took it"    | Refresh the queue |
+| They claim one they already own      | 200, nothing written               | Nothing changes       | —                 |
+| A waiting live chat (#183 D5)        | 200; its session is served by them | The chat opens        | Answer it         |
+| A chat, at their chat limit          | 409 `helpdesk.over_capacity`       | "Finish a chat first" | End one first     |
+| The conversation is closed           | 409 `helpdesk.closed_read_only`    | "Closed"              | —                 |
+| They release one that is not theirs  | 409 `helpdesk.not_assigned_to_you` | "Not yours"           | Ask a lead        |
+| A lead (`assign`) releases another's | 200; the event says `unassign`     | Back in the queue     | —                 |
 
 **What else changes.** `helpdesk.conversation.claimed` or `.released` in the audit log. After the
 commit the open screens are told (C9): the desk's `conversation` (its new owner), `agent.assigned` on
@@ -108,6 +114,11 @@ the requester (#182 C10): an account's devices at once by push, without the word
 quoting up to the three newest answers, and **none if the requester has read them meanwhile**. A
 guest's email is `helpdesk.reply_waiting_guest`, with a new link to the ticket that ends the older
 ones once it is delivered. A note notifies nobody.
+On a **live chat** (no ticket, a session not ended, #183 D8) a public reply tells a signed-in
+requester instead by `helpdesk.chat_agent_replied`: a push **ten seconds later**, without the words
+and only for answers their chat has not received, never while the chat is open in their widget, at
+most once in 30 s; then the same delayed email. Both still go if the chat ended meanwhile. A guest's chat is not told (an address nobody
+proved; the widget's rules decide what may go there).
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
@@ -149,6 +160,9 @@ conversations through the same service, as `system`. As J1, the open screens are
 commit; a move to another team also says `queue.removed` on the team it left. The new assignee is told
 (`helpdesk.assigned`, inbox and push, #182 C10), unless they assigned it to themselves or have the
 conversation open (a live `hd:attending` field).
+A live chat's new agent is told by `helpdesk.chat_assigned` (inbox and push, #183 D8) on the same
+terms; the push names nobody, the inbox row names the visitor. That notice opens the agent's 30 s
+window on the chat, so a visitor's message a moment later is folded into the next notice.
 
 **Can it be taken back.** Assign it back.
 

@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { expectError, expectValidationError } from "../../../helpers/contract.js";
@@ -23,6 +24,16 @@ const {
 const { openMyTicket } =
   await import("../../../../src/services/helpdesk/requester/requester-ticket.service.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../../src/services/organization/constants.js");
+const { openGuestTicket } =
+  await import("../../../../src/services/helpdesk/guest/guest-ticket.service.js");
+const { asUser } = await import("../../../helpers/actors.js");
+const { setFeature } = await import("../../../helpers/features.js");
+const { resetWidgetCachesForTests } =
+  await import("../../../../src/services/helpdesk/chat/widget-page.service.js");
+const { rotateWidgetJwtSecret } =
+  await import("../../../../src/services/helpdesk/chat/widget-secret.js");
+const { OWN_PAGE, SITE, base, openChat, visitorOf, widget, widgetCall } =
+  await import("../../../helpers/helpdesk-widget.js");
 
 /**
  * One conversation (#182 C5a): the conversation, its ticket, its chat session
@@ -41,7 +52,64 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await resetDatabase();
+  await setFeature("helpdesk_chat", true);
+  resetWidgetCachesForTests();
 });
+
+/** A site's signed token for its user at a `jwt` widget, HS256 by hand (RFC 7515), as `widget-jwt.test.ts` signs one. */
+function siteToken(w: { key: string }, secret: string, claims: Record<string, unknown>) {
+  const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const input = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({
+    sub: "site-user-7",
+    aud: w.key,
+    iat: now,
+    exp: now + 300,
+    ...claims,
+  })}`;
+  return `${input}.${createHmac("sha256", secret).update(input).digest("base64url")}`;
+}
+
+/** A site user's arrival at a `jwt` widget, and the chat they open with `preChat`. */
+async function siteUserChat(claims: Record<string, unknown>, preChat?: Record<string, string>) {
+  const a = await organization();
+  const w = await widget(a.id, { identityMode: "jwt" });
+  const secret = (await rotateWidgetJwtSecret(a.id, w.id))!;
+  const token = siteToken(w, secret, claims);
+  const arrived = await widgetCall(app, "POST", `${base(w)}/visitors`, { token }, {});
+  expect(arrived.statusCode, arrived.body).toBe(200);
+  const opened = await openChat(app, w, { token }, preChat ? { preChat } : {});
+  return { a, conversationId: opened.conversation.id, visitorId: arrived.json().visitorId };
+}
+
+/**
+ * An anonymous visitor's chat at a widget that links a sign-in, opened with
+ * `preChat`, and then a message sent signed in from one of the instance's own
+ * pages: the act that links the visitor and stamps the chat with the account.
+ */
+async function linkedAfterSignIn(preChat?: Record<string, string>) {
+  const a = await organization();
+  const w = await widget(a.id, {
+    identityMode: "instance_session",
+    allowedOrigins: [SITE, OWN_PAGE],
+  });
+  const v = await visitorOf(app, w);
+  const opened = await openChat(app, w, { token: v.token }, preChat ? { preChat } : {});
+  const person = await asUser(app);
+  const sent = await widgetCall(
+    app,
+    "POST",
+    `${base(w)}/conversations/${opened.conversation.id}/messages`,
+    { token: v.token, origin: OWN_PAGE, cookie: person.cookie },
+    { body: "Signed in now", clientMessageId: crypto.randomUUID() },
+  );
+  expect(sent.statusCode, sent.body).toBe(201);
+  const stamped = await prisma.helpdeskConversation.findUniqueOrThrow({
+    where: { id: opened.conversation.id },
+  });
+  expect(stamped.requesterUserId, "the sign-in must have linked the chat").toBe(person.id);
+  return { a, conversationId: opened.conversation.id, person };
+}
 
 const get = (id: string, headers: Record<string, string>) =>
   app.inject({ method: "GET", url: `${DESK}/${id}`, headers });
@@ -98,6 +166,7 @@ describe("GET /admin/helpdesk/conversations/{id} — a conversation, its ticket,
       email: "sara@x.test",
       phone: null,
       locale: requester.locale,
+      identity: "account",
       previousCount: 1,
     });
   });
@@ -132,6 +201,7 @@ describe("GET /admin/helpdesk/conversations/{id} — a conversation, its ticket,
       email: null,
       phone: null,
       locale: null,
+      identity: "account",
       previousCount: 0,
     });
     expect(JSON.stringify(seen.json())).not.toMatch(/u@x\.test|\+989120000001/);
@@ -172,10 +242,14 @@ describe("GET /admin/helpdesk/conversations/{id} — a conversation, its ticket,
     });
     const body = (await get(c.id, sellerA.headers)).json();
     expect(body.requester).toMatchObject({
+      userId: u.id,
       name: "Local",
       email: "given@x.test",
       phone: "+989129999999",
       locale: "en",
+      // Held on the conversation beside an account, and written by nobody's
+      // account: what was typed reads as typed.
+      identity: "typed",
     });
     expect(JSON.stringify(body)).not.toMatch(/Global|u2@x\.test|\+989120000002/);
   });
@@ -258,6 +332,107 @@ describe("GET /admin/helpdesk/conversations/{id} — a conversation, its ticket,
     const body = (await get(c.id, agent.headers)).json();
     expect(body.requester.previousCount).toBe(0);
     expect(JSON.stringify(body)).not.toMatch(/passwordHash|twoFactorSecret/);
+  });
+
+  it("🔒 S11 200 · pii — `identity: account`: a signed-in requester's ticket names them by their account", async () => {
+    const a = await organization();
+    const seller = await operator(app, a, ["helpdesk:oversee"]);
+    const u = await prisma.user.create({
+      data: { email: "acc@x.test", firstName: "Sara", lastName: "Account" },
+    });
+    const { ticket } = await openMyTicket(
+      { userId: u.id, locale: null },
+      { subject: "Late", body: "Hello", clientMessageId: crypto.randomUUID() },
+      a.id,
+    );
+    expect((await get(ticket.id, seller.headers)).json().requester).toMatchObject({
+      userId: u.id,
+      name: "Sara Account",
+      email: null,
+      identity: "account",
+    });
+  });
+
+  it("🔒 S12 200 · pii — `identity: typed`: a guest's ticket is what the guest typed", async () => {
+    const a = await organization();
+    const seller = await operator(app, a, ["helpdesk:oversee"]);
+    await openGuestTicket(
+      {
+        name: "Sara",
+        email: "sara@x.test",
+        subject: "My order",
+        body: "Please send it to me",
+        clientMessageId: crypto.randomUUID(),
+        locale: null,
+      },
+      a.id,
+    );
+    const row = await prisma.helpdeskConversation.findFirstOrThrow({
+      where: { organizationId: a.id },
+    });
+    expect((await get(row.id, seller.headers)).json().requester).toMatchObject({
+      userId: null,
+      name: "Sara",
+      email: "sara@x.test",
+      identity: "typed",
+    });
+  });
+
+  it("🔒 S13 200 · pii — `identity: site`: a site's visitor is named by its site's signed token", async () => {
+    const { a, conversationId } = await siteUserChat({
+      name: "Sara Site",
+      email: "sara@site.example",
+    });
+    const seller = await operator(app, a, ["helpdesk:oversee"]);
+    expect((await get(conversationId, seller.headers)).json().requester).toMatchObject({
+      userId: null,
+      name: "Sara Site",
+      // The token's address is not shown: a transcript may keep a typed one on
+      // the same visitor, so it is not the site's word for certain.
+      email: null,
+      identity: "site",
+    });
+  });
+
+  it("🔒 S14 200 · pii — a site's visitor who types at the pre-chat form reads as typed, and the visitor keeps the site's word", async () => {
+    const { a, conversationId, visitorId } = await siteUserChat(
+      {},
+      { name: "Mallory", email: "mallory@x.test" },
+    );
+    const seller = await operator(app, a, ["helpdesk:oversee"]);
+    expect((await get(conversationId, seller.headers)).json().requester).toMatchObject({
+      name: "Mallory",
+      email: "mallory@x.test",
+      identity: "typed",
+    });
+    // What was typed stays on the conversation: the visitor's name is the site's only.
+    const visitor = await prisma.helpdeskVisitor.findUniqueOrThrow({ where: { id: visitorId } });
+    expect(visitor).toMatchObject({ externalId: "site-user-7", name: null });
+  });
+
+  it("🔒 S15 200 · pii — typed at a pre-chat form, then linked by a sign-in: the account is named, the words stay typed", async () => {
+    const { a, conversationId, person } = await linkedAfterSignIn({
+      name: "Sara",
+      email: "sara@x.test",
+    });
+    const seller = await operator(app, a, ["helpdesk:oversee"]);
+    expect((await get(conversationId, seller.headers)).json().requester).toMatchObject({
+      userId: person.id,
+      name: "Sara",
+      email: "sara@x.test",
+      identity: "typed",
+    });
+  });
+
+  it("S16 200 · pii — linked by a sign-in with nothing typed: the account is all there is", async () => {
+    const { a, conversationId, person } = await linkedAfterSignIn();
+    const seller = await operator(app, a, ["helpdesk:oversee"]);
+    expect((await get(conversationId, seller.headers)).json().requester).toMatchObject({
+      userId: person.id,
+      name: null,
+      email: null,
+      identity: "account",
+    });
   });
 
   it("S6 400 · validation — an id over its length", async () => {

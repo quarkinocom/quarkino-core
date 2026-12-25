@@ -1279,6 +1279,48 @@
       "type": "NUMBER",
       "value": 4
     },
+    "helpdesk_chat_idle_minutes": {
+      "config": {
+        "integer": true,
+        "max": 1440,
+        "min": 2
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_chat_idle_minutes",
+      "label": "Minutes a live chat may go quiet before it ends",
+      "sortOrder": 202,
+      "type": "NUMBER",
+      "value": 30
+    },
+    "helpdesk_chat_idle_warning_minutes": {
+      "config": {
+        "integer": true,
+        "max": 60,
+        "min": 1
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_chat_idle_warning_minutes",
+      "label": "Minutes before a quiet chat ends that the visitor is warned",
+      "sortOrder": 203,
+      "type": "NUMBER",
+      "value": 5
+    },
+    "helpdesk_chat_reopen_minutes": {
+      "config": {
+        "integer": true,
+        "max": 1440,
+        "min": 0
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_chat_reopen_minutes",
+      "label": "Minutes after a chat ends that the visitor's message reopens it",
+      "sortOrder": 204,
+      "type": "NUMBER",
+      "value": 60
+    },
     "helpdesk_email_delay_seconds": {
       "config": {
         "integer": true,
@@ -1327,6 +1369,16 @@
       "type": "TEXTAREA",
       "value": ""
     },
+    "helpdesk_link_visitor_on_sign_in": {
+      "config": null,
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_link_visitor_on_sign_in",
+      "label": "Link a chat visitor's conversations to the account they sign in with",
+      "sortOrder": 201,
+      "type": "BOOLEAN",
+      "value": true
+    },
     "helpdesk_pending_auto_solve_days": {
       "config": {
         "integer": true,
@@ -1340,6 +1392,16 @@
       "sortOrder": 200,
       "type": "NUMBER",
       "value": 7
+    },
+    "helpdesk_push_preview": {
+      "config": null,
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_push_preview",
+      "label": "Show the first words of a visitor's chat message in an operator's push notification",
+      "sortOrder": 205,
+      "type": "BOOLEAN",
+      "value": false
     },
     "helpdesk_retention_days": {
       "config": {

@@ -95,6 +95,40 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the payment already recorded under this idempotency key. The order was read in the operator's organisation first, and a key that names another record is refused.",
   "src/services/payments/currency-uses.ts → paymentTransactionCurrencyUse.find":
     "whether any payment uses a currency the instance is about to change: a guard on a shared record counts every organisation's.",
+  // --- #183 D2: a widget's page and its visitor, before any organisation is known ---
+  "src/repositories/helpdesk/widget.repository.ts → findWidgetByKey":
+    "a chat widget by its public key, from the page that embeds it (#183 D2): the key is the " +
+    "only thing a visitor's browser holds, so the widget it names is what TELLS the organisation; " +
+    "there is none to narrow by yet. The service refuses a revoked or switched-off widget and a " +
+    "suspended organisation as one unknown key.",
+  "src/repositories/helpdesk/visitor.repository.ts → findVisitorByTokenHash":
+    "a visitor by the digest of the token its browser presents (#183 D2): the token is the " +
+    "credential, and the service then refuses, as one 401, a visitor whose organisation or widget " +
+    "is not the page's (`helpdesk-visitor-identity.test.ts` proves both on two organisations).",
+  "src/repositories/helpdesk/widget-api.repository.ts → findWidgetPage":
+    "#183 D3: one widget's row by its id, which `widgetForPage` resolved from the key a page holds " +
+    "(the key is the credential, `findWidgetByKey`'s reason); the organisation is what the row says, " +
+    "so a filter by organisation would be circular.",
+  "src/repositories/helpdesk/widget-api.repository.ts → findVisitorEmail":
+    "#183 D3: the address of the visitor whose token this request presented, by the id the token " +
+    "resolved (`findVisitorByTokenHash`'s reason): the visitor is already proved to be the widget's, " +
+    "and the widget the organisation's.",
+  "src/repositories/helpdesk/visitor.repository.ts → findVisitorStanding":
+    "the realtime layer asking whether a visitor principal still stands (#183 D2, K3): by the id " +
+    "its own ticket carries, at spend and at each recheck, with no request and no acting " +
+    "organisation; it answers a yes or a no, never a row to a reader.",
+  // --- #183 D9: a site's signed token, and a ban an open connection is held to ---
+  "src/repositories/helpdesk/chat.repository.ts → findSealedWidgetJwtSecret":
+    "#183 D9: the signing secret of the widget `widgetForPage` resolved from the key a page holds " +
+    "(`findWidgetByKey`'s reason), read to verify the site's token for that page: the " +
+    "organisation is what the widget's row says, so a filter by organisation would be circular. " +
+    "It answers the sealed envelope to the verifier only, never a select a reader sees.",
+  "src/repositories/helpdesk/ban.repository.ts → visitorHasStandingBan":
+    "the realtime layer asking whether a ban now names an open connection's visitor (#183 D9), " +
+    "beside `findVisitorStanding` and for its reason: by the id the connection's own ticket " +
+    "carries, at each recheck, with no request and no acting organisation. A ban names a visitor " +
+    "only through `findOrganizationVisitorDigests`, in the visitor's own organisation, and the " +
+    "answer is a yes or a no, never a row.",
   // --- #182 C6: a requester's own tickets, and a guest's link ----------------
   "src/repositories/helpdesk/requester.repository.ts → findTicketOfUser":
     "one of a person's own tickets, by their own id (#182 C6, D-011 §8.4): a requester's ticket " +
@@ -170,6 +204,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "narrowed, though the scan cannot see it: the `where` ANDs `conversationWhere(scope)`, whose " +
     "first clause is `whereForOrg`, into the list and its count. The desk's list test plants " +
     "another organisation's row and fails when the clause is dropped.",
+  // --- #182 C13: the back office's search over the helpdesk, through the same predicate ---
+  "src/repositories/helpdesk/search.repository.ts → searchVisibleConversations":
+    "narrowed, though the scan cannot see it: `conversationWhere(scope)` is the first term of its " +
+    "`AND`, so the search box never finds, nor counts, a conversation of another organisation " +
+    "(admin-search S3 and M1, and the derived-surfaces matrix, fail when it is dropped).",
   "src/repositories/helpdesk/desk.repository.ts → countOtherConversationsOf":
     "narrowed the same way: `conversationWhere(scope)` is the first term of its `AND`, so the " +
     "requester panel never counts a conversation of another organisation (conversation-get S5).",
@@ -1474,6 +1513,13 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "organisation — a `findUnique` has no `where` a predicate can be added to, and the " +
     "organisation is half the address. This is the old model-wide reason, now attached to the " +
     "one function it was actually true of.",
+  "organization-setting.repository.ts → findOverridesOfEveryOrganization":
+    "the helpdesk chat idle sweep (#183 D6) runs as the SYSTEM every minute over every " +
+    "organisation, and asks each one's rows by its own timings. It reads every organisation's " +
+    "overrides of the three chat timing keys in one query, so the sweep can ask the database only " +
+    "for what is due; narrowed, it would be one read per organisation every minute. The " +
+    "resolver applies the same rules as for one organisation, and nothing it reads reaches a " +
+    "reader: it becomes due times.",
   "grant-sweep.service.ts → sweepExpiredGrants":
     "the expired-grant sweep (#150) runs as the SYSTEM on a schedule, over every organisation, " +
     "with no actor and no acting context. Narrowing it would leave every other organisation's " +

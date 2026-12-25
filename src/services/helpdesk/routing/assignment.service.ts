@@ -16,6 +16,7 @@ import { publishAssignmentMoved } from "../realtime/state-events.js";
 import { departmentActiveForMove } from "../../../repositories/helpdesk/routing.repository.js";
 import { requestRouting } from "./triggers.js";
 import { stateTicketAssigned } from "../events/emit.js";
+import { followAssignment } from "../chat/routing/session-moves.js";
 
 /**
  * Who owns a conversation, and which team holds it (#182 C5b, D-011 §4.2,
@@ -170,6 +171,8 @@ async function writeMove(
   move.changed = true;
   // #182 C11: `helpdesk.ticket.assigned`, with the move.
   await stateTicketAssigned(tx, { ...move, ...to });
+  // #183 D5: a chat's live session follows its owner, in this transaction.
+  await followAssignment(tx, { ...move, conversationId: conversation.id });
   if (conversation.isOpen) {
     const { message } = await appendMessageInTransaction(tx, {
       conversationId: conversation.id,

@@ -1,0 +1,24 @@
+meta {
+  name: List my widget conversations
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/helpdesk/widgets/:key/conversations
+  body: none
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /helpdesk/widgets/{key}/conversations
+  Tier: authenticated-read · Auth: user
+}

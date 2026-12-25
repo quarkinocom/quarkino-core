@@ -1,0 +1,44 @@
+// ---------------------------------------------------------------------
+// The helpdesk's visitor bans (#183 D9, livechat-product §12,
+// ticketing-technical §2.13).
+//
+// An organisation's operator bans a widget visitor, and with it, if they
+// choose, the address it last came from: that one address, or its whole
+// bucket (an IPv6 /64, an IPv4 address). No address is stored: the ban keeps
+// the keyed digests the visitor row already holds (`ipHash`, `bucketHash`),
+// so a request is matched by digesting its own address the same way. A
+// banned party is answered as an unknown token, or a busy address, is: a ban
+// is never told.
+// ---------------------------------------------------------------------
+
+/// One organisation's ban of one visitor, and perhaps of its address.
+model HelpdeskBan {
+  id String @id @default(cuid())
+
+  /// The visitor's organisation, copied: both columns make the key, so a ban
+  /// never names another organisation's visitor. It goes with the visitor.
+  organizationId String          @map("organization_id")
+  visitorId      String          @map("visitor_id")
+  visitor        HelpdeskVisitor @relation(fields: [organizationId, visitorId], references: [organizationId, id], onDelete: Cascade)
+
+  /// `visitor`, `address` (also the one address it last came from) or
+  /// `bucket` (also every address of that address's /64).
+  covers      String    @default("visitor")
+  /// The keyed digest of the full address, copied from the visitor; set
+  /// exactly when `covers` is `address`.
+  addressHash String?   @map("address_hash")
+  /// The keyed digest of the address's bucket, copied from the visitor; set
+  /// exactly when `covers` is `bucket`.
+  bucketHash  String?   @map("bucket_hash")
+  /// Why, in the operator's words: for the next operator, never the visitor.
+  reason      String?
+  /// Null: until lifted.
+  expiresAt   DateTime? @map("expires_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([organizationId, visitorId])
+  @@index([organizationId, addressHash])
+  @@index([organizationId, bucketHash])
+  @@index([expiresAt])
+  @@map("helpdesk_bans")
+}

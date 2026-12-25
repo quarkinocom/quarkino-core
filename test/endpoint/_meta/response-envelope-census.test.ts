@@ -118,6 +118,9 @@ const ENTITY_AS_RESPONSE: readonly string[] = [
   // F-231: recording a step answers the node as the timeline read lists it, so a
   // panel adds it to the column without a second read.
   "timelineNodeSchema",
+  // #183 D3: a widget visitor's conversation is answered bare by its read, its end and its
+  // rating, and is the item of the visitor's list; the widget renders the same card from all.
+  "visitorConversationSchema",
 ];
 
 function walk(dir: string): string[] {

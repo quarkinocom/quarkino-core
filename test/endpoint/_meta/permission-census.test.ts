@@ -153,6 +153,10 @@ const COLLAPSED: readonly string[] = [
   "export_destinations",
   "features",
   "forms",
+  // #182 C5b and #183 D9: `list` (the bans), `edit` (redact, spam) and `block`
+  // (ban, lift), all carried by `helpdesk:moderate` and by nothing else. A role
+  // that may see who is banned and ban nobody is the split an issue would ask for.
+  "helpdesk_moderation",
   // #182 C8: six verbs, all carried by `helpdesk:configure` and by nothing else.
   // A role that may read a team's routing and not set it is the split an issue
   // would ask for.

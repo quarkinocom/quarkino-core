@@ -49,7 +49,40 @@ declare module "fastify" {
      * to, since no preflight ever asks about one.
      */
     browserOriginAllowed(origin: string): boolean;
+    /**
+     * Let a public route answer CORS for pages that are not the instance's own
+     * (#183 D3): a seller's shop embedding the helpdesk's chat widget. See
+     * {@link PageCorsPolicy}.
+     */
+    allowPageOrigins(policy: PageCorsPolicy): void;
   }
+}
+
+/**
+ * The pages a public route answers CORS for beyond the instance's own (#183
+ * D3): the sites a seller named for its chat widget. A module registers one
+ * with `fastify.allowPageOrigins` when its routes are mounted.
+ *
+ * 🔒 What such a page is answered, and what it never is:
+ *
+ * - **Exactly its origin, never `*`**, and only when `originsFor` names it.
+ *   Any other foreign origin gets no CORS header at all, and its preflight is
+ *   refused (the catch-all answers 404).
+ * - **Never credentials.** No `Access-Control-Allow-Credentials`: a browser
+ *   then neither sends the instance's cookie with the request nor lets the page
+ *   read an answer that was sent with one. A session is the instance's own
+ *   pages' business (`browserOriginAllowed`), never a page's because it is on a
+ *   widget's list.
+ * - **The instance's own origins keep their answer.** A request from one of
+ *   them is answered as every other route answers it, credentials included.
+ *
+ * `originsFor` never throws for a refusal: an unknown key is an empty list.
+ */
+export interface PageCorsPolicy {
+  /** Whether this policy decides the request to `path` (the URL without its query). */
+  matches(path: string): boolean;
+  /** The origins that may read the answer to `path`. */
+  originsFor(path: string): Promise<readonly string[]>;
 }
 
 export default fp(async function corsPlugin(fastify: FastifyInstance) {
@@ -90,6 +123,10 @@ export default fp(async function corsPlugin(fastify: FastifyInstance) {
     "browserOriginAllowed",
     (origin: string) => reflectAnyOrigin || ownOrigins.has(origin),
   );
+  const pagePolicies: PageCorsPolicy[] = [];
+  fastify.decorate("allowPageOrigins", (policy: PageCorsPolicy) => {
+    pagePolicies.push(policy);
+  });
   fastify.addHook("onRequest", (request, _reply, done) => {
     const origin = request.headers.origin;
     const crossSiteWrite =
@@ -104,12 +141,34 @@ export default fp(async function corsPlugin(fastify: FastifyInstance) {
     );
   });
 
-  await fastify.register(fastifyCors, {
+  const instanceAnswer = {
     origin: reflectAnyOrigin ? true : allowedOrigins,
     credentials: true,
     methods: CORS_METHODS,
     exposedHeaders: CORS_EXPOSED_HEADERS,
     // Cache the preflight result for a day to cut down on OPTIONS chatter.
     maxAge: 86400,
+  };
+  // A page a policy names: that origin, no credentials. One it does not: no CORS.
+  const pageAnswer = (origin: string) => ({ ...instanceAnswer, origin, credentials: false });
+  const refused = { ...instanceAnswer, origin: false as const, credentials: false };
+
+  await fastify.register(fastifyCors, {
+    delegator: (request, callback) => {
+      const origin = request.headers.origin;
+      // The instance's own pages (named, not reflected) are answered as on every route.
+      const policy =
+        origin !== undefined && pagePolicies.length > 0 && !ownOrigins.has(origin)
+          ? pagePolicies.find((p) => p.matches(request.url.split("?")[0]!))
+          : undefined;
+      if (!policy || origin === undefined) {
+        callback(null, instanceAnswer);
+        return;
+      }
+      policy.originsFor(request.url.split("?")[0]!).then(
+        (origins) => callback(null, origins.includes(origin) ? pageAnswer(origin) : refused),
+        () => callback(null, refused),
+      );
+    },
   });
 });

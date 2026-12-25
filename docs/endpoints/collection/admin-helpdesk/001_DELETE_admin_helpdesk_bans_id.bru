@@ -1,0 +1,24 @@
+meta {
+  name: Lift a visitor's ban
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/admin/helpdesk/bans/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  DELETE /admin/helpdesk/bans/{id}
+  Tier: authenticated-write · Auth: admin
+}

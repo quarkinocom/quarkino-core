@@ -14,8 +14,8 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 38           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| `helpdesk`   | —                               | 1        | 8            | 1       | 6         |
-| **all**      |                                 | 38       | 194          | 31      | 36        |
+| `helpdesk`   | —                               | 2        | 12           | 1       | 8         |
+| **all**      |                                 | 39       | 198          | 31      | 38        |
 
 ### `kernel` — The kernel
 
@@ -415,9 +415,9 @@ None.
 Tickets and live chat: conversations between a requester and an organisation's support agents, routed to the organisation's departments, with internal notes beside the public thread.
 
 - **Depends on:** the kernel only
-- **Features (1):** `helpdesk_tickets`
+- **Features (2):** `helpdesk_tickets`, `helpdesk_chat`
 
-**Route groups (8)**
+**Route groups (12)**
 
 | Scope  | Mounted at        | Feature gate       | Plugin                            |
 | ------ | ----------------- | ------------------ | --------------------------------- |
@@ -427,14 +427,18 @@ Tickets and live chat: conversations between a requester and an organisation's s
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskSettingsRoutes`     |
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskCannedReplyRoutes`  |
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskGuestLinkRoutes`    |
+| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskWidgetRoutes`       |
+| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskChatRoutes`         |
+| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskBanRoutes`          |
 | me     | `/me/helpdesk`    | `helpdesk_tickets` | `requesterRoutes`                 |
 | public | `/helpdesk`       | `helpdesk_tickets` | `requesterGuestRoutes`            |
+| public | `/helpdesk`       | `helpdesk_chat`    | `widgetApiRoutes`                 |
 
 **Workers (1)**
 
 - `helpdesk` (`startHelpdeskWorker`)
 
-**Schedules (6)**
+**Schedules (8)**
 
 - `helpdesk-republish` on the `helpdesk` queue
 - `helpdesk-route` on the `helpdesk` queue
@@ -442,3 +446,5 @@ Tickets and live chat: conversations between a requester and an organisation's s
 - `helpdesk-retention` on the `helpdesk` queue
 - `helpdesk-auto-close` on the `helpdesk` queue
 - `helpdesk-pending-auto-solve` on the `helpdesk` queue
+- `helpdesk-chat-offline` on the `helpdesk` queue
+- `helpdesk-chat-idle` on the `helpdesk` queue

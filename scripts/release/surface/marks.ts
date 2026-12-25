@@ -51,7 +51,10 @@ const DEPARTMENTS =
   "shipped with #181 and no panel calls it yet; the helpdesk (#182) is the first module to route by teams, and what a lead may do there may change what a member row carries";
 
 const HELPDESK_DESK =
-  "shipped with #182 C5a and no panel calls it yet; the desk's views, counts and the requester panel will grow with the writes (C5b), mentions and SLA, and the live desk kind may change what presence answers";
+  "shipped with #182 C5a and no panel calls it yet; the desk's views, counts and the requester panel will grow with the writes (C5b), mentions and SLA, and what presence says live may still grow with the chat (#183)";
+
+const HELPDESK_LIVE =
+  "shipped with #183 D7 and no panel calls it yet; a typing preview of the requester's text (a per-organisation setting) and the widget's own typing route (D3) may still add to what it says";
 
 const HELPDESK_WRITES =
   "shipped with #182 C5b and no panel calls it yet; attachments, custom fields, mentions and the realtime edit event are still to come, and the SLA and routing lanes may add to what a move or a status change answers";
@@ -59,6 +62,9 @@ const HELPDESK_WRITES =
 const HELPDESK_REQUESTER =
   "new with #182, in an opt-in module, and no storefront calls it yet: what a requester's thread and a guest's link carry follow the first portal built on them";
 
+const HELPDESK_CHAT =
+  "the helpdesk's live chat writes (#183 D6) and no panel calls them yet; an accept step for a " +
+  "transfer, and the panel's first live chat screen, may change their bodies and answers";
 const HELPDESK_ROUTING =
   "shipped with #182 C8 and no panel calls it yet; capacity caps, skills, business hours and the SLA lane may add settings to a team, and the heartbeat's cadence may change with the first live desk";
 
@@ -67,6 +73,14 @@ const HELPDESK_CANNED =
 
 const HELPDESK_GUEST_LINK =
   "shipped with #182 C11 and no panel calls it yet; the answer may gain the delivery's state once the desk shows it, and its limit may change with the first abuse report";
+const HELPDESK_WIDGETS =
+  "shipped with #183 D2 and no panel or widget calls it yet; an avatar and a launcher image (stored files), proactive rules and a grace window for the signing secret may join, and the config may grow with the first widget the routes of #183 D3 serve";
+
+const HELPDESK_WIDGET_API =
+  "shipped with #183 D3 and no widget calls it yet; typing (D7), the reopen window and transfers (D6) and an attachment on the opening message may add to these routes, and a `jwt` widget's token rules (D9) may widen to a key id for an overlap at rotation, and the answers may grow with the first widget embedded on a live site";
+
+const HELPDESK_BANS =
+  "shipped with #183 D9 and no panel calls it yet; a ban by email or by account, a ban made from a conversation, and the bulk lift a busy desk asks for may join";
 
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
@@ -219,6 +233,7 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/helpdesk/conversations/{id}/messages": HELPDESK_DESK,
   "POST /admin/helpdesk/conversations/{id}/receipts": HELPDESK_DESK,
   "POST /admin/helpdesk/conversations/{id}/presence": HELPDESK_DESK,
+  "POST /admin/helpdesk/conversations/{id}/typing": HELPDESK_LIVE,
   "POST /admin/helpdesk/conversations/{id}/messages": HELPDESK_WRITES,
   "PATCH /admin/helpdesk/conversations/{id}/messages/{mid}": HELPDESK_WRITES,
   "POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact": HELPDESK_WRITES,
@@ -242,6 +257,18 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "PATCH /admin/helpdesk/canned-replies/{id}": HELPDESK_CANNED,
   "DELETE /admin/helpdesk/canned-replies/{id}": HELPDESK_CANNED,
   "POST /admin/helpdesk/tickets/{conversationId}/guest-link": HELPDESK_GUEST_LINK,
+  "GET /admin/helpdesk/widgets": HELPDESK_WIDGETS,
+  "POST /admin/helpdesk/widgets": HELPDESK_WIDGETS,
+  "GET /admin/helpdesk/widgets/{id}": HELPDESK_WIDGETS,
+  "PATCH /admin/helpdesk/widgets/{id}": HELPDESK_WIDGETS,
+  "DELETE /admin/helpdesk/widgets/{id}": HELPDESK_WIDGETS,
+  "POST /admin/helpdesk/widgets/{id}/rotate-secret": HELPDESK_WIDGETS,
+  "POST /admin/helpdesk/conversations/{id}/end": HELPDESK_CHAT,
+  "POST /admin/helpdesk/conversations/{id}/transfer": HELPDESK_CHAT,
+  "POST /admin/helpdesk/conversations/{id}/convert-to-ticket": HELPDESK_CHAT,
+  "GET /admin/helpdesk/bans": HELPDESK_BANS,
+  "POST /admin/helpdesk/bans": HELPDESK_BANS,
+  "DELETE /admin/helpdesk/bans/{id}": HELPDESK_BANS,
 
   "GET /me/helpdesk/tickets": HELPDESK_REQUESTER,
   "POST /me/helpdesk/tickets": HELPDESK_REQUESTER,
@@ -258,6 +285,21 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "POST /helpdesk/guest/tickets/current/messages": HELPDESK_REQUESTER,
   "POST /helpdesk/guest/tickets/current/receipts": HELPDESK_REQUESTER,
   "GET /helpdesk/guest/attachments/{id}/link": HELPDESK_REQUESTER,
+  "GET /helpdesk/widgets/{key}": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/visitors": HELPDESK_WIDGET_API,
+  "GET /helpdesk/widgets/{key}/conversations": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations": HELPDESK_WIDGET_API,
+  "GET /helpdesk/widgets/{key}/conversations/{id}": HELPDESK_WIDGET_API,
+  "GET /helpdesk/widgets/{key}/conversations/{id}/messages": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/messages": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/receipts": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/typing": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/end": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/rating": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/transcript": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/conversations/{id}/attachments": HELPDESK_WIDGET_API,
+  "GET /helpdesk/widgets/{key}/attachments/{id}/link": HELPDESK_WIDGET_API,
+  "POST /helpdesk/widgets/{key}/realtime-tickets": HELPDESK_WIDGET_API,
   "GET /realtime/sse": REALTIME,
   "GET /realtime/probe": REALTIME,
   "GET /admin/realtime/":

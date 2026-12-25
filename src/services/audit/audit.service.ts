@@ -839,6 +839,26 @@ export const AuditAction = {
   HelpdeskCannedReplyDeleted: "helpdesk.canned_reply.deleted",
   /** #182 C11 — an operator sent a guest a new link to their ticket, which ended the older ones. */
   HelpdeskGuestLinkReissued: "helpdesk.guest_link.reissued",
+  /** #183 D2 — an operator created a chat widget: its name, identity mode and sites. */
+  HelpdeskWidgetCreated: "helpdesk.widget.created",
+  /** #183 D2 — a chat widget changed: each field before and after, and whether its config did. */
+  HelpdeskWidgetUpdated: "helpdesk.widget.updated",
+  /** #183 D2 — a chat widget was revoked, for good: its key. */
+  HelpdeskWidgetRevoked: "helpdesk.widget.revoked",
+  /** #183 D2 — a chat widget's signing secret was made anew. Never the secret. */
+  HelpdeskWidgetSecretRotated: "helpdesk.widget.secret_rotated",
+  /** #183 D2 — a signed-in person's widget visitor was linked to their account: how many conversations came with it. */
+  HelpdeskVisitorLinked: "helpdesk.visitor.linked",
+  /** #183 D6 — an operator ended a live chat: which session, and whether it was missed. */
+  HelpdeskChatEnded: "helpdesk.chat.ended",
+  /** #183 D6 — a live chat was handed to another agent or team: the places and the session's states, never the note. */
+  HelpdeskConversationTransferred: "helpdesk.conversation.transferred",
+  /** #183 D6 — a chat became a ticket on the same conversation: its number, and the session it ended. */
+  HelpdeskConversationConvertedToTicket: "helpdesk.conversation.converted_to_ticket",
+  /** #183 D9 — an operator banned a widget visitor: the ban, what it covers and until when. Never a digest. */
+  HelpdeskVisitorBanned: "helpdesk.visitor.banned",
+  /** #183 D9 — an operator lifted a visitor's ban. */
+  HelpdeskVisitorUnbanned: "helpdesk.visitor.unbanned",
 } as const;
 
 /**

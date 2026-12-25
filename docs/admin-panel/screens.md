@@ -65,7 +65,11 @@ broken addresses. The counts `memberCount`, `answerCount` and `assetCount` are a
 
 ### `global-search`
 
-`GET /admin/search`: grouped hits, filtered by what the operator may see, each with an `adminPath`.
+`GET /admin/search`: grouped hits, filtered by what the operator may see, each with an `adminPath`. A group's
+`label` is in the request's language. Where the helpdesk runs, `helpdesk_conversations` finds a
+conversation by ticket number, subject, requester name, and the email or phone the conversation holds
+(open its `adminPath`, `/engagement/helpdesk/{id}`, on the desk). A seller's operator never finds a
+customer by an address the seller was not given: say "No results", as for anybody unknown.
 
 ### `saved-views`
 
@@ -142,7 +146,9 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   fixed row labels come in the request's language (#20 D14). A `titleKey`, `descriptionKey` or
   `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
 - Today there are sales, orders, wallet, tax, users, content, translation, leads, cases, UGC,
-  security, audit and system widgets.
+  security, audit and system widgets, and, where the helpdesk runs, its three under `helpdesk.desk`
+  (`helpdesk.open`, `helpdesk.unassigned`, `helpdesk.mine`): each operator's own desk badges, so two
+  agents see two figures; a click opens the desk on that view.
 - `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
   entries, and every entry at the root.
   An event names its actor (`actorName`), and its target (`targetName`) when that is an operator: a customer
@@ -1015,7 +1021,13 @@ each equal to the open total of its view); one conversation with its ticket, its
 has not ended and the requester panel; its thread by `seq`, notes included (`afterSeq` to catch up,
 `beforeSeq` to scroll back). Mark read with `POST …/receipts { readSeq }` as the thread is shown,
 and post `POST …/presence { viewing | typing | left }` at most every 2 s while it is open (`left` on
-closing it). What the caller may see is the helpdesk's own predicate: a conversation outside it is
+closing it). While the operator types, post `POST …/typing { active: true, target: "reply" | "note" }`
+at most every 2 s and `active: false` on stopping (#183 D7); `target` follows the composer in focus,
+and a note's typing is never told to the requester. Subscribe to `helpdesk.deskLive:<id>` beside
+`helpdesk.desk:<id>` for the focused conversation: `typing` (who, and into which composer; a
+requester's has `userId: null`) and `viewers` (the whole set of who has it open, for the collision
+warning; drop it 30 s after the last one, and lapse a typing not repeated within a few seconds).
+Nothing of it is kept: a reconnect replays none, and the desk learns the set at the next post. What the caller may see is the helpdesk's own predicate: a conversation outside it is
 the 404 of one that does not exist, so the panel shows "not found", never "no access".
 
 **The requester panel** (#182 T1) shows what the conversation holds: the name, email, phone and
@@ -1025,6 +1037,10 @@ under and no email or phone, and the panel should not offer "email the customer"
 null. An operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`) also
 sees the account fill an empty field, as a shop of one organisation always has. In the thread a
 requester's message has `author: null`: show `requesterName` beside it, never an account's name.
+Beside the name and email, show who vouches for them (`requester.identity`): "from their account",
+"from the site" or "typed, not verified". `typed` beside a `userId` means a sign-in linked the chat
+but the words are still what somebody typed: the panel must not present them as the account's, and
+an operator should not hand out an account's order on their strength.
 
 The writes (#182 C5b):
 
@@ -1035,7 +1051,9 @@ The writes (#182 C5b):
   message. A note's own author may change it for ten minutes (`PATCH …/messages/{mid}`); a public
   reply never. `helpdesk:moderate` redacts (`…/redact { reason }`), which cannot be undone: confirm it.
 - **Ownership**: `…/claim` (a 409 `helpdesk.already_claimed` means somebody was quicker: refresh the
-  row), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
+  row; on a waiting chat it is the pickup, and a 409 `helpdesk.over_capacity` with
+  `details: { load, capacity }` means the operator serves their chat limit: say "finish a chat
+  first"), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
   needs a note. Offer only `helpdesk:work` holders of the destination team as assignees.
 - **Fields**: `PATCH /conversations/{id} { tags }` and `PATCH /tickets/{conversationId} { status,
 priority, subject }`, each with `If-Match` (the conversation's `version`, the ticket's
@@ -1056,6 +1074,27 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
   any other id is the 422 `helpdesk.requester_not_found` of a missing one, so the picker should
   offer customers from the seller's own conversations, and fall back to a guest address. An operator
   of the instance may name any account.
+
+**Search and tiles** (#182 C13): the back office's search box finds conversations (`global-search`),
+and the dashboard offers the desk's badges as tiles (`dashboard`). A client other than the panel
+reads [the operator API handbook](../helpdesk-operator-api.md).
+
+A live chat (#183 D6), shown when the conversation's `session` is not null:
+
+- **End**: `POST …/end`, no body. Offer it on the chat the operator serves, and to a lead
+  (`helpdesk:assign`) on anybody's, a queued one included. A 409 `helpdesk.chat_not_live` means it
+  had already ended (the visitor, the idle sweep): refresh. The conversation stays open for
+  `helpdesk_chat_reopen_minutes`, so the thread stays writable and "convert to ticket" stays
+  offered; show "chat ended" rather than moving it out of the list.
+- **Transfer**: `POST …/transfer { toAgentId? , toDepartmentId?, note }`, the note required. Offer
+  as agents only those the panel sees available (ONLINE and present); a 422
+  `helpdesk.transfer_target_unavailable` on the field means they went away meanwhile: ask for
+  another. The answer is `{ transfer }`, not the conversation: after a transfer to a team the
+  operator is not on, close the conversation's tab (the next read would be a 404).
+- **Convert to ticket**: `POST …/convert-to-ticket { subject, priority? }` → 201, the conversation
+  with its ticket. Offer it on a chat with no ticket, ended or not; while the chat is live, to the
+  operator serving it or a lead (`helpdesk:assign`), as the end (a 409 `helpdesk.not_assigned_to_you`
+  otherwise); afterwards the ticket's fields replace the chat controls. A 409 `helpdesk.ticket_exists` means somebody converted it first.
 
 **Live** (#182 C9, [realtime.md](../realtime.md#the-helpdesk)): subscribe on `/ws` to
 `helpdesk.desk:<conversationId>` while a conversation is open, `helpdesk.queue:<departmentId>` (or
@@ -1098,6 +1137,57 @@ Offer the three placeholders as chips (`{{requester.name}}`, `{{agent.name}}`,
 fills them when the reply is sent with `cannedReplyId` on `POST …/messages`. Show the body in the
 conversation's language, falling back to the instance's. Delete (`DELETE …/{id}`, 204) asks once: a
 message already sent keeps its words.
+
+### `helpdesk-widgets`
+
+**Nav** a Widgets tab of the helpdesk's settings (`helpdesk:configure`), wherever the `helpdesk`
+module runs (#183 D2). A list from `GET /admin/helpdesk/widgets` (`state`, `q`, `sort=name`), each
+row with its `state` badge (`active`, `inactive`, `revoked`). A form for `POST` and `PATCH
+/admin/helpdesk/widgets/{id}`: the name; the sites (`allowedOrigins`, one exact `https://` origin a
+line, at most 20: say that `https://www.shop.example` and `https://shop.example` are two sites, and
+that a widget with none answers no page); the teams it offers (active teams only); the identity mode
+(`anonymous`, `instance_session`, `jwt`); the offline mode; the look, the texts per locale, the
+pre-chat form and the feature switches of `config`. A 422 `helpdesk.widget_config_invalid` names
+each refused entry by index (`allowedOrigins.2`, `departmentIds.0`, `config.preChat.fields.1.key`):
+mark that line. Show the `key` with the embed snippet to copy. **Switch off** is `PATCH { isActive:
+false }`, reversible. **Revoke** is `DELETE …/{id}`, final: confirm it, and show a revoked widget read
+only (a write is 409 `helpdesk.widget_revoked`). **Signing secret** (for `jwt`): `POST
+…/{id}/rotate-secret` behind a fresh step-up answers `secret` once; show it in a copy-once dialog and
+never store it. Say that the previous secret stops working at once. `hasJwtSecret` and
+`jwtSecretRotatedAt` say whether one exists and since when.
+Explain the `jwt` mode beside it: the site's own backend signs, for its signed-in user, an HS256
+token with this secret (the 43-character string as it is), `aud` the widget's `key`, `sub` its own
+id for the user, an `exp` at most ten minutes ahead, and the widget sends it in place of a visitor
+token. Link the example client (`docs/helpdesk/widget-example/`).
+
+### `helpdesk-bans`
+
+**Nav** a Bans tab of the helpdesk's settings (`helpdesk:moderate`), and a **Ban** action on a chat
+whose requester is a widget visitor (#183 D9). A list from `GET /admin/helpdesk/bans` (`state`
+`active` or `expired`, `visitorId`, `sort=expiresAt`), each row with the visitor's `name` (or its
+site's `externalId`, or "an anonymous visitor"; with `visitor.identified` the site vouched for the
+visitor, so show its name as the site's, a badge such as "signed in on your site"; without it,
+nothing is known but what the visitor typed), what it `covers`, its `reason`, and `expiresAt`
+("until lifted" when null); an `active: false` row is expired and kept until retention takes it. The
+ban form is `POST /admin/helpdesk/bans { visitorId, covers, expiresAt?, reason? }`, with `covers` a
+choice of three: **this visitor** (`visitor`), **and the address it last came from** (`address`),
+**and its whole network** (`bucket`: an IPv6 /64, or one IPv4 address). Warn on the last two that a
+shared address (an office, a mobile carrier) bans everybody behind it. For those two the end is
+required and at most 30 days ahead: offer **1 hour, 1 day, 1 week, 30 days** (a week preselected),
+never an empty date field; only **this visitor** may also be **until lifted**. Say that the visitor is **never told**: their chat simply stops working, as
+if it had expired. A 422 `helpdesk.ban_invalid` names `expiresAt` (in the past, or missing or past 30 days
+on an address or network ban) or `covers` (no address recorded for this visitor: ban the visitor
+alone). **Lift** is `DELETE …/bans/{id}`, from
+the next request; a 404 `helpdesk.ban_not_found` means somebody lifted it already: reload. No
+address is ever shown: the core keeps none.
+
+Live chat (#183 D5), in the same form and the same `PUT`: **office hours** (`officeHours`: a time
+zone, weekly hours per weekday as `[start, end)` minutes, and dates that differ; empty means always
+open), **queue limit** (`maxQueueLength`; empty is no limit, 0 lets no chat wait) and **chats per
+operator** (`maxConcurrentChats`; empty is 3). Send a field only when it was edited; send null to
+clear it. A 422 `helpdesk.office_hours_invalid` on `officeHours` names the first problem in
+`fieldParams.officeHours` (`issue`, `at`): mark that row. Say beside the hours that a chat already
+waiting when they close is still served.
 
 ### `ugc`
 

@@ -1,0 +1,20 @@
+meta {
+  name: Mark the guest's ticket read up to a message
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/helpdesk/guest/tickets/current/receipts
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /helpdesk/guest/tickets/current/receipts
+  Tier: public-unauthenticated · Auth: public
+}

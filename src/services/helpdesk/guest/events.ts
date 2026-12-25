@@ -37,7 +37,9 @@ export const helpdeskRequesterEvents: NotificationEventDefinition[] = [
     inboxData: ["conversationId", "ticketNumber"],
     defaults: {
       subject: "{{siteName}} received your request #{{ticketNumber}}",
-      body: '<p>We received your request <strong>#{{ticketNumber}}</strong>: {{subject}}.</p><p><a href="{{ticketUrl}}">Open your request</a> to read our answers and reply. The link works for {{linkDays}} days; keep it to yourself, as anyone who has it can read the conversation.</p>',
+      // Nothing the requester typed (#183 D3 review): an acknowledgement goes
+      // to an address nobody proved, so it carries the number and the link only.
+      body: '<p>We received your request <strong>#{{ticketNumber}}</strong>.</p><p><a href="{{ticketUrl}}">Open your request</a> to read our answers and reply. The link works for {{linkDays}} days; keep it to yourself, as anyone who has it can read the conversation.</p>',
     },
     defaultsByKind: {
       inbox: {

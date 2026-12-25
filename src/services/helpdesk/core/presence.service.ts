@@ -4,7 +4,7 @@ import { logger } from "../../../lib/logger.js";
 import { limitsApi } from "../../../modules/kernel/public/limits.js";
 import { LimitReachedError } from "../../../utils/app-error.js";
 import type { PresenceState } from "../../../models/helpdesk/admin-conversations.schemas.js";
-import { publishPresence } from "../realtime/publisher.js";
+import { publishViewers } from "../realtime/live.js";
 
 /**
  * Which operators are attending a conversation (D-011 §5.5, #182 C5a):
@@ -99,12 +99,9 @@ export async function setPresence(
     }
   }
 
-  await publishPresence({
-    conversationId: conversation.id,
-    organizationId: conversation.organizationId,
-    userId,
-    state,
-  });
+  // #183 D7: the whole set, to the desk by id and to the requester by name
+  // (`helpdesk.deskLive`, `helpdesk.threadLive`); best effort, never a throw.
+  await publishViewers(conversation, await attendingOf(conversation.id, now));
 }
 
 /**

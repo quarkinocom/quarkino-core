@@ -419,3 +419,16 @@ export const HELPDESK_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
  */
 export const HELPDESK_AUTO_CLOSE_INTERVAL_MS = 60 * 60 * 1000;
 export const HELPDESK_PENDING_AUTO_SOLVE_INTERVAL_MS = 60 * 60 * 1000;
+
+/**
+ * #183 D5: the offline sweep of waiting chats. A chat whose team has nobody
+ * left becomes a ticket within this, after its grace (`CHAT_OFFLINE_GRACE_MS`).
+ */
+export const HELPDESK_CHAT_OFFLINE_INTERVAL_MS = 60 * 1000;
+
+/**
+ * #183 D6 (livechat-technical §4.5, §7): how often `helpdesk.chat-idle` runs:
+ * the idle warning, the idle end, and the close of a chat past its reopen
+ * window, whose own clocks are counted in minutes.
+ */
+export const HELPDESK_CHAT_IDLE_INTERVAL_MS = 60 * 1000;

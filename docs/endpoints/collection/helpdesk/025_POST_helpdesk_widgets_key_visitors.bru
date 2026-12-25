@@ -1,0 +1,24 @@
+meta {
+  name: Start or resume a widget visitor
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{baseUrl}}/helpdesk/widgets/:key/visitors
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /helpdesk/widgets/{key}/visitors
+  Tier: public-unauthenticated · Auth: public
+}

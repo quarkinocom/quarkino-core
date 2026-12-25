@@ -438,7 +438,7 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "helpdesk.ticket_received",
       audience: "USER",
       subject: `${siteName} درخواست شمارهٔ {{ticketNumber}} شما را دریافت کرد`,
-      body: '<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد: {{subject}}.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+      body: '<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
     },
     {
       eventKey: "helpdesk.ticket_received",
@@ -488,6 +488,49 @@ export function faTemplates(siteName: string): FaTemplate[] {
       subject: "درخواست‌کننده در شمارهٔ {{ticketNumber}} پاسخ داد",
       body: "{{subject}}",
     },
+    // #183 D8: a live chat's notices. No visitor's words in a push, their name included.
+    {
+      eventKey: "helpdesk.chat_assigned",
+      channelKind: "inbox",
+      audience: "USER",
+      subject: "گفتگو با {{visitorName}} به شما سپرده شد",
+      body: "برای پاسخ دادن، آن را در میز پشتیبانی باز کنید.",
+    },
+    {
+      eventKey: "helpdesk.chat_assigned",
+      channelKind: "push",
+      audience: "USER",
+      subject: "یک گفتگو به شما سپرده شد",
+      body: "برای پاسخ دادن، آن را در میز پشتیبانی باز کنید.",
+    },
+    {
+      eventKey: "helpdesk.chat_waiting",
+      channelKind: "push",
+      audience: "USER",
+      subject: "گفتگویی در تیم شما در انتظار است",
+      body: "بازدیدکننده‌ای منتظر پاسخ است.",
+    },
+    {
+      eventKey: "helpdesk.chat_visitor_message",
+      channelKind: "push",
+      audience: "USER",
+      subject: "پیام‌های خوانده‌نشدهٔ گفتگو: {{count}}",
+      body: "{{preview}}",
+    },
+    {
+      eventKey: "helpdesk.chat_agent_replied",
+      channelKind: "email",
+      audience: "USER",
+      subject: "پاسخ تازه در گفتگوی پشتیبانی شما",
+      body: "<p>در گفتگوی پشتیبانی به شما پاسخ دادیم:</p><blockquote>{{replyBody}}</blockquote><p>برای پاسخ دادن، گفتگو را دوباره باز کنید.</p>",
+    },
+    {
+      eventKey: "helpdesk.chat_agent_replied",
+      channelKind: "push",
+      audience: "USER",
+      subject: "پاسخ تازه در گفتگوی پشتیبانی شما",
+      body: "پاسخ‌های خوانده‌نشده: {{count}}",
+    },
     // #182 C11: a pending ticket solved for want of an answer.
     {
       eventKey: "helpdesk.ticket_auto_solved",
@@ -509,6 +552,13 @@ export function faTemplates(siteName: string): FaTemplate[] {
       audience: "ADMIN",
       subject: `{{count}} گفت‌وگوی باز مهمان در ${siteName} در {{purgeOn}} پاک می‌شود`,
       body: "<p><strong>{{count}}</strong> گفت‌وگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفت‌وگوها با پیام‌ها و پرونده‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفت‌وگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
+    },
+    // #183 D3: the chat transcript a widget visitor asks for.
+    {
+      eventKey: "helpdesk.chat_transcript",
+      audience: "USER",
+      subject: "گفتگوی شما با {{organizationName}}",
+      body: "<p>این گفتگوی شما با {{organizationName}} است، همان‌طور که خواستید.</p><pre>{{transcript}}</pre>",
     },
   ];
 }

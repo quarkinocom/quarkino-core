@@ -73,6 +73,12 @@ model HelpdeskChatSession {
   pageUrl      String?   @map("page_url")
   /// When the idle warning was sent, so it is sent once.
   idleWarnedAt DateTime? @map("idle_warned_at")
+  /// The requester's verdict once it ended (#183 D3): up or down, given once.
+  ratingUp      Boolean?  @map("rating_up")
+  /// What they wrote beside it: their words, erased with them.
+  ratingComment String?   @map("rating_comment")
+  /// When they rated it; set exactly when `ratingUp` is (a CHECK).
+  ratedAt       DateTime? @map("rated_at")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
@@ -138,7 +144,8 @@ model HelpdeskVisitor {
 
   /// SHA-256 of the 256-bit visitor token: the token is only ever verified.
   tokenHash  String  @unique @map("token_hash")
-  /// The host application's id for the person (`jwt` identity mode).
+  /// The host application's id for the person (`jwt` identity mode): one
+  /// visitor per site user per widget (#183 D9), whatever browser they use.
   externalId String? @map("external_id")
   /// The account it was linked to, by a sign-in or the instance's own session.
   userId     String? @map("user_id")
@@ -149,6 +156,9 @@ model HelpdeskVisitor {
   locale     String?
   /// A keyed digest of the address it last came from, as an IP block's.
   ipHash     String? @map("ip_hash")
+  /// A keyed digest of that address's bucket (an IPv6 /64, an IPv4 address),
+  /// so a ban can cover the bucket (#183 D9).
+  bucketHash String? @map("bucket_hash")
   /// Truncated.
   userAgent  String? @map("user_agent")
 
@@ -161,8 +171,11 @@ model HelpdeskVisitor {
   noConversationSince DateTime? @default(now()) @map("no_conversation_since")
 
   conversations HelpdeskConversation[]
+  bans          HelpdeskBan[]
 
-  @@unique([organizationId, externalId])
+  /// A site user is one visitor per widget: each `jwt` widget has its own
+  /// secret, so its user ids are its own (#183 D9).
+  @@unique([organizationId, widgetId, externalId])
   /// The composite-key target for a conversation's visitor.
   @@unique([organizationId, id])
   @@index([organizationId, userId])

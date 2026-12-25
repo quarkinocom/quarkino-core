@@ -63,6 +63,8 @@ describe("admin search registry (T21.3)", () => {
         "cases",
         "coupons",
         "entries",
+        // #182 C13: the opt-in helpdesk's, composed in the first-party set.
+        "helpdesk_conversations",
         "media",
         "orders",
         "spec_forms",

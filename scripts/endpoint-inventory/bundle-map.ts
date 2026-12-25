@@ -4615,4 +4615,163 @@ export const BUNDLES: BundleDef[] = [
       "An empty basket answers an empty row, not an error.",
     ],
   },
+  {
+    id: "T30.252",
+    title: "The helpdesk's chat widgets: their sites, their config and their signing secret",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /admin/helpdesk/widgets",
+      "POST /admin/helpdesk/widgets",
+      "GET /admin/helpdesk/widgets/{id}",
+      "PATCH /admin/helpdesk/widgets/{id}",
+      "DELETE /admin/helpdesk/widgets/{id}",
+      "POST /admin/helpdesk/widgets/{id}/rotate-secret",
+    ],
+    routes: ["src/routes/helpdesk/admin-widgets.routes.ts"],
+    focus:
+      "A widget faces the public internet (#183 D2, livechat-technical §2.2). The scenario class " +
+      "is THE EXACT ORIGIN AND THE SECRET SEEN ONCE: a lookalike, an http or a wildcard site is " +
+      "refused, another organisation's widget or team is the 404 of a missing one, and the signing " +
+      "secret appears in one answer only.",
+    extraAcs: [
+      "A site is stored as a browser sends Origin, so a page is matched by equality alone.",
+      "The signing secret is sealed on the row and in no list, read, audit row or log.",
+      "Making the secret needs a fresh step-up; the previous one stops verifying at once.",
+    ],
+  },
+  {
+    id: "T30.253",
+    title: "The helpdesk: a live chat's end, transfer and conversion to a ticket",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "POST /admin/helpdesk/conversations/{id}/end",
+      "POST /admin/helpdesk/conversations/{id}/transfer",
+      "POST /admin/helpdesk/conversations/{id}/convert-to-ticket",
+    ],
+    routes: ["src/routes/helpdesk/admin-chat.routes.ts"],
+    focus:
+      "A chat session's life once an agent has it (#183 D6, livechat-technical §4.5-4.6). The " +
+      "scenario class is ONE LIVE SESSION: an end, a transfer, a conversion, a reopen and the " +
+      "idle sweep on one conversation queue on its row lock, and each must leave at most one " +
+      "session not ended and the conversation with one owner, or none. Three endpoints, under the " +
+      "floor of five, because the rest of a chat's life (the visitor's end, the reopen, the idle " +
+      "sweep) is services D3's widget routes and the worker call, not routes of their own.",
+    extraAcs: [
+      "Two transfers of one chat by its agent at once: one moves it, the other is 409, proved by a rendezvous.",
+      "A conversion racing an end leaves one ticket and the session ended once.",
+      "The idle sweep re-reads under the lock: a visitor's message committed meanwhile keeps the chat going.",
+      "A conversion copies no message: the ticket is the same conversation.",
+    ],
+  },
+  {
+    id: "T30.254",
+    title: "The chat widget's public API: the widget, its visitor, and a chat's thread",
+    lane: "L6",
+    phase: 3,
+    effort: "L",
+    areas: [],
+    ids: [
+      "GET /helpdesk/widgets/{key}",
+      "POST /helpdesk/widgets/{key}/visitors",
+      "GET /helpdesk/widgets/{key}/conversations",
+      "POST /helpdesk/widgets/{key}/conversations",
+      "GET /helpdesk/widgets/{key}/conversations/{id}",
+      "GET /helpdesk/widgets/{key}/conversations/{id}/messages",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/messages",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/receipts",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/typing",
+    ],
+    routes: ["src/routes/helpdesk/widget-api.routes.ts"],
+    focus:
+      "Public, unauthenticated routes a seller's site calls (#183 D3, livechat-technical §3.1). " +
+      "The scenario class is THE TOKEN ALONE: a visitor's token opens only that visitor's " +
+      "conversations naming no account, at this widget; a session counts only from the " +
+      "instance's own origins; the widget's sites get no credentialed CORS answer.",
+    extraAcs: [
+      "A linked visitor's token alone opens no account conversation, at any door.",
+      "A token in the query string or the body is never read.",
+      "Linking happens on an act, never on a page load.",
+      "A token idle past 90 days is the same 401 as an unknown one.",
+      "Two chats opened at once by one visitor make one, proved by a rendezvous.",
+    ],
+  },
+  {
+    id: "T30.255",
+    title: "The chat widget's public API: a chat's end, rating, transcript, files and live updates",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "POST /helpdesk/widgets/{key}/conversations/{id}/end",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/rating",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/transcript",
+      "POST /helpdesk/widgets/{key}/conversations/{id}/attachments",
+      "GET /helpdesk/widgets/{key}/attachments/{id}/link",
+      "POST /helpdesk/widgets/{key}/realtime-tickets",
+    ],
+    routes: ["src/routes/helpdesk/widget-api.routes.ts"],
+    focus:
+      "What a widget visitor does around a chat (#183 D3). The scenario class is BOUNDED BY THE " +
+      "VISITOR: a rating once, after the end; a transcript only to the visitor's own kept address, " +
+      "within its limits; a file only in the visitor's own conversation; a realtime ticket naming " +
+      "only conversations the token alone may read.",
+    extraAcs: [
+      "A transcript goes to the address kept on the visitor; another one is 409.",
+      "A rating is stored once, on an ended chat, and erased with the requester.",
+      "A realtime ticket never names a conversation that names an account.",
+    ],
+  },
+  {
+    id: "T30.256",
+    title: "The helpdesk's live signals: typing, and who is looking",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["POST /admin/helpdesk/conversations/{id}/typing"],
+    routes: ["src/routes/helpdesk/admin-conversations.routes.ts"],
+    focus:
+      "Said live and kept nowhere (#183 D7, ADR D-011 K4). The scenario class is WHO IS TOLD: " +
+      "the desk by id and target, the requester by display name and only for a reply, and an " +
+      "operator out of scope neither told nor able to tell.",
+    extraAcs: [
+      "A note's typing reaches the desk's live topic and never the requester's.",
+      "Nothing is written: no row, no topic log, and a reconnect with a cursor replays none of it.",
+      "With the realtime layer off the answer is still 204, nothing is said, and the no-op is counted.",
+    ],
+  },
+  {
+    id: "T30.257",
+    title: "The helpdesk's visitor bans",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "GET /admin/helpdesk/bans",
+      "POST /admin/helpdesk/bans",
+      "DELETE /admin/helpdesk/bans/{id}",
+    ],
+    routes: ["src/routes/helpdesk/admin-bans.routes.ts"],
+    focus:
+      "An organisation bans a widget visitor, and perhaps its address or the address's /64 " +
+      "(#183 D9). The scenario class is NO ORACLE: a banned party is answered exactly as an " +
+      "unknown token or a busy address is, no address is ever stored, and another " +
+      "organisation's ban or visitor is the 404 of a missing one. Three endpoints, under the " +
+      "floor of five, because a ban has nothing else beside it: the widget routes it changes " +
+      "are T30.254's and T30.255's.",
+    extraAcs: [
+      "A ban refuses its visitor's every door with the unknown token's 401, word for word.",
+      "An address ban refuses that address only; a bucket ban the whole /64.",
+      "A lifted or expired ban lets the visitor back on its next request.",
+      "A banned visitor's open connection ends at its next recheck.",
+    ],
+  },
 ];

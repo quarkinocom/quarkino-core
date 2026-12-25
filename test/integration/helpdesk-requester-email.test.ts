@@ -16,6 +16,7 @@ const mockQueues = vi.hoisted(() => ({
   helpdeskQueue: { add: vi.fn() },
   HELPDESK_NOTIFY_REQUESTER_JOB: "helpdesk.notify-requester",
   HELPDESK_NOTIFY_TEAM_JOB: "helpdesk.notify-team",
+  HELPDESK_NOTIFY_CHAT_JOB: "helpdesk.notify-chat",
   scheduleReservationRelease: vi.fn(),
 }));
 vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
@@ -71,6 +72,8 @@ vi.mock("../../src/repositories/helpdesk/notify.repository.js", async (importOri
 });
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { resetRecipientCounts } = await import("../helpers/recipient-counts.js");
+const { spendRecipient } = await import("../../src/services/helpdesk/notify/recipient-limit.js");
 const { syncNotificationEvents } = await import("../../src/services/notifications/events/sync.js");
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
 const { setFeature } = await import("../helpers/features.js");
@@ -84,6 +87,7 @@ const { issueGuestLink, resolveGuestToken } =
 await composeFirstParty();
 
 beforeEach(async () => {
+  await resetRecipientCounts();
   await resetDatabase();
   mockQueues.notificationDeliveryQueue.add.mockClear();
   mockQueues.helpdeskQueue.add.mockClear();
@@ -364,6 +368,19 @@ describe("the requester's delayed email (#182 C10)", () => {
     await expect(opens(acknowledged), "the older link is refused").rejects.toMatchObject({
       statusCode: 401,
     });
+  });
+
+  it("an organisation's answers to a guest are not held to the daily count of emails a stranger can ask for", async () => {
+    const { conversation, write } = await aGuestTicket();
+    // The address has had its day's emails that strangers asked for (#183 D3 review).
+    for (let i = 0; i < 5; i += 1) await spendRecipient(conversation.requesterEmail!);
+    expect((await spendRecipient(conversation.requesterEmail!)).allowed).toBe(false);
+    await write("It left the warehouse.");
+    expect(
+      await runRequesterEmail(conversation.id),
+      "an operator's answer to a guest was held back by the strangers' daily count",
+    ).toMatchObject({ sent: true });
+    expect(await opens(tokenInTheJob())).toBe(conversation.id);
   });
 
   it("an account's email carries no link and no placeholder", async () => {
