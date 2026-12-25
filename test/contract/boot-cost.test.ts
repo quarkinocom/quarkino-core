@@ -311,7 +311,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/menus": 2,
   "/newsletter": 3,
   "/notifications": 3,
-  "/orders": 1,
+  "/orders": 2,
   // M81 T81.8: the methods a payer may choose among, and the gateway's return.
   "/payments": 4,
   "/profiles": 1,
@@ -367,7 +367,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // + the order counts, a reorder, the checkout preview and the five gift packaging routes.
   // + `GET /catalog/suggest`, the shop's search box.
   // + `GET /cart/suggestions`, what goes with the basket.
-  commerce: 266,
+  // + `POST /orders/lookup/phone`, a guest's order by its number and delivery phone.
+  commerce: 267,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.
