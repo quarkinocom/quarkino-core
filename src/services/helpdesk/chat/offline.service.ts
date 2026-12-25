@@ -17,6 +17,9 @@ import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/mes
 import { publishAndMark } from "../realtime/republish.js";
 import { publishConversationChanged } from "../realtime/state-events.js";
 import { requestRouting } from "../routing/triggers.js";
+import { presenceStore } from "../routing/presence.service.js";
+import { isFeatureEnabled } from "../../features/feature-flags.service.js";
+import { HELPDESK_TICKETS_FEATURE } from "../features.js";
 import { openTicket } from "../ticket/ticket.service.js";
 import { nextChatState } from "./chat-state.js";
 import {
@@ -31,7 +34,9 @@ import {
  *
  * - **At the start.** The widget (D3) asks {@link chatStartPlan} before it
  *   opens the conversation. Live: it queues a session. Offline, with the
- *   widget's `offlineMode` `ticket` (the default): it opens the conversation
+ *   widget's `offlineMode` `ticket` (the default) and the instance's tickets
+ *   on (`helpdesk_tickets`, without which the visitor could never read the
+ *   ticket's answer): it opens the conversation
  *   with its first message and calls {@link openOfflineTicket} in the same
  *   transaction, so the visitor's message is a NEW ticket from the first
  *   moment. With `queued_chat`: it queues the session as if online, and the chat
@@ -51,9 +56,15 @@ type Tx = Prisma.TransactionClient;
 /** What a message left with nobody online becomes: the widget's `offlineMode`. */
 export type OfflineOutcome = "ticket" | "queued_chat";
 
-/** A widget's `offlineMode` as an outcome; anything but `queued_chat` (or no widget) is a ticket. */
-export const offlineOutcomeOf = (offlineMode: string | null | undefined): OfflineOutcome =>
-  offlineMode === "queued_chat" ? "queued_chat" : "ticket";
+/**
+ * A widget's `offlineMode` as an outcome: a ticket unless it says `queued_chat`
+ * (or no widget names one), and only while the instance's tickets are on; with
+ * them off a ticket is one the visitor could never read, so the chat waits.
+ */
+export const offlineOutcomeOf = (
+  offlineMode: string | null | undefined,
+  ticketsOn: boolean,
+): OfflineOutcome => (ticketsOn && offlineMode !== "queued_chat" ? "ticket" : "queued_chat");
 
 export type ChatStartPlan =
   | { live: true; availability: ChatAvailability }
@@ -71,7 +82,8 @@ export async function chatStartPlan(
 ): Promise<ChatStartPlan> {
   const availability = await teamChatAvailability(organizationId, departmentId, now);
   if (availability.state !== "offline") return { live: true, availability };
-  return { live: false, outcome: offlineOutcomeOf(offlineMode), availability };
+  const ticketsOn = await isFeatureEnabled(HELPDESK_TICKETS_FEATURE);
+  return { live: false, outcome: offlineOutcomeOf(offlineMode, ticketsOn), availability };
 }
 
 /** The longest subject a ticket takes. */
@@ -188,12 +200,33 @@ export const CHAT_OFFLINE_SWEEP_LIMIT = 500;
 export interface OfflineSweepResult {
   looked: number;
   converted: number;
+  /** Why the sweep converted nothing at all, when it stood down. */
+  skipped?: "tickets_off" | "presence_unreadable";
+}
+
+/**
+ * Whether presence can be read now. Presence reads as absent when Redis is
+ * away (`presence.service.ts`), which is right for routing (nothing is handed
+ * out) and wrong here: "nobody is there" would turn every waiting chat into a
+ * ticket, which cannot be undone. So the sweep asks first, and stands down.
+ */
+async function presenceReadable(): Promise<boolean> {
+  const redis = presenceStore();
+  if (!redis) return false;
+  try {
+    return (await redis.ping()) === "PONG";
+  } catch {
+    return false;
+  }
 }
 
 /**
  * The `helpdesk.chat-offline` sweep: every chat that has waited past
  * {@link CHAT_OFFLINE_GRACE_MS} in a queue nobody is left to take, from a
  * widget whose offline messages are tickets, becomes one.
+ *
+ * It stands down when the instance's tickets are off (the chats wait), and
+ * when presence cannot be read (an outage is not everybody leaving).
  *
  * Office hours are not asked here: a chat already waiting when the hours end
  * is still served by whoever is there (`livechat-product.md` edge case 5);
@@ -208,10 +241,18 @@ export async function runChatOfflineSweep(
     new Date(now.getTime() - CHAT_OFFLINE_GRACE_MS),
     CHAT_OFFLINE_SWEEP_LIMIT,
   );
+  if (waiting.length === 0) return { looked: 0, converted: 0 };
+  if (!(await isFeatureEnabled(HELPDESK_TICKETS_FEATURE))) {
+    return { looked: waiting.length, converted: 0, skipped: "tickets_off" };
+  }
+  if (!(await presenceReadable())) {
+    log.warn("helpdesk presence unreadable; the offline sweep converts nothing this run");
+    return { looked: waiting.length, converted: 0, skipped: "presence_unreadable" };
+  }
   const verdicts = new Map<string, ChatAvailability>();
   let converted = 0;
   for (const chat of waiting) {
-    if (offlineOutcomeOf(chat.offlineMode) !== "ticket") continue;
+    if (offlineOutcomeOf(chat.offlineMode, true) !== "ticket") continue;
     const key = `${chat.organizationId}:${chat.departmentId ?? ""}`;
     let verdict = verdicts.get(key);
     if (!verdict) {

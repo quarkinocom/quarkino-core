@@ -100,8 +100,9 @@ export const helpdeskModule = defineModule({
       queue: QueueName.Helpdesk,
       install: () => scheduleHelpdeskChatOffline(HELPDESK_CHAT_OFFLINE_INTERVAL_MS),
       alwaysRuns:
-        "a visitor already waiting is owed an answer whatever the switches say: with nobody " +
-        "left to take the chat, it becomes a ticket the team answers by email when back.",
+        "a visitor already waiting is owed an answer while the module runs: with nobody left " +
+        "to take the chat, it becomes a ticket the team answers when back; with the tickets " +
+        "off the sweep converts nothing and the chat waits.",
     },
   ],
 });

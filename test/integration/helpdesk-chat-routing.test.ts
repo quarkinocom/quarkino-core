@@ -12,7 +12,9 @@ const { assign, claim, release } =
   await import("../../src/services/helpdesk/routing/assignment.service.js");
 const { appendMessage } = await import("../../src/services/helpdesk/core/message.service.js");
 const { runRouteJob } = await import("../../src/services/helpdesk/routing/routing.service.js");
-const { beat } = await import("../../src/services/helpdesk/routing/presence.service.js");
+const { beat, presenceStore } =
+  await import("../../src/services/helpdesk/routing/presence.service.js");
+const { setFeature } = await import("../helpers/features.js");
 const { chatSlotFreed } =
   await import("../../src/services/helpdesk/chat/routing/chat-routing.service.js");
 const { decideAvailability, teamChatAvailability } =
@@ -210,13 +212,15 @@ describe("races, held at a rendezvous", () => {
     const c1 = await queuedChat(a.id, { departmentId: t.id });
     const c2 = await queuedChat(a.id, { departmentId: t.id });
     let second: Promise<string> | undefined;
+    let waited = false;
     await prisma.$transaction(async (tx) => {
       await claim(tx, c1.id, { by: { userId: x.id } });
       second = outcomeOf(claim(undefined, c2.id, { by: { userId: x.id } }));
       // Waits on the operator's chat lock, not on c2's row (nobody else holds it).
-      await untilSomebodyWaitsOnALock();
+      waited = await untilSomebodyWaitsOnALock();
     });
     expect(await second).toBe("helpdesk.over_capacity");
+    expect(waited).toBe(true);
     const active = await prisma.helpdeskChatSession.count({
       where: { organizationId: a.id, agentId: x.id, state: "ACTIVE" },
     });
@@ -473,6 +477,46 @@ describe("a visitor's place in the queue (§4.2)", () => {
 });
 
 describe("offline (§4.4)", () => {
+  // An offline ticket is one the visitor must be able to read: the tickets on, unless a test says.
+  beforeEach(async () => {
+    await setFeature("helpdesk_tickets", true);
+  });
+
+  it("with the instance's tickets off, an offline message waits as a chat, and the sweep converts nothing", async () => {
+    await setFeature("helpdesk_tickets", false);
+    const { a, t } = await world();
+    expect(await chatStartPlan(a.id, t.id, "ticket")).toMatchObject({
+      live: false,
+      outcome: "queued_chat",
+    });
+    const c = await queuedChat(a.id, { departmentId: t.id });
+    const later = new Date(Date.now() + CHAT_OFFLINE_GRACE_MS + 1000);
+    expect(await runChatOfflineSweep(later)).toEqual({
+      looked: 1,
+      converted: 0,
+      skipped: "tickets_off",
+    });
+    expect((await sessionOf(c.id)).state).toBe("QUEUED");
+  });
+
+  it("with presence unreadable (Redis away), the sweep stands down rather than read everybody as gone", async () => {
+    const { a, t } = await world();
+    const c = await queuedChat(a.id, { departmentId: t.id });
+    const ping = vi.spyOn(presenceStore()!, "ping").mockRejectedValueOnce(new Error("down"));
+    const later = new Date(Date.now() + CHAT_OFFLINE_GRACE_MS + 1000);
+    try {
+      expect(await runChatOfflineSweep(later)).toEqual({
+        looked: 1,
+        converted: 0,
+        skipped: "presence_unreadable",
+      });
+    } finally {
+      ping.mockRestore();
+    }
+    expect((await sessionOf(c.id)).state).toBe("QUEUED");
+    expect(await prisma.helpdeskTicket.count({ where: { conversationId: c.id } })).toBe(0);
+  });
+
   it("the start plan: live while somebody is there, else the widget's offline outcome", async () => {
     const { a, t, x } = await world();
     expect(await chatStartPlan(a.id, t.id, "ticket")).toMatchObject({
