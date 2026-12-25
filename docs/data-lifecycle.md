@@ -280,6 +280,33 @@ no `remove` refused. A kind is installed code. A recipe is still only data.
   a field that offers one accepts it. The validator resolves every placeholder at the defaults and
   checks the result again.
 
+### A recipe's words in several languages
+
+A field the schema types as `$defs/text` takes a plain string, the same in every language, or the
+text per language, with `en` required (#305):
+
+```json
+{ "key": "standard_delivery", "title": { "en": "Standard delivery", "fa": "ارسال عادی" } }
+```
+
+- The row is written in the instance's default language (`i18n_default_locale` when the recipe is
+  applied), or in English where the recipe has no words for it.
+- A shipping method's title, whose record holds translations, is also written in every other enabled
+  language, in English for one the recipe lacks. A zone, a tax preset and its rates, a menu and its
+  items hold one text: the default language's.
+- An input works inside a localized text as in any text: `{ "en": "VAT {{inputs.vatRate}}%", ... }`.
+- A recipe with plain strings works as before.
+- Only a field typed `$defs/text` is read this way. A free-form object (a menu item's `config`) that
+  looks like `{ "en": ..., "fa": ... }` is the kind's data and is written as it is.
+- Applying a recipe again skips a step whose row exists, so an operator's edited title and edited
+  translation are kept. Removing the recipe takes back the translations it wrote with the method.
+- A kind reads the words per language through `context.texts("/title")`, and the languages through
+  `context.languages`; the step's data already holds the default language's words.
+
+The shop and corporate-site recipes give Persian for their shipping method, zones, tax preset and
+menus, following [the Persian glossary](persian-glossary.md). Their sample products, pages and posts
+stay English: they are there to be replaced.
+
 ### An example
 
 A team page type and a footer menu linking to it:

@@ -107,8 +107,12 @@ the instance's default language, and in English for a language that has no words
   next sync (`quarkino upgrade`, or the boot's) writes those rows in the new language. The sync tells
   an untouched row by the hash of what it last wrote, as for every `default` field.
 
-The recipes are not covered: a recipe writes its own words once, and the shop and corporate-site
-recipes write English (#305 is what a recipe should write in the default language).
+A recipe writes its own words once, when it is applied, in the default language of that moment
+(#305): a shop installed in Persian opens with a Persian shipping method, zones, tax preset and menus,
+and its shipping method's title is also written in every other enabled language. A later change of
+default language does not rewrite them: they are the shop's rows from then on, not reference data.
+How a recipe gives words per language is in
+[the data lifecycle](data-lifecycle.md#a-recipes-words-in-several-languages).
 `install --site-name` is passed on to a recipe that declares a `siteName` input, unless `--input`
 gives it one.
 
