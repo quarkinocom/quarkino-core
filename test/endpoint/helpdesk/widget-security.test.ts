@@ -21,6 +21,10 @@ const { openWidgetConversation } =
   await import("../../../src/services/helpdesk/chat/widget-conversation.service.js");
 const { widgetCall: resolveCall } =
   await import("../../../src/services/helpdesk/chat/widget-call.js");
+const { mayReadThread, resetAudienceCachesForTests } =
+  await import("../../../src/services/helpdesk/realtime/audiences.js");
+const { VISITOR_PRINCIPAL_TYPE } =
+  await import("../../../src/services/helpdesk/chat/visitor-principal.js");
 const {
   OWN_PAGE,
   SITE,
@@ -160,6 +164,31 @@ describe("rule 1 — a linked visitor's token alone opens no account conversatio
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json().topics).toEqual([`helpdesk.thread:${mine.conversation.id}`]);
     expect(res.body).not.toContain(accountConversation);
+  });
+});
+
+describe("rule 1 and rule 6 at the realtime layer — what a visitor principal may follow", () => {
+  /** The stream's subject for a connection opened with a visitor's realtime ticket. */
+  const principalOf = (id: string, type: string = VISITOR_PRINCIPAL_TYPE) => ({
+    userId: null,
+    sessionId: null,
+    isOperator: false,
+    can: () => false,
+    principal: { type, id },
+  });
+
+  it("🔒 its own conversation naming nobody; never the account's after linking, another visitor's or another principal type's", async () => {
+    const { w, v, accountConversation } = await linkedVisitor();
+    const own = (await openChat(app, w, { token: v.token })).conversation.id;
+    const other = await visitorOf(app, w);
+    resetAudienceCachesForTests();
+    expect(await mayReadThread(principalOf(v.visitorId), own)).toBe(true);
+    expect(
+      await mayReadThread(principalOf(v.visitorId), accountConversation),
+      "a linked visitor's principal must not follow the account's conversation",
+    ).toBe(false);
+    expect(await mayReadThread(principalOf(other.visitorId), own)).toBe(false);
+    expect(await mayReadThread(principalOf(v.visitorId, "someone.else"), own)).toBe(false);
   });
 });
 

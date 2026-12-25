@@ -135,6 +135,8 @@ describe("which events a switch silences", () => {
       "helpdesk.ticket_received": "helpdesk_tickets",
       "helpdesk.reply_waiting": "helpdesk_tickets",
       "helpdesk.reply_waiting_guest": "helpdesk_tickets",
+      // #183 D3: the transcript a widget visitor asks for, off with the widget's chat.
+      "helpdesk.chat_transcript": "helpdesk_chat",
       "case.submitted": "cases",
       "case.status_changed": "cases",
       "case.document_reviewed": "cases",

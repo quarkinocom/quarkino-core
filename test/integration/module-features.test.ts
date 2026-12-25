@@ -87,6 +87,8 @@ describe("a disabled module's features vanish (M70 T70.6)", () => {
         "payments",
         "forms",
         "helpdesk_tickets",
+        // #183 D3: the chat widget's public routes.
+        "helpdesk_chat",
         "newsletter",
         "cases",
         "reviews",
