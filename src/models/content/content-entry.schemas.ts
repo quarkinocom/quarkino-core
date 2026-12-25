@@ -106,6 +106,17 @@ export const entryListContract = defineListContract({
   // column the `:own` scope already narrows by, offered as a choice rather
   // than only as a restriction.
   ownership: { createdBy: "authorId" },
+  situations: {
+    schedule: {
+      description:
+        "Only entries with a date still to come: `publish` those that will go live by themselves, " +
+        "`unpublish` those that will be taken down.",
+      values: {
+        publish: () => ({ scheduledPublishAt: { not: null } }),
+        unpublish: () => ({ scheduledUnpublishAt: { not: null } }),
+      },
+    },
+  },
 });
 
 /**
@@ -308,6 +319,17 @@ export const entryComponentSchema = {
     publishedAt: { type: ["string", "null"] },
     scheduledPublishAt: { type: ["string", "null"] },
     scheduledUnpublishAt: { type: ["string", "null"] },
+    pinnedAt: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "When the piece was pinned, in every language of it. Null: it is not pinned.",
+    },
+    pinnedOrder: { type: ["integer", "null"] },
+    pinnedUntil: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "When the pin ends. Null: it does not, or there is none.",
+    },
     // Null on every live entry. Set only on the rows the trash view lists
     // (`?deleted=`), so a panel can say when each one went (#1103).
     deletedAt: { type: ["string", "null"] },

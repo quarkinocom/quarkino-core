@@ -43,8 +43,9 @@ flowchart TD
    parameters, each with its value's shape; the screen builds the filter bar from it. Surface defaults
    to `admin_entries`.
 2. → `GET /admin/entries/?contentTypeId=…&status=DRAFT&page=1` → rows with title, status, locale, author,
-   dates, pin, who copied it from what, marks of machine text. Templates stand among the others unless
-   `isTemplate=false` is asked for.
+   dates, the pin (`pinnedAt`, `pinnedOrder`, `pinnedUntil`), who copied it from what, marks of machine text. Templates stand among the others unless
+   `isTemplate=false` is asked for. `schedule=publish` keeps those with a date to go live, `schedule=unpublish`
+   those with a date to be taken down.
 3. Type in the search box → `q`. Sort by a column → `sort`. Dates with the chosen calendar.
 
 **Result.** The row, and a click to open it.

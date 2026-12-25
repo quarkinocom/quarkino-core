@@ -1024,6 +1024,20 @@ async function seedBackOffice(prisma: PrismaClient): Promise<void> {
     data: keys("perf-term").map((k) => ({ term: k })),
     skipDuplicates: true,
   });
+  const vocabulary = await prisma.taxonomy.upsert({
+    where: { key: "perf-vocabulary" },
+    create: { key: "perf-vocabulary", name: "Perf vocabulary" },
+    update: {},
+  });
+  await prisma.term.createMany({
+    data: keys("perf-vocabulary-term").map((k) => ({
+      taxonomyId: vocabulary.id,
+      name: `Term ${k}`,
+      slug: k,
+      path: `/${k}`,
+    })),
+    skipDuplicates: true,
+  });
   await prisma.campaign.createMany({
     data: keys("perf-campaign", 50).map((k) => ({
       key: k,

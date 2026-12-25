@@ -2221,6 +2221,14 @@
     "volume": "taxonomy"
   },
   {
+    "id": "GET /admin/terms/",
+    "method": "GET",
+    "path": "/admin/terms/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "term"
+  },
+  {
     "id": "GET /admin/timeline/{targetType}/{targetId}",
     "method": "GET",
     "path": "/admin/timeline/{targetType}/{targetId}",

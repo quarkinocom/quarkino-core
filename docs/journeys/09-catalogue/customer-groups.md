@@ -45,7 +45,7 @@ priceDisplayMode: "EXCLUSIVE", sortOrder: 20}` → `201`.
 | What is different                                                        | The answer                                           | What the person sees                          | What they can do next                                          |
 | ------------------------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------- |
 | a key with spaces or signs                                               | `422` `key`, `customer_group.invalid_key`            |                                               | letters, digits, `-`, `_`; capitals are made small             |
-| the key exists, also for the loser of two at once                        | `409` `customer_group.exists`                        |                                               | edit that one; also the answer to a second click after success |
+| the key exists, also for the loser of two at once                        | `409` `customer_group.exists`, at the field `key`    |                                               | edit that one; also the answer to a second click after success |
 | marked default                                                           | `201`, and the old default is no longer              | every visitor's tax and prices change at once | the screen must say so                                         |
 | marked default while another create or edit marks one at the same moment | the loser is `409` `customer_group.default_conflict` |                                               | try again                                                      |
 | no name, an unknown key in the body                                      | `400`                                                |                                               |                                                                |
@@ -94,7 +94,7 @@ never change.
 
 **Where they are.** A customer's page (02-people), "Groups".
 
-1. `GET /admin/commerce/customers/{userId}/groups` → theirs, strongest first: the first is the one in force.
+1. `GET /admin/commerce/customers/{userId}/groups` → theirs, strongest first: the first is the one in force. `effective` says it outright, and for a person in none it is the shop's default with `implicit: true`.
 2. They tick Wholesale → `PUT /admin/commerce/customers/{userId}/groups` `{groupKey: "wholesale", member: true}` →
    `200` with the list as it is now. One group a call; unticking is `member: false`.
 3. The customer reloads the shop and sees the other price. Nobody writes to them.

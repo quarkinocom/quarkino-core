@@ -67,6 +67,17 @@ export function entitySource(entityType: string): FieldSurface | undefined {
   return definition.surface?.kind === "fields" ? definition.surface : undefined;
 }
 
+/** Every composed type the unified surface opens, whichever way, with how it opens it. */
+export function surfacedTypes(): {
+  type: string;
+  surface: FieldSurface | RowSurface;
+  fields: readonly TranslatableField[];
+}[] {
+  return [...REGISTRY.values()].flatMap(({ type, surface, fields }) =>
+    surface ? [{ type, surface, fields }] : [],
+  );
+}
+
 /** Every type coverage reporting aggregates over: those the surface opens field by field. */
 export function entityCoverageTypes(): string[] {
   return REGISTRY.values()

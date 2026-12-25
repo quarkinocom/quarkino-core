@@ -37,7 +37,7 @@ import type { ListQueryInput } from "../../utils/list-query.js";
 export default function adminLabelRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
 
-  fastify.get<{ Querystring: ListQueryInput }>(
+  fastify.get<{ Querystring: ListQueryInput & { ownerType?: string } }>(
     "/",
     {
       schema: {

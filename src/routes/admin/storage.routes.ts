@@ -62,8 +62,8 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         description:
           "The active and private locations, every configured location with whether a canary " +
           "object answered (at most three seconds each) and how many stored objects of each kind " +
-          "its rows name, rows that name no location yet, the fallback and mirror locations, and " +
-          "the migration between locations when one exists. Not cached.",
+          "its rows name, the upload rules that point at it, rows that name no location yet, the " +
+          "fallback and mirror locations, and the migration between locations when one exists. Not cached.",
         security,
         response: { 200: storageStatusResponseSchema, ...refused },
       },
@@ -399,13 +399,14 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
       ),
       schema: {
         tags,
-        summary: "Remove a completed migration's copies at the source",
+        summary: "Remove an ended migration's copies at the source",
         operationId: "clearStorageMigrationSource",
         description:
           "#158 C. The separate, explicit step. Queues a job that removes at the source only the " +
           "keys this migration copied or found already at the target, only where no row at the " +
-          "source still names the key, and only after checking the target still holds it. Refused " +
-          "unless the migration completed and was not a dry run (409 " +
+          "source still names the key, and only after checking the target still holds it. The " +
+          "migration has ended, whatever way: `COMPLETED`, `FAILED` or `CANCELLED`. Refused while " +
+          "it is queued or running and for a dry run (409 " +
           "`storage.migration_not_completed`), once asked (409 " +
           "`storage.source_deletion_requested`), and while the source is still the active, " +
           "private, fallback or mirror location or an upload rule's target (409 " +

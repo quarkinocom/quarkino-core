@@ -198,7 +198,11 @@ describe("accountApi.absorb: one account, one balance, one history", () => {
 
     const answer = await absorb(from.userId, into.userId);
 
-    expect(answer).toEqual({ fromUserId: from.userId, intoUserId: into.userId, absorbed: true });
+    expect(answer).toMatchObject({
+      fromUserId: from.userId,
+      intoUserId: into.userId,
+      absorbed: true,
+    });
     // The money, through the ledger: each wallet keeps its own history, and
     // gains one entry of the pair.
     expect(await balanceOf(intoWallet.id)).toBe(11_500);
@@ -413,7 +417,13 @@ describe("asked twice", () => {
     const once = await tableDigests(prisma);
     const again = await absorb(from.userId, into.userId);
 
-    expect(again).toEqual({ fromUserId: from.userId, intoUserId: into.userId, absorbed: false });
+    expect(again).toEqual({
+      fromUserId: from.userId,
+      intoUserId: into.userId,
+      absorbed: false,
+      moved: {},
+      steps: {},
+    });
     expect(changedTables(once, await tableDigests(prisma))).toEqual([]);
     expect(await balanceOf(intoWallet.id)).toBe(11_500);
     expect(await prisma.auditLog.count({ where: { action: AuditAction.UserAbsorbed } })).toBe(1);

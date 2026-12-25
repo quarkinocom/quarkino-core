@@ -38,6 +38,10 @@ export interface EntryDTO {
   deletedAt: string | null;
   scheduledPublishAt: string | null;
   scheduledUnpublishAt: string | null;
+  /** Set while the piece is pinned, in every language of it (#222). */
+  pinnedAt: string | null;
+  pinnedOrder: number | null;
+  pinnedUntil: string | null;
   authorId: string | null;
   /** The resolved author (#545); null when the entry has none. */
   author: ActorRef | null;

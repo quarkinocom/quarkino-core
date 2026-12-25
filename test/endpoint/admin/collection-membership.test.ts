@@ -599,10 +599,10 @@ describe("admin collection membership", () => {
       const listed = await items(actor.cookie, id);
       const serialised = JSON.stringify(listed.json());
       expectNoPii(listed.json());
-      // The item names a member by id and NOTHING else. A hydrated user object
-      // here would put an address book behind a capability granted for curating
-      // rails — and the admin item schema models `memberId` only, so a mapper
-      // that leaked one would be invisible until the schema was widened.
+      // The item names a person by id and NOTHING else to an operator who may
+      // not read accounts. A name here would put an address book behind a
+      // capability granted for curating rails (`record-names.ts`).
+      expect(listed.json().items[0].name).toBeNull();
       expect(serialised).not.toContain(user.email);
       expect(listed.json().items[0].memberId).toBe(user.id);
     });
@@ -632,6 +632,49 @@ describe("admin collection membership", () => {
         }),
         401,
       );
+    });
+  });
+
+  describe("GET /admin/collections/{id}/items — what each member is called (#222)", () => {
+    it("🔴 names an entry, a term in the reader's language, and a person to who may read accounts", async () => {
+      const actor = await asAdminWithCapability(app, ["content:manage", "users:manage"]);
+      const id = await rail(actor.cookie);
+      const entry = await makeEntry();
+      const term = await makeTerm();
+      const user = await prisma.user.create({
+        data: { email: `named-${uid()}@x.com`, firstName: "Sara", lastName: "Karimi" },
+      });
+      await prisma.translation.create({
+        data: { entityType: "term", entityId: term.id, field: "name", locale: "fa", value: "کفش" },
+      });
+      const added = await add(actor.cookie, id, "entry", entry.id);
+      expect(added.json().item.name).toBe(entry.title);
+      await add(actor.cookie, id, "term", term.id);
+      await add(actor.cookie, id, "user", user.id);
+
+      const namesFor = async (cookie: string, locale: string) => {
+        const res = await app.inject({
+          method: "GET",
+          url: `${BASE}/${id}/items`,
+          headers: { cookie, "accept-language": locale },
+        });
+        return (res.json().items as { name: string | null }[]).map((item) => item.name);
+      };
+      expect(await namesFor(actor.cookie, "en")).toEqual([entry.title, term.name, "Sara Karimi"]);
+      expect(await namesFor(actor.cookie, "fa")).toEqual([entry.title, "کفش", "Sara Karimi"]);
+
+      const curator = await asAdminWithCapability(app, ["content:manage"]);
+      expect(await namesFor(curator.cookie, "en")).toEqual([entry.title, term.name, null]);
+
+      // Kept for a role the curator does not hold: still listed, no longer named.
+      const role = await prisma.role.create({
+        data: { key: "someone_else", name: "Someone else", level: 10, sortOrder: 900 },
+      });
+      await prisma.entry.update({
+        where: { id: entry.id },
+        data: { visibleToRoleIds: [role.id] },
+      });
+      expect(await namesFor(curator.cookie, "en")).toEqual([null, term.name, null]);
     });
   });
 

@@ -7,6 +7,7 @@ import {
   getWalletDetailForAdmin,
   getWalletForCustomer,
   listWalletsForCustomer,
+  listWalletsForStaff,
   type WalletDetail,
 } from "../../services/wallet/wallet.service.js";
 import { transferBetweenWalletsForCustomer } from "../../services/wallet/wallet-transfer.service.js";
@@ -21,6 +22,8 @@ import { entryKindOf, type WalletSummary } from "../../repositories/wallet/walle
 import type { WalletDirection } from "../../generated/prisma/client.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import { ValidationError } from "../../utils/app-error.js";
+import { adminAccess } from "../../services/authz/admin-access.js";
+import { assertSpeaksForTheInstance } from "../../services/authz/org-reach.js";
 
 /** Flatten a summary into the wire shape (settled/held/available alongside the row). */
 function toDto(summary: WalletSummary) {
@@ -124,19 +127,29 @@ export async function postWalletTransfer(
   return reply.header("cache-control", "private, no-store").code(201).send(view);
 }
 
-/** GET /admin/wallets?userId= — a customer's wallets, for staff. */
+/**
+ * GET /admin/wallets — a customer's wallets, or everybody's, for staff. A wallet
+ * is the instance's money, so everybody's are shown to whoever speaks for it.
+ */
 export async function adminGetUserWallets(
-  request: FastifyRequest<{ Querystring: { userId: string } & PageRequest }>,
+  request: FastifyRequest<{ Querystring: { userId?: string } & PageRequest }>,
   reply: FastifyReply,
 ) {
-  return reply.send(
-    walletsToDto(
-      // Staff reading does not provision (F-536).
-      await listWalletsForCustomer(request.query.userId, request.query, request.log, {
-        provision: false,
-      }),
-    ),
-  );
+  if (request.query.userId === undefined) {
+    assertSpeaksForTheInstance(
+      adminAccess(request.adminUser!, "users.list"),
+      "wallet.instance_only",
+    );
+  }
+  const page = await listWalletsForStaff(request.query, request.log);
+  return reply.send({
+    ...page,
+    wallets: page.wallets.map((one) => ({
+      ...toDto(one),
+      userId: one.wallet.ownerUserId,
+      user: one.user,
+    })),
+  });
 }
 
 /** POST /admin/wallets — open a named wallet for a customer. */

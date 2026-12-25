@@ -1,6 +1,11 @@
 import type { FastifyInstance } from "fastify";
-import { getAuditLogById, getAuditLogs } from "../../controllers/admin/audit.controller.js";
 import {
+  getAuditActions,
+  getAuditLogById,
+  getAuditLogs,
+} from "../../controllers/admin/audit.controller.js";
+import {
+  auditActionsResponseSchema,
   auditLogListResponseSchema,
   auditLogParamsSchema,
   auditLogResponseSchema,
@@ -23,6 +28,7 @@ export default function adminAuditLogRoutes(fastify: FastifyInstance) {
       actorId?: string;
       action?: string;
       targetType?: string;
+      targetId?: string;
       page?: number;
       pageSize?: number;
     };
@@ -32,7 +38,7 @@ export default function adminAuditLogRoutes(fastify: FastifyInstance) {
       onRequest: can_list,
       schema: {
         tags: ["admin-audit"],
-        summary: "List audit-log entries (paginated; filter by actor/action/targetType)",
+        summary: "List audit-log entries (paginated; filter by actor, action or target)",
         operationId: "listAuditLogs",
         security: [{ cookieAuth: [] }],
         querystring: listAuditLogsQuerySchema,
@@ -40,6 +46,26 @@ export default function adminAuditLogRoutes(fastify: FastifyInstance) {
       },
     },
     getAuditLogs,
+  );
+
+  // A static path, so `/:id` below never sees `actions`.
+  fastify.get(
+    "/actions",
+    {
+      onRequest: can_list,
+      schema: {
+        "x-stability": "experimental",
+        tags: ["admin-audit"],
+        summary: "The actions and kinds of record the log can be filtered by",
+        operationId: "listAuditActions",
+        description:
+          "What the list's `action` and `targetType` take on this instance: the codes of its " +
+          "kernel and of the modules it runs. Not a count: one may have no entry yet.",
+        security: [{ cookieAuth: [] }],
+        response: { 200: auditActionsResponseSchema, 401: errorRef, 403: errorRef },
+      },
+    },
+    getAuditActions,
   );
 
   fastify.get<{ Params: { id: string } }>(

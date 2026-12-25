@@ -497,18 +497,18 @@ balances: the drift guard and the daily reconciliation pass for both.
 
 Store credit can only be **minted by staff**, and every mutation is audited.
 
-| Method & path                    | What it does                                                                                |
-| -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `GET /admin/wallets?userId=`     | A customer's wallets.                                                                       |
-| `GET /admin/wallets/:id`         | One wallet + history (no owner check).                                                      |
-| `POST /admin/wallets`            | Open a named wallet for a customer.                                                         |
-| `POST /admin/wallets/:id/status` | Freeze / reactivate (a frozen wallet takes no spend, but credits still land).               |
-| `POST /admin/wallets/:id/adjust` | Credit/debit with a **mandatory reason** (audited); the ledger's funds check still applies. |
-| `POST /admin/wallets/backfill`   | Provision auto-wallets for all existing users (a one-off after enabling the module).        |
+| Method & path                    | What it does                                                                                       |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `GET /admin/wallets?userId=`     | A customer's wallets. Without `userId`, every wallet, for an operator who speaks for the instance. |
+| `GET /admin/wallets/:id`         | One wallet + history (no owner check).                                                             |
+| `POST /admin/wallets`            | Open a named wallet for a customer.                                                                |
+| `POST /admin/wallets/:id/status` | Freeze / reactivate (a frozen wallet takes no spend, but credits still land).                      |
+| `POST /admin/wallets/:id/adjust` | Credit/debit with a **mandatory reason** (audited); the ledger's funds check still applies.        |
+| `POST /admin/wallets/backfill`   | Provision auto-wallets for all existing users (a one-off after enabling the module).               |
 
 **Every wallet's deposits** (`/admin/wallet/deposits`, M81 T81.10, `experimental`):
 `GET /admin/wallet/deposits` lists the deposits of the whole instance, newest first, by cursor, and
-`GET /admin/wallet/deposits/{id}` reads one. `GET /admin/wallets` needs a `userId`, so until 2.0.0
+`GET /admin/wallet/deposits/{id}` reads one. `GET /admin/wallets` needed a `userId`, so until 2.0.0
 a deposit could be found only by somebody who knew whose it was. A row is what its owner reads,
 and `userId`. Filters: `status`, `userId`, `productKey` (the key the product had then), `method`
 (the payment method's key; a store is not one, and a deposit opened before 2.0.0 recorded none),

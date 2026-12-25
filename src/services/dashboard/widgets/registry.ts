@@ -1,5 +1,6 @@
 import { composedMap } from "../../../modules/composed.js";
 import { CAPABILITIES, type AnyCapability } from "../../authz/capabilities.js";
+import { grantsSpeakForTheInstance } from "../../authz/admin-access.js";
 import { effectiveCacheTtl } from "./define.js";
 import { widgetCategoryRank } from "./categories.js";
 import { widgetDescription, widgetTitle } from "./labels.js";
@@ -88,18 +89,42 @@ export function widgetFeatureOn(def: DashboardWidgetDefinition, features: Featur
   return !def.feature || features[def.feature] !== false;
 }
 
+/** Who is looking, as far as which widgets exist for them. */
+export interface WidgetViewer {
+  capabilities: Iterable<AnyCapability>;
+  grants: readonly string[];
+  organizationId: string;
+}
+
 /**
- * The registered widgets an admin holding `capabilities` may use on an instance
- * whose features stand at `features`. Pass the full capability list the auth
- * plugin resolved for this request (M33 T33.1e). `features` is required: a
- * default would be "every feature on", which is the gap #807 closed.
+ * Whether a widget exists for this operator: its feature is on, and one about
+ * the instance is asked for by somebody who speaks for it. Asked at every door,
+ * as the feature is, and before the capability: a refusal would say it is there.
+ */
+export function widgetExistsFor(
+  def: DashboardWidgetDefinition,
+  features: FeatureStates,
+  viewer: Pick<WidgetViewer, "grants" | "organizationId">,
+): boolean {
+  if (!widgetFeatureOn(def, features)) return false;
+  return (
+    def.answersFor?.kind !== "instance" ||
+    grantsSpeakForTheInstance(viewer, def.answersFor.permission)
+  );
+}
+
+/**
+ * The registered widgets this operator may use on an instance whose features
+ * stand at `features`, with the capabilities and grants the auth plugin
+ * resolved for the request (M33 T33.1e). `features` is required: a default
+ * would be "every feature on", which is the gap #807 closed.
  */
 export function widgetsForAdmin(
-  capabilities: readonly AnyCapability[],
+  viewer: WidgetViewer,
   features: FeatureStates,
 ): DashboardWidgetDefinition[] {
-  return filterWidgetsForCapabilities([...REGISTRY.values()], capabilities).filter((def) =>
-    widgetFeatureOn(def, features),
+  return filterWidgetsForCapabilities([...REGISTRY.values()], [...viewer.capabilities]).filter(
+    (def) => widgetExistsFor(def, features, viewer),
   );
 }
 

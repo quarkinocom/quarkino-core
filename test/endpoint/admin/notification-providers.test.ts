@@ -32,6 +32,9 @@ interface Field {
   max?: number;
   options?: string[];
   pattern?: string;
+  default?: string | number | boolean;
+  multiline?: boolean;
+  currencyKey?: string;
 }
 interface Provider {
   type: string;
@@ -203,7 +206,25 @@ describe("GET /admin/notifications/providers — #135: the provider catalogue", 
 
   it("#135: no secret value is in the catalogue: declarations only", async () => {
     const res = await get((await asAdmin(app)).cookie);
-    expect(res.body).not.toMatch(/"(value|default)"/);
+    expect(res.body).not.toMatch(/"value"/);
+    const fields = (res.json() as Catalogue).channels
+      .flatMap((ch) => ch.providers)
+      .flatMap((p) => p.configFields);
+    expect(fields.filter((f) => f.default !== undefined && f.secret)).toEqual([]);
+  });
+
+  it("🔴 S8 a form is told what to start with, what is money and what has several lines (#222)", async () => {
+    const c = await catalogue();
+    expect(field(c, "EMAIL_SMTP", "port").default).toBe(587);
+    for (const type of ["SMS_TWILIO", "SMS_IPPANEL"]) {
+      const price = field(c, type, "pricePerMessageMinor");
+      expect(price).toMatchObject({ default: 0, currencyKey: "currencyCode" });
+      expect(field(c, type, price.currencyKey!).default).toMatch(/^[A-Z]{3}$/);
+    }
+    expect(field(c, "PUSH_FCM", "privateKey")).toMatchObject({ kind: "secret", multiline: true });
+    // Said only where it is declared.
+    expect(field(c, "EMAIL_SMTP", "host")).not.toHaveProperty("default");
+    expect(field(c, "EMAIL_SMTP", "host")).not.toHaveProperty("multiline");
   });
 
   it("#135: refuses a guest (401) and a customer (403)", async () => {

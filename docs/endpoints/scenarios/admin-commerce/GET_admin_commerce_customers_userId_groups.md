@@ -34,10 +34,11 @@ would make "this customer is ungrouped" indistinguishable from "this customer is
 
 ## Scenarios
 
-| #   | Class  | Scenario                           | Expect                                                 |
-| --- | ------ | ---------------------------------- | ------------------------------------------------------ |
-| 1   | 200    | a customer in no group             | `groups: []`, not a 404                                |
-| 2   | 200    | after an assignment                | the group's key                                        |
-| 3   | 404    | a user who does not exist          | 404                                                    |
-| 4   | 403 🔴 | an admin holding `settings:manage` | 403 — configuring the shop is not administering people |
-| 5   | 401    | no cookie                          | 401                                                    |
+| #   | Class  | Scenario                                                    | Expect                                                                                                    |
+| --- | ------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 1   | 200    | a customer in no group                                      | `groups: []`, not a 404                                                                                   |
+| 2   | 200    | after an assignment                                         | the group's key                                                                                           |
+| 6   | 200    | in no group; then assigned; then put in the default by hand | `effective` is the default with `implicit: true`; the assigned one; the default, `implicit: false` (#222) |
+| 3   | 404    | a user who does not exist                                   | 404                                                                                                       |
+| 4   | 403 🔴 | an admin holding `settings:manage`                          | 403 — configuring the shop is not administering people                                                    |
+| 5   | 401    | no cookie                                                   | 401                                                                                                       |

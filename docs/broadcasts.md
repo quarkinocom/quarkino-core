@@ -223,6 +223,10 @@ export const boughtRecently = defineBroadcastAudience<{ days: number }>({
 contributes: { broadcastAudiences: [boughtRecently] },
 ```
 
+A parameter that takes one of a list says so with `paramOptions: (locale) => ({ name: [{ value, label }] })`.
+The list of broadcasts answers it beside the audience, so a form offers a choice: `with_identity` answers the
+identity providers composed here this way.
+
 What the definition is held to, at boot, by the composition:
 
 - `key` is `<unit>.<name>` for the unit that declares it (bare words are the kernel's), and has one

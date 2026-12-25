@@ -255,7 +255,13 @@ export const reportScheduleListResponseSchema = {
 export const reportScheduleListQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { ...paginationQueryProperties },
+  properties: {
+    enabled: {
+      type: "boolean",
+      description: "Only schedules that are on, or off. Left out, both.",
+    },
+    ...paginationQueryProperties,
+  },
 } as const;
 
 export const reportScheduleRunsResponseSchema = {

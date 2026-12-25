@@ -365,6 +365,28 @@ describe("PUT /admin/orders/drafts/{id}/lines/{lineId}/price — a price agreed 
     expect(after.overrideBy).toBe(adminId);
   });
 
+  it("🔴 #222 — a line says what it is charged: the agreed price times how many, else the catalogue's", async () => {
+    const draft = await openDraft("SERVICE", 100000);
+    const line = await lineOf(draft.id);
+    await prisma.orderLine.update({ where: { id: line.id }, data: { quantity: 3 } });
+    const lineTotal = async (path = "/admin/orders/drafts") => {
+      const res = await send("GET", `${path}/${draft.id}`, undefined, { cookie: adminCookie });
+      expect([res.statusCode, res.body]).toEqual([200, res.body]);
+      return res.json().order.lines[0].lineTotalCents;
+    };
+    expect(await lineTotal()).toBe(300000);
+
+    await send(
+      "PUT",
+      `/admin/orders/drafts/${draft.id}/lines/${line.id}/price`,
+      { unitPriceCents: 80000, reason: REASON },
+      await M(draft.id),
+    );
+    expect(await lineTotal()).toBe(240000);
+    // The order's own page says the same.
+    expect(await lineTotal("/admin/orders")).toBe(240000);
+  });
+
   it("puts the catalogue price back when the override is null", async () => {
     const draft = await openDraft("SERVICE", 100000);
     const line = await lineOf(draft.id);

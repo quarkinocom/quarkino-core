@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1599 keys.
+1602 keys.
 
-## kernel (741)
+## kernel (742)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -532,6 +532,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `security.2fa_not_enabled`                           | 400      | `BAD_REQUEST`                             |
 | `security.2fa_setup_first`                           | 400      | `BAD_REQUEST`                             |
 | `security.code_invalid`                              | 400      | `BAD_REQUEST`                             |
+| `security.instance_only`                             | 403      | `FORBIDDEN`                               |
 | `security.invalid_two_factor_challenge`              | 401      | `UNAUTHORIZED`                            |
 | `security.password_incorrect`                        | 400      | `BAD_REQUEST`                             |
 | `security.second_factor_is_the_instances`            | 403      | `FORBIDDEN`                               |
@@ -768,7 +769,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (343)
+## commerce (344)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -1095,6 +1096,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `shipping.slot_invalid`                     | 422           | `VALIDATION_FAILED`                                      |
 | `shipping.slot_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `shipping.window_invalid`                   | 422           | `VALIDATION_FAILED`                                      |
+| `shipping.zone_key_exists`                  | 409           | `CONFLICT`                                               |
 | `shipping.zone_not_found`                   | 404           | `NOT_FOUND`                                              |
 | `tax.class_exists`                          | 409           | `CONFLICT`                                               |
 | `tax.class_filter_unknown`                  | 422           | `VALIDATION_FAILED`                                      |
@@ -1598,7 +1600,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `payments.reject_reason_required`        | 422           | `VALIDATION_FAILED`                                     |
 | `payments.return_url_not_allowed`        | 422           | `VALIDATION_FAILED`                                     |
 
-## wallet (45)
+## wallet (46)
 
 | Key                                   | Status   | Code                            |
 | ------------------------------------- | -------- | ------------------------------- |
@@ -1623,6 +1625,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `wallet.idempotency_key_mismatch`     | 422      | `VALIDATION_FAILED`             |
 | `wallet.idempotency_key_required`     | 400      | `BAD_REQUEST`                   |
 | `wallet.idempotency_mismatch`         | 409      | `CONFLICT`                      |
+| `wallet.instance_only`                | 403      | `FORBIDDEN`                     |
 | `wallet.insufficient_funds`           | 409      | `CONFLICT`                      |
 | `wallet.invalid_amount`               | 400, 409 | `BAD_REQUEST`, `CONFLICT`       |
 | `wallet.invalid_range`                | 400      | `BAD_REQUEST`                   |

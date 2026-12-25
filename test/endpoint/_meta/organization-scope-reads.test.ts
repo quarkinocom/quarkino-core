@@ -1472,6 +1472,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "above. A policy is instance-wide, so narrowing this would let one organisation delete the " +
     "rule another organisation's assets were accepted under, and the count would report zero " +
     "while stranding them.",
+  "upload-policy.repository.ts → countAssetsByPolicy":
+    "the same count for a page of policies (#222), so the list and the single read say one number: " +
+    "a total of files per instance-wide rule, with no file and no organisation named.",
 
   // --- the system acting as itself ----------------------------------------
   "order-workflow.repository.ts → findOrdersDueForAutoTransition":

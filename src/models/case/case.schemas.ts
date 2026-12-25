@@ -53,6 +53,13 @@ export const adminCaseListQuerySchema = {
     status: { type: "string", maxLength: 64 },
     contentTypeId: { type: "string", maxLength: 64 },
     assignedToId: { type: "string", maxLength: 64 },
+    waiting: {
+      type: "boolean",
+      const: true,
+      description:
+        "Only cases sent in and not yet finished: the ones the menu's badge counts. Which " +
+        "states finish a case is its type's own configuration.",
+    },
     ...paginationQueryProperties,
   },
 } as const;

@@ -8,7 +8,7 @@ import {
   type UserCountScope,
 } from "../../../repositories/dashboard/dashboard-users.repository.js";
 import { recentLoginAttempts } from "../../../repositories/dashboard/dashboard-security.repository.js";
-import { buildDaySeries, previousRange } from "../range.js";
+import { buildDaySeries, changeFrom, previousRange } from "../range.js";
 import { defineDashboardWidget } from "./define.js";
 import type { DashboardWidgetDefinition } from "./types.js";
 
@@ -31,6 +31,10 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
     icon: "user-plus",
     category: "users",
     capability: "users:manage",
+    answersFor: {
+      kind: "shared",
+      because: "the users list answers with every account to whoever may open it",
+    },
     kind: "stat",
     sizes: ["M", "L"],
     configurable: false,
@@ -46,7 +50,7 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
       return {
         kind: "stat",
         value: current,
-        delta: current - previous,
+        ...changeFrom(current, previous),
         deltaLabel: `vs previous ${ctx.range.days}d`,
         spark: series.map((p) => p.v),
       };
@@ -62,6 +66,10 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
     icon: "hash",
     category: "users",
     capability: "users:manage",
+    answersFor: {
+      kind: "shared",
+      because: "the users list answers with every account to whoever may open it",
+    },
     kind: "stat",
     sizes: ["S", "M"],
     configurable: true,
@@ -94,6 +102,10 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
     icon: "users",
     category: "users",
     capability: "users:manage",
+    answersFor: {
+      kind: "shared",
+      because: "the users list answers with every account to whoever may open it",
+    },
     kind: "list",
     sizes: ["S", "M"],
     configurable: false,
@@ -132,6 +144,10 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
     icon: "user-check",
     category: "users",
     capability: "users:manage",
+    answersFor: {
+      kind: "shared",
+      because: "the users list answers with every account to whoever may open it",
+    },
     kind: "list",
     sizes: ["M", "L"],
     configurable: false,
@@ -160,6 +176,7 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
     icon: "log-in",
     category: "security",
     capability: "audit:read",
+    answersFor: { kind: "instance", permission: "security.list" },
     kind: "list",
     sizes: ["M", "L"],
     configurable: false,
@@ -190,6 +207,7 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
     icon: "shield",
     category: "security",
     capability: null, // any admin may see their OWN security summary
+    answersFor: { kind: "self" },
     kind: "list",
     sizes: ["M", "L"],
     configurable: false,

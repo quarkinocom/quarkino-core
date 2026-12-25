@@ -48,6 +48,7 @@ neither is the other.
 | S6  | `?parentId=` (empty)                                                                   | the roots, and only the roots                                                                 | list               |
 | S7  | `?createdFrom=1405-01-01&dateCalendar=jalali`                                          | bounded at the instance's midnight, not UTC's                                                 | list               |
 | S8  | a civil day the Persian calendar does not have; a calendar the contract never declared | refused rather than rolled; refused rather than ignored                                       | validation         |
+| S10 | the roots, read in Persian, one translated and holding a child                         | `name` as written, `displayName` in Persian, `childCount` with retired children counted       | locale · happy     |
 | S9  | `?isActive=false` · `?isActive=true` · `?packKey=ir`                                   | the retired place only · the others · the pack's row, with `sourceKey`, `packKey`, `isActive` | list               |
 
 Rows S5–S8 are proved by the blocks this file already carried from M54 T54.4 and are referenced rather

@@ -3,6 +3,7 @@ import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
 import { walletEvents } from "../../services/notifications/events/wallet.events.js";
 import { walletsForNewAccounts } from "../../services/wallet/new-account.decorator.js";
 import { walletBalancesMergeStep } from "../../services/wallet/account-merge.step.js";
+import { balancesOfPerson } from "../../services/wallet/person-summary.js";
 import { WALLET_TRANSLATABLES } from "../../services/wallet/wallet.translatables.js";
 import { cafebazaarReceiptProvider } from "../../services/wallet/stores/cafebazaar.receipt-provider.js";
 import { WALLET_ENTRY_KINDS, WALLET_OWN_ENTRY_KINDS } from "./public/entry-kinds.js";
@@ -63,4 +64,6 @@ export const WALLET_DOMAIN = {
   // M81 T81.12: what a merge of two accounts does with a balance: it moves
   // through the ledger, or the merge does not happen.
   accountMergeSteps: [walletBalancesMergeStep],
+  // #222: what a person's wallets hold, on their page.
+  personSummaries: [balancesOfPerson],
 } satisfies Contributions;

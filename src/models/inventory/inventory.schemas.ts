@@ -269,6 +269,7 @@ export const adminUnitSchema = {
   additionalProperties: false,
   required: [
     "id",
+    "organizationId",
     "code",
     "isImplicit",
     "position",
@@ -288,6 +289,12 @@ export const adminUnitSchema = {
   ],
   properties: {
     id: { type: "string" },
+    organizationId: {
+      type: "string",
+      description:
+        "The organisation the stock is in. Its locations are the ones a transfer of this unit " +
+        "takes (`GET /admin/inventory/locations`).",
+    },
     code: { type: ["string", "null"] },
     /** The unit the product itself is, minted with it; false on a variant (M79). */
     isImplicit: { type: "boolean" },
@@ -562,6 +569,35 @@ export const stockLocationListResponseSchema = {
           isDefault: {
             type: "boolean",
             description: "The location a movement lands in when nothing names one.",
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+/**
+ * `GET /admin/inventory/units/{id}/locations` (#172). Not paginated: the
+ * locations of one organisation, as the list of locations is not.
+ */
+export const unitLocationListResponseSchema = {
+  type: "object",
+  required: ["productUnitId", "locations"],
+  properties: {
+    productUnitId: { type: "string" },
+    locations: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "key", "name", "isDefault", "quantity"],
+        properties: {
+          id: { type: "string" },
+          key: { type: "string" },
+          name: { type: "string" },
+          isDefault: { type: "boolean" },
+          quantity: {
+            type: "integer",
+            description: "What the location holds, in the unit of measure's smallest increment.",
           },
         },
       },

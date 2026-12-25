@@ -42,6 +42,34 @@ export const faCoupon: Readonly<Record<string, string>> = {
   "coupon.rulebook_not_found": "دفترچه قوانین کوپن پیدا نشد.",
   "coupon.rulebook_version_immutable":
     "نسخه {version} منتشر شده و قابل تغییر نیست. نسخه جدیدی منتشر کنید.",
+  // What is wrong with one rule, shown at its setting (#222): the English sentences the
+  // refusal has always used, not yet translated.
+  "coupon.rules_not_a_list": "rules must be an array.",
+  "coupon.rule_malformed": "rules[{index}] must be an object with a string type.",
+  "coupon.rule_type_unknown": 'rules[{index}]: unknown rule type "{type}".',
+  "coupon.rule_config_malformed": "rules[{index}].config must be an object.",
+  "coupon.rule_config_invalid": "{reason}",
+  "coupon.rule_setting_required": "{field} is required.",
+  "coupon.rule_setting_unknown": 'unknown key "{field}". This rule takes: {known}.',
+  "coupon.rule_takes_no_settings": 'unknown key "{field}": this rule takes no configuration.',
+  "coupon.rule_setting_one_of": "{field} must be one of: {options}.",
+  "coupon.rule_setting_text": "{field} must be a non-empty string.",
+  "coupon.rule_setting_text_list": "{field} must be a non-empty array of strings.",
+  "coupon.rule_setting_rows": "{field} must be a non-empty array of objects.",
+  "coupon.rule_setting_whole": "{field} must be a whole number.",
+  "coupon.rule_setting_whole_at_least": "{field} must be a whole number of at least {min}.",
+  "coupon.rule_setting_whole_between": "{field} must be a whole number between {min} and {max}.",
+  "coupon.rule_setting_date": "{field} must be an ISO date.",
+  "coupon.rule_scope_empty": "name at least one include or exclude list.",
+  "coupon.rule_window_inverted": "the end of the window must come after its start.",
+  "coupon.rule_limit_empty":
+    "name a maxTotal, a maxPerCustomer, or both — a USAGE_LIMIT with neither caps nothing.",
+  "coupon.rule_currency_empty": "name a currency, or a list in `in`.",
+  "coupon.rule_group_empty": "name a group list in `in` or `notIn`.",
+  "coupon.rule_country_empty": "name a country list in `in` or `notIn`.",
+  "coupon.rule_tier_empty": "{field} must name a percent or a cents amount.",
+  "coupon.rule_gift_not_added":
+    "a gift is not added to the order by itself; use BUY_X_GET_Y at 100% off for a free item.",
   "coupon.rulebook_draft_invalid": "این پیش‌نویس قابل انتشار نیست: {reason}",
   "coupon.not_in_audience":
     "\u0627\u06cc\u0646 \u06a9\u062f \u0645\u062e\u0635\u0648\u0635 \u06af\u0631\u0648\u0647 \u062e\u0627\u0635\u06cc \u0627\u0632 \u0645\u0634\u062a\u0631\u06cc\u0627\u0646 \u0627\u0633\u062a.",

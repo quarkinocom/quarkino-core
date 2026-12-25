@@ -273,6 +273,8 @@ describe("the root is unchanged, and modules come after it (AC9)", () => {
       "securityPlugin",
       "corsPlugin",
       "rateLimitPlugin",
+      // #222: before the routes whose lists declare counts.
+      "list-counts",
       "multipartPlugin",
       "authPlugin",
       // M81 T81.13: a service client's key, after the plugin whose guards it stands beside.

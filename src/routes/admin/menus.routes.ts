@@ -17,6 +17,7 @@ import {
   menuDetailResponseSchema,
   menuItemParamsSchema,
   menuItemResponseSchema,
+  menuListQuerySchema,
   menuListResponseSchema,
   menuResponseSchema,
   reorderItemsBodySchema,
@@ -26,7 +27,6 @@ import {
 import { errorRef } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import type { MenuLayout, MenuLinkType } from "../../generated/prisma/enums.js";
-import { ascendingListQuerySchema } from "../../models/list.schemas.js";
 
 interface MenuBody {
   slug?: string;
@@ -76,7 +76,7 @@ export default function adminMenuRoutes(fastify: FastifyInstance) {
         tags: [tag],
         summary: "List menus (paginated)",
         operationId: "listMenus",
-        querystring: ascendingListQuerySchema,
+        querystring: menuListQuerySchema,
         security: sec,
         response: { 200: menuListResponseSchema, 400: errorRef, 401: errorRef, 403: errorRef },
       },

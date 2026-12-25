@@ -16,6 +16,7 @@ import {
 } from "../../../../src/services/admin-nav/define.js";
 import { defineAdminSearchProvider } from "../../../../src/services/admin-search/define.js";
 import { defineIdentityProvider } from "../../../../src/services/identity/define.js";
+import { definePersonSummary } from "../../../../src/services/user/person-summary.js";
 import { defineAccountMergeStep } from "../../../../src/services/account/merge/define.js";
 import { defineAssistAction } from "../../../../src/services/assist/define.js";
 import {
@@ -521,6 +522,13 @@ export const sampleIdentityProvider = defineIdentityProvider({
  * that names a person, so it does nothing; what it proves is that a unit's
  * step is among those a merge runs.
  */
+export const samplePersonSummary = definePersonSummary({
+  key: "sample.probes",
+  permission: "users.view",
+  forList: (ids) => Promise.resolve(new Map(ids.map((id) => [id, { count: 7 }]))),
+  forPerson: () => Promise.resolve({ count: 7 }),
+});
+
 export const sampleMergeStep = defineAccountMergeStep({
   key: "sample.probes",
   order: 950,
@@ -979,6 +987,7 @@ export const SAMPLE_CONTRIBUTIONS: Contributions = {
   realtimePrincipals: [samplePrincipal],
   identityProviders: [sampleIdentityProvider],
   accountMergeSteps: [sampleMergeStep],
+  personSummaries: [samplePersonSummary],
   notificationChannelProviders: [sampleChannelProvider],
   auditActions: [sampleAuditAction],
   clientScopes: [sampleClientScope],

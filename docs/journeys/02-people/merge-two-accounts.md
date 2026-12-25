@@ -1,8 +1,8 @@
 # Merge two accounts
 
 One person signed in with an email on one day and with a messenger on another, and has two accounts,
-two carts, perhaps two balances. An operator makes one of the two. It cannot be undone, and there is
-no look before.
+two carts, perhaps two balances. An operator makes one of the two. It cannot be undone, so
+there is a look before.
 
 ## Who, and what must be true first
 
@@ -34,12 +34,13 @@ flowchart TD
 **Where they are.** Two pages of the same person, side by side: identifiers, orders, balances,
 memberships. The operator decides which stays: the one whose email and sign-in the person wants to keep.
 
-1. They look at what would stand in the way: holds and freezes in the wallet (`13-money`), memberships.
-   No operation answers this in one call.
-2. On the one that stays, "Absorb another", pick the other, write the reason →
-   `POST /admin/users/{id}/absorb` `{ fromUserId, reason }`; `{id}` survives.
+1. On the one that stays, "Absorb another", pick the other, write the reason →
+   `POST /admin/users/{id}/absorb` `{ fromUserId, reason, dryRun: true }`; `{id}` survives. The merge is run and
+   rolled back → 200 `{ absorbed, moved, steps, dryRun: true }`: how many rows of each kind would change hands, and in `steps` what a merge step moves itself, the addresses among them. What would
+   stand in the way answers as it would for the merge itself. Nothing is written, and nobody is told.
+2. They confirm → the same without `dryRun`.
 3. 403 `STEP_UP_REQUIRED` → the proof → again, with the same body.
-4. 200 `{ fromUserId, intoUserId, absorbed: true }` → the panel opens the survivor and reads it fresh.
+4. 200 `{ fromUserId, intoUserId, absorbed: true, moved }` → the panel opens the survivor and reads it fresh.
 
 **Result.** One account. What moved [src/services/account/merge/plan.ts]: orders and what belongs to
 them, addresses, contact phones, the cart (the survivor's wins where both have one), engagement, saved
@@ -67,6 +68,7 @@ account's names, its profile answers, its consent and its language.
 | A hold on the absorbed balance                     | 409 `account.merge_blocked`, reason `wallet_hold`                                            | "Money is reserved"          | Finish or release the purchase, then again            |
 | A frozen wallet there                              | 409, reason `wallet_frozen`                                                                  | —                            | Unfreeze                                              |
 | Two active memberships of one category             | 409, reason `membership_conflict`                                                            | —                            | End one                                               |
+| Only a look (`dryRun`)                             | 200, or the refusal the merge would meet; it asks for the same step-up                       | What would move              | Confirm, or clear the way                             |
 | The answer is lost, pressed again                  | 200 `absorbed: false`, no money moves twice                                                  | "Already done"               | Read the survivor                                     |
 | The wrong one survived                             | There is no way back                                                                         | —                            | **Dead end**                                          |
 | The other direction afterwards                     | 403 `account_closed`                                                                         | —                            | —                                                     |
@@ -90,8 +92,8 @@ account's order finds the moved order by its own id.
 
 ## Seen as a product
 
-1. No preview. The plan is fixed and every step could count: what moves, what is lost, which identifiers
-   stop working, what blocks. For an act without a way back this is the first thing to build.
+1. **Partly fixed (#222):** `dryRun` answers what moves and what blocks. What is lost, and which identifiers stop
+   working, it does not say: the panel tells it in words.
 2. Names, profile answers and consent of the absorbed account vanish, also where the survivor has none.
    Checked: no step takes them, and the tombstone is scrubbed. Losing a **refusal** of marketing on the
    absorbed side is a question of law as well.

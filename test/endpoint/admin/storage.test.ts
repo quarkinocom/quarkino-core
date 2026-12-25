@@ -466,6 +466,21 @@ describe("GET /admin/storage/status — S9, the status read", () => {
     expect(local.objects.assets).toBe(2);
   });
 
+  it("🔴 names the upload rules that point at each location (#222)", async () => {
+    const admin = await asAdmin(app);
+    await send(admin.cookie, "POST", `${BASE}/locations`, body);
+    const { id, key, name } = await prisma.uploadPolicy.update({
+      where: { key: "default" },
+      data: { storageTarget: "archive" },
+    });
+    const { locations } = (await send(admin.cookie, "GET", `${BASE}/status`)).json() as {
+      locations: { name: string; uploadPolicies: unknown[] }[];
+    };
+    const rulesAt = (at: string) => locations.find((l) => l.name === at)?.uploadPolicies;
+    expect(rulesAt("archive")).toEqual([{ id, key, name }]);
+    expect(rulesAt("local")).toEqual([]);
+  });
+
   it("🔴 says a location that refuses its canary is not reachable (#178)", async () => {
     // No canary yet, and the store refuses the write: the probe answers false, and the
     // status says so rather than taking the location's word.

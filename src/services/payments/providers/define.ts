@@ -1,3 +1,4 @@
+import { GATEWAY_REGISTRATIONS } from "./types.js";
 import type { PaymentProvider, PaymentProviderField } from "./types.js";
 
 /**
@@ -75,6 +76,18 @@ export function definePaymentProvider(provider: PaymentProvider): PaymentProvide
         );
       }
     }
+  }
+  const registrations: unknown = provider.registrations;
+  if (
+    registrations !== undefined &&
+    !(
+      Array.isArray(registrations) &&
+      registrations.every((one) => (GATEWAY_REGISTRATIONS as readonly unknown[]).includes(one))
+    )
+  ) {
+    throw new Error(
+      `${name} declares \`registrations\` that are not of ${GATEWAY_REGISTRATIONS.join(", ")}.`,
+    );
   }
   for (const list of ["credentialFields", "settingFields"] as const) {
     const fields: unknown = provider[list];

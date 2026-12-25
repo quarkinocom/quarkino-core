@@ -96,20 +96,20 @@ describe("dashboard aggregates cover one organisation only (AC1)", () => {
     await paidOrder(orgA, 1000);
     await paidOrder(orgB, 7777);
 
-    expect(await commerce.revenueBetween(SINCE, UNTIL, orgA, null)).toBe(1000);
+    expect(await commerce.revenueByCurrency(SINCE, UNTIL, orgA)).toEqual(new Map([["EUR", 1000]]));
     // The counterfactual. Without it, a narrowing bug that returned zero for
     // everyone would pass the assertion above.
-    expect(await commerce.revenueBetween(SINCE, UNTIL, orgB, null)).toBe(7777);
+    expect(await commerce.revenueByCurrency(SINCE, UNTIL, orgB)).toEqual(new Map([["EUR", 7777]]));
   });
 
   it("revenue per day: the raw-SQL aggregate narrows too", async () => {
     await paidOrder(orgA, 1000);
     await paidOrder(orgB, 7777);
 
-    const a = await commerce.revenuePerDay(SINCE, UNTIL, orgA, "UTC", null);
-    const b = await commerce.revenuePerDay(SINCE, UNTIL, orgB, "UTC", null);
-    expect([...a.values()]).toEqual([1000]);
-    expect([...b.values()]).toEqual([7777]);
+    const a = await commerce.revenuePerDayByCurrency(SINCE, UNTIL, orgA, "UTC");
+    const b = await commerce.revenuePerDayByCurrency(SINCE, UNTIL, orgB, "UTC");
+    expect([...a.get("EUR")!.values()]).toEqual([1000]);
+    expect([...b.get("EUR")!.values()]).toEqual([7777]);
   });
 
   it("order counts by status count only the acting organisation's orders", async () => {

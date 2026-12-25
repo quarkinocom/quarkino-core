@@ -45,12 +45,13 @@ that the person had been a customer here, which is the fact the erasure exists t
 The nesting is why S2 reads the whole body rather than the top level: `user` is safe on its own and
 the addresses hanging off it are a second object nobody re-checks.
 
-| #   | Given / When                                      | Then                                                      | Class              |
-| --- | ------------------------------------------------- | --------------------------------------------------------- | ------------------ |
-| S1  | a customer with one address                       | 200; counts, the address book, and the profile fields     | happy              |
-| S2  | 🔴 the whole body, at every depth                 | no credential key anywhere, and no `$argon2` substring    | happy              |
-| S3  | an id nobody has, then an id that has been erased | 404 both times — the same answer, so nothing is confirmed | notfound           |
-| S4  | an admin without `users:manage`, then no session  | 403 then 401                                              | unauth + forbidden |
+| #   | Given / When                                                                                       | Then                                                                                                                               | Class              |
+| --- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | a customer with one address                                                                        | 200; counts, the address book, and the profile fields                                                                              | happy              |
+| S2  | 🔴 the whole body, at every depth                                                                  | no credential key anywhere, and no `$argon2` substring                                                                             | happy              |
+| S3  | an id nobody has, then an id that has been erased                                                  | 404 both times — the same answer, so nothing is confirmed                                                                          | notfound           |
+| S4  | an admin without `users:manage`, then no session                                                   | 403 then 401                                                                                                                       | unauth + forbidden |
+| S5  | 🔴 orders in two currencies, two wallets; a reader without orders; an operator of one organisation | 200 with `summaries`: a row per currency; no orders; the orders of that organisation. `test/endpoint/admin/user-summaries.test.ts` | happy · ownership  |
 
 **Not applicable:** `validation`, `round-trip`, `conflict` (read-only), `ownership`, `list`, `locale`,
 `feature-gate`, `ratelimit`.

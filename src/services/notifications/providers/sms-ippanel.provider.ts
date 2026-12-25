@@ -58,6 +58,9 @@ export const IPPANEL_API_BASE = "https://edge.ippanel.com/v1";
 // so a hanging vendor fails the job rather than holding a worker slot.
 const REQUEST_TIMEOUT_MS = 15_000;
 
+/** What a price is read in when the channel names no currency. */
+const DEFAULT_CURRENCY = "IRR";
+
 const CONFIG_FIELDS: readonly ChannelConfigField[] = [
   {
     // From the gateway's panel: Developers > Access Keys. It does not expire,
@@ -87,6 +90,8 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     required: false,
     // Minor units of the stated currency: a price is not negative.
     min: 0,
+    default: 0,
+    currencyKey: "currencyCode",
   },
   {
     name: "currencyCode",
@@ -95,6 +100,7 @@ const CONFIG_FIELDS: readonly ChannelConfigField[] = [
     required: false,
     pattern: /^[A-Z]{3}$/,
     patternMessageKey: "notification.config.pattern.currency_code",
+    default: DEFAULT_CURRENCY,
   },
 ];
 
@@ -121,7 +127,8 @@ function parseConfig(config: unknown): IppanelConfig {
     apiKey,
     fromNumber,
     pricePerMessageMinor: Number.isFinite(price) && price > 0 ? Math.floor(price) : 0,
-    currencyCode: typeof c.currencyCode === "string" ? c.currencyCode.toUpperCase() : "IRR",
+    currencyCode:
+      typeof c.currencyCode === "string" ? c.currencyCode.toUpperCase() : DEFAULT_CURRENCY,
   };
 }
 

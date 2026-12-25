@@ -225,6 +225,11 @@ describe("the FTS branch and the plain branch agree, dimension by dimension (#67
     // value here fails the assertion below rather than being skipped, so a new
     // one cannot slip through un-exercised.
     await prisma.entry.updateMany({ where: { id: { in: [b.id, c.id] } }, data: { authorId } });
+    const soon = new Date(Date.now() + 86_400_000);
+    await prisma.entry.update({
+      where: { id: b.id },
+      data: { scheduledPublishAt: soon, scheduledUnpublishAt: soon },
+    });
 
     const values: Record<string, string> = {
       createdBy: authorId,
@@ -236,6 +241,8 @@ describe("the FTS branch and the plain branch agree, dimension by dimension (#67
       updatedTo: "2099-01-01",
       publishedFrom: "2026-01-01",
       publishedTo: "2099-01-01",
+      // #222: a date still to come, which `b` alone has.
+      schedule: "publish",
       // Not a filter on its own: it changes how the bounds beside it are read
       // (#708). So its value carries one — a Persian day that `a`, published in
       // 2020, falls before and `b` and `c`, published today, fall after. Both
@@ -259,6 +266,10 @@ describe("the FTS branch and the plain branch agree, dimension by dimension (#67
         `${dimension}: the search branch answered a different set from the plain branch`,
       ).toEqual(plain.body.entries?.map((e) => e.id).sort());
       expect(searched.body.total, `${dimension}: totals disagree`).toBe(plain.body.total);
+    }
+    for (const schedule of ["publish", "unpublish"]) {
+      const { body } = await list(`q=zephyr&schedule=${schedule}`);
+      expect(body.entries?.map((e) => e.id)).toEqual([b.id]);
     }
   });
 

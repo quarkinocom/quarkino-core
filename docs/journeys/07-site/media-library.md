@@ -38,7 +38,8 @@ flowchart TD
 **Where they are.** Content, Media; or the picker inside an entry.
 
 1. → `GET /admin/media/` with `kind` (`IMAGE`, `VIDEO`, `RAW`, `SVG`), `q` (name, folder, and the texts in
-   the enabled languages), `folder` or `unfiled=true`, `mimeFamily`, dates; newest first, or by name or
+   the enabled languages), `folder` or `unfiled=true`, `mimeFamily`, `missingAltText=true` (pictures with
+   no alt text in the default language), dates; newest first, or by name or
    size; 20 a page, at most 100.
 2. The folders at the side → `GET /admin/media/folders` → name and count.
 3. Open → `GET /admin/media/{id}` → address, sizes, dimensions, texts, folder, focus, poster, and
