@@ -401,3 +401,21 @@ export const PAYMENT_RECHECK_INTERVAL_MS = 3 * 60_000;
  * of such a message within this, plus the sweep's 5 s grace.
  */
 export const HELPDESK_REPUBLISH_INTERVAL_MS = 30 * 1000;
+/** #182 C8: the routing sweep, the safety net under every routing trigger. */
+export const HELPDESK_ROUTE_INTERVAL_MS = 30 * 1000;
+/** #182 C8: the departed-owner sweep, once a day beside the membership event. */
+export const HELPDESK_UNASSIGN_DEPARTED_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * #182 C12 (D-011 §4.8): how often `helpdesk.retention` runs, nightly: the
+ * purge of closed conversations past `helpdesk_retention_days`, and the guest
+ * backstop's notices and purge, whose own clock is counted in days.
+ */
+export const HELPDESK_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/**
+ * #182 C11 (`ticketing-technical.md` §8): how often `helpdesk.auto-close` and
+ * `helpdesk.pending-auto-solve` look for tickets to move. Hourly: their windows
+ * are counted in days, so a ticket moves within an hour of its due time.
+ */
+export const HELPDESK_AUTO_CLOSE_INTERVAL_MS = 60 * 60 * 1000;
+export const HELPDESK_PENDING_AUTO_SOLVE_INTERVAL_MS = 60 * 60 * 1000;

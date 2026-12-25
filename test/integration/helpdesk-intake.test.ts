@@ -36,6 +36,8 @@ const {
 const { HELPDESK_MESSAGE_BODY_MAX } =
   await import("../../src/services/helpdesk/core/message.service.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { listMessages } = await import("../../src/services/helpdesk/core/conversation.service.js");
+const { deskMessage } = await import("../../src/services/helpdesk/realtime/events.js");
 
 await composeFirstParty();
 
@@ -339,6 +341,56 @@ describe("a form's submission opens a ticket (#182 C7)", () => {
       answers: [{ label: "Note", value: "x".repeat(20_000) }],
     });
     expect(Array.from(long)).toHaveLength(HELPDESK_MESSAGE_BODY_MAX);
+  });
+});
+
+describe("what the desk shows of a signed-in submitter (#182 T1)", () => {
+  it("a form sent as 'Local' by an account called 'Global': the desk's thread and event name no account", async () => {
+    const org = await organization();
+    const f = await form(org.id);
+    await switchOn(org.id, f.id);
+    const u = await prisma.user.create({
+      data: { email: `global-${unique()}@example.test`, firstName: "Global", lastName: "Account" },
+    });
+    const submission = await createSubmission({
+      formId: f.id,
+      organizationId: org.id,
+      userId: u.id,
+      contactName: "Local",
+      contactEmail: `local-${unique()}@example.test`,
+      contactPhone: null,
+      valuesJson: [{ key: "topic", label: "Topic", type: "TEXT", value: "Where is it?" }],
+      ipAddress: null,
+      userAgent: null,
+      locale: "en",
+    });
+    const opened = await ticketFromFormSubmission(payloadOf(submission));
+    expect(opened.kind).toBe("opened");
+    const id = (opened as { conversationId: string }).conversationId;
+    expect(await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      requesterUserId: u.id,
+      requesterName: "Local",
+    });
+
+    // The organisation's overseer, as a request acting there would build it.
+    const scope = {
+      userId: "op",
+      orgId: org.id,
+      allOrgs: false,
+      oversee: true,
+      work: false,
+      leads: false,
+      departmentIds: [],
+      unroutedVisible: true,
+    };
+    const page = await listMessages(scope, id, {});
+    expect(page.messages[0]).toMatchObject({ authorType: "REQUESTER", author: null });
+    expect(JSON.stringify(page)).not.toMatch(/Global|Account/);
+
+    const row = await prisma.helpdeskMessage.findFirstOrThrow({ where: { conversationId: id } });
+    const said = await deskMessage(row);
+    expect(said.data).toMatchObject({ authorType: "REQUESTER", author: null });
+    expect(JSON.stringify(said.data)).not.toMatch(/Global|Account/);
   });
 });
 

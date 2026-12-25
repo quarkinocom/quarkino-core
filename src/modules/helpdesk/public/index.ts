@@ -15,3 +15,12 @@ export {
   type AppendResult,
   type HelpdeskMessageRow,
 } from "../../../services/helpdesk/core/message.service.js";
+
+// #182 C8: a module adds a way to route a team's queue by contributing one of
+// these to `helpdeskRoutingStrategies`; a department names it by its key.
+export {
+  defineRoutingStrategy,
+  type RoutingCandidate,
+  type RoutingConversation,
+  type RoutingStrategy,
+} from "../../../services/helpdesk/routing/strategies.js";

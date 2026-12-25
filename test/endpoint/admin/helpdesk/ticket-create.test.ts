@@ -10,12 +10,49 @@ import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
 const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("../../../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
+// The real `notify`, watched: an invitation's token leaves only by its email.
+const sent = vi.hoisted(() => [] as unknown[][]);
+vi.mock("../../../../src/services/notifications/notify.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../../../src/services/notifications/notify.js")>();
+  return {
+    ...actual,
+    notify: vi.fn((...args: Parameters<typeof actual.notify>) => {
+      sent.push(args);
+      return actual.notify(...args);
+    }),
+  };
+});
 
 const { buildApp } = await import("../../../../src/app.js");
+const { appendMessage } = await import("../../../../src/services/helpdesk/core/message.service.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
+const {
+  DESK,
+  DESK_MODULES,
+  TICKETS,
+  acceptedMember,
+  auditOf,
+  clientId,
+  operator,
+  organization,
+  rootOperator,
+  stored,
+  team,
+} = await import("../../../helpers/helpdesk-desk.js");
 const { makePersonOf } = await import("../../../helpers/people.js");
-const { DESK, DESK_MODULES, TICKETS, auditOf, clientId, operator, organization, stored, team } =
-  await import("../../../helpers/helpdesk-desk.js");
+const { asUser } = await import("../../../helpers/actors.js");
+const { inviteToOrganization } =
+  await import("../../../../src/services/organization/invitation.service.js");
+
+/** Invite `email` into `organizationId` as its operator would; the token from the email. */
+async function invited(organizationId: string, email: string, invitedByUserId: string) {
+  sent.length = 0;
+  await inviteToOrganization({ organizationId, email, invitedByUserId });
+  const call = sent.find((args) => args[0] === "organization.invitation_sent");
+  const url = (call?.[1] as { acceptUrl: string }).acceptUrl;
+  return url.slice(url.lastIndexOf("/") + 1);
+}
 
 let app: FastifyInstance;
 
@@ -51,7 +88,7 @@ async function world() {
   const t = await team(a.id);
   const agent = await operator(app, a, ["helpdesk:work"], [t]);
   const user = await prisma.user.create({ data: { email: `u-${clientId()}@x.test` } });
-  await makePersonOf(user.id, a.id);
+  await acceptedMember(a.id, user.id);
   return { a, t, agent, user };
 }
 
@@ -170,6 +207,80 @@ describe("POST /admin/helpdesk/tickets — open a ticket for somebody", () => {
     const { a, user } = await world();
     const overseer = await operator(app, a, ["helpdesk:oversee"]);
     expectError(await create(overseer.headers, ticket({ userId: user.id })), 403, "FORBIDDEN");
+  });
+
+  it("S10 422 · ownership — a seller opens one only for a customer it knows; the same body as an unknown account", async () => {
+    const [a, b] = [await organization(), await organization()];
+    const seller = await operator(app, a, ["helpdesk:work"]);
+    const u = await asUser(app, { firstName: "Una" });
+    const refused = async (userId: string) => {
+      const res = await create(seller.headers, ticket({ userId }));
+      expect(res.statusCode, "a seller opened a ticket for somebody it does not know").toBe(422);
+      return res.json();
+    };
+    const accept = (token: string) =>
+      app.inject({
+        method: "POST",
+        url: `/me/organizations/invitations/${token}/accept`,
+        headers: { cookie: u.cookie },
+      });
+    const unknown = await refused("cm_nobody_at_all");
+    expect(unknown.error.key).toBe("helpdesk.requester_not_found");
+
+    // A member of another seller only, by their own acceptance.
+    expect((await accept(await invited(b.id, u.email, seller.id))).statusCode).toBe(200);
+    expect(await refused(u.id)).toEqual(unknown);
+
+    // Invited into A by its operator, and not accepted: the operator's act alone ties nobody.
+    const intoA = await invited(a.id, u.email, seller.id);
+    expect(await refused(u.id)).toEqual(unknown);
+
+    // A conversation in A about them, in which only an operator wrote.
+    const about = await prisma.helpdeskConversation.create({
+      data: { organizationId: a.id, channel: "agent", requesterUserId: u.id },
+    });
+    await appendMessage({
+      conversationId: about.id,
+      kind: "TEXT",
+      visibility: "PUBLIC",
+      author: { type: "AGENT", userId: seller.id },
+      body: "We called you.",
+      channel: "panel",
+    });
+    expect(await refused(u.id)).toEqual(unknown);
+    expect(await prisma.helpdeskTicket.count()).toBe(0);
+
+    // They accept A's invitation through the route: A knows them now.
+    expect((await accept(intoA)).statusCode).toBe(200);
+    expect((await create(seller.headers, ticket({ userId: u.id }))).statusCode).toBe(201);
+  });
+
+  it("S11 201 · ownership — an operator of the instance opens one for any account", async () => {
+    const instance = await rootOperator(app, ["helpdesk:work"]);
+    const u = await prisma.user.create({ data: { email: "lone@x.test" } });
+    const res = await create(instance.headers, ticket({ userId: u.id }));
+    expect(res.statusCode).toBe(201);
+    expect(await stored(res.json().conversationId)).toMatchObject({ requesterUserId: u.id });
+    expectFieldValidationError(
+      await create(instance.headers, ticket({ userId: "cm_nobody_at_all" })),
+      "requester.userId",
+    );
+  });
+
+  it("S12 201 · pii — for an account, the ticket's requesterName is what the operator typed, never the account's name", async () => {
+    const { a, agent } = await world();
+    const u = await prisma.user.create({
+      data: { email: "named@x.test", firstName: "Global", lastName: "Name" },
+    });
+    await acceptedMember(a.id, u.id);
+    const res = await create(agent.headers, ticket({ userId: u.id }));
+    expect(res.statusCode).toBe(201);
+    const id = res.json().conversationId;
+    expect((await stored(id)).requesterName).toBeNull();
+    const panel = await app.inject({ method: "GET", url: `${DESK}/${id}`, headers: agent.headers });
+    expect(panel.json().conversation.requesterName).toBeNull();
+    expect(panel.json().requester).toMatchObject({ name: null, email: null });
+    expect(JSON.stringify(panel.json())).not.toMatch(/Global|named@x\.test/);
   });
 
   it("S9 401 · unauth — no session", async () => {

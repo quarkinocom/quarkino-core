@@ -911,7 +911,7 @@ export async function setPoster(
  * The names a row can carry for the location `target` resolves to: itself,
  * plus null when it is the place an unstamped row (older than #158) resolves to.
  */
-function sameLocationNames(target: string | null): (string | null)[] {
+export function sameLocationNames(target: string | null): (string | null)[] {
   const resolved = target ?? envBaseLocation();
   return resolved === envBaseLocation() ? [resolved, null] : [resolved];
 }

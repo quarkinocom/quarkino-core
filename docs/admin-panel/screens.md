@@ -199,6 +199,9 @@ still refers to the team (409 `department.in_use`): offer deactivation instead. 
 shows leads first and marks a member whose membership has lapsed (`inForce: false`); the picker
 offers only active members of the organisation, and removing someone from a team leaves their
 membership. Removing a member from the organisation takes them off its teams.
+Deactivating a team that still holds open helpdesk conversations is refused with the count (409
+`department.has_open_work`, #182 C8): offer a picker of the organisation's other active teams and
+send its id as `reassignTo` with `isActive: false`; the conversations move there in the same write.
 
 **Members who reach the back office** (#181): an invitation whose role grants something opens `/admin` to the
 person, for that organisation only. The member list should say so beside the role, and removing, suspending or
@@ -996,6 +999,14 @@ and post `POST …/presence { viewing | typing | left }` at most every 2 s while
 closing it). What the caller may see is the helpdesk's own predicate: a conversation outside it is
 the 404 of one that does not exist, so the panel shows "not found", never "no access".
 
+**The requester panel** (#182 T1) shows what the conversation holds: the name, email, phone and
+language the person gave this organisation when they wrote. A marketplace seller's operator sees
+only that: a customer's account is the instance's, so a portal ticket shows the name it was opened
+under and no email or phone, and the panel should not offer "email the customer" where `email` is
+null. An operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`) also
+sees the account fill an empty field, as a shop of one organisation always has. In the thread a
+requester's message has `author: null`: show `requesterName` beside it, never an account's name.
+
 The writes (#182 C5b):
 
 - **Reply and note**: `POST …/messages { body, visibility, clientMessageId, basedOnSeq, setStatus? }`.
@@ -1015,8 +1026,59 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
 - **Follow, spam, bulk**: `POST`/`DELETE …/participants`; `…/spam { isSpam }` (`moderate`);
   `POST /conversations/bulk { action, ids, params }` answers one result per id: show the failures
   beside their rows, never as one error.
+- **A guest's new link** (#182 C11): on a guest's ticket (no `requesterUserId`, an address), a
+  "Send a new link" action → `POST /admin/helpdesk/tickets/{conversationId}/guest-link` → 201
+  `{ guestLink: { expiresAt } }`; say "Sent; the older links no longer open the ticket". A 503
+  `helpdesk.guest_link_not_sent` means no email went and the guest's current link still works; a
+  422 `helpdesk.not_a_guest_ticket` means hide the action. Limited to 10 in ten minutes.
 - **A new ticket for somebody**: `POST /admin/helpdesk/tickets`, for an account (`userId`) or a guest
-  address. The address is never matched to an account.
+  address. The address is never matched to an account. A seller's operator may name only a customer
+  the seller already knows (an accepted membership, or a conversation here the customer wrote in);
+  any other id is the 422 `helpdesk.requester_not_found` of a missing one, so the picker should
+  offer customers from the seller's own conversations, and fall back to a guest address. An operator
+  of the instance may name any account.
+
+**Live** (#182 C9, [realtime.md](../realtime.md#the-helpdesk)): subscribe on `/ws` to
+`helpdesk.desk:<conversationId>` while a conversation is open, `helpdesk.queue:<departmentId>` (or
+`org_<organizationId>` for the unrouted) for the list, and `helpdesk.agent:<organizationId>_<userId>`
+for "mine". Each topic answers to the same predicate as the REST reads, so a refused topic is the
+conversation the panel could not open either. Every write above is said there after it commits, the
+operator's own included: apply an event by `seq`, and keep the REST answer for the row being edited.
+A `message` event with `truncated: true` is read again by REST; `message_updated` replaces a message
+already shown (a note's edit, a redaction, which then has no body). Nothing is live where `realtime`
+is off: poll then. `helpdesk_tickets` silences only the requester's thread, never the desk.
+
+### `helpdesk-agent`
+
+**Nav** the panel's header, wherever the `helpdesk` module runs and the operator holds
+`helpdesk:work` (#182 C8). A status switch (`ONLINE`, `AWAY`, `OFFLINE`) and a presence dot, from
+`GET /admin/helpdesk/me`; `PUT /admin/helpdesk/me/status { status }` on a switch. While any panel tab
+is open, `POST /admin/helpdesk/me/heartbeat` every `heartbeat.intervalSeconds` (30; a beat lasts 75 s, so a hidden tab's throttled timer keeps the operator present): a 429 means a
+second tab beat first; wait `Retry-After`. Show "connecting" while `status` is `ONLINE` and
+`available` is false. Going `AWAY` keeps what the operator owns: say so beside the switch.
+
+### `helpdesk-settings`
+
+**Nav** a Helpdesk tab of a team's page (`helpdesk:configure`). The routing strategy, a picker of
+`strategies` from `GET /admin/helpdesk/departments/{id}/settings`, saved with
+`PUT …/settings { routingStrategy }`. Explain each: `manual` (agents claim), `round_robin` (the
+available member assigned longest ago), `least_loaded` (the one with the fewest open conversations).
+A 422 `helpdesk.routing_strategy_unknown` means the picker is stale: reload it.
+
+### `helpdesk-canned-replies`
+
+**Nav** a Canned replies tab of the helpdesk (`helpdesk:work` for one's own; `helpdesk:configure` for
+the organisation's and the teams'), and the composer's `/` picker (#182 C11). The list is
+`GET /admin/helpdesk/canned-replies` (`q`, `kind=personal|shared`, `departmentId`, sort `shortcut`,
+`title`, `updatedAt`): each row says `shared`, its team, and `editable`, which is the whole rule for
+showing edit and delete. A form `{ shortcut, title, body per language, shared, departmentId }` posts
+to the list and `PATCH`es `…/{id}`; a team needs "shared" on (422
+`helpdesk.canned_team_needs_shared`); a 409 `helpdesk.canned_shortcut_taken` marks the shortcut.
+Offer the three placeholders as chips (`{{requester.name}}`, `{{agent.name}}`,
+`{{conversation.number}}`) and preview them with the conversation the composer has open; the server
+fills them when the reply is sent with `cannedReplyId` on `POST …/messages`. Show the body in the
+conversation's language, falling back to the instance's. Delete (`DELETE …/{id}`, 204) asks once: a
+message already sent keeps its words.
 
 ### `ugc`
 

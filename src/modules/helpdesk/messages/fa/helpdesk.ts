@@ -31,7 +31,7 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.note_not_editable": "فقط یادداشت را می‌توان تغییر داد، و فقط تا ده دقیقه پس از نوشتنش.",
   "helpdesk.message_not_redactable":
     "این پیام متنی برای حذف ندارد: یک رویداد است، یا پیش‌تر حذف شده است.",
-  "helpdesk.requester_not_found": "حسابی با این شناسه وجود ندارد.",
+  "helpdesk.requester_not_found": "هیچ مشتری شناخته‌شده‌ای در این‌جا این شناسه را ندارد.",
   "helpdesk.bulk_params_invalid": "اقدام {action} به این مقدار نیاز دارد.",
   // #182 C5b: the desk's sidebar entry.
   "helpdesk.nav.desk": "پشتیبانی",
@@ -42,4 +42,22 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.guest_tickets_off": "اینجا درخواست بدون حساب کاربری پذیرفته نمی‌شود. لطفاً وارد شوید.",
   "helpdesk.attachment_not_usable":
     "فایلی را نمی‌توان با این پیام فرستاد: آن را دوباره برای همین درخواست بارگذاری کنید.",
+
+  // #182 C8: routing, the heartbeat and a team's settings.
+  "helpdesk.routing_strategy_unknown":
+    "«{strategy}» روش واگذاری‌ای نیست که این پشتیبانی ارائه می‌کند. یکی از روش‌های فهرست‌شده را انتخاب کنید.",
+  "helpdesk.heartbeat_too_frequent":
+    "اعلام حضور حداکثر هر ۱۰ ثانیه یک بار پذیرفته می‌شود. فاصله‌ای را که میز کار اعلام کرده رعایت کنید.",
+
+  // #182 C11: canned replies and the operator's guest link.
+  "helpdesk.canned_reply_not_found": "پاسخ آماده پیدا نشد.",
+  "helpdesk.canned_shortcut_taken":
+    "این میان‌بر را پاسخ دیگری به کار برده است. میان‌بر دیگری انتخاب کنید.",
+  "helpdesk.canned_team_needs_shared": "فقط پاسخ مشترک را می‌توان به یک تیم محدود کرد.",
+  "helpdesk.canned_reply_too_long":
+    "با پر شدن جای‌نماها، این پیام از اندازهٔ مجاز یک پیام بلندتر می‌شود. کوتاهش کنید.",
+  "helpdesk.not_a_guest_ticket":
+    "این گفت‌وگو درخواستِ یک مهمان نیست: درخواست‌کننده با ورود به حساب خود آن را می‌خواند.",
+  "helpdesk.guest_link_not_sent":
+    "پیوند تازه با ایمیل فرستاده نشد، پس پیوند پیشین هنوز کار می‌کند. بعداً دوباره تلاش کنید.",
 };

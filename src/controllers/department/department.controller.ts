@@ -79,15 +79,16 @@ export async function patchDepartment(
   request: FastifyRequest<{ Params: Params; Body: UpdateDepartmentInput }>,
   reply: FastifyReply,
 ) {
-  const { before, department } = await updateDepartment(
+  const { before, department, reassigned } = await updateDepartment(
     orgOf(request),
     request.params.id,
     request.body,
   );
   const changed = Object.keys(request.body).filter(
     (field) =>
+      field !== "reassignTo" &&
       JSON.stringify(before[field as keyof typeof before]) !==
-      JSON.stringify(department[field as keyof typeof department]),
+        JSON.stringify(department[field as keyof typeof department]),
   );
   // Nothing changed is nothing to record (F-310): the log must not show an edit
   // that left the row as it was.
@@ -95,6 +96,8 @@ export async function patchDepartment(
     await audit(request, AuditAction.DepartmentUpdate, department.id, {
       key: department.key,
       changed,
+      // #182 C8: where a deactivation moved the open work, and how much.
+      ...(reassigned ? { reassignedTo: reassigned.to, moved: reassigned.moved } : {}),
     });
   }
   return reply.code(200).send({ department });

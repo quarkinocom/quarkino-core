@@ -1,6 +1,9 @@
 import {
   findLiveGuestLink,
+  insertGuestLink,
   replaceGuestLink,
+  revokeGuestLink,
+  revokeOlderGuestLinks,
   revokeConversationGuestLinks,
   revokeGuestLinksOfAddress,
   touchGuestLink,
@@ -105,6 +108,8 @@ export async function issueGuestLink(
       organizationId: conversation.organizationId,
     },
     {
+      // The link goes by email only: the event's inbox row is an account's (#182 C10).
+      onlyKinds: ["email"],
       // The address is the conversation's, read here: never one a request posted.
       anonymous: {
         address: conversation.requesterEmail,
@@ -115,6 +120,78 @@ export async function issueGuestLink(
     },
   );
   return { linkId: link.id, expiresAt: link.expiresAt };
+}
+
+/** A link minted for an email not sent yet: what the email carries, and the row to settle. */
+export interface PendingGuestLink {
+  linkId: string;
+  organizationId: string;
+  conversationId: string;
+  ticketUrl: string;
+  linkDays: number;
+}
+
+/**
+ * The two-step form of {@link issueGuestLink}, for an email that may turn out
+ * not to be sent (#182 C10, the guest's reply email): the new link is
+ * inserted and NOTHING is revoked; the caller sends, then settles it with
+ * {@link settleGuestLink}.
+ *
+ * Why not the one-transaction replace: the reply email's job is safe to run
+ * twice because its send is keyed, so a rerun's send can be a duplicate that
+ * goes nowhere. Revoking before the send would end the link in the email that
+ * WAS delivered and replace it with one nobody received. `issueGuestLink` and
+ * its callers keep the one-transaction form.
+ *
+ * Null when the conversation is not a guest's ticket.
+ */
+export async function mintPendingGuestLink(
+  conversationId: string,
+  now: Date = new Date(),
+): Promise<PendingGuestLink | null> {
+  const conversation = await findGuestConversationForLink(conversationId);
+  if (!conversation?.requesterEmail || !conversation.ticket) return null;
+  const token = generateOpaqueToken();
+  const days = await guestLinkDays();
+  const link = await insertGuestLink({
+    organizationId: conversation.organizationId,
+    conversationId: conversation.id,
+    tokenHash: hashOpaqueToken(token),
+    email: conversation.requesterEmail,
+    expiresAt: new Date(now.getTime() + days * 86_400_000),
+  });
+  const storefront = await getStorefrontUrl(organizationById(conversation.organizationId));
+  return {
+    linkId: link.id,
+    organizationId: conversation.organizationId,
+    conversationId: conversation.id,
+    ticketUrl: `${storefront}${GUEST_TICKET_PATH}#${token}`,
+    linkDays: days,
+  };
+}
+
+/**
+ * After the send: a delivered email's link becomes the guest's way in, so
+ * every live link minted BEFORE it is revoked (a link minted after it belongs
+ * to a send still in flight, which settles on its own); an email not
+ * delivered (a duplicate of one already sent, a skip, a refusal) takes its
+ * own new link with it, and the links the guest holds stay as they were.
+ */
+export async function settleGuestLink(
+  pending: PendingGuestLink,
+  delivered: boolean,
+  now: Date = new Date(),
+): Promise<void> {
+  if (delivered) {
+    await revokeOlderGuestLinks(
+      pending.organizationId,
+      pending.conversationId,
+      pending.linkId,
+      now,
+    );
+  } else {
+    await revokeGuestLink(pending.organizationId, pending.conversationId, pending.linkId, now);
+  }
 }
 
 /** What a live link opens. */

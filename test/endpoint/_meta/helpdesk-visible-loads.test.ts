@@ -92,6 +92,16 @@ const RESOLVED_WRITERS: Readonly<Record<string, string>> = {
     "makes a conversation; reads none",
   "src/repositories/helpdesk/desk-write.repository.ts::findOnBehalfConversation":
     "the caller's own earlier request, by its key in the acting organisation, for its retry",
+  "src/repositories/helpdesk/realtime.repository.ts::findConversationSnapshot":
+    "the realtime publisher (#182 C9), after the write committed: the state of the conversation " +
+    "it changed, said only on that conversation's own topics, whose audiences admit a reader " +
+    "through the same predicate; it answers no request",
+  "src/repositories/helpdesk/canned-reply.repository.ts::findFillContext":
+    "#182 C11: the name and number a canned reply's placeholders are filled from, on the conversation the desk write resolved through `writable` first, in its own organisation",
+  "src/repositories/helpdesk/requester.repository.ts::findGuestConversationForLink":
+    "#182 C11: the guest link the operator's re-send mints, on the conversation the handler resolved through `findVisibleConversation` first",
+  "src/repositories/helpdesk/notify.repository.ts::findNoticeConversation":
+    "C10's notices: the conversation the handler resolved and wrote, read after the commit; nothing of it is answered, and each operator told is held to `canSee` on their own scope",
 };
 
 /** Routes that make a conversation rather than name one (rule 3), with why that is not a door. */
@@ -101,7 +111,22 @@ const MAKES_ONE: Readonly<Record<string, string>> = {
 };
 
 /** Routes that name no conversation (rule 4): they AND the predicate into their own query. */
-const NAMES_NONE = new Set(["GET /conversations", "GET /conversations/counts", "POST /tickets"]);
+const NAMES_NONE = new Set([
+  "GET /conversations",
+  "GET /conversations/counts",
+  "POST /tickets",
+  // #182 C8: the caller's own desk state, and a team's settings: no conversation in them.
+  "GET /me",
+  "POST /me/heartbeat",
+  "PUT /me/status",
+  "GET /departments/:id/settings",
+  "PUT /departments/:id/settings",
+  // #182 C11: the organisation's canned replies: no conversation in them.
+  "GET /canned-replies",
+  "POST /canned-replies",
+  "PATCH /canned-replies/:id",
+  "DELETE /canned-replies/:id",
+]);
 
 function filesUnder(dir: string): string[] {
   const out: string[] = [];

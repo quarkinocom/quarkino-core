@@ -6,17 +6,32 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_capability.helpdesk.oversee": "Oversee every helpdesk conversation",
   "helpdesk_capability.helpdesk.reports": "Read helpdesk reports",
   "helpdesk_capability.helpdesk.work": "Work the helpdesk queues",
+  "helpdesk_event.helpdesk.assigned.label": "Helpdesk conversation assigned to you",
+  "helpdesk_event.helpdesk.guest_purge_notice.label": "Open guest conversations to be purged (ops)",
+  "helpdesk_event.helpdesk.reply_waiting.label": "Helpdesk answer waiting",
+  "helpdesk_event.helpdesk.reply_waiting_guest.label": "Helpdesk answer waiting (guest)",
+  "helpdesk_event.helpdesk.requester_replied.label": "Helpdesk requester answered",
+  "helpdesk_event.helpdesk.ticket_auto_solved.label":
+    "Helpdesk ticket solved for want of an answer",
+  "helpdesk_event.helpdesk.ticket_auto_solved_guest.label":
+    "Helpdesk ticket solved for want of an answer (guest)",
   "helpdesk_event.helpdesk.ticket_received.label": "Helpdesk ticket received",
   "helpdesk_feature.helpdesk_tickets.description":
     "Requesters open, read and answer their support tickets: signed in, in their account, and as a guest through the link they were emailed.",
   "helpdesk_feature.helpdesk_tickets.label": "Helpdesk tickets",
   "helpdesk_setting.group.helpdesk": "Helpdesk",
+  "helpdesk_setting.helpdesk_auto_close_days.label":
+    "Days a solved helpdesk ticket stays reopenable before it is closed",
+  "helpdesk_setting.helpdesk_email_delay_seconds.label":
+    "Seconds an agent's answer waits before the requester is emailed",
   "helpdesk_setting.helpdesk_guest_link_days.label":
     "Days a helpdesk guest link opens its conversation",
   "helpdesk_setting.helpdesk_guest_tickets_enabled.label":
     "Visitors without an account can open a helpdesk ticket",
   "helpdesk_setting.helpdesk_intake_forms.label":
     "Forms whose submissions open a helpdesk ticket (form ids, one per line)",
+  "helpdesk_setting.helpdesk_pending_auto_solve_days.label":
+    "Days a pending helpdesk ticket waits for an answer before it is solved (0: never)",
   "helpdesk_setting.helpdesk_retention_days.label":
     "Days a closed helpdesk conversation is kept (30 or more)",
   "helpdesk_setting.helpdesk_unrouted_visible_to.label":

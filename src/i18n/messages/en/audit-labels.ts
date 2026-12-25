@@ -376,4 +376,10 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.gift_packaging_option.create": "Gift packaging option create",
   "kernel_audit.gift_packaging_option.update": "Gift packaging option update",
   "kernel_audit.gift_packaging_option.delete": "Gift packaging option delete",
+  "kernel_audit.helpdesk.department_settings.updated": "Helpdesk department settings updated",
+  "kernel_audit.helpdesk.conversations.backstop_purged": "Helpdesk conversations backstop purged",
+  "kernel_audit.helpdesk.canned_reply.created": "Helpdesk canned reply created",
+  "kernel_audit.helpdesk.canned_reply.updated": "Helpdesk canned reply updated",
+  "kernel_audit.helpdesk.canned_reply.deleted": "Helpdesk canned reply deleted",
+  "kernel_audit.helpdesk.guest_link.reissued": "Helpdesk guest link reissued",
 };

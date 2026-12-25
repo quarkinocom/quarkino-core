@@ -175,7 +175,7 @@ function moduleSettings(
  */
 export const helpdeskSettings = moduleSettings(
   "helpdesk",
-  "The helpdesk's settings: how long a closed conversation is kept, who sees a conversation routed to no department, which forms' submissions open a ticket, and whether and for how long a guest's link opens their ticket.",
+  "The helpdesk's settings: how long a closed conversation is kept, who sees a conversation routed to no department, which forms' submissions open a ticket, whether and for how long a guest's link opens their ticket, and how long an agent's answer waits before the requester is emailed.",
 );
 
 /** Commerce's: checkout, holds, warranty. */

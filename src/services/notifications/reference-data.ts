@@ -197,7 +197,7 @@ export const notificationTemplates = defineReferenceData({
 interface FaTemplate {
   eventKey: string;
   /** The kind this copy is for. Email, unless it says otherwise. */
-  channelKind?: "email" | "sms" | "inbox";
+  channelKind?: "email" | "sms" | "inbox" | "push";
   audience: "USER" | "ADMIN";
   subject: string;
   body: string;
@@ -431,6 +431,85 @@ export function faTemplates(siteName: string): FaTemplate[] {
       { eventKey, channelKind: "sms" as const, audience: "USER" as const, ...sms },
       { eventKey, channelKind: "inbox" as const, audience: "USER" as const, ...inbox },
     ]),
+    // #182 C6 and C10: the helpdesk's requester and operator messages. Written
+    // only where the helpdesk is composed: a row is kept only beside its
+    // English base, which an instance without the module does not have.
+    {
+      eventKey: "helpdesk.ticket_received",
+      audience: "USER",
+      subject: `${siteName} درخواست شمارهٔ {{ticketNumber}} شما را دریافت کرد`,
+      body: '<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد: {{subject}}.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+    },
+    {
+      eventKey: "helpdesk.ticket_received",
+      channelKind: "inbox",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} شما دریافت شد",
+      body: "{{subject}}",
+    },
+    {
+      eventKey: "helpdesk.reply_waiting",
+      audience: "USER",
+      subject: "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما",
+      body: "<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای پاسخ دادن، درخواست را در حساب خود باز کنید.</p>",
+    },
+    {
+      eventKey: "helpdesk.reply_waiting_guest",
+      channelKind: "email",
+      audience: "USER",
+      subject: "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما",
+      body: '<p>به درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> پاسخ دادیم: {{subject}}.</p><blockquote>{{replyBody}}</blockquote><p>برای خواندن و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+    },
+    {
+      eventKey: "helpdesk.reply_waiting",
+      channelKind: "push",
+      audience: "USER",
+      subject: "پاسخ تازه به درخواست شمارهٔ {{ticketNumber}} شما",
+      body: "{{subject}}",
+    },
+    {
+      eventKey: "helpdesk.assigned",
+      channelKind: "inbox",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} به شما سپرده شد",
+      body: "{{subject}}",
+    },
+    {
+      eventKey: "helpdesk.assigned",
+      channelKind: "push",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} به شما سپرده شد",
+      body: "{{subject}}",
+    },
+    {
+      eventKey: "helpdesk.requester_replied",
+      channelKind: "push",
+      audience: "USER",
+      subject: "درخواست‌کننده در شمارهٔ {{ticketNumber}} پاسخ داد",
+      body: "{{subject}}",
+    },
+    // #182 C11: a pending ticket solved for want of an answer.
+    {
+      eventKey: "helpdesk.ticket_auto_solved",
+      channelKind: "email",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} شما را حل‌شده علامت زدیم",
+      body: "<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، درخواست را در حساب خود باز کنید و پاسخ دهید؛ این کار آن را دوباره باز می‌کند.</p>",
+    },
+    {
+      eventKey: "helpdesk.ticket_auto_solved_guest",
+      channelKind: "email",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} شما را حل‌شده علامت زدیم",
+      body: '<p>دربارهٔ درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong>: {{subject}} پاسخی از شما نگرفتیم، پس آن را حل‌شده علامت زدیم.</p><p>اگر هنوز کمک لازم دارید، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a> و پاسخ دهید؛ این کار آن را دوباره باز می‌کند. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+    },
+    // #182 C12: the ops notice before the guest backstop purges (ops send-locale).
+    {
+      eventKey: "helpdesk.guest_purge_notice",
+      audience: "ADMIN",
+      subject: `{{count}} گفت‌وگوی باز مهمان در ${siteName} در {{purgeOn}} پاک می‌شود`,
+      body: "<p><strong>{{count}}</strong> گفت‌وگوی باز پشتیبانی با مهمانان نزدیک به {{windowDays}} روز است که پیامی نداشته‌اند. این گفت‌وگوها با پیام‌ها و پرونده‌هایشان در <strong>{{purgeOn}}</strong> پاک می‌شوند.</p><p>برای نگه داشتن هر یک، پیش از آن به آن پاسخ دهید یا آن را ببندید: پاسخ، مهلت آن را از نو آغاز می‌کند و گفت‌وگوی بسته تا پایان مهلت نگه‌داری از زمان بستن می‌ماند.</p>",
+    },
   ];
 }
 

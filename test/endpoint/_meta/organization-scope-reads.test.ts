@@ -105,6 +105,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the guest's conversation a link is about to be issued for (#182 C6), by an id the caller " +
     "has already resolved: the conversation a guest just opened, or one an operator reached " +
     "through their own scope (C5b's re-send). It reads only a guest's, never an account's.",
+  // --- #182 C11: the timed status sweeps -----------------------------------
+  "src/repositories/helpdesk/auto-status.repository.ts → organizationsWithStatus":
+    "the worker's sweep (#182 C11, auto-close and pending auto-solve) runs for no organisation: " +
+    "it reads which organisations hold a ticket in one status, ids only, so that it reads each " +
+    "one's own window and then its candidates through `whereForOrg` in that organisation.",
   "src/repositories/helpdesk/guest-link.repository.ts → findLiveGuestLink":
     "a guest link by the hash of its token (#182 C6). The token is the credential and names " +
     "its organisation and conversation; nothing narrows it before it is read, as a session " +
@@ -113,6 +118,30 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the helpdesk's file door asking again whether a guest link is still live (#182 C6), by the " +
     "id a signed file link carries; the door compares the link's organisation and conversation " +
     "with the file's message itself.",
+  // --- #182 C12: the data lifecycle -----------------------------------------
+  "src/repositories/helpdesk/lifecycle.repository.ts → openConversationsOfRequester":
+    "an erased person's open conversations in every organisation, by their own id, inside the " +
+    "erasure (#182 C12): a requester's conversations are theirs wherever they were held, and " +
+    "an erasure has no acting organisation.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → liveSessionsOf":
+    "the live sessions of one conversation the erasure has already resolved by the person's own " +
+    "id (#182 C12); narrowing again would add nothing.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → visitorIdsOfUser":
+    "the widget visitors linked to an erased account, in every organisation, by its own id " +
+    "(#182 C12), as their copy reads them (`findVisitorsOfUser`).",
+  "src/repositories/helpdesk/lifecycle.repository.ts → closedConversationIds":
+    "the retention sweep over every organisation (#182 C12): one instance window " +
+    "(`helpdesk_retention_days`), as the registry's own purge reads every row.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → deleteConversationsWithFiles":
+    "the files of conversations a retention purge has already chosen (#182 C12), read by the " +
+    "conversations' own upload intent; the purge is the instance's, across organisations.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → helpdeskFilesOfOrganization":
+    "the files of the organisation being deleted (#182 C12): narrowed by that organisation's " +
+    "id in its own where, which is the delete's subject rather than an acting organisation.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → bytesSharedOutside":
+    "whether ANY other asset, in whichever organisation, still holds the same bytes at the same " +
+    "location (#182 C12): an organisation's delete must not remove a stored object another " +
+    "organisation's asset points at, so it must look across organisations.",
   // --- #182: a person's copy of their data -----------------------------------
   "src/repositories/helpdesk/ticket.repository.ts → findTicket":
     "a conversation's ticket, keyed by the conversation (#182 C4). Its callers have resolved the " +
@@ -151,10 +180,39 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "a conversation's ticket, keyed by a conversation the caller has already resolved through " +
     "`findVisibleConversation` (or just opened in the acting organisation); " +
     "`helpdesk-visible-loads.test.ts` fails on a handler that reaches a conversation any other way.",
+  "src/repositories/helpdesk/notify.repository.ts → findNoticeConversation":
+    "the helpdesk's notices (#182 C10): a conversation by the id of a write that just committed " +
+    "on it (resolved through `findVisibleConversation` by a desk handler, or the requester's own), " +
+    "or by the id its delayed email job was enqueued with. Nothing of it is answered to anybody; " +
+    "the recipients it names are its own requester and operators each held to `canSee` on their " +
+    "own scope (`helpdesk-notify.test.ts`).",
   "src/repositories/helpdesk/desk-write.repository.ts → hasLiveSession":
     "whether a conversation the caller has already resolved through `findVisibleConversation` has " +
     'a chat going: the assignment\'s "own chat" half. Held to the door by ' +
     "`helpdesk-visible-loads.test.ts`.",
+  // --- #182 C9: the helpdesk's stream kinds --------------------------------
+  "src/repositories/helpdesk/realtime.repository.ts → findConversationAccess":
+    "the realtime audiences (#182 C9, D-011 §5.3) read a conversation's organisation, team, " +
+    "assignee and requester BY ITS ID to decide whether a subscriber may read its topic, as a " +
+    "private link reads its asset and then compares the organisation: the organisation it returns " +
+    "is the one the operator's scope is built in (their membership there), and `canSee` compares " +
+    "it. Nothing it returns reaches the subscriber. `helpdesk-realtime.test.ts` proves another " +
+    "organisation's operator is refused.",
+  "src/repositories/helpdesk/realtime.repository.ts → findDepartmentOrganization":
+    "the realtime queue audience (#182 C9) reads which organisation a department belongs to, by " +
+    "the topic's department id, to build the subscriber's scope in that organisation; the answer " +
+    "decides, and reaches nobody. Another organisation's operator is refused its queue " +
+    "(`helpdesk-realtime.test.ts`).",
+  "src/repositories/helpdesk/realtime.repository.ts → findConversationSnapshot":
+    "the realtime publisher (#182 C9) reads the conversation a write or an append just changed, by " +
+    "its id, after the commit, and says it only on that conversation's own topics; each topic's " +
+    "audience admits a reader through the desk's predicate, in the conversation's organisation. " +
+    "It answers no request.",
+  // --- #182 C8: routing one conversation, in the worker ----------------------
+  "src/repositories/helpdesk/routing.repository.ts → findConversationPlace":
+    "where one conversation is queued, read by the routing worker for a job it enqueued itself " +
+    "on that conversation's create or release (#182 C8): no operator and no acting organisation, " +
+    "and what it answers is the conversation's own organisation, every later read narrowed by it.",
   // --- #181 B2: whether an account should reach the back office at all ------
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +
@@ -2119,8 +2177,15 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/reports/schedule.service.ts",
     // #182 C5b: whether an assignee can work a conversation, as mentions.ts
     // asks whether a person can read a record: the membership in the
-    // conversation's organisation chooses where their rights are read.
-    "src/services/helpdesk/routing/assignment.service.ts",
+    // conversation's organisation chooses where their rights are read. Moved
+    // beside `operatorScopeFor` (#182 C10), where the helpdesk's notices ask
+    // the same of each operator they would tell.
+    "src/services/helpdesk/core/operator-scope.ts",
+    // #182 C10: whether a person's own preference page shows a group gated by
+    // a capability (`support_desk`, `helpdesk:work`): each active membership
+    // is read as acting there would read it, since the page itself has no
+    // acting organisation.
+    "src/services/account/notification-preferences.service.ts",
   ],
   "ugc-post.repository.ts → ratingBreakdown": [
     "src/services/content/content-page.service.ts",
