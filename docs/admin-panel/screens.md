@@ -1096,8 +1096,9 @@ A live chat (#183 D6), shown when the conversation's `session` is not null:
   `takesChatNow: true` and grey the rest ("away", "absent", "at their limit"); for a team, offer it
   when `team.takesChatNow` is true. Those flags are the transfer's own tests, so an offered row is
   taken; a 422 `helpdesk.transfer_target_unavailable` on the field means they went away meanwhile:
-  refresh the list and ask for another. The bar is routing's count: an operator shown full with
-  `takesChatNow: true` (no limit of their own, at the team's) is still taken by a transfer. The list
+  refresh the list and ask for another. The bar is the limit routing, a claim and the transfer all
+  count, so a row shown full is never `takesChatNow`. To go past the limit, a lead assigns
+  (`POST …/assign`), which does not count it: offer that, not the transfer, for a full row. The list
   is paged (`page`, `pageSize`, `total`), by name; it gives no address and no phone. The answer is `{ transfer }`, not the conversation: after a transfer to a team the
   operator is not on, close the conversation's tab (the next read would be a 404).
 - **Convert to ticket**: `POST …/convert-to-ticket { subject, priority? }` → 201, the conversation
@@ -1144,8 +1145,8 @@ A 422 `helpdesk.routing_strategy_unknown` means the picker is stale: reload it.
 operators from `GET /admin/helpdesk/operators?departmentId={id}` (it asks `helpdesk:work`), each with
 `chat.limit` and where it comes from (`chat.limitSource`: "their own", "the team's", "the default
 3"), and set one with `PUT /admin/helpdesk/operators/{userId}/chat-limit { maxConcurrentChats }`
-(1 to 100; empty sends null, which falls back to the team's for routing and a claim; a transfer
-then counts no limit). It is the operator's limit in the
+(1 to 100; empty sends null, which falls back to the team's, else 3, for routing, a claim and a
+transfer alike). It is the operator's limit in the
 whole organisation, whatever team a chat comes from: say so. Only `helpdesk:configure` sets it, so
 a lead with `helpdesk:assign` alone sees it read only. A 404 `helpdesk.operator_not_found` means
 they can no longer work the helpdesk here: reload the list.

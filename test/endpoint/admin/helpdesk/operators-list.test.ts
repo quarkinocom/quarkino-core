@@ -211,7 +211,7 @@ describe("GET /admin/helpdesk/operators — who may take a conversation, or a te
     }
   });
 
-  it("S5 200 · round-trip — agreement with the transfer, capacity: takesChatNow is the transfer's answer for each, at and under the limit", async () => {
+  it("S5 200 · round-trip — agreement with the transfer, capacity: takesChatNow is the transfer's answer for each, at and under their own limit and the team's", async () => {
     const { a, t1, agent, peer, lead, tech } = await world();
     const full = await operator(app, a, ["helpdesk:work"], [t1]);
     const teamFull = await operator(app, a, ["helpdesk:work"], [t1]);
@@ -219,7 +219,7 @@ describe("GET /admin/helpdesk/operators — who may take a conversation, or a te
     await serving(a, t1.id, peer.id, 1); // under their own limit
     await available(a, full.id, 1);
     await serving(a, t1.id, full.id, 1); // at their own limit
-    // No limit of their own, at the team's: D5 counts them full; D6's transfer does not.
+    // No limit of their own, at the team's: full for routing, a claim and the transfer alike.
     await prisma.helpdeskDepartmentSettings.create({
       data: { organizationId: a.id, departmentId: t1.id, maxConcurrentChats: 1 },
     });
@@ -233,8 +233,11 @@ describe("GET /admin/helpdesk/operators — who may take a conversation, or a te
       takesChatNow: false,
       chat: { load: 1, limit: 1, limitSource: "own" },
     });
-    expect(row(teamFull.id)).toMatchObject({
-      takesChatNow: true,
+    expect(
+      row(teamFull.id),
+      "none of their own, at the team's limit: the picker and the transfer must count the team's",
+    ).toMatchObject({
+      takesChatNow: false,
       chat: { load: 1, limit: 1, limitSource: "team" },
     });
     expect(row(agent.id).takesChatNow).toBe(false); // offline

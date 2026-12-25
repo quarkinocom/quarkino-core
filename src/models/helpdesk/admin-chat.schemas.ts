@@ -16,7 +16,8 @@ export const transferBodySchema = {
       ...ID,
       description:
         "The agent who takes the chat; with `toDepartmentId`, in that team. They must be able to " +
-        "take a chat now: ONLINE, present, able to work it there and under their own limit.",
+        "take a chat now: ONLINE, present, able to work it there and under their chat limit " +
+        "(their own, else that team's, else 3).",
     },
     toDepartmentId: {
       ...ID,

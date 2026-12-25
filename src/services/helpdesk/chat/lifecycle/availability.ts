@@ -1,11 +1,8 @@
-import {
-  countActiveChats,
-  findChatLimit,
-} from "../../../../repositories/helpdesk/chat-lifecycle.repository.js";
 import { findAgentProfile } from "../../../../repositories/helpdesk/agent-profile.repository.js";
 import { canWorkIn } from "../../routing/assignment.service.js";
 import { presentAmong } from "../../routing/presence.service.js";
 import { candidatesFor } from "../../routing/routing.service.js";
+import { chatRoomsOf, hasRoom } from "../routing/capacity.js";
 
 /**
  * Who can take a chat now (#183 D6, `livechat-technical.md` §4.6 steps 2–3):
@@ -15,17 +12,11 @@ import { candidatesFor } from "../../routing/routing.service.js";
  * An operator can take a chat when they declared themselves ONLINE in the
  * organisation, their heartbeat is present (C8, Redis), they can work it there
  * (`helpdesk:work`, and the team it is in), and they serve fewer chats than
- * their own limit. A limit is counted only where the operator set one:
- * routing's capacity, with its department and organisation defaults, is D5's,
- * and this reads no default it does not own.
+ * their limit. The limit is routing's and a claim's (D5's `chatRoomsOf`): the
+ * operator's own, else that of the team the chat goes to, else 3. One setting,
+ * one meaning: a null own limit is never "no limit" here. A lead who means to
+ * go past it assigns (`POST …/assign`), which does not count it.
  */
-
-/** Whether the operator is under their own chat limit (none set: always). */
-async function underLimit(organizationId: string, userId: string): Promise<boolean> {
-  const limit = await findChatLimit(organizationId, userId);
-  if (limit === null) return true;
-  return (await countActiveChats(organizationId, userId)) < limit;
-}
 
 /** Whether `userId` can take a chat of `organizationId` in `departmentId` now (above). */
 export async function canTakeChat(
@@ -37,7 +28,8 @@ export async function canTakeChat(
   if (profile?.status !== "ONLINE") return false;
   if (!(await presentAmong(organizationId, [userId])).has(userId)) return false;
   if (!(await canWorkIn(userId, organizationId, departmentId))) return false;
-  return underLimit(organizationId, userId);
+  const room = (await chatRoomsOf(undefined, organizationId, departmentId, [userId])).get(userId)!;
+  return hasRoom(room);
 }
 
 /**
@@ -49,9 +41,10 @@ export async function teamCanTakeChat(
   departmentId: string,
   except: string | null,
 ): Promise<boolean> {
-  for (const candidate of await candidatesFor(organizationId, departmentId)) {
-    if (candidate.userId === except) continue;
-    if (await underLimit(organizationId, candidate.userId)) return true;
-  }
-  return false;
+  const others = (await candidatesFor(organizationId, departmentId))
+    .map((candidate) => candidate.userId)
+    .filter((userId) => userId !== except);
+  if (others.length === 0) return false;
+  const rooms = await chatRoomsOf(undefined, organizationId, departmentId, others);
+  return [...rooms.values()].some(hasRoom);
 }

@@ -28,15 +28,14 @@ import { presentAmong } from "./presence.service.js";
  *   listed, `POST …/assign` accepts; whoever is not, it refuses.
  * - **`takesChatNow`:** `canTakeChat`, the test `POST …/transfer` refuses an
  *   agent with (422 `helpdesk.transfer_target_unavailable`): ONLINE, present,
- *   able to work it there, under their own limit.
+ *   able to work it there, under their limit.
  * - **`team.takesChatNow`:** `teamCanTakeChat`, the transfer's test for a
  *   team, with the caller left out as the transfer leaves them out.
  *
  * The load and the limit shown are D5's (`chatRoomsOf`): the operator's own
- * limit, else the team's, else 3, the one routing and a claim count against.
- * D6's transfer counts only a limit the operator set (`availability.ts`), so an
- * operator with none, at the team's limit, is shown full and still taken by a
- * transfer: `takesChatNow` says what the transfer does.
+ * limit, else the team's, else 3, the one routing, a claim and the transfer
+ * count against (`availability.ts` reads it too). A row shown full is never
+ * `takesChatNow`.
  *
  * Nothing here filters by `reachableOperators` (C10): that drops the actor
  * and whoever is watching the conversation, which is a rule for a notice, not

@@ -84,8 +84,11 @@ export default function adminHelpdeskChatRoutes(fastify: FastifyInstance) {
           "`helpdesk:assign`, or `helpdesk:work` handing over the chat the caller serves (decided " +
           "under the conversation's lock: of two transfers at once by its agent, the second is 409 " +
           "`helpdesk.not_assigned_to_you`). To an agent: they must be ONLINE, present, able to " +
-          "work it there and under their own limit; to a team: somebody on it other than the " +
-          "caller must be; else 422 `helpdesk.transfer_target_unavailable`. A team must be the " +
+          "work it there and under their chat limit (their own, else the limit of the team the " +
+          "chat goes to, else 3: the one routing and a claim count); to a team: somebody on it " +
+          "other than the caller must be; else 422 `helpdesk.transfer_target_unavailable`. A " +
+          "lead who means to go past the limit assigns (`POST …/assign`), which does not count " +
+          "it. A team must be the " +
           "organisation's and active (422 `helpdesk.department_inactive`); an agent must be able " +
           "to work it in the team it ends up with (422 `helpdesk.assignee_not_eligible`). Nothing " +
           "live is 409 `helpdesk.chat_not_live`; a chat being offered is 409 " +

@@ -206,9 +206,8 @@ and an agent taking the chat meet at the conversation's row lock: one wins, the 
    each of `departments` with its own `chat { limit, limitSource }`.
 
 **Result.** Their own limit, in this organisation, whatever team a chat comes from: routing and a
-claim hand them no chat past it, a transfer to them is refused at it. Null removes it: routing and
-a claim take the team's `maxConcurrentChats` (J2), else 3; a transfer, which reads only an
-operator's own limit, then counts none.
+claim hand them no chat past it, a transfer to them is refused at it. Null removes it: routing, a
+claim and a transfer take the team's `maxConcurrentChats` (J2), else 3.
 
 **If, and else.**
 

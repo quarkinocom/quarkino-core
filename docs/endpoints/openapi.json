@@ -69641,7 +69641,7 @@
     },
     "/admin/helpdesk/conversations/{id}/transfer": {
       "post": {
-        "description": "`helpdesk:assign`, or `helpdesk:work` handing over the chat the caller serves (decided under the conversation's lock: of two transfers at once by its agent, the second is 409 `helpdesk.not_assigned_to_you`). To an agent: they must be ONLINE, present, able to work it there and under their own limit; to a team: somebody on it other than the caller must be; else 422 `helpdesk.transfer_target_unavailable`. A team must be the organisation's and active (422 `helpdesk.department_inactive`); an agent must be able to work it in the team it ends up with (422 `helpdesk.assignee_not_eligible`). Nothing live is 409 `helpdesk.chat_not_live`; a chat being offered is 409 `helpdesk.chat_transfer_refused`. To an agent the session stays ACTIVE with them; to a team it waits QUEUED there and is routed. The note is written on the thread for the next agent, the visitor sees a public `chat_transferred` event, and the move is audited as an assignment and as a transfer, without the note. Answers where the chat is now, not the conversation: the caller may no longer see it once it went to a team they are not on. Acts in the organisation `X-Organization` names, on a conversation the caller may see there; one outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist. Another organisation's (`helpdesk:oversee@all_orgs`) is 403 `helpdesk.cross_organization_write`, its own operators' to do.",
+        "description": "`helpdesk:assign`, or `helpdesk:work` handing over the chat the caller serves (decided under the conversation's lock: of two transfers at once by its agent, the second is 409 `helpdesk.not_assigned_to_you`). To an agent: they must be ONLINE, present, able to work it there and under their chat limit (their own, else the limit of the team the chat goes to, else 3: the one routing and a claim count); to a team: somebody on it other than the caller must be; else 422 `helpdesk.transfer_target_unavailable`. A lead who means to go past the limit assigns (`POST …/assign`), which does not count it. A team must be the organisation's and active (422 `helpdesk.department_inactive`); an agent must be able to work it in the team it ends up with (422 `helpdesk.assignee_not_eligible`). Nothing live is 409 `helpdesk.chat_not_live`; a chat being offered is 409 `helpdesk.chat_transfer_refused`. To an agent the session stays ACTIVE with them; to a team it waits QUEUED there and is routed. The note is written on the thread for the next agent, the visitor sees a public `chat_transferred` event, and the move is audited as an assignment and as a transfer, without the note. Answers where the chat is now, not the conversation: the caller may no longer see it once it went to a team they are not on. Acts in the organisation `X-Organization` names, on a conversation the caller may see there; one outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist. Another organisation's (`helpdesk:oversee@all_orgs`) is 403 `helpdesk.cross_organization_write`, its own operators' to do.",
         "operationId": "transferHelpdeskChat",
         "parameters": [
           {
@@ -69686,7 +69686,7 @@
                     "type": "string"
                   },
                   "toAgentId": {
-                    "description": "The agent who takes the chat; with `toDepartmentId`, in that team. They must be able to take a chat now: ONLINE, present, able to work it there and under their own limit.",
+                    "description": "The agent who takes the chat; with `toDepartmentId`, in that team. They must be able to take a chat now: ONLINE, present, able to work it there and under their chat limit (their own, else that team's, else 3).",
                     "maxLength": 64,
                     "minLength": 1,
                     "type": "string"
@@ -71438,7 +71438,7 @@
     },
     "/admin/helpdesk/operators": {
       "get": {
-        "description": "The operators of the organisation `X-Organization` names who may work it in the team it would end up in (`departmentId`, else the conversation's): `helpdesk:work` there, and on that team when it has one. That is the assignment's own test: `POST …/assign` accepts whoever is listed and refuses anyone else (422 `helpdesk.assignee_not_eligible`). Each says what they declared, whether a heartbeat keeps them present, their live chats against their limit (their own, else the team's, else 3, with which), and `takesChatNow`, the transfer's own test (ONLINE, present, under their own limit): false is `POST …/transfer`'s 422 `helpdesk.transfer_target_unavailable`. For a team, `team.takesChatNow` says whether a transfer to the team is taken (somebody other than the caller can take it). Names only: no address and no phone. Ordered by name, then id; paged. A conversation the caller cannot see is 404 `helpdesk.conversation_not_found`; another organisation's team is 404 `department.not_found`. Writes nothing. Asks `helpdesk_conversations.list` and `helpdesk:work` (403 for an overseer without it).",
+        "description": "The operators of the organisation `X-Organization` names who may work it in the team it would end up in (`departmentId`, else the conversation's): `helpdesk:work` there, and on that team when it has one. That is the assignment's own test: `POST …/assign` accepts whoever is listed and refuses anyone else (422 `helpdesk.assignee_not_eligible`). Each says what they declared, whether a heartbeat keeps them present, their live chats against their limit (their own, else the team's, else 3, with which), and `takesChatNow`, the transfer's own test (ONLINE, present, under that same limit): false is `POST …/transfer`'s 422 `helpdesk.transfer_target_unavailable`. For a team, `team.takesChatNow` says whether a transfer to the team is taken (somebody other than the caller can take it). Names only: no address and no phone. Ordered by name, then id; paged. A conversation the caller cannot see is 404 `helpdesk.conversation_not_found`; another organisation's team is 404 `department.not_found`. Writes nothing. Asks `helpdesk_conversations.list` and `helpdesk:work` (403 for an overseer without it).",
         "operationId": "listHelpdeskOperators",
         "parameters": [
           {
@@ -71575,7 +71575,7 @@
                             "type": "string"
                           },
                           "takesChatNow": {
-                            "description": "Whether a transfer to them is taken now: ONLINE, present, able to work it there and under their own limit. False is the transfer's 422 `helpdesk.transfer_target_unavailable`.",
+                            "description": "Whether a transfer to them is taken now: ONLINE, present, able to work it there and under their limit (`chat.limit`). False is the transfer's 422 `helpdesk.transfer_target_unavailable`.",
                             "type": "boolean"
                           }
                         },
@@ -71705,7 +71705,7 @@
     },
     "/admin/helpdesk/operators/{userId}/chat-limit": {
       "put": {
-        "description": "The operator's own chat limit in the organisation `X-Organization` names, whatever team a chat comes from: routing and a claim hand them no chat past it (409 `helpdesk.over_capacity` on a claim), and a transfer to them is refused at it. Null removes it: routing and a claim then take the team's limit, else 3, and a transfer counts none (it reads only an operator's own). The operator reads it, and where it comes from, on `GET /admin/helpdesk/me`, and cannot set it. Somebody who cannot work this organisation's helpdesk (no active membership here, or no `helpdesk:work`), another organisation's operator included, is 404 `helpdesk.operator_not_found`. A change is audited (`helpdesk.operator.chat_limit_updated`, before and after) and asks routing to pass over the operator's teams; the same value again changes nothing. Asks `helpdesk_settings.edit`, which `helpdesk:configure` grants.",
+        "description": "The operator's own chat limit in the organisation `X-Organization` names, whatever team a chat comes from: routing and a claim hand them no chat past it (409 `helpdesk.over_capacity` on a claim), and a transfer to them is refused at it. Null removes it: routing, a claim and a transfer then take the team's limit, else 3. The operator reads it, and where it comes from, on `GET /admin/helpdesk/me`, and cannot set it. Somebody who cannot work this organisation's helpdesk (no active membership here, or no `helpdesk:work`), another organisation's operator included, is 404 `helpdesk.operator_not_found`. A change is audited (`helpdesk.operator.chat_limit_updated`, before and after) and asks routing to pass over the operator's teams; the same value again changes nothing. Asks `helpdesk_settings.edit`, which `helpdesk:configure` grants.",
         "operationId": "putHelpdeskOperatorChatLimit",
         "parameters": [
           {
@@ -71731,7 +71731,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "maxConcurrentChats": {
-                    "description": "How many live chats they serve at once in this organisation, whatever team a chat comes from. Null: none of their own; routing and a claim take the team's limit, else 3, and a transfer counts none.",
+                    "description": "How many live chats they serve at once in this organisation, whatever team a chat comes from. Null: none of their own; routing, a claim and a transfer take the team's limit, else 3.",
                     "maximum": 100,
                     "minimum": 1,
                     "type": [

@@ -137,11 +137,11 @@ Two small writes record the operator's own reading and attention. They ask the r
 **Who can take it.** Fill the transfer and assignment dialogs from `GET /admin/helpdesk/operators`
 with the conversation (and the destination team, if it changes). It decides nothing of its own: a
 row is listed exactly when `POST …/assign` would accept that person, and `takesChatNow` is exactly
-what `POST …/transfer` decides for them (ONLINE, present, able to work it there, under their own
+what `POST …/transfer` decides for them (ONLINE, present, able to work it there, under their
 limit), so offer what the list offers and the action takes it, unless somebody went away meanwhile
 (the 422 still names the field). The load bar (`chat.load` of `chat.limit`, `limitSource` own, team
-or default) is routing's count: an operator with no limit of their own, at the team's, shows full
-and is still taken by a transfer.
+or default) is the limit routing, a claim and the transfer all count: a row shown full is never
+`takesChatNow`. A lead who means to go past it assigns (`POST …/assign`), which does not count it.
 
 **Concurrency.** A conversation's `version` and a ticket's `updatedAt` are the `If-Match` tokens. A
 409 `helpdesk.conflict` means somebody else changed it: read it again, re-apply, send again. A new
@@ -225,8 +225,8 @@ A team's strategy decides how a conversation waiting in its queue is handed out:
 **An operator's own chat limit** (#183): `PUT /admin/helpdesk/operators/{userId}/chat-limit` with
 `{ maxConcurrentChats: 1..100 | null }` (`helpdesk_settings.edit`, so `helpdesk:configure`) sets how
 many live chats one operator serves at once in the organisation. Routing and a claim count it
-first, and with null the team's `maxConcurrentChats`, else 3; a transfer refuses an operator at it,
-and with null counts no limit (it reads only an operator's own). A 404 `helpdesk.operator_not_found` is somebody who cannot work this organisation's helpdesk. The
+first, and with null the team's `maxConcurrentChats`, else 3; a transfer counts the same limit
+(the team's being the one the chat goes to). A 404 `helpdesk.operator_not_found` is somebody who cannot work this organisation's helpdesk. The
 operator reads theirs on `GET /admin/helpdesk/me` (`chat`, and each team's in `departments[].chat`,
 each with `limitSource`: `own`, `team` or `default`).
 
@@ -312,7 +312,7 @@ Every error has the standard envelope ([api-contract-standards.md](api-contract-
 | `helpdesk.routing_strategy_unknown`    | 422    | No composed strategy has that key                                                                                                                                                                                                                                                     | Reload the picker                                                   |
 | `helpdesk.chat_not_live`               | 409    | No chat is going on in this conversation                                                                                                                                                                                                                                              | Refresh the conversation                                            |
 | `helpdesk.chat_transfer_refused`       | 409    | The chat is offered to an agent who has not answered yet                                                                                                                                                                                                                              | Wait, then try again                                                |
-| `helpdesk.transfer_target_unavailable` | 422    | Nobody there can take a chat now: offline, away, at their limit or unable to work it                                                                                                                                                                                                  | Offer another agent or team                                         |
+| `helpdesk.transfer_target_unavailable` | 422    | Nobody there can take a chat now: offline, away, at their limit or unable to work it                                                                                                                                                                                                  | Offer another agent or team; a lead may assign past the limit       |
 | `helpdesk.ticket_exists`               | 409    | The conversation is a ticket already                                                                                                                                                                                                                                                  | Open the ticket                                                     |
 | `helpdesk.typing_too_frequent`         | 429    | A second `active: true` within 2 s (`Retry-After`)                                                                                                                                                                                                                                    | Send typing at most every 2 s                                       |
 | `helpdesk.chat_already_open`           | 409    | The widget's side only: the visitor already has a chat open on this widget                                                                                                                                                                                                            | Carry on in it                                                      |
