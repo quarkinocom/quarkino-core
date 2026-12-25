@@ -248,7 +248,7 @@ export default function widgetApiRoutes(fastify: FastifyInstance) {
           summary: "Write in my widget conversation",
           operationId: "sendHelpdeskWidgetMessage",
           description:
-            "Appends the visitor's message. A chat takes it while it has not ended (an ended one is 409 `helpdesk.chat_ended`: start a new conversation); a ticket takes it as a reply, which reopens it where the ticket's rules say. Files uploaded to the conversation are sent by naming them in `attachmentIds`. A retry with the same `clientMessageId` answers the stored message (200). Twenty a minute per visitor.",
+            "Appends the visitor's message. A chat takes it while it has not ended, and an ended one within `helpdesk_chat_reopen_minutes` continues in a new session on the same conversation; past that window, or once the conversation closed, it is 409 `helpdesk.chat_ended` (start a new conversation), and with another chat of the visitor live 409 `helpdesk.chat_already_open` naming it; a ticket takes it as a reply, which reopens it where the ticket's rules say. Files uploaded to the conversation are sent by naming them in `attachmentIds`. A retry with the same `clientMessageId` answers the stored message (200). Twenty a minute per visitor.",
           ...stability,
           security: optional,
           params: widgetConversationParamsSchema,
@@ -332,7 +332,7 @@ export default function widgetApiRoutes(fastify: FastifyInstance) {
           summary: "End my chat",
           operationId: "endHelpdeskWidgetChat",
           description:
-            "The visitor ends the chat. Its conversation closes with it (a message after the end starts a new conversation). A chat already ended is answered as it stands; a ticket has no chat to end (409).",
+            "The visitor ends the chat. The thread takes a public `chat_ended` event, and the conversation stays open for `helpdesk_chat_reopen_minutes`: a message within that window continues it in a new session; after it the conversation closes. A chat already ended is answered as it stands; a ticket, or a conversation that never had a chat, has no chat to end (409 `helpdesk.not_a_chat`).",
           ...stability,
           security: optional,
           params: widgetConversationParamsSchema,

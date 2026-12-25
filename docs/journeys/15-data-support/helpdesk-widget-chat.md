@@ -24,8 +24,8 @@ flowchart LR
   page[Page loads] --> config[GET widget]
   config --> start[POST visitors: token]
   start --> open[POST conversations]
-  open -->|someone online, or queued_chat| chat[Queued chat]
-  open -->|nobody online, ticket mode| ticket[A ticket, answered by email]
+  open -->|live, or queued_chat| chat[Queued chat]
+  open -->|offline, ticket mode| ticket[A ticket, answered by email]
   chat --> thread[Messages, receipts, typing]
   thread --> ended[POST end]
   ended --> rate[POST rating]
@@ -39,8 +39,11 @@ flowchart LR
 
 1. The page asks for the widget → `GET /helpdesk/widgets/{key}` → 200: its name, its organisation,
    its configuration (texts, appearance, pre-chat form, features), the teams it offers and whether
-   anybody is online now (`availability`: an operator who declared themselves online, with a live
-   heartbeat, who may work in that team). Cacheable for 15 seconds; no token or session is read.
+   a chat is taken now (`availability`, D5's: inside the team's office hours, with an operator
+   available who has room, or with the queue below its limit; `busy` reads `online`). Offline
+   carries a `reason`: `outside_hours` with `opensAt`, else `unavailable`; no operator is named or
+   counted. Each team has its own state; the overall one is what a chat with no team picked gets
+   (the widget's only team, else the unrouted queue). Cacheable for 15 seconds, and kept 5 seconds per widget; no token or session is read.
 2. A page that has no token yet starts a visitor → `POST /helpdesk/widgets/{key}/visitors` (empty
    body) → 201 `{visitorId, token}`. The token is answered **once**; the page keeps it in its own
    storage. A page with a token sends it in the header → 200 `{visitorId}`.
@@ -75,10 +78,13 @@ for every visitor alike.
 1. They fill the pre-chat form, if the widget has one, and write → `POST
 /helpdesk/widgets/{key}/conversations` `{body, clientMessageId, preChat?: {name?, email?, phone?, departmentId?},
 pageUrl?}` → 201 `{conversation, message}`.
-2. Someone online, or the widget's offline mode `queued_chat`: a **queued chat** (`chat.state:
-queued`, with its place in the queue where the widget shows it), and routing is asked to hand it
-   to an operator. Nobody online and the mode `ticket`: a **ticket** (`kind: ticket`, `chat: null`),
-   answered by email like a guest's ([helpdesk-guest-tickets.md](helpdesk-guest-tickets.md)).
+2. Live or offline is D5's start plan (`chatStartPlan`), read afresh: the team's office hours, who
+   is available, their capacity and the queue limit. Live (online or busy), or offline with the
+   widget's offline mode `queued_chat`: a **queued chat** (`chat.state: queued`, with its place in
+   the queue where the widget shows it), and routing is asked to hand it to an operator. Offline
+   (outside the hours, nobody available, the queue full) in `ticket` mode with tickets on: a
+   **ticket** (`kind: ticket`, `chat: null`, D5's `openOfflineTicket`), answered by email like a
+   guest's ([helpdesk-guest-tickets.md](helpdesk-guest-tickets.md)).
 3. They read the thread → `GET …/conversations/{id}` and `GET …/conversations/{id}/messages`
    (`afterSeq` pages forward after a reconnect, `beforeSeq` scrolls back), write → `POST
 …/conversations/{id}/messages`, tell how far they read → `POST …/receipts`, and that they are
@@ -92,17 +98,19 @@ first time they are given. `pageUrl` is kept without its query and fragment.
 
 **If, and else.**
 
-| What is different                                                            | Answer                                                                     | What they see          | Next               |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------- | ------------------ |
-| The same `clientMessageId` again                                             | 200, the first answer; nothing opened                                      | The same chat          | Carry on           |
-| A chat of theirs has not ended                                               | 409 `helpdesk.chat_already_open`, `details.conversationId`                 | The open chat          | Carry on in it     |
-| Nobody online, ticket mode, no email in `preChat`                            | 422 `preChat.email`: `helpdesk.offline_email_required`                     | The email field marked | Give it            |
-| A team the widget does not offer                                             | 422 `preChat.departmentId`: `helpdesk.widget_department_invalid`           | The form again         | Pick another       |
-| A sixth conversation in an hour (21st from one address)                      | 429 `helpdesk.rate_limited`                                                | "Try again later"      | Wait               |
-| A 21st message in a minute (61st from one address)                           | 429 `helpdesk.rate_limited`                                                | "Slow down"            | Wait               |
-| A message after the chat ended                                               | 409 `helpdesk.chat_ended`                                                  | "This chat has ended"  | Start a new one    |
-| Another visitor's conversation, another widget's, or one that does not exist | 404 `helpdesk.conversation_not_found`                                      | Nothing                | None               |
-| The conversation became a ticket                                             | A message is the visitor's reply on the ticket, reopening it as tickets do | Their reply            | Wait for the email |
+| What is different                                                            | Answer                                                                                      | What they see          | Next               |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------- | ------------------ |
+| The same `clientMessageId` again                                             | 200, the first answer; nothing opened                                                       | The same chat          | Carry on           |
+| A chat of theirs has not ended                                               | 409 `helpdesk.chat_already_open`, `details.conversationId`                                  | The open chat          | Carry on in it     |
+| Offline (outside hours, nobody, queue full), ticket mode, no email           | 422 `preChat.email`: `helpdesk.offline_email_required`                                      | The email field marked | Give it            |
+| A team the widget does not offer                                             | 422 `preChat.departmentId`: `helpdesk.widget_department_invalid`                            | The form again         | Pick another       |
+| A sixth conversation in an hour (21st from one address)                      | 429 `helpdesk.rate_limited`                                                                 | "Try again later"      | Wait               |
+| A 21st message in a minute (61st from one address)                           | 429 `helpdesk.rate_limited`                                                                 | "Slow down"            | Wait               |
+| A message within `helpdesk_chat_reopen_minutes` of the chat's end            | 201: the same conversation takes a new session (D6's reopen), queued or with the last agent | The chat again         | Carry on           |
+| A message after that window, or once the conversation closed                 | 409 `helpdesk.chat_ended`                                                                   | "This chat has ended"  | Start a new one    |
+| A message within the window while another chat of theirs is live             | 409 `helpdesk.chat_already_open`, `details.conversationId`                                  | The live chat          | Carry on in it     |
+| Another visitor's conversation, another widget's, or one that does not exist | 404 `helpdesk.conversation_not_found`                                                       | Nothing                | None               |
+| The conversation became a ticket                                             | A message is the visitor's reply on the ticket, reopening it as tickets do                  | Their reply            | Wait for the email |
 
 **Signed in.** On a widget whose identity mode is `instance_session`, where the organisation has
 not switched `helpdesk_link_visitor_on_sign_in` off, a visitor whose page carries a session of the
@@ -126,7 +134,9 @@ email (the operator is in the chat); one on a ticket follows the ticket's notifi
 ### J3. The chat ends, and they rate it
 
 1. The visitor ends the chat → `POST …/conversations/{id}/end` → 200, the conversation with
-   `chat.state: ended` and `isOpen: false`. An operator ending it (D6) reads the same.
+   `chat.state: ended` and `isOpen: true`: it stays open for `helpdesk_chat_reopen_minutes`
+   (default 60), and a message within that window continues it (J2). An operator ending it (D6)
+   reads the same.
 2. They rate it → `POST …/conversations/{id}/rating` `{up, comment?}` → 200, the rating on the
    chat.
 3. They ask for the transcript → `POST …/conversations/{id}/transcript` `{email?}` → 202. The public
@@ -152,10 +162,14 @@ email (the operator is in the chat); one on a ticket follows the ticket's notifi
 | An address other than the one kept                                                                            | 409 `helpdesk.transcript_address_fixed`           | "We send to the address you gave"      | Leave it empty      |
 | A second transcript of the conversation within the hour; a sixth a day                                        | 429 `helpdesk.rate_limited`                       | "Try again later"                      | Wait                |
 
-**What else changes.** Ending writes an internal `chat_ended` event to the thread, closes the
-session (with its `endedBy`), marks it missed when no operator ever answered, and closes a
-conversation that has no ticket: a message after it starts a new conversation (a reopen window is
-D6's). The rating is stored on the chat session (`ratingUp`, `ratingComment`, `ratedAt`), is part of
+**What else changes.** Ending is D6's end (`endChatByRequester`), the one writer of a chat's end:
+it writes a PUBLIC `chat_ended` event to the thread (`by: requester`, `missed`), which the visitor
+reads as "this chat has ended" and the widget as its cue for the rating prompt; ends the session
+(`endedBy`, `missed` when no operator answered in it, its range closed at that event); marks the
+visitor as having read that event; and leaves
+the conversation open. D6's idle sweep closes a ticketless conversation once the reopen window has
+passed; until then a message reopens it, after it the visitor starts a new conversation. (Before the
+reconcile of D3 with D6, the widget's end closed the conversation at once.) The rating is stored on the chat session (`ratingUp`, `ratingComment`, `ratedAt`), is part of
 the requester's export, and its comment is erased with the requester.
 
 ### J4. They send a file

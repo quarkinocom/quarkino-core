@@ -53,15 +53,6 @@ export async function findOfferedDepartments(organizationId: string, ids: readon
   return ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
 }
 
-/** The organisation's operators who declared themselves ONLINE: the unrouted queue's candidates. */
-export async function findOnlineAgentIds(organizationId: string): Promise<string[]> {
-  const rows = await prisma.helpdeskAgentProfile.findMany({
-    where: { status: "ONLINE", ...whereForOrg("own_org", organizationId) },
-    select: { userId: true },
-  });
-  return rows.map((row) => row.userId);
-}
-
 /** Who the visitor is to the conversation they ask for: their id, their widget, the account the session proved. */
 export interface VisitorKey {
   organizationId: string;
@@ -325,14 +316,6 @@ export async function lockLatestSession(tx: Tx, conversationId: string) {
   return rows[0] ?? null;
 }
 
-/** Close the session's range at the conversation's last `seq` (it ended). */
-export async function closeSessionRange(tx: Tx, sessionId: string, conversationId: string) {
-  await tx.$executeRaw`
-    UPDATE "helpdesk_chat_sessions" s SET "last_seq" = c."last_seq"
-    FROM "helpdesk_conversations" c
-    WHERE s."id" = ${sessionId} AND c."id" = ${conversationId}`;
-}
-
 /**
  * Whether an operator has answered in the conversation (a public message
  * they wrote): before that, a transcript may not go to an address nobody proved
@@ -353,25 +336,6 @@ export async function conversationHasOperatorAnswer(
     select: { id: true },
   });
   return row !== null;
-}
-
-/** Whether a public message of an agent falls in the session's range: if none, the chat was missed. */
-export async function sessionHadAgentReply(
-  tx: Tx,
-  conversationId: string,
-  sessionId: string,
-): Promise<boolean> {
-  const rows = await tx.$queryRaw<{ n: bigint }[]>`
-    SELECT count(*) AS "n" FROM "helpdesk_messages" m
-    JOIN "helpdesk_chat_sessions" s ON s."id" = ${sessionId}
-    WHERE m."conversation_id" = ${conversationId}
-      AND m."author_type" = 'AGENT' AND m."visibility" = 'PUBLIC' AND m."kind" = 'TEXT'
-      AND m."seq" >= s."first_seq"`;
-  return Number(rows[0]?.n ?? 0) > 0;
-}
-
-export async function markSessionMissed(tx: Tx, sessionId: string): Promise<void> {
-  await tx.helpdeskChatSession.update({ where: { id: sessionId }, data: { missed: true } });
 }
 
 /** The rating, once: only an ended session nobody rated yet. False when it was rated (or not ended). */
