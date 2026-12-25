@@ -416,6 +416,149 @@
           "refundSupported": {
             "type": "boolean"
           },
+          "refunds": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amountCents": {
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "at": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "destination": {
+                  "enum": [
+                    "wallet",
+                    "original_method",
+                    "other_method"
+                  ],
+                  "type": "string"
+                },
+                "failureReason": {
+                  "description": "Why the gateway refused it, in the gateway's words.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "description": "The refund attempt, as `/admin/refund-attempts` names it. Null for store credit given back to the wallet, which is no attempt.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "method": {
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "outcome": {
+                  "description": "The attempt's own state. `ERROR`: no answer came, and somebody has to decide it. Null for store credit.",
+                  "enum": [
+                    "PENDING",
+                    "SUCCEEDED",
+                    "FAILED",
+                    "ERROR",
+                    null
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "recordedByActorId": {
+                  "description": "The operator who recorded a return by hand. Null for every other refund, and for a return recorded before this field was.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reference": {
+                  "description": "The gateway's own id for the refund, to quote to it. Null for one by hand.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "resolvedByActorId": {
+                  "description": "The operator who decided an attempt that had no answer.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "description": "How the refund is known. `GATEWAY`: the gateway answered our call with `reference`. `NONE`: it answered, and gives no reference. `NOTICE`: made at the gateway's own site and announced by it. `OPERATOR`: a person entered `reference` when deciding an unanswered attempt. `BY_HAND`: an operator gave the money back. Null while there is no answer, for a refused one, for one decided without a reference, and for store credit.",
+                  "enum": [
+                    "GATEWAY",
+                    "NOTICE",
+                    "OPERATOR",
+                    "NONE",
+                    "BY_HAND",
+                    null
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "description": "As the customer reads it, and `failed` for an attempt the gateway refused: it moved no money, and the customer is not shown it.",
+                  "enum": [
+                    "pending",
+                    "succeeded",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                "transactionId": {
+                  "description": "The payment record of a return by hand, which holds its bank reference, receipt and reason. Null for every other refund.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "amountCents",
+                "currency",
+                "at",
+                "status",
+                "destination",
+                "method",
+                "id",
+                "outcome",
+                "source",
+                "reference",
+                "failureReason",
+                "transactionId",
+                "recordedByActorId",
+                "resolvedByActorId"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "shipTo": {
             "$ref": "#/components/schemas/OrderAddress"
           },
@@ -495,7 +638,8 @@
           "status",
           "paymentStatus",
           "totalCents",
-          "lines"
+          "lines",
+          "refunds"
         ],
         "type": "object"
       },
