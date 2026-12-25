@@ -10,6 +10,8 @@ import {
   updateOrderTransition,
 } from "../../../repositories/order/order-workflow.repository.js";
 import { CAPABILITIES } from "../../authz/capabilities.js";
+import { FALLBACK_LOCALE } from "../../../i18n/locales.js";
+import { resolveMessage } from "../../../i18n/message-catalog.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../../utils/app-error.js";
 import { classifyEffectKeys, listOrderEffects } from "./effect-registry.js";
 import { currentComposition } from "../../../modules/composed.js";
@@ -81,7 +83,7 @@ export interface OrderTransitionWrite {
 }
 
 /** The whole workflow plus the registry, for the admin screen. */
-export async function getWorkflowForAdmin() {
+export async function getWorkflowForAdmin(locale: string = FALLBACK_LOCALE) {
   const workflow = await loadOrderWorkflow();
   return {
     version: workflow.version,
@@ -93,7 +95,16 @@ export async function getWorkflowForAdmin() {
       kind: effect.kind,
       description: effect.description,
     })),
-    problems: validateWorkflowGraph(workflow.states, workflow.transitions),
+    // Each problem keeps its `code` and `detail` (the state or the move it is
+    // about), and is told in the reader's language beside them (#221).
+    problems: validateWorkflowGraph(workflow.states, workflow.transitions).map((problem) => {
+      const messageKey = `order_workflow.${problem.code}`;
+      return {
+        ...problem,
+        messageKey,
+        message: resolveMessage(messageKey, locale, { params: { detail: problem.detail } }),
+      };
+    }),
   };
 }
 

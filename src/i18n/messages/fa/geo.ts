@@ -1,7 +1,13 @@
 /** Persian catalog — places, and the tree they live in (M54). */
 export const faGeo: Readonly<Record<string, string>> = {
+  "geo.level.CONTINENT": "قاره",
+  "geo.level.COUNTRY": "کشور",
+  "geo.level.PROVINCE": "استان",
+  "geo.level.CITY": "شهر",
+  "geo.level.TOWN": "شهرک",
+  "geo.level.NEIGHBOURHOOD": "محله",
   "geo.level_not_deeper":
-    "یک {child} نمی‌تواند درون یک {parent} قرار بگیرد. هر مکان باید در سطحی عمیق‌تر از مکان دربرگیرنده‌اش باشد — البته می‌تواند از یک سطح بپرد، پس شهری که مستقیم درون کشور باشد درست است.",
+    "یک {child} نمی‌تواند درون یک {parent} باشد. هر مکان باید در سطحی عمیق‌تر از مکان دربرگیرنده‌اش باشد — البته می‌تواند از یک سطح بپرد، پس شهری که مستقیم درون کشور باشد درست است.",
   "geo.cycle": "یک مکان را نمی‌توان درون خودش یا درون مکان‌هایی که دربر دارد جابه‌جا کرد.",
   "geo.too_deep": "مکان‌ها را می‌توان تا {max} سطح تودرتو تعریف کرد.",
   "geo.parent_not_found": "چنین مکان دربرگیرنده‌ای وجود ندارد.",

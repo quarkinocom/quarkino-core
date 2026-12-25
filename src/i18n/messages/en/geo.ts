@@ -10,6 +10,13 @@
  * which is how a guard gets deleted and its test stays green.
  */
 export const enGeo: Readonly<Record<string, string>> = {
+  // --- a level, as a refusal names it (#221) ----------------------------------
+  "geo.level.CONTINENT": "continent",
+  "geo.level.COUNTRY": "country",
+  "geo.level.PROVINCE": "province",
+  "geo.level.CITY": "city",
+  "geo.level.TOWN": "town",
+  "geo.level.NEIGHBOURHOOD": "neighbourhood",
   // --- the tree rules (T54.3) -----------------------------------------------
   "geo.level_not_deeper":
     "A {child} cannot sit inside a {parent}. A place must be at a deeper level than the one it is in — though it may skip a level, so a city directly inside a country is fine.",
