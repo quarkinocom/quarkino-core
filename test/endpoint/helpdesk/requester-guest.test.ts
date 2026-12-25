@@ -119,6 +119,22 @@ describe("POST /helpdesk/tickets — a guest opens a ticket", () => {
     expect((ctx as { ticketUrl: string }).ticketUrl).toContain("/support/t#");
   });
 
+  it("🔒 202 — the email carries the number and the link, not the subject, the body or the name the guest typed (#183 D3 review)", async () => {
+    const res = await openAsGuest({
+      name: "Dear winner",
+      subject: "Claim your prize",
+      body: "Visit evil.example",
+    });
+    expect(res.statusCode, res.body).toBe(202);
+    const [, ctx] = mail.notify.mock.calls[0]!;
+    const carried = JSON.stringify(ctx);
+    expect(carried, "the acknowledgement must carry nothing the guest typed").not.toContain(
+      "Claim your prize",
+    );
+    expect(carried).not.toContain("Dear winner");
+    expect(carried).not.toContain("evil.example");
+  });
+
   it("202 — the same answer whether or not the address has an account, and no account is linked", async () => {
     const account = await prisma.user.create({ data: { email: `known.${unique()}@example.test` } });
     const known = await openAsGuest({ email: account.email });

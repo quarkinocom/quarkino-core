@@ -334,8 +334,8 @@ export async function closeSessionRange(tx: Tx, sessionId: string, conversationI
 }
 
 /**
- * Whether an operator has answered in the conversation (a public message of
- * theirs): before that, a transcript may not go to an address nobody proved
+ * Whether an operator has answered in the conversation (a public message
+ * they wrote): before that, a transcript may not go to an address nobody proved
  * (#183 D3 review), or the shop's mail server relays what a stranger typed.
  */
 export async function conversationHasOperatorAnswer(
@@ -347,6 +347,8 @@ export async function conversationHasOperatorAnswer(
       conversation: { id: conversationId, organizationId },
       authorType: "AGENT",
       visibility: "PUBLIC",
+      // Something an operator wrote, not an event told in their name.
+      kind: "TEXT",
     },
     select: { id: true },
   });

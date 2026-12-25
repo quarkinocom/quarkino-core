@@ -866,6 +866,52 @@ describe("an address nobody proved (#183 D3 review)", () => {
     expect(later.statusCode, later.body).toBe(202);
   });
 
+  it("an operator's event told in the thread is no answer", async () => {
+    const { w, v, id } = await aChat();
+    const agent = await prisma.user.create({
+      data: { email: `agent.${randomUUID()}@example.test` },
+    });
+    await appendMessage({
+      conversationId: id,
+      kind: "EVENT",
+      visibility: "PUBLIC",
+      author: { type: "AGENT", userId: agent.id },
+      event: { type: "note" },
+      channel: "panel",
+    });
+    const res = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations/${id}/transcript`,
+      { token: v.token },
+      {
+        email: "x@example.test",
+      },
+    );
+    expect(res.statusCode, "only a message an operator wrote counts as an answer").toBe(409);
+  });
+
+  it("🔒 an account whose address is unverified waits for an answer like a typed one", async () => {
+    const org = await organization();
+    const w = await widget(org.id, {
+      identityMode: "instance_session",
+      allowedOrigins: [SITE, OWN_PAGE],
+    });
+    const v = await visitorOf(app, w);
+    const person = await asUser(app);
+    await prisma.user.update({ where: { id: person.id }, data: { emailVerifiedAt: null } });
+    const as = { token: v.token, origin: OWN_PAGE, cookie: person.cookie };
+    const { conversation } = await openChat(app, w, as);
+    const url = `${base(w)}/conversations/${conversation.id}/transcript`;
+    const early = await widgetCall(app, "POST", url, as, {});
+    expect(early.statusCode, "an account's unverified address is not proved").toBe(409);
+    expect(expectError(early, 409, "CONFLICT").key).toBe("helpdesk.transcript_awaits_answer");
+    await agentSays(conversation.id);
+    const later = await widgetCall(app, "POST", url, as, {});
+    expect(later.statusCode, later.body).toBe(202);
+    expect(mail.notify.mock.calls[0]![2].anonymous.address).toBe(person.email);
+  });
+
   it("an account's proved address needs no answer first", async () => {
     const org = await organization();
     const w = await widget(org.id, {
