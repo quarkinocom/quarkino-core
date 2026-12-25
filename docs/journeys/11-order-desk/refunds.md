@@ -114,6 +114,34 @@ stateDiagram-v2
 
 **Can it be taken back.** Record a payment again, while the order still takes one.
 
+### J4. An operator sees what came back
+
+**Where they are.** The order's page. The customer is on the phone: "where is my money?"
+
+1. `GET /admin/orders/{id}` → `order.refunds`, oldest first, `[]` when there is none. The first six fields (`amountCents`, `currency`, `at`, `status`, `destination`, `method`) are what the customer reads on their own order, made by the same code, so both see the same refund.
+2. Beside them, for the shop only: `id` and `outcome` (the attempt and its state), `source`, `reference` (what the gateway calls it), `failureReason` (its refusal, in its words), `transactionId`, `recordedByActorId`, `resolvedByActorId`.
+
+| `source`   | The refund                                                          | Who and what                                                          |
+| ---------- | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `GATEWAY`  | Asked for here, and the gateway said yes                            | `reference`, to quote to the gateway                                  |
+| `NONE`     | The same, at a gateway that gives no reference                      | —                                                                     |
+| `NOTICE`   | Made at the gateway's own site                                      | No reference: the notice names none                                   |
+| `OPERATOR` | Unanswered, then decided by a person who had the reference          | `reference`, `resolvedByActorId`                                      |
+| `BY_HAND`  | Given back by hand (J3)                                             | `recordedByActorId`; `transactionId`, with the bank reference and why |
+| null       | Not answered, refused, decided without a reference, or store credit | `outcome` says which; it is null for store credit                     |
+
+**If, and else.**
+
+| What is different                                    | Answer                                 | What the person sees                   | What next                                        |
+| ---------------------------------------------------- | -------------------------------------- | -------------------------------------- | ------------------------------------------------ |
+| The gateway refused one                              | `status: failed`, with `failureReason` | Refused, and why                       | The customer is not shown it. Try again          |
+| No answer came                                       | `status: pending`, `outcome: ERROR`    | "Unknown"                              | J2, by its `id`. The customer reads "on its way" |
+| A deposit given back on an order that was never paid | Not in the list                        | The timeline, and the order's payments | —                                                |
+| Recorded by hand before the core kept who            | `recordedByActorId: null`              | "By hand"                              | The audit log                                    |
+| Another organisation's order                         | 404 `order.not_found`                  | Not found                              | —                                                |
+
+**What else changes.** Nothing: a read. The list of orders has no `refunds`.
+
 ## Seen as a product
 
 1. **Partly fixed (F-099):** `claimOrderRefund` refuses with 409 `refund_resolution.attempt_unanswered` while an `ERROR` attempt is open, so a second press after an unanswered refund cannot mark the order refunded (src/services/order/refund-claim.ts:257-263). A `PENDING` attempt is not counted: item 11.
@@ -123,12 +151,14 @@ stateDiagram-v2
 5. Refund does not restock. An unsent piece is sold for ever after a refund. An operator may cancel instead, with a reason ([working an order](working-an-order.md)), and the seeded cancel of a paid order refunds first; decide whether the refund button should restock when nothing was dispatched.
 6. No mail to the customer about a refund. They will call.
 7. The queue hides stuck `PENDING` unless asked with a number. Make it a default, say 60.
-8. The queue has no filter by order and no way back from an order to its attempts.
+8. **Partly fixed:** an order's page lists its attempts (J4). The queue still has no filter by order.
 9. Whole refunds only. A goodwill part goes by the wallet ([wallet desk](../13-money/wallet-desk.md)).
 10. The reach of "decide" is asked with `orders.list` (the handler's `actor`, src/controllers/order/admin-refund-attempt.controller.ts:46-55) while the door asks `orders.refund_resolve.create` (src/routes/admin/refund-attempts.routes.ts:43-45).
 11. **Found (read, not run):** the refusal of a second press counts only `ERROR` attempts (`claimOrderRefund`, src/services/order/refund-claim.ts:257-263). An attempt left `PENDING` because the process died keeps its claim, so a second press without a key finds nothing left to claim, answers "nothing to refund", and the move marks the order refunded with nobody knowing whether money moved: F-099 by the other door. A second operator pressing while the first request is still at the gateway may meet the same (_unverified_ which move wins and what a refusal from the gateway then leaves).
 
 ## Operations told here
+
+J4's read is told whole in [working an order](working-an-order.md).
 
 | Operation                                  | Journey | Scenario document                                                                                    |
 | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------- |

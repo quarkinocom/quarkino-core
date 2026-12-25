@@ -839,6 +839,13 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   `order_backdate_max_days` is 422. A payment without `idempotencyKey` is always a new one: send a key
   per attempt; a key of another order is 409 `order_payment.key_reused`. A payment link for a draft is
   409 `order_payment.order_draft`.
+- **What came back.** `refunds` on the order page's read, oldest first, `[]` when there is none; the list of orders
+  has none. Draw amount, date, `method.label` (or the wallet) and `status`: these are what the customer reads, the
+  same. Then what only the shop knows: how it is known (`source`: `GATEWAY`, `NONE`, `NOTICE` made at the gateway's
+  own site, `OPERATOR` decided by a person, `BY_HAND`), the gateway's `reference` to copy, and who
+  (`recordedByActorId`, `resolvedByActorId`). A `failed` one shows `failureReason`, and says that the customer is not
+  shown it. `outcome: ERROR` is unanswered: link it to its decision by `id` ([transactions](#transactions)). A return
+  by hand links to its payment by `transactionId`.
 - **Refunds.** While a refund attempt is left unanswered, a move that refunds is 409
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
   it.

@@ -225,6 +225,23 @@ export interface CustomerOrderRefundView {
   method: { key: string; label: string } | null;
 }
 
+/**
+ * A refund as an OPERATOR reads it: what the customer reads, the attempts the
+ * gateway refused, and what only the shop may know about each.
+ */
+export interface AdminOrderRefundView extends Omit<CustomerOrderRefundView, "status"> {
+  status: CustomerOrderRefundView["status"] | "failed";
+  /** The refund attempt's id; null for store credit, which is no attempt. */
+  id: string | null;
+  outcome: "PENDING" | "SUCCEEDED" | "FAILED" | "ERROR" | null;
+  source: "GATEWAY" | "NOTICE" | "OPERATOR" | "NONE" | "BY_HAND" | null;
+  reference: string | null;
+  failureReason: string | null;
+  transactionId: string | null;
+  recordedByActorId: string | null;
+  resolvedByActorId: string | null;
+}
+
 /** A line as the phone proof reads it (`PHONE_PROOF_ORDER_LINE_FIELDS`). */
 export type PhoneProofOrderLineView = Pick<
   CustomerOrderLineView,
