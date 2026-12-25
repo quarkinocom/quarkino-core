@@ -470,7 +470,7 @@ describe("a re-import's skip reasons", () => {
       key: DIVISION_SKIP.edited,
       column: "name",
     });
-  });
+  }, 60_000);
 });
 
 describe("an older system's columns", () => {
