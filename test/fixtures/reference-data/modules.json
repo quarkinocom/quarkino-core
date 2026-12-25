@@ -1265,6 +1265,48 @@
       "type": "NUMBER",
       "value": 20
     },
+    "helpdesk_chat_idle_minutes": {
+      "config": {
+        "integer": true,
+        "max": 1440,
+        "min": 2
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_chat_idle_minutes",
+      "label": "Minutes a live chat may go quiet before it ends",
+      "sortOrder": 195,
+      "type": "NUMBER",
+      "value": 30
+    },
+    "helpdesk_chat_idle_warning_minutes": {
+      "config": {
+        "integer": true,
+        "max": 60,
+        "min": 1
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_chat_idle_warning_minutes",
+      "label": "Minutes before a quiet chat ends that the visitor is warned",
+      "sortOrder": 196,
+      "type": "NUMBER",
+      "value": 5
+    },
+    "helpdesk_chat_reopen_minutes": {
+      "config": {
+        "integer": true,
+        "max": 1440,
+        "min": 0
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_chat_reopen_minutes",
+      "label": "Minutes after a chat ends that the visitor's message reopens it",
+      "sortOrder": 197,
+      "type": "NUMBER",
+      "value": 60
+    },
     "helpdesk_email_delay_seconds": {
       "config": {
         "integer": true,
