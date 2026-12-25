@@ -351,12 +351,12 @@ describe("what each side is told", () => {
     await expect(
       publishTyping(c, { side: "requester", senderId: requester.id }, { active: true }),
     ).resolves.toBeUndefined();
-    // typing: desk + thread; viewers: desk + thread; the requester's: desk.
-    expect(realtimeLosses().featureOff, "the no-ops were not counted").toBe(5);
     for (const topic of [deskLive(c.id), threadLive(c.id)]) {
       await listener.sentinel(topic);
       expect(isSentinel(await listener.next()), `said on ${topic} with realtime off`).toBe(true);
     }
+    // typing: desk + thread; viewers: desk + thread; the requester's: desk.
+    expect(realtimeLosses().featureOff, "the no-ops were not counted").toBe(5);
 
     await setFeature("realtime", true);
     await setFeature("helpdesk_tickets", false);

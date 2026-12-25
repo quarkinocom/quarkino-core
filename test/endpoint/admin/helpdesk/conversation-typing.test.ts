@@ -199,10 +199,10 @@ describe("POST /admin/helpdesk/conversations/{id}/typing — said live, kept now
       (await post(c.id, agent.headers, { active: true, target: "reply" })).statusCode,
       "typing with realtime off failed the request",
     ).toBe(204);
-    expect(realtimeLosses().featureOff, "the no-op was not counted").toBe(2);
     for (const topic of [topics.desk, topics.thread]) {
       await listener!.sentinel(topic);
       expect(isSentinel(await listener!.next()), "typing was said with realtime off").toBe(true);
     }
+    expect(realtimeLosses().featureOff, "the no-op was not counted").toBe(2);
   });
 });
