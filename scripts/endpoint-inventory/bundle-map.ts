@@ -4774,4 +4774,27 @@ export const BUNDLES: BundleDef[] = [
       "A banned visitor's open connection ends at its next recheck.",
     ],
   },
+  {
+    // Its own bundle rather than T30.240's area claim, which holds ten, the cap.
+    id: "T30.258",
+    title: "The helpdesk desk's files: a message's files and the link that opens one",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link"],
+    routes: ["src/routes/helpdesk/admin-conversations.routes.ts"],
+    focus:
+      "The operator sees the files a customer sent (ADR D-011 §9.4): every message the desk reads " +
+      "carries them, and one opens by the kernel's short-lived signed link, minted through the " +
+      "helpdesk's door. The scenario class is A DOOR ASKED TWICE: the link is decided again when " +
+      "it is opened, so access withdrawn between the mint and the click closes it; a note's file " +
+      "opens for the desk and never for the requester; an unscanned or infected file opens for " +
+      "nobody; another conversation's file is the 404 of a missing one.",
+    extraAcs: [
+      "A link minted before the operator left the team is the dead link's 404 when opened.",
+      "A file of a sibling conversation the operator may also see does not open on this one.",
+      "The desk's realtime message event carries the files through the layer's own schema.",
+    ],
+  },
 ];

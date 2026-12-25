@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**179 bundles · 1077 endpoints · 7 lanes.**
+**180 bundles · 1077 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 149       |
-| L6 commerce-back-office | 3        | 51      | 333       |
+| L6 commerce-back-office | 3        | 52      | 333       |
 | L7 platform-back-office | 3        | 65      | 377       |
 
 ---
@@ -1998,7 +1998,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 158 bundles, 915 endpoints
+## Phase 3 bundles — 159 bundles, 915 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -8730,7 +8730,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8740,7 +8740,6 @@ passes because a fixture happens to be present is worse than no scenario.
 
 - [ ] `GET /admin/helpdesk/conversations`
 - [ ] `GET /admin/helpdesk/conversations/{id}`
-- [ ] `GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link`
 - [ ] `GET /admin/helpdesk/conversations/{id}/messages`
 - [ ] `POST /admin/helpdesk/conversations/{id}/participants`
 - [ ] `DELETE /admin/helpdesk/conversations/{id}/participants`
@@ -9500,6 +9499,46 @@ repeated here. On top of it, this bundle must show:
 2. An address ban refuses that address only; a bucket ban the whole /64.
 3. A lifted or expired ban lets the visitor back on its next request.
 4. A banned visitor's open connection ends at its next recheck.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.258 — The helpdesk desk's files: a message's files and the link that opens one `effort:S` · deps: T30.6
+
+**Goal / why:** The operator sees the files a customer sent (ADR D-011 §9.4): every message the desk reads carries them, and one opens by the kernel's short-lived signed link, minted through the helpdesk's door. The scenario class is A DOOR ASKED TWICE: the link is decided again when it is opened, so access withdrawn between the mint and the click closes it; a note's file opens for the desk and never for the requester; an unscanned or infected file opens for nobody; another conversation's file is the 404 of a missing one.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-conversations.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A link minted before the operator left the team is the dead link's 404 when opened.
+2. A file of a sibling conversation the operator may also see does not open on this one.
+3. The desk's realtime message event carries the files through the layer's own schema.
 
 **Definition of Done (DoD):**
 
