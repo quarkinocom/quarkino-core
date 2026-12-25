@@ -158,9 +158,10 @@ export async function mintPendingGuestLink(
 ): Promise<PendingGuestLink | null> {
   const conversation = await findGuestConversationForLink(conversationId);
   if (!conversation?.requesterEmail || !conversation.ticket) return null;
-  // The recipient's daily count of helpdesk emails nobody signed for (#183 D3
-  // review): over it, no link is minted and nothing is sent; the ticket stands.
-  if (!(await spendRecipient(conversation.requesterEmail)).allowed) return null;
+  // Not held to the recipient's daily count (#183 D3 review): that count is
+  // for the emails a stranger can have sent (the acknowledgement, the
+  // transcript). These carry the organisation's own words: an answer, a
+  // solve, a link an operator re-sends (which has its own limit).
   const token = generateOpaqueToken();
   const days = await guestLinkDays();
   const link = await insertGuestLink({
