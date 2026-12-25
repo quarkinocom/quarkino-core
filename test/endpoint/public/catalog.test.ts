@@ -599,6 +599,296 @@ describe("GET /catalog/brands — the houses", () => {
   });
 });
 
+describe("GET /catalog/products?search= — the letters and digits people type for one another", () => {
+  it("S3a 200 — Arabic and Persian letters, their digits, ZWNJ and spaces fold on both sides", async () => {
+    await publishedProduct(ids, { slug: "bag", title: "کیف چرمی ۵۰۰ گرمی" });
+    await publishedProduct(ids, {
+      slug: "lamp",
+      title: "Desk Lamp",
+      data: { reference: "LMP-42" },
+    });
+
+    for (const search of ["كيف", "کیف‌چرمی", "کیفچرمی", "500", "٥٠٠", "چرمی 500"]) {
+      expect(
+        slugs(await get(`/catalog/products?search=${encodeURIComponent(search)}`)),
+        search,
+      ).toEqual(["bag"]);
+    }
+    for (const search of ["lmp42", "LMP 42", "desk-lamp"]) {
+      expect(
+        slugs(await get(`/catalog/products?search=${encodeURIComponent(search)}`)),
+        search,
+      ).toEqual(["lamp"]);
+    }
+  });
+
+  it("S3b 200 — `%` and `_` are characters, not wildcards; nothing but punctuation matches nothing", async () => {
+    await publishedProduct(ids, { slug: "half", title: "50% off", data: { tagline: "a_b" } });
+    await publishedProduct(ids, { slug: "fifty", title: "Fifty" });
+
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("50%")}`))).toEqual([
+      "half",
+    ]);
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("%")}`))).toEqual([]);
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("_")}`))).toEqual([]);
+    const res = await get(`/catalog/products?search=${encodeURIComponent("%%")}`);
+    expect(res.statusCode).toBe(200);
+    expect(page(res).total).toBe(0);
+  });
+
+  it("S3c 200 — a query under three letters is a real search, folded like a long one", async () => {
+    await publishedProduct(ids, { slug: "bag", title: "کیف چرمی" });
+    await publishedProduct(ids, { slug: "lamp", title: "Desk Lamp" });
+
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("كي")}`))).toEqual([
+      "bag",
+    ]);
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("L")}`))).toEqual([
+      "lamp",
+    ]);
+    expect(slugs(await get(`/catalog/products?search=${encodeURIComponent("%")}`))).toEqual([]);
+  });
+
+  it("S3d 400 — on a catalogue larger than its cap, a one-letter query is bounded, and a longer one is not", async () => {
+    const { resetEntryRowEstimateForTests } =
+      await import("../../../src/repositories/catalog/product-query.repository.js");
+    await publishedProduct(ids, { slug: "lamp", title: "Desk Lamp" });
+    // The planner's estimate of the table, as `pg_class` would give it for a
+    // catalogue of sixty thousand entries.
+    const original = prisma.$queryRaw.bind(prisma);
+    const spy = vi
+      .spyOn(prisma, "$queryRaw")
+      .mockImplementation(((query: { sql?: string }, ...rest: unknown[]) =>
+        query?.sql?.includes("pg_class")
+          ? Promise.resolve([{ estimate: 60_000 }])
+          : (original as (...args: unknown[]) => unknown)(query, ...rest)) as never);
+    resetEntryRowEstimateForTests();
+    try {
+      const short = await get(`/catalog/products?search=l`);
+      expectError(short, 400, "BAD_REQUEST");
+      expect(short.json().error.message).toContain("50000");
+      expect(slugs(await get(`/catalog/products?search=lam`))).toEqual(["lamp"]);
+    } finally {
+      spy.mockRestore();
+      resetEntryRowEstimateForTests();
+    }
+  });
+});
+
+describe("GET /catalog/products?ids= — these products, in the order given", () => {
+  it("S3e 200 — the published ones, in the caller's order, each once; the rest absent and uncounted", async () => {
+    const a = await publishedProduct(ids, { slug: "a" });
+    const b = await publishedProduct(ids, { slug: "b" });
+    const c = await publishedProduct(ids, { slug: "c" });
+    const draft = await draftProduct(ids, { slug: "draft" });
+
+    const res = await get(
+      `/catalog/products?ids=${[c.id, a.id, draft.id, "no-such-id", c.id, b.id].join(",")}`,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(slugs(res)).toEqual(["c", "a", "b"]);
+    expect(page(res).total).toBe(3);
+    // Another order is another answer: the ids decide it, not the newest first.
+    expect(slugs(await get(`/catalog/products?ids=${[a.id, b.id, c.id].join(",")}`))).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+    // The other filters still narrow, and the page still pages.
+    expect(slugs(await get(`/catalog/products?ids=${[c.id, a.id].join(",")}&search=a`))).toEqual([
+      "a",
+    ]);
+    const second = await get(
+      `/catalog/products?ids=${[c.id, a.id, b.id].join(",")}&pageSize=2&page=2`,
+    );
+    expect(slugs(second)).toEqual(["b"]);
+    expect(page(second).total).toBe(3);
+  });
+
+  it("S3f 400 — a sort beside the ids, an empty set, and more than a page", async () => {
+    const a = await publishedProduct(ids, { slug: "a" });
+    const sorted = await get(`/catalog/products?ids=${a.id}&sort=newest`);
+    expectError(sorted, 400, "BAD_REQUEST");
+    expect(sorted.json().error.message).toContain("sort");
+    expectError(await get(`/catalog/products?ids=,`), 400, "BAD_REQUEST");
+    const many = Array.from({ length: 101 }, (_, i) => `id${i}`).join(",");
+    expectError(await get(`/catalog/products?ids=${many}`), 400, "BAD_REQUEST");
+    // The facets count a filter set, not a row of chosen cards.
+    expect((await get(`/catalog/facets?ids=${a.id}`)).statusCode).toBe(400);
+  });
+});
+
+describe("GET /catalog/products?inStockFirst=true — what can be bought, first", () => {
+  it("S3g 200 — in stock before the rest, each part in the sort's order; off, the sort alone", async () => {
+    const at = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    // Newest first: sold-new, stock-mid, none-older, stock-old.
+    const make = async (
+      slug: string,
+      minutes: number,
+      availability: string | null,
+      priceCents: number,
+    ) => {
+      const row = await publishedProduct(ids, {
+        slug,
+        priceCents,
+        ...(availability ? { availability } : {}),
+      });
+      await prisma.entry.update({
+        where: { id: row.id },
+        data: {
+          publishedAt: at(minutes),
+          // No availability at all: the key is there and null.
+          ...(availability
+            ? {}
+            : { data: { ...(row.data as Record<string, string | number>), availability: null } }),
+        },
+      });
+    };
+    await make("sold-new", 1, "sold", 300);
+    await make("stock-mid", 2, "in_stock", 200);
+    await make("none-older", 3, null, 100);
+    await make("stock-old", 4, "in_stock", 400);
+
+    expect(slugs(await get(`/catalog/products`))).toEqual([
+      "sold-new",
+      "stock-mid",
+      "none-older",
+      "stock-old",
+    ]);
+    expect(slugs(await get(`/catalog/products?inStockFirst=true`))).toEqual([
+      "stock-mid",
+      "stock-old",
+      "sold-new",
+      "none-older",
+    ]);
+    expect(slugs(await get(`/catalog/products?inStockFirst=true&sort=price_asc`))).toEqual([
+      "stock-mid",
+      "stock-old",
+      "none-older",
+      "sold-new",
+    ]);
+    expect(slugs(await get(`/catalog/products?inStockFirst=false`))).toEqual([
+      "sold-new",
+      "stock-mid",
+      "none-older",
+      "stock-old",
+    ]);
+  });
+
+  it("S3h 400 — beside ids, which set the order; not a facets parameter", async () => {
+    const a = await publishedProduct(ids, { slug: "a" });
+    const res = await get(`/catalog/products?ids=${a.id}&inStockFirst=true`);
+    expectError(res, 400, "BAD_REQUEST");
+    expect(res.json().error.message).toContain("inStockFirst");
+    expect((await get(`/catalog/facets?inStockFirst=true`)).statusCode).toBe(400);
+  });
+});
+
+describe("a card carries the fields its product type names for it", () => {
+  async function cardField(key: string, type: string, config: Record<string, unknown> = {}) {
+    const field = await prisma.contentFieldDefinition.create({
+      data: { key, label: key, type: type as "TEXT", config: config as object },
+    });
+    await prisma.contentTypeField.create({
+      data: { contentTypeId: ids.productTypeId, fieldId: field.id, sortOrder: 50 },
+    });
+  }
+  async function nameOnCard(fields: string[]) {
+    const type = await prisma.contentType.findUniqueOrThrow({ where: { id: ids.productTypeId } });
+    const config = (type.config ?? {}) as Record<string, unknown>;
+    await prisma.contentType.update({
+      where: { id: ids.productTypeId },
+      data: { config: { ...config, card: { fields } } as object },
+    });
+  }
+
+  it("S2a 200 — the named fields, a reference as its published entry, null where empty; none by default", async () => {
+    await cardField("selling_unit", "TEXT");
+    await cardField("edit", "REFERENCE", { refContentTypeKey: "collection" });
+    const edit = await publishedCollection(ids, "spring-edit", "The Spring Edit");
+    await publishedProduct(ids, {
+      slug: "birch-30",
+      data: { selling_unit: "500 g", edit: edit.id },
+    });
+    await publishedProduct(ids, { slug: "kite-28" });
+
+    type Fielded = Card & { fields: Record<string, unknown> };
+    const before = (await get("/catalog/products")).json() as { products: Fielded[] };
+    expect(before.products.map((p) => p.fields)).toEqual([{}, {}]);
+
+    await nameOnCard(["selling_unit", "edit"]);
+    const after = (await get("/catalog/products")).json() as { products: Fielded[] };
+    const by = (slug: string) => after.products.find((p) => p.slug === slug)!.fields;
+    expect(by("birch-30")).toEqual({
+      selling_unit: "500 g",
+      edit: { id: edit.id, type: "collection", slug: "spring-edit", title: "The Spring Edit" },
+    });
+    expect(by("kite-28")).toEqual({ selling_unit: null, edit: null });
+
+    // A reference to an entry that is no longer published reads as nothing.
+    await prisma.entry.update({ where: { id: edit.id }, data: { status: "DRAFT" } });
+    const hidden = (await get("/catalog/products")).json() as { products: Fielded[] };
+    expect(hidden.products.find((p) => p.slug === "birch-30")!.fields.edit).toBeNull();
+  });
+
+  it("S2b 🔒 a field with a read permission or a members-only gate never reaches a card", async () => {
+    await cardField("cost_note", "TEXT");
+    await cardField("members_note", "TEXT", { requiresEntitlement: "vip" });
+    await prisma.contentTypeField.updateMany({
+      where: { contentTypeId: ids.productTypeId, field: { key: "cost_note" } },
+      data: { readPermission: "content.edit" },
+    });
+    await publishedProduct(ids, {
+      slug: "birch-30",
+      data: { cost_note: "SECRET-COST", members_note: "SECRET-MEMBERS" },
+    });
+    await nameOnCard(["cost_note", "members_note"]);
+
+    const res = await get("/catalog/products");
+    expect((res.json() as { products: { fields: object }[] }).products[0]!.fields).toEqual({});
+    expect(res.body).not.toContain("SECRET-");
+  });
+});
+
+describe("a collection's and a brand's card carry the id the product list filters by", () => {
+  it("S21a 200 — a brand card's `id` is what `?brand=` takes", async () => {
+    const other = await publishedBrand(ids, "Alpine Goods");
+    await publishedProduct(ids, { slug: "birch-30" });
+    await publishedProduct(ids, { slug: "flap", brandId: other.id });
+
+    const brands = (await get("/catalog/brands")).json() as {
+      brands: { id: string; slug: string }[];
+    };
+    const card = brands.brands.find((b) => b.slug === other.slug);
+    expect(card?.id).toBe(other.id);
+    expect(slugs(await get(`/catalog/products?brand=${card!.id}`))).toEqual(["flap"]);
+  });
+
+  it("S27a 200 — a collection card's `id` is what `?collectionId=` takes", async () => {
+    const edit = await publishedCollection(ids, "spring-edit", "The Spring Edit");
+    const member = await publishedProduct(ids, { slug: "birch-30" });
+    await publishedProduct(ids, { slug: "kite-28" });
+    await prisma.entryReference.create({
+      data: {
+        fromEntryId: member.id,
+        toEntryId: edit.id,
+        fieldKey: "collections.collection",
+        sortOrder: 0,
+      },
+    });
+
+    const list = (await get("/catalog/collections")).json() as {
+      collections: { id: string; slug: string }[];
+    };
+    expect(list.collections).toEqual([
+      expect.objectContaining({ id: edit.id, slug: "spring-edit" }),
+    ]);
+    expect(slugs(await get(`/catalog/products?collectionId=${list.collections[0]!.id}`))).toEqual([
+      "birch-30",
+    ]);
+  });
+});
+
 describe("GET /catalog/brands/{slug} — a house and its pieces", () => {
   it("S23 200 — the brand and its published products", async () => {
     await publishedProduct(ids, { slug: "birch-30" });

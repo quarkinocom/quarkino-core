@@ -25,7 +25,10 @@ const COUNTRY_CODE = "^[A-Z]{2}$";
 const addressProps = {
   label: { type: ["string", "null"], maxLength: 50, examples: ["Home"] },
   firstName: { type: "string", minLength: 1, maxLength: 100 },
-  lastName: { type: "string", minLength: 1, maxLength: 100 },
+  // Optional: a person may go by one name. A shop that needs a family name says
+  // so with `customer_required_fields` (`last_name`), and checkout asks for it
+  // then; the address book is the person's own and refuses no one for it.
+  lastName: { type: ["string", "null"], minLength: 1, maxLength: 100 },
   company: { type: ["string", "null"], maxLength: 100 },
   address1: { type: "string", minLength: 1, maxLength: 200 },
   address2: { type: ["string", "null"], maxLength: 200 },
@@ -46,7 +49,7 @@ const addressProps = {
 
 export const createAddressBodySchema = {
   type: "object",
-  required: ["firstName", "lastName", "address1", "countryCode", "zip"],
+  required: ["firstName", "address1", "countryCode", "zip"],
   // `city` may be left out when the address names its place: the city is read
   // from the place's ancestors, and the service asks for it when the place is
   // above any city (a province alone). Without a place it is required, as before.

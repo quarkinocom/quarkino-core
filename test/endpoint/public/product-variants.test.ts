@@ -156,6 +156,7 @@ describe("GET /catalog/products/{slug} — a product's options and variants", ()
         options: { size: "s" },
         price: expect.objectContaining({ amountMinor: 1000 }),
         availability: "in_stock",
+        maxPerOrder: null,
       },
       {
         id: l,
@@ -163,6 +164,7 @@ describe("GET /catalog/products/{slug} — a product's options and variants", ()
         options: { size: "l" },
         price: expect.objectContaining({ amountMinor: 1200 }),
         availability: "in_stock",
+        maxPerOrder: null,
       },
     ]);
     expect(body.options).toEqual([
@@ -381,6 +383,32 @@ describe("GET /catalog/products — a card's price range", () => {
     });
     expect("priceRange" in after.find((card) => card.slug === "jacket")!).toBe(false);
     expect("priceRange" in after.find((card) => card.slug === "lamp")!).toBe(false);
+  });
+
+  it("V14 200 — `priceFrom` is the cheapest variant on sale, and `pricesVary` says whether they differ", async () => {
+    const { productId, l } = await shirt();
+    await shirt("jacket");
+    await publishedProduct(ids, { slug: "lamp", priceCents: 5000 });
+    await priceFor(productId, 800, l);
+
+    const all = (await get("/catalog/products")).json() as {
+      products: (Card & { priceFrom: { amountMinor: number } | null; pricesVary: boolean })[];
+    };
+    const card = (slug: string) => all.products.find((one) => one.slug === slug)!;
+    // The product's own price stays the card's price; the cheaper size is the "from".
+    expect(card("shirt")).toMatchObject({
+      price: expect.objectContaining({ amountMinor: 1000 }),
+      priceFrom: expect.objectContaining({ amountMinor: 800 }),
+      pricesVary: true,
+      priceRange: { minMinor: 800, maxMinor: 1000 },
+    });
+    expect(card("jacket")).toMatchObject({
+      priceFrom: expect.objectContaining({ amountMinor: 1000 }),
+      pricesVary: false,
+    });
+    // Without variants, "from" is the price itself.
+    expect(card("lamp").priceFrom).toEqual(card("lamp").price);
+    expect(card("lamp").pricesVary).toBe(false);
   });
 
   it("V12 200 — a card lists the variants its product's page lists, and an empty list where there are none (#248)", async () => {

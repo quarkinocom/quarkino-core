@@ -1,7 +1,7 @@
 /** Persian catalog — direct uploads, scanning and focal points (M60). */
 export const faMediaUploads: Readonly<Record<string, string>> = {
   // --- خودِ مجوز بارگذاری ---------------------------------------------------
-  "upload_grant.not_found": "چنین بارگذاری‌ای یافت نشد.",
+  "upload_grant.not_found": "چنین بارگذاری‌ای پیدا نشد.",
   "upload_grant.expired":
     "مهلت این بارگذاری به پایان رسیده است. مجوز تازه‌ای بگیرید و دوباره بارگذاری کنید.",
   "upload_grant.object_missing":

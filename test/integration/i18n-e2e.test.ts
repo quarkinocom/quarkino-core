@@ -56,7 +56,7 @@ describe("i18n request cycle — fa vs en control + pseudo-locale (M27 T27.12)",
     expect(fa.json().error.code).toBe(en.json().error.code);
     expect(fa.json().error.message).not.toBe(en.json().error.message);
     expect(en.json().error.message).toBe("Invalid email or password.");
-    expect(fa.json().error.message).toBe("ایمیل یا گذرواژه نادرست است.");
+    expect(fa.json().error.message).toBe("ایمیل یا رمز عبور نادرست است.");
     expect(fa.headers["content-language"]).toBe("fa");
     expect(en.headers["content-language"]).toBe("en");
     expect(String(fa.headers["vary"] ?? "")).toMatch(/Accept-Language/i);

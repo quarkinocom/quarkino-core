@@ -1,22 +1,35 @@
 /** Persian catalog — content-type config validation (M27 T27.9 batch D). */
 export const faConfig: Readonly<Record<string, string>> = {
-  "config.config_must_be_an_object": "config باید یک شیء باشد.",
+  "config.config_must_be_an_object": "`config` باید یک شیء باشد.",
   "config.config_reverserelations_must_be_an_array": "config.reverseRelations باید یک آرایه باشد.",
   "config.config_inheritsfrom_must_be_an_object":
-    'config.inheritsFrom باید یک شیء با کلید "fieldKey" یا null باشد.',
+    'config.inheritsFrom باید یک شیء با کلید "fieldKey" یا `null` باشد.',
   "config.config_engagement_must_be_an_object": "config.engagement باید شیئی از کلیدهای بولی باشد.",
-  "config.engagement_flag_not_boolean": "config.engagement.{key} باید true یا false باشد.",
+  "config.engagement_flag_not_boolean": "config.engagement.{key} باید `true` یا `false` باشد.",
   "config.engagement_negative_needs_reactions":
     "وقتی واکنش‌ها خاموش است، config.engagement.negativeReactions معنایی ندارد.",
   "config.config_hierarchy_must_be_an_object": "config.hierarchy باید یک شیء باشد.",
-  "config.hierarchy_enabled_not_boolean": "config.hierarchy.enabled باید true یا false باشد.",
+  "config.hierarchy_enabled_not_boolean": "config.hierarchy.enabled باید `true` یا `false` باشد.",
   "config.hierarchy_max_depth_out_of_range":
     "config.hierarchy.maxDepth باید عددی صحیح بین ۱ و ۲۰ باشد.",
   "config.hierarchy_composed_urls_not_boolean":
-    "config.hierarchy.composedUrls باید true یا false باشد.",
+    "config.hierarchy.composedUrls باید `true` یا `false` باشد.",
   "config.hierarchy_urls_need_hierarchy":
     "وقتی سلسله‌مراتب خاموش است، config.hierarchy.composedUrls چیزی برای ساختن ندارد.",
-  "config.auto_short_link_not_boolean": "config.autoShortLink باید true یا false باشد.",
+  "config.auto_short_link_not_boolean": "config.autoShortLink باید `true` یا `false` باشد.",
+  "config.card_must_be_an_object": 'config.card باید یک شیء با فهرست "fields" باشد.',
+  "config.card_too_many_fields": "config.card.fields حداکثر {max} فیلد را نام می‌برد.",
+  "config.card_field_invalid_key":
+    "config.card.fields[{i}] باید کلید یک فیلد باشد: حروف کوچک لاتین، رقم و _.",
+  "config.card_field_duplicate": "config.card.fields فیلد «{key}» را دو بار نام برده است.",
+  "config.path_pattern_not_a_pattern":
+    "config.pathPattern باید مسیری حداکثر ۲۰۰ نویسه باشد که با / شروع شود و فاصله، ?، # یا % نداشته باشد.",
+  "config.path_pattern_unknown_placeholder":
+    "config.pathPattern فقط می‌تواند از جانشین‌های `slug` و `key` (کلید نوع) استفاده کند.",
+  "config.path_pattern_slug_last":
+    "config.pathPattern باید با جانشین `slug` به‌عنوان آخرین بخش خودش تمام شود و آن را یک بار به کار ببرد، تا هر مسیر به مدخل خودش برگردد.",
+  "config.path_pattern_with_composed_urls":
+    "روی نوعی که نشانی‌هایش از سلسله‌مراتب ساخته می‌شود نمی‌توان config.pathPattern گذاشت: هر مدخل دو نشانی پیدا می‌کرد.",
   "config.config_layout_must_be_an_object": 'config.layout باید یک شیء با کلید "enabled" باشد.',
   "config.config_ugc_must_be_an_object": "config.ugc باید یک شیء باشد.",
   "config.config_ugc_maxdepth_must_be_an": "config.ugc.maxDepth باید یک عدد صحیح ۱ تا ۵ باشد.",
@@ -58,10 +71,10 @@ export const faConfig: Readonly<Record<string, string>> = {
     'config.ugc.fields.{key} باید "off"، "optional" یا "required" باشد.',
   "config.case_status_invalid": "config.case.statuses وضعیت نامعتبر «{status}» دارد.",
   "config.case_status_duplicate": "config.case.statuses مقدار تکراری «{status}» دارد.",
-  "config.case_initial_status_unknown": "config.case.initialStatus «{status}» در statuses نیست.",
+  "config.case_initial_status_unknown": "config.case.initialStatus «{status}» در `statuses` نیست.",
   "config.case_form_slug_invalid": "config.case.formSlug «{slug}» یک کلید معتبر نیست.",
   "config.case_terminal_status_unknown":
-    "config.case.terminalStatuses «{status}» در statuses نیست.",
+    "config.case.terminalStatuses «{status}» در `statuses` نیست.",
   "config.case_transition_unknown_from":
     "config.case.transitions به وضعیت ناشناختهٔ «{status}» ارجاع می‌دهد.",
   "config.case_transition_not_array": 'config.case.transitions["{status}"] باید یک آرایه باشد.',
@@ -76,5 +89,5 @@ export const faConfig: Readonly<Record<string, string>> = {
   "config.sale_enabled_not_boolean": "config.sale.enabled باید بولین باشد.",
   "config.sale_invalid_key": "کلید قانون «{key}» در config.sale.values نامعتبر است.",
   "config.sale_invalid_value":
-    "مقدار config.sale.values[«{key}»] باید رشته، عدد، بولین، فهرست رشته یا null باشد.",
+    "مقدار config.sale.values[«{key}»] باید رشته، عدد، بولین، فهرست رشته یا `null` باشد.",
 };

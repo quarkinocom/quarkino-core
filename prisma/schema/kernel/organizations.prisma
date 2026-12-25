@@ -166,6 +166,8 @@ model Organization {
   helpdeskVisitors      HelpdeskVisitor[] // #183
   helpdeskAgentProfiles HelpdeskAgentProfile[] // #183
 
+  giftPackagingOptions GiftPackagingOption[] // the commerce module's
+
   @@index([status])
   @@map("organizations")
 }

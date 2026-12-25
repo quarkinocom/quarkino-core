@@ -19,7 +19,11 @@ import {
   settleHoldInTx,
 } from "../../../repositories/wallet/wallet.repository.js";
 import { decorated } from "../../../services/decoration/registry.js";
-import { autoWalletCode, getHoldMaxAgeMs } from "../../../services/wallet/wallet.service.js";
+import {
+  AUTO_WALLET_TITLE,
+  autoWalletCode,
+  getHoldMaxAgeMs,
+} from "../../../services/wallet/wallet.service.js";
 import {
   BadRequestError,
   ConflictError,
@@ -197,7 +201,7 @@ async function walletToCredit(owner: WalletOwner, currencyCode: string): Promise
     ownerUserId: owner.userId,
     currencyCode,
     code: autoWalletCode(currencyCode),
-    title: "Store credit",
+    title: AUTO_WALLET_TITLE,
     purpose: "store_credit",
     isDefault: any.length === 0,
   });

@@ -136,6 +136,69 @@ describe("#11 — every catalogue sort is read off an index", () => {
     expect(plan).toMatch(/\bSort\b/);
   });
 
+  it("a search under three letters is not sent to the trigram index, which holds nothing for it", async () => {
+    // A trigram index asked for `LIKE '%a%'` extracts no trigram and reads
+    // every entry it holds. On two hundred rows the planner declines it
+    // anyway, so a plan here would pass for the wrong reason (seen: it stayed
+    // green with the short path removed). What is held instead is the
+    // statement: the short query is a `strpos`, which no index serves, and
+    // never the `LIKE` the trigram index answers. The bound it carries is
+    // S3d in `test/endpoint/public/catalog.test.ts`.
+    for (const search of ["p", "pr", "p r"]) {
+      const spy = vi.spyOn(prisma, "$queryRaw");
+      try {
+        await searchProducts({ search, pageSize: 24 }, null);
+        const counted = spy.mock.calls
+          .map((call) => call[0] as unknown)
+          .find((arg): arg is Sql => arg instanceof Prisma.Sql && arg.sql.includes("COUNT(*)"));
+        if (!counted) throw new Error("searchProducts sent no COUNT statement");
+        expect(counted.sql, `"${search}" is not compared by strpos`).toContain(
+          "strpos(entries_search_text(title, data)",
+        );
+        expect(counted.sql, `"${search}" reaches the trigram index's LIKE`).not.toContain(
+          "entries_search_text(title, data) LIKE",
+        );
+      } finally {
+        spy.mockRestore();
+      }
+    }
+  });
+
+  it("in stock first is a sort over the matching rows, as its repository note says, not an index read", async () => {
+    // No index serves the availability key ahead of a sort's own, by design
+    // (`IN_STOCK_FIRST` in product-query.repository.ts). Held here so that an
+    // index added for it is noticed, and a claim that one serves it is checked.
+    const spy = vi.spyOn(prisma, "$queryRaw");
+    try {
+      await searchProducts({ inStockFirst: true, pageSize: 24 }, null);
+      const listing = spy.mock.calls
+        .map((call) => call[0] as unknown)
+        .find((arg): arg is Sql => arg instanceof Prisma.Sql && arg.sql.includes("ORDER BY"));
+      if (!listing) throw new Error("searchProducts sent no ORDER BY statement");
+      expect(listing.sql).toContain("CASE data->>'availability' WHEN 'in_stock' THEN 0 ELSE 1 END");
+      expect(await unsortedPlanFor(listing)).toMatch(/\bSort\b/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("search reads the trigram index on the search text, not every document", async () => {
+    const spy = vi.spyOn(prisma, "$queryRaw");
+    try {
+      await searchProducts({ search: "product 123", pageSize: 24 }, null);
+      const counted = spy.mock.calls
+        .map((call) => call[0] as unknown)
+        .find((arg): arg is Sql => arg instanceof Prisma.Sql && arg.sql.includes("COUNT(*)"));
+      if (!counted) throw new Error("searchProducts sent no COUNT statement");
+      const plan = await unsortedPlanFor(counted);
+      expect(plan, `search did not read the trigram index:\n${plan}`).toContain(
+        "entries_search_text_trgm_idx",
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("returns the page in the order it promises", async () => {
     // The plan says where the rows come from; this says they are the right
     // ones, so the index cannot have been matched by changing what "featured

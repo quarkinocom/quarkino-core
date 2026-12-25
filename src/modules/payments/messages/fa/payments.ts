@@ -12,7 +12,7 @@ export const faPayments: Readonly<Record<string, string>> = {
   "payments.return_url_not_allowed": "این نشانی بازگشت جزو نشانی‌های مجاز این فروشگاه نیست.",
   "payments.already_paid": "این مورد قبلاً پرداخت شده است.",
   "payments.attempt_closed": "این تلاش پرداخت پایان یافته است. پرداخت تازه‌ای آغاز کنید.",
-  "payments.payment_not_found": "پرداخت یافت نشد.",
+  "payments.payment_not_found": "پرداخت پیدا نشد.",
   "payments.not_awaiting_receipt": "این پرداخت در انتظار رسید نیست.",
   "payments.not_cancellable": "این پرداخت دیگر قابل لغو نیست.",
   "payments.receipt_not_found": "این پرداخت رسیدی ندارد.",

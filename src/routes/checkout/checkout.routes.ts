@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import {
   checkoutGuestOwner,
   postCheckout,
+  postCheckoutPreview,
   postPay,
 } from "../../controllers/checkout/checkout.controller.js";
 import { postPaymentLinkLanding } from "../../controllers/checkout/payment-link.controller.js";
@@ -18,6 +19,8 @@ import {
 } from "../../controllers/checkout/offline-payment.controller.js";
 import {
   checkoutBodySchema,
+  checkoutPreviewBodySchema,
+  checkoutPreviewResponseSchema,
   orderIdParamsSchema,
   paymentSessionResponseSchema,
   startPaymentBodySchema,
@@ -84,6 +87,39 @@ export default function checkoutRoutes(fastify: FastifyInstance) {
       },
     },
     postCheckout,
+  );
+
+  fastify.post<{ Body: Omit<CheckoutBody, "consentAccepted"> }>(
+    "/preview",
+    {
+      onRequest: fastify.authenticateOptional,
+      // It prices the whole order, tax and courier included, so it costs what
+      // a checkout's pricing costs; it opens no payment and places nothing.
+      // The checkout's own rate, per address.
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+      schema: {
+        tags: ["checkout"],
+        summary: "Price the order a checkout of the current cart would place",
+        operationId: "previewOrder",
+        description:
+          "The body `POST /checkout/` takes, without `consentAccepted`. The basket is priced as " +
+          "checkout prices it, the courier and the tax at the given address included, with the " +
+          "same refusals; nothing is placed, held or redeemed, and an earlier unpaid order is " +
+          "left as it is. With `useWallet`, `wallet` says how much the balance would apply and " +
+          "how much it lacks. Send `expectedTotalMinor` back with `POST /checkout/`.",
+        body: checkoutPreviewBodySchema,
+        response: {
+          200: checkoutPreviewResponseSchema,
+          400: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+          422: errorRef,
+          503: errorRef,
+        },
+      },
+    },
+    postCheckoutPreview,
   );
 
   fastify.post<{ Body: { token: string } }>(

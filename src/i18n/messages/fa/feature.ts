@@ -1,6 +1,6 @@
 /** Persian catalog — feature flags (M27 T27.9 batch D). */
 export const faFeature: Readonly<Record<string, string>> = {
-  "feature.not_found": "یافت نشد.",
+  "feature.not_found": "پیدا نشد.",
   "feature.two_factor_required_by_policy":
     "ورود دومرحله‌ای طبق سیاست نقش مدیر الزامی است؛ پیش از غیرفعال‌کردن، سیاست را تغییر دهید.",
   "feature.unknown": 'قابلیت ناشناخته: "{key}".',

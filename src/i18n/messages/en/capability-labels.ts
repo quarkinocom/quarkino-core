@@ -21,6 +21,7 @@ export const enKernelCapabilityLabels: Readonly<Record<string, string>> = {
   "kernel_capability.personal_data.export": "Export personal data",
   "kernel_capability.realtime.view": "See live connections",
   "kernel_capability.second_factor_reset.manage": "Reset a person's second factor",
+  "kernel_capability.phone_override.manage": "Put a phone number in force without its code",
   "kernel_capability.service_clients.manage": "Manage service clients",
   "kernel_capability.settings.manage": "Manage settings",
   "kernel_capability.storage.configure": "Configure file storage",

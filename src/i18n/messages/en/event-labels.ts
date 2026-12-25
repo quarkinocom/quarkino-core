@@ -12,6 +12,10 @@ export const enKernelEventLabels: Readonly<Record<string, string>> = {
   "kernel_event.account.phone_change_confirm.label": "Confirm a new phone number",
   "kernel_event.account.phone_change_requested.label": "A phone change was requested",
   "kernel_event.account.phone_changed_by_support.label": "Your phone number was changed by support",
+  "kernel_event.account.phone_put_in_force_by_support.label":
+    "Support put a new phone number on your account",
+  "kernel_event.account.phone_change_started_by_support.label":
+    "Support asked to change your phone number",
   "kernel_event.account.second_factor_removed_by_support.label":
     "Your second sign-in step was removed by support",
   "kernel_event.account.session_revoked.label": "A session was ended by support",

@@ -30,8 +30,10 @@ model Cart {
   userId String? @map("user_id")
   user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  giftPackaging Boolean @default(false) @map("gift_packaging")
-  note          String? // free-text gift/delivery note
+  giftPackaging       Boolean             @default(false) @map("gift_packaging")
+  /// Which packaging, when one was chosen by key (at most one, scope `cart`).
+  giftPackagingChoice CartGiftPackaging[]
+  note                String? // free-text gift/delivery note
 
   // Coupons are a join since M29 T29.12: how many a cart may carry is the
   // `coupons_max_per_cart` sale rule, not a column shape. The pre-M29

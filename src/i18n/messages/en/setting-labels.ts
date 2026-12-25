@@ -206,4 +206,49 @@ export const enKernelSettingLabels: Readonly<Record<string, string>> = {
   "kernel_setting.upload_grant_sweep_grace_hours.label":
     "Hours past expiry before an unconfirmed upload's object is removed",
   "kernel_setting.vat_number.label": "VAT number",
+  // The settings declared beside the main list: the security engine's, the ops
+  // notifications' and the secrets the instance mints (#221).
+  "kernel_setting.two_factor_policy.label":
+    "Two-factor policy per role (JSON: off | optional | required)",
+  "kernel_setting.two_factor_issuer.label": "2FA issuer (authenticator label)",
+  "kernel_setting.security_max_failures.label": "Lockout: failures before lock",
+  "kernel_setting.security_lockout_minutes.label": "Lockout: window (minutes)",
+  "kernel_setting.security_log_retention_days.label": "Login-attempt retention (days, GDPR)",
+  "kernel_setting.security_data_export_ttl_hours.label":
+    "Data export: how long the file stays collectable (hours)",
+  "kernel_setting.security_trusted_device_days.label": "Trusted device lifetime (days)",
+  "kernel_setting.security_step_up_max_age_minutes.label": "Step-up proof lifetime (minutes)",
+  "kernel_setting.security_step_up_phone_cooldown_hours.label":
+    "Step-up by a code to the phone: hours from when the number was confirmed, or last changed if later, before it counts",
+  "kernel_setting.sign_in_risk_admin.label": "Suspicious sign-in: operators",
+  "kernel_setting.sign_in_risk_admin.option.OFF": "Off — signals are not evaluated",
+  "kernel_setting.sign_in_risk_admin.option.NOTIFY":
+    "Notify — tell the account holder; never block",
+  "kernel_setting.sign_in_risk_admin.option.CHALLENGE":
+    "Challenge — a second factor when somebody was guessing",
+  "kernel_setting.sign_in_risk_customer.label": "Suspicious sign-in: customers",
+  "kernel_setting.sign_in_risk_customer.option.OFF": "Off — signals are not evaluated",
+  "kernel_setting.sign_in_risk_customer.option.NOTIFY":
+    "Notify — tell the account holder; never block",
+  "kernel_setting.sign_in_risk_customer.option.CHALLENGE":
+    "Challenge — a second factor when somebody was guessing",
+  "kernel_setting.security_pow_after_failures.label": "Anti-automation: failures before PoW",
+  "kernel_setting.security_pow_difficulty.label":
+    "Anti-automation: PoW difficulty (leading zero bits)",
+  "kernel_setting.security_captcha_provider.label": "CAPTCHA provider (blank = use PoW)",
+  "kernel_setting.security_captcha_secret.label": "CAPTCHA provider secret",
+  "kernel_setting.security_webauthn_rp_id.label": "WebAuthn RP-ID (this instance's domain)",
+  "kernel_setting.security_webauthn_origin.label": "WebAuthn origin (https://your-domain)",
+  "kernel_setting.security_idempotency_retention_days.label":
+    "Idempotency-Key: how long a key and its answer are remembered (days)",
+  "kernel_setting.ops_notification_emails.label": "Ops notification emails",
+  "kernel_setting.i18n_ops_locale.label": "Ops notification language",
+  "kernel_setting.i18n_missing_default_locale_alert.label":
+    "Alert ops when publishing without the default-language version",
+  "kernel_setting.export_quota_rows.label":
+    "Alert ops when an operator exports more rows than this in the period",
+  "kernel_setting.export_quota_period_days.label":
+    "The rolling window the export quota is measured over, in days",
+  "kernel_setting.address_hash_key.label": "IP-address hashing key (auto-generated)",
+  "kernel_setting.media_link_key.label": "Private file link signing key (auto-generated)",
 };

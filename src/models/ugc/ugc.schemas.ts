@@ -44,10 +44,21 @@ export const createCommentBodySchema = {
 
 export const createReviewBodySchema = {
   type: "object",
-  required: ["bodySource"],
+  // A text or a rating: neither is refused here as it always was. A rating
+  // with no text is the service's to judge, since it is a review only where
+  // `reviews_rating_only` is on and the author is signed in.
+  anyOf: [{ required: ["bodySource"] }, { required: ["rating"] }],
   additionalProperties: false,
   properties: {
-    bodySource: { type: "string", minLength: 1, maxLength: 20000 },
+    bodySource: {
+      type: "string",
+      minLength: 1,
+      maxLength: 20000,
+      description:
+        "The review's text. Required, unless `reviews_rating_only` is on and a signed-in " +
+        "customer sends only a `rating` (no `title`): that review is moderated as the type says, " +
+        "as one with text is.",
+    },
     bodyFormat: { type: "string", enum: ["plain", "markdown", "html"] },
     title: { type: "string", maxLength: 300 },
     rating: { type: "integer", minimum: 1, maximum: 100 },
@@ -321,6 +332,29 @@ function nestedPublicItem(depth: number): Record<string, unknown> {
 
 export const publicUgcItemSchema = nestedPublicItem(UGC_MAX_NESTING_DEPTH);
 
+/**
+ * A review at the top of its thread: a post, and the purchase badge. The
+ * answers under it are posts as everywhere else, with no badge.
+ */
+const reviewRoot = nestedPublicItem(UGC_MAX_NESTING_DEPTH) as {
+  type: string;
+  properties: Record<string, unknown>;
+};
+export const publicReviewItemSchema = {
+  ...reviewRoot,
+  required: ["verifiedPurchase"],
+  properties: {
+    ...reviewRoot.properties,
+    verifiedPurchase: {
+      type: "boolean",
+      description:
+        "The author has a paid order holding this item, in any of its languages. Always false " +
+        "unless the shop turns on `reviews_verified_purchase`, and for a guest's review. Says " +
+        "only that: never which order, when or for how much.",
+    },
+  },
+};
+
 export const publicCommentListSchema = {
   type: "object",
   required: ["items", "total", "page", "pageSize"],
@@ -336,7 +370,7 @@ export const publicReviewListSchema = {
   type: "object",
   required: ["items", "summary", "total", "page", "pageSize"],
   properties: {
-    items: { type: "array", items: publicUgcItemSchema },
+    items: { type: "array", items: publicReviewItemSchema },
     summary: {
       type: "object",
       required: ["average", "count", "breakdown"],

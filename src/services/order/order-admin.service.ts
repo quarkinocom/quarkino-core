@@ -154,6 +154,8 @@ export interface AdvanceOrderInput {
    * so a selection is never cancelled, and refunded, in one press.
    */
   confirm?: boolean;
+  /** What the customer is told of why, from the cancellation reasons' catalogue. */
+  cancellationReasonKey?: string;
   /** Why it is cancelled. The cancel moves ask an operator for it. */
   reason?: string | null;
   /** The state the caller read the order in; a move from another is 409 (#132). */
@@ -184,6 +186,9 @@ function transitionInputOf(input: AdvanceOrderInput, notifyUser?: boolean): Tran
     ...(input.note !== undefined ? { note: input.note } : {}),
     ...(input.confirm ? { confirm: true } : {}),
     ...(input.reason !== undefined ? { reason: input.reason } : {}),
+    ...(input.cancellationReasonKey !== undefined
+      ? { cancellationReasonKey: input.cancellationReasonKey }
+      : {}),
     ...(input.expectedState !== undefined ? { expectedState: input.expectedState } : {}),
     ...(notifyUser !== undefined ? { notifyUser } : {}),
   };

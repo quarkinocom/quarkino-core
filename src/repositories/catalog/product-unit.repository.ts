@@ -228,6 +228,7 @@ export interface LineUnit {
   retiredAt: Date | null;
   availability: string;
   optionValues: Prisma.JsonValue;
+  maxPerOrder: number | null;
 }
 
 const LINE_UNIT = {
@@ -238,6 +239,7 @@ const LINE_UNIT = {
   retiredAt: true,
   availability: true,
   optionValues: true,
+  maxPerOrder: true,
 } as const;
 
 /** The units a set of cart lines name, by id, retired ones included. */

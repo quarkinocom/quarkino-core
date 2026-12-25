@@ -36,7 +36,7 @@ export const faAuthz: Readonly<Record<string, string>> = {
   "authz.resource.orders": "سفارش‌ها",
   "authz.resource.order_workflow": "گردش‌کار سفارش",
   "authz.resource.shipping": "ارسال",
-  "authz.resource.coupons": "کوپن‌ها",
+  "authz.resource.coupons": "کدهای تخفیف",
   "authz.resource.customer_groups": "گروه‌های مشتری",
   "authz.resource.currencies": "ارزها",
   "authz.resource.tax": "مالیات",

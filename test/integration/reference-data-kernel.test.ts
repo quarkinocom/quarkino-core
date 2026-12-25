@@ -134,6 +134,39 @@ describe("the kernel's reference data (M71 T71.3)", () => {
     expect(grants.sort()).toEqual(role.capabilities.map((grant) => grant.capability).sort());
   });
 
+  it("seeds the system roles in the instance's language, follows it on an untouched role, and keeps an edited one (#221)", async () => {
+    const persian = { ...CONTEXT, defaultLocale: "fa" };
+    await sync({ only: ["authz.system-roles"] });
+    const named = async (key: string) =>
+      prisma.role.findUniqueOrThrow({ where: { key }, select: { name: true, description: true } });
+    expect(await named("super_admin")).toEqual({
+      name: "Super admin",
+      description: "Every administrative capability except the developer-only tier.",
+    });
+
+    // An operator renames one; the instance's language becomes Persian.
+    await prisma.role.update({ where: { key: "editor" }, data: { name: "Writers" } });
+    await sync({ only: ["authz.system-roles"], context: persian });
+    expect(await named("super_admin")).toEqual({
+      name: "مدیر ارشد",
+      description: "همهٔ دسترسی‌های مدیریتی، جز سطح ویژهٔ توسعه‌دهنده.",
+    });
+    expect((await named("editor")).name).toBe("Writers");
+
+    // The instance changes its default language later: an untouched role
+    // follows on the next sync, the edited one is still the operator's.
+    await sync({ only: [kernelSettings.key] });
+    await prisma.setting.update({ where: { key: "i18n_default_locale" }, data: { value: "en" } });
+    await sync({ only: ["authz.system-roles"], context: persian });
+    expect((await named("super_admin")).name).toBe("Super admin");
+    expect((await named("editor")).name).toBe("Writers");
+
+    // A fresh install in Persian is seeded in Persian from the start.
+    await resetDatabase();
+    await sync({ only: ["authz.system-roles"], context: persian });
+    expect((await named("fulfillment")).name).toBe("پردازش سفارش");
+  });
+
   it("🔒 busts a holder's cached capabilities when a sync changes their role's grants", async () => {
     await sync({ only: ["authz.system-roles"] });
     const role = await prisma.role.findUniqueOrThrow({

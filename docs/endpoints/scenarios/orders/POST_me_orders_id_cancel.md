@@ -84,20 +84,21 @@ which S8 also asserts. The defect is the sentence, and only the sentence.
   transition out, and `pre.refund_payment` is not reached. Dismissed, recorded because it is the
   first thing to re-check if the refusal is ever loosened.
 
-| #   | Given / When                                         | Then                                                                             | Class                |
-| --- | ---------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------- |
-| S1  | an unpaid order, `confirm: true`                     | 200; the row is `cancelled` with `cancelledAt` set; no refund attempted          | happy + round-trip   |
-| S2  | 🔴 the same cancellation                             | exactly **one** `OrderEvent` of type `cancelled` — asserted over the rows (AC 1) | round-trip           |
-| S3  | a **paid**, pre-dispatch order with a payment intent | 200; refunded exactly once; the row is `cancelled` — a different transition      | happy                |
-| S4  | 🔴 `{ confirm: false }`                              | 422 `VALIDATION_FAILED`; state unmoved; no `cancelled` event                     | validation           |
-| S5  | `{}`, then `{ confirm: true, force: true }`          | 400 naming `confirm`, then 400 naming `force`; the order is untouched by both    | validation           |
-| S6  | 🔴 an order in `handed_to_courier`                   | 409; state unmoved; no event; **no refund** (AC 1)                               | conflict             |
-| S7  | an order in `delivered`                              | 409, and it stays `delivered`                                                    | conflict             |
-| S8  | 🔴 cancelling an already-cancelled order             | 409 claiming **dispatch** (#873) — and still exactly one `cancelled` event       | conflict             |
-| S9  | another customer's order, and an unknown id          | 404 both, byte-identical; the foreign order is not cancelled                     | ownership + notfound |
-| S10 | this customer's own `draft`                          | 404, and the draft stays a draft                                                 | ownership            |
-| S11 | no cookie, then a garbage token                      | 401 both; the order is unmoved                                                   | unauth               |
-| S12 | a cancellation carrying a reason                     | the reason is readable on the order or its events, not merely accepted           | round-trip           |
+| #   | Given / When                                         | Then                                                                                                             | Class                |
+| --- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
+| S1  | an unpaid order, `confirm: true`                     | 200; the row is `cancelled` with `cancelledAt` set; no refund attempted                                          | happy + round-trip   |
+| S2  | 🔴 the same cancellation                             | exactly **one** `OrderEvent` of type `cancelled` — asserted over the rows (AC 1)                                 | round-trip           |
+| S3  | a **paid**, pre-dispatch order with a payment intent | 200; refunded exactly once; the row is `cancelled` — a different transition                                      | happy                |
+| S4  | 🔴 `{ confirm: false }`                              | 422 `VALIDATION_FAILED`; state unmoved; no `cancelled` event                                                     | validation           |
+| S5  | `{}`, then `{ confirm: true, force: true }`          | 400 naming `confirm`, then 400 naming `force`; the order is untouched by both                                    | validation           |
+| S6  | 🔴 an order in `handed_to_courier`                   | 409; state unmoved; no event; **no refund** (AC 1)                                                               | conflict             |
+| S7  | an order in `delivered`                              | 409, and it stays `delivered`                                                                                    | conflict             |
+| S8  | 🔴 cancelling an already-cancelled order             | 409 claiming **dispatch** (#873) — and still exactly one `cancelled` event                                       | conflict             |
+| S9  | another customer's order, and an unknown id          | 404 both, byte-identical; the foreign order is not cancelled                                                     | ownership + notfound |
+| S10 | this customer's own `draft`                          | 404, and the draft stays a draft                                                                                 | ownership            |
+| S11 | no cookie, then a garbage token                      | 401 both; the order is unmoved                                                                                   | unauth               |
+| S12 | a cancellation carrying a reason                     | the reason is readable on the order or its events, not merely accepted                                           | round-trip           |
+| S13 | the order read after the customer's cancel; in `fa`  | `cancellation` `{by: customer, reasonKey: customer_request}` and its sentence, translated (`cancel.test.ts` S11) | round-trip           |
 
 **Not applicable:** `forbidden` (no capability to lack), `list`, `feature-gate` (not gated),
 `ratelimit` (the `authenticated-write` tier default, no bespoke ceiling), `pii` (the response is the

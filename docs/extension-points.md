@@ -485,6 +485,8 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `account.email_changed_by_support`         | kernel     |
 | `account.second_factor_removed_by_support` | kernel     |
 | `account.phone_changed_by_support`         | kernel     |
+| `account.phone_change_started_by_support`  | kernel     |
+| `account.phone_put_in_force_by_support`    | kernel     |
 | `account.session_revoked`                  | kernel     |
 | `account.absorbed_another`                 | kernel     |
 | `account.email_change_requested`           | kernel     |
@@ -795,6 +797,7 @@ No entries yet.
 | `impersonation:manage`          | kernel     |
 | `users:merge`                   | kernel     |
 | `second_factor_reset:manage`    | kernel     |
+| `phone_override:manage`         | kernel     |
 | `service_clients:manage`        | kernel     |
 | `realtime:view`                 | kernel     |
 | `storage:status`                | kernel     |
@@ -947,6 +950,9 @@ No entries yet.
 | `WebhookEvent`              | payments   |
 | `Cart`                      | commerce   |
 | `CartCoupon`                | commerce   |
+| `CartGiftPackaging`         | commerce   |
+| `GiftPackagingOption`       | commerce   |
+| `GiftPackagingPrice`        | commerce   |
 | `CartLine`                  | commerce   |
 | `Coupon`                    | commerce   |
 | `CouponRedemption`          | commerce   |
@@ -1152,6 +1158,7 @@ No entries yet.
 | `commerce.shipments`                    | commerce |
 | `commerce.stock-movements`              | commerce |
 | `commerce.inventory-items`              | commerce |
+| `commerce.gift-packaging-prices`        | commerce |
 
 ## `domainEvents`
 
@@ -1589,6 +1596,10 @@ No entries yet.
 | `helpdesk.ticket.updated`                     | kernel |
 | `auth.otp.test_number`                        | kernel |
 | `broadcast.deleted`                           | kernel |
+| `user.phone_override`                         | kernel |
+| `gift_packaging_option.create`                | kernel |
+| `gift_packaging_option.update`                | kernel |
+| `gift_packaging_option.delete`                | kernel |
 
 ## `clientScopes`
 

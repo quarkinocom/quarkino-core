@@ -73,6 +73,8 @@ export const enPricing: Readonly<Record<string, string>> = {
     "That price list holds {list} prices, and this one is in {currency}.",
   // Customer groups & price lists (T29.10)
   "customer_group.not_found": "That customer group was not found.",
+  // The default group's name, as an instance is seeded (#221).
+  "customer_group.seed.default.name": "Retail",
   "customer_group.exists": "A customer group with that key already exists.",
   "customer_group.default_required":
     "A default customer group is required — promote another one first.",

@@ -16,8 +16,11 @@ import {
   readUserForAdmin,
   listUserAddressesForAdmin,
   listUsersForAdmin,
+  overridePhoneForAdmin,
   updateUserForAdmin,
 } from "../../services/user/admin-user.service.js";
+import { orgScopeFor } from "../../services/authz/scope.js";
+import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
 import type {
   ChangeUserEmailBody,
   ChangeUserRoleBody,
@@ -189,6 +192,22 @@ export async function patchUser(
 ) {
   const user = await updateUserForAdmin(request.params.id, request.body, request.user.userId);
   await auditUser(request, AuditAction.UserUpdate, request.params.id);
+  return reply.code(200).send({ user });
+}
+
+/**
+ * `POST /admin/users/:id/phone-override` (#252): a number put in force for a
+ * person who lost theirs. The audit row is written inside the service, with
+ * the reason; the activity feed shows it.
+ */
+export async function postUserPhoneOverride(
+  request: FastifyRequest<{ Params: { id: string }; Body: { phone: string; reason: string } }>,
+  reply: FastifyReply,
+) {
+  const user = await overridePhoneForAdmin(request.params.id, request.body, request.user.userId, {
+    organizationId: request.adminUser!.organization?.id ?? ROOT_ORGANIZATION_ID,
+    orgScope: orgScopeFor(request.adminUser!.grants, "users.phone_override.create"),
+  });
   return reply.code(200).send({ user });
 }
 

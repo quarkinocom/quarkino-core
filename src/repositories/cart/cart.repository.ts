@@ -2,6 +2,9 @@ import { prisma } from "../../database/prisma.js";
 import { ensureImplicitUnit } from "../catalog/product-unit.repository.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { appendOrderEvent } from "../order/order.repository.js";
+import { hashOpaqueToken } from "../../utils/crypto.js";
+import { captureChanges } from "../../services/history/capture.js";
 
 const cartInclude = {
   // Tie-broken by id: a cart MERGE writes several lines in one transaction, and
@@ -11,9 +14,20 @@ const cartInclude = {
   // Application ORDER is part of the answer once a cart may hold several codes
   // (M29 T29.12), so it is sorted here rather than left to row order.
   coupons: { orderBy: [{ appliedAt: "asc" }, { couponId: "asc" }] },
+  // Which gift packaging the basket chose, if one was chosen by key.
+  giftPackagingChoice: { select: { optionId: true } },
 } satisfies Prisma.CartInclude;
 
-export type CartWithLines = Prisma.CartGetPayload<{ include: typeof cartInclude }>;
+type LoadedCart = Prisma.CartGetPayload<{ include: typeof cartInclude }>;
+
+/**
+ * A cart with its lines and codes. The packaging choice is optional: every
+ * load here includes it, but a cart loaded elsewhere with only its lines and
+ * codes is still a cart, and a reader that needs the choice reads it then.
+ */
+export type CartWithLines = Omit<LoadedCart, "giftPackagingChoice"> & {
+  giftPackagingChoice?: LoadedCart["giftPackagingChoice"];
+};
 
 /**
  * A guest cart by its cookie token, in ONE organisation (#1106).
@@ -180,6 +194,12 @@ export async function removeCartLine(
   return count;
 }
 
+/** Removes one line by its id, scoped to the cart. */
+export async function removeCartLineById(cartId: string, lineId: string): Promise<number> {
+  const { count } = await prisma.cartLine.deleteMany({ where: { id: lineId, cartId } });
+  return count;
+}
+
 /**
  * Re-snapshots a line's price. The cart re-resolves prices on every read
  * (T29.12), so the stored number follows the live one — otherwise the "prices
@@ -273,6 +293,9 @@ export async function takeOrderOutOfCart(
   await tx.cartCoupon.deleteMany({
     where: { cartId, coupon: { redemptions: { some: { orderId: order.id } } } },
   });
+  // The packaging choice goes with the flag, or the next basket would be
+  // wrapped in the last one's box.
+  await tx.cartGiftPackaging.deleteMany({ where: { cartId, cart: { lines: { none: {} } } } });
   await tx.cart.updateMany({
     where: { id: cartId, lines: { none: {} } },
     data: { giftPackaging: false, note: null },
@@ -287,11 +310,20 @@ export async function takeOrderOutOfCart(
  * gift/note/coupon fill any the user cart hasn't set, and the guest cart is
  * deleted (its remaining lines cascade away). Idempotent when there's no guest
  * cart. Returns the resulting user cart.
+ *
+ * The guest's unpaid orders from that basket come along (#277): those in one
+ * of `claimStateKeys` (the workflow's PENDING states), unpaid or part paid,
+ * that the guest's own cart token proves are theirs, never an email match.
+ * Each is given the account and moved to the account's basket, so its next
+ * checkout finds it and supersedes it under #275's rules. Before this the
+ * order stayed the deleted basket's and nobody's, holding its pieces against
+ * its own buyer. A paid order is not claimed: it is not a basket's to replace.
  */
 export function mergeGuestIntoUser(
   guestToken: string,
   userId: string,
   organizationId: string,
+  claimStateKeys: readonly string[] = [],
 ): Promise<CartWithLines> {
   return prisma.$transaction(async (tx) => {
     let userCart = await tx.cart.findUnique({
@@ -338,6 +370,14 @@ export function mergeGuestIntoUser(
     if (Object.keys(carry).length > 0) {
       await tx.cart.update({ where: { id: userCart.id }, data: carry });
     }
+    // The guest's chosen packaging comes with the flag it chose it under; an
+    // account that already wanted packaging keeps its own choice.
+    const guestChoice = guest.giftPackagingChoice?.[0];
+    if (carry.giftPackaging && guestChoice) {
+      await tx.cartGiftPackaging.create({
+        data: { cartId: userCart.id, scope: "cart", optionId: guestChoice.optionId },
+      });
+    }
 
     // Codes the guest had come along, keeping their application order and
     // skipping any the user cart already carries. The per-cart LIMIT is not
@@ -366,6 +406,43 @@ export function mergeGuestIntoUser(
       where: { cartId: guest.id, status: "ACTIVE" },
       data: { cartId: userCart.id },
     });
+
+    // The guest's unpaid orders of this basket, proved by its token (#277).
+    // Same storefront: the guest cart itself was matched by organisation.
+    const claimed = await tx.order.findMany({
+      where: {
+        cartId: guest.id,
+        organizationId,
+        userId: null,
+        guestTokenHash: hashOpaqueToken(guestToken),
+        paymentStatus: { in: ["PENDING", "PARTIALLY_PAID"] },
+        stateKey: { in: [...claimStateKeys] },
+      },
+    });
+    if (claimed.length > 0) {
+      // Recorded as a change of the order: who took a guest's order, and when,
+      // is a question somebody will ask.
+      const changes = [];
+      for (const before of claimed) {
+        const after = await tx.order.update({
+          where: { id: before.id },
+          data: { userId, cartId: userCart.id },
+        });
+        changes.push({ before, after });
+      }
+      await captureChanges(tx, "order", changes);
+      for (const order of claimed) {
+        await appendOrderEvent(
+          order.id,
+          {
+            type: "claimed_by_account",
+            message: "The guest signed in; the order is their account's.",
+            metadata: { userId },
+          },
+          tx,
+        );
+      }
+    }
 
     await tx.cart.delete({ where: { id: guest.id } });
 

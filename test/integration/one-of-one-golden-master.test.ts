@@ -82,6 +82,35 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * what the payload already meant: the key is the product's own id, the quantity
  * is 1 and the line total is the unit price. The re-capture adds exactly those
  * three lines to the fixture; every other byte is the same.
+ *
+ * **2026-12-24 — `cart.after_add` re-captured: three keys, nothing else.** A
+ * cart now answers its gift packaging: `giftPackagingOptions` (what it is
+ * offered), `giftPackagingOption` (the one it gets) and `giftPackagingDropped`
+ * (a choice taken off). A shop with no options answers `[]`, `null` and
+ * `null`; the re-capture adds exactly those three lines, and every other byte
+ * is the same.
+ *
+ * **A product's page re-captured: `updatedAt`, and the tokens after it.** A
+ * public entry now carries `updatedAt`, the row's last write, always present.
+ * A required key is serialised first, so it heads each product page, and being
+ * an instant it takes a `<ts:n>` token of its own: the `publishedAt` tokens
+ * after it are renumbered by one each. No other line moved.
+ *
+ * **The product cards re-captured: `priceFrom` and `pricesVary`, nothing else.**
+ * A card now says the price to show "from" and whether its variants' prices
+ * differ. A one-of-one piece has no variants, so its `priceFrom` is its `price`,
+ * key for key, and `pricesVary` is false; the re-capture adds exactly those two
+ * keys to each card.
+ *
+ * **The product cards re-captured: `fields`, nothing else.** A card carries the
+ * fields its product type names for it; this instance's type names none, so
+ * each card gains `fields: {}` and no other line moves.
+ *
+ * **`catalog.facets` re-captured: `collections` and `total`, nothing else.** The
+ * facets now say which collections the matching products are in, and how many
+ * products match. This instance's two pieces are in no collection, so the
+ * re-capture adds `collections: []` and `total: 2` (the list's own total) to
+ * that one surface; every other byte is the same.
  */
 
 const FIXTURE = fileURLToPath(

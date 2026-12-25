@@ -67,6 +67,9 @@ export const CUSTOMER_VISIBLE_ACTIONS: Readonly<Record<string, string>> = {
   "user.sessions_revoke_all": "security.activity.all_sessions_ended_by_support",
   "user.second_factor_remove": "security.activity.second_factor_removed_by_support",
   "user.email_change": "security.activity.email_changed",
+  // #252 (F-068): a number support asked for, or removed, and one it put in force.
+  "user.phone_change": "security.activity.phone_changed_by_support",
+  "user.phone_override": "security.activity.phone_put_in_force_by_support",
   "user.activate": "security.activity.account_reactivated",
   "user.deactivate": "security.activity.account_deactivated",
 };

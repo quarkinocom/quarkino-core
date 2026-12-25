@@ -351,7 +351,8 @@ A migration that failed on a row did not activate. One that activated and then f
 in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** stops between rows (409
 `storage.migration_not_running` once it ended). **Remove the source's copies** (`storage.destroy`)
 appears on a migration that ended (`COMPLETED`, `FAILED` or `CANCELLED`), was not a dry run and has no
-`sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` or
+`sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` (whose message names the
+status in the viewer's language, #221) or
 `…source_deletion_requested` (and `…migration_unrecorded` while rows name no location). It removes only what this migration moved and the target still holds.
 Confirm it by typing the source's name. A 409 `storage.source_in_use` names what still points at the
 source (the active, private, fallback or mirror location, or an upload rule).
@@ -371,7 +372,8 @@ is 409 `currency.already_exists`. A rate is a plain positive decimal (422 on `ra
 `displayName`, edit `name`, and open a row only when `childCount` is above zero. A place a
 shipping zone lists is not deleted (409 `geo.named_by_shipping_zone`, naming the zones); a move onto a
 name taken at the new parent is 409 `geo.sibling_name_taken`. A reorder may list some siblings: the rest
-follow.
+follow. A refusal that names a level (`geo.level_not_deeper`, `geo.sibling_name_taken`) names it in the
+viewer's language: show `error.message` as it is (#221).
 
 - **Search** (`GET /admin/divisions/search`) matches any part of any name in any language, and folds
   how a name is written (Arabic or Persian letters, a space or a ZWNJ, digits, accents). Show each hit
@@ -466,6 +468,14 @@ follow.
   later is not deleted (409 `shipping.method_booked`, `shipping.slot_booked`).
 - A slot takes `weekdays` (1 Monday to 7 Sunday, empty for every day). A window's `closedWeekdays`
   still counts 0 Sunday to 6 Saturday: label both.
+- **Gift packaging tab** (`/admin/gift-packaging`, the same `shipping.*` capabilities): the shop's
+  wrappings, each a key, a name (or a `nameKey`), a picture, a position, on or off, and one price per
+  currency. Edit the prices as one row per currency: a `PATCH` with `prices` replaces the list. Show
+  `missingCurrencies` beside each option: the active currencies it is not offered in. A repeated or
+  unknown currency is 422 at `prices`, a key taken 409 `gift_packaging.key_taken`. Switching one off takes it
+  out of the baskets that chose it, which are told on their next read; removing it turns the wrapping
+  off in those baskets, never moving them to another option. Placed orders keep their packaging line. See
+  [the journey](../journeys/10-promotions-tax-shipping/gift-packaging.md).
 
 ### `tax`
 
@@ -496,13 +506,14 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 
 **Nav** `commerce.order_workflow`. States and transitions of an order. Behaviour follows a state's flags, not its key: show the flags.
 Offer a transition only the `effects` the read returns: one the instance does not know is 422
-`order_workflow.unknown_event` on that column.
+`order_workflow.unknown_event` on that column. Each of `problems` carries `message`, the problem in the
+viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).
 See [order-workflow.md](../order-workflow.md).
 
 ### `service-clients`
 
-**Nav** `system.service_clients`. Machine accounts and keys. A key is shown once. Experimental. A client is retired by `status: DISABLED` and a key by revoking it; there is no hard delete. See
-[service-clients.md](../service-clients.md).
+**Nav** `system.service_clients`. Machine accounts and keys. A key is shown once. Experimental. A client is retired by `status: DISABLED` and a key by revoking it; there is no hard delete. Each of `availableScopes` is named and described in the viewer's language (`label`,
+`description`; #221). See [service-clients.md](../service-clients.md).
 
 ### `webhooks`
 
@@ -579,16 +590,38 @@ options from a list with `config.optionsFrom`: offer the sources of
   computed input, inheritance, the breadcrumb or a reverse relation names is 409
   `content.field_referenced_by_type`; a type its layout templates use is 409 `content.type_in_use`
   (`templates`). A field answer carries `fieldSetKey`.
+- What a list card shows is `config.card.fields`, at most 12 field keys in order: offer only the
+  type's active fields holding text, a number, a choice, a date, a URL or a reference, with no read
+  permission and no members-only gate. Anything else is 422 on `config.card.fields[n]`
+  (`content.card_field_unknown`, `content.card_field_type_not_allowed`,
+  `content.card_field_not_public`). The product type's cards carry them as `fields`.
+- Where the type's entries live is `config.pathPattern`, a text box beside "routable": a path that
+  starts with `/` and ends with `/{slug}`, which may also name `{key}` (the type's key), e.g.
+  `/collections/{slug}`. Empty keeps `/{slug}`. The canonical, the sitemap and the path lookup follow
+  it at once. Say beside the box, plainly, that changing it writes no redirect: every old address of
+  the type stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0). A bad pattern is 422 on `config.pathPattern` (`config.path_pattern_not_a_pattern`,
+  `config.path_pattern_unknown_placeholder`, `config.path_pattern_slug_last`), and so is a pattern on
+  a type whose URLs compose from its hierarchy (`config.path_pattern_with_composed_urls`): disable the
+  box while `hierarchy.composedUrls` is ticked.
 
 The sale rules tab is read-only for an operator whose view has no panels: their save is 403 (#181), so hide the tab or
 its Save button when `panels` is empty.
+
+The shipping panel has a choice, `shipping_free_threshold_basis`: whether a method's "free over X"
+is reached by the basket before its discount codes (`before_discount`, the default and what every
+shop did) or after them (`after_discount`). The storefront's quote and the checkout both read it.
 
 ### `taxonomies`
 
 **Nav** `content.taxonomy`. Trees of terms, drag to reorder, translation per language. `hierarchical` filters
 the list to trees or flat vocabularies. Any picker of a term uses `GET /admin/terms/` (`q`, `ids`,
 `isActive=true`) and shows each term's vocabulary. A vocabulary in use
-is 409 `taxonomy.in_use` with the counts of fields and entries. Vocabularies, spec forms, layout
+is 409 `taxonomy.in_use` with the counts of fields and entries. A vocabulary's "Term page address"
+(`pathPattern`, e.g. `/brand/{slug}`) overrides the instance's `term_path_pattern` for its terms; empty
+sends `null`, and a pattern the setting would refuse is a 422 on the field with its key. Say beside the
+box, plainly, that changing it writes no redirect: every old address of the vocabulary's terms stops
+working (#304 offers one redirect rule for the whole pattern, before 1.0.0). The same holds for the
+`term_path_pattern` setting, for every vocabulary that keeps it. Vocabularies, spec forms, layout
 templates, sale rules and form questions are the instance's: writing them from one organisation is 403
 with the area's `…_are_the_instances` key.
 
@@ -628,8 +661,18 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 - Impersonating a disabled account is 409 `impersonation.subject_disabled`.
 - `GET /admin/users/export` takes every filter the list takes, `label` and the date ranges included:
   pass the grid's filters.
-- Changing a person's phone clears its verification, mails the person and is 429 past six changes of one
-  account's number in an hour.
+- Changing a person's phone does not change it (#252): the new number waits for the code sent to it,
+  which the person enters signed in. Show `pendingPhone` (the number and when it lapses) beside the
+  phone, and say in the save's confirmation that the person must enter the code. The email and the old
+  number are told at once. 422 `account.phone_verification_unavailable` means no gateway reaches the
+  number. Clearing the phone is written at once. 429 past six changes of one account's number in an hour.
+- **Put a number in force for a lost phone**: `POST /admin/users/{id}/phone-override` with `phone` and
+  a `reason` (ask how the caller was verified). It needs `phone_override:manage` and a fresh step-up;
+  the caller's own account, an operator acting for one organisation and a person of equal or higher
+  rank are 403. The number is in force at once but unverified: it counts for no step-up until a code
+  sent to it signs the person in. It ends every session and trusted device on the account: say so in
+  the confirmation. The person is told at their email and at the number they lost. The reason is kept
+  in the audit log; the person's activity feed lists the change and who made it.
 - A unique profile field holding somebody else's value is 409 `profile_field.value_taken`; a language
   the instance has not enabled is 422 `locale.not_enabled`.
 
@@ -724,6 +767,11 @@ orders with `GET /admin/fiscal-documents/` (kind, order, issue date, number), op
 state to ask again on; there is no URL to the file). `POST .../render` retries a page that failed.
 They are guarded by the orders' own permissions. Experimental.
 
+Each order line has `lineTotalCents`: the agreed price where there is one, else the unit price,
+times the quantity. The `Order` component also declares `statusCategory`, `statusLabel`,
+`lastPayment`, `deliverySlot` and, on a line, `variant`, `slug` and `image`, as optional: the
+customer's reads fill them and the admin's do not, so the panel does not rely on them.
+
 - **The order page.** `availableMoves` (`status`, `label`, `key`) are the moves the reader may make
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
@@ -732,7 +780,12 @@ They are guarded by the orders' own permissions. Experimental.
   offer no gateway refund.
 - **Moves.** Send `expectedState` with `PATCH …/status`: an order no longer in it is 409
   `common.changed_since_read` and nothing is written. Cancelling a placed order needs a `reason` (422
-  `order.cancel_reason_required`). Two closes at once: the second is 409 `order_close.already_closed`.
+  `order.cancel_reason_required`): the operators' note, which the customer never sees. Offer
+  `cancellationReasonKey` beside it, one of `customer_request`, `out_of_stock`,
+  `payment_not_received`, `superseded`, `shop_decision`: that ready reason, translated, is what the
+  customer reads (`shop_decision` when none is chosen). The list is a fixed catalogue in code, not
+  the shop's to extend: a cause that fits none of them is `shop_decision`, and the detail goes in the
+  note. Two closes at once: the second is 409 `order_close.already_closed`.
 - **Money given back by hand.** An order paid by hand and cancelled stays `PAID` with a `refund_due`
   event until the return is recorded: `POST /admin/orders/{id}/payments/returns`
   (`order_desk.payments.create`), which sends nothing and refuses more than is held. Until then
@@ -747,7 +800,8 @@ They are guarded by the orders' own permissions. Experimental.
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
   it.
 - **Lines.** Show `lineTotalCents` in the total column, on an order and on a draft: a line with an agreed price is not
-  `unitPriceCents` times `quantity`.
+  `unitPriceCents` times `quantity`. A line with `origin: "gift_packaging"` is the wrapping the
+  customer chose, by its name (`title`) and key (`reference`); at 0 it is a free one, still to be wrapped.
 - **The desk.** A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
   Its `problems` (`key`, `fields`, `message`) say why it could not be priced again; the draft is still
   answered 200 so that shipping can be changed: show them above the totals. Every draft answer carries
@@ -794,6 +848,8 @@ still at the gateway is 409 `refund_resolution.attempt_in_flight`.
 ### `inventory`
 
 **Nav** `commerce.inventory`. Per product: units, movements, thresholds, reasons; find an item by serial. Retire rather than delete.
+Beside a unit's thresholds, "at most per order" (`maxPerOrder`, 1–999, empty for none) on the same
+`PATCH …/units/{id}/thresholds`; each unit row reads it back.
 Stock across every product, and stocktakes: open, count, close, abandon.
 
 - **A unit's ledger**: `GET /admin/inventory/units/{id}/movements` (experimental), newest first, each
@@ -849,7 +905,9 @@ balance is its own capability and is audited. Deposits (experimental) and top-up
 [wallet.md](../wallet.md). An adjustment takes an `Idempotency-Key` header or the body's
 `idempotencyKey`; both, differing, are 422 `wallet.idempotency_key_mismatch`. Creating a wallet that
 exists answers 200 with it (201 is a new one), or 409 `wallet.code_taken_other_currency`. A customer's
-wallets list is empty until one is made. `GET /admin/wallets/` without `userId` browses every wallet, each
+wallets list is empty until one is made. A ledger entry about an order has `reference.label`, the
+order's number, beside its `type` and `id`: show the number and link it to the order.
+`GET /admin/wallets/` without `userId` browses every wallet, each
 with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
 (experimental). Both are for an operator who speaks for the instance (the root organisation, or a grant
 with `:all_orgs`): for anyone else they are 403 `wallet.instance_only`, so ask for a person first and show

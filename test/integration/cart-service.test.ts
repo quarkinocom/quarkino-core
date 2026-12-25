@@ -2,8 +2,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import {
   createGuestCart,
+  createUserCart,
+  findCartById,
   findCartByToken,
+  findCartByUserId,
   addCartLine,
+  mergeGuestIntoUser,
 } from "../../src/repositories/cart/cart.repository.js";
 import { reserveProduct } from "../../src/repositories/cart/reservation.repository.js";
 import { bustCurrencyCache } from "../../src/services/currency/currency.service.js";
@@ -176,5 +180,81 @@ describe("cart service (T5.3)", () => {
     });
     expect(hold?.cartId).toBe(merged.id);
     expect(await findCartByToken("g1", ROOT_ORGANIZATION_ID)).toBeNull();
+  });
+});
+
+// A cart is read through every loader the repository has, and through a
+// caller's own read that includes only lines and codes. Each must build its
+// view with no packaging chosen and no option defined, and a caller's read
+// still gets the option the basket chose.
+describe("the cart view, from every way a cart is loaded", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  const unwrapped = {
+    giftPackaging: false,
+    giftPackagingOptions: [],
+    giftPackagingOption: null,
+    giftPackagingDropped: null,
+  };
+
+  it("builds the view from each loader, with no packaging chosen and no option defined", async () => {
+    await seedItalianVat();
+    const user = await prisma.user.create({ data: { email: "loader@x.com" } });
+    const other = await prisma.user.create({ data: { email: "merger@x.com" } });
+    const p = await makeProduct("loaded-piece", 1000);
+    const guest = await createGuestCart("loader-guest", ROOT_ORGANIZATION_ID);
+    await addCartLine(guest.id, p.id, 1000);
+    const own = await createUserCart(user.id, ROOT_ORGANIZATION_ID);
+    await createGuestCart("loader-merge", ROOT_ORGANIZATION_ID);
+
+    const loaded = {
+      createGuestCart: guest,
+      createUserCart: own,
+      findCartByToken: await findCartByToken("loader-guest", ROOT_ORGANIZATION_ID),
+      findCartByUserId: await findCartByUserId(user.id, ROOT_ORGANIZATION_ID),
+      findCartById: await findCartById(guest.id),
+      mergeGuestIntoUser: await mergeGuestIntoUser("loader-merge", other.id, ROOT_ORGANIZATION_ID),
+      "a caller's own read, lines and codes only": await prisma.cart.findUniqueOrThrow({
+        where: { id: guest.id },
+        include: { lines: true, coupons: true },
+      }),
+    };
+    for (const [loader, cart] of Object.entries(loaded)) {
+      expect(cart, loader).not.toBeNull();
+      const view = await buildCartView(cart!);
+      expect(view, loader).toMatchObject(unwrapped);
+    }
+  });
+
+  it("a caller's own read still gets the option the basket chose", async () => {
+    await seedItalianVat();
+    const p = await makeProduct("chosen-piece", 1000);
+    const cart = await createGuestCart("loader-chosen", ROOT_ORGANIZATION_ID);
+    await addCartLine(cart.id, p.id, 1000);
+    // Two options, so the default (the lowest) is not the one chosen.
+    for (const [key, position, amountMinor] of [
+      ["ribbon", 0, 200],
+      ["box", 1, 450],
+    ] as const) {
+      await prisma.giftPackagingOption.create({
+        data: {
+          key,
+          name: key,
+          position,
+          prices: { create: { currencyCode: "EUR", amountMinor } },
+        },
+      });
+    }
+    await setCartGift(cart, { giftPackagingKey: "box" });
+
+    const bare = await prisma.cart.findUniqueOrThrow({
+      where: { id: cart.id },
+      include: { lines: true, coupons: true },
+    });
+    const view = await buildCartView(bare);
+    expect(view.giftPackaging).toBe(true);
+    expect(view.giftPackagingOption).toEqual({ key: "box", name: "box", priceMinor: 450 });
   });
 });

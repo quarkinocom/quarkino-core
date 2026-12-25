@@ -244,8 +244,10 @@ describe("administering the place tree (M54 T54.4)", () => {
       parentId: province.id,
     });
     expect(res.statusCode).toBe(400);
-    expect(res.json().error.message).toContain("COUNTRY");
-    expect(res.json().error.message).toContain("PROVINCE");
+    // In the reader's words, not as the code spells them (#221).
+    expect(res.json().error.message).toContain("country");
+    expect(res.json().error.message).toContain("province");
+    expect(res.json().error.message).not.toContain("COUNTRY");
   });
 
   it("refuses a parent that does not exist, and says it was the PARENT", async () => {

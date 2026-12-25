@@ -18,6 +18,11 @@ export interface AdminUserListItem {
 /** Full admin view of a user: profile + address book + activity counts. */
 export interface AdminUserDetail extends AdminUserListItem {
   phoneVerifiedAt: string | null;
+  /**
+   * A new number waiting for the code sent to it (#252), or null. Not the
+   * account's number, and no way in, until the code is entered.
+   */
+  pendingPhone: { phone: string; expiresAt: string } | null;
   locale: string;
   marketingConsent: boolean;
   updatedAt: string;

@@ -264,6 +264,9 @@ export async function requestSourceDeletion(
     throw new ConflictError({
       messageKey: "storage.migration_not_completed",
       params: { status: migration.dryRun ? "DRY_RUN" : migration.status },
+      terms: {
+        status: `storage.migration_status.${migration.dryRun ? "DRY_RUN" : migration.status}`,
+      },
     });
   }
   if (migration.sourceDeleteRequestedAt) {

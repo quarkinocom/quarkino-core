@@ -11,6 +11,7 @@ import {
   mergeGuestIntoUser,
   removeCartCoupons,
   removeCartLine,
+  removeCartLineById,
   setCartLineQuantity,
   updateCartFlags,
   updateCartLinePrice,
@@ -22,6 +23,15 @@ import {
 } from "../../repositories/catalog/product-unit.repository.js";
 import { assertMoneyFits } from "../../lib/money/amount-ceiling.js";
 import { computeCartMoney, type CartMoney } from "./cart-money.js";
+import {
+  offeredGiftPackaging,
+  resolveGiftPackaging,
+  type OfferedGiftPackaging,
+} from "./gift-packaging.service.js";
+import {
+  findCartGiftPackagingChoice,
+  setCartGiftPackagingChoice,
+} from "../../repositories/cart/gift-packaging.repository.js";
 import {
   readProduct,
   resolveActiveLines,
@@ -42,6 +52,7 @@ import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 import { basketRequiresShipping, requiresReservation } from "../catalog/product-kind.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { CART_LINE_VALIDATE } from "../../modules/commerce/public/filter-points.js";
+import { loadOrderWorkflow } from "../order/workflow/workflow.service.js";
 import { applyValueFilters } from "../value-filters/registry.js";
 
 async function reload(cartId: string): Promise<CartWithLines> {
@@ -100,6 +111,7 @@ export async function addLineToCart(
   const availability = variant?.availability ?? productAvailability;
   if (requiresReservation(kind) && availability !== "in_stock")
     throw new ConflictError({ messageKey: "cart.piece_no_longer_available" });
+  assertWithinOrderCap(chosen.unit, quantity);
   await assertQuantityAllowed(chosen.unit?.id ?? null, cart.id, quantity);
 
   // The sale window (M55 T55.8). Unlike availability this applies to EVERY
@@ -212,6 +224,25 @@ export async function addLineToCart(
 }
 
 /**
+ * Refuses more of a unit than one order may take (`ProductUnit.maxPerOrder`).
+ * Asked before the stock question, and answered with the cap, which is the
+ * shop's rule and on the product's page; how many are free is never said.
+ */
+export function assertWithinOrderCap(
+  unit: { maxPerOrder: number | null } | null | undefined,
+  quantity: number,
+  field = "quantity",
+): void {
+  const max = unit?.maxPerOrder ?? null;
+  if (max !== null && quantity > max) {
+    throw new ValidationError(
+      { [field]: "cart.max_per_order" },
+      { messageKey: "cart.max_per_order", params: { max } },
+    );
+  }
+}
+
+/**
  * Refuses a quantity the unit cannot give this cart (#246).
  *
  * One is always a question for the availability check, not this one. More than
@@ -262,6 +293,7 @@ export async function setLineQuantity(
   if (quantity === 0) return removeLineFromCart(cart, line.productEntryId, variant?.id ?? null);
   if (quantity === line.quantity) return cart;
 
+  assertWithinOrderCap(line.productUnitId ? units.get(line.productUnitId) : null, quantity);
   await assertQuantityAllowed(line.productUnitId, cart.id, quantity);
   assertMoneyFits(
     cart.lines.reduce(
@@ -276,6 +308,61 @@ export async function setLineQuantity(
   }
   await releaseCartHolds(cart.id, line.productEntryId, variant?.id ?? null);
   return reload(cart.id);
+}
+
+/**
+ * Swaps a line to another unit of the same product: the size M becomes an L
+ * without the shopper taking the M out and finding the L again.
+ *
+ * The new unit goes through every check `POST /cart/lines` makes (published,
+ * in this storefront, a unit of this product, in stock, the quantity it can
+ * give, on sale, membership, price, currency, the money ceiling, the modules'
+ * refusals), judged against the cart without the line it replaces. Only once
+ * the new line is written is the old one taken out and its hold, if
+ * `POST /cart/reserve` placed one, released: a refused swap leaves the cart and
+ * its hold as they were. The new unit is not held; checkout holds it, as it
+ * holds any line. A unit the cart already has a line for is 409
+ * `cart.piece_already_in_cart` with that line's key, as an add of it is.
+ */
+export async function swapLineUnit(
+  cart: CartWithLines,
+  lineKey: string,
+  productUnitId: string,
+  storefront: string | null,
+  quantity?: number,
+): Promise<CartWithLines> {
+  const line = await lineByKey(cart, lineKey);
+  if (line.productUnitId === productUnitId) {
+    return quantity === undefined ? cart : setLineQuantity(cart, lineKey, quantity);
+  }
+  if (quantity === 0) return setLineQuantity(cart, lineKey, 0);
+  const rest = { ...cart, lines: cart.lines.filter((other) => other.id !== line.id) };
+  await addLineToCart(
+    rest,
+    line.productEntryId,
+    storefront,
+    productUnitId,
+    quantity ?? line.quantity,
+  );
+  await removeCartLineById(cart.id, line.id);
+  await releaseCartHolds(cart.id, line.productEntryId, line.productUnitId);
+  return reload(cart.id);
+}
+
+/** The line a `lineKey` names: its variant's id, else its product's. */
+async function lineByKey(
+  cart: CartWithLines,
+  lineKey: string,
+): Promise<CartWithLines["lines"][number]> {
+  const units = await findUnitsForLines(
+    cart.lines.map((line) => line.productUnitId).filter((id): id is string => id !== null),
+  );
+  const line = cart.lines.find((candidate) => {
+    const unit = candidate.productUnitId ? units.get(candidate.productUnitId) : undefined;
+    return ((unit && !unit.isImplicit ? unit.id : null) ?? candidate.productEntryId) === lineKey;
+  });
+  if (!line) throw new NotFoundError({ messageKey: "cart.line_not_found" });
+  return line;
 }
 
 /**
@@ -313,21 +400,62 @@ export async function removeLineFromCart(
   return reload(cart.id);
 }
 
-export function setCartGift(cart: CartWithLines, giftPackaging: boolean): Promise<CartWithLines> {
-  return updateCartFlags(cart.id, { giftPackaging });
+/**
+ * What a basket asks of gift packaging.
+ *
+ * `giftPackagingKey` names an option, which must be offered in the basket's
+ * currency (422 `cart.gift_packaging_unavailable` otherwise); `null` clears the
+ * packaging. When it is sent it decides, and `giftPackaging` is not read.
+ * `giftPackaging` alone works as it always did: `true` takes the shop's default
+ * option, or none where there is none, and `false` clears any choice.
+ */
+export async function setCartGift(
+  cart: CartWithLines,
+  /** The fields of `POST /cart/gift`, or a bare flag as callers set it before keys existed. */
+  choice: boolean | { giftPackaging?: boolean; giftPackagingKey?: string | null },
+): Promise<CartWithLines> {
+  const input = typeof choice === "boolean" ? { giftPackaging: choice } : choice;
+  if (input.giftPackagingKey === null) {
+    await setCartGiftPackagingChoice(cart.id, null);
+    return updateCartFlags(cart.id, { giftPackaging: false });
+  }
+  if (input.giftPackagingKey !== undefined) {
+    const key = input.giftPackagingKey.trim().toLowerCase();
+    const priceCtx = await buildPriceContext({ typeKey: PRODUCT_TYPE_KEY, userId: cart.userId });
+    const offered = await offeredGiftPackaging(cart.organizationId, priceCtx.currency.code, "en");
+    const option = offered.find((candidate) => candidate.key === key);
+    if (!option) {
+      throw new ValidationError(
+        { giftPackagingKey: "cart.gift_packaging_unavailable" },
+        { messageKey: "cart.gift_packaging_unavailable" },
+      );
+    }
+    await setCartGiftPackagingChoice(cart.id, option.optionId);
+    return updateCartFlags(cart.id, { giftPackaging: true });
+  }
+  if (input.giftPackaging === undefined) return cart;
+  if (!input.giftPackaging) await setCartGiftPackagingChoice(cart.id, null);
+  return updateCartFlags(cart.id, { giftPackaging: input.giftPackaging });
 }
 
 export function setCartNote(cart: CartWithLines, note: string | null): Promise<CartWithLines> {
   return updateCartFlags(cart.id, { note });
 }
 
-/** Merges a guest bag into the user's on login (lines deduped, holds carried). */
-export function mergeCartsOnLogin(
+/**
+ * Merges a guest bag into the user's on login (lines deduped, holds carried),
+ * and the guest's unpaid orders of it with it (#277): those whose state is of
+ * the workflow's PENDING category.
+ */
+export async function mergeCartsOnLogin(
   guestToken: string,
   userId: string,
   organizationId: string,
 ): Promise<CartWithLines> {
-  return mergeGuestIntoUser(guestToken, userId, organizationId);
+  const pending = (await loadOrderWorkflow()).states
+    .filter((state) => state.category === "PENDING")
+    .map((state) => state.key);
+  return mergeGuestIntoUser(guestToken, userId, organizationId, pending);
 }
 
 // --- read model ------------------------------------------------------------
@@ -352,6 +480,22 @@ export interface CartCouponDropped extends DropReason {
 export interface CartView {
   id: string;
   giftPackaging: boolean;
+  /**
+   * The packaging the basket is offered: active options priced in its
+   * currency, lowest position first. Empty where the shop has none.
+   */
+  giftPackagingOptions: {
+    key: string;
+    name: string;
+    image: { url: string } | null;
+    priceMinor: number;
+  }[];
+  /** The packaging it gets, and pays for in `money.chargesMinor`; null for none, or a free one. */
+  giftPackagingOption: { key: string; name: string; priceMinor: number } | null;
+  /** The chosen packaging stopped being offered on this read, and was taken off. */
+  giftPackagingDropped: { reasonKey: string } | null;
+  /** The chosen option as checkout needs it; never serialized. */
+  giftPackagingCharge: OfferedGiftPackaging | null;
   note: string | null;
   lines: ResolvedCartLine[];
   removed: CartRemovedNotice[];
@@ -469,17 +613,55 @@ export async function buildCartView(
     at: priceCtx.at,
   });
 
+  // Gift packaging: what this basket is offered, and what it gets. A choice no
+  // longer offered (switched off, its price in this currency gone) is taken
+  // off and told, as a dropped code is; the basket then wants none, rather than
+  // being wrapped in another box at another price.
+  const offered = await offeredGiftPackaging(cart.organizationId, priceCtx.currency.code, locale);
+  // A cart loaded without its choice (a caller's own read) has it read here;
+  // one loaded with it pays nothing more.
+  const chosenId = cart.giftPackagingChoice
+    ? (cart.giftPackagingChoice[0]?.optionId ?? null)
+    : cart.giftPackaging
+      ? await findCartGiftPackagingChoice(cart.id)
+      : null;
+  const packaging = resolveGiftPackaging(cart.giftPackaging, chosenId, offered);
+  if (packaging.dropped) {
+    await setCartGiftPackagingChoice(cart.id, null);
+    await updateCartFlags(cart.id, { giftPackaging: false });
+  }
+  const giftPackaging = packaging.dropped ? false : cart.giftPackaging;
+  const charge = packaging.option;
+
   const money = computeCartMoney({
     currency: priceCtx.currency,
     lines: lines.map((line) => ({ id: line.lineKey, amountMinor: line.lineTotalMinor })),
+    // Taxed on the goods' basis; a code's discount is the lines', not the box's.
+    charges:
+      charge && charge.priceMinor > 0
+        ? [{ id: "gift_packaging", kind: "gift_packaging", amountMinor: charge.priceMinor }]
+        : [],
     discounts: discountMinor > 0 ? [{ amountMinor: discountMinor }] : [],
     taxContext,
-    giftPackaging: cart.giftPackaging,
+    giftPackaging,
   });
 
   return {
     id: cart.id,
-    giftPackaging: cart.giftPackaging,
+    giftPackaging,
+    giftPackagingOptions: offered.map(({ key, name, image, priceMinor }) => ({
+      key,
+      name,
+      image,
+      priceMinor,
+    })),
+    giftPackagingOption: charge
+      ? { key: charge.key, name: charge.name, priceMinor: charge.priceMinor }
+      : null,
+    giftPackagingDropped: packaging.dropped
+      ? { reasonKey: "cart.gift_packaging_unavailable" }
+      : null,
+    giftPackagingCharge: charge,
     note: cart.note,
     lines,
     removed,

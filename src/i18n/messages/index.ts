@@ -23,6 +23,7 @@ import { enKernelReportLabels } from "./en/report-labels.js";
 import { enKernelSettingLabels } from "./en/setting-labels.js";
 import { enKernelFeatureLabels } from "./en/feature-labels.js";
 import { enKernelCapabilityLabels } from "./en/capability-labels.js";
+import { enKernelClientScopeLabels } from "./en/client-scope-labels.js";
 import { enKernelEventLabels } from "./en/event-labels.js";
 import { enKernelAuditLabels } from "./en/audit-labels.js";
 import { enKernelTransferLabels } from "./en/transfer-labels.js";
@@ -72,6 +73,7 @@ import { faKernelReportLabels } from "./fa/report-labels.js";
 import { faKernelSettingLabels } from "./fa/setting-labels.js";
 import { faKernelFeatureLabels } from "./fa/feature-labels.js";
 import { faKernelCapabilityLabels } from "./fa/capability-labels.js";
+import { faKernelClientScopeLabels } from "./fa/client-scope-labels.js";
 import { faKernelEventLabels } from "./fa/event-labels.js";
 import { faKernelAuditLabels } from "./fa/audit-labels.js";
 import { faKernelTransferLabels } from "./fa/transfer-labels.js";
@@ -135,6 +137,7 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       enKernelSettingLabels,
       enKernelFeatureLabels,
       enKernelCapabilityLabels,
+      enKernelClientScopeLabels,
       enKernelEventLabels,
       enKernelAuditLabels,
       enKernelTransferLabels,
@@ -190,6 +193,7 @@ export const KERNEL_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       faKernelSettingLabels,
       faKernelFeatureLabels,
       faKernelCapabilityLabels,
+      faKernelClientScopeLabels,
       faKernelEventLabels,
       faKernelAuditLabels,
       faKernelTransferLabels,

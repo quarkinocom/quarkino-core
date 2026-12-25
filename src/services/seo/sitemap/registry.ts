@@ -6,6 +6,7 @@ import {
   taxonomyContributor,
 } from "./contributors.js";
 import { canonicalPathOf } from "../canonical-url.js";
+import { patternPathOf } from "../composed-address.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import type { SitemapContributor } from "./types.js";
 
@@ -114,6 +115,7 @@ export async function routableTypesWithoutContributor(
     where: { isRoutable: true, isActive: true },
     select: {
       key: true,
+      config: true,
       entries: {
         where: { status: "PUBLISHED", deletedAt: null },
         select: { slug: true, seo: true },
@@ -128,7 +130,10 @@ export async function routableTypesWithoutContributor(
     // A routable type with NOTHING published is not a gap — there is nothing to
     // publish yet, and reporting it would train an operator to ignore this.
     if (!sample) continue;
-    const path = entryPathOf(sample.slug, sample.seo);
+    // The sample's address as the entries contributor states it under the
+    // type's path pattern, or this guard would report a covered type missing.
+    // Read from the type's own config: no other row is read for it.
+    const path = entryPathOf(sample.slug, sample.seo, patternPathOf(type, sample.slug));
     if (path && !publishedPaths.has(path)) missing.push(type.key);
   }
   return missing;
@@ -139,6 +144,6 @@ export async function routableTypesWithoutContributor(
  * question — and since M65 T65.2 that is true because both call one function
  * rather than because both files say so.
  */
-function entryPathOf(slug: string, seo: unknown): string | null {
-  return canonicalPathOf({ slug, seo: seo as Prisma.JsonValue });
+function entryPathOf(slug: string, seo: unknown, composedPath: string | null): string | null {
+  return canonicalPathOf({ slug, seo: seo as Prisma.JsonValue, composedPath });
 }

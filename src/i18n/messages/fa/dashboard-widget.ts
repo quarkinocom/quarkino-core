@@ -16,10 +16,10 @@ export const faDashboardWidget: Readonly<Record<string, string>> = {
   "dashboard_widget.system_notification_failures.description": "ارسال‌های ناموفق (صف خطا) در بازه.",
   "dashboard_widget.system_model_spend.title": "هزینه‌ی مدل در این ماه",
   "dashboard_widget.system_model_spend.description":
-    "آنچه این نمونه از آغاز این ماه تقویمی تاکنون به ارائه‌دهنده‌ی مدل بیرونی پرداخته است.",
+    "آنچه این سامانه از آغاز این ماه تقویمی تاکنون به ارائه‌دهنده‌ی مدل بیرونی پرداخته است.",
   "dashboard_widget.kernel_realtime.title": "اتصال‌های زنده",
   "dashboard_widget.kernel_realtime.description":
-    "اتصال‌های بلادرنگ باز (جریان رویداد و سوکت) در کل نمونه.",
+    "اتصال‌های بلادرنگ باز (جریان رویداد و سوکت) در کل سامانه.",
   "dashboard_widget.activity_audit_feed.title": "فعالیت‌های اخیر",
   "dashboard_widget.activity_audit_feed.description": "تازه‌ترین کارهای مدیران از گزارش ممیزی.",
   "dashboard_widget.users_signups.title": "ثبت‌نام‌های تازه",

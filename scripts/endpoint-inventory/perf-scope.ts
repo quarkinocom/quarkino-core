@@ -84,7 +84,12 @@ export function perfScopeOf(endpoint: PerfScopeInput): PerfScope {
  * `test/endpoint/_meta/perf-coverage.test.ts`, so the list shrinks as the fixes
  * land, and the inventory prints the owner beside the verdict.
  */
-export const OVER_BUDGET: Readonly<Record<string, `#${number}`>> = {};
+export const OVER_BUDGET: Readonly<Record<string, `#${number}`>> = {
+  // The search box, title-only since, is a fifth of its first number; #297
+  // owns the rest with the grid's search, whose 1 322 ms for the same word is
+  // in `GET /catalog/products`' manifest note (a record is one per endpoint).
+  "GET /catalog/suggest": "#297",
+};
 
 type Schema = Record<string, unknown>;
 

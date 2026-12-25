@@ -8,6 +8,8 @@ import {
   paginationQueryProperties,
 } from "../common.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
+import { listQueryProperties } from "../list.schemas.js";
+import { ORDER_CANCELLATION_REASONS } from "../../services/order/cancellation-reasons.js";
 import { LINE_KIND_NAME_MAX_LENGTH } from "../../modules/commerce/public/line-kinds.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
@@ -15,6 +17,34 @@ import {
   CUSTOMER_ORDER_LINE_FIELDS,
   pickFields,
 } from "./customer-order.fields.js";
+
+/**
+ * What the customer's order reads add to a line (the storefront's order page):
+ * the variant it was, the product's page and picture as they are now. Declared
+ * on `OrderLine` as optional, because the operator's reads do not fill them,
+ * and required on `CustomerOrderLine`, which always has them.
+ */
+export const orderLineViewProperties = {
+  /** Which variant the line was, with its option values; null for a product without variants. */
+  variant: {
+    type: ["object", "null"],
+    required: ["productUnitId", "optionValues"],
+    properties: {
+      productUnitId: { type: "string" },
+      optionValues: openResponse(
+        "a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+      ),
+    },
+  },
+  /** The product's slug today, for a link to its page; null once it is gone or unpublished. */
+  slug: { type: ["string", "null"] },
+  /** The picture its card shows today; null without one, or once the product is gone. */
+  image: {
+    type: ["object", "null"],
+    required: ["url"],
+    properties: { url: { type: "string" }, alt: { type: "string" } },
+  },
+} as const;
 
 /**
  * One line of an order: the `OrderLine` component (#1133).
@@ -74,6 +104,7 @@ export const orderLineComponentSchema = {
      * the order that needs the kind answers 503 until the module is back.
      */
     kindAvailable: { type: "boolean" },
+    ...orderLineViewProperties,
   },
 } as const;
 
@@ -131,6 +162,75 @@ export const orderAddressComponentSchema = {
 } as const;
 
 const shipToSchema = { $ref: "OrderAddress#" } as const;
+
+/** The workflow's state categories, as `statusCategory` names them. */
+export const ORDER_STATUS_CATEGORIES = [
+  "PENDING",
+  "PROCESSING",
+  "COMPLETED",
+  "CANCELLED",
+  "REFUNDED",
+] as const;
+
+/**
+ * What the customer's order reads add to an order (the storefront's order
+ * list and page). Declared on `Order` as optional, because the operator's
+ * reads do not fill them, and required on `CustomerOrder`, which always has them.
+ */
+export const orderViewProperties = {
+  /**
+   * The group the order's state is in: what a storefront's tabs and colours
+   * key on, whatever an operator called the state. A custom state has one too.
+   */
+  statusCategory: { type: "string", enum: ORDER_STATUS_CATEGORIES },
+  /** The state's name in the reader's language (an operator's translation first). */
+  statusLabel: { type: "string" },
+  /**
+   * The order's latest payment attempt, as its payer reads it, or null when
+   * none was started (store credit alone, or not yet paid). No gateway ids.
+   */
+  lastPayment: {
+    type: ["object", "null"],
+    required: ["transactionId", "status", "trackingCode", "method", "failedAt", "cancelledAt"],
+    properties: {
+      transactionId: { type: "string" },
+      status: { type: "string", enum: ["PENDING", "CLAIMED", "CONFIRMED", "FAILED", "CANCELLED"] },
+      trackingCode: { type: "string" },
+      method: {
+        type: "object",
+        required: ["key", "label"],
+        properties: { key: { type: "string" }, label: { type: "string" } },
+      },
+      failedAt: { type: ["string", "null"], format: "date-time" },
+      cancelledAt: { type: ["string", "null"], format: "date-time" },
+    },
+  },
+  /**
+   * Why and by whom the order was cancelled, as its customer is told; null
+   * unless it was. `reasonKey` is a ready reason from a catalogue and
+   * `reason` its sentence in the reader's language; an operator's note never.
+   */
+  cancellation: {
+    type: ["object", "null"],
+    required: ["by", "at", "reasonKey", "reason"],
+    properties: {
+      by: { type: "string", enum: ["customer", "shop", "system"] },
+      at: { type: "string", format: "date-time" },
+      reasonKey: { type: "string", enum: ORDER_CANCELLATION_REASONS },
+      reason: { type: "string" },
+    },
+  },
+  /** The delivery seat the order holds: its date (`yyyy-mm-dd`) and band (`HH:MM`); null without one. */
+  deliverySlot: {
+    type: ["object", "null"],
+    required: ["date", "startTime", "endTime"],
+    properties: {
+      date: { type: "string" },
+      startTime: { type: "string" },
+      endTime: { type: "string" },
+    },
+  },
+} as const;
 
 /**
  * The order as an order read returns it: the `Order` component (#1133).
@@ -232,6 +332,7 @@ export const orderComponentSchema = {
     createdAt: { type: "string", format: "date-time" },
     lines: { type: "array", items: orderLineSchema },
     events: { type: "array", items: orderEventSchema },
+    ...orderViewProperties,
   },
 } as const;
 
@@ -253,19 +354,32 @@ export const orderResponseSchema = {
 export const customerOrderLineComponentSchema = {
   ...orderLineComponentSchema,
   $id: "CustomerOrderLine",
-  // `lineTotalCents` is the operator's (#222): the allow-list below does not name it.
-  required: ["id", "title", "unitPriceCents"],
-  properties: pickFields(orderLineComponentSchema.properties, CUSTOMER_ORDER_LINE_FIELDS),
+  // `lineTotalCents` is the customer's too: it says nothing `overriddenUnitPriceCents`
+  // and `quantity` do not already, and the storefront's order page shows it.
+  required: [...orderLineComponentSchema.required, "variant", "slug", "image"],
+  properties: {
+    ...pickFields(orderLineComponentSchema.properties, CUSTOMER_ORDER_LINE_FIELDS),
+    ...orderLineViewProperties,
+  },
 } as const;
 
 export const customerOrderComponentSchema = {
   ...orderComponentSchema,
   $id: "CustomerOrder",
+  required: [
+    ...orderComponentSchema.required,
+    "statusCategory",
+    "statusLabel",
+    "lastPayment",
+    "deliverySlot",
+    "cancellation",
+  ],
   properties: {
     ...pickFields(
       orderComponentSchema.properties,
       CUSTOMER_ORDER_FIELDS.filter((k) => k !== "lines"),
     ),
+    ...orderViewProperties,
     lines: { type: "array", items: { $ref: "CustomerOrderLine#" } },
   },
 } as const;
@@ -276,6 +390,44 @@ export const customerOrderResponseSchema = {
   type: "object",
   required: ["order"],
   properties: { order: customerOrderSchema },
+} as const;
+
+/**
+ * `GET /me/orders/`'s querystring: the list contract, and `category`, a
+ * comma list of the workflow's state groups (`PENDING,PROCESSING`) a
+ * storefront's tab shows.
+ */
+export const myOrdersQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    ...listQueryProperties,
+    category: {
+      type: "string",
+      pattern: `^(${ORDER_STATUS_CATEGORIES.join("|")})(,(${ORDER_STATUS_CATEGORIES.join("|")}))*$`,
+      description:
+        "Only orders whose state is in one of these groups, comma-separated: `PENDING,PROCESSING`.",
+    },
+  },
+} as const;
+
+/** `GET /me/orders/counts`: how many of the reader's orders each state group holds. */
+export const myOrderCountsResponseSchema = {
+  type: "object",
+  required: ["counts", "total"],
+  additionalProperties: false,
+  properties: {
+    counts: {
+      type: "object",
+      required: [...ORDER_STATUS_CATEGORIES],
+      additionalProperties: false,
+      properties: Object.fromEntries(
+        ORDER_STATUS_CATEGORIES.map((category) => [category, { type: "integer", minimum: 0 }]),
+      ) as Record<(typeof ORDER_STATUS_CATEGORIES)[number], { type: "integer"; minimum: 0 }>,
+    },
+    /** Every order the list shows, with no category: what the "all" tab counts. */
+    total: { type: "integer", minimum: 0 },
+  },
 } as const;
 
 export const customerOrderListResponseSchema = {
@@ -1238,6 +1390,12 @@ export const orderStatusUpdateBodySchema = {
       maxLength: 500,
       description: "Why the order is cancelled. Required when a placed order is.",
     },
+    cancellationReasonKey: {
+      type: "string",
+      enum: ORDER_CANCELLATION_REASONS,
+      description:
+        "What the customer is told of why, on a move to a cancelled state: a ready reason, translated. `reason` is the operator's note and is never shown to them. Left out, it is read from who cancelled.",
+    },
     expectedState: {
       ...STATE_KEY,
       description:
@@ -1566,5 +1724,42 @@ export const couponReleaseResponseSchema = {
      * visible. Zero for a draft, whose codes were never a redemption.
      */
     restoredCents: { type: "integer" },
+  },
+} as const;
+
+/** What a reorder put in the basket, and what it could not, each with the add's own refusal. */
+export const reorderResponseSchema = {
+  type: "object",
+  required: ["cart", "added", "skipped"],
+  properties: {
+    cart: { $ref: "Cart#" },
+    added: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["productId", "productUnitId", "quantity"],
+        properties: {
+          productId: { type: "string" },
+          productUnitId: { type: ["string", "null"] },
+          quantity: { type: "integer" },
+        },
+      },
+    },
+    skipped: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["productId", "productUnitId", "reasonKey"],
+        properties: {
+          productId: { type: ["string", "null"] },
+          productUnitId: { type: ["string", "null"] },
+          reasonKey: {
+            type: "string",
+            description:
+              "The key `POST /cart/lines` refuses the line with, e.g. `cart.piece_no_longer_available`.",
+          },
+        },
+      },
+    },
   },
 } as const;

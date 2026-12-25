@@ -85,7 +85,7 @@ describe("M27 T27.7 — batch B errors localize", () => {
     expect(fa.statusCode).toBe(404);
     expect(fa.json().error).toMatchObject({
       code: "NOT_FOUND",
-      message: "نوع محتوا یافت نشد.",
+      message: "نوع محتوا پیدا نشد.",
     });
     expect(fa.headers["content-language"]).toBe("fa");
 

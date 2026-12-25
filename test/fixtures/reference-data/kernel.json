@@ -155,13 +155,31 @@
       "label": "A phone change was requested",
       "smsForm": "either"
     },
+    "account.phone_change_started_by_support": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An operator asked to move the mobile number on this account to another (#252). Nothing is in force yet: the new number becomes the account's only once the code sent to it is entered. Sent at once to the account's email AND, by text, to the old number, so the real owner hears of it wherever they can be reached, and can cancel it. Mandatory for the reason of the other support notices: somebody who could silence it would learn nothing until somebody else signed in as them.",
+      "isEnabled": true,
+      "key": "account.phone_change_started_by_support",
+      "label": "Support asked to change your phone number",
+      "smsForm": "either"
+    },
     "account.phone_changed_by_support": {
       "audienceAdmin": false,
       "audienceUser": true,
-      "description": "An operator changed or removed the mobile number on this account (F-068). Sent to the account's EMAIL, which this act does not move, so the real owner is still reachable there. Mandatory for the email change's reason: the number is a way in wherever sign-in by phone code is on, and somebody who could silence this would learn nothing until somebody else signed in as them.",
+      "description": "An operator removed the mobile number on this account (F-068). A new number support asks for is `account.phone_change_started_by_support` instead, since it waits for its code, and a number put in force for a lost phone is `account.phone_put_in_force_by_support`. Sent to the account's EMAIL, which this act does not move, so the real owner is still reachable there. Mandatory for the email change's reason: the number is a way in wherever sign-in by phone code is on, and somebody who could silence this would learn nothing until somebody else signed in as them.",
       "isEnabled": true,
       "key": "account.phone_changed_by_support",
       "label": "Your phone number was changed by support",
+      "smsForm": "either"
+    },
+    "account.phone_put_in_force_by_support": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An operator put a new mobile number in force for somebody who lost theirs (#252), without the code a change otherwise waits for, and ended every session and trusted device on the account. Sent to the account's email AND, by text, to the number it lost: if somebody talked support into it, those are where the real owner still reads. Mandatory for the reason of the other support notices.",
+      "isEnabled": true,
+      "key": "account.phone_put_in_force_by_support",
+      "label": "Support put a new phone number on your account",
       "smsForm": "either"
     },
     "account.second_factor_removed_by_support": {
@@ -1540,11 +1558,43 @@
       "isEnabled": true,
       "position": 0
     },
+    "account.phone_change_started_by_support:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_change_started_by_support",
+      "isEnabled": true,
+      "position": 0
+    },
+    "account.phone_change_started_by_support:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_change_started_by_support",
+      "isEnabled": true,
+      "position": 0
+    },
     "account.phone_changed_by_support:email:USER:0": {
       "audience": "USER",
       "channel": null,
       "channelKind": "email",
       "eventKey": "account.phone_changed_by_support",
+      "isEnabled": true,
+      "position": 0
+    },
+    "account.phone_put_in_force_by_support:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_put_in_force_by_support",
+      "isEnabled": true,
+      "position": 0
+    },
+    "account.phone_put_in_force_by_support:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_put_in_force_by_support",
       "isEnabled": true,
       "position": 0
     },
@@ -3262,6 +3312,54 @@
       "patternRef": null,
       "subject": "درخواست تغییر شمارهٔ تلفن حساب {{siteName}} شما"
     },
+    "account.phone_change_started_by_support:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>At {{at}} a member of our team asked to change the mobile number on your {{siteName}} account to <strong>{{newPhone}}</strong>. A code was sent to that number. The request ends at {{expiresAt}}.</p><p><strong>Nothing has changed yet.</strong> Your account keeps its number until the code is entered.</p><p>If you did not ask for this, sign in and cancel the change, or contact us.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_change_started_by_support",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "A change of the phone number on your {{siteName}} account was asked for"
+    },
+    "account.phone_change_started_by_support:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>در {{at}} یکی از اعضای تیم ما درخواست کرد که شمارهٔ موبایل حساب {{siteName}} شما به <strong>{{newPhone}}</strong> تغییر کند. کدی به آن شماره فرستاده شد. مهلت این درخواست: {{expiresAt}}.</p><p><strong>هنوز چیزی تغییر نکرده است.</strong> تا زمانی که آن کد وارد نشود، حساب شما شمارهٔ کنونی را نگه می‌دارد.</p><p>اگر شما این را نخواسته‌اید، وارد حساب شوید و درخواست را لغو کنید، یا با ما تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_change_started_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست تغییر شمارهٔ تلفن حساب {{siteName}} شما"
+    },
+    "account.phone_change_started_by_support:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: support asked to move your account to the number {{newPhone}}. Nothing changes unless its code is entered. Not you? Contact us.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_change_started_by_support",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Phone change asked for"
+    },
+    "account.phone_change_started_by_support:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: پشتیبانی درخواست کرد حساب شما به شمارهٔ {{newPhone}} منتقل شود. تا کد آن وارد نشود چیزی تغییر نمی‌کند. شما نبودید؟ با ما تماس بگیرید.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_change_started_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست تغییر شماره"
+    },
     "account.phone_changed_by_support:email:USER:en": {
       "audience": "USER",
       "body": "<p>{{greeting}}</p><p>A member of our team changed the mobile number on your {{siteName}} account at {{at}}. The number is now: <strong>{{newPhone}}</strong> (empty if it was removed).</p><p>If you did not ask for this, contact us immediately.</p>",
@@ -3285,6 +3383,54 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "شمارهٔ تلفن حساب {{siteName}} شما تغییر کرد"
+    },
+    "account.phone_put_in_force_by_support:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>At {{at}} a member of our team put the mobile number <strong>{{newPhone}}</strong> on your {{siteName}} account, for a lost phone. Every session on the account was ended, and every device it remembered forgotten: sign in again.</p><p>If you did not ask for this, contact us immediately.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_put_in_force_by_support",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "A new phone number was put on your {{siteName}} account"
+    },
+    "account.phone_put_in_force_by_support:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>در {{at}} یکی از اعضای تیم ما، به‌خاطر گم‌شدن تلفن، شمارهٔ موبایل <strong>{{newPhone}}</strong> را روی حساب {{siteName}} شما ثبت کرد. همهٔ نشست‌های حساب پایان یافت و هیچ دستگاهی دیگر به خاطر سپرده نیست؛ دوباره وارد شوید.</p><p>اگر شما این را نخواسته‌اید، همین حالا با ما تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_put_in_force_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "شمارهٔ تلفن تازه‌ای روی حساب {{siteName}} شما ثبت شد"
+    },
+    "account.phone_put_in_force_by_support:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: support put the number {{newPhone}} on your account and signed it out everywhere. Not you? Contact us now.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_put_in_force_by_support",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "New phone number on your account"
+    },
+    "account.phone_put_in_force_by_support:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: پشتیبانی شمارهٔ {{newPhone}} را روی حساب شما ثبت کرد و حساب را از همه‌جا خارج کرد. شما نبودید؟ همین حالا با ما تماس بگیرید.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_put_in_force_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "شمارهٔ تازه روی حساب"
     },
     "account.second_factor_removed_by_support:email:USER:en": {
       "audience": "USER",
@@ -5934,6 +6080,7 @@
         "organizations:manage",
         "payments:review",
         "personal_data:export",
+        "phone_override:manage",
         "realtime:view",
         "second_factor_reset:manage",
         "service_clients:manage",
@@ -6035,6 +6182,7 @@
         "organizations:manage",
         "payments:review",
         "personal_data:export",
+        "phone_override:manage",
         "realtime:view",
         "second_factor_reset:manage",
         "service_clients:manage",
@@ -6129,7 +6277,7 @@
       "isPublic": true,
       "key": "address_division_depth",
       "label": "How precise a place an address asks for",
-      "sortOrder": 188,
+      "sortOrder": 190,
       "type": "SELECT",
       "value": "CITY"
     },
@@ -6139,7 +6287,7 @@
       "isPublic": true,
       "key": "address_division_required",
       "label": "An address must name its place",
-      "sortOrder": 189,
+      "sortOrder": 191,
       "type": "BOOLEAN",
       "value": false
     },
@@ -6160,7 +6308,7 @@
       "isPublic": false,
       "key": "auth_account_merge",
       "label": "Merge two accounts a person proves are theirs, without an operator",
-      "sortOrder": 96,
+      "sortOrder": 98,
       "type": "SELECT",
       "value": "off"
     },
@@ -6170,7 +6318,7 @@
       "isPublic": false,
       "key": "auth_default_calling_code",
       "label": "Country calling code for a phone number typed in its national form (digits, such as 98)",
-      "sortOrder": 102,
+      "sortOrder": 104,
       "type": "TEXT",
       "value": ""
     },
@@ -6180,7 +6328,7 @@
       "isPublic": false,
       "key": "auth_google_enabled",
       "label": "Offer sign-in with Google",
-      "sortOrder": 94,
+      "sortOrder": 96,
       "type": "BOOLEAN",
       "value": true
     },
@@ -6190,7 +6338,7 @@
       "isPublic": false,
       "key": "auth_identifiers",
       "label": "What a person may type to sign in (email, phone, username; comma-separated)",
-      "sortOrder": 90,
+      "sortOrder": 92,
       "type": "TEXT",
       "value": "email"
     },
@@ -6200,7 +6348,7 @@
       "isPublic": false,
       "key": "auth_identity_providers_creating_accounts",
       "label": "Identity providers whose first sign-in may create an account (comma-separated keys)",
-      "sortOrder": 95,
+      "sortOrder": 97,
       "type": "TEXT",
       "value": ""
     },
@@ -6210,7 +6358,7 @@
       "isPublic": false,
       "key": "auth_methods",
       "label": "Sign-in methods offered (otp, google, password; comma-separated)",
-      "sortOrder": 91,
+      "sortOrder": 93,
       "type": "TEXT",
       "value": "otp,google"
     },
@@ -6224,7 +6372,7 @@
       "isPublic": false,
       "key": "auth_otp_code_length",
       "label": "One-time code length (4 to 8 digits)",
-      "sortOrder": 98,
+      "sortOrder": 100,
       "type": "NUMBER",
       "value": 6
     },
@@ -6238,7 +6386,7 @@
       "isPublic": false,
       "key": "auth_otp_code_ttl_seconds",
       "label": "How long a one-time code is good for (60 to 900 seconds)",
-      "sortOrder": 99,
+      "sortOrder": 101,
       "type": "NUMBER",
       "value": 600
     },
@@ -6248,7 +6396,7 @@
       "isPublic": false,
       "key": "auth_otp_identifiers",
       "label": "Where a one-time code may be sent (email, phone; comma-separated)",
-      "sortOrder": 97,
+      "sortOrder": 99,
       "type": "TEXT",
       "value": "email"
     },
@@ -6262,7 +6410,7 @@
       "isPublic": false,
       "key": "auth_otp_max_attempts",
       "label": "Tries a one-time code allows (3 to 10)",
-      "sortOrder": 101,
+      "sortOrder": 103,
       "type": "NUMBER",
       "value": 5
     },
@@ -6272,7 +6420,7 @@
       "isPublic": false,
       "key": "auth_otp_resend_after_seconds",
       "label": "Wait before another code may be asked for (0, or 30 to 300 seconds)",
-      "sortOrder": 100,
+      "sortOrder": 102,
       "type": "NUMBER",
       "value": 0
     },
@@ -6282,7 +6430,7 @@
       "isPublic": false,
       "key": "auth_password_breach_check",
       "label": "Refuse a password that is known to be breached",
-      "sortOrder": 108,
+      "sortOrder": 110,
       "type": "BOOLEAN",
       "value": true
     },
@@ -6296,7 +6444,7 @@
       "isPublic": false,
       "key": "auth_password_expiry_days",
       "label": "Days before a password must be changed (0 to 3650; 0 is never)",
-      "sortOrder": 107,
+      "sortOrder": 109,
       "type": "NUMBER",
       "value": 0
     },
@@ -6310,7 +6458,7 @@
       "isPublic": false,
       "key": "auth_password_max_length",
       "label": "Longest password (8 to 1024, and not below the shortest)",
-      "sortOrder": 104,
+      "sortOrder": 106,
       "type": "NUMBER",
       "value": 512
     },
@@ -6324,7 +6472,7 @@
       "isPublic": false,
       "key": "auth_password_min_length",
       "label": "Shortest password (8 to 256; it can be raised, never lowered below 8)",
-      "sortOrder": 103,
+      "sortOrder": 105,
       "type": "NUMBER",
       "value": 8
     },
@@ -6334,7 +6482,7 @@
       "isPublic": false,
       "key": "auth_password_require_classes",
       "label": "A password needs a lower case letter, an upper case letter, a digit and a symbol",
-      "sortOrder": 105,
+      "sortOrder": 107,
       "type": "BOOLEAN",
       "value": false
     },
@@ -6348,7 +6496,7 @@
       "isPublic": false,
       "key": "auth_password_reuse_window",
       "label": "Previous passwords that may not be reused (0 to 24; 0 is no check)",
-      "sortOrder": 106,
+      "sortOrder": 108,
       "type": "NUMBER",
       "value": 0
     },
@@ -6362,7 +6510,7 @@
       "isPublic": false,
       "key": "auth_refresh_reuse_seconds",
       "label": "Seconds a rotated refresh token may be replayed for the same successor (0 to 60; 0 is off)",
-      "sortOrder": 111,
+      "sortOrder": 113,
       "type": "NUMBER",
       "value": 0
     },
@@ -6372,7 +6520,7 @@
       "isPublic": false,
       "key": "auth_registration_open",
       "label": "A first sign-in may create an account",
-      "sortOrder": 93,
+      "sortOrder": 95,
       "type": "BOOLEAN",
       "value": true
     },
@@ -6382,7 +6530,7 @@
       "isPublic": false,
       "key": "auth_required_identifiers",
       "label": "What every account must have (email, phone; comma-separated)",
-      "sortOrder": 92,
+      "sortOrder": 94,
       "type": "TEXT",
       "value": "email"
     },
@@ -6396,7 +6544,7 @@
       "isPublic": false,
       "key": "auth_session_idle_days",
       "label": "Days an unused session stays good (1 to 365; empty is the environment's)",
-      "sortOrder": 109,
+      "sortOrder": 111,
       "type": "NUMBER",
       "value": null
     },
@@ -6406,7 +6554,7 @@
       "isPublic": false,
       "key": "auth_session_max_days",
       "label": "Days a session lasts whatever the activity (0, or 1 to 3650; empty is no end)",
-      "sortOrder": 110,
+      "sortOrder": 112,
       "type": "NUMBER",
       "value": null
     },
@@ -6416,7 +6564,7 @@
       "isPublic": false,
       "key": "checkout_terms_document",
       "label": "Document a checkout agrees to (key; empty for none)",
-      "sortOrder": 187,
+      "sortOrder": 189,
       "type": "TEXT",
       "value": "terms"
     },
@@ -6531,7 +6679,7 @@
       "isPublic": false,
       "key": "export_file_retention_days",
       "label": "Days a generated export file stays collectable (1 or more)",
-      "sortOrder": 157,
+      "sortOrder": 159,
       "type": "NUMBER",
       "value": 7
     },
@@ -6611,7 +6759,7 @@
       "isPublic": false,
       "key": "i18n_active_locales",
       "label": "Active locales (JSON array of enabled language codes)",
-      "sortOrder": 77,
+      "sortOrder": 79,
       "type": "TEXT",
       "value": "[\"en\",\"fa\"]"
     },
@@ -6632,7 +6780,7 @@
       "isPublic": false,
       "key": "i18n_default_locale",
       "label": "Default locale (must be one of the active locales)",
-      "sortOrder": 78,
+      "sortOrder": 80,
       "type": "SELECT",
       "value": "en"
     },
@@ -6662,7 +6810,7 @@
       "isPublic": false,
       "key": "impersonation_notify_customer",
       "label": "Tell a customer that support signed in as them",
-      "sortOrder": 158,
+      "sortOrder": 160,
       "type": "BOOLEAN",
       "value": true
     },
@@ -6703,7 +6851,7 @@
       "isPublic": false,
       "key": "instance_display_name",
       "label": "Instance display name (developer/owner only)",
-      "sortOrder": 76,
+      "sortOrder": 78,
       "type": "TEXT",
       "value": "Quarkino Demo"
     },
@@ -6803,7 +6951,7 @@
       "isPublic": false,
       "key": "media_orphan_purge_enabled",
       "label": "Delete unused public files past the orphan grace period, a batch a day",
-      "sortOrder": 185,
+      "sortOrder": 187,
       "type": "BOOLEAN",
       "value": false
     },
@@ -6817,7 +6965,7 @@
       "isPublic": false,
       "key": "media_private_link_ttl_seconds",
       "label": "How long a link to a private file is good for (30 to 600 seconds)",
-      "sortOrder": 186,
+      "sortOrder": 188,
       "type": "NUMBER",
       "value": 120
     },
@@ -6860,7 +7008,7 @@
       "isPublic": false,
       "key": "notifications_breaker_cooldown_seconds",
       "label": "Seconds before an open breaker is probed again (1 or more)",
-      "sortOrder": 146,
+      "sortOrder": 148,
       "type": "NUMBER",
       "value": 300
     },
@@ -6873,7 +7021,7 @@
       "isPublic": false,
       "key": "notifications_breaker_threshold",
       "label": "Consecutive channel outages that open its breaker (1 or more)",
-      "sortOrder": 145,
+      "sortOrder": 147,
       "type": "NUMBER",
       "value": 5
     },
@@ -6886,7 +7034,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts",
       "label": "Delivery attempts per message (empty is what its plugin declares)",
-      "sortOrder": 129,
+      "sortOrder": 131,
       "type": "NUMBER",
       "value": null
     },
@@ -6899,7 +7047,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_chat",
       "label": "Delivery attempts per message — for the chat kind only (empty is the setting above)",
-      "sortOrder": 144,
+      "sortOrder": 146,
       "type": "NUMBER",
       "value": null
     },
@@ -6912,7 +7060,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_email",
       "label": "Delivery attempts per message — for the email kind only (empty is the setting above)",
-      "sortOrder": 132,
+      "sortOrder": 134,
       "type": "NUMBER",
       "value": null
     },
@@ -6925,7 +7073,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_inbox",
       "label": "Delivery attempts per message — for the inbox kind only (empty is the setting above)",
-      "sortOrder": 135,
+      "sortOrder": 137,
       "type": "NUMBER",
       "value": null
     },
@@ -6938,7 +7086,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_push",
       "label": "Delivery attempts per message — for the push kind only (empty is the setting above)",
-      "sortOrder": 141,
+      "sortOrder": 143,
       "type": "NUMBER",
       "value": null
     },
@@ -6951,7 +7099,7 @@
       "isPublic": false,
       "key": "notifications_channel_max_attempts_sms",
       "label": "Delivery attempts per message — for the sms kind only (empty is the setting above)",
-      "sortOrder": 138,
+      "sortOrder": 140,
       "type": "NUMBER",
       "value": null
     },
@@ -6964,7 +7112,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window",
       "label": "Sends one channel may make per window (empty is what its plugin declares)",
-      "sortOrder": 127,
+      "sortOrder": 129,
       "type": "NUMBER",
       "value": null
     },
@@ -6977,7 +7125,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_chat",
       "label": "Sends one channel may make per window — for the chat kind only (empty is the setting above)",
-      "sortOrder": 142,
+      "sortOrder": 144,
       "type": "NUMBER",
       "value": null
     },
@@ -6990,7 +7138,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_email",
       "label": "Sends one channel may make per window — for the email kind only (empty is the setting above)",
-      "sortOrder": 130,
+      "sortOrder": 132,
       "type": "NUMBER",
       "value": null
     },
@@ -7003,7 +7151,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_inbox",
       "label": "Sends one channel may make per window — for the inbox kind only (empty is the setting above)",
-      "sortOrder": 133,
+      "sortOrder": 135,
       "type": "NUMBER",
       "value": null
     },
@@ -7016,7 +7164,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_push",
       "label": "Sends one channel may make per window — for the push kind only (empty is the setting above)",
-      "sortOrder": 139,
+      "sortOrder": 141,
       "type": "NUMBER",
       "value": null
     },
@@ -7029,7 +7177,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_per_window_sms",
       "label": "Sends one channel may make per window — for the sms kind only (empty is the setting above)",
-      "sortOrder": 136,
+      "sortOrder": 138,
       "type": "NUMBER",
       "value": null
     },
@@ -7042,7 +7190,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds",
       "label": "The rate window of a channel in seconds (empty is what its plugin declares)",
-      "sortOrder": 128,
+      "sortOrder": 130,
       "type": "NUMBER",
       "value": null
     },
@@ -7055,7 +7203,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_chat",
       "label": "The rate window of a channel in seconds — for the chat kind only (empty is the setting above)",
-      "sortOrder": 143,
+      "sortOrder": 145,
       "type": "NUMBER",
       "value": null
     },
@@ -7068,7 +7216,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_email",
       "label": "The rate window of a channel in seconds — for the email kind only (empty is the setting above)",
-      "sortOrder": 131,
+      "sortOrder": 133,
       "type": "NUMBER",
       "value": null
     },
@@ -7081,7 +7229,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_inbox",
       "label": "The rate window of a channel in seconds — for the inbox kind only (empty is the setting above)",
-      "sortOrder": 134,
+      "sortOrder": 136,
       "type": "NUMBER",
       "value": null
     },
@@ -7094,7 +7242,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_push",
       "label": "The rate window of a channel in seconds — for the push kind only (empty is the setting above)",
-      "sortOrder": 140,
+      "sortOrder": 142,
       "type": "NUMBER",
       "value": null
     },
@@ -7107,7 +7255,7 @@
       "isPublic": false,
       "key": "notifications_channel_rate_window_seconds_sms",
       "label": "The rate window of a channel in seconds — for the sms kind only (empty is the setting above)",
-      "sortOrder": 137,
+      "sortOrder": 139,
       "type": "NUMBER",
       "value": null
     },
@@ -7117,7 +7265,7 @@
       "isPublic": false,
       "key": "notifications_metered_kill_switch",
       "label": "Stop every metered channel at once",
-      "sortOrder": 122,
+      "sortOrder": 124,
       "type": "BOOLEAN",
       "value": false
     },
@@ -7131,7 +7279,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_end",
       "label": "Hour it ends (0 to 23; empty is no quiet hours)",
-      "sortOrder": 148,
+      "sortOrder": 150,
       "type": "NUMBER",
       "value": null
     },
@@ -7145,7 +7293,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_start",
       "label": "Hour a reminder-free night begins (0 to 23; empty is no quiet hours)",
-      "sortOrder": 147,
+      "sortOrder": 149,
       "type": "NUMBER",
       "value": null
     },
@@ -7155,7 +7303,7 @@
       "isPublic": false,
       "key": "notifications_quiet_hours_timezone",
       "label": "Time zone the quiet hours are told in (an IANA name)",
-      "sortOrder": 149,
+      "sortOrder": 151,
       "type": "TEXT",
       "value": "UTC"
     },
@@ -7168,7 +7316,7 @@
       "isPublic": false,
       "key": "notifications_rate_alert_sends",
       "label": "Alert ops when sends within the window pass this (1 or more)",
-      "sortOrder": 125,
+      "sortOrder": 127,
       "type": "NUMBER",
       "value": 500
     },
@@ -7181,7 +7329,7 @@
       "isPublic": false,
       "key": "notifications_rate_alert_window_minutes",
       "label": "The window of that alert (minutes, 1 or more)",
-      "sortOrder": 126,
+      "sortOrder": 128,
       "type": "NUMBER",
       "value": 10
     },
@@ -7194,7 +7342,7 @@
       "isPublic": false,
       "key": "notifications_reminder_cap_per_window",
       "label": "Reminders one person may be sent per window (1 or more)",
-      "sortOrder": 150,
+      "sortOrder": 152,
       "type": "NUMBER",
       "value": 3
     },
@@ -7207,7 +7355,7 @@
       "isPublic": false,
       "key": "notifications_reminder_cap_window_hours",
       "label": "That window in hours (1 or more)",
-      "sortOrder": 151,
+      "sortOrder": 153,
       "type": "NUMBER",
       "value": 24
     },
@@ -7220,7 +7368,7 @@
       "isPublic": false,
       "key": "notifications_spend_alert_minor",
       "label": "Alert ops when a month's message spend passes this (minor units of the usage currency; 0 is never)",
-      "sortOrder": 123,
+      "sortOrder": 125,
       "type": "NUMBER",
       "value": 50000
     },
@@ -7230,7 +7378,7 @@
       "isPublic": false,
       "key": "notifications_tracking_base_url",
       "label": "Public address tracking links are built on (empty turns tracking off)",
-      "sortOrder": 152,
+      "sortOrder": 154,
       "type": "URL",
       "value": null
     },
@@ -7243,7 +7391,7 @@
       "isPublic": false,
       "key": "notifications_usage_currency",
       "label": "Currency the message spend is reported in (three letters)",
-      "sortOrder": 124,
+      "sortOrder": 126,
       "type": "TEXT",
       "value": "EUR"
     },
@@ -7273,7 +7421,7 @@
       "isPublic": false,
       "key": "organization_members_reach_admin",
       "label": "Members invited with a role can sign in to the back office",
-      "sortOrder": 190,
+      "sortOrder": 192,
       "type": "BOOLEAN",
       "value": true
     },
@@ -7286,7 +7434,7 @@
       "isPublic": false,
       "key": "orphan_asset_grace_days",
       "label": "Days a file must have been unused before it counts as an orphan (1 or more)",
-      "sortOrder": 156,
+      "sortOrder": 158,
       "type": "NUMBER",
       "value": 7
     },
@@ -7316,7 +7464,7 @@
       "isPublic": false,
       "key": "realtime_heartbeat_seconds",
       "label": "Send a keep-alive on an idle live connection every (seconds, 1 to 120)",
-      "sortOrder": 83,
+      "sortOrder": 85,
       "type": "NUMBER",
       "value": 15
     },
@@ -7326,7 +7474,7 @@
       "isPublic": false,
       "key": "realtime_max_connection_minutes",
       "label": "End a live connection, to be reopened by its client, after (minutes, 1 to 1440)",
-      "sortOrder": 89,
+      "sortOrder": 91,
       "type": "NUMBER",
       "value": 60
     },
@@ -7336,7 +7484,7 @@
       "isPublic": false,
       "key": "realtime_max_connections_per_process",
       "label": "Live connections one API process holds at most (1 to 100000)",
-      "sortOrder": 87,
+      "sortOrder": 89,
       "type": "NUMBER",
       "value": 2000
     },
@@ -7346,7 +7494,7 @@
       "isPublic": false,
       "key": "realtime_max_connections_per_user",
       "label": "Live connections one person may hold at once (1 to 1000)",
-      "sortOrder": 86,
+      "sortOrder": 88,
       "type": "NUMBER",
       "value": 5
     },
@@ -7356,7 +7504,7 @@
       "isPublic": false,
       "key": "realtime_max_topics_per_connection",
       "label": "Topics one live connection may carry (1 to 16)",
-      "sortOrder": 88,
+      "sortOrder": 90,
       "type": "NUMBER",
       "value": 16
     },
@@ -7366,7 +7514,7 @@
       "isPublic": false,
       "key": "realtime_recheck_seconds",
       "label": "Re-check who may read a live connection every (seconds, 1 to 3600)",
-      "sortOrder": 84,
+      "sortOrder": 86,
       "type": "NUMBER",
       "value": 60
     },
@@ -7609,7 +7757,7 @@
       "isPublic": false,
       "key": "support_read_retention_days",
       "label": "Days the record of an operator viewing somebody's data is kept (1 or more)",
-      "sortOrder": 159,
+      "sortOrder": 161,
       "type": "NUMBER",
       "value": 90
     },

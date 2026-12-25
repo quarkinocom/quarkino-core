@@ -109,6 +109,18 @@
       "codes": ["BAD_REQUEST", "VALIDATION_FAILED"]
     },
     {
+      "key": "account.phone_override_is_the_instances",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "account.phone_override_not_your_own",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "account.phone_required",
       "unit": "kernel",
       "statuses": [422],
@@ -991,10 +1003,22 @@
       "codes": ["BAD_REQUEST", "CONFLICT"]
     },
     {
+      "key": "cart.gift_packaging_unavailable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "cart.line_not_found",
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "cart.max_per_order",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "cart.not_found",
@@ -1675,6 +1699,30 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "config.card_field_duplicate",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.card_field_invalid_key",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.card_must_be_an_object",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.card_too_many_fields",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "config.case_awaits_customer_status_unknown",
       "unit": "content",
       "statuses": [422],
@@ -1933,6 +1981,30 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "config.path_pattern_not_a_pattern",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.path_pattern_slug_last",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.path_pattern_unknown_placeholder",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "config.path_pattern_with_composed_urls",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "config.reverse_relation_duplicate_key",
       "unit": "content",
       "statuses": [422],
@@ -2087,6 +2159,24 @@
       "unit": "content",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "content.card_field_not_public",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "content.card_field_type_not_allowed",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "content.card_field_unknown",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "content.case_form_slug_unpublished",
@@ -2366,6 +2456,12 @@
     },
     {
       "key": "content.filter_group_array",
+      "unit": "content",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "content.filter_ids_take_no_sort",
       "unit": "content",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
@@ -3851,6 +3947,24 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "gift_packaging.currency_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "gift_packaging.key_taken",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "gift_packaging.not_found",
+      "unit": "commerce",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
     },
     {
       "key": "glossary.import_too_large",

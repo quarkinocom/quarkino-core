@@ -1,0 +1,34 @@
+{
+  "id": "GET /me/orders/counts",
+  "tier": 2,
+  "p50": 19,
+  "p90": 27,
+  "p95": 33,
+  "p99": 38,
+  "mean": 19.31,
+  "rps": 504.6,
+  "successRate": 1,
+  "target": {
+    "good": 80,
+    "great": 40
+  },
+  "verdict": "pass",
+  "great": true,
+  "commit": "42c88893",
+  "date": "2026-12-24T20:32:32.433Z",
+  "seedProfile": "commerce-2000p-6000o",
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "v26.13.0",
+    "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700",
+    "cpuCount": 20,
+    "rateLimitMax": 1000000,
+    "builtArtifact": true,
+    "dataset": {
+      "user": 208,
+      "entry": 2545,
+      "order": 6000
+    }
+  },
+  "note": "over 6000 order rows; 10 connections; as user"
+}

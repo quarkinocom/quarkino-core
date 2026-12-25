@@ -28,6 +28,21 @@ export interface OrderStore {
    * not shown to its buyer (a draft), alike.
    */
   buyersOrder(orderId: string, userId: string): Promise<BuyersOrder | null>;
+  /**
+   * Which of `userIds` have a paid order holding `product`, in any of its
+   * languages, placed with the product's own organisation: the "bought this
+   * item" a review may say. It answers only for the people asked about, and
+   * only yes or no: never an order, an amount, a date or a count.
+   */
+  paidBuyersOf(product: PurchasedProduct, userIds: readonly string[]): Promise<ReadonlySet<string>>;
+}
+
+/** A product as the asker already holds it: the store reads no entry of its own. */
+export interface PurchasedProduct {
+  /** Every language of the product shares it: an order line names the one bought. */
+  readonly translationGroupId: string;
+  /** The seller: an order counts when it was placed with them. */
+  readonly organizationId: string;
 }
 
 /**
@@ -49,5 +64,6 @@ export const ORDER_STORE = defineStrategySlot<OrderStore>({
     "A buyer's own order and the organisation it was placed with, for a module that keeps no orders. Without a store, none resolves.",
   defaultKey: "none",
   implements: (candidate) =>
-    typeof (candidate as Partial<OrderStore> | null)?.buyersOrder === "function",
+    typeof (candidate as Partial<OrderStore> | null)?.buyersOrder === "function" &&
+    typeof (candidate as Partial<OrderStore> | null)?.paidBuyersOf === "function",
 });

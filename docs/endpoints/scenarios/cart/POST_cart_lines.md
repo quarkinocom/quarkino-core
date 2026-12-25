@@ -67,25 +67,26 @@ caller, and removing a guard because today's single call site cannot reach it is
 gets hurt. This was written the other way first, with a two-currency fixture that quietly resolved
 both pieces to EUR and passed while proving nothing.
 
-| #   | Given / When                                                                    | Then                                                                                      | Class              |
-| --- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------ |
-| S1  | a published, in-stock, priced piece into an empty basket                        | 201; the line is on the row with quantity 1 and the resolved price                        | happy + round-trip |
-| S2  | a second, different piece                                                       | 201; both lines present, subtotal is their sum, two rows exist                            | happy + round-trip |
-| S3  | a body with no `productId`                                                      | 400 `REQUEST_VALIDATION` naming `productId`; nothing written                              | validation         |
-| S4  | a body carrying an undeclared `count` (a near miss of `quantity`)               | 400 — `additionalProperties: false`; accepting and dropping it would sell one of 99       | validation         |
-| S5  | an unknown id, a DRAFT piece, and a soft-deleted piece                          | 404 for all three, never a 500 — unpublished is indistinguishable from absent             | notfound           |
-| S6  | 🔴 the same piece twice                                                         | 409, and exactly one row — the refusal came from the constraint, not from a count         | conflict           |
-| S7  | a piece already marked `sold`                                                   | 409; nothing enters the basket                                                            | conflict           |
-| S8  | two pieces in a shop that also defines USD                                      | one stated currency, and the subtotal equals the sum of the lines                         | happy              |
-| S9  | 🔴 the `cart` feature switched off                                              | 404, and no line was written by the refusal                                               | feature-gate       |
-| S20 | sizes M and L of one product, each added with its `productUnitId`; then M again | 201 twice: two lines, each with its `variant` (`productUnitId`, `optionValues`); then 409 | `happy`            |
-| S21 | a product sold by variant, and no `productUnitId`                               | 422 naming `productUnitId` (`cart.variant_required`); nothing is written                  | `validation`       |
-| S22 | another product's unit, a retired one, one that does not exist                  | 404 for all three, the same as an unknown product                                         | `notfound`         |
-| S23 | a variant with its own price beside the product's                               | each line carries its own unit price: the variant's override, else the product's          | `happy`            |
-| S24 | 🔒 a unit of a product that is not published                                    | 404, with or without the unit                                                             | `notfound`         |
-| S25 | `quantity: 4` of a counted unit with 10 on the shelf                            | 201; the line and the row say 4; `lineTotalMinor` is four units (`quantity.test.ts`)      | `happy`            |
-| S26 | `quantity: 2` of a single piece; 4 of a unit with 3 free above its stop-sell    | 409 `cart.quantity_unavailable`, no number, nothing written (`quantity.test.ts`)          | `conflict`         |
-| S27 | the same unit twice                                                             | 409 `cart.piece_already_in_cart` with `details.lineKey` (`quantity.test.ts`)              | `conflict`         |
+| #   | Given / When                                                                    | Then                                                                                                     | Class              |
+| --- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | a published, in-stock, priced piece into an empty basket                        | 201; the line is on the row with quantity 1 and the resolved price                                       | happy + round-trip |
+| S2  | a second, different piece                                                       | 201; both lines present, subtotal is their sum, two rows exist                                           | happy + round-trip |
+| S3  | a body with no `productId`                                                      | 400 `REQUEST_VALIDATION` naming `productId`; nothing written                                             | validation         |
+| S4  | a body carrying an undeclared `count` (a near miss of `quantity`)               | 400 — `additionalProperties: false`; accepting and dropping it would sell one of 99                      | validation         |
+| S5  | an unknown id, a DRAFT piece, and a soft-deleted piece                          | 404 for all three, never a 500 — unpublished is indistinguishable from absent                            | notfound           |
+| S6  | 🔴 the same piece twice                                                         | 409, and exactly one row — the refusal came from the constraint, not from a count                        | conflict           |
+| S7  | a piece already marked `sold`                                                   | 409; nothing enters the basket                                                                           | conflict           |
+| S8  | two pieces in a shop that also defines USD                                      | one stated currency, and the subtotal equals the sum of the lines                                        | happy              |
+| S9  | 🔴 the `cart` feature switched off                                              | 404, and no line was written by the refusal                                                              | feature-gate       |
+| S20 | sizes M and L of one product, each added with its `productUnitId`; then M again | 201 twice: two lines, each with its `variant` (`productUnitId`, `optionValues`); then 409                | `happy`            |
+| S21 | a product sold by variant, and no `productUnitId`                               | 422 naming `productUnitId` (`cart.variant_required`); nothing is written                                 | `validation`       |
+| S22 | another product's unit, a retired one, one that does not exist                  | 404 for all three, the same as an unknown product                                                        | `notfound`         |
+| S23 | a variant with its own price beside the product's                               | each line carries its own unit price: the variant's override, else the product's                         | `happy`            |
+| S24 | 🔒 a unit of a product that is not published                                    | 404, with or without the unit                                                                            | `notfound`         |
+| S25 | `quantity: 4` of a counted unit with 10 on the shelf                            | 201; the line and the row say 4; `lineTotalMinor` is four units (`quantity.test.ts`)                     | `happy`            |
+| S26 | `quantity: 2` of a single piece; 4 of a unit with 3 free above its stop-sell    | 409 `cart.quantity_unavailable`, no number, nothing written (`quantity.test.ts`)                         | `conflict`         |
+| S27 | the same unit twice                                                             | 409 `cart.piece_already_in_cart` with `details.lineKey` (`quantity.test.ts`)                             | `conflict`         |
+| S28 | 🔴 a unit capped at 5, asked for 6, then 5                                      | 422 `cart.max_per_order` with the cap, no stock figure, nothing added; then 201 (`order-cap.test.ts` S2) | validation         |
 
 **Not applicable:** `unauth` and `forbidden` (public; the cookie is the credential — see
 `GET_cart.md`), `ownership` (a line can only be added to the basket the cookie names; the

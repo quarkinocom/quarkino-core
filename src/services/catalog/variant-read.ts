@@ -47,6 +47,7 @@ export interface LiveVariant {
   code: string | null;
   optionValues: Record<string, unknown>;
   availability: string;
+  maxPerOrder: number | null;
 }
 
 /**
@@ -58,11 +59,29 @@ export async function liveVariantsForEntries(
   entryIds: readonly string[],
 ): Promise<Map<string, LiveVariant[]>> {
   const out = new Map<string, LiveVariant[]>();
-  if (entryIds.length === 0) return out;
-  const rows = await prisma.$queryRaw<LiveVariant[]>`
+  for (const row of await liveUnitsForEntries(entryIds, false)) {
+    const list = out.get(row.entryId) ?? [];
+    list.push(row);
+    out.set(row.entryId, list);
+  }
+  return out;
+}
+
+/**
+ * The units on sale of a set of products: their variants, and with
+ * `withOwnUnit` the unit each product is sold as when it has none (its
+ * implicit one, which carries the product's own cap). One statement either way.
+ */
+async function liveUnitsForEntries(
+  entryIds: readonly string[],
+  withOwnUnit: boolean,
+): Promise<(LiveVariant & { isImplicit: boolean })[]> {
+  if (entryIds.length === 0) return [];
+  return prisma.$queryRaw<(LiveVariant & { isImplicit: boolean })[]>`
     SELECT entry."id" AS "entryId", unit."id", unit."organization_id" AS "organizationId",
+           unit."is_implicit" AS "isImplicit",
            unit."translation_group_id" AS "translationGroupId", unit."code",
-           unit."option_values" AS "optionValues",
+           unit."option_values" AS "optionValues", unit."max_per_order" AS "maxPerOrder",
            CASE WHEN unit."availability" = 'in_stock'
                  AND unit."stop_sell_threshold" IS NOT NULL
                  AND unit."quantity" <= unit."stop_sell_threshold"
@@ -71,14 +90,8 @@ export async function liveVariantsForEntries(
       JOIN "entries" AS entry ON entry."translation_group_id" = unit."translation_group_id"
      WHERE entry."id" IN (${Prisma.join([...new Set(entryIds)])})
        AND unit."retired_at" IS NULL
-       AND NOT unit."is_implicit"
+       ${withOwnUnit ? Prisma.empty : Prisma.sql`AND NOT unit."is_implicit"`}
      ORDER BY unit."position", unit."id"`;
-  for (const row of rows) {
-    const list = out.get(row.entryId) ?? [];
-    list.push(row);
-    out.set(row.entryId, list);
-  }
-  return out;
 }
 
 /** The key a variant's price is resolved under, beside its product's. */
@@ -157,8 +170,17 @@ async function variantOptions(
 export async function readProductVariants(
   input: EntryVariantsQuery,
 ): Promise<EntryVariants | null> {
-  const variants = (await liveVariantsForEntries([input.entry.id])).get(input.entry.id) ?? [];
-  if (variants.length === 0) return null;
+  // The variants and the product's own unit in one read: a product without
+  // variants is sold as its own unit, whose cap is the product's.
+  const units = await liveUnitsForEntries([input.entry.id], true);
+  const variants = units.filter((unit) => !unit.isImplicit);
+  if (variants.length === 0) {
+    // No other key, so an uncapped one serves as it did.
+    const own = units.find((unit) => unit.isImplicit);
+    return own?.maxPerOrder != null
+      ? { options: [], variants: [], maxPerOrder: own.maxPerOrder }
+      : null;
+  }
 
   const ctx = await buildPriceContext({
     typeKey: input.type.key,
@@ -184,6 +206,7 @@ export async function readProductVariants(
         options: variant.optionValues,
         price: price ? toPublicPrice(price) : null,
         availability: variant.availability,
+        maxPerOrder: variant.maxPerOrder,
       };
     }),
   };

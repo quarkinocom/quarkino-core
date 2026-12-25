@@ -195,6 +195,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/fiscal-documents": 4,
   "/admin/form-fields": 6,
   "/admin/forms": 6,
+  // The shop's gift wrappings: list, create, read, change, delete.
+  "/admin/gift-packaging": 5,
   "/admin/history": 3,
   // #222: + the kinds of record a caller may translate.
   "/admin/i18n": 11,
@@ -255,7 +257,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/timeline": 3,
   "/admin/ugc": 7,
   "/admin/upload-policies": 7,
-  "/admin/users": 12,
+  "/admin/users": 13,
   // M80 T80.4: + the statement's three reads (entries, one entry, summary).
   // M80 T80.5: what a top-up is sold as (list, create, read, change).
   // M81 T81.10: every wallet's deposits, for staff (the list and one deposit).
@@ -269,8 +271,9 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/auth": 14,
   "/cart": 10,
   "/cases": 1,
-  "/catalog": 8,
-  "/checkout": 8,
+  "/catalog": 9,
+  // + `POST /checkout/preview`, the order's money before it is placed.
+  "/checkout": 9,
   "/collections": 1,
   "/config": 1,
   "/content": 23,
@@ -281,7 +284,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/me": 52,
   "/me/addresses": 5,
   "/me/cases": 10,
-  "/me/orders": 11,
+  // + `GET /me/orders/counts` and `POST /me/orders/{id}/reorder`.
+  "/me/orders": 13,
   "/me/phones": 5,
   "/me/profile": 2,
   "/me/returns": 3,
@@ -357,7 +361,9 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #246: + `PATCH /cart/lines/{lineKey}`, a line's quantity.
   // #222: + one of the stock desk and one of the order desk.
   // + an account's own back-in-stock requests, listed and left.
-  commerce: 256,
+  // + the order counts, a reorder, the checkout preview and the five gift packaging routes.
+  // + `GET /catalog/suggest`, the shop's search box.
+  commerce: 265,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.
@@ -384,7 +390,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #20 D14: + the system's messages (four).
   // #222: + the two of a broadcast, and the kinds a caller may translate.
   // + the step-up's phone code.
-  kernel: 410,
+  kernel: 411,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

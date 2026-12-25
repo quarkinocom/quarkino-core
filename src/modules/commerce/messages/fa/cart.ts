@@ -1,12 +1,13 @@
 /** Persian catalog — cart & reservations (M27 T27.8 batch C). */
 export const faCart: Readonly<Record<string, string>> = {
-  "cart.not_found": "سبد خرید یافت نشد.",
-  "cart.product_not_found": "محصول یافت نشد.",
+  "cart.not_found": "سبد خرید پیدا نشد.",
+  "cart.product_not_found": "محصول پیدا نشد.",
   "cart.piece_unavailable_now": "این قطعه در حال حاضر قابل افزودن نیست.",
   "cart.piece_no_longer_available": "این قطعه دیگر در دسترس نیست.",
   "cart.piece_already_in_cart": "این قطعه از قبل در سبد خرید شماست.",
-  "cart.variant_required": "مشخص کنید کدام گونه از این کالا را می‌خواهید.",
+  "cart.variant_required": "مشخص کنید کدام گونه از این محصول را می‌خواهید.",
   // تعداد (#246). هیچ‌کدام عدد موجودی را نمی‌گوید.
+  "cart.max_per_order": "از این کالا در هر سفارش حداکثر {max} عدد می‌شود خرید.",
   "cart.quantity_unavailable": "این تعداد از این کالا را نمی‌شود به سبد اضافه کرد.",
   "cart.line_not_found": "این کالا در سبد خرید شما نیست.",
   "cart.variant_retired":
@@ -21,4 +22,11 @@ export const faCart: Readonly<Record<string, string>> = {
   // نگهبان‌های قیمت (M29 T29.9)
   "cart.pricing_disabled": "این فروشگاه در حال حاضر فروش ندارد.",
   "cart.currency_mismatch": "سبد خرید نمی‌تواند چند ارز را با هم داشته باشد ({currencies}).",
+  // بسته‌بندی هدیه
+  "cart.gift_packaging_unavailable": "این بسته‌بندی هدیه برای این سبد در دسترس نیست.",
+  "gift_packaging.not_found": "این گزینهٔ بسته‌بندی هدیه وجود ندارد.",
+  "gift_packaging.key_taken": "گزینهٔ دیگری از بسته‌بندی هدیه کلید «{key}» را دارد.",
+  "gift_packaging.name_required": "گزینهٔ بسته‌بندی هدیه نام لازم دارد.",
+  "gift_packaging.currency_repeated": "برای هر ارز یک قیمت بدهید.",
+  "gift_packaging.currency_unknown": "این ارزها تنظیم نشده‌اند: {codes}.",
 };

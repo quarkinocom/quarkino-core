@@ -13,6 +13,13 @@ export interface AppErrorInit {
   messageKey?: string;
   /** Interpolation values for the resolved message (`{param}` placeholders). */
   params?: Record<string, string | number>;
+  /**
+   * Placeholders whose value is a catalogue KEY, not text (#221): each is
+   * resolved in the reader's language before the message is, so a refusal can
+   * name a level, a kind or a status in their words rather than as the code
+   * spells it. A key the catalogue lacks is inserted as it is.
+   */
+  terms?: Readonly<Record<string, string>>;
   /** Structured extras for the client, serialised under `error.details` (only where a class passes them on). */
   details?: Record<string, unknown>;
 }
@@ -45,6 +52,8 @@ export class AppError extends Error {
   public readonly details?: Record<string, unknown>;
   public readonly messageKey?: string;
   public readonly messageParams?: Record<string, string | number>;
+  /** Placeholders named by catalogue key (`AppErrorInit.terms`), resolved for the reader. */
+  public readonly messageTerms?: Readonly<Record<string, string>>;
 
   constructor(
     statusCode: number,
@@ -53,6 +62,7 @@ export class AppError extends Error {
     details?: Record<string, unknown>,
     messageKey?: string,
     messageParams?: Record<string, string | number>,
+    messageTerms?: Readonly<Record<string, string>>,
   ) {
     super(message);
     this.name = "AppError";
@@ -61,6 +71,7 @@ export class AppError extends Error {
     this.details = details;
     this.messageKey = messageKey;
     this.messageParams = messageParams;
+    this.messageTerms = messageTerms;
   }
 }
 
@@ -146,7 +157,7 @@ export class UnauthorizedError extends AppError {
 export class BadRequestError extends AppError {
   constructor(init?: string | AppErrorInit) {
     const o = toInit(init, "Bad request.");
-    super(400, ERROR_CODES.BAD_REQUEST, o.message!, o.details, o.messageKey, o.params);
+    super(400, ERROR_CODES.BAD_REQUEST, o.message!, o.details, o.messageKey, o.params, o.terms);
   }
 }
 
@@ -196,7 +207,7 @@ export class ConflictError extends AppError {
     const o = toInit(init, "The request conflicts with the current state.");
     // `details` passed on (#246): a conflict that names the thing it collided
     // with lets the client act on it without another read.
-    super(409, ERROR_CODES.CONFLICT, o.message!, o.details, o.messageKey, o.params);
+    super(409, ERROR_CODES.CONFLICT, o.message!, o.details, o.messageKey, o.params, o.terms);
   }
 }
 
@@ -340,6 +351,9 @@ export class MediaTooLargeError extends AppError {
  * whose fields need different values. It is answered too, beside `fieldKeys`,
  * so a client that translates for itself can name the same things.
  */
+/** The English of `validation.failed`, which a ValidationError with no message of its own says. */
+const VALIDATION_FAILED_MESSAGE = "Some fields need your attention.";
+
 export class ValidationError extends AppError {
   public readonly fields: Record<string, string>;
 
@@ -347,15 +361,19 @@ export class ValidationError extends AppError {
     fields: Record<string, string>,
     init?: string | (AppErrorInit & { fieldParams?: FieldParams }),
   ) {
-    const o = toInit(init, "Some fields need your attention.");
+    const o = toInit(init, VALIDATION_FAILED_MESSAGE);
     const fieldParams = typeof init === "object" ? init.fieldParams : undefined;
     super(
       422,
       ERROR_CODES.VALIDATION_FAILED,
       o.message!,
       { fields, ...(fieldParams ? { fieldParams } : {}) },
-      o.messageKey,
+      // The sentence above the fields is the catalogue's too (#221): a throw that
+      // names no key of its own and keeps the default English gets the default
+      // key, so a Persian reader is not told it in English.
+      o.messageKey ?? (o.message === VALIDATION_FAILED_MESSAGE ? "validation.failed" : undefined),
       o.params,
+      o.terms,
     );
     this.fields = fields;
   }

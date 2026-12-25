@@ -73,6 +73,7 @@ export function assertChildLevelIsDeeper(
     throw new BadRequestError({
       messageKey: "geo.level_not_deeper",
       params: { child: childLevel, parent: parentLevel },
+      terms: { child: `geo.level.${childLevel}`, parent: `geo.level.${parentLevel}` },
     });
   }
 }

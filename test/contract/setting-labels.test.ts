@@ -3,6 +3,10 @@ import { resolveMessage } from "../../src/i18n/message-catalog.js";
 import { runInComposition } from "../../src/modules/composed.js";
 import { firstPartyComposition } from "../../src/modules/first-party-units.js";
 import { allSpecWords, declaredGroups, groupHeading } from "../../src/services/settings/labels.js";
+import { settingSpecs } from "../../src/services/settings/setting-specs.js";
+import { securitySettingSpecs } from "../../src/services/security/reference-data.js";
+import { opsSettingSpecs } from "../../src/services/notifications/reference-data.js";
+import { PROVISIONED_SECRETS } from "../../src/services/settings/secret-settings.js";
 
 /**
  * Every word the settings show has a message (#20 D14, D-012 G).
@@ -49,6 +53,30 @@ describe("the settings, each spec", () => {
         return !en.labelKey || en.label === group || !PERSIAN.test(groupHeading(group, "fa").label);
       });
       expect(wrong).toEqual([]);
+    }),
+  );
+
+  it(
+    "every list a setting is declared in is held to its words, the security engine's among them (#221)",
+    inFirstParty(() => {
+      // A setting declared outside the main list reached the panel with its
+      // English label: the security group's were never in this test. Each
+      // source is named, so a new one has to be added here and to the words.
+      const worded = new Set(allSpecWords().map(({ key }) => key));
+      const sources = {
+        main: settingSpecs(),
+        security: securitySettingSpecs(),
+        ops: opsSettingSpecs(),
+        secrets: PROVISIONED_SECRETS,
+      };
+      for (const [source, specs] of Object.entries(sources)) {
+        expect(specs.length, `${source}: no specs`).toBeGreaterThan(0);
+        expect(
+          specs.filter((spec) => !worded.has(spec.key)).map((spec) => spec.key),
+          source,
+        ).toEqual([]);
+      }
+      expect(securitySettingSpecs().every((spec) => spec.group === "security")).toBe(true);
     }),
   );
 });
