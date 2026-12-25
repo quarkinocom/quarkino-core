@@ -446,6 +446,62 @@ export async function findCustomerRefundAttemptsForOrders(orderIds: readonly str
   );
 }
 
+/**
+ * Every refund attempt of one order as an operator may read it, the refused
+ * ones too. The payment's own reference and the idempotency key stay here, as
+ * on the refund desk: they are what we sent, not what the gateway did.
+ * `returnTransactionId` is the payment record of a return by hand.
+ */
+export async function findOperatorRefundAttempts(orderId: string) {
+  const rows = await prisma.orderRefundAttempt.findMany({
+    where: { orderId },
+    select: {
+      id: true,
+      orderId: true,
+      outcome: true,
+      amountMinor: true,
+      currencyCode: true,
+      claimedAt: true,
+      answeredAt: true,
+      resolvedAt: true,
+      providerKey: true,
+      providerRef: true,
+      refundRef: true,
+      refundRefSource: true,
+      failureReason: true,
+      resolvedByActorId: true,
+    },
+    orderBy: [{ claimedAt: "asc" }, { id: "asc" }],
+  });
+  return rows.map(({ providerRef, ...row }) => {
+    const byHand = providerRef.startsWith(RETURN_BY_HAND_REF);
+    return {
+      ...row,
+      byHand,
+      returnTransactionId: byHand ? providerRef.slice(RETURN_BY_HAND_REF.length) : null,
+    };
+  });
+}
+
+/**
+ * Who recorded each return by hand of an order, by its payment record's id.
+ * A return recorded before its event named the record is absent.
+ */
+export async function findReturnRecorders(orderId: string): Promise<Map<string, string>> {
+  const events = await prisma.orderEvent.findMany({
+    where: { orderId, type: "payment_returned" },
+    select: { metadata: true },
+  });
+  const recorders = new Map<string, string>();
+  for (const { metadata } of events) {
+    const { transactionId, adminUserId } = (metadata ?? {}) as Record<string, unknown>;
+    if (typeof transactionId === "string" && typeof adminUserId === "string") {
+      recorders.set(transactionId, adminUserId);
+    }
+  }
+  return recorders;
+}
+
 /** The number of each order of `ids` that exists, by id: what a wallet entry about it is called. */
 export async function orderNumbersByIds(
   ids: readonly string[],

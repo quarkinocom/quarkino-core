@@ -542,6 +542,84 @@ export const customerOrderListResponseSchema = {
 } as const;
 
 /**
+ * One refund of the order as an operator reads it: the customer's six fields,
+ * the same in both, and what only the shop may know. Never the payment's own
+ * reference or the idempotency key, which the refund desk withholds too.
+ */
+const adminOrderRefundSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    ...CUSTOMER_ORDER_REFUND_FIELDS,
+    "id",
+    "outcome",
+    "source",
+    "reference",
+    "failureReason",
+    "transactionId",
+    "recordedByActorId",
+    "resolvedByActorId",
+  ],
+  properties: {
+    ...customerOrderRefundSchema.properties,
+    status: {
+      type: "string",
+      enum: ["pending", "succeeded", "failed"],
+      description:
+        "As the customer reads it, and `failed` for an attempt the gateway refused: it moved no " +
+        "money, and the customer is not shown it.",
+    },
+    id: {
+      type: ["string", "null"],
+      description:
+        "The refund attempt, as `/admin/refund-attempts` names it. Null for store credit given " +
+        "back to the wallet, which is no attempt.",
+    },
+    outcome: {
+      type: ["string", "null"],
+      enum: ["PENDING", "SUCCEEDED", "FAILED", "ERROR", null],
+      description:
+        "The attempt's own state. `ERROR`: no answer came, and somebody has to decide it. Null " +
+        "for store credit.",
+    },
+    source: {
+      type: ["string", "null"],
+      enum: ["GATEWAY", "NOTICE", "OPERATOR", "NONE", "BY_HAND", null],
+      description:
+        "How the refund is known. `GATEWAY`: the gateway answered our call with `reference`. " +
+        "`NONE`: it answered, and gives no reference. `NOTICE`: made at the gateway's own site " +
+        "and announced by it. `OPERATOR`: a person entered `reference` when deciding an " +
+        "unanswered attempt. `BY_HAND`: an operator gave the money back. Null while there is no " +
+        "answer, for a refused one, for one decided without a reference, and for store credit.",
+    },
+    reference: {
+      type: ["string", "null"],
+      description: "The gateway's own id for the refund, to quote to it. Null for one by hand.",
+    },
+    failureReason: {
+      type: ["string", "null"],
+      description: "Why the gateway refused it, in the gateway's words.",
+    },
+    transactionId: {
+      type: ["string", "null"],
+      description:
+        "The payment record of a return by hand, which holds its bank reference, receipt and " +
+        "reason. Null for every other refund.",
+    },
+    recordedByActorId: {
+      type: ["string", "null"],
+      description:
+        "The operator who recorded a return by hand. Null for every other refund, and for a " +
+        "return recorded before this field was.",
+    },
+    resolvedByActorId: {
+      type: ["string", "null"],
+      description: "The operator who decided an attempt that had no answer.",
+    },
+  },
+} as const;
+
+/**
  * The order as an operator may see it (M50 T50.7, #280).
  *
  * `handedOverTo` is a person's name and frequently a third party's, so it is
@@ -552,8 +630,11 @@ export const customerOrderListResponseSchema = {
 export const adminOrderComponentSchema = {
   ...orderComponentSchema,
   $id: "AdminOrder",
+  required: [...orderComponentSchema.required, "refunds"],
   properties: {
     ...orderComponentSchema.properties,
+    /** Every refund, oldest first, the refused ones too; `[]` when there is none. */
+    refunds: { type: "array", items: adminOrderRefundSchema },
     /** The history, each event with its note (#312). */
     events: { type: "array", items: { $ref: "AdminOrderEvent#" } },
     /** Who physically received the goods. Personal data; operator-only. */

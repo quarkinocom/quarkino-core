@@ -48,6 +48,7 @@ import {
   type OrderAdjustmentInput,
   type RecordHandoverInput,
 } from "../../services/order/order-desk.service.js";
+import { operatorRefundsOf } from "../../services/order/order-refunds.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { sendDraft } from "./draft-answer.js";
 import {
@@ -100,13 +101,14 @@ export async function getAdminOrderById(
 ) {
   const order = await getOrderForAdmin(request.params.id, reach(request, "orders.view"));
   const labels = await labelsVisibleOn(request.adminUser!.id, "orders", request.params.id);
+  const refunds = await operatorRefundsOf(order.id);
   // The moves this operator may make now and the customer's payment, so the
   // page does not join the workflow and the capabilities itself (F-516).
   const { availableMoves, payment } = await describeOrderForAdmin(order, {
     adminUserId: request.adminUser!.id,
     capabilities: request.adminUser!.capabilities,
   });
-  return reply.code(200).send({ order, labels, availableMoves, payment });
+  return reply.code(200).send({ order: { ...order, refunds }, labels, availableMoves, payment });
 }
 
 export async function patchAdminOrderStatus(
@@ -262,7 +264,10 @@ export async function postAdminOrderHandover(
     request.user.userId,
     reach(request, "orders.process"),
   );
-  const order = toAdminOrderDTO(updated);
+  const order = {
+    ...toAdminOrderDTO(updated),
+    refunds: await operatorRefundsOf(updated.id),
+  };
   await recordAudit(
     {
       actorId: request.user.userId,

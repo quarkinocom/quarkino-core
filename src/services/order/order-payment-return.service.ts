@@ -167,6 +167,8 @@ export async function recordPaymentReturned(
           method: input.method,
           reason,
           adminUserId: admin.adminUserId,
+          // Which return this is: the order page names who recorded it.
+          transactionId: id,
         },
       },
       tx,

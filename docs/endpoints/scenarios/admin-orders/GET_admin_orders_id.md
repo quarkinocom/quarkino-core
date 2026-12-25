@@ -57,6 +57,27 @@ order. The attempt's own refusal names its reason.
 Operator-only, on the `handedOverTo` reasoning: it is a fact about the shop's plumbing, and a
 customer told "this cannot be refunded" would read it as a decision about their order.
 
+## What came back
+
+`refunds` lists every refund of the order, oldest first: the attempts, refused ones included, and the
+store credit given back. The first six fields are the customer's, made by the same function
+(`describeRefunds`), so the two reads cannot disagree. The rest is the shop's: which attempt, how the
+refund is known (`source`), the gateway's reference and refusal, and who recorded or decided it. The
+payment's own reference and the idempotency key are on neither. Tested in
+`test/endpoint/admin/order-refunds.test.ts`:
+
+| #   | Given / When                                             | Then                                                                   |
+| --- | -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| R1  | no refund                                                | `[]`                                                                   |
+| R2  | one of every kind                                        | each with its source, reference, refusal and person                    |
+| R3  | 🔴 the customer's read beside the operator's             | the same six fields for every refund but the refused, and nothing more |
+| R4  | 🔒 the body                                              | no idempotency key and no payment reference                            |
+| R5  | a refund of ours, then more from the gateway's own site  | `GATEWAY` with its reference, then `NOTICE` for the difference         |
+| R6  | a return whose event does not name it                    | `recordedByActorId: null`                                              |
+| R7  | 🔒 no `orders.view`; an operator of another organisation | 403; 404; no refund is read                                            |
+| R8  | the handover's answer                                    | the same list                                                          |
+| R9  | the list of orders                                       | no `refunds`, and no refund read                                       |
+
 ## The customer's account (#130)
 
 The detail carries `customerUserId`, the id of the account that placed the order and null for a guest's, so
