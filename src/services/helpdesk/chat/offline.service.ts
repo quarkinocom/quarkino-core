@@ -1,0 +1,232 @@
+import type { FastifyBaseLogger } from "fastify";
+import type { Prisma } from "../../../generated/prisma/client.js";
+import { logger as processLogger } from "../../../lib/logger.js";
+import {
+  agentAnsweredSince,
+  findChatsWaitingSince,
+  findFirstRequesterText,
+  lastSeqOf,
+  lockLiveSession,
+  moveSession,
+} from "../../../repositories/helpdesk/chat-routing.repository.js";
+import {
+  inDeskTransaction,
+  lockDeskConversation,
+} from "../../../repositories/helpdesk/desk-write.repository.js";
+import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
+import { publishAndMark } from "../realtime/republish.js";
+import { publishConversationChanged } from "../realtime/state-events.js";
+import { requestRouting } from "../routing/triggers.js";
+import { openTicket } from "../ticket/ticket.service.js";
+import { nextChatState } from "./chat-state.js";
+import {
+  teamChatAvailability,
+  type ChatAvailability,
+  type OfflineReason,
+} from "./routing/availability.service.js";
+
+/**
+ * A chat with nobody to take it (#183 D5, `livechat-technical.md` §4.4,
+ * `livechat-product.md` §4.1 and edge case 4).
+ *
+ * - **At the start.** The widget (D3) asks {@link chatStartPlan} before it
+ *   opens the conversation. Live: it queues a session. Offline, with the
+ *   widget's `offlineMode` `ticket` (the default): it opens the conversation
+ *   with its first message and calls {@link openOfflineTicket} in the same
+ *   transaction, so the visitor's message is a NEW ticket from the first
+ *   moment. With `queued_chat`: it queues the session as if online, and the chat
+ *   waits for whoever comes back.
+ * - **While waiting.** A chat already queued when every operator of its team
+ *   goes away becomes a ticket too: the sweep ({@link runChatOfflineSweep})
+ *   ends its session as `converted` and opens the ticket on the same
+ *   conversation; no message is copied (D-011 §1).
+ *
+ * The ticket is opened through C4's `openTicket`, as NEW; its status moves
+ * afterwards only through `applyTicketEvent`. `isOpen` stays as it is: the
+ * session ends and the NEW ticket keeps the conversation open.
+ */
+
+type Tx = Prisma.TransactionClient;
+
+/** What a message left with nobody online becomes: the widget's `offlineMode`. */
+export type OfflineOutcome = "ticket" | "queued_chat";
+
+/** A widget's `offlineMode` as an outcome; anything but `queued_chat` (or no widget) is a ticket. */
+export const offlineOutcomeOf = (offlineMode: string | null | undefined): OfflineOutcome =>
+  offlineMode === "queued_chat" ? "queued_chat" : "ticket";
+
+export type ChatStartPlan =
+  | { live: true; availability: ChatAvailability }
+  | { live: false; outcome: OfflineOutcome; availability: ChatAvailability };
+
+/**
+ * How a new chat for `departmentId` (null: no team) starts: live (queued for
+ * an agent), or as an offline message, and then what it becomes.
+ */
+export async function chatStartPlan(
+  organizationId: string,
+  departmentId: string | null,
+  offlineMode: string | null,
+  now: Date = new Date(),
+): Promise<ChatStartPlan> {
+  const availability = await teamChatAvailability(organizationId, departmentId, now);
+  if (availability.state !== "offline") return { live: true, availability };
+  return { live: false, outcome: offlineOutcomeOf(offlineMode), availability };
+}
+
+/** The longest subject a ticket takes. */
+const SUBJECT_MAX = 250;
+
+function subjectFrom(text: string | null): string {
+  const line = (text ?? "").replace(/\s+/g, " ").trim();
+  return line.length <= SUBJECT_MAX ? line : `${line.slice(0, SUBJECT_MAX - 1)}…`;
+}
+
+/**
+ * Open the offline message's ticket, in the widget's transaction that opened
+ * the conversation (D3): NEW, numbered next, its source `chat`, its subject
+ * the visitor's first words.
+ */
+export async function openOfflineTicket(
+  tx: Tx,
+  input: { conversationId: string; organizationId: string },
+) {
+  const text = await findFirstRequesterText(tx, input.conversationId, 1);
+  return openTicket(tx, {
+    conversationId: input.conversationId,
+    organizationId: input.organizationId,
+    subject: subjectFrom(text),
+    source: { type: "chat", id: input.conversationId },
+  });
+}
+
+/** What became of a waiting chat the sweep looked at. */
+export type ConversionOutcome =
+  | { kind: "converted"; ticketNumber: number }
+  /** By the time its row was locked it no longer waited: an agent took it, it ended, it moved. */
+  | { kind: "skipped"; reason: "not_waiting" };
+
+/** A seam for the race test: called after the decision to convert, before the conversation's lock. */
+export interface ConversionHooks {
+  beforeLock?: () => Promise<void>;
+}
+
+/**
+ * Turn a waiting chat into a ticket: under the conversation's lock, only if
+ * its session still waits and nobody owns it. Of a conversion and an agent
+ * taking the chat at once, the row lock lets one through and the other finds
+ * nothing to do; a chat never ends up both a ticket and served live.
+ */
+export async function convertWaitingChat(
+  conversationId: string,
+  reason: OfflineReason,
+  options: { hooks?: ConversionHooks; logger?: FastifyBaseLogger } = {},
+): Promise<ConversionOutcome> {
+  await options.hooks?.beforeLock?.();
+  const done = await inDeskTransaction(async (tx) => {
+    const conversation = await lockDeskConversation(tx, conversationId);
+    if (!conversation || !conversation.isOpen || conversation.assigneeId !== null) return null;
+    const session = await lockLiveSession(tx, conversationId);
+    if (!session || session.state !== "QUEUED") return null;
+    const outcome = nextChatState(session.state, { type: "end", by: "converted" });
+    if (outcome.kind !== "change") return null;
+
+    const now = new Date();
+    const answered = await agentAnsweredSince(tx, conversationId, session.firstSeq);
+    const { message } = await appendMessageInTransaction(tx, {
+      conversationId,
+      kind: "EVENT",
+      visibility: "INTERNAL",
+      author: { type: "SYSTEM" },
+      event: { type: "chat_offline", reason },
+      channel: "system",
+    });
+    const moved = await moveSession(tx, session.id, session.state, {
+      state: outcome.t.to,
+      ...(outcome.t.agent === "clear" ? { agentId: null } : {}),
+      endedAt: now,
+      endedBy: outcome.t.endedBy!,
+      lastSeq: await lastSeqOf(tx, conversationId),
+      missed: !answered,
+    });
+    if (!moved) return null;
+    const text = await findFirstRequesterText(tx, conversationId, session.firstSeq);
+    const ticket = await openTicket(tx, {
+      conversationId,
+      organizationId: conversation.organizationId,
+      subject: subjectFrom(text),
+      source: { type: "chat", id: session.id },
+    });
+    return { message, ticketNumber: ticket.number };
+  });
+  if (!done) return { kind: "skipped", reason: "not_waiting" };
+  await settleConversion(conversationId, done.message, options.logger ?? processLogger);
+  return { kind: "converted", ticketNumber: done.ticketNumber };
+}
+
+/** After the commit: the event, the desk's view of the conversation, and routing it as a ticket. */
+async function settleConversion(
+  conversationId: string,
+  event: HelpdeskMessageRow,
+  log: FastifyBaseLogger,
+): Promise<void> {
+  try {
+    await publishAndMark(event);
+    await publishConversationChanged(conversationId);
+  } catch (error) {
+    // The republish sweep takes the event; the desk reads the rest on its next fetch.
+    log.warn({ err: error, conversationId }, "helpdesk offline conversion not published");
+  }
+  await requestRouting({ conversationId });
+}
+
+/** How long a chat waits before the sweep may turn it into a ticket: a lost heartbeat or two. */
+export const CHAT_OFFLINE_GRACE_MS = 3 * 60 * 1000;
+/** The most chats one sweep looks at; the rest wait for the next. */
+export const CHAT_OFFLINE_SWEEP_LIMIT = 500;
+
+export interface OfflineSweepResult {
+  looked: number;
+  converted: number;
+}
+
+/**
+ * The `helpdesk.chat-offline` sweep: every chat that has waited past
+ * {@link CHAT_OFFLINE_GRACE_MS} in a queue nobody is left to take, from a
+ * widget whose offline messages are tickets, becomes one.
+ *
+ * Office hours are not asked here: a chat already waiting when the hours end
+ * is still served by whoever is there (`livechat-product.md` edge case 5);
+ * only nobody being available, or the team being switched off, converts it.
+ */
+export async function runChatOfflineSweep(
+  now: Date = new Date(),
+  options: { hooks?: ConversionHooks; logger?: FastifyBaseLogger } = {},
+): Promise<OfflineSweepResult> {
+  const log = options.logger ?? processLogger;
+  const waiting = await findChatsWaitingSince(
+    new Date(now.getTime() - CHAT_OFFLINE_GRACE_MS),
+    CHAT_OFFLINE_SWEEP_LIMIT,
+  );
+  const verdicts = new Map<string, ChatAvailability>();
+  let converted = 0;
+  for (const chat of waiting) {
+    if (offlineOutcomeOf(chat.offlineMode) !== "ticket") continue;
+    const key = `${chat.organizationId}:${chat.departmentId ?? ""}`;
+    let verdict = verdicts.get(key);
+    if (!verdict) {
+      verdict = await teamChatAvailability(chat.organizationId, chat.departmentId, now, log, {
+        ignoreHours: true,
+      });
+      verdicts.set(key, verdict);
+    }
+    // A full queue is still a queue: the chats in it wait their turn.
+    if (verdict.reason !== "nobody_available" && verdict.reason !== "team_inactive") continue;
+    const outcome = await convertWaitingChat(chat.conversationId, verdict.reason, {
+      ...options,
+      logger: log,
+    });
+    if (outcome.kind === "converted") converted += 1;
+  }
+  return { looked: waiting.length, converted };
+}

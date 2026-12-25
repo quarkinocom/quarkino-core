@@ -47,4 +47,10 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
     "“{strategy}” is not a routing strategy this helpdesk offers. Choose one of those listed.",
   "helpdesk.heartbeat_too_frequent":
     "Heartbeats are taken at most once every 10 seconds. Keep the cadence the desk was given.",
+
+  // #183 D5: chat capacity and a team's chat settings.
+  "helpdesk.over_capacity":
+    "You already serve {capacity} chats, your limit. Finish one before taking another.",
+  "helpdesk.office_hours_invalid":
+    "These office hours cannot be read. Check the time zone, the weekdays and each interval.",
 };

@@ -15,6 +15,7 @@ import { publishAndMark } from "../realtime/republish.js";
 import { publishAssignmentMoved } from "../realtime/state-events.js";
 import { departmentActiveForMove } from "../../../repositories/helpdesk/routing.repository.js";
 import { requestRouting } from "./triggers.js";
+import { followAssignment } from "../chat/routing/session-moves.js";
 
 /**
  * Who owns a conversation, and which team holds it (#182 C5b, D-011 §4.2,
@@ -167,6 +168,8 @@ async function writeMove(
     throw claimLost();
   }
   move.changed = true;
+  // #183 D5: a chat's live session follows its owner, in this transaction.
+  await followAssignment(tx, { ...move, conversationId: conversation.id });
   if (conversation.isOpen) {
     const { message } = await appendMessageInTransaction(tx, {
       conversationId: conversation.id,

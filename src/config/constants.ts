@@ -412,3 +412,8 @@ export const HELPDESK_UNASSIGN_DEPARTED_INTERVAL_MS = 24 * 60 * 60 * 1000;
  * backstop's notices and purge, whose own clock is counted in days.
  */
 export const HELPDESK_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/**
+ * #183 D5: the offline sweep of waiting chats. A chat whose team has nobody
+ * left becomes a ticket within this, after its grace (`CHAT_OFFLINE_GRACE_MS`).
+ */
+export const HELPDESK_CHAT_OFFLINE_INTERVAL_MS = 60 * 1000;

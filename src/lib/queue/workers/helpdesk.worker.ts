@@ -2,6 +2,7 @@ import { Worker, type Job } from "bullmq";
 import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import {
+  HELPDESK_CHAT_OFFLINE_JOB,
   HELPDESK_NOTIFY_REQUESTER_JOB,
   HELPDESK_NOTIFY_TEAM_JOB,
   HELPDESK_REPUBLISH_JOB,
@@ -14,6 +15,7 @@ import { runHelpdeskRepublish } from "../../../services/helpdesk/realtime/republ
 import { runHelpdeskRetention } from "../../../services/helpdesk/lifecycle/retention.js";
 import { runDepartedSweep } from "../../../services/helpdesk/routing/departed.service.js";
 import { runRouteJob } from "../../../services/helpdesk/routing/routing.service.js";
+import { runChatOfflineSweep } from "../../../services/helpdesk/chat/offline.service.js";
 import {
   HELPDESK_ROUTE_JOB,
   HELPDESK_UNASSIGN_DEPARTED_JOB,
@@ -35,7 +37,9 @@ import {
  * - `helpdesk.unassign-departed` (#182 C8), which gives back what somebody who
  *   may no longer work it still owns;
  * - `helpdesk.retention`, nightly: the closed purge and the guest backstop
- *   (#182 C12).
+ *   (#182 C12);
+ * - `helpdesk.chat-offline`, every minute: a waiting chat whose team has
+ *   nobody left becomes a ticket (#183 D5).
  *
  * `concurrency: 1`: a sweep that overlapped itself would publish one row
  * twice. Harmless, since a client de-duplicates by id and `rev`, but noise.
@@ -76,6 +80,10 @@ export async function processHelpdeskJob(job: Job): Promise<void> {
   }
   if (job.name === HELPDESK_RETENTION_JOB) {
     await runHelpdeskRetention();
+    return;
+  }
+  if (job.name === HELPDESK_CHAT_OFFLINE_JOB) {
+    await runChatOfflineSweep();
     return;
   }
   throw new Error(`helpdesk worker: no handler for job "${job.name}"`);

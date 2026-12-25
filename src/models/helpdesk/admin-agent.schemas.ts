@@ -7,6 +7,11 @@
  * presence is answered here.
  */
 
+import {
+  chatSettingsBodyProperties,
+  chatSettingsResponseProperties,
+} from "./chat-routing.schemas.js";
+
 /** What an operator declares (`HelpdeskAgentProfile.status`). */
 export const AGENT_STATUSES = ["ONLINE", "AWAY", "OFFLINE"] as const;
 export type AgentStatus = (typeof AGENT_STATUSES)[number];
@@ -129,12 +134,20 @@ export const departmentSettingsResponseSchema = {
           ...STRATEGY_KEY,
           description: "How the team's queue is handed out; `manual` until it is set.",
         },
+        ...chatSettingsResponseProperties,
         updatedAt: {
           ...nullableDateTime,
           description: "When they were last written; null while the team has never had any.",
         },
       },
-      required: ["departmentId", "routingStrategy", "updatedAt"],
+      required: [
+        "departmentId",
+        "routingStrategy",
+        "officeHours",
+        "maxQueueLength",
+        "maxConcurrentChats",
+        "updatedAt",
+      ],
     },
     strategies: {
       type: "array",
@@ -149,6 +162,6 @@ export const departmentSettingsResponseSchema = {
 export const departmentSettingsBodySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { routingStrategy: STRATEGY_KEY },
+  properties: { routingStrategy: STRATEGY_KEY, ...chatSettingsBodyProperties },
   required: ["routingStrategy"],
 } as const;

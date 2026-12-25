@@ -1,4 +1,5 @@
 import {
+  HELPDESK_CHAT_OFFLINE_INTERVAL_MS,
   HELPDESK_REPUBLISH_INTERVAL_MS,
   HELPDESK_RETENTION_INTERVAL_MS,
   HELPDESK_ROUTE_INTERVAL_MS,
@@ -6,6 +7,7 @@ import {
 } from "../../config/constants.js";
 import { QueueName } from "../../lib/queue/queue-names.js";
 import {
+  scheduleHelpdeskChatOffline,
   scheduleHelpdeskDepartedSweep,
   scheduleHelpdeskRepublish,
   scheduleHelpdeskRetention,
@@ -91,6 +93,15 @@ export const helpdeskModule = defineModule({
         "a window the instance promised is kept whatever the switches say: a conversation " +
         "closed past it, or a guest's left open and silent past it, goes with its files " +
         "while the tickets and the chat are off, as it would with them on.",
+    },
+    // #183 D5 (livechat-technical §4.4): a waiting chat whose team has nobody left.
+    {
+      key: "helpdesk-chat-offline",
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskChatOffline(HELPDESK_CHAT_OFFLINE_INTERVAL_MS),
+      alwaysRuns:
+        "a visitor already waiting is owed an answer whatever the switches say: with nobody " +
+        "left to take the chat, it becomes a ticket the team answers by email when back.",
     },
   ],
 });

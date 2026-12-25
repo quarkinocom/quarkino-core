@@ -1,5 +1,5 @@
 import { prisma } from "../../database/prisma.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { sqlForOrg, whereForOrg } from "../../services/authz/scope.js";
 
 /**
@@ -58,7 +58,22 @@ export function findRoutingDepartments(
   });
 }
 
-const SETTINGS_SELECT = { routingStrategy: true, updatedAt: true } as const;
+const SETTINGS_SELECT = {
+  routingStrategy: true,
+  // #183 D5: the team's live-chat settings.
+  officeHours: true,
+  maxQueueLength: true,
+  maxConcurrentChats: true,
+  updatedAt: true,
+} as const;
+
+/** What a settings write sets; an absent field keeps what is stored, `officeHours: null` clears it. */
+export interface DepartmentSettingsData {
+  routingStrategy: string;
+  officeHours?: Prisma.InputJsonValue | null;
+  maxQueueLength?: number | null;
+  maxConcurrentChats?: number | null;
+}
 
 export type DepartmentSettingsRow = Prisma.HelpdeskDepartmentSettingsGetPayload<{
   select: typeof SETTINGS_SELECT;
@@ -78,8 +93,15 @@ export function findDepartmentSettings(
 export function writeDepartmentSettings(
   organizationId: string,
   departmentId: string,
-  data: { routingStrategy: string },
+  input: DepartmentSettingsData,
 ): Promise<{ before: DepartmentSettingsRow | null; after: DepartmentSettingsRow }> {
+  const { officeHours, ...rest } = input;
+  const data = {
+    ...rest,
+    ...(officeHours === undefined
+      ? {}
+      : { officeHours: officeHours === null ? Prisma.DbNull : officeHours }),
+  };
   return prisma.$transaction(async (tx) => {
     const key = { organizationId_departmentId: { organizationId, departmentId } };
     const before = await tx.helpdeskDepartmentSettings.findFirst({
@@ -107,7 +129,7 @@ export interface QueuedConversation {
 
 /**
  * The department's conversations waiting for an owner: open, not spam,
- * unassigned, oldest first. `only` narrows it to one conversation.
+ * unassigned, with no live chat session, oldest first. `only` narrows it to one conversation.
  */
 export function findQueuedConversations(
   organizationId: string,
@@ -121,6 +143,8 @@ export function findQueuedConversations(
       isOpen: true,
       isSpam: false,
       assigneeId: null,
+      // #183 D5: a live chat is handed out by chat capacity (`chat/routing/`), not here.
+      chatSessions: { none: { state: { not: "ENDED" } } },
       ...(options.only ? { id: options.only } : {}),
     },
     select: { id: true, organizationId: true, departmentId: true, createdAt: true },

@@ -48,4 +48,10 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
     "«{strategy}» روش واگذاری‌ای نیست که این پشتیبانی ارائه می‌کند. یکی از روش‌های فهرست‌شده را انتخاب کنید.",
   "helpdesk.heartbeat_too_frequent":
     "اعلام حضور حداکثر هر ۱۰ ثانیه یک بار پذیرفته می‌شود. فاصله‌ای را که میز کار اعلام کرده رعایت کنید.",
+
+  // #183 D5: chat capacity and a team's chat settings.
+  "helpdesk.over_capacity":
+    "شما هم‌اکنون {capacity} گفتگو را پاسخ می‌دهید که سقف شماست. پیش از برداشتن گفتگوی دیگر، یکی را به پایان برسانید.",
+  "helpdesk.office_hours_invalid":
+    "این ساعت‌های کاری خوانا نیست. منطقهٔ زمانی، روزهای هفته و هر بازه را بررسی کنید.",
 };
