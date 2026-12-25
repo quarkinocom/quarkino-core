@@ -62,8 +62,9 @@ export function withheldFieldsForViewer(
 export async function withheldFieldsForActor(
   contentTypeId: string,
   actorId: string | null,
+  organizationId: string,
 ): Promise<ReadonlySet<string>> {
-  return withheldFields([contentTypeId], await fieldAccessForActor(actorId));
+  return withheldFields([contentTypeId], await fieldAccessForActor(actorId, organizationId));
 }
 
 /**
@@ -77,8 +78,9 @@ export async function withheldFieldsForActor(
 export async function unwritableFieldsForActor(
   contentTypeId: string,
   actorId: string | null,
+  organizationId: string,
 ): Promise<ReadonlySet<string>> {
-  const access = await fieldAccessForActor(actorId);
+  const access = await fieldAccessForActor(actorId, organizationId);
   if (access === FULL_FIELD_ACCESS) return NOTHING_WITHHELD;
   const type = await findContentTypeById(contentTypeId);
   if (!type) return NOTHING_WITHHELD;

@@ -27,8 +27,8 @@ vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 
 const { buildApp } = await import("../../src/app.js");
-const { resetDatabase } = await import("../helpers/db.js");
-const { asAdmin } = await import("../helpers/actors.js");
+const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { asAdmin, asOperatorIn } = await import("../helpers/actors.js");
 const { defineReport } = await import("../../src/services/reports/define.js");
 const { addTestReports, removeTestReports } =
   await import("../../src/services/reports/registry.js");
@@ -143,6 +143,34 @@ describe("T43.1d — heavy reports as jobs", () => {
     expect(mockQueues.reportRunQueue.add.mock.calls[0]![2]).toMatchObject({
       priority: QUEUE_PRIORITY.Money,
     });
+  });
+
+  it("🔴 runs for somebody an organisation invited, who holds nothing at the root (#222)", async () => {
+    const shop = await prisma.organization.create({ data: { key: "shop", name: "Shop" } });
+    const { headers } = await asOperatorIn(app, shop, ["orders:manage"]);
+    const answer = await app.inject({ url: `/admin/reports/${heavy.key}?${WINDOW}`, headers });
+    expect(answer.statusCode).toBe(202);
+    await runReportJob(
+      mockQueues.reportRunQueue.add.mock.calls[0]![1] as Parameters<typeof runReportJob>[0],
+    );
+    expect(runs.heavy).toBe(1);
+  });
+
+  it("🔴 runs nothing once the right is gone, or for a run that names no organisation, and says why", async () => {
+    const shop = await prisma.organization.create({ data: { key: "shop", name: "Shop" } });
+    // Held at the root as well, which is what a run must never fall back on.
+    const { headers, id } = await asOperatorIn(app, shop, ["orders:manage"], { allOrgs: true });
+    const url = `/admin/reports/${heavy.key}?${WINDOW}`;
+    expect((await app.inject({ url, headers })).statusCode).toBe(202);
+    const queued = mockQueues.reportRunQueue.add.mock.calls[0]![1] as Parameters<
+      typeof runReportJob
+    >[0];
+
+    const { organizationId: _, ...old } = queued;
+    await expect(runReportJob(old as typeof queued)).rejects.toThrow(/which organisation/);
+    await prisma.membership.deleteMany({ where: { userId: id, organizationId: shop.id } });
+    await expect(runReportJob(queued)).rejects.toThrow(/no longer hold orders\.report/);
+    expect(runs.heavy).toBe(0);
   });
 
   it("AC2: two identical concurrent requests produce ONE job, and both are served", async () => {

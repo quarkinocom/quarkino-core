@@ -75,7 +75,9 @@ flowchart TD
    `required: true` → **200** with the whole type. They repeat for each field; each goes last.
 4. For one they set more: a label of its own (`labelOverride`), a tab (`group`: general, contact,
    address, billing, preferences, internal), "only when" another field has a value (`visibleWhen`),
-   who may read or write it (`readPermission`, `writePermission`), or that it is computed from others
+   who may read or write it (`readPermission`, `writePermission`: asked of what the writer holds in the
+   organisation they act in, and in a translation run of what its requester holds over the entry's
+   organisation), or that it is computed from others
    (`computed`: concat, sum, coalesce).
 5. They drag the list into order → `PATCH /admin/content-types/{id}/fields/reorder` with **every**
    attached field id → 200.

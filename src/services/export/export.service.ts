@@ -28,7 +28,7 @@ import {
 import { columnIsPersonal } from "./personal-columns.js";
 import { resolveExportFilters } from "./filters.js";
 import { resolvePresetColumns } from "./presets.js";
-import { getExporter, mayExportPersonal } from "./registry.js";
+import { getExporter, mayExport, mayExportPersonal } from "./registry.js";
 import { EXPORT_FORMATS } from "./types.js";
 import type { ExportFormat, ExportRunContext, ExporterDefinition } from "./types.js";
 
@@ -282,7 +282,9 @@ export async function runExport(
     await updateTransferJob(job.id, {
       status: "FAILED",
       finishedAt: now,
-      errorKey: "transfer.failed_unknown",
+      // A right that has gone is something its requester can ask for back.
+      errorKey:
+        error instanceof ForbiddenError ? "transfer.export_forbidden" : "transfer.failed_unknown",
       errorDetail: error instanceof Error ? error.name : "unknown",
     });
     throw error;
@@ -297,6 +299,14 @@ async function runClaimedExport(
 ): Promise<RunExportResult> {
   const definition = requireExporter(job.definitionKey);
   const format = job.format.toLowerCase() as ExportFormat;
+  // Asked again now, of the rights they have now. A 403 and not the catalogue's
+  // 404: the job is their own, so the reason tells them nothing new (#998).
+  if (
+    !mayExport(actor, definition) ||
+    (job.includesPersonal && !mayExportPersonal(actor.grants, definition))
+  ) {
+    throw new ForbiddenError({ messageKey: "transfer.export_forbidden" });
+  }
   const scope = resolveExportScope(definition, actor);
   const columnKeys = job.columnKeys as string[];
   const jobFilters = job.filters as Record<string, unknown>;

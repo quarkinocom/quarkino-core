@@ -2,7 +2,9 @@ import { Worker } from "bullmq";
 import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import { logger } from "../../logger.js";
-import { resolvePermissions } from "../../../services/authz/permission-resolver.js";
+import { permissionsInOrganization } from "../../../services/organization/organization-grants.js";
+import { holdsReportPermission } from "../../../services/reports/permission.js";
+import { getReport } from "../../../services/reports/registry.js";
 import { executePrepared, prepareRun } from "../../../services/reports/report.service.js";
 import {
   writeRunRecord,
@@ -51,7 +53,17 @@ export async function runReportJob(data: ReportRunJob): Promise<void> {
     request: asked,
   });
   try {
-    const grants = await resolvePermissions(data.actorId);
+    // Queued by a version that did not name it: refused, and never run with the
+    // rights the account holds at the root.
+    if (!data.organizationId) {
+      throw new Error("This run does not say which organisation it is for. Ask for it again.");
+    }
+    const grants = await permissionsInOrganization(data.actorId, data.organizationId);
+    // Named, because it can be acted on: ask for the right back.
+    const permission = getReport(data.key)?.permission;
+    if (permission && !holdsReportPermission(grants, permission)) {
+      throw new Error(`You no longer hold ${permission} in this organisation.`);
+    }
     const prepared = await prepareRun(
       {
         key: data.key,

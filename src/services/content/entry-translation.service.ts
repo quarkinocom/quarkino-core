@@ -331,7 +331,7 @@ export async function unlinkTranslation(
   return toEntryDTO(
     fresh,
     await resolveAdminActors([fresh.authorId, fresh.duplicatedByUserId]),
-    await withheldFieldsForActor(fresh.contentTypeId, actorId),
+    await withheldFieldsForActor(fresh.contentTypeId, actorId, access.organizationId),
     await machineFieldsWithStaleness(fresh),
   );
 }

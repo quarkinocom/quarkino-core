@@ -67,6 +67,7 @@ vi.mock("../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { asOperatorIn } = await import("../helpers/actors.js");
 const { bustFeatureStatesCache } = await import("../../src/lib/cache/feature-flags-cache.js");
 const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
 const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
@@ -77,6 +78,8 @@ const { createSchedule, fireExportSchedule, scanDueExportSchedules, SCHEDULED_EX
   await import("../../src/services/export/schedule.service.js");
 const { setDestinationDriverForTests, resetDestinationDriversForTests } =
   await import("../../src/services/export/destinations/registry.js");
+const { addTestExporters, getExporter, removeTestExporters } =
+  await import("../../src/services/export/registry.js");
 const { claimExportRun } =
   await import("../../src/repositories/export/export-schedule.repository.js");
 const { withRequestContext } = await import("../../src/lib/request-context.js");
@@ -419,6 +422,67 @@ describe("recurring exports (M57 T57.10, #370)", () => {
       expect(after.disabledReason).toContain("personal");
       expect(eventsSent()).toContain("export_schedule.disabled");
       expect(result.status).toBe("SKIPPED");
+    });
+
+    it("🔴 disables when the creator is no longer in the organisation, whatever they hold at the root (#222)", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      const shop = await prisma.organization.create({ data: { key: "shop", name: "Shop" } });
+      const target = await destination(who);
+      const created = await schedule(who, target.id);
+      // Made while they worked for the shop, which they no longer do.
+      await prisma.exportSchedule.update({
+        where: { id: created.id },
+        data: { organizationId: shop.id },
+      });
+
+      const colleague = await asOperatorIn(app, shop, ["users:manage", "personal_data:export"]);
+      const { email } = await prisma.user.findUniqueOrThrow({ where: { id: colleague.id } });
+
+      const { result } = await fire(created.id);
+      expect(result.status).toBe("SKIPPED");
+      expect(delivered).toHaveLength(0);
+      // Told: somebody of that organisation, who can set it up again.
+      expect(notifySpy.mock.calls.find(([key]) => key === "export_schedule.disabled")?.[2]).toEqual(
+        { organization: { id: shop.id, isRoot: false }, admin: [email] },
+      );
+      const after = await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } });
+      expect(after.isEnabled).toBe(false);
+      expect(after.disabledReason).toContain("no longer holds");
+    });
+
+    it("🔴 pauses, rather than failing every night, when the creator loses the list the rows come from", async () => {
+      // An exporter whose list is behind another capability than the export.
+      const base = getExporter("people.customers")!;
+      const split: typeof base = {
+        ...base,
+        key: "people.test_split",
+        scope: { ...base.scope, listPermission: "orders.list" },
+      };
+      addTestExporters([split]);
+      try {
+        const who = await operator([
+          "users:manage",
+          "personal_data:export",
+          "settings:manage",
+          "orders:manage",
+        ]);
+        const target = await destination(who);
+        const created = await schedule(who, target.id);
+        await prisma.exportSchedule.update({
+          where: { id: created.id },
+          data: { exporterKey: split.key },
+        });
+        await revoke(who, "orders:manage");
+
+        const { result } = await fire(created.id);
+        expect(result.status).toBe("SKIPPED");
+        expect(delivered).toHaveLength(0);
+        const after = await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } });
+        expect(after.isEnabled).toBe(false);
+        expect(after.disabledReason).toContain("orders.list");
+      } finally {
+        removeTestExporters([split.key]);
+      }
     });
 
     it("keeps delivering when the creator's authority is unchanged (AC2, AC3 control)", async () => {
