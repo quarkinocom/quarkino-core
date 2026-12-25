@@ -2680,9 +2680,22 @@ endpoints:
     dependsOn:
       - GET /me/orders/{id}
     settings:
-      - "rate limit: 10 / 10 minutes, bespoke, by IP"
-      - "failure budget: 10 / hour per phone and per email, keyed digest, in
-        Redis"
+      - "rate limit: 10 / 10 minutes, bespoke, by IP, shared with POST
+        /orders/lookup/phone"
+      - "failure budget: 30 / hour per email, keyed digest, in Redis"
+  - id: POST /orders/lookup/phone
+    method: POST
+    path: /orders/lookup/phone
+    tier: 2
+    area: orders
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - POST /orders/lookup
+    settings:
+      - "rate limit: 10 / 10 minutes, bespoke, by IP, shared with POST
+        /orders/lookup"
+      - "failure budget: 10 / hour per phone, keyed digest, in Redis"
       - auth_default_calling_code
   - id: GET /payments/methods
     method: GET

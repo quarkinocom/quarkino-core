@@ -4605,7 +4605,7 @@ export const BUNDLES: BundleDef[] = [
     effort: "S",
     areas: [],
     ids: ["GET /cart/suggestions"],
-    routes: [],
+    routes: ["src/routes/cart/cart.routes.ts"],
     focus:
       "The basket's suggestions: products saved together with its own, then products sharing its " +
       "collections and brands. The scenario class is WHOSE SHOP: every candidate and every card " +
