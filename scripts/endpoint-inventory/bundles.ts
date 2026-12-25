@@ -285,6 +285,21 @@ function currentState(assignment: Assignment, work: ExistingWorkView): string {
         ? "Every one already has a scenario document."
         : `${documented} of them already have a scenario document.`;
 
+  return `${head} ${docs}`;
+}
+
+/**
+ * What the suite already reaches of a bundle: `npm run gen:bundles -- --reach`
+ * prints it, and the document does not carry it.
+ *
+ * It was part of the `Current state` line until 2026-12-25. Counted from the
+ * test files, it made any new test able to turn the document stale, so a pull
+ * request that was right on its own was refused in the merge queue because the
+ * one before it had added a test. Asked for when a bundle is taken up, it is
+ * also never older than the question.
+ */
+export function reachOf(assignment: Assignment, work: ExistingWorkView): string {
+  const { endpoints } = assignment;
   let inTree = 0;
   let elsewhere = 0;
   for (const endpoint of endpoints) {
@@ -296,7 +311,7 @@ function currentState(assignment: Assignment, work: ExistingWorkView): string {
   const untouched = endpoints.length - inTree - elsewhere;
 
   if (inTree + elsewhere === 0) {
-    return `${head} ${docs} No test file in the suite reaches any of them — this bundle writes the first.`;
+    return "No test file in the suite reaches any of them — this bundle writes the first.";
   }
 
   const reached = [
@@ -318,7 +333,7 @@ function currentState(assignment: Assignment, work: ExistingWorkView): string {
   // done" by a lane that then has to go and disprove it. The qualifier costs
   // one clause and is printed 124 times.
   return (
-    `${head} ${docs} ${sentenceJoin(reached)} — read those before writing new files. ` +
+    `${sentenceJoin(reached)} — read those before writing new files. ` +
     `Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches ` +
     `every route it names.`
   );
