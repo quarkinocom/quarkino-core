@@ -166,3 +166,17 @@ describe("every tier refuses the same way (#26 AC7)", () => {
     expect(other.statusCode, "the second account shares the address, not the bucket").toBe(200);
   });
 });
+
+describe("a route's limiter is its own (#222)", () => {
+  it("🔒 routes that share a guard's array do not run each other's limiters", async () => {
+    // `/admin/users` keeps its guards in arrays, and one of its routes is metered.
+    // The limiter was pushed onto the shared array, so an edit was counted by the
+    // limiter of every route beside it, and the last of them named the ceiling.
+    const admin = await asAdmin(app, ["users:manage"]);
+    const headers = { cookie: admin.cookie };
+    const limitOf = async (method: "GET" | "PATCH", url: string) =>
+      (await app.inject({ method, url, headers, payload: {} })).headers["x-ratelimit-limit"];
+    expect(await limitOf("PATCH", `/admin/users/${admin.id}/email`)).toBe("30");
+    expect(await limitOf("PATCH", `/admin/users/${admin.id}`)).toBe("3");
+  });
+});
