@@ -11,6 +11,7 @@ import {
   STALE_SCAN_SWEEP_JOB,
 } from "../../src/lib/queue/queues.js";
 import { postUploadPolicyRegeneration } from "../../src/controllers/media/upload-policy.controller.js";
+import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.js";
 import { requeueStalePendingScans } from "../../src/services/media/scan/scan.service.js";
 import { processMediaScan } from "../../src/lib/queue/workers/media-scan.worker.js";
 import type { Job } from "bullmq";
@@ -114,6 +115,7 @@ describe("Q2 F-197: a policy's regeneration", () => {
     const request = {
       params: { id: policy.id },
       user: { userId: "actor-1" },
+      adminUser: { id: "actor-1", organization: { id: ROOT_ORGANIZATION_ID }, grants: [] },
       headers: {},
       query: {},
     } as unknown as FastifyRequest<{ Params: { id: string } }>;
