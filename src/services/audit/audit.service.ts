@@ -814,6 +814,12 @@ export const AuditAction = {
   HelpdeskDepartmentSettingsUpdated: "helpdesk.department_settings.updated",
   /** #182 C12 — the retention backstop purged an organisation's open guest conversations, silent past the window: how many. */
   HelpdeskGuestBackstopPurged: "helpdesk.conversations.backstop_purged",
+  /** #183 D6 — an operator ended a live chat: which session, and whether it was missed. */
+  HelpdeskChatEnded: "helpdesk.chat.ended",
+  /** #183 D6 — a live chat was handed to another agent or team: the places and the session's states, never the note. */
+  HelpdeskConversationTransferred: "helpdesk.conversation.transferred",
+  /** #183 D6 — a chat became a ticket on the same conversation: its number, and the session it ended. */
+  HelpdeskConversationConvertedToTicket: "helpdesk.conversation.converted_to_ticket",
 } as const;
 
 /**

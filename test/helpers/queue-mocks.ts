@@ -112,6 +112,8 @@ export function makeQueueMocks() {
     HELPDESK_REPUBLISH_JOB: "helpdesk.republish",
     HELPDESK_NOTIFY_REQUESTER_JOB: "helpdesk.notify-requester",
     HELPDESK_NOTIFY_TEAM_JOB: "helpdesk.notify-team",
+    scheduleHelpdeskChatIdle: vi.fn(),
+    HELPDESK_CHAT_IDLE_JOB: "helpdesk.chat-idle",
     unscheduleJob: vi.fn(),
   };
 }

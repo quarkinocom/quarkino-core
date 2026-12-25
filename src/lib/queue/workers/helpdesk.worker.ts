@@ -2,6 +2,7 @@ import { Worker, type Job } from "bullmq";
 import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import {
+  HELPDESK_CHAT_IDLE_JOB,
   HELPDESK_NOTIFY_REQUESTER_JOB,
   HELPDESK_NOTIFY_TEAM_JOB,
   HELPDESK_REPUBLISH_JOB,
@@ -12,6 +13,7 @@ import { runRequesterEmail } from "../../../services/helpdesk/notify/requester-e
 import { runTeamNotice } from "../../../services/helpdesk/notify/dispatcher.js";
 import { runHelpdeskRepublish } from "../../../services/helpdesk/realtime/republish.js";
 import { runHelpdeskRetention } from "../../../services/helpdesk/lifecycle/retention.js";
+import { runChatIdleSweep } from "../../../services/helpdesk/chat/lifecycle/idle.service.js";
 import { runDepartedSweep } from "../../../services/helpdesk/routing/departed.service.js";
 import { runRouteJob } from "../../../services/helpdesk/routing/routing.service.js";
 import {
@@ -36,6 +38,8 @@ import {
  *   may no longer work it still owns;
  * - `helpdesk.retention`, nightly: the closed purge and the guest backstop
  *   (#182 C12).
+ * - `helpdesk.chat-idle`, every minute: a quiet chat's warning and end, and
+ *   the close of one past its reopen window (#183 D6).
  *
  * `concurrency: 1`: a sweep that overlapped itself would publish one row
  * twice. Harmless, since a client de-duplicates by id and `rev`, but noise.
@@ -76,6 +80,10 @@ export async function processHelpdeskJob(job: Job): Promise<void> {
   }
   if (job.name === HELPDESK_RETENTION_JOB) {
     await runHelpdeskRetention();
+    return;
+  }
+  if (job.name === HELPDESK_CHAT_IDLE_JOB) {
+    await runChatIdleSweep();
     return;
   }
   throw new Error(`helpdesk worker: no handler for job "${job.name}"`);

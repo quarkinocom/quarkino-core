@@ -412,3 +412,10 @@ export const HELPDESK_UNASSIGN_DEPARTED_INTERVAL_MS = 24 * 60 * 60 * 1000;
  * backstop's notices and purge, whose own clock is counted in days.
  */
 export const HELPDESK_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * #183 D6 (livechat-technical §4.5, §7): how often `helpdesk.chat-idle` runs:
+ * the idle warning, the idle end, and the close of a chat past its reopen
+ * window, whose own clocks are counted in minutes.
+ */
+export const HELPDESK_CHAT_IDLE_INTERVAL_MS = 60 * 1000;

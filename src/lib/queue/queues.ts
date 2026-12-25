@@ -816,6 +816,18 @@ export async function scheduleHelpdeskRetention(everyMs: number): Promise<void> 
   );
 }
 
+/** The chat's idle sweep (#183 D6): the warning, the idle end, and the close past the reopen window. */
+export const HELPDESK_CHAT_IDLE_JOB = "helpdesk.chat-idle";
+
+/** Install the chat's idle sweep (idempotent). */
+export async function scheduleHelpdeskChatIdle(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-chat-idle",
+    { every: everyMs },
+    { name: "helpdesk.chat-idle", data: {}, opts: { removeOnComplete: true, removeOnFail: 100 } },
+  );
+}
+
 /**
  * Remove one job scheduler (M70 T70.5). A scheduler is state in Redis, not in
  * the process that installed it: one installed while a module was enabled keeps

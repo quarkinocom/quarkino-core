@@ -59,6 +59,9 @@ export const ROUTE_AUTHORIZATION: Readonly<Record<string, Undeclared>> = {
   // bulk its action's verb; each in the handler, then the conversation's scope.
   "/admin/helpdesk/conversations/:id/assign": "target",
   "/admin/helpdesk/conversations/bulk": "target",
+  // #183 D6: a chat's transfer is "either" too (§3.2): `helpdesk:assign`, or
+  // `helpdesk:work` handing over the chat one serves, decided under the lock.
+  "/admin/helpdesk/conversations/:id/transfer": "target",
 };
 
 /** What the table says of a route's url, or `undefined` where it says nothing. */

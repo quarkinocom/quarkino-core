@@ -140,6 +140,13 @@ describe("the override classification (#153)", () => {
     // How long an agent's answer waits before the requester is emailed is the
     // organisation's own pace of work; the requester email reads it for the
     // conversation's organisation.
+    //
+    // #183 D6 raises it from 48 to 51 with `helpdesk_chat_idle_minutes`,
+    // `helpdesk_chat_idle_warning_minutes` and `helpdesk_chat_reopen_minutes`.
+    // How long a live chat may go quiet, how early its visitor is warned, and
+    // how long after its end a message continues it are the organisation's own
+    // service promise to its visitors; the idle sweep and the reopen read them
+    // for the chat's organisation (`chat/lifecycle/settings.ts`).
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -150,6 +157,9 @@ describe("the override classification (#153)", () => {
       "favicon",
       "font_family",
       "governing_law",
+      "helpdesk_chat_idle_minutes",
+      "helpdesk_chat_idle_warning_minutes",
+      "helpdesk_chat_reopen_minutes",
       "helpdesk_email_delay_seconds",
       "helpdesk_guest_tickets_enabled",
       "helpdesk_intake_forms",
