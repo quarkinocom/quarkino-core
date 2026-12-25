@@ -1,0 +1,24 @@
+meta {
+  name: Declare the caller ONLINE, AWAY or OFFLINE
+  type: http
+  seq: 29
+}
+
+put {
+  url: {{baseUrl}}/admin/helpdesk/me/status
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/helpdesk/me/status
+  Tier: authenticated-write · Auth: admin
+}

@@ -60,6 +60,11 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the guest's conversation a link is about to be issued for (#182 C6), by an id the caller " +
     "has already resolved: the conversation a guest just opened, or one an operator reached " +
     "through their own scope (C5b's re-send). It reads only a guest's, never an account's.",
+  // --- #182 C11: the timed status sweeps -----------------------------------
+  "src/repositories/helpdesk/auto-status.repository.ts → organizationsWithStatus":
+    "the worker's sweep (#182 C11, auto-close and pending auto-solve) runs for no organisation: " +
+    "it reads which organisations hold a ticket in one status, ids only, so that it reads each " +
+    "one's own window and then its candidates through `whereForOrg` in that organisation.",
   "src/repositories/helpdesk/guest-link.repository.ts → findLiveGuestLink":
     "a guest link by the hash of its token (#182 C6). The token is the credential and names " +
     "its organisation and conversation; nothing narrows it before it is read, as a session " +

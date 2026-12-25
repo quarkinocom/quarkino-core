@@ -14,8 +14,8 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `commerce`   | `content`, `wallet`, `payments` | 5        | 36           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| `helpdesk`   | —                               | 1        | 6            | 1       | 4         |
-| **all**      |                                 | 38       | 189          | 31      | 34        |
+| `helpdesk`   | —                               | 1        | 8            | 1       | 6         |
+| **all**      |                                 | 38       | 191          | 31      | 36        |
 
 ### `kernel` — The kernel
 
@@ -414,7 +414,7 @@ Tickets and live chat: conversations between a requester and an organisation's s
 - **Depends on:** the kernel only
 - **Features (1):** `helpdesk_tickets`
 
-**Route groups (6)**
+**Route groups (8)**
 
 | Scope  | Mounted at        | Feature gate       | Plugin                            |
 | ------ | ----------------- | ------------------ | --------------------------------- |
@@ -422,6 +422,8 @@ Tickets and live chat: conversations between a requester and an organisation's s
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskTicketRoutes`       |
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskAgentRoutes`        |
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskSettingsRoutes`     |
+| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskCannedReplyRoutes`  |
+| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskGuestLinkRoutes`    |
 | me     | `/me/helpdesk`    | `helpdesk_tickets` | `requesterRoutes`                 |
 | public | `/helpdesk`       | `helpdesk_tickets` | `requesterGuestRoutes`            |
 
@@ -429,9 +431,11 @@ Tickets and live chat: conversations between a requester and an organisation's s
 
 - `helpdesk` (`startHelpdeskWorker`)
 
-**Schedules (4)**
+**Schedules (6)**
 
 - `helpdesk-republish` on the `helpdesk` queue
 - `helpdesk-route` on the `helpdesk` queue
 - `helpdesk-unassign-departed` on the `helpdesk` queue
 - `helpdesk-retention` on the `helpdesk` queue
+- `helpdesk-auto-close` on the `helpdesk` queue
+- `helpdesk-pending-auto-solve` on the `helpdesk` queue

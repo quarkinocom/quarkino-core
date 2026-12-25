@@ -96,6 +96,10 @@ const RESOLVED_WRITERS: Readonly<Record<string, string>> = {
     "the realtime publisher (#182 C9), after the write committed: the state of the conversation " +
     "it changed, said only on that conversation's own topics, whose audiences admit a reader " +
     "through the same predicate; it answers no request",
+  "src/repositories/helpdesk/canned-reply.repository.ts::findFillContext":
+    "#182 C11: the name and number a canned reply's placeholders are filled from, on the conversation the desk write resolved through `writable` first, in its own organisation",
+  "src/repositories/helpdesk/requester.repository.ts::findGuestConversationForLink":
+    "#182 C11: the guest link the operator's re-send mints, on the conversation the handler resolved through `findVisibleConversation` first",
   "src/repositories/helpdesk/notify.repository.ts::findNoticeConversation":
     "C10's notices: the conversation the handler resolved and wrote, read after the commit; nothing of it is answered, and each operator told is held to `canSee` on their own scope",
 };
@@ -117,6 +121,11 @@ const NAMES_NONE = new Set([
   "PUT /me/status",
   "GET /departments/:id/settings",
   "PUT /departments/:id/settings",
+  // #182 C11: the organisation's canned replies: no conversation in them.
+  "GET /canned-replies",
+  "POST /canned-replies",
+  "PATCH /canned-replies/:id",
+  "DELETE /canned-replies/:id",
 ]);
 
 function filesUnder(dir: string): string[] {

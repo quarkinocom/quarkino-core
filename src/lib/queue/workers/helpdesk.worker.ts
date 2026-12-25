@@ -2,7 +2,9 @@ import { Worker, type Job } from "bullmq";
 import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import {
+  HELPDESK_AUTO_CLOSE_JOB,
   HELPDESK_NOTIFY_REQUESTER_JOB,
+  HELPDESK_PENDING_AUTO_SOLVE_JOB,
   HELPDESK_NOTIFY_TEAM_JOB,
   HELPDESK_REPUBLISH_JOB,
   HELPDESK_RETENTION_JOB,
@@ -12,6 +14,10 @@ import { runRequesterEmail } from "../../../services/helpdesk/notify/requester-e
 import { runTeamNotice } from "../../../services/helpdesk/notify/dispatcher.js";
 import { runHelpdeskRepublish } from "../../../services/helpdesk/realtime/republish.js";
 import { runHelpdeskRetention } from "../../../services/helpdesk/lifecycle/retention.js";
+import {
+  runAutoClose,
+  runPendingAutoSolve,
+} from "../../../services/helpdesk/ticket/auto-status.service.js";
 import { runDepartedSweep } from "../../../services/helpdesk/routing/departed.service.js";
 import { runRouteJob } from "../../../services/helpdesk/routing/routing.service.js";
 import {
@@ -35,7 +41,10 @@ import {
  * - `helpdesk.unassign-departed` (#182 C8), which gives back what somebody who
  *   may no longer work it still owns;
  * - `helpdesk.retention`, nightly: the closed purge and the guest backstop
- *   (#182 C12).
+ *   (#182 C12);
+ * - `helpdesk.auto-close` and `helpdesk.pending-auto-solve`, hourly: a solved
+ *   ticket closed, a quiet pending one solved, after each organisation's
+ *   window (#182 C11).
  *
  * `concurrency: 1`: a sweep that overlapped itself would publish one row
  * twice. Harmless, since a client de-duplicates by id and `rev`, but noise.
@@ -76,6 +85,14 @@ export async function processHelpdeskJob(job: Job): Promise<void> {
   }
   if (job.name === HELPDESK_RETENTION_JOB) {
     await runHelpdeskRetention();
+    return;
+  }
+  if (job.name === HELPDESK_AUTO_CLOSE_JOB) {
+    await runAutoClose();
+    return;
+  }
+  if (job.name === HELPDESK_PENDING_AUTO_SOLVE_JOB) {
+    await runPendingAutoSolve();
     return;
   }
   throw new Error(`helpdesk worker: no handler for job "${job.name}"`);

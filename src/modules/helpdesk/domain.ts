@@ -1,4 +1,5 @@
 import type { Contributions } from "../contributions.js";
+import { HELPDESK_DOMAIN_EVENTS } from "./public/events.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
 import {
   helpdeskAgentProfilesSection,
@@ -16,6 +17,7 @@ import { helpdeskRetentionEvents } from "../../services/helpdesk/lifecycle/event
 import { HELPDESK_MERGE_STEPS } from "../../services/helpdesk/lifecycle/merge.js";
 import { helpdeskFilesRemoved } from "../../services/helpdesk/lifecycle/organization-delete.js";
 import { helpdeskThreadEvents } from "../../services/helpdesk/notify/events.js";
+import { helpdeskAutoStatusEvents } from "../../services/helpdesk/ticket/auto-status-events.js";
 import {
   helpdeskAttachmentDoor,
   helpdeskAttachmentPolicy,
@@ -51,6 +53,8 @@ export const HELPDESK_DOMAIN = {
   // helpdesk depends on the kernel and not on engagement, which keeps forms.
   // #182 C8: a membership or a team place changed: release what they may no longer work.
   eventHandlers: [ticketFromFormHandler, unassignDepartedHandler],
+  // #182 C11 (D-011 §9.3): what the helpdesk states, to its handlers and to webhooks.
+  domainEvents: [...HELPDESK_DOMAIN_EVENTS],
   // #182 C6: what a guest is emailed (their link), and a message's files: the
   // policy they are accepted under, what an upload is for, and the door that
   // decides who reads one.
@@ -61,6 +65,8 @@ export const HELPDESK_DOMAIN = {
     ...helpdeskRequesterEvents,
     ...helpdeskThreadEvents,
     ...helpdeskRetentionEvents,
+    // #182 C11: a pending ticket solved for want of an answer.
+    ...helpdeskAutoStatusEvents,
   ],
   uploadPolicies: [helpdeskAttachmentPolicy],
   assetIntents: [helpdeskMessageIntent],

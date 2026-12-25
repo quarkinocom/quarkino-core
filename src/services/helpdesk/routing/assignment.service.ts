@@ -15,6 +15,7 @@ import { publishAndMark } from "../realtime/republish.js";
 import { publishAssignmentMoved } from "../realtime/state-events.js";
 import { departmentActiveForMove } from "../../../repositories/helpdesk/routing.repository.js";
 import { requestRouting } from "./triggers.js";
+import { stateTicketAssigned } from "../events/emit.js";
 
 /**
  * Who owns a conversation, and which team holds it (#182 C5b, D-011 §4.2,
@@ -167,6 +168,8 @@ async function writeMove(
     throw claimLost();
   }
   move.changed = true;
+  // #182 C11: `helpdesk.ticket.assigned`, with the move.
+  await stateTicketAssigned(tx, { ...move, ...to });
   if (conversation.isOpen) {
     const { message } = await appendMessageInTransaction(tx, {
       conversationId: conversation.id,

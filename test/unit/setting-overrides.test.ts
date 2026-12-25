@@ -143,6 +143,12 @@ describe("the override classification (#153)", () => {
     // How long an agent's answer waits before the requester is emailed is the
     // organisation's own pace of work; the requester email reads it for the
     // conversation's organisation.
+    //
+    // #182 C11 raises it from 48 to 50 with `helpdesk_auto_close_days` and
+    // `helpdesk_pending_auto_solve_days`. How long a solved ticket stays
+    // reopenable, and how long a pending one waits for its requester, are each
+    // organisation's own way of working; the two jobs read them for the
+    // ticket's organisation.
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -153,9 +159,11 @@ describe("the override classification (#153)", () => {
       "favicon",
       "font_family",
       "governing_law",
+      "helpdesk_auto_close_days",
       "helpdesk_email_delay_seconds",
       "helpdesk_guest_tickets_enabled",
       "helpdesk_intake_forms",
+      "helpdesk_pending_auto_solve_days",
       "helpdesk_unrouted_visible_to",
       "i18n_missing_default_locale_alert",
       "i18n_ops_locale",

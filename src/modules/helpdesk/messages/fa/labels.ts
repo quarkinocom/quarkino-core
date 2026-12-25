@@ -7,15 +7,22 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_capability.helpdesk.reports": "خواندن گزارش‌های میز پشتیبانی",
   "helpdesk_capability.helpdesk.work": "کار در صف‌های میز پشتیبانی",
   "helpdesk_event.helpdesk.assigned.label": "گفتگوی پشتیبانی به شما واگذار شد",
-  "helpdesk_event.helpdesk.guest_purge_notice.label": "گفتگوهای باز مهمان که پاک خواهند شد (عملیات)",
+  "helpdesk_event.helpdesk.guest_purge_notice.label":
+    "گفتگوهای باز مهمان که پاک خواهند شد (عملیات)",
   "helpdesk_event.helpdesk.reply_waiting.label": "پاسخ پشتیبانی در انتظار شماست",
   "helpdesk_event.helpdesk.reply_waiting_guest.label": "پاسخ پشتیبانی در انتظار شماست (مهمان)",
   "helpdesk_event.helpdesk.requester_replied.label": "درخواست‌کننده پاسخ داد",
+  "helpdesk_event.helpdesk.ticket_auto_solved.label":
+    "تیکت پشتیبانی به‌خاطر بی‌پاسخ ماندن حل‌شده شد",
+  "helpdesk_event.helpdesk.ticket_auto_solved_guest.label":
+    "تیکت پشتیبانی به‌خاطر بی‌پاسخ ماندن حل‌شده شد (مهمان)",
   "helpdesk_event.helpdesk.ticket_received.label": "تیکت پشتیبانی دریافت شد",
   "helpdesk_feature.helpdesk_tickets.description":
     "درخواست‌کنندگان تیکت‌های پشتیبانی خود را باز می‌کنند، می‌خوانند و پاسخ می‌دهند: با ورود، در حساب خود، و به‌عنوان مهمان با پیوندی که برایشان ایمیل شده است.",
   "helpdesk_feature.helpdesk_tickets.label": "تیکت‌های پشتیبانی",
   "helpdesk_setting.group.helpdesk": "میز پشتیبانی",
+  "helpdesk_setting.helpdesk_auto_close_days.label":
+    "روزهایی که تیکت حل‌شدهٔ پشتیبانی پیش از بسته شدن قابل بازگشایی می‌ماند",
   "helpdesk_setting.helpdesk_email_delay_seconds.label":
     "ثانیه‌هایی که پاسخ کارشناس پیش از ایمیل به درخواست‌کننده صبر می‌کند",
   "helpdesk_setting.helpdesk_guest_link_days.label":
@@ -24,6 +31,8 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
     "بازدیدکنندگان بدون حساب می‌توانند تیکت پشتیبانی باز کنند",
   "helpdesk_setting.helpdesk_intake_forms.label":
     "فرم‌هایی که ارسالشان تیکت پشتیبانی باز می‌کند (شناسهٔ فرم‌ها، هر کدام در یک خط)",
+  "helpdesk_setting.helpdesk_pending_auto_solve_days.label":
+    "روزهایی که تیکت در انتظار پشتیبانی پیش از حل‌شده شدن منتظر پاسخ می‌ماند (۰: هرگز)",
   "helpdesk_setting.helpdesk_retention_days.label":
     "روزهایی که گفتگوی بستهٔ پشتیبانی نگه داشته می‌شود (۳۰ یا بیشتر)",
   "helpdesk_setting.helpdesk_unrouted_visible_to.label":

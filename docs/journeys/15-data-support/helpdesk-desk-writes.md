@@ -77,6 +77,10 @@ the thread reaches the desk at least once. A claim notifies nobody: the claimer 
 1. Write → `POST …/messages { body, visibility: PUBLIC | INTERNAL, clientMessageId, basedOnSeq: n }`
    → 201 `{ message, ticket }`. A retry with the same `clientMessageId` answers 200 with the same.
 2. Optionally with `setStatus` (`OPEN`, `PENDING`, `ON_HOLD`, `SOLVED`): the ticket moves with it.
+   From a canned reply ([helpdesk-canned-replies.md](helpdesk-canned-replies.md)), with its
+   `cannedReplyId`: the composer sends the reply's text as `body`, and the server fills its
+   `{{requester.name}}`, `{{agent.name}}` and `{{conversation.number}}` from the conversation and
+   the operator before it is stored (#182 C11).
 3. Within ten minutes, the note's author may correct it → `PATCH …/messages/{mid} { body }`.
 
 **Result.** The message at the next `seq`. A public reply is the requester's to read, with the
@@ -90,6 +94,8 @@ operator named by first and last name only; a note never reaches the requester.
 | The ticket was auto-closed after SOLVED   | 409 `helpdesk.closed_read_only`         | "Closed"                     | A new ticket        |
 | `setStatus` on a CLOSED ticket            | 409 `helpdesk.invalid_transition`       | "Closed tickets stay closed" | A new ticket        |
 | Editing a note after ten minutes          | 409 `helpdesk.note_not_editable`        | "Too late to edit"           | Write another note  |
+| A canned reply they may not use           | 404 `helpdesk.canned_reply_not_found`   | "That reply is gone"         | Pick another        |
+| A canned reply filled past a message      | 422 `helpdesk.canned_reply_too_long`    | The composer marked          | Shorten it          |
 | Editing a public reply, or another's note | 409; 403 `helpdesk.not_message_author`  | No edit button               | —                   |
 
 **What else changes.** The first public reply sets the ticket's `firstResponseAt`. The message is
@@ -105,6 +111,16 @@ ones once it is delivered. A note notifies nobody.
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
+Two sweeps move a ticket with nobody acting (#182 C11, hourly): a ticket SOLVED for
+`helpdesk_auto_close_days` (4; the organisation's own) is CLOSED, and its conversation with it; a
+ticket PENDING with no public agent reply and no change for `helpdesk_pending_auto_solve_days` (7;
+the organisation's own, 0 off) is SOLVED, with an internal system event in the thread, and the
+requester is emailed that it was (`helpdesk.ticket_auto_solved`, a guest's with a new link:
+`helpdesk.ticket_auto_solved_guest`). A reply or a move that lands while a sweep runs wins: the
+sweep re-reads the ticket under its lock and leaves it. Each move is a webhook
+(`helpdesk.ticket.statusChanged`, with `helpdesk.ticket.created`, `.assigned` and
+`helpdesk.message.created` for a public message: ids, the organisation, the number and statuses,
+never the requester's name, address or words).
 
 **Can it be taken back.** A note, for ten minutes. A public reply, never: a moderator may redact it.
 A note's edit reaches the open desks as `desk.message_updated`, with its new body and `rev`.

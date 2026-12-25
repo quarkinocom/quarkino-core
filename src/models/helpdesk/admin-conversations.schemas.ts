@@ -485,6 +485,13 @@ export const postMessageBodySchema = {
     },
     force: { type: "boolean", description: "Send the public reply even though it is stale." },
     setStatus: setStatusSchema,
+    cannedReplyId: {
+      ...ID,
+      description:
+        "#182 C11: the canned reply `body` came from, as the composer left it. Its placeholders " +
+        "(`{{requester.name}}`, `{{agent.name}}`, `{{conversation.number}}`) are filled from the " +
+        "conversation; a reply the caller cannot use here is 404 `helpdesk.canned_reply_not_found`.",
+    },
   },
   required: ["body", "visibility", "clientMessageId"],
 } as const;

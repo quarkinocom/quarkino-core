@@ -232,6 +232,34 @@
       "since": "1.0.0"
     },
     {
+      "id": "helpdesk.message.created",
+      "kind": "event",
+      "owner": "helpdesk",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "helpdesk.ticket.assigned",
+      "kind": "event",
+      "owner": "helpdesk",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "helpdesk.ticket.created",
+      "kind": "event",
+      "owner": "helpdesk",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
+      "id": "helpdesk.ticket.statusChanged",
+      "kind": "event",
+      "owner": "helpdesk",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "kernel.account.addressProved",
       "kind": "decoratable",
       "owner": "kernel",

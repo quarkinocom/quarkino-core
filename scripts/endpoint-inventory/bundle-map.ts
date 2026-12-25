@@ -4528,4 +4528,32 @@ export const BUNDLES: BundleDef[] = [
       "A member who may no longer work a conversation has it given back to its team's queue.",
     ],
   },
+  {
+    id: "T30.248",
+    title: "The helpdesk: canned replies, and a guest's new link",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /admin/helpdesk/canned-replies",
+      "POST /admin/helpdesk/canned-replies",
+      "PATCH /admin/helpdesk/canned-replies/{id}",
+      "DELETE /admin/helpdesk/canned-replies/{id}",
+      "POST /admin/helpdesk/tickets/{conversationId}/guest-link",
+    ],
+    routes: [
+      "src/routes/helpdesk/admin-canned-replies.routes.ts",
+      "src/routes/helpdesk/admin-guest-link.routes.ts",
+    ],
+    focus:
+      "An organisation's own answers, and a guest's way back in (#182 C11, ADR D-011 §9.1). The " +
+      "scenario class is WHOSE IS IT: a personal reply is its owner's alone, a shared one its " +
+      "organisation's or its team's, and a new link goes only to the address the conversation holds.",
+    extraAcs: [
+      "A placeholder is filled from the conversation, never from the requester's account.",
+      "A new link that was not emailed is dropped, and the guest's old link keeps working.",
+      "No organisation lists, uses or reuses another organisation's canned reply.",
+    ],
+  },
 ];

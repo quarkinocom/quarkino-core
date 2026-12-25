@@ -1,4 +1,6 @@
 import {
+  HELPDESK_AUTO_CLOSE_INTERVAL_MS,
+  HELPDESK_PENDING_AUTO_SOLVE_INTERVAL_MS,
   HELPDESK_REPUBLISH_INTERVAL_MS,
   HELPDESK_RETENTION_INTERVAL_MS,
   HELPDESK_ROUTE_INTERVAL_MS,
@@ -6,7 +8,9 @@ import {
 } from "../../config/constants.js";
 import { QueueName } from "../../lib/queue/queue-names.js";
 import {
+  scheduleHelpdeskAutoClose,
   scheduleHelpdeskDepartedSweep,
+  scheduleHelpdeskPendingAutoSolve,
   scheduleHelpdeskRepublish,
   scheduleHelpdeskRetention,
   scheduleHelpdeskRouteSweep,
@@ -20,6 +24,8 @@ import adminHelpdeskConversationRoutes from "../../routes/helpdesk/admin-convers
 import adminHelpdeskTicketRoutes from "../../routes/helpdesk/admin-tickets.routes.js";
 import adminHelpdeskAgentRoutes from "../../routes/helpdesk/admin-agent.routes.js";
 import adminHelpdeskSettingsRoutes from "../../routes/helpdesk/admin-settings.routes.js";
+import adminHelpdeskCannedReplyRoutes from "../../routes/helpdesk/admin-canned-replies.routes.js";
+import adminHelpdeskGuestLinkRoutes from "../../routes/helpdesk/admin-guest-link.routes.js";
 import { defineModule } from "../define.js";
 import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
 import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
@@ -43,6 +49,10 @@ export const helpdeskModule = defineModule({
     // #182 C8: the operator's own status and heartbeat, and a team's routing settings.
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskAgentRoutes },
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskSettingsRoutes },
+    // #182 C11: the organisation's canned replies.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskCannedReplyRoutes },
+    // #182 C11: a guest's new link to their ticket, sent by an operator.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskGuestLinkRoutes },
 
     // #182 C6: a requester's own tickets, signed in and as a guest.
     { scope: "me", prefix: "/me/helpdesk", feature: "helpdesk_tickets", plugin: requesterRoutes },
@@ -91,6 +101,25 @@ export const helpdeskModule = defineModule({
         "a window the instance promised is kept whatever the switches say: a conversation " +
         "closed past it, or a guest's left open and silent past it, goes with its files " +
         "while the tickets and the chat are off, as it would with them on.",
+    },
+    // #182 C11 (`ticketing-technical.md` §8): the ticket's two timed moves.
+    {
+      key: "helpdesk-auto-close",
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskAutoClose(HELPDESK_AUTO_CLOSE_INTERVAL_MS),
+      alwaysRuns:
+        "an operator's desk works tickets whether or not requesters may open their own, so a " +
+        "solved ticket is owed its close after the organisation's window while the module runs; " +
+        "nothing but tickets SOLVED past `helpdesk_auto_close_days` is touched.",
+    },
+    {
+      key: "helpdesk-pending-auto-solve",
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskPendingAutoSolve(HELPDESK_PENDING_AUTO_SOLVE_INTERVAL_MS),
+      alwaysRuns:
+        "a ticket left PENDING by an operator is owed its solve after the organisation's window " +
+        "whatever the requester-side switch says; an organisation that wants none sets " +
+        "`helpdesk_pending_auto_solve_days` to 0, and the email is the feature's to send or skip.",
     },
   ],
 });

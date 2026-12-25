@@ -116,6 +116,10 @@ export function makeQueueMocks() {
     scheduleHelpdeskDepartedSweep: vi.fn(),
     scheduleHelpdeskRetention: vi.fn(),
     HELPDESK_RETENTION_JOB: "helpdesk.retention",
+    scheduleHelpdeskAutoClose: vi.fn(),
+    HELPDESK_AUTO_CLOSE_JOB: "helpdesk.auto-close",
+    scheduleHelpdeskPendingAutoSolve: vi.fn(),
+    HELPDESK_PENDING_AUTO_SOLVE_JOB: "helpdesk.pending-auto-solve",
     unscheduleJob: vi.fn(),
   };
 }

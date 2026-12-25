@@ -943,6 +943,11 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
 - **Follow, spam, bulk**: `POST`/`DELETE …/participants`; `…/spam { isSpam }` (`moderate`);
   `POST /conversations/bulk { action, ids, params }` answers one result per id: show the failures
   beside their rows, never as one error.
+- **A guest's new link** (#182 C11): on a guest's ticket (no `requesterUserId`, an address), a
+  "Send a new link" action → `POST /admin/helpdesk/tickets/{conversationId}/guest-link` → 201
+  `{ guestLink: { expiresAt } }`; say "Sent; the older links no longer open the ticket". A 503
+  `helpdesk.guest_link_not_sent` means no email went and the guest's current link still works; a
+  422 `helpdesk.not_a_guest_ticket` means hide the action. Limited to 10 in ten minutes.
 - **A new ticket for somebody**: `POST /admin/helpdesk/tickets`, for an account (`userId`) or a guest
   address. The address is never matched to an account. A seller's operator may name only a customer
   the seller already knows (an accepted membership, or a conversation here the customer wrote in);
@@ -976,6 +981,21 @@ second tab beat first; wait `Retry-After`. Show "connecting" while `status` is `
 `PUT …/settings { routingStrategy }`. Explain each: `manual` (agents claim), `round_robin` (the
 available member assigned longest ago), `least_loaded` (the one with the fewest open conversations).
 A 422 `helpdesk.routing_strategy_unknown` means the picker is stale: reload it.
+
+### `helpdesk-canned-replies`
+
+**Nav** a Canned replies tab of the helpdesk (`helpdesk:work` for one's own; `helpdesk:configure` for
+the organisation's and the teams'), and the composer's `/` picker (#182 C11). The list is
+`GET /admin/helpdesk/canned-replies` (`q`, `kind=personal|shared`, `departmentId`, sort `shortcut`,
+`title`, `updatedAt`): each row says `shared`, its team, and `editable`, which is the whole rule for
+showing edit and delete. A form `{ shortcut, title, body per language, shared, departmentId }` posts
+to the list and `PATCH`es `…/{id}`; a team needs "shared" on (422
+`helpdesk.canned_team_needs_shared`); a 409 `helpdesk.canned_shortcut_taken` marks the shortcut.
+Offer the three placeholders as chips (`{{requester.name}}`, `{{agent.name}}`,
+`{{conversation.number}}`) and preview them with the conversation the composer has open; the server
+fills them when the reply is sent with `cannedReplyId` on `POST …/messages`. Show the body in the
+conversation's language, falling back to the instance's. Delete (`DELETE …/{id}`, 204) asks once: a
+message already sent keeps its words.
 
 ### `ugc`
 

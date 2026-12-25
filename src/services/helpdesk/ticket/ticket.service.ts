@@ -1,6 +1,7 @@
 import type { Prisma } from "../../../generated/prisma/client.js";
 import type { HelpdeskTicketStatus } from "../../../generated/prisma/enums.js";
 import * as tickets from "../../../repositories/helpdesk/ticket.repository.js";
+import { stateTicketCreated, stateTicketStatusChanged } from "../events/emit.js";
 import { nextStatus, type StatusOutcome, type TicketEvent } from "./ticket-status.js";
 
 /**
@@ -43,7 +44,7 @@ export async function openTicket(tx: Prisma.TransactionClient, input: OpenTicket
     );
   }
   const number = await tickets.takeTicketNumber(tx, organizationId);
-  return tickets.insertTicket(tx, {
+  const ticket = await tickets.insertTicket(tx, {
     conversationId: input.conversationId,
     organizationId,
     number,
@@ -51,6 +52,9 @@ export async function openTicket(tx: Prisma.TransactionClient, input: OpenTicket
     ...(input.priority ? { priority: input.priority } : {}),
     ...(input.source ? { sourceType: input.source.type, sourceId: input.source.id } : {}),
   });
+  // #182 C11: `helpdesk.ticket.created`, with it.
+  await stateTicketCreated(tx, ticket);
+  return ticket;
 }
 
 export type TicketRow = Awaited<ReturnType<typeof tickets.findTicket>>;
@@ -105,6 +109,10 @@ export async function applyTicketEvent(
     Object.keys(data).length > 0
       ? await tickets.updateTicket(tx, conversationId, data)
       : await tickets.findTicket(tx, conversationId);
+  // #182 C11: `helpdesk.ticket.statusChanged`, with the move.
+  if (outcome.kind === "change" && ticket) {
+    await stateTicketStatusChanged(tx, ticket, current.status, outcome.t.to);
+  }
   return { ...outcome, ticket, from: current.status };
 }
 

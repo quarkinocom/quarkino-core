@@ -47,4 +47,16 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
     "“{strategy}” is not a routing strategy this helpdesk offers. Choose one of those listed.",
   "helpdesk.heartbeat_too_frequent":
     "Heartbeats are taken at most once every 10 seconds. Keep the cadence the desk was given.",
+
+  // #182 C11: canned replies and the operator's guest link.
+  "helpdesk.canned_reply_not_found": "Canned reply not found.",
+  "helpdesk.canned_shortcut_taken":
+    "This shortcut is already used by another reply. Choose another.",
+  "helpdesk.canned_team_needs_shared": "Only a shared reply can be limited to a team.",
+  "helpdesk.canned_reply_too_long":
+    "With its placeholders filled, this message is longer than a message may be. Shorten it.",
+  "helpdesk.not_a_guest_ticket":
+    "This conversation is not a guest's ticket: its requester signs in to read it.",
+  "helpdesk.guest_link_not_sent":
+    "The new link could not be emailed, so the old one still works. Try again later.",
 };
