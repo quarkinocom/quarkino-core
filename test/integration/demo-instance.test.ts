@@ -59,6 +59,25 @@ const { helpdeskFeatures } = await import("../../src/services/helpdesk/features.
 const { PROFILES } = await import("../../src/cli/install.js");
 const { loadFirstPartyRecipe } = await import("../../src/recipes/first-party.js");
 const { installInstance } = await import("../../src/data/install.js");
+const { isFeatureEnabled } = await import("../../src/services/features/feature-state.js");
+const { operatorScopeIn } = await import("../../src/services/helpdesk/core/operator-scope.js");
+const { countConversations } =
+  await import("../../src/services/helpdesk/core/conversation.service.js");
+const { listCannedRepliesFor } =
+  await import("../../src/services/helpdesk/canned/canned-reply.service.js");
+const { resolveScopedCapabilities } =
+  await import("../../src/services/authz/capability-resolver.js");
+const { scopedPermissionsFor } = await import("../../src/services/authz/permission-resolver.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+
+/**
+ * The worker's own Redis database, emptied before each seed: the seed starts
+ * visitors and opens chats from fixed addresses, and their limits (twenty
+ * chats an hour from one address) count across runs of this file.
+ */
+async function freshRedis(): Promise<void> {
+  await presenceStore()!.flushdb();
+}
 const { isReservedEmail } = await import("../../scripts/dummy/plan.js");
 const { TYPE_KEY_PATTERN } = await import("../../src/models/content/type-key.js");
 const { widgetConfigSchema } = await import("../../src/models/helpdesk/widget-config.schemas.js");
@@ -336,6 +355,7 @@ describe("the demo instance (T62.6)", () => {
 
   beforeAll(async () => {
     await resetDatabase();
+    await freshRedis();
     const result = await seedDemoInstance(prisma, { seed: 42, locale: "en" });
     adminPassword = result.adminPassword;
     // The modules the demo runs, the helpdesk with them (`DEMO_MODULES`).
@@ -685,6 +705,18 @@ describe("the demo instance (T62.6)", () => {
     for (const email of addresses) expect(email).toMatch(/\.example$/);
   });
 
+  it("gives the login the runner prints a desk of its own: a queue, a ticket, a reply", async () => {
+    const admin = await prisma.user.findUniqueOrThrow({ where: { email: DEMO_ADMIN_EMAIL } });
+    const scope = (await operatorScopeIn(admin.id, ROOT_ORGANIZATION_ID))!;
+    expect(scope.departmentIds.length).toBeGreaterThan(0);
+    const counts = await countConversations(scope);
+    expect(counts.mine, "nothing is assigned to the demo's operator").toBeGreaterThan(0);
+    expect(counts.department, "the demo's operator's team has no open work").toBeGreaterThan(0);
+    const grants = scopedPermissionsFor(await resolveScopedCapabilities(admin.id));
+    const personal = await listCannedRepliesFor({ scope, grants }, { kind: "personal" });
+    expect(personal.cannedReplies.length).toBeGreaterThan(0);
+  });
+
   it("keeps every screen filled through an hour of the helpdesk's sweeps", async () => {
     // Nobody is present an hour later: a heartbeat lasts 75 s, and moving the
     // clock does not expire a Redis key, so the seed's own beat goes by hand.
@@ -724,10 +756,12 @@ describe("the demo instance (T62.6)", () => {
     expect(first.length).toBeGreaterThan(0);
 
     await resetDatabase();
+    await freshRedis();
     await seedDemoInstance(prisma, { seed: 42, locale: "en" });
     expect(await fingerprint()).toBe(first);
 
     await resetDatabase();
+    await freshRedis();
     await seedDemoInstance(prisma, { seed: 43, locale: "en" });
     const other = await fingerprint();
     // A different seed must actually change the invented content — otherwise
@@ -769,15 +803,15 @@ describe("the demo's helpdesk is the demo's alone", () => {
 
   it("installs an instance with the dev profile with the helpdesk's features off", async () => {
     await resetDatabase();
+    await freshRedis();
     await installInstance(prisma, {
       bootstrap: { owner: { email: DEMO_ADMIN_EMAIL } },
       recipes: DEMO_RECIPES,
       allowDemo: true,
     });
-    const flags = await prisma.featureFlag.findMany({
-      where: { key: { in: ["helpdesk_tickets", "helpdesk_chat"] } },
-    });
-    expect(flags.filter((f) => f.enabled)).toEqual([]);
+    // Read as the routes read them: a stored row, else the feature's default.
+    expect(await isFeatureEnabled("helpdesk_tickets")).toBe(false);
+    expect(await isFeatureEnabled("helpdesk_chat")).toBe(false);
     const idle = await prisma.setting.findUnique({ where: { key: "helpdesk_chat_idle_minutes" } });
     expect(idle?.value ?? null).not.toBe(1440);
     expect(await prisma.user.count({ where: { email: { endsWith: "@support.example" } } })).toBe(0);

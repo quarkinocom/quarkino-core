@@ -351,8 +351,15 @@ async function assemble(prisma: PrismaClient, adminEmail: string): Promise<World
   };
 
   // The teams, as an operator staffs them: the lead leads support and sells too;
-  // each agent works one team. Read by the scopes below.
+  // each agent works one team. The demo's own operator, the one login the
+  // runner prints, sits on sales, so their own queue, badges and replies on the
+  // desk are not empty. Read by the scopes below.
+  const admin = await prisma.user.findUniqueOrThrow({
+    where: { email: adminEmail },
+    select: { id: true },
+  });
   const memberships: [string, string, boolean][] = [
+    [sales, admin.id, false],
     [support, idOf(DEMO_HELPDESK_EMAILS.lead), true],
     [sales, idOf(DEMO_HELPDESK_EMAILS.lead), false],
     [support, idOf(DEMO_HELPDESK_EMAILS.agentEn), false],
@@ -514,7 +521,10 @@ async function seedGuestQuestion(prisma: PrismaClient): Promise<void> {
   );
 }
 
-/** ON_HOLD: the lead opened it for a customer on the phone, and it waits on a supplier. */
+/**
+ * ON_HOLD: the lead opened it for a customer on the phone and handed it to the
+ * demo's operator, who put it on hold while a supplier answers.
+ */
 async function seedOnHold(prisma: PrismaClient, world: World): Promise<void> {
   if (await done(prisma, KEY.onHold)) return;
   const opened = await openTicketOnBehalf(world.lead.scope, {
@@ -526,8 +536,13 @@ async function seedOnHold(prisma: PrismaClient, world: World): Promise<void> {
     departmentId: world.sales,
     clientMessageId: KEY.onHold,
   });
+  // The lead hands it to the demo's operator, who sits on sales.
+  await assignConversation(world.lead.scope, world.lead.verbs, opened.conversationId, {
+    assigneeId: world.admin.id,
+    note: "Yours: the workshop answers you directly.",
+  });
   await patchConversationTicket(
-    world.lead.scope,
+    world.admin.scope,
     opened.conversationId,
     { status: "ON_HOLD" },
     null,
@@ -772,8 +787,8 @@ async function seedWaitingChat(prisma: PrismaClient, widget: AccountWidget): Pro
 
 /**
  * Canned replies of each kind: the organisation's, a team's (both shared,
- * written by the instance's operator, who configures the desk), and one
- * personal reply per agent.
+ * written by the instance's operator, who configures the desk), and a
+ * personal reply each for the operator and the two agents.
  */
 async function seedCannedReplies(prisma: PrismaClient, world: World): Promise<void> {
   const replies: [Staff, Parameters<typeof createCannedReply>[1]][] = [
@@ -800,6 +815,17 @@ async function seedCannedReplies(prisma: PrismaClient, world: World): Promise<vo
         },
         shared: true,
         departmentId: world.support,
+      },
+    ],
+    [
+      world.admin,
+      {
+        shortcut: "signature",
+        title: "Signature",
+        body: {
+          en: "Best wishes,\n{{agent.name}}, the shop's support team",
+          fa: "با احترام،\n{{agent.name}}، پشتیبانی فروشگاه",
+        },
       },
     ],
     [
