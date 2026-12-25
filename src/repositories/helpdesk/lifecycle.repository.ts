@@ -12,6 +12,8 @@ import { REQUESTER_READER } from "./requester.repository.js";
  * an erasure, a purge, the guest backstop, a merge and an organisation's delete
  * read and write. Each is deliberately unscoped: it answers the person, the
  * instance's retention or the organisation being deleted, never an operator.
+ * The one exception is a redaction's `detachMessageFiles`, on a message the
+ * desk resolved through its own door first; it answers a count and asset ids.
  *
  * A message's files are the kernel's `Attachment` rows (`helpdesk_message`),
  * polymorphic and with no foreign key, so no cascade of the conversation
@@ -156,6 +158,23 @@ async function detachFilesOfMessages(tx: Tx, messageIds: readonly string[]): Pro
   const rows = await tx.attachment.findMany({ where, select: { assetId: true } });
   await tx.attachment.deleteMany({ where });
   return [...new Set(rows.map((row) => row.assetId))];
+}
+
+/**
+ * Take the files off one message, as its redaction does (D-011 §4.5): every
+ * row, a file never listed (infected, or a failed scan) included, in the
+ * caller's transaction. Answers how many rows went and their assets, which the
+ * caller removes once the transaction has committed, as a purge does.
+ */
+export async function detachMessageFiles(
+  tx: Tx,
+  messageId: string,
+): Promise<{ count: number; assetIds: string[] }> {
+  const where = { ...FILES, ownerId: messageId };
+  const rows = await tx.attachment.findMany({ where, select: { assetId: true } });
+  if (rows.length === 0) return { count: 0, assetIds: [] };
+  const { count } = await tx.attachment.deleteMany({ where });
+  return { count, assetIds: [...new Set(rows.map((row) => row.assetId))] };
 }
 
 /** The widget visitors linked to the account. */

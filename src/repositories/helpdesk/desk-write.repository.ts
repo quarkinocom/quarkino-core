@@ -184,9 +184,11 @@ export async function editNoteBody(
 
 /**
  * Redact a message: its body goes, the row and both its sequence numbers stay
- * (D-011 §4.5). Only a TEXT message not already redacted; answers the row, or
- * null when there was nothing to redact. If it was the conversation's last
- * public message, the list's preview of it goes too.
+ * (D-011 §4.5). Only a TEXT message not already redacted, with text or with
+ * files only; answers the row, or null when there was nothing to redact. If it
+ * was the conversation's last public message, the list's preview of it goes
+ * too. Its files are the caller's to take in the same transaction
+ * (`detachMessageFiles`).
  */
 export async function redactMessageBody(
   tx: Tx,

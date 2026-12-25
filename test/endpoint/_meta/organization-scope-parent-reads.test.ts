@@ -152,6 +152,12 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "the files of messages the caller already chose (#182 C12): a person's own requester messages " +
     "for their erasure, or the messages of a conversation being purged, read by its id; it " +
     "removes those files' attachment rows and answers their asset ids to the purge, nobody else.",
+  "src/repositories/helpdesk/lifecycle.repository.ts → detachMessageFiles":
+    "the files of one message a redaction has just taken the text of (D-011 §4.5): the message " +
+    "was read by its id on a conversation the desk resolved through `writable`, in the " +
+    "operator's reach, and an attachment is keyed by its message. It removes that message's " +
+    "attachment rows and answers their count and asset ids to the redaction, nobody else " +
+    "(`conversation-message-redact.test.ts`).",
   "src/repositories/helpdesk/attachment.repository.ts → findMessageAttachments":
     "the files of messages the caller has already read through their conversation (#182 C6): " +
     "the ids come from `listPublicMessages` on a conversation reached by the requester's own id " +
