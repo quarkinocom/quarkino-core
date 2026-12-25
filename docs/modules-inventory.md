@@ -11,11 +11,11 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `content`    | —                               | 6        | 31           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
-| `commerce`   | `content`, `wallet`, `payments` | 5        | 37           | 6       | 10        |
+| `commerce`   | `content`, `wallet`, `payments` | 5        | 38           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
 | `helpdesk`   | —                               | 1        | 4            | 1       | 1         |
-| **all**      |                                 | 38       | 188          | 31      | 31        |
+| **all**      |                                 | 38       | 189          | 31      | 31        |
 
 ### `kernel` — The kernel
 
@@ -277,7 +277,7 @@ Catalog, cart, checkout, orders and returns, invoices, shipping, tax, currency, 
 - **Depends on:** `content`, `wallet`, `payments` and the kernel
 - **Features (5):** `catalog`, `cart`, `shipping`, `checkout`, `coupons`
 
-**Route groups (37)**
+**Route groups (38)**
 
 | Scope  | Mounted at                | Feature gate | Plugin                          |
 | ------ | ------------------------- | ------------ | ------------------------------- |

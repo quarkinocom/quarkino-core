@@ -172581,6 +172581,13 @@
                                 "id": {
                                   "type": "string"
                                 },
+                                "maxPerOrder": {
+                                  "description": "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
                                 "options": {
                                   "additionalProperties": true,
                                   "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
@@ -172595,7 +172602,8 @@
                                 "code",
                                 "options",
                                 "price",
-                                "availability"
+                                "availability",
+                                "maxPerOrder"
                               ],
                               "type": "object"
                             },
