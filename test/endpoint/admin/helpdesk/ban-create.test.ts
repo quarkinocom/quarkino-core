@@ -111,11 +111,19 @@ describe("POST /admin/helpdesk/bans — ban a widget visitor", () => {
     const { mod } = await world();
     const theirs = await visitorOf(app, await widget((await organization()).id));
     for (const visitorId of [theirs.visitorId, "cm_missing"]) {
-      expect(expectError(await create(mod.headers, { visitorId }), 404, "NOT_FOUND").key).toBe(
-        "helpdesk.visitor_not_found",
-      );
+      const res = await create(mod.headers, { visitorId });
+      const which =
+        visitorId === theirs.visitorId ? "another organisation's visitor" : "a missing visitor";
+      expect(
+        res.statusCode,
+        `banning ${which} must be the 404 of a missing one, never reach the visitor across organisations: ${res.statusCode} ${res.body}`,
+      ).toBe(404);
+      expect(expectError(res, 404, "NOT_FOUND").key).toBe("helpdesk.visitor_not_found");
     }
-    expect(await prisma.helpdeskBan.count()).toBe(0);
+    expect(
+      await prisma.helpdeskBan.count(),
+      "a ban was written for a visitor outside the acting organisation",
+    ).toBe(0);
   });
 
   it("S4 422 · validation — an expiry not ahead, and an address the visitor has no digest of", async () => {

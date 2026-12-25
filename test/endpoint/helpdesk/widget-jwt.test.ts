@@ -192,7 +192,10 @@ describe("a site's signed token, honestly made", () => {
     const { w: b, secret: sb } = await jwtWidget(org);
     const va = (await arrive(a, sign(honest(a), sa))).json().visitorId;
     const vb = (await arrive(b, sign(honest(b), sb))).json().visitorId;
-    expect(vb).not.toBe(va);
+    expect(
+      vb,
+      "widget B's site user opened widget A's visitor of the same id: a site user must be keyed by (widget, sub), or one site's users read another's chats",
+    ).not.toBe(va);
   });
 
   it("S5 a visitor token still opens an anonymous visitor at a `jwt` widget", async () => {
