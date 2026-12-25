@@ -1,6 +1,7 @@
 import { Prisma } from "../../../generated/prisma/client.js";
 import { intKeySql } from "../../../repositories/catalog/price-key.js";
 import { unitOnOfferSql } from "../../../utils/unit-on-offer-sql.js";
+import { isShortSearch, TRIGRAM_LENGTH } from "../../../utils/short-search.js";
 import { BadRequestError } from "../../../utils/app-error.js";
 import { defineFilter } from "./define.js";
 import type { FilterDefinition } from "./types.js";
@@ -28,23 +29,6 @@ function requireString(raw: unknown, key: string): string {
     throw new BadRequestError({ messageKey: "content.filter_value_scalar", params: { key } });
   }
   return raw;
-}
-
-/** The shortest text a trigram index holds anything for. */
-const TRIGRAM_LENGTH = 3;
-
-/**
- * Whether a catalogue search is too short for its trigram index: fewer than
- * three letters or digits once `text_search_normalise` has dropped the marks,
- * spaces, ZWNJ, tatweel and punctuation, so "a b" is two, as the index sees it.
- * Counted here rather than in SQL because the plan is chosen before a bound
- * value is read. Where the two counts could differ, a symbol the database
- * keeps, this counts fewer, which only sends a query to the slower, bounded
- * comparison.
- */
-export function isShortSearch(value: string): boolean {
-  const kept = value.normalize("NFD").match(/[\p{L}\p{N}]/gu) ?? [];
-  return kept.filter((char) => char !== "\u0640").length < TRIGRAM_LENGTH;
 }
 
 /** A value that must be a finite whole number. */

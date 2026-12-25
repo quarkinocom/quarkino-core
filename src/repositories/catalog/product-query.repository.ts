@@ -7,7 +7,7 @@ import {
   compileFilters,
   facetsFor,
 } from "../../services/content/filters/registry.js";
-import { isShortSearch } from "../../services/content/filters/catalog.filters.js";
+import { isShortSearch } from "../../utils/short-search.js";
 
 /**
  * A part of a word in a title, folded on both sides by `text_search_normalise`
