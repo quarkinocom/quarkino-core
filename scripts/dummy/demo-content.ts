@@ -36,9 +36,9 @@ export async function seedDemoContent(prisma: PrismaClient): Promise<void> {
 }
 
 /**
- * The teams a desk routes work to (#181), as a shop starts with them. No one is
- * put on them: who answers the customers is the operator's first decision, not
- * the demo's.
+ * The teams a desk routes work to (#181), as a shop starts with them. Who is on
+ * them, and their helpdesk settings, are the demo helpdesk's
+ * (`demo-helpdesk.ts`), which staffs them the way an operator would.
  */
 async function seedTeams(prisma: PrismaClient): Promise<void> {
   const teams = [
@@ -56,13 +56,11 @@ async function seedTeams(prisma: PrismaClient): Promise<void> {
 
 /**
  * One chat widget (#183), as a shop sets its first one up: on the shop's own
- * site, offering the two teams above, with a short pre-chat form. Seeded for
- * an instance that runs the `helpdesk` module on the demo's data (the panel's
- * design work does); the demo app itself runs no desk, so it lists nothing.
- * The key is fixed, so a second run finds it; like every widget key, it
- * grants nothing. The site is on a reserved domain (AC4). No ban is
- * seeded: a ban answers a real visitor's misconduct, and a demo that showed
- * one would teach an operator to ban by default.
+ * site, offering the two teams above, with a short pre-chat form. The demo runs
+ * the `helpdesk` module (`DEMO_MODULES`), and its desk's chats come through
+ * this widget (`demo-helpdesk.ts`). The key is fixed, so a second run finds it;
+ * like every widget key, it grants nothing. The site is on a reserved domain
+ * (AC4).
  */
 async function seedChatWidget(prisma: PrismaClient): Promise<void> {
   const teams = await prisma.department.findMany({
