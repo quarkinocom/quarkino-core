@@ -10,6 +10,19 @@ import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
 const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("../../../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
+// The real `notify`, watched: an invitation's token leaves only by its email.
+const sent = vi.hoisted(() => [] as unknown[][]);
+vi.mock("../../../../src/services/notifications/notify.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../../../src/services/notifications/notify.js")>();
+  return {
+    ...actual,
+    notify: vi.fn((...args: Parameters<typeof actual.notify>) => {
+      sent.push(args);
+      return actual.notify(...args);
+    }),
+  };
+});
 
 const { buildApp } = await import("../../../../src/app.js");
 const { appendMessage } = await import("../../../../src/services/helpdesk/core/message.service.js");
@@ -26,9 +39,20 @@ const {
   rootOperator,
   stored,
   team,
-  wroteIn,
 } = await import("../../../helpers/helpdesk-desk.js");
 const { makePersonOf } = await import("../../../helpers/people.js");
+const { asUser } = await import("../../../helpers/actors.js");
+const { inviteToOrganization } =
+  await import("../../../../src/services/organization/invitation.service.js");
+
+/** Invite `email` into `organizationId` as its operator would; the token from the email. */
+async function invited(organizationId: string, email: string, invitedByUserId: string) {
+  sent.length = 0;
+  await inviteToOrganization({ organizationId, email, invitedByUserId });
+  const call = sent.find((args) => args[0] === "organization.invitation_sent");
+  const url = (call?.[1] as { acceptUrl: string }).acceptUrl;
+  return url.slice(url.lastIndexOf("/") + 1);
+}
 
 let app: FastifyInstance;
 
@@ -188,22 +212,28 @@ describe("POST /admin/helpdesk/tickets — open a ticket for somebody", () => {
   it("S10 422 · ownership — a seller opens one only for a customer it knows; the same body as an unknown account", async () => {
     const [a, b] = [await organization(), await organization()];
     const seller = await operator(app, a, ["helpdesk:work"]);
-    const u = await prisma.user.create({ data: { email: "u@x.test", firstName: "Una" } });
+    const u = await asUser(app, { firstName: "Una" });
     const refused = async (userId: string) => {
       const res = await create(seller.headers, ticket({ userId }));
-      expect(res.statusCode).toBe(422);
+      expect(res.statusCode, "a seller opened a ticket for somebody it does not know").toBe(422);
       return res.json();
     };
+    const accept = (token: string) =>
+      app.inject({
+        method: "POST",
+        url: `/me/organizations/invitations/${token}/accept`,
+        headers: { cookie: u.cookie },
+      });
     const unknown = await refused("cm_nobody_at_all");
     expect(unknown.error.key).toBe("helpdesk.requester_not_found");
 
-    // A member of another seller only.
-    await acceptedMember(b.id, u.id);
+    // A member of another seller only, by their own acceptance.
+    expect((await accept(await invited(b.id, u.email, seller.id))).statusCode).toBe(200);
     expect(await refused(u.id)).toEqual(unknown);
-    // A membership in A an operator made, never accepted by the person.
-    await prisma.membership.create({ data: { userId: u.id, organizationId: a.id } });
+
+    // Invited into A by its operator, and not accepted: the operator's act alone ties nobody.
+    const intoA = await invited(a.id, u.email, seller.id);
     expect(await refused(u.id)).toEqual(unknown);
-    expect(await prisma.helpdeskConversation.count()).toBe(0);
 
     // A conversation in A about them, in which only an operator wrote.
     const about = await prisma.helpdeskConversation.create({
@@ -220,8 +250,8 @@ describe("POST /admin/helpdesk/tickets — open a ticket for somebody", () => {
     expect(await refused(u.id)).toEqual(unknown);
     expect(await prisma.helpdeskTicket.count()).toBe(0);
 
-    // The person wrote to A before: A knows them.
-    await wroteIn(a.id, u.id);
+    // They accept A's invitation through the route: A knows them now.
+    expect((await accept(intoA)).statusCode).toBe(200);
     expect((await create(seller.headers, ticket({ userId: u.id }))).statusCode).toBe(201);
   });
 
