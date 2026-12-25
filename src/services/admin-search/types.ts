@@ -40,14 +40,29 @@ export interface AdminSearchContext {
   viewer: Viewer;
   /** The organisation the search is being run for. */
   organizationId: string;
+  /**
+   * The account searching (#182 C13). A module whose visibility is the
+   * operator's own, not the organisation's (the helpdesk's queues, which are
+   * the operator's departments), builds that scope from it and the acting
+   * organisation, as its own routes do.
+   */
+  userId: string;
+  /** The request's language: what a provider labels its hits in. */
+  locale: string;
 }
 
 /** A code-owned search provider for one resource. */
 export interface AdminSearchProviderDefinition {
   /** Stable resource key used in `?types=` and as the group key, e.g. "entries". */
   key: string;
-  /** Human label for the result group. */
+  /** Human label for the result group, in English: shown where `labelKey` has no message. */
   label: string;
+  /**
+   * The label's message, in the namespace of the unit that contributes the
+   * provider (#182 C13, as a nav item's `labelKey`): the group is labelled in
+   * the reader's language.
+   */
+  labelKey?: string;
   /**
    * Where its group stands among the results, lowest first (M76 D76.4). The
    * response shows the order and no list in the kernel holds it, so each

@@ -48,4 +48,18 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
     "«{strategy}» روش واگذاری‌ای نیست که این پشتیبانی ارائه می‌کند. یکی از روش‌های فهرست‌شده را انتخاب کنید.",
   "helpdesk.heartbeat_too_frequent":
     "اعلام حضور حداکثر هر ۱۰ ثانیه یک بار پذیرفته می‌شود. فاصله‌ای را که میز کار اعلام کرده رعایت کنید.",
+
+  // #182 C13: the back office's search box.
+  "helpdesk.search.group": "پشتیبانی",
+  "helpdesk.search.ticket_title": "تیکت #{number}: {subject}",
+  "helpdesk.search.conversation_title": "گفتگو با {name}",
+  "helpdesk.search.no_name": "بدون نام",
+  "helpdesk.search.conversation_open": "باز",
+  "helpdesk.search.conversation_closed": "بسته",
+  "helpdesk.search.status.new": "جدید",
+  "helpdesk.search.status.open": "باز",
+  "helpdesk.search.status.pending": "در انتظار پاسخ مشتری",
+  "helpdesk.search.status.on_hold": "معلق",
+  "helpdesk.search.status.solved": "حل‌شده",
+  "helpdesk.search.status.closed": "بسته",
 };

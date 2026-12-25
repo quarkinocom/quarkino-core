@@ -47,4 +47,18 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
     "“{strategy}” is not a routing strategy this helpdesk offers. Choose one of those listed.",
   "helpdesk.heartbeat_too_frequent":
     "Heartbeats are taken at most once every 10 seconds. Keep the cadence the desk was given.",
+
+  // #182 C13: the back office's search box.
+  "helpdesk.search.group": "Helpdesk",
+  "helpdesk.search.ticket_title": "Ticket #{number}: {subject}",
+  "helpdesk.search.conversation_title": "Conversation with {name}",
+  "helpdesk.search.no_name": "No name given",
+  "helpdesk.search.conversation_open": "Open",
+  "helpdesk.search.conversation_closed": "Closed",
+  "helpdesk.search.status.new": "New",
+  "helpdesk.search.status.open": "Open",
+  "helpdesk.search.status.pending": "Pending",
+  "helpdesk.search.status.on_hold": "On hold",
+  "helpdesk.search.status.solved": "Solved",
+  "helpdesk.search.status.closed": "Closed",
 };

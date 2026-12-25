@@ -173,6 +173,7 @@ describe("the tax report totals one organisation's money (AC1, AC5)", () => {
 describe("admin search discloses neither rows nor counts across organisations (AC2)", () => {
   const CAPS = new Set(["orders:manage"]) as never;
   const viewer = { roleIds: [], isSuperAdmin: true } as never;
+  const SEARCHER = { userId: "searcher", locale: "en" };
 
   it("the result count is as narrow as the results", async () => {
     // The same searchable token in both organisations, so a provider that did
@@ -203,8 +204,8 @@ describe("admin search discloses neither rows nor counts across organisations (A
       });
     }
 
-    const a = await adminSearch({ q: token }, CAPS, viewer, orgA);
-    const b = await adminSearch({ q: token }, CAPS, viewer, orgB);
+    const a = await adminSearch({ q: token }, CAPS, viewer, orgA, SEARCHER);
+    const b = await adminSearch({ q: token }, CAPS, viewer, orgB, SEARCHER);
 
     // The count IS the disclosure — assert it, not just the rows.
     expect(a.total).toBe(1);
