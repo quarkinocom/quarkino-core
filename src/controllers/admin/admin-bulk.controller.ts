@@ -1,3 +1,4 @@
+import { assertListIsTheirs } from "../../services/admin/instance-resources.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { listBulkActions, runBulkAction } from "../../services/admin/bulk.service.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
@@ -20,6 +21,7 @@ export async function postBulkAction(
   }>,
   reply: FastifyReply,
 ) {
+  assertListIsTheirs(request.adminUser!, request.params.resource);
   const result = await runBulkAction(actor(request), request.params.resource, request.body);
   return reply.code(200).send(result);
 }
@@ -28,6 +30,7 @@ export async function getBulkActions(
   request: FastifyRequest<{ Params: { resource: string } }>,
   reply: FastifyReply,
 ) {
+  assertListIsTheirs(request.adminUser!, request.params.resource);
   const actions = await listBulkActions(
     actor(request),
     request.params.resource,

@@ -16,6 +16,8 @@ role is designed, the third when somebody telephones.
   organisation other than root, a person's capabilities are **replaced** by those of the role their
   membership names, plus `instance:manage` if they hold it globally. A super admin acting inside a small
   organisation as a plain member may do less there than at root.
+- An operator of one organisation may ask about its own people and staff. Anybody else is 404, as somebody who does not
+  exist ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

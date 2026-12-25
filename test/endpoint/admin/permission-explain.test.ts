@@ -374,8 +374,12 @@ describe("GET /admin/permissions/explain — the denial explainer (#151)", () =>
         },
       });
       const worker = await asBareAdmin(app);
-      await prisma.membership.create({
-        data: { userId: worker.id, organizationId: b.id, roleId: role.id },
+      // Known to A as well: whoever is not is answered 404 whatever is asked (#222).
+      await prisma.membership.createMany({
+        data: [
+          { userId: worker.id, organizationId: b.id, roleId: role.id },
+          { userId: worker.id, organizationId: a.id },
+        ],
       });
       await invalidateUser(worker.id);
       const caller = await asOperatorIn(app, a, ["users:manage"]);
@@ -390,7 +394,7 @@ describe("GET /admin/permissions/explain — the denial explainer (#151)", () =>
         expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
         return { raw: res.body, body: res.json() as Explanation };
       };
-      return { a, b, worker, ask };
+      return { a, b, worker, ask, caller };
     }
 
     it("🔴 answers B exactly as it answers an organisation that does not exist", async () => {
@@ -402,6 +406,20 @@ describe("GET /admin/permissions/explain — the denial explainer (#151)", () =>
       expect(theirs.raw).not.toContain("B finance lead");
       const shape = (e: Explanation) => ({ ...e, subject: undefined });
       expect(shape(theirs.body)).toEqual(shape(nowhere.body));
+    });
+
+    it("🔴 answers for somebody unknown to the caller's organisation as for nobody at all", async () => {
+      const { a, worker, caller } = await setting();
+      const about = (userId: string) =>
+        app.inject({
+          url: `/admin/permissions/explain?permission=orders.view&userId=${userId}`,
+          headers: caller.headers,
+        });
+      expect((await about(worker.id)).statusCode).toBe(200);
+      await prisma.membership.deleteMany({ where: { userId: worker.id, organizationId: a.id } });
+      const [stranger, nobody] = [await about(worker.id), await about("no-such-person")];
+      expect(stranger.statusCode).toBe(404);
+      expect(stranger.json()).toEqual(nobody.json());
     });
 
     it("an omitted organisation means the caller's own, not the instance", async () => {

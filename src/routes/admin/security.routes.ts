@@ -1,6 +1,5 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
-import { adminAccess } from "../../services/authz/admin-access.js";
-import { assertSpeaksForTheInstance } from "../../services/authz/org-reach.js";
+import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import { errorRef } from "../../models/common.schemas.js";
 import {
   loginAttemptsQuerySchema,
@@ -36,15 +35,7 @@ import type {
  * nor write any of it, whatever their role there grants, as with the delivery
  * log. The menu leaves the page out for them (`system.security`).
  */
-function forTheInstance(permission: string) {
-  return (request: FastifyRequest): Promise<void> => {
-    assertSpeaksForTheInstance(
-      adminAccess(request.adminUser!, permission),
-      "security.instance_only",
-    );
-    return Promise.resolve();
-  };
-}
+const forTheInstance = (permission: string) => instanceOnly(permission, "security.instance_only");
 
 /**
  * The instance's account-security surface (M20): the sign-in attempts, the

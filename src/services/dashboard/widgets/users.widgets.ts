@@ -31,10 +31,8 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
     icon: "user-plus",
     category: "users",
     capability: "users:manage",
-    answersFor: {
-      kind: "shared",
-      because: "the users list answers with every account to whoever may open it",
-    },
+    // Accounts are the instance's, as the users list is (#222).
+    answersFor: { kind: "instance", permission: "users.list" },
     kind: "stat",
     sizes: ["M", "L"],
     configurable: false,
@@ -66,10 +64,8 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
     icon: "hash",
     category: "users",
     capability: "users:manage",
-    answersFor: {
-      kind: "shared",
-      because: "the users list answers with every account to whoever may open it",
-    },
+    // Accounts are the instance's, as the users list is (#222).
+    answersFor: { kind: "instance", permission: "users.list" },
     kind: "stat",
     sizes: ["S", "M"],
     configurable: true,
@@ -102,10 +98,8 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
     icon: "users",
     category: "users",
     capability: "users:manage",
-    answersFor: {
-      kind: "shared",
-      because: "the users list answers with every account to whoever may open it",
-    },
+    // Accounts are the instance's, as the users list is (#222).
+    answersFor: { kind: "instance", permission: "users.list" },
     kind: "list",
     sizes: ["S", "M"],
     configurable: false,
@@ -144,10 +138,8 @@ export const usersWidgets: DashboardWidgetDefinition[] = [
     icon: "user-check",
     category: "users",
     capability: "users:manage",
-    answersFor: {
-      kind: "shared",
-      because: "the users list answers with every account to whoever may open it",
-    },
+    // Accounts are the instance's, as the users list is (#222).
+    answersFor: { kind: "instance", permission: "users.list" },
     kind: "list",
     sizes: ["M", "L"],
     configurable: false,

@@ -123,6 +123,12 @@ export interface StartedPayment {
    * method they chose, or the provider's key where they chose none.
    */
   readonly methodKey: string;
+  /**
+   * The signed-in account that started it, as the kind's `mayPay` admitted it.
+   * Null for a guest, and for the bearer of a payment link, whom nothing proves
+   * to be anybody.
+   */
+  readonly payerUserId?: string | null;
 }
 
 /**
@@ -166,12 +172,12 @@ export interface PayableKind {
   /** Where a browser returning from a gateway is sent. Null: the instance's default page. */
   returnUrl?(id: string, status: "paid" | "failed" | "cancelled"): Promise<string | null>;
   /**
-   * The organisation the record belongs to, whatever state it is in (#242).
-   * `describe` answers null once nothing is owed, so it cannot say whose
-   * storefront a paid record's buyer returns to. Absent, or null: the
-   * instance's.
+   * The organisation the record belongs to, whatever state it is in (#242,
+   * #222). It is written on every payment for the record, and decides whose
+   * operators read and settle it, whose storefront the payer returns to.
+   * Null: the instance's. Required, so that a kind cannot forget to say it.
    */
-  organizationOf?(id: string): Promise<string | null>;
+  organizationOf(id: string): Promise<string | null>;
 
   /**
    * The gateway took the attempt and named it. For a record that keeps the
@@ -235,15 +241,8 @@ export interface PayableKind {
 
 const KEY = /^[a-z][a-z0-9_]*$/;
 
-const REQUIRED = ["describe", "mayPay", "onConfirmed", "onClosed"] as const;
-const OPTIONAL = [
-  "returnUrl",
-  "organizationOf",
-  "onStarted",
-  "afterConfirmed",
-  "afterClosed",
-  "onDeclined",
-] as const;
+const REQUIRED = ["describe", "mayPay", "organizationOf", "onConfirmed", "onClosed"] as const;
+const OPTIONAL = ["returnUrl", "onStarted", "afterConfirmed", "afterClosed", "onDeclined"] as const;
 
 function isPayableKind(candidate: unknown): boolean {
   const kind = candidate as Partial<PayableKind> | null;

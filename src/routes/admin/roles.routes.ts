@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import {
   createRoleForAdmin,
   deleteRoleForAdmin,
@@ -259,7 +260,7 @@ export default function adminRoleRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string } }>(
     "/users/:id/roles",
     {
-      onRequest: view,
+      onRequest: [view, instanceOnly("roles.view", "user.instance_only")],
       schema: {
         tags: [tag],
         summary: "The roles a user holds, and the capabilities they resolve to",
@@ -275,7 +276,7 @@ export default function adminRoleRoutes(fastify: FastifyInstance) {
   fastify.put<{ Params: { id: string }; Body: { roleIds: string[] } }>(
     "/users/:id/roles",
     {
-      onRequest: permit,
+      onRequest: [permit, instanceOnly("roles.permit", "user.instance_only")],
       schema: {
         tags: [tag],
         summary: "Replace the roles a user holds",
@@ -312,7 +313,7 @@ export default function adminRoleRoutes(fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string; roleId: string }; Body: { expiresAt: string | null } }>(
     "/users/:id/roles/:roleId",
     {
-      onRequest: permit,
+      onRequest: [permit, instanceOnly("roles.permit", "user.instance_only")],
       schema: {
         tags: [tag],
         summary: "Bound one of a user's grants with an end date, or remove the end date",

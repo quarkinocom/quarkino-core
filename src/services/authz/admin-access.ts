@@ -101,3 +101,12 @@ export function systemAccessFor(organizationId: string): AdminAccess {
     },
   };
 }
+
+/**
+ * Whether this operator may open an account (`/admin/users/{id}`): whoever
+ * speaks for the instance. Anyone else sees the acting organisation's people
+ * (`/admin/people`), and a link to a person has to lead there (#222).
+ */
+export function opensAccounts(admin: AdminIdentity): boolean {
+  return speaksForTheInstance(adminAccess(admin, "users.view"));
+}

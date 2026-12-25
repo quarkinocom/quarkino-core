@@ -26,6 +26,12 @@ export const KERNEL_ROW_FACTORIES: RowFactoryKit = {
       data: { organizationId, userId: user.id, roleId: role.id, status: "ACTIVE" },
     });
   },
+  PersonIntroduction: async (organizationId) => {
+    const user = await prisma.user.create({ data: { email: `n-${uid()}@x.test` } });
+    return prisma.personIntroduction.create({
+      data: { organizationId, userId: user.id, email: user.email, introducedById: "operator" },
+    });
+  },
   OrganizationInvitation: async (organizationId) => {
     const inviter = await prisma.user.create({
       data: { email: `i-${uid()}@x.test`, role: "ADMIN" },

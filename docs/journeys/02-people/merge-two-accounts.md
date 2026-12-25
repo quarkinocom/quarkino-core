@@ -12,6 +12,9 @@ there is a look before.
   organisation memberships are the same.
 - Nothing is in the way on the absorbed side: no active hold on its balance, no frozen wallet, no two
   active memberships in one plan category between the two.
+- **Only for an operator who speaks for the instance** (acting in its own organisation, or holding the permission
+  for every organisation): an account is not one organisation's. Anyone else is 403 `user.instance_only`, whatever
+  their role grants, and finds their customers at [the people of an organisation](people-of-an-organisation.md) ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

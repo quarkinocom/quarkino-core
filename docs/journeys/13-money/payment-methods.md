@@ -4,7 +4,7 @@ A payment method is one way to pay that a payer can pick: "bank transfer", "card
 
 ## Who, and what must be true first
 
-- **Operator** with `payment_methods.list`, `.view`, `.create`, `.edit`, `.destroy` (all come with `settings:manage`). Restore needs `.destroy`, the right trashing needs (#97). Screen "Payment methods", `/commerce/payment-methods`. No switch gates these.
+- **Operator** with `payment_methods.list`, `.view`, `.create`, `.edit`, `.destroy` (all come with `settings:manage`). Restore needs `.destroy`, the right trashing needs (#97). They are the instance's, with the gateway's account behind them: an operator of one organisation of several gets 403 `payment.methods_instance_only`, and no menu item (#222). Screen "Payment methods", `/commerce/payment-methods`. No switch gates these.
 - **Payer or visitor**: `GET /payments/methods`, no credential. Behind the `payments` switch.
 - A **provider** must exist in the composed code; the list answers them as `providers` (card gateway, offline, a redirect gateway). The card gateway takes its keys from the environment and ignores credentials on the method; only the redirect gateway reads the method's own [src/services/payments/providers].
 - Setting `payments_default_provider` says which provider a payment uses when the payer names no method.

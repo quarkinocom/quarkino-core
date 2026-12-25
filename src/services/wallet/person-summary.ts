@@ -9,5 +9,7 @@ import { definePersonSummary } from "../user/person-summary.js";
 export const balancesOfPerson = definePersonSummary({
   key: "wallet.balances",
   permission: "users.view",
+  // A wallet is the instance's money, whichever organisation it is spent in.
+  instanceWide: true,
   forPerson: async (userId) => ({ balances: await balancesOfOwner(userId) }),
 });

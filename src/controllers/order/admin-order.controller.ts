@@ -1,6 +1,8 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
+import { speaksForTheInstance } from "../../services/authz/org-reach.js";
+import { ConflictError } from "../../utils/app-error.js";
 import { resolveAdminActors } from "../../services/actor/actor.js";
 import { releaseOrderCoupon } from "../../services/coupon/coupon-release.service.js";
 import {
@@ -350,6 +352,7 @@ export async function postAdminDraftOrder(
 ) {
   const order = await createDraftOrder({
     organizationId: request.adminUser!.organization.id,
+    reach: reach(request, "order_desk.create"),
     userId: request.body.userId ?? null,
     email: request.body.email ?? null,
     locale: request.body.locale ?? null,
@@ -511,9 +514,7 @@ export async function getAdminDeskCustomers(
   request: FastifyRequest<{ Querystring: { q: string } }>,
   reply: FastifyReply,
 ) {
-  const customers = await lookupCustomers(request.query.q, {
-    organizationId: request.adminUser!.organization.id,
-  });
+  const customers = await lookupCustomers(request.query.q, reach(request, "order_desk.view"));
   // Audited BEFORE the reply, and unconditionally: a search that returned
   // nothing is still a search of the customer database.
   await recordAudit(
@@ -533,7 +534,10 @@ export async function getAdminDeskCustomerAddresses(
   request: FastifyRequest<{ Params: { userId: string } }>,
   reply: FastifyReply,
 ) {
-  const addresses = await listCustomerAddresses(request.params.userId);
+  const addresses = await listCustomerAddresses(
+    request.params.userId,
+    reach(request, "order_desk.view"),
+  );
   return reply.header("cache-control", "private, no-store").code(200).send({ addresses });
 }
 
@@ -802,7 +806,27 @@ export async function postAdminDeskCustomer(
   reply: FastifyReply,
 ) {
   const admin = request.adminUser!;
-  const customer = await createDeskCustomer(request.body, request.server.config.PUBLIC_APP_URL);
+  const operator = { id: admin.id, reach: reach(request, "order_desk.create") };
+  const customer = await createDeskCustomer(
+    request.body,
+    request.server.config.PUBLIC_APP_URL,
+    operator,
+  ).catch(async (error: unknown) => {
+    // Asking whether an address is taken is a question about a person, answered.
+    if (error instanceof ConflictError && !speaksForTheInstance(operator.reach)) {
+      await recordAudit(
+        {
+          actorId: admin.id,
+          action: AuditAction.OrderDeskCustomerSearch,
+          targetType: AuditTargetType.User,
+          targetId: null,
+          metadata: { query: request.body.email, hits: 1, via: "create" },
+        },
+        request.log,
+      );
+    }
+    throw error;
+  });
   await recordAudit(
     {
       actorId: admin.id,

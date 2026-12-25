@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { ownPersonOnly } from "../../plugins/instance-guard.js";
 import {
   getCustomerMemberships,
   postCustomerMembership,
@@ -42,22 +43,34 @@ export default function adminCustomerMembershipRoutes(fastify: FastifyInstance) 
 
   const tag = "admin-memberships";
   const sec = [{ cookieAuth: [] }];
-  const read = fastify.requirePermission(
-    "subscriptions.list",
-    "GET /admin/commerce/customers/:userId/memberships",
-  );
-  const grant = fastify.requirePermission(
-    "subscriptions.process",
-    "POST /admin/commerce/customers/:userId/memberships",
-  );
-  const usage = fastify.requirePermission(
-    "subscriptions.process",
-    "POST /admin/commerce/customers/:userId/memberships/:subscriptionId/usage",
-  );
-  const revoke = fastify.requirePermission(
-    "subscriptions.process",
-    "POST /admin/commerce/customers/:userId/memberships/:subscriptionId/revoke",
-  );
+  const read = [
+    fastify.requirePermission(
+      "subscriptions.list",
+      "GET /admin/commerce/customers/:userId/memberships",
+    ),
+    ownPersonOnly("subscriptions.list"),
+  ];
+  const grant = [
+    fastify.requirePermission(
+      "subscriptions.process",
+      "POST /admin/commerce/customers/:userId/memberships",
+    ),
+    ownPersonOnly("subscriptions.process"),
+  ];
+  const usage = [
+    fastify.requirePermission(
+      "subscriptions.process",
+      "POST /admin/commerce/customers/:userId/memberships/:subscriptionId/usage",
+    ),
+    ownPersonOnly("subscriptions.process"),
+  ];
+  const revoke = [
+    fastify.requirePermission(
+      "subscriptions.process",
+      "POST /admin/commerce/customers/:userId/memberships/:subscriptionId/revoke",
+    ),
+    ownPersonOnly("subscriptions.process"),
+  ];
 
   fastify.get<{ Params: { userId: string } }>(
     "/customers/:userId/memberships",

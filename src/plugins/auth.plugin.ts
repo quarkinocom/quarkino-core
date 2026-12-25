@@ -2,9 +2,12 @@ import {
   beginVisitReads,
   setRequestActor,
   setRequestOrganization,
+  setRequestReader,
   setRequestImpersonationVisit,
   setRequestImpersonator,
 } from "../lib/request-context.js";
+import { resolveRequestLocale } from "../i18n/request-locale.js";
+import { opensAccounts } from "../services/authz/admin-access.js";
 import { isImpersonationLive } from "../lib/cache/impersonation-cache.js";
 import {
   IMPERSONATION_PERMISSION_FOR,
@@ -574,6 +577,15 @@ export default fp(async function authPlugin(fastify: FastifyInstance, options: A
       // #1113 — so an audit row written anywhere in this request belongs to
       // the organisation the act was done in, not to the root by default.
       setRequestOrganization(organization.id);
+      // #222 — so a person without a name is not called by part of an address
+      // this operator may not see, whichever list names them.
+      const mayOpen = opensAccounts(request.adminUser);
+      setRequestReader({
+        organizationId: organization.id,
+        opensAccounts: mayOpen,
+        // Only the words a tenant reads need a language; it is resolved once per request.
+        ...(mayOpen ? {} : { locale: await resolveRequestLocale(request) }),
+      });
     },
   );
 

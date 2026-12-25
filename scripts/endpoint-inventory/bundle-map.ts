@@ -4524,4 +4524,20 @@ export const BUNDLES: BundleDef[] = [
       "An option switched off or removed leaves the baskets that chose it on their next read; a placed order keeps its packaging line.",
     ],
   },
+  {
+    id: "T30.248",
+    title: "The people of an organisation",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: ["admin-people"],
+    ids: [],
+    routes: ["src/routes/admin/people.routes.ts"],
+    focus:
+      "Who dealt with the acting organisation (#222, D-013), and nothing of the accounts behind them.",
+    extraAcs: [
+      "The answer is the same for an operator of the organisation and for one of the instance acting in it.",
+      "An address that is only on an account answers exactly as one nobody has.",
+    ],
+  },
 ];

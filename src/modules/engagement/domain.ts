@@ -1,3 +1,4 @@
+import { ENGAGEMENT_PERSON_RELATIONS } from "../../services/form/person-relations.js";
 import { ENGAGEMENT_MERGE_STEPS } from "./account-merge.js";
 import { FORM_SUBMITTED, REVIEW_MODERATED } from "./public/events.js";
 import type { Contributions } from "../contributions.js";
@@ -39,6 +40,8 @@ export const ENGAGEMENT_DOMAIN = {
   // M81 T81.12: what a merge of two accounts does to the rows of this module
   // that exist once per person.
   accountMergeSteps: ENGAGEMENT_MERGE_STEPS,
+  // Who has written to an organisation.
+  personRelations: ENGAGEMENT_PERSON_RELATIONS,
   // #251: the pages that showed an account's posts, refreshed when the
   // account is deactivated, reactivated or erased.
   decorators: [pagesFollowTheAuthor],

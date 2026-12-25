@@ -94,6 +94,15 @@ export interface RequestContext {
    */
   organizationId?: string;
   /**
+   * Who reads what this request answers, where they are an operator (#222).
+   *
+   * What a person without a name is called depends on it, and people are named
+   * in some fifty places, most with no request in scope. A list that forgot to
+   * say who is reading would show part of an address. One reader,
+   * `services/actor/actor.ts`, which takes its absence for the narrower view.
+   */
+  reader?: NameReader;
+  /**
    * The registries the answering app composed from its modules (M72 T72.1),
    * and with them its features (M70 T70.6, carried by the composition since
    * M76 D76.4).
@@ -131,6 +140,16 @@ export interface RequestContext {
    * there is none, and the reader falls back to the catalogue's own language.
    */
   locale?: string;
+}
+
+/** An operator, as far as what they may be told of a person goes. */
+export interface NameReader {
+  /** The organisation they act in. */
+  readonly organizationId: string;
+  /** Whether they may open an account: they speak for the instance. */
+  readonly opensAccounts: boolean;
+  /** The language to name somebody in; the instance's default when unsaid. */
+  readonly locale?: string;
 }
 
 /** The transport a session was asked for on, and the device the client named. */
@@ -265,6 +284,17 @@ export function setRequestOrganization(organizationId: string | undefined): void
  */
 export function currentOrganizationId(): string | undefined {
   return storage.getStore()?.organizationId;
+}
+
+/** Record who reads what this request answers (#222). */
+export function setRequestReader(reader: NameReader): void {
+  const store = storage.getStore();
+  if (store) store.reader = reader;
+}
+
+/** The operator reading, or undefined: a customer's request, a worker, a seed. */
+export function currentReader(): NameReader | undefined {
+  return storage.getStore()?.reader;
 }
 
 /** Record who is answerable for the changes this request makes (M37 T37.1b). */

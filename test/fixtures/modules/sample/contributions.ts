@@ -17,6 +17,7 @@ import {
 import { defineAdminSearchProvider } from "../../../../src/services/admin-search/define.js";
 import { defineIdentityProvider } from "../../../../src/services/identity/define.js";
 import { definePersonSummary } from "../../../../src/services/user/person-summary.js";
+import { definePersonRelation } from "../../../../src/services/user/person-reach.js";
 import { defineAccountMergeStep } from "../../../../src/services/account/merge/define.js";
 import { defineAssistAction } from "../../../../src/services/assist/define.js";
 import {
@@ -528,6 +529,15 @@ export const samplePersonSummary = definePersonSummary({
   forPerson: () => Promise.resolve({ count: 7 }),
 });
 
+/** Everybody, now: the sample keeps no record of a person. */
+export const samplePersonRelation = definePersonRelation({
+  key: "sample.probes",
+  because: "recorded a probe while signed in",
+  records: () => Prisma.sql`
+    SELECT id AS user_id, created_at AS first_at, created_at AS last_at, true AS ties,
+      NULL::text AS email, NULL::text AS phone FROM users`,
+});
+
 export const sampleMergeStep = defineAccountMergeStep({
   key: "sample.probes",
   order: 950,
@@ -963,6 +973,7 @@ export const SAMPLE_CONTRIBUTIONS: Contributions = {
   identityProviders: [sampleIdentityProvider],
   accountMergeSteps: [sampleMergeStep],
   personSummaries: [samplePersonSummary],
+  personRelations: [samplePersonRelation],
   notificationChannelProviders: [sampleChannelProvider],
   auditActions: [sampleAuditAction],
   clientScopes: [sampleClientScope],

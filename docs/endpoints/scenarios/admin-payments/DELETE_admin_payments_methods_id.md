@@ -38,3 +38,9 @@ Both documents say so, from their own side.
 | 1   | 200 🔴 | delete a method           | **200**, `deletedAt` set, and the public checkout stops offering it |
 | 2   | 404    | an id that does not exist | 404                                                                 |
 | 3   | 401    | no cookie                 | 401                                                                 |
+
+## Whose it is (#222)
+
+The ways to pay are the instance's, with the gateway's account behind them. An operator of one organisation of
+several, holding the permission there, gets 403 `payment.methods_instance_only`. Test:
+`test/endpoint/admin/payment-review.test.ts`.

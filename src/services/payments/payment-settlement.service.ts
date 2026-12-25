@@ -1,5 +1,5 @@
 import { prisma } from "../../database/prisma.js";
-import type { OrgReach } from "../authz/org-reach.js";
+import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 import { permissionGranted } from "../authz/catalog.js";
 import { logger } from "../../lib/logger.js";
 import {
@@ -10,6 +10,7 @@ import {
   flagPaymentTransaction,
   isChargeAlreadyUsed,
   settlePaymentTransactionInTx,
+  type PaymentRowsReach,
 } from "../../repositories/payments/payment-transaction.repository.js";
 import type {
   ClosedPayment,
@@ -733,27 +734,33 @@ export async function settlePaymentByProviderRef(
 
 // --- admin: confirm / reject an offline receipt -----------------------------
 
+/** Whether a payment is this reach's: the row says whose it is (#222). */
+const isTheirs = (payment: PaymentTransaction, reach: OrgReach): boolean =>
+  speaksForTheInstance(reach) || payment.organizationId === reach.organizationId;
+
 /**
  * The transaction, if the operator's organisation reaches what it settles
  * (#1110) — the same 404 an unknown id gives otherwise.
  *
- * `PaymentTransaction` is `global_`: the instance's money ledger, with no
- * organisation of its own. It reaches one only through what it paid for, so
- * its tenancy is the record's, and the record's kind says whether a reach
- * covers it (`PayableKind.review.inReach`): an order's does, and nothing asked
+ * The row carries the organisation of the record it pays for, null for the
+ * instance's. A kind with a desk of its own is asked of the record as well
+ * (`PayableKind.review.inReach`): an order's is, and nothing asked
  * until #1110, so an operator in one organisation confirmed a receipt against
- * another's order. A wallet deposit is instance-wide by the owner's decision
- * of 2026-08-24, and a kind that declares no desk of its own is too.
+ * another's order. A record of a kind with no desk of its own is reached by its
+ * own organisation's operators, and one with no organisation, a wallet's top-up,
+ * by whoever speaks for the instance (#222): confirming one credits money that
+ * is spent everywhere, to an account the operator may hold.
  */
 async function transactionInReach(id: string, reachFor: (permission: string) => OrgReach) {
   const current = await findPaymentTransactionById(id);
   if (!current) throw new NotFoundError({ messageKey: "payment.transaction_not_found" });
   const review = payableKind(current.relatedType)?.review;
+  const reach = reachFor(review?.permission ?? PAYMENTS_PROCESS);
   // A receipt naming no record is refused rather than waved through: there is
   // nothing to check its organisation against.
-  if (review && !(await review.inReach(current.relatedId, reachFor(review.permission)))) {
-    throw new NotFoundError({ messageKey: "payment.transaction_not_found" });
-  }
+  const inReach =
+    isTheirs(current, reach) && (!review || (await review.inReach(current.relatedId, reach)));
+  if (!inReach) throw new NotFoundError({ messageKey: "payment.transaction_not_found" });
   return current;
 }
 
@@ -986,4 +993,18 @@ export function kindsHiddenFrom(reviewer: Pick<DeskReviewer, "grants">): string[
         !permissionGranted(reviewer.grants, kind.review.listPermission ?? kind.review.permission),
     )
     .map((kind) => kind.key);
+}
+
+/** Whose payments an operator is shown (#222): {@link PaymentRowsReach}. */
+export function rowsInReach(reviewer: Pick<DeskReviewer, "reachFor">): PaymentRowsReach {
+  const desks = payableKinds().flatMap(({ key, review }) =>
+    review ? [{ key, reach: reviewer.reachFor(review.listPermission ?? review.permission) }] : [],
+  );
+  const rest = reviewer.reachFor(PAYMENTS_LIST);
+  return {
+    organizationId: rest.organizationId,
+    kindsEverywhere: desks.flatMap(({ key, reach }) => (speaksForTheInstance(reach) ? [key] : [])),
+    kindsWithADesk: desks.map(({ key }) => key),
+    restEverywhere: speaksForTheInstance(rest),
+  };
 }

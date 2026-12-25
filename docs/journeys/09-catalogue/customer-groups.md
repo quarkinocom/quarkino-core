@@ -11,6 +11,9 @@ It decides which price list a person is priced from, whether they pay tax, and w
 - **Records.** One group is the default: the visitor's, and everybody's who is in no other.
 - **Scope.** Groups are the instance's. Every organisation shares them.
 - **Screen.** `customer-groups`, and the customer's page ([screens](../../admin-panel/screens.md)).
+- **Who is in a group is only for an operator who speaks for the instance** (acting in its own organisation, or holding the permission
+  for every organisation): an account is not one organisation's. Anyone else is 403 `user.instance_only`, whatever
+  their role grants, and finds their customers at [the people of an organisation](../02-people/people-of-an-organisation.md) ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

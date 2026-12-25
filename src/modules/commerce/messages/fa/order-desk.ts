@@ -25,6 +25,8 @@ export const faOrderDesk = {
   "order_desk.version_required": "نسخه‌ای که خوانده‌اید را در سرآیند If-Match بفرستید.",
   "order_desk.version_stale":
     "شخص دیگری این پیش‌نویس را تغییر داده — شما نسخهٔ {expected} را خوانده بودید، اکنون {actual} است.",
+  "order_desk.address_has_account":
+    "{email} از قبل حساب دارد. سفارش را به نام خود نشانی ثبت کنید؛ مشتری پس از ورود آن را می‌بیند.",
   "order_desk.customer_exists": "{email} از قبل حساب دارد — سفارش را به همان وصل کنید.",
   "order_desk.effective_at_invalid": "این یک تاریخ نیست.",
   "order_desk.effective_at_future": "فروش نمی‌تواند در آینده رخ داده باشد.",

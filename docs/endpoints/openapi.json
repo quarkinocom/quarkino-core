@@ -3822,6 +3822,13 @@
               "null"
             ]
           },
+          "organizationId": {
+            "description": "Whose money it is: the organisation of what was paid for. Null: the instance's.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "providerKey": {
             "type": "string"
           },
@@ -115489,6 +115496,418 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/people/": {
+      "get": {
+        "description": "Everybody who has done something in the organisation the operator is acting in, signed in as themselves (an order, a form, a case, a comment, a message to the helpdesk, a membership), and those its operators entered as new accounts. A draft, a ticket opened for somebody and an address somebody typed tie nobody. The answer is the same whoever asks. Contact details are the organisation's own; the account itself is at `GET /admin/users/{id}`, for the instance's own operators.",
+        "operationId": "listPeople",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Matches the name, and the email and phone this organisation's records hold.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-lastRelationAt",
+              "enum": [
+                "name",
+                "-name",
+                "lastRelationAt",
+                "-lastRelationAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "people": {
+                      "items": {
+                        "properties": {
+                          "email": {
+                            "description": "The newest address this organisation's own records hold for them: an order, a form, a ticket, or what an operator typed when entering them. Null where none holds one. Never the account's own, which may differ.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "firstName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "firstRelationAt": {
+                            "description": "When they first did something here: a customer since. Not their sign-up date.",
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "lastRelationAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "phone": {
+                            "description": "The newest phone, as `email` is.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "relations": {
+                            "description": "What ties them to this organisation, by the key of the module that says so.",
+                            "items": {
+                              "properties": {
+                                "firstAt": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "key": {
+                                  "description": "`commerce.orders`, `commerce.reservations`, `engagement.submissions`, `engagement.cases`, `engagement.posts`, `helpdesk.messages`, `kernel.members`, `kernel.introductions` (entered here as a new account), or another module's.",
+                                  "type": "string"
+                                },
+                                "lastAt": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "firstAt",
+                                "lastAt"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "summaries": {
+                            "additionalProperties": true,
+                            "description": "Open by design — What the modules say about this person in this organisation, by the module's key, each only for an operator who may read the page it comes from: `commerce.orders`.",
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "firstName",
+                          "lastName",
+                          "email",
+                          "phone",
+                          "firstRelationAt",
+                          "lastRelationAt",
+                          "relations",
+                          "summaries"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "people",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The people of this organisation",
+        "tags": [
+          "admin-people"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "users.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/people/{id}": {
+      "get": {
+        "description": "What the list says of them, with each module's full figures. 404 `user.not_found` for somebody who has done nothing here, exactly as for an id nobody has.",
+        "operationId": "getPerson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "person": {
+                      "properties": {
+                        "email": {
+                          "description": "The newest address this organisation's own records hold for them: an order, a form, a ticket, or what an operator typed when entering them. Null where none holds one. Never the account's own, which may differ.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "firstName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "firstRelationAt": {
+                          "description": "When they first did something here: a customer since. Not their sign-up date.",
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "lastName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastRelationAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "phone": {
+                          "description": "The newest phone, as `email` is.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "relations": {
+                          "description": "What ties them to this organisation, by the key of the module that says so.",
+                          "items": {
+                            "properties": {
+                              "firstAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "key": {
+                                "description": "`commerce.orders`, `commerce.reservations`, `engagement.submissions`, `engagement.cases`, `engagement.posts`, `helpdesk.messages`, `kernel.members`, `kernel.introductions` (entered here as a new account), or another module's.",
+                                "type": "string"
+                              },
+                              "lastAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "firstAt",
+                              "lastAt"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "summaries": {
+                          "additionalProperties": true,
+                          "description": "Open by design — What the modules say about this person in this organisation, by the module's key, each only for an operator who may read the page it comes from: `commerce.orders`.",
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "firstName",
+                        "lastName",
+                        "email",
+                        "phone",
+                        "firstRelationAt",
+                        "lastRelationAt",
+                        "relations",
+                        "summaries"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "person"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "One of this organisation's people",
+        "tags": [
+          "admin-people"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "users.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/permissions": {
       "get": {
         "description": "Generated from the resource registry plus the content types that exist right now, so a type created a moment ago is included. Labels are localised; a missing translation degrades to the English baseline. Developer-tier rows are FLAGGED, not omitted — the panel decides whether to hide or disable them. Never paginated: a catalog is not a list.",
@@ -209596,6 +210015,10 @@
       "name": "admin-ugc"
     },
     {
+      "description": "The people of the organisation an operator is acting in",
+      "name": "admin-people"
+    },
+    {
       "description": "Back-office user management: list, view, edit, activate/deactivate, delete.",
       "name": "admin-users"
     },
@@ -212082,6 +212505,7 @@
     "broadcast.class_switched_off",
     "broadcast.content_not_for_kind",
     "broadcast.default_locale_missing",
+    "broadcast.instance_only",
     "broadcast.kill_switch",
     "broadcast.kind_feature_off",
     "broadcast.locale_not_enabled",
@@ -212701,6 +213125,7 @@
     "label.not_applicable_to",
     "label.not_found",
     "label.not_yours_to_use",
+    "label.operators_instance_only",
     "label.owner_not_found",
     "label.parent_not_found",
     "label.too_deep",
@@ -212829,6 +213254,7 @@
     "money.invalid_currency",
     "money.invalid_number",
     "money.invalid_rate",
+    "newsletter.instance_only",
     "newsletter.subscriber_not_found",
     "notification.a_notification_channel_with_this_name",
     "notification.buttons_invalid",
@@ -212926,6 +213352,7 @@
     "order_close.not_finished",
     "order_close.reopen_reason_required",
     "order_close.state_unknown",
+    "order_desk.address_has_account",
     "order_desk.adjustment_one_of",
     "order_desk.consent_required",
     "order_desk.coupon_lost",
@@ -213023,6 +213450,7 @@
     "payment.method_key_exists",
     "payment.method_not_found",
     "payment.method_not_offline",
+    "payment.methods_instance_only",
     "payment.not_claimable",
     "payment.not_confirmable",
     "payment.not_rejectable",
@@ -213491,6 +213919,7 @@
     "upload_policy.system_policy_undeletable",
     "upload_policy.too_many_renditions",
     "upload_policy.unknown_key",
+    "user.instance_only",
     "user.last_admin",
     "user.last_instance_admin",
     "user.merged",

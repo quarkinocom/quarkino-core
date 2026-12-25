@@ -38,10 +38,15 @@ function accessOf(role: string) {
   return {
     capabilities: new Set<string>(capabilities),
     grants: permissionsForCapabilities(capabilities as never),
+    organizationId: "org_root",
   };
 }
 /** An operator holding these permissions and no capability. */
-const holding = (...grants: string[]) => ({ capabilities: new Set<string>(), grants });
+const holding = (...grants: string[]) => ({
+  capabilities: new Set<string>(),
+  grants,
+  organizationId: "org_root",
+});
 
 const okGroup: NavGroupDefinition = {
   key: "sample",

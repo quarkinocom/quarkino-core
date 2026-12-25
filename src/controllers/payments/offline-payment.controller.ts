@@ -9,6 +9,7 @@ import {
   kindsHiddenFrom,
   receiptAtTheDesk,
   rejectAtTheDesk,
+  rowsInReach,
   worksTheQueue,
   type DeskReviewer,
 } from "../../services/payments/payment-settlement.service.js";
@@ -62,7 +63,12 @@ export async function getAdminTransactions(
   request: FastifyRequest<{ Querystring: AdminTransactionListQuery }>,
   reply: FastifyReply,
 ) {
-  const result = await listTransactionsForAdmin(request.query, kindsHiddenFrom(request.adminUser!));
+  const admin = request.adminUser!;
+  const result = await listTransactionsForAdmin(
+    request.query,
+    rowsInReach(reviewerOf(admin)),
+    kindsHiddenFrom(admin),
+  );
   const read = await reasonReader(request);
   const transactions = result.transactions.map((item) => ({ ...item, reason: read(item.reason) }));
   return reply.header("cache-control", "private, no-store").send({ ...result, transactions });

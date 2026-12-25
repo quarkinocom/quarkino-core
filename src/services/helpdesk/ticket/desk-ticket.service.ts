@@ -14,6 +14,8 @@ import {
 import { lockTicket } from "../../../repositories/helpdesk/ticket.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../../utils/app-error.js";
 import { AuditAction, recordAudit } from "../../audit/audit.service.js";
+import { speaksForTheInstance, type OrgReach } from "../../authz/org-reach.js";
+import { isPersonOf } from "../../user/person-reach.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import type { OperatorScope } from "../core/operator-scope.js";
 import { publishAndMark } from "../realtime/republish.js";
@@ -122,12 +124,22 @@ export interface OnBehalfResult {
   ticket: NonNullable<Awaited<ReturnType<typeof findDeskTicket>>>;
 }
 
+/** Whether the operator may open a ticket for this account: any, or their organisation's own people. */
+async function mayName(scope: OperatorScope, userId: string): Promise<boolean> {
+  const reach: OrgReach = {
+    organizationId: scope.orgId,
+    orgScope: scope.allOrgs ? "all_orgs" : "own_org",
+  };
+  return speaksForTheInstance(reach) ? accountExists(userId) : isPersonOf(userId, scope.orgId);
+}
+
 /**
  * `POST /admin/helpdesk/tickets` (§9.1; `ticketing-technical.md` §5.3): open a
  * conversation, its ticket and its first message for a requester, in the
  * acting organisation, in one transaction.
  *
- * - The requester is an account (`userId`, which must exist) or a guest
+ * - The requester is an account (`userId`, somebody this operator may see,
+ *   `person-reach.ts`) or a guest
  *   address (`email`, `name`). An address is never matched to an account:
  *   that would tell the operator which addresses have one, and link a
  *   person's account to a thread they did not start.
@@ -147,7 +159,7 @@ export async function openTicketOnBehalf(
   const replay = await replayOf(scope, input.clientMessageId);
   if (replay) return replay;
 
-  if ("userId" in input.requester && !(await accountExists(input.requester.userId))) {
+  if ("userId" in input.requester && !(await mayName(scope, input.requester.userId))) {
     throw new ValidationError(
       { "requester.userId": "helpdesk.requester_not_found" },
       { messageKey: "helpdesk.requester_not_found" },

@@ -8,6 +8,9 @@ Some customers owe no tax here: a business in another country of the union with 
 - The customer's account, of the caller's reach and not deleted.
 - Sale rules `tax_reverse_charge`, `tax_export_zero_rated` (both on by default), `tax_origin_country`.
 - **Screen.** `tax`, or the person's own page in `users`.
+- **Only for an operator who speaks for the instance** (acting in its own organisation, or holding the permission
+  for every organisation): an account is not one organisation's. Anyone else is 403 `user.instance_only`, whatever
+  their role grants, and finds their customers at [the people of an organisation](../02-people/people-of-an-organisation.md) ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

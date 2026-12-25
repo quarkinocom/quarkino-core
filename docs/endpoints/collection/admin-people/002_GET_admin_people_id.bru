@@ -1,0 +1,24 @@
+meta {
+  name: One of this organisation's people
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/people/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/people/{id}
+  Tier: authenticated-read · Auth: admin
+}

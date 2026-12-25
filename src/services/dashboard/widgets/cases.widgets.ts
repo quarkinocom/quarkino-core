@@ -1,3 +1,4 @@
+import { emailsShownTo } from "../../user/person-reach.js";
 import { countPendingDocuments } from "../../../repositories/case/case-document.repository.js";
 import { listRecentCases } from "../../../repositories/case/case.repository.js";
 import { countOpenCasesForBadge } from "../../case/case-admin.service.js";
@@ -69,14 +70,18 @@ export const casesWidgets: DashboardWidgetDefinition[] = [
     sizes: ["M", "L"],
     configurable: false,
     cacheTtlSeconds: 60,
-    resolve: async ({ admin }) => {
+    resolve: async ({ admin, reach }) => {
       const rows = await listRecentCases(RECENT_LIMIT, admin.organizationId);
+      const owners = await emailsShownTo(
+        reach,
+        rows.map((r) => r.user),
+      );
       return {
         kind: "list",
         items: rows.map((r) => ({
           trackingCode: r.trackingCode,
           status: r.status,
-          owner: r.user.email,
+          owner: owners.get(r.user.id) ?? null,
           createdAt: r.createdAt.toISOString(),
         })),
       };

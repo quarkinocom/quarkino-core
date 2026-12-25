@@ -16,6 +16,9 @@ account, so most of the journeys are about who is told and what stays in force.
 - The profile fields shown to operators (surface `operator`, or no surface named) are declared in
   [profile-fields.md](profile-fields.md).
 - A notification channel that can reach the person, or the mails below go nowhere.
+- **Only for an operator who speaks for the instance** (acting in its own organisation, or holding the permission
+  for every organisation): an account is not one organisation's. Anyone else is 403 `user.instance_only`, whatever
+  their role grants, and finds their customers at [the people of an organisation](people-of-an-organisation.md) ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

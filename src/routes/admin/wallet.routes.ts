@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import type { WalletDirection } from "../../generated/prisma/client.js";
 import {
   adminGetUserWallets,
@@ -47,18 +48,27 @@ import type { PageRequest } from "../../utils/pagination.js";
  */
 export default function adminWalletRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
-  const can_list = fastify.requirePermission("users.list", "users.list");
-  const can_create = fastify.requirePermission("users.create", "users.create");
-  const can_view = fastify.requirePermission("users.view", "users.view");
+  const can_list = [
+    fastify.requirePermission("users.list", "users.list"),
+    instanceOnly("users.list", "wallet.instance_only"),
+  ];
+  const can_create = [
+    fastify.requirePermission("users.create", "users.create"),
+    instanceOnly("users.create", "wallet.instance_only"),
+  ];
+  const can_view = [
+    fastify.requirePermission("users.view", "users.view"),
+    instanceOnly("users.view", "wallet.instance_only"),
+  ];
   // Minting store credit is its own grant (#942). Three segments, so a
   // two-segment `users.*` can never cover it — `grantCovers` matches
   // segment-wise, which is what makes the carve-out structural rather than a
   // convention. Reading a wallet, opening one and freezing one keep the
   // `users.*` guards above: none of them brings a cent into being.
-  const can_adjust = fastify.requirePermission(
-    "users.wallet_adjust.create",
-    "users.wallet_adjust.create",
-  );
+  const can_adjust = [
+    fastify.requirePermission("users.wallet_adjust.create", "users.wallet_adjust.create"),
+    instanceOnly("users.wallet_adjust.create", "wallet.instance_only"),
+  ];
 
   const secured = { cookieAuth: [] };
 
@@ -199,7 +209,7 @@ export default function adminWalletRoutes(fastify: FastifyInstance) {
   }>(
     "/:id/adjust",
     {
-      onRequest: [fastify.authenticateAdmin, can_adjust],
+      onRequest: [fastify.authenticateAdmin, ...can_adjust],
       // A repeat after a lost answer was applied twice (#132).
       config: { idempotency: { required: false } },
       schema: {

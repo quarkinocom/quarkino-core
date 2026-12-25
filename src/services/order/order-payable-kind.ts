@@ -7,6 +7,7 @@ import {
   appendOrderEvent,
   findOrderById,
   findOrderInOrganization,
+  markActedOnByOwner,
   updateOrder,
   type OrderWithDetail,
 } from "../../repositories/order/order.repository.js";
@@ -160,6 +161,7 @@ export const orderPayableKind = definePayableKind({
       paymentProviderKey: attempt.providerKey,
       paymentIntentId: attempt.providerRef,
     });
+    if (attempt.payerUserId) await markActedOnByOwner(orderId, attempt.payerUserId);
   },
 
   // Nothing in the transaction: see the header.

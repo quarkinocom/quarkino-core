@@ -58,6 +58,7 @@ async function pendingTransaction(): Promise<{ orderId: string; ref: string }> {
   const order = await pendingOrder();
   const ref = `ref_${Math.random().toString(36).slice(2)}`;
   const transaction = await createPaymentTransaction({
+    organizationId: "org_root",
     providerKey: "stripe",
     amountMinor: 12000,
     currencyCode: "EUR",

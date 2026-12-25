@@ -1,4 +1,4 @@
--- depends-on: 20270202090000_commerce__gift_packaging
+-- depends-on: 00000000000000_baseline
 -- An order event's text is made when it is read, in the reader's language
 -- (#312): a row keeps the catalogue key and its values, and an operator's note
 -- in a column of its own (F-065). Three nullable columns; no row is read or

@@ -101,6 +101,7 @@ import adminUserMergeRoutes from "../../routes/admin/user-merge.routes.js";
 import adminUserIdentityRoutes from "../../routes/admin/user-identities.routes.js";
 import adminUserSessionRoutes from "../../routes/admin/user-sessions.routes.js";
 import adminUserRoutes from "../../routes/admin/users.routes.js";
+import adminPeopleRoutes from "../../routes/admin/people.routes.js";
 import adminProfileFieldRoutes from "../../routes/admin/profile-fields.routes.js";
 import adminFieldMetadataRoutes from "../../routes/admin/field-metadata.routes.js";
 import adminSettingsRoutes from "../../routes/admin/settings.routes.js";
@@ -250,6 +251,8 @@ export const KERNEL = defineKernel({
     { scope: "admin", plugin: adminUserIdentityRoutes },
     { scope: "admin", plugin: adminUserSessionRoutes },
     { scope: "admin", prefix: "/users", plugin: adminUserRoutes },
+    // #222: the acting organisation's people.
+    { scope: "admin", prefix: "/people", plugin: adminPeopleRoutes },
     // The SHAPE of a person's record, gated on its own resource (M35 T34.5a).
     { scope: "admin", prefix: "/profile-fields", plugin: adminProfileFieldRoutes },
     // What a resource's fields ARE, in one shape (M35 T35.3a).

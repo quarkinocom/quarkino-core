@@ -188,7 +188,7 @@ export async function searchChangeHistory(
     );
   }
   const candidateIds = [...new Set(candidates.map((row) => row.record.targetId))];
-  const visible = await visibleTargetIds(targetType, candidateIds, reader.organizationId);
+  const visible = await visibleTargetIds(targetType, candidateIds, reader);
 
   // ⚠️ Two reads over the same table, and this is NOT the "an id was checked
   // upstream, so the second read can skip the scope predicate" mistake (#692,
