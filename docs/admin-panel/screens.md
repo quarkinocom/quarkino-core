@@ -351,7 +351,8 @@ A migration that failed on a row did not activate. One that activated and then f
 in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** stops between rows (409
 `storage.migration_not_running` once it ended). **Remove the source's copies** (`storage.destroy`)
 appears on a migration that ended (`COMPLETED`, `FAILED` or `CANCELLED`), was not a dry run and has no
-`sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` or
+`sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` (whose message names the
+status in the viewer's language, #221) or
 `…source_deletion_requested` (and `…migration_unrecorded` while rows name no location). It removes only what this migration moved and the target still holds.
 Confirm it by typing the source's name. A 409 `storage.source_in_use` names what still points at the
 source (the active, private, fallback or mirror location, or an upload rule).
@@ -371,7 +372,8 @@ is 409 `currency.already_exists`. A rate is a plain positive decimal (422 on `ra
 `displayName`, edit `name`, and open a row only when `childCount` is above zero. A place a
 shipping zone lists is not deleted (409 `geo.named_by_shipping_zone`, naming the zones); a move onto a
 name taken at the new parent is 409 `geo.sibling_name_taken`. A reorder may list some siblings: the rest
-follow.
+follow. A refusal that names a level (`geo.level_not_deeper`, `geo.sibling_name_taken`) names it in the
+viewer's language: show `error.message` as it is (#221).
 
 - **Search** (`GET /admin/divisions/search`) matches any part of any name in any language, and folds
   how a name is written (Arabic or Persian letters, a space or a ZWNJ, digits, accents). Show each hit
@@ -496,13 +498,14 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 
 **Nav** `commerce.order_workflow`. States and transitions of an order. Behaviour follows a state's flags, not its key: show the flags.
 Offer a transition only the `effects` the read returns: one the instance does not know is 422
-`order_workflow.unknown_event` on that column.
+`order_workflow.unknown_event` on that column. Each of `problems` carries `message`, the problem in the
+viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).
 See [order-workflow.md](../order-workflow.md).
 
 ### `service-clients`
 
-**Nav** `system.service_clients`. Machine accounts and keys. A key is shown once. Experimental. A client is retired by `status: DISABLED` and a key by revoking it; there is no hard delete. See
-[service-clients.md](../service-clients.md).
+**Nav** `system.service_clients`. Machine accounts and keys. A key is shown once. Experimental. A client is retired by `status: DISABLED` and a key by revoking it; there is no hard delete. Each of `availableScopes` is named and described in the viewer's language (`label`,
+`description`; #221). See [service-clients.md](../service-clients.md).
 
 ### `webhooks`
 

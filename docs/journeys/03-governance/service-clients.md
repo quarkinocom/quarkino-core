@@ -40,7 +40,8 @@ stateDiagram-v2
 **Where they are.** _System → Service clients_. They know what the partner needs to call.
 
 1. → `GET /admin/service-clients/` (paged; `sort` on `key`, `name`, `createdAt`) → `serviceClients` (with `liveKeys`) and
-   `availableScopes` with their descriptions: the form's checkboxes.
+   `availableScopes` with their names and descriptions in the operator's language (and their keys, `labelKey` and
+   `descriptionKey`, #221): the form's checkboxes.
 2. _New client_: slug, name, what it is for, scopes, address ranges, requests a minute → step-up dialog →
    `POST /admin/service-clients/` → 201 with `keys: []`.
 3. They review what they made. Then _Issue key_, a label, perhaps an end date → `POST /admin/service-clients/{id}/keys` → 201 with

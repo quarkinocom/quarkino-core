@@ -152,13 +152,13 @@ mirror no longer name the source.
 
 **If, and else.**
 
-| What is different                                                 | The answer                                           | What they can do            |
-| ----------------------------------------------------------------- | ---------------------------------------------------- | --------------------------- |
-| Still queued or running, or a dry run                             | 409 `storage.migration_not_completed`                | Wait                        |
-| Asked before                                                      | 409 `storage.source_deletion_requested`              | Read its progress           |
-| Source still active, private, fallback, mirror or a rule's target | 409 `storage.source_in_use`, `by` names which        | Point those elsewhere first |
-| Rows that name no location                                        | 409 `storage.migration_unrecorded`                   | Run the upgrade             |
-| The job's last attempt fails                                      | unclaimed, `lastError` "clearing the source stopped" | Ask again                   |
+| What is different                                                 | The answer                                                                        | What they can do            |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------- |
+| Still queued or running, or a dry run                             | 409 `storage.migration_not_completed`, naming its status in their language (#221) | Wait                        |
+| Asked before                                                      | 409 `storage.source_deletion_requested`                                           | Read its progress           |
+| Source still active, private, fallback, mirror or a rule's target | 409 `storage.source_in_use`, `by` names which                                     | Point those elsewhere first |
+| Rows that name no location                                        | 409 `storage.migration_unrecorded`                                                | Run the upgrade             |
+| The job's last attempt fails                                      | unclaimed, `lastError` "clearing the source stopped"                              | Ask again                   |
 
 **Result.** The source holds only what rows still name. Then the location can be removed
 ([storage locations](storage-locations.md), J3), once no row names it.

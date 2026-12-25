@@ -36,3 +36,7 @@ holds it.
 **Round-trip:** M10 reads both stores, the migration's counts and the audit row after the job ran.
 
 **Perf:** pending — the coordinator benches per area after merge.
+
+## In the reader's language (#221)
+
+The 409 `storage.migration_not_completed` has a message of its own, which names the migration's status in the reader's words (`storage.migration_status.*`); it answered the fallback text.
