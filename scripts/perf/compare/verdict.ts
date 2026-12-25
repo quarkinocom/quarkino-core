@@ -12,9 +12,13 @@
  *
  * ## The verdict
  *
- * - **red**: the endpoint's whole spread of p50 ratios lies above the
- *   threshold, that is its smallest ratio over the rounds is above it. p95 is
- *   shown, not judged: on a shared machine its spread is several times wider.
+ * - **red**: the endpoint's spread of p50 ratios lies wholly above the
+ *   threshold. The spread is the rounds' ratios without the most extreme one
+ *   at each end, once there are four rounds or more: one round in which the
+ *   machine stalled for one build can reach 1.23 with nothing changed, or hide a
+ *   real slowdown, and must not decide alone. So red means the second-smallest
+ *   ratio is above the threshold. p95 is shown, not judged: on a shared
+ *   machine its spread is several times wider.
  * - **inconclusive**: the control (`GET /health`, a read no change should
  *   move) is itself above the threshold over its whole spread. Then the
  *   environment moved between the halves of a round, or the whole server did,
@@ -57,6 +61,9 @@ export interface Spread {
   median: number;
   min: number;
   max: number;
+  /** The spread the verdict reads: without the most extreme round at each end, from four rounds. */
+  low: number;
+  high: number;
 }
 
 export interface Row {
@@ -92,7 +99,15 @@ export function median(values: readonly number[]): number {
 }
 
 export function spreadOf(values: readonly number[]): Spread {
-  return { median: median(values), min: Math.min(...values), max: Math.max(...values) };
+  const sorted = [...values].sort((a, b) => a - b);
+  const trim = sorted.length >= 4 ? 1 : 0;
+  return {
+    median: median(sorted),
+    min: sorted[0]!,
+    max: sorted[sorted.length - 1]!,
+    low: sorted[trim]!,
+    high: sorted[sorted.length - 1 - trim]!,
+  };
 }
 
 /** A latency of 0 ms (an answer under the timer's grain) counts as 0.5 ms. */
@@ -184,7 +199,7 @@ export function compare(
     const ratioP50 = r50.length ? spreadOf(r50) : null;
     rows.push({
       ...shared,
-      verdict: ratioP50 && ratioP50.min > options.threshold ? "red" : "ok",
+      verdict: ratioP50 && ratioP50.low > options.threshold ? "red" : "ok",
       baseP50: median(base.map((sample) => sample.p50)),
       ratioP50,
       ratioP95: r95.length ? spreadOf(r95) : null,
@@ -193,7 +208,7 @@ export function compare(
 
   const controlRow = rows.find((row) => row.id === options.controlId);
   const controlRatio = controlRow?.ratioP50 ?? null;
-  const outsideBand = controlRatio !== null && controlRatio.min > options.threshold;
+  const outsideBand = controlRatio !== null && controlRatio.low > options.threshold;
   const perRound = [...ratiosByRound.values()].map((list) => median(list));
   const inconclusive = outsideBand;
   if (inconclusive) {
@@ -255,7 +270,7 @@ export function summaryMarkdown(result: Comparison, meta: RunMeta): string {
     "",
     `${result.rounds} rounds, alternating which build goes first; ${meta.seconds} s per endpoint per build at ${meta.connections} connections. ` +
       `A ratio is head ÷ base within one round; shown as median [min–max] over the rounds. ` +
-      `Red when the smallest p50 ratio is above ${fmt(result.threshold)}. ` +
+      `Red when the p50 ratios, less the most extreme round at each end, all lie above ${fmt(result.threshold)}. ` +
       `Control ${result.control.id}: ${fmtSpread(result.control.ratio)}; median over all endpoints: ${fmtSpread(result.overall)}.`,
     "",
     "| endpoint | base p50 | head p50 | ratio p50 | ratio p95 | queries base → head | verdict |",

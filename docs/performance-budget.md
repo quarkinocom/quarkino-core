@@ -279,9 +279,11 @@ The query counts per request, base against head, are not touched by noise at all
 
 **The verdict.**
 
-- **Red:** an endpoint's smallest p50 ratio over the rounds is above the threshold (1.10 by
-  default). p95 is shown and not judged, because on a shared machine its spread is several times
-  wider.
+- **Red:** an endpoint's p50 ratios lie wholly above the threshold (1.10 by default), once the
+  most extreme round at each end is set aside. With six rounds, the second-smallest ratio must be
+  above it. A single round in which the runner stalled for one build can reach 1.23 with nothing
+  changed, or hide a real slowdown, so it never decides alone. p95 is shown and not judged,
+  because on a shared machine its spread is several times wider.
 - **Inconclusive:** the control, `GET /health`, moved too. The table shows it beside the median
   ratio over all endpoints. Neither is divided out, because dividing would hide a slowdown that
   touched everything.
@@ -300,21 +302,23 @@ The query counts per request, base against head, are not touched by noise at all
    it.
 
 **The threshold.** It comes from A/A runs, the head against itself, where any ratio away from 1 is
-noise. The evidence, from hosted runners on 2026-12-25, four rounds of 5 s per endpoint:
+noise. The evidence, from hosted runners on 2026-12-25, four rounds of 5 s per endpoint. The figure
+judged is each endpoint's second-smallest ratio, its spread without the extremes:
 
-| run         | what it compares                                              | widest single-round p50 ratio | largest smallest-over-rounds | at 1.10          |
-| ----------- | ------------------------------------------------------------- | ----------------------------- | ---------------------------- | ---------------- |
-| A/A 1 and 2 | the head against itself, twice                                | 0.92–1.06                     | 1.00                         | green            |
-| rc.3        | the head against `v1.0.0-rc.3`, whose server code is the same | 0.81–1.23                     | 1.03                         | green            |
-| rc.2        | the head against `v1.0.0-rc.2`                                | —                             | 1.12 (product list, cart)    | red on those two |
-| slowdown    | a 15 ms sleep added to `GET /cart/`                           | —                             | 1.22 (cart)                  | red on the cart  |
+| run             | what it compares                                              | widest single-round p50 ratio | largest judged figure                          | at 1.10                                     |
+| --------------- | ------------------------------------------------------------- | ----------------------------- | ---------------------------------------------- | ------------------------------------------- |
+| A/A, twice      | the head against itself                                       | 0.92–1.06                     | 1.00                                           | green                                       |
+| rc.3            | the head against `v1.0.0-rc.3`, whose server code is the same | 0.81–1.23                     | 1.04                                           | green                                       |
+| rc.2, twice     | the head against `v1.0.0-rc.2`                                | —                             | product list 1.12 and 1.15; cart 1.09 and 1.14 | red on the product list (and the cart once) |
+| slowdown, twice | a 15 ms sleep added to `GET /cart/`                           | —                             | cart 1.20 and 1.23                             | red on the cart                             |
 
-One round can reach 1.23 with nothing changed, so one round never decides. Over four rounds the
-smallest ratio of an unchanged endpoint stayed at or below 1.03, so 1.10 leaves room for the noise
-seen and still catches a change of about a tenth. The two endpoints the rc.2 run flags are the two
-whose query counts grew since rc.2 (10 → 13 and 15 → 18), the cost #334 describes. Raise it with
-`--threshold` if a runner turns out noisier. A red at 1.10 that the query counts do not explain is
-worth a second run before an issue.
+An unchanged endpoint's judged figure stayed at or below 1.04, so 1.10 leaves room for the noise
+seen and still catches a change of about a tenth. The two endpoints the rc.2 runs flag are the two
+whose query counts grew since rc.2 (10 → 13 and 15 → 18), the cost #334 describes; the cart sits on
+the line. A slowdown run's lowest round read 1.06 against 1.20–1.30 for the others, which is why the
+extremes are set aside and the job runs six rounds by default. Raise the threshold with
+`--threshold` if a runner turns out noisier. A red that the query counts do not explain is worth a
+second run before an issue.
 
 ## Install, upgrade and rollback in CI (M74 T74.10)
 

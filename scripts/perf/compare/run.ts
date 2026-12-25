@@ -23,7 +23,7 @@ import {
 /**
  * `npm run perf:compare`: is the head slower than the base?
  *
- *   npm run perf:compare -- --base-dir ../base --head-dir . --rounds 4
+ *   npm run perf:compare -- --base-dir ../base --head-dir . --rounds 6
  *
  * Both directories hold a BUILT checkout (`dist/server.js`). Both servers run
  * against the one database `DATABASE_URL` names, migrated and seeded by the
@@ -179,7 +179,7 @@ async function main(): Promise<void> {
       "base-label": { type: "string" },
       "head-label": { type: "string" },
       endpoints: { type: "string", default: "scripts/perf/compare/endpoints.json" },
-      rounds: { type: "string", default: "4" },
+      rounds: { type: "string", default: "6" },
       seconds: { type: "string", default: "5" },
       warmup: { type: "string", default: "2" },
       threshold: { type: "string", default: "1.10" },

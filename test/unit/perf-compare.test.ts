@@ -75,6 +75,38 @@ describe("perf:compare verdict", () => {
     expect(exitCodeOf(result)).toBe(0);
   });
 
+  it("does not let one stalled round hide a slowdown", () => {
+    // A hosted run's real numbers: a 15 ms sleep on the cart read 1.20, 1.06,
+    // 1.28 and 1.30; the 1.06 round alone must not clear it.
+    const result = compare(
+      [...control, ...pairs("GET /cart/", [46, 47, 46, 46], [55, 50, 59, 60])],
+      { threshold: 1.1, controlId: CONTROL },
+    );
+    const row = result.rows.find((r) => r.id === "GET /cart/")!;
+    expect(row.ratioP50!.min).toBeCloseTo(1.06, 2);
+    expect(row.ratioP50!.low).toBeCloseTo(1.2, 2);
+    expect(row.verdict).toBe("red");
+  });
+
+  it("does not let one wild round make an unchanged endpoint red", () => {
+    // Against a base with the same server code, one round reached 1.23.
+    const result = compare(
+      [...control, ...pairs("GET /admin/people/", [38, 38, 38, 38], [38, 47, 37, 38])],
+      { threshold: 1.1, controlId: CONTROL },
+    );
+    const row = result.rows.find((r) => r.id === "GET /admin/people/")!;
+    expect(row.ratioP50!.max).toBeCloseTo(1.24, 2);
+    expect(row.verdict).toBe("ok");
+  });
+
+  it("reads the whole spread when there are fewer than four rounds", () => {
+    const result = compare(
+      [...control.filter((s) => s.round <= 3), ...pairs("GET /cart/", [20, 20, 20], [30, 30, 21])],
+      { threshold: 1.25, controlId: CONTROL },
+    );
+    expect(result.rows.find((r) => r.id === "GET /cart/")!.verdict).toBe("ok");
+  });
+
   it("calls a run inconclusive, not red, when the control moved over its whole spread", () => {
     const result = compare(
       [
