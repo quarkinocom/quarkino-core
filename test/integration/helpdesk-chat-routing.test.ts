@@ -298,6 +298,24 @@ describe("the routing pass hands chats out by chat capacity", () => {
     expect(new Set(states.slice(0, 2).map((s) => s.agentId))).toEqual(new Set([x.id, y.id]));
   });
 
+  it("somebody at their limit is not offered the chat: the next in turn with room takes it in the same pass", async () => {
+    const { a, t, x, y } = await world("round_robin", 1);
+    await available(a, x.id);
+    await available(a, y.id);
+    // x is first in turn (never handed one by routing) but serves their one chat already.
+    await claim(undefined, (await queuedChat(a.id, { departmentId: t.id })).id, {
+      by: { userId: x.id },
+    });
+    await prisma.helpdeskAgentProfile.update({
+      where: { organizationId_userId: { organizationId: a.id, userId: y.id } },
+      data: { lastAssignedAt: new Date() },
+    });
+    const c = await queuedChat(a.id, { departmentId: t.id });
+    const [outcome] = await runRouteJob({ organizationId: a.id, departmentId: t.id });
+    expect(outcome).toEqual({ kind: "routed", assigned: 1, waiting: 0 });
+    expect(await sessionOf(c.id)).toMatchObject({ state: "ACTIVE", agentId: y.id });
+  });
+
   it("a ticket in the same queue is still handed out when every chat waits", async () => {
     const { a, t, x } = await world("least_loaded", 1);
     await available(a, x.id);
