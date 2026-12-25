@@ -42,6 +42,8 @@ const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 const { expectRowCount } = await import("../../helpers/round-trip.js");
 const { makeCustomer, makeOrder, nextIp } = await import("./_fixtures.js");
+const { AUTH_DEFAULT_CALLING_CODE_KEY, AUTH_SETTINGS_GROUP } =
+  await import("../../../src/services/settings/auth-settings.js");
 
 let app: FastifyInstance;
 
@@ -344,5 +346,133 @@ describe("POST /orders/lookup — a guest finds their order by number and email"
     });
     expect(res.body).not.toContain("usr_leaked");
     expect(res.body).not.toContain("under the mat");
+  });
+});
+
+/**
+ * 🔴 BY NUMBER AND PHONE: THE REFUSALS ARE COMPARED TO EACH OTHER, AND TO A
+ * PHONE THAT HAS NO ORDERS AT ALL.
+ *
+ * A storefront where people sign in by phone has buyers who never gave an
+ * address they read. The phone is the second factor beside the order number,
+ * exactly where the email was: the number alone opens nothing, and nothing in
+ * an answer may tell a phone that has orders from one that has none.
+ */
+describe("POST /orders/lookup — a guest finds their order by number and phone", () => {
+  const PHONE = "+393331234567";
+
+  /** Every part of an answer a caller can read, so two of them compare whole. */
+  const seen = (res: Awaited<ReturnType<typeof lookup>>) => ({
+    status: res.statusCode,
+    body: res.body,
+    length: res.headers["content-length"],
+    cache: res.headers["cache-control"],
+  });
+
+  it("P1 404 — 🔴 a wrong phone, an unknown number, and a phone with no orders answer the same", async () => {
+    const order = await makeOrder({ email: "guest-p1@example.test", phone: PHONE });
+
+    const wrongPhone = await lookup({ orderNumber: order.orderNumber, phone: "+393339999999" });
+    const unknownNumber = await lookup({ orderNumber: "ORD-2999-999999", phone: PHONE });
+    const noOrders = await lookup({ orderNumber: "ORD-2999-999999", phone: "+12025550147" });
+
+    expectError(wrongPhone, 404, "NOT_FOUND");
+    expect(seen(unknownNumber)).toEqual(seen(wrongPhone));
+    expect(seen(noOrders)).toEqual(seen(wrongPhone));
+    // And the same as the email door's refusal: which door was used tells nothing either.
+    const wrongEmail = await lookup({ orderNumber: order.orderNumber, email: "x@example.test" });
+    expect(seen(wrongEmail)).toEqual(seen(wrongPhone));
+
+    // The right pair opens it, so the refusals above are not a door that never opens.
+    const right = await lookup({ orderNumber: order.orderNumber, phone: PHONE });
+    expect(right.statusCode).toBe(200);
+    expect(right.json().order.orderNumber).toBe(order.orderNumber);
+    expect(right.headers["cache-control"]).toBe("private, no-store");
+  });
+
+  it("P2 200 — the phone matches however it is written: spaces, `00`, Persian digits, a national form", async () => {
+    await prisma.setting.upsert({
+      where: { key: AUTH_DEFAULT_CALLING_CODE_KEY },
+      update: { value: "39" },
+      create: {
+        key: AUTH_DEFAULT_CALLING_CODE_KEY,
+        value: "39",
+        group: AUTH_SETTINGS_GROUP,
+        type: "TEXT",
+        label: AUTH_DEFAULT_CALLING_CODE_KEY,
+      },
+    });
+    const order = await makeOrder({ email: "guest-p2@example.test", phone: "0333 123 4567" });
+    for (const typed of ["+39 333 123 4567", "00393331234567", "۰۳۳۳۱۲۳۴۵۶۷", "0333-1234567"]) {
+      const res = await lookup({ orderNumber: order.orderNumber, phone: typed });
+      expect(res.statusCode, typed).toBe(200);
+    }
+  });
+
+  it("P3 404 — an order with no delivery address has no phone to prove, and a draft is never reachable", async () => {
+    const pickup = await makeOrder({ email: "guest-p3@example.test", noShipTo: true });
+    const draft = await makeOrder({ phone: PHONE, stateKey: "draft" });
+    const unknown = await lookup({ orderNumber: "ORD-2999-999999", phone: PHONE });
+    expect(seen(await lookup({ orderNumber: pickup.orderNumber, phone: PHONE }))).toEqual(
+      seen(unknown),
+    );
+    expect(seen(await lookup({ orderNumber: draft.orderNumber, phone: PHONE }))).toEqual(
+      seen(unknown),
+    );
+  });
+
+  it("P4 400 — one of `email` and `phone`, never both and never neither; a phone too long", async () => {
+    const order = await makeOrder({ phone: PHONE });
+    expect(
+      (await lookup({ orderNumber: order.orderNumber, phone: PHONE, email: order.email }))
+        .statusCode,
+    ).toBe(400);
+    expect((await lookup({ orderNumber: order.orderNumber })).statusCode).toBe(400);
+    expectValidationError(
+      await lookup({ orderNumber: order.orderNumber, phone: "1".repeat(33) }),
+      "phone",
+    );
+    // Not a phone at all is a refusal like any other, not a hint about the order.
+    expect(seen(await lookup({ orderNumber: order.orderNumber, phone: "nope" }))).toEqual(
+      seen(await lookup({ orderNumber: "ORD-2999-999999", phone: PHONE })),
+    );
+  });
+
+  it("P5 429 — 🔴 the phone door spends the email door's budget: ten from one address, then refused", async () => {
+    const order = await makeOrder({ email: "guest-p5@example.test", phone: PHONE });
+    const address = nextIp();
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      statuses.push(
+        (await lookup({ orderNumber: order.orderNumber, email: "guest-p5@example.test" }, address))
+          .statusCode,
+      );
+    }
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      statuses.push(
+        (await lookup({ orderNumber: order.orderNumber, phone: "+393330000000" }, address))
+          .statusCode,
+      );
+    }
+    expect(statuses.slice(0, 5)).toEqual(Array(5).fill(200));
+    expect(statuses.slice(5, 10)).toEqual(Array(5).fill(404));
+    expect(statuses[10]).toBe(429);
+  });
+
+  it("P7 404 — 🔴 a stored phone that is not a number matches nothing, not even other junk", async () => {
+    const order = await makeOrder({ email: "guest-p7@example.test", phone: "n/a" });
+    const unknown = await lookup({ orderNumber: "ORD-2999-999999", phone: PHONE });
+    for (const typed of ["n/a", "nope", "-", "12"]) {
+      expect(seen(await lookup({ orderNumber: order.orderNumber, phone: typed })), typed).toEqual(
+        seen(unknown),
+      );
+    }
+  });
+
+  it("P6 404 — a failed phone lookup writes nothing", async () => {
+    const order = await makeOrder({ phone: PHONE });
+    const before = await prisma.orderEvent.count({ where: { orderId: order.id } });
+    await lookup({ orderNumber: order.orderNumber, phone: "+393339999999" });
+    expect(await prisma.orderEvent.count({ where: { orderId: order.id } })).toBe(before);
   });
 });

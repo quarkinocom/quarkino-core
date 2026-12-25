@@ -204409,6 +204409,18 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "required": [
+                      "email"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "phone"
+                    ]
+                  }
+                ],
                 "properties": {
                   "email": {
                     "format": "email",
@@ -204418,11 +204430,16 @@
                     "maxLength": 40,
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "phone": {
+                    "description": "The phone on the order's delivery address, in any form a person writes it: with its country code, `00`, spaces or dashes, Persian or Arabic digits, or the national form where the instance has a default calling code. An order with no delivery address has no phone to prove.",
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "required": [
-                  "orderNumber",
-                  "email"
+                  "orderNumber"
                 ],
                 "type": "object"
               }

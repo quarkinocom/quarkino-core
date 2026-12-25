@@ -1610,11 +1610,23 @@ export const orderDocumentRenderPendingSchema = {
 
 export const orderLookupBodySchema = {
   type: "object",
-  required: ["orderNumber", "email"],
+  required: ["orderNumber"],
   properties: {
     orderNumber: { type: "string", minLength: 1, maxLength: 40 },
     email: { type: "string", format: "email" },
+    phone: {
+      type: "string",
+      minLength: 1,
+      maxLength: 32,
+      description:
+        "The phone on the order's delivery address, in any form a person writes it: with its " +
+        "country code, `00`, spaces or dashes, Persian or Arabic digits, or the national form " +
+        "where the instance has a default calling code. An order with no delivery address has " +
+        "no phone to prove.",
+    },
   },
+  // One of them beside the number, never both and never neither.
+  oneOf: [{ required: ["email"] }, { required: ["phone"] }],
   additionalProperties: false,
 } as const;
 

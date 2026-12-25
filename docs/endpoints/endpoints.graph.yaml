@@ -2658,6 +2658,7 @@ endpoints:
       - GET /me/orders/{id}
     settings:
       - "rate limit: 10 / 10 minutes, bespoke, by IP"
+      - auth_default_calling_code
   - id: GET /payments/methods
     method: GET
     path: /payments/methods

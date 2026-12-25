@@ -7,6 +7,7 @@ dependsOn:
   - GET /me/orders/{id}
 settings:
   - "rate limit: 10 / 10 minutes, bespoke, by IP"
+  - auth_default_calling_code
 i18n: per-locale
 notes: "🔴 The two refusals are compared byte for byte. The order number carries five random characters since #875, so the pair is no longer an address plus an index."
 perf:
@@ -16,8 +17,9 @@ perf:
 # POST /orders/lookup — scenarios
 
 - **Auth:** public · **Test:** `test/endpoint/orders/lookup.test.ts`
-- **Bundle AC 3:** requires the documented order-number-plus-email pair, is rate-limited, and does
-  not confirm the existence of an order for a mismatched email.
+- **Bundle AC 3:** requires the documented order number plus its email (or, since the phone
+  lookup, the phone on its delivery address), is rate-limited, and does not confirm the existence
+  of an order for a mismatched email or phone.
 
 ## What this endpoint is for
 
@@ -100,6 +102,17 @@ isolation by succeeding from a different address immediately afterwards.
 That second half matters on its own: a limiter keyed by the order **number** would be a
 denial-of-service against whoever is looking up that order.
 
+## By number and phone
+
+A shop where people sign in by phone has buyers who never read an email. They prove the order with
+the phone on its delivery address instead, beside the same order number: the number stays the
+factor nobody can derive, and the phone takes the email's place. Exactly one of the two is sent.
+The phone is compared as a number, not as text: the stored and the typed one are both completed to
+E.164 with the instance's default calling code (`auth_default_calling_code`), else compared in the
+loose lookup form sign-in uses. Every way of not matching is the one 404 the email door gives,
+including a phone that has no orders anywhere and an order with no delivery address, and the phone
+door spends the same per-address budget (P1, P3, P5).
+
 ## What the lenses produced
 
 - **The security lens** asked about a timing oracle — `loadGuestOrder` returns early for an unknown
@@ -122,12 +135,19 @@ denial-of-service against whoever is looking up that order.
 | S6   | an undeclared field in the body                                                                                 | 400 naming it — refused, not ignored                                                                    | validation |
 | S7   | 🔴 eleven attempts from one address                                                                             | ten 200s then a 429; a different address is still served (AC 3)                                         | ratelimit  |
 | S8   | a `draft` order's number and its email                                                                          | 404 — an operator's half-built order is not reachable                                                   | notfound   |
-| S9   | 🔴 three orders placed in a row                                                                                 | their numbers are consecutive — the second factor is the email alone (#875)                             | ownership  |
+| S9   | 🔴 three orders placed in a row                                                                                 | their numbers are consecutive — the second factor is the email or phone (#875)                          | ownership  |
 | S10  | an order with a payment intent and a blunt operator note                                                        | no payment secret; the operator's words appear nowhere; no `events`                                     | pii        |
 | S10b | 🔴 an order carrying an operator's id and a written reason on each of the six columns and on a line (**F-065**) | 200; none of the six keys, and no `reason` or `overrideReason` on any line (the order is an allow-list) | pii        |
 | S11  | a failed lookup, twice                                                                                          | nothing is written — no event, no claim                                                                 | round-trip |
 | S12  | a successful lookup                                                                                             | nothing is written                                                                                      | round-trip |
 | S13  | 🔴 a stored `shipTo` carrying two keys beside the address                                                       | the address answers with its own keys only; neither extra reaches the wire (#1096)                      | pii        |
+| P1   | 🔴 a wrong phone, an unknown number with the right phone, a phone with no orders, a wrong email                 | 404 all four, status, body, `content-length` and `cache-control` equal; the right pair is 200           | notfound   |
+| P2   | the stored phone in national form, typed with spaces, `00`, Persian digits, a dash                              | 200 each, with the instance's calling code                                                              | happy      |
+| P3   | a pickup order (no delivery address), a draft                                                                   | the same 404 as an unknown number                                                                       | notfound   |
+| P4   | both `email` and `phone`, neither, a phone of 33 characters, a word for a phone                                 | 400, 400, 400 naming `phone`; the word is the ordinary 404                                              | validation |
+| P5   | 🔴 five by email, then six by phone, from one address                                                           | the eleventh is 429: one budget for both doors                                                          | ratelimit  |
+| P7   | 🔴 an order whose stored phone is `n/a`, looked up with `n/a`, `nope`, `-`, `12`                                | the same 404 as an unknown number: a key needs six digits on both sides                                 | notfound   |
+| P6   | a failed phone lookup                                                                                           | nothing is written                                                                                      | round-trip |
 
 **Not applicable:** `unauth` (the endpoint is public by design — S3 is the refusal that matters),
 `forbidden` (no capability to lack), `conflict` and `list` (a single read), `feature-gate` (not

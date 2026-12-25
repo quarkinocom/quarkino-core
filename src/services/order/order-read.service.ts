@@ -15,6 +15,9 @@ import {
   type CustomerOrderReader,
 } from "./customer-order-view.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { completePhoneNumber } from "../../utils/phone.js";
+import { normalise } from "../auth/identifiers.js";
+import { otpPolicy } from "../settings/auth-settings.js";
 import { customerVisibleOrderFilter, isCustomerVisibleOrder } from "./order-visibility.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { defaultListContract, type ListQueryInput } from "../../utils/list-query.js";
@@ -119,14 +122,48 @@ export async function getMyOrder(
   return presentCustomerOrder(await loadMyOrder(userId, orderId), reader);
 }
 
-/** Guest visibility: an order is looked up by its number + the matching email. */
-export async function loadGuestOrder(orderNumber: string, email: string): Promise<OrderWithDetail> {
+/**
+ * What a guest proves beside the order number: the order's email, or the phone
+ * on its delivery address. The schema lets exactly one through.
+ */
+export type GuestOrderProof =
+  { email: string; phone?: undefined } | { phone: string; email?: undefined };
+
+/**
+ * One phone number as a comparable key: E.164 where it can be completed (a
+ * national form takes the instance's calling code), else the loose lookup form.
+ * Null for something that is not a phone at all, which matches nothing.
+ */
+function phoneKey(raw: string, callingCode: string | null): string | null {
+  return completePhoneNumber(raw.trim(), callingCode) ?? normalise("phone", raw);
+}
+
+/** Whether `typed` is the phone the order was sent to. */
+async function provesPhone(order: OrderWithDetail, typed: string): Promise<boolean> {
+  const stored = (order.shipTo as { phone?: unknown } | null)?.phone;
+  if (typeof stored !== "string" || !stored.trim()) return false;
+  const { defaultCallingCode } = await otpPolicy();
+  const mine = phoneKey(stored, defaultCallingCode);
+  return mine !== null && mine === phoneKey(typed, defaultCallingCode);
+}
+
+/**
+ * Guest visibility: an order is looked up by its number and the matching email
+ * or phone. Every way of not matching (no such number, another email, another
+ * phone, an order with no phone, a draft) is the one 404, so an answer never
+ * tells whether a number or an address has orders.
+ */
+export async function loadGuestOrder(
+  orderNumber: string,
+  proof: GuestOrderProof,
+): Promise<OrderWithDetail> {
   const order = await findOrderByNumber(orderNumber.trim());
-  if (
-    !order ||
-    order.email.toLowerCase() !== email.trim().toLowerCase() ||
-    !(await isCustomerVisibleOrder(order))
-  ) {
+  const matches =
+    order !== null &&
+    (proof.email !== undefined
+      ? order.email.toLowerCase() === proof.email.trim().toLowerCase()
+      : await provesPhone(order, proof.phone));
+  if (!order || !matches || !(await isCustomerVisibleOrder(order))) {
     throw new NotFoundError({ messageKey: "order.not_found" });
   }
   return order;
@@ -134,8 +171,8 @@ export async function loadGuestOrder(orderNumber: string, email: string): Promis
 
 export async function getGuestOrderStatus(
   orderNumber: string,
-  email: string,
+  proof: GuestOrderProof,
   reader: CustomerOrderReader = { locale: "en" },
 ): Promise<CustomerOrderView> {
-  return presentCustomerOrder(await loadGuestOrder(orderNumber, email), reader);
+  return presentCustomerOrder(await loadGuestOrder(orderNumber, proof), reader);
 }

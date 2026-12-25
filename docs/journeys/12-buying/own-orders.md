@@ -82,17 +82,19 @@ stateDiagram-v2
 
 **Where they are.** "Where is my order", no account.
 
-1. Number and email → `POST /orders/lookup` (both in the body, so that neither is in an address or a log) → 200 with the order and its tracker.
+1. Number and email, or number and phone → `POST /orders/lookup` (both in the body, so that neither is in an address or a log) → 200 with the order and its tracker. The phone is the one on the order's delivery address, written any way a person writes it: with its country code, `00`, spaces, Persian or Arabic digits, or the national form where the shop has a default calling code.
 
 **If, and else.**
 
-| What is different                            | Answer           | What the person sees                                            | What next                                                                                           |
-| -------------------------------------------- | ---------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Wrong number, wrong email, or both           | 404, one answer  | "No order with these"                                           | Check the spelling. They never knew the number: **dead end** before payment, since no mail was sent |
-| 11th try in ten minutes                      | 429              | Wait                                                            | —                                                                                                   |
-| A customer's order by its email              | 200              | Works signed out too                                            | Whoever knows both reads it                                                                         |
-| It is unpaid                                 | 200, with its id | "Pay now" works only with the cart cookie or a matching account | Else **dead end**: [paying](paying-an-order.md)                                                     |
-| They want to cancel, return, get the invoice | No such route    | —                                                               | **Dead end**: support, or make an account with the same email (pays, does not list)                 |
+| What is different                                                                    | Answer               | What the person sees                                             | What next                                                                                           |
+| ------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Wrong number, wrong email, or both                                                   | 404, one answer      | "No order with these"                                            | Check the spelling. They never knew the number: **dead end** before payment, since no mail was sent |
+| Wrong phone, a phone with no orders, or an order with no delivery address (a pickup) | 404, the same answer | "No order with these": nothing says whether the phone has orders | Try the email                                                                                       |
+| Both email and phone, or neither                                                     | 400                  | The form asks for one                                            | —                                                                                                   |
+| 11th try in ten minutes, by email and phone together                                 | 429                  | Wait                                                             | —                                                                                                   |
+| A customer's order by its email                                                      | 200                  | Works signed out too                                             | Whoever knows both reads it                                                                         |
+| It is unpaid                                                                         | 200, with its id     | "Pay now" works only with the cart cookie or a matching account  | Else **dead end**: [paying](paying-an-order.md)                                                     |
+| They want to cancel, return, get the invoice                                         | No such route        | —                                                                | **Dead end**: support, or make an account with the same email (pays, does not list)                 |
 
 ### J4. A customer cancels
 

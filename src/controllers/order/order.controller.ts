@@ -4,6 +4,7 @@ import {
   getGuestOrderStatus,
   getMyOrder,
   listMyOrders,
+  type GuestOrderProof,
 } from "../../services/order/order-read.service.js";
 import { cancelMyOrder, requestWithdrawal } from "../../services/order/order-cancel.service.js";
 import {
@@ -88,17 +89,16 @@ export async function getMyOrderTrackerById(
  * fails it once, in one place, and gets the same 404 a signed-in stranger gets.
  */
 export async function postOrderLookup(
-  request: FastifyRequest<{ Body: { orderNumber: string; email: string } }>,
+  request: FastifyRequest<{ Body: { orderNumber: string; email?: string; phone?: string } }>,
   reply: FastifyReply,
 ) {
-  const order = await getGuestOrderStatus(
-    request.body.orderNumber,
-    request.body.email,
-    await readerOf(request),
-  );
+  // The schema lets exactly one of the two through.
+  const { email, phone } = request.body;
+  const proof: GuestOrderProof = email !== undefined ? { email } : { phone: phone ?? "" };
+  const order = await getGuestOrderStatus(request.body.orderNumber, proof, await readerOf(request));
   const tracker = await getGuestOrderTracker(
     request.body.orderNumber,
-    request.body.email,
+    proof,
     await resolveRequestLocale(request),
   );
   return noStore(reply).code(200).send({ order, tracker });
