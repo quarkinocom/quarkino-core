@@ -115,7 +115,9 @@ email (the operator is in the chat); one on a ticket follows the ticket's notifi
 ### J3. The chat ends, and they rate it
 
 1. The visitor ends the chat → `POST …/conversations/{id}/end` → 200, the conversation with
-   `chat.state: ended` and `isOpen: false`. An operator ending it (D6) reads the same.
+   `chat.state: ended` and `isOpen: true`: it stays open for `helpdesk_chat_reopen_minutes`
+   (default 60), and a message within that window continues it (J2). An operator ending it (D6)
+   reads the same.
 2. They rate it → `POST …/conversations/{id}/rating` `{up, comment?}` → 200, the rating on the
    chat.
 3. They ask for the transcript → `POST …/conversations/{id}/transcript` `{email?}` → 202. The public
@@ -141,10 +143,13 @@ email (the operator is in the chat); one on a ticket follows the ticket's notifi
 | An address other than the one kept                                                                            | 409 `helpdesk.transcript_address_fixed`           | "We send to the address you gave"      | Leave it empty      |
 | A second transcript of the conversation within the hour; a sixth a day                                        | 429 `helpdesk.rate_limited`                       | "Try again later"                      | Wait                |
 
-**What else changes.** Ending writes an internal `chat_ended` event to the thread, closes the
-session (with its `endedBy`), marks it missed when no operator ever answered, and closes a
-conversation that has no ticket: a message after it starts a new conversation (a reopen window is
-D6's). The rating is stored on the chat session (`ratingUp`, `ratingComment`, `ratedAt`), is part of
+**What else changes.** Ending is D6's end (`endChatByRequester`), the one writer of a chat's end:
+it writes a PUBLIC `chat_ended` event to the thread (`by: requester`, `missed`), which the visitor
+reads as "this chat has ended" and the widget as its cue for the rating prompt; ends the session
+(`endedBy`, `missed` when no operator answered in it, its range closed at that event); and leaves
+the conversation open. D6's idle sweep closes a ticketless conversation once the reopen window has
+passed; until then a message reopens it, after it the visitor starts a new conversation. (Before the
+reconcile of D3 with D6, the widget's end closed the conversation at once.) The rating is stored on the chat session (`ratingUp`, `ratingComment`, `ratedAt`), is part of
 the requester's export, and its comment is erased with the requester.
 
 ### J4. They send a file

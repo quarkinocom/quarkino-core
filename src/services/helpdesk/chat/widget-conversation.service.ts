@@ -1,5 +1,9 @@
 import { isUniqueViolation } from "../../../database/unique-violation.js";
 import {
+  latestSession,
+  lockChatConversation,
+} from "../../../repositories/helpdesk/chat-lifecycle.repository.js";
+import {
   findMessageByIdempotencyKey,
   lockConversation,
   type HelpdeskMessageRow,
@@ -54,7 +58,7 @@ import { toRequesterMessage, type RequesterMessageView } from "../requester/tick
 import { requestRouting } from "../routing/triggers.js";
 import { issueGuestLink } from "../guest/guest-link.service.js";
 import { openTicket } from "../ticket/ticket.service.js";
-import { endChatSession } from "./chat-session.service.js";
+import { endChatByRequester, settleChatEnd } from "./lifecycle/end.service.js";
 import { spendVisitorLimit } from "./visitor-limits.js";
 import { actingAccount, readKey, type WidgetCall } from "./widget-call.js";
 import { availabilityOf } from "./widget-page.service.js";
@@ -502,31 +506,33 @@ export async function widgetReceipt(
 // ---------------------------------------------------------------------------
 
 /**
- * The visitor ends the chat (`end` by `requester`, D1's machine). A chat that
- * already ended is answered as it stands (200, nothing written twice); a
- * conversation that is a ticket has no chat to end (409 `helpdesk.not_a_chat`).
+ * The visitor ends the chat: D6's `endChatByRequester`, the one writer of a
+ * chat's end (`lifecycle/end.service.ts`). It writes the PUBLIC `chat_ended`
+ * event, ends the session (its range closed, `missed` where no agent answered
+ * in it) and leaves the conversation open: a message within
+ * `helpdesk_chat_reopen_minutes` continues it in a new session, and D6's idle
+ * sweep closes it once that window has passed.
+ *
+ * A chat that already ended is answered as it stands (200, nothing written
+ * twice); a conversation that is a ticket, or that never had a chat session,
+ * has no chat to end (409 `helpdesk.not_a_chat`), decided under its lock.
  */
 export async function endWidgetChat(
   call: WidgetCall,
   id: string,
-  now: Date = new Date(),
 ): Promise<VisitorConversationView> {
   const row = await loadOwn(call, id);
   if (row.ticket) throw new ConflictError({ messageKey: "helpdesk.not_a_chat" });
-  const event = await inWidgetTransaction(async (tx) => {
-    if (!(await lockConversation(tx, id))) throw NOT_FOUND();
-    const session = await lockLatestSession(tx, id);
-    if (session === null) throw new ConflictError({ messageKey: "helpdesk.not_a_chat" });
-    if (session.state === "ENDED") return null;
-    return endChatSession(
-      tx,
-      { id, organizationId: row.organizationId, hasTicket: false },
-      session,
-      "requester",
-      now,
-    );
+  const end = await inWidgetTransaction(async (tx) => {
+    const conversation = await lockChatConversation(tx, id);
+    if (!conversation) throw NOT_FOUND();
+    if (conversation.hasTicket) throw new ConflictError({ messageKey: "helpdesk.not_a_chat" });
+    if (!(await latestSession(tx, conversation.organizationId, id))) {
+      throw new ConflictError({ messageKey: "helpdesk.not_a_chat" });
+    }
+    return endChatByRequester(tx, id);
   });
-  if (event) await publishAndMark(event);
+  if (end) await settleChatEnd(end);
   return getWidgetConversation(call, id);
 }
 

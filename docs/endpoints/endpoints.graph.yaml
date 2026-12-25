@@ -1091,7 +1091,8 @@ endpoints:
     featureFlag: helpdesk_chat
     dependsOn:
       - GET /helpdesk/widgets/{key}/conversations/{id}
-    settings: []
+    settings:
+      - helpdesk_chat_reopen_minutes
   - id: GET /helpdesk/widgets/{key}/conversations/{id}/messages
     method: GET
     path: /helpdesk/widgets/{key}/conversations/{id}/messages

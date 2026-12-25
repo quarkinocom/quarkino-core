@@ -67,6 +67,8 @@ const { syncReferenceData } = await import("../../../src/data/reference/sync.js"
 const { appendMessage } = await import("../../../src/modules/helpdesk/public/index.js");
 const { resetWidgetCachesForTests } =
   await import("../../../src/services/helpdesk/chat/widget-page.service.js");
+const { runChatIdleSweep } =
+  await import("../../../src/services/helpdesk/chat/lifecycle/idle.service.js");
 const { CHAT_TRANSCRIPT_EVENT } = await import("../../../src/services/helpdesk/chat/events.js");
 const { OWN_PAGE, SITE, base, openChat, organization, visitorOf, widget, widgetCall } =
   await import("../../helpers/helpdesk-widget.js");
@@ -143,6 +145,23 @@ async function agentSays(conversationId: string, body = "Hello, how can I help?"
     body,
     channel: "panel",
   });
+}
+
+/** The conversation's `chat_ended` events, oldest first. */
+function endedEvents(conversationId: string) {
+  return prisma.helpdeskMessage.findMany({
+    where: { conversationId, kind: "EVENT", event: { path: ["type"], equals: "chat_ended" } },
+    orderBy: { seq: "asc" },
+  });
+}
+
+/** Move the conversation's ended chat past the reopen window (60 minutes), and run D6's idle sweep. */
+async function pastTheReopenWindow(conversationId: string, minutes = 61) {
+  await prisma.helpdeskChatSession.updateMany({
+    where: { conversationId, state: "ENDED" },
+    data: { endedAt: new Date(Date.now() - minutes * 60_000) },
+  });
+  await runChatIdleSweep();
 }
 
 describe("GET /helpdesk/widgets/{key}", () => {
@@ -419,34 +438,50 @@ describe("the thread", () => {
 });
 
 describe("the end and the rating", () => {
-  it("the visitor ends the chat: its conversation closes, and a message after is 409", async () => {
+  it("the visitor ends the chat: the thread says so once, and the conversation stays open until the reopen window has passed", async () => {
     const { w, v, id } = await aChat();
     const end = await widgetCall(app, "POST", `${base(w)}/conversations/${id}/end`, {
       token: v.token,
     });
     expect(end.statusCode, end.body).toBe(200);
-    expect(end.json()).toMatchObject({ isOpen: false, chat: { state: "ended" } });
+    expect(
+      end.json(),
+      "the visitor's end must leave the conversation open for the reopen window (D6)",
+    ).toMatchObject({ isOpen: true, chat: { state: "ended" } });
     const session = await prisma.helpdeskChatSession.findFirstOrThrow({
       where: { conversationId: id },
     });
-    expect(session).toMatchObject({ state: "ENDED", endedBy: "requester" });
-    // Ending twice answers it as it stands.
+    // Nobody answered: missed, and its range closed at its own closing event.
+    expect(session).toMatchObject({ state: "ENDED", endedBy: "requester", missed: true });
+    const [closing] = await endedEvents(id);
+    expect(closing, "the end writes a PUBLIC chat_ended event").toMatchObject({
+      visibility: "PUBLIC",
+      event: { type: "chat_ended", by: "requester", missed: true },
+    });
+    expect(session.lastSeq).toBe(closing!.seq);
+    // Ending twice answers it as it stands, and writes nothing twice.
     const twice = await widgetCall(app, "POST", `${base(w)}/conversations/${id}/end`, {
       token: v.token,
     });
     expect(twice.statusCode).toBe(200);
-    const late = await widgetCall(
-      app,
-      "POST",
-      `${base(w)}/conversations/${id}/messages`,
-      {
-        token: v.token,
-      },
-      { body: "wait", clientMessageId: randomUUID() },
-    );
-    expect(expectError(late, 409, "CONFLICT").key).toBe("helpdesk.chat_ended");
-    // And a new chat may start.
+    expect(twice.json()).toMatchObject({ isOpen: true, chat: { state: "ended" } });
+    expect(await endedEvents(id)).toHaveLength(1);
+    // A new chat may start: the ended one is no open chat.
     await openChat(app, w, { token: v.token });
+    // Once the window has passed, D6's idle sweep closes it.
+    await pastTheReopenWindow(id);
+    const row = await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id } });
+    expect(row.isOpen, "the idle sweep closes the ended chat past its window").toBe(false);
+  });
+
+  it("an agent's answer in the session makes the end not missed", async () => {
+    const { w, v, id } = await aChat();
+    await agentSays(id);
+    await widgetCall(app, "POST", `${base(w)}/conversations/${id}/end`, { token: v.token });
+    const session = await prisma.helpdeskChatSession.findFirstOrThrow({
+      where: { conversationId: id },
+    });
+    expect(session).toMatchObject({ state: "ENDED", missed: false });
   });
 
   it("rates an ended chat once, with a comment; before the end and twice are 409", async () => {
@@ -590,7 +625,11 @@ describe("POST /helpdesk/widgets/{key}/realtime-tickets", () => {
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toMatchObject({ topics: [`helpdesk.thread:${id}`] });
     expect(res.json().ticket).toEqual(expect.any(String));
+    // An ended chat stays open, and followable, through its reopen window.
     await widgetCall(app, "POST", `${base(w)}/conversations/${id}/end`, { token: v.token });
+    const ended = await widgetCall(app, "POST", `${base(w)}/realtime-tickets`, { token: v.token });
+    expect(ended.json()).toMatchObject({ topics: [`helpdesk.thread:${id}`] });
+    await pastTheReopenWindow(id);
     const none = await widgetCall(app, "POST", `${base(w)}/realtime-tickets`, { token: v.token });
     expect(expectError(none, 409, "CONFLICT").key).toBe("helpdesk.chat_not_open");
   });
@@ -616,7 +655,7 @@ describe("in the instance's own organisation", () => {
     const end = await widgetCall(app, "POST", `${base(w)}/conversations/${conversation.id}/end`, {
       token: v.token,
     });
-    expect(end.json()).toMatchObject({ isOpen: false, chat: { state: "ended" } });
+    expect(end.json()).toMatchObject({ isOpen: true, chat: { state: "ended" } });
   });
 });
 
@@ -673,6 +712,7 @@ describe("files, at their bounds", () => {
   it("a closed conversation takes no file", async () => {
     const { w, v, id } = await aChat();
     await widgetCall(app, "POST", `${base(w)}/conversations/${id}/end`, { token: v.token });
+    await pastTheReopenWindow(id);
     const part = multipart("receipt.pdf", "application/pdf", PDF);
     const res = await app.inject({
       method: "POST",

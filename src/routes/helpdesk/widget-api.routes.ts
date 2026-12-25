@@ -330,7 +330,7 @@ export default function widgetApiRoutes(fastify: FastifyInstance) {
           summary: "End my chat",
           operationId: "endHelpdeskWidgetChat",
           description:
-            "The visitor ends the chat. Its conversation closes with it (a message after the end starts a new conversation). A chat already ended is answered as it stands; a ticket has no chat to end (409).",
+            "The visitor ends the chat. The thread takes a public `chat_ended` event, and the conversation stays open for `helpdesk_chat_reopen_minutes`: a message within that window continues it in a new session; after it the conversation closes. A chat already ended is answered as it stands; a ticket, or a conversation that never had a chat, has no chat to end (409 `helpdesk.not_a_chat`).",
           ...stability,
           security: optional,
           params: widgetConversationParamsSchema,
