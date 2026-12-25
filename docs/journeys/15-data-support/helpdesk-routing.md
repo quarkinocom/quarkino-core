@@ -57,6 +57,25 @@ beat that makes them present, while `ONLINE`, routes those queues at once.
 **What else changes.** The status is stored per organisation, not audited. Presence is a Redis key
 with a 75 s life, never a database row.
 
+What the status and the beat decide about **live chat notices** (#183 D8, all in `support_desk`,
+switchable per kind in the agent's preferences, and dropped while `helpdesk_chat` is off):
+
+- A visitor's chat waiting in one of their teams, not picked up after **10 s**, pushes
+  `helpdesk.chat_waiting` to the team's operators who are `ONLINE` and present only, and who may
+  see it. One taken meanwhile tells nobody.
+- A visitor's messages in a chat they serve push `helpdesk.chat_visitor_message` **10 s** after the
+  first, as one notice with the unread count ("Unread chat messages: 3"), unless they declared
+  `OFFLINE` (no push: status is their quiet hours) or have read them.
+- **Nobody is told of a conversation they are looking at**: an `hd:attending` field younger than
+  30 s (the desk's `POST …/presence`), read when the notice is sent, so one that waited is dropped
+  if they opened the chat meanwhile.
+- **At most one notice per person per chat in 30 s.** One that falls inside the window waits for
+  its end and then tells everything still unread, once. This throttles noise, not spend: a push's
+  cost is never counted here.
+- A push carries **no visitor's words and no visitor's name**, unless the instance and the
+  organisation both turned `helpdesk_push_preview` on; then the newest message's first 80
+  characters, nothing more.
+
 **Order and time.** At most one beat per 10 s counts; a lost beat does not make them absent.
 
 **Can it be taken back.** Any status, any time.

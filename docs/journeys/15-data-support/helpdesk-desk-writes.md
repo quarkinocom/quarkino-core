@@ -108,6 +108,11 @@ the requester (#182 C10): an account's devices at once by push, without the word
 quoting up to the three newest answers, and **none if the requester has read them meanwhile**. A
 guest's email is `helpdesk.reply_waiting_guest`, with a new link to the ticket that ends the older
 ones once it is delivered. A note notifies nobody.
+On a **live chat** (no ticket, a session not ended, #183 D8) a public reply tells a signed-in
+requester instead by `helpdesk.chat_agent_replied`: a push **ten seconds later**, without the words
+and only for answers their chat has not received, never while the chat is open in their widget, at
+most once in 30 s; then the same delayed email. A guest's chat is not told (an address nobody
+proved; the widget's rules decide what may go there).
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
@@ -149,6 +154,9 @@ conversations through the same service, as `system`. As J1, the open screens are
 commit; a move to another team also says `queue.removed` on the team it left. The new assignee is told
 (`helpdesk.assigned`, inbox and push, #182 C10), unless they assigned it to themselves or have the
 conversation open (a live `hd:attending` field).
+A live chat's new agent is told by `helpdesk.chat_assigned` (inbox and push, #183 D8) on the same
+terms; the push names nobody, the inbox row names the visitor. That notice opens the agent's 30 s
+window on the chat, so a visitor's message a moment later is folded into the next notice.
 
 **Can it be taken back.** Assign it back.
 
