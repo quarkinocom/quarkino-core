@@ -200,7 +200,15 @@ describe("PUT /admin/helpdesk/departments/{id}/settings — set how a team's que
     for (const officeHours of [
       { timeZone: "Mars/Olympus", weekly: {} },
       { timeZone: "Asia/Tehran", weekly: { sat: [[600, 540]] } },
-      { timeZone: "Asia/Tehran", weekly: { sat: [[540, 700], [600, 800]] } },
+      {
+        timeZone: "Asia/Tehran",
+        weekly: {
+          sat: [
+            [540, 700],
+            [600, 800],
+          ],
+        },
+      },
     ]) {
       const res = await put(t.id, admin.headers, { routingStrategy: "manual", officeHours });
       expect(expectFieldValidationError(res, "officeHours").key).toBe(

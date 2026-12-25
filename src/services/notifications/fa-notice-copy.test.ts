@@ -41,23 +41,20 @@ describe("the Persian order and stock notices", () => {
   const cases = notices.flatMap((event) =>
     (["sms", "inbox"] as const).map((kind) => [event, kind] as const),
   );
-  it.each(cases)(
-    "%# has a Persian copy with the English one's placeholders",
-    (event, kind) => {
-      const english = event.defaultsByKind?.[kind];
-      const persian = fa.find(
-        (template) => template.eventKey === event.key && template.channelKind === kind,
-      );
-      expect(english, `${event.key} ${kind}`).toBeDefined();
-      expect(persian, `${event.key} ${kind} has no Persian copy`).toBeDefined();
-      expect(placeholders(persian!.subject), `${event.key} ${kind} subject`).toEqual(
-        placeholders(english!.subject),
-      );
-      expect(placeholders(persian!.body), `${event.key} ${kind} body`).toEqual(
-        placeholders(english!.body),
-      );
-      // Written in Persian, not the English copied across.
-      expect(`${persian!.subject} ${persian!.body}`).toMatch(/[\u0600-\u06FF]/);
-    },
-  );
+  it.each(cases)("%# has a Persian copy with the English one's placeholders", (event, kind) => {
+    const english = event.defaultsByKind?.[kind];
+    const persian = fa.find(
+      (template) => template.eventKey === event.key && template.channelKind === kind,
+    );
+    expect(english, `${event.key} ${kind}`).toBeDefined();
+    expect(persian, `${event.key} ${kind} has no Persian copy`).toBeDefined();
+    expect(placeholders(persian!.subject), `${event.key} ${kind} subject`).toEqual(
+      placeholders(english!.subject),
+    );
+    expect(placeholders(persian!.body), `${event.key} ${kind} body`).toEqual(
+      placeholders(english!.body),
+    );
+    // Written in Persian, not the English copied across.
+    expect(`${persian!.subject} ${persian!.body}`).toMatch(/[\u0600-\u06FF]/);
+  });
 });

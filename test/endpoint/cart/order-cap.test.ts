@@ -129,9 +129,10 @@ describe("maxPerOrder — the most one order may take of a unit", () => {
       await page();
       expect(spies.map((spy) => spy.mock.calls.length)).toEqual(reads);
       expect(raw.mock.calls.length).toBe(rawReads);
-      expect(reads.every((count) => count === 0), `separate unit or entry reads: ${reads}`).toBe(
-        true,
-      );
+      expect(
+        reads.every((count) => count === 0),
+        `separate unit or entry reads: ${reads}`,
+      ).toBe(true);
     } finally {
       raw.mockRestore();
       for (const spy of spies) spy.mockRestore();

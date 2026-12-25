@@ -255,7 +255,9 @@ export async function patchCannedReply(
   if (patch.title !== undefined) data.title = patch.title;
   if (patch.body !== undefined) data.body = patch.body;
   if (shared && patch.departmentId !== undefined) data.departmentId = patch.departmentId;
-  const after = await updateCannedReply(actor.scope.orgId, id, data).catch((error: unknown) => shortcutTaken(error));
+  const after = await updateCannedReply(actor.scope.orgId, id, data).catch((error: unknown) =>
+    shortcutTaken(error),
+  );
   if (shared) {
     const changed = Object.keys(data);
     await audit(

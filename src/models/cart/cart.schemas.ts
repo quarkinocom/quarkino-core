@@ -312,7 +312,11 @@ export const removeLineQuerySchema = {
 export const giftBodySchema = {
   type: "object",
   // One of the three; `giftPackaging` is no longer required since a key may name the option.
-  anyOf: [{ required: ["giftPackaging"] }, { required: ["giftPackagingKey"] }, { required: ["note"] }],
+  anyOf: [
+    { required: ["giftPackaging"] },
+    { required: ["giftPackagingKey"] },
+    { required: ["note"] },
+  ],
   properties: {
     giftPackaging: { type: "boolean" },
     giftPackagingKey: { type: ["string", "null"], minLength: 1, maxLength: 64 },
