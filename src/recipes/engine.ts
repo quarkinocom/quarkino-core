@@ -27,6 +27,9 @@ import { assertGrantable } from "./role-ceiling.js";
 import type { Recipe, RecipeStep } from "./types.js";
 import { describeProblems, validateRecipe } from "./validate.js";
 import { recipeVocabulary, type RecipeVocabulary } from "./vocabulary.js";
+import { kindDef } from "./compose.js";
+import { localizeStepData, type LocalizedText, type RecipeLanguages } from "./localized-text.js";
+import { getDefaultLocale, getEnabledLocales } from "../services/i18n/locale-settings.js";
 
 /**
  * The recipe engine: plan, apply and remove (M71 T71.8, D71.3).
@@ -160,6 +163,10 @@ interface Prepared {
   steps: RecipeStep[];
   /** Its steps that replace a required recipe's, by the recipe they replace in. */
   overriding: Map<string, RecipeStep[]>;
+  /** The languages it is applied in (#305). */
+  languages: RecipeLanguages;
+  /** Each step's localized texts, by the JSON pointer of their field, before they became the default language's (#305). */
+  texts: Map<string, Record<string, LocalizedText>>;
 }
 
 function refusedByProblems(recipeId: string, problems: Parameters<typeof describeProblems>[0]) {
@@ -209,6 +216,7 @@ function prepare(
   given: Readonly<Record<string, unknown>>,
   replacements: readonly RecipeStep[],
   vocabulary: RecipeVocabulary,
+  languages: RecipeLanguages,
 ): Prepared {
   const checked = validateRecipe(raw, vocabulary);
   if (!checked.ok) throw refusedByProblems(raw.id, checked.problems);
@@ -243,12 +251,23 @@ function prepare(
     const target = step.overrides.split("#")[0]!;
     overriding.set(target, [...(overriding.get(target) ?? []), step]);
   }
-  return {
-    recipe: raw,
-    values,
-    steps: own.map((step) => replacing.get(step.key) ?? step),
-    overriding,
-  };
+  // A localized text becomes the default language's words, so a kind's find,
+  // its plan and its apply read a string as they always did (#305).
+  const defs = (vocabulary.document as { $defs: Record<string, Record<string, unknown>> }).$defs;
+  const texts = new Map<string, Record<string, LocalizedText>>();
+  const steps = own.map((step) => {
+    const chosen = replacing.get(step.key) ?? step;
+    const localized = localizeStepData(
+      chosen.data,
+      defs[kindDef(chosen.kind)],
+      defs,
+      languages.default,
+    );
+    if (Object.keys(localized.texts).length === 0) return chosen;
+    texts.set(chosen.key, localized.texts);
+    return { ...chosen, data: localized.data };
+  });
+  return { recipe: raw, values, steps, overriding, languages, texts };
 }
 
 // --- planning ----------------------------------------------------------------
@@ -302,7 +321,13 @@ async function planPrepared(
       continue;
     }
     const required = await planPrepared(
-      prepare(source, passedOn(source, values), prepared.overriding.get(id) ?? [], vocabulary),
+      prepare(
+        source,
+        passedOn(source, values),
+        prepared.overriding.get(id) ?? [],
+        vocabulary,
+        prepared.languages,
+      ),
       enabled,
       vocabulary,
       load,
@@ -420,8 +445,12 @@ async function planFor(recipe: Recipe, options: RecipeOptions): Promise<Planned>
   const enabled = new Set<string>(["kernel", ...selection.ids]);
   const load = options.load ?? loadFirstPartyRecipe;
   const vocabulary = recipeVocabulary();
+  const languages: RecipeLanguages = {
+    default: await getDefaultLocale(),
+    enabled: await getEnabledLocales(),
+  };
   return planPrepared(
-    prepare(recipe, options.inputs ?? {}, [], vocabulary),
+    prepare(recipe, options.inputs ?? {}, [], vocabulary, languages),
     enabled,
     vocabulary,
     load,
@@ -619,6 +648,8 @@ function guardedContext(
   vocabulary: RecipeVocabulary,
   written: Written[],
   credentials: Credential[],
+  texts: Readonly<Record<string, LocalizedText>>,
+  languages: RecipeLanguages,
 ): StepContext {
   const kind = known.entry;
   const undeclared = (model: string, verb: string) =>
@@ -627,6 +658,8 @@ function guardedContext(
     );
   return {
     stepKey,
+    languages,
+    texts: (pointer) => texts[pointer] ?? null,
     created(model, id) {
       const record = { model, id, action: "CREATED" as const, previous: null };
       if (kind.creates.includes(model)) return void written.push(record);
@@ -750,7 +783,15 @@ async function execute(planned: Planned): Promise<ApplyReport> {
     const written: Written[] = [];
     // Planned as created, so its kind is one the vocabulary holds.
     const known = vocabulary.kinds.get(step.kind)!;
-    const context = guardedContext(known, step.key, vocabulary, written, report.credentials);
+    const context = guardedContext(
+      known,
+      step.key,
+      vocabulary,
+      written,
+      report.credentials,
+      planned.prepared.texts.get(step.key) ?? {},
+      planned.prepared.languages,
+    );
     try {
       await asSystem(application.id, () => known.entry.apply(step.data, context));
     } catch (error) {

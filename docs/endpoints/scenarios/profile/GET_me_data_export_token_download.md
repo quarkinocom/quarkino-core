@@ -73,6 +73,16 @@ expiry, and no bundle".
 The bundle includes guest orders, submissions and download grants matched by the account's address only
 when that address is verified (`test/integration/export-bundle-commerce.test.ts`).
 
+## Nothing an operator typed about an order — F-065
+
+An order event in the copy is its `type`, a `label` and its time. The label is what the person's own
+order tracker shows for that event, in their language, and null for an event the tracker does not
+show. The event's stored `message` is not in the copy: a transition stored the operator's note there,
+or the transition's label when there was none, and an old row cannot tell the two apart. The order's
+`cancelReason`, which an operator types when the shop cancels, is not in it either; `cancelledAt` is.
+`test/integration/export-bundle-commerce.test.ts`, "🔒 nothing an operator typed about the order
+leaves by the export".
+
 ## A file left behind by a failure — F-071
 
 A build that fails after storing the file removes it; if removal fails, the key stays on the `FAILED`

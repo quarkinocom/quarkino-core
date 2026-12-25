@@ -20,9 +20,12 @@ vi.mock("../../src/lib/queue/queues.js", () => queues);
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 
 const { buildApp } = await import("../../src/app.js");
-const { prisma, resetDatabase, seedClaimWorkflowForTest } = await import("../helpers/db.js");
+const { prisma, resetDatabase, seedClaimWorkflowForTest, seedOrderWorkflowForTest } =
+  await import("../helpers/db.js");
 const { asUser } = await import("../helpers/actors.js");
 const { buildExportBundle } = await import("../../src/services/privacy/export-bundle.js");
+const { transitionOrder } = await import("../../src/services/order/workflow/transition.service.js");
+const { resolveMessage } = await import("../../src/i18n/message-catalog.js");
 
 let app: FastifyInstance;
 
@@ -121,6 +124,46 @@ describe("history is reproduced, not recalculated (AC1)", () => {
 
     const [order] = sections.orders as { shipping: { shipTo: { city: string } } }[];
     expect(order!.shipping.shipTo.city).toBe("Rome");
+  });
+});
+
+describe("🔒 nothing an operator typed about the order leaves by the export (F-065, #312)", () => {
+  it("gives a transition's event as the label the person's tracker shows, never the note or the operator's reason", async () => {
+    await seedOrderWorkflowForTest();
+    const user = await asUser(app);
+    await prisma.user.update({ where: { id: user.id }, data: { locale: "fa" } });
+    const order = await orderFor(user);
+    const NOTE = "Internal: the buyer argued with support, refuse any goodwill";
+    const REASON = "Ops: flagged by the fraud desk";
+    await transitionOrder(
+      order.id,
+      "cancelled",
+      { kind: "system", reason: "test" },
+      { confirm: true, note: NOTE, reason: REASON },
+    );
+    // What the stored rows hold, so the test proves the export filtered them.
+    const stored = await prisma.order.findUniqueOrThrow({
+      where: { id: order.id },
+      include: { events: true },
+    });
+    expect(stored.cancelReason).toBe(REASON);
+    expect(stored.events.map((event) => event.message)).toContain(NOTE);
+
+    const [exported] = (await sectionsOf(user.id)).orders as {
+      events: { type: string; label: string | null }[];
+    }[];
+
+    const body = JSON.stringify(exported);
+    expect(body).not.toContain(NOTE);
+    expect(body).not.toContain(REASON);
+    expect(exported).not.toHaveProperty("cancelReason");
+    const cancelled = exported!.events.find((event) => event.type === "cancelled")!;
+    // The label the person's own tracker shows, in their language.
+    expect(cancelled).toEqual({
+      type: "cancelled",
+      label: resolveMessage("order_tracker.cancelled", "fa"),
+      at: expect.any(String),
+    });
   });
 });
 

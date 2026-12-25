@@ -162,10 +162,13 @@ export const zoneKeyFrom = (name: string): string =>
     .slice(0, 38)
     .replace(/_+$/, "");
 
-export async function createShippingZone({
-  key: given,
-  ...data
-}: ZoneData & { key?: string; name: string }) {
+export async function createShippingZone(
+  { key: given, ...data }: ZoneData & { key?: string; name: string },
+  // The text a key is written from when none is given, where it is not the
+  // name: a recipe writes a Persian name and keys the zone from its English one
+  // (#305), since a key is ASCII.
+  keySource: string = data.name,
+) {
   assertZoneCanMatch(data);
   // After a validated write it is true, and all three zone surfaces answer with
   // the same shape — a client should not have to know which door it came
@@ -174,7 +177,7 @@ export async function createShippingZone({
     ...(await createZone({ ...data, key })),
     matchable: true,
   });
-  const fromName = zoneKeyFrom(data.name);
+  const fromName = zoneKeyFrom(keySource);
   try {
     return await create(given ?? (fromName || `zone_${shortId()}`));
   } catch (error) {
