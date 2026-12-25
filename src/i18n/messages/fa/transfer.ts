@@ -7,6 +7,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
 
   // --- the gate: may you export this, how far, and which columns (T42.1d) --
   "transfer.export_forbidden": "شما اجازهٔ برون‌بری این داده‌ها را ندارید.",
+  "transfer.import_forbidden": "شما اجازهٔ درون‌ریزی این داده‌ها را ندارید.",
   "transfer.export_scope_unsupported":
     "دسترسی شما به این داده‌ها تنها به رکوردهای خودتان محدود است و این برون‌بری را نمی‌توان این‌گونه محدود کرد.",
   "transfer.unknown_column": "این برون‌بری ستونی به نام «{column}» ندارد.",

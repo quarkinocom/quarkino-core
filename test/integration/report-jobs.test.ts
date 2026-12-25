@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { UnrecoverableError } from "bullmq";
 import type { FastifyInstance } from "fastify";
 
 /**
@@ -167,9 +168,22 @@ describe("T43.1d — heavy reports as jobs", () => {
     >[0];
 
     const { organizationId: _, ...old } = queued;
-    await expect(runReportJob(old as typeof queued)).rejects.toThrow(/which organisation/);
+    // Final, each: the queue would try a plain failure twice more. The record
+    // keeps the reason, which is what the person who asked reads.
+    const refused = async (job: typeof queued, reason: RegExp) => {
+      const error = await runReportJob(job).then(
+        () => null,
+        (err: unknown) => err,
+      );
+      expect(error).toBeInstanceOf(UnrecoverableError);
+      expect(await readRunRecord(job.handleId)).toMatchObject({
+        status: "failed",
+        reason: expect.stringMatching(reason),
+      });
+    };
+    await refused(old as typeof queued, /which organisation/);
     await prisma.membership.deleteMany({ where: { userId: id, organizationId: shop.id } });
-    await expect(runReportJob(queued)).rejects.toThrow(/no longer hold orders\.report/);
+    await refused(queued, /no longer hold orders\.report/);
     expect(runs.heavy).toBe(0);
   });
 

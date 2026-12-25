@@ -162,7 +162,7 @@ flowchart TD
 3. **Fixed (F-567):** the transfer worker's hourly sweep runs `failStuckTransfers`, which ends a job `RUNNING` for more than two hours as `FAILED` with `errorKey` `transfer.failed_stalled`; it does not re-queue it (`src/services/export/stuck-transfers.ts`, `src/lib/queue/workers/transfer-run.worker.ts`). An import's apply does not set `startedAt`, so the sweep does not reach it ([imports](imports.md), Seen as a product 13).
 4. The catalogue does not list late columns (profile fields, form fields, a type's own fields, taxes), although the request accepts them. A screen built from the catalogue alone cannot offer them. Checked [src/services/export/registry.ts].
 5. The catalogue does not say which saved-view resource an exporter accepts; the screen has to know. Checked.
-6. Every failure but a stalled run reads `transfer.failed_unknown`; "your right was withdrawn" and "the store was full" look the same. Checked.
+6. A withdrawn right reads `transfer.export_forbidden` (an import's, `transfer.import_forbidden`) and a stalled run `transfer.failed_stalled` (#222). Every other failure still reads `transfer.failed_unknown`: "the store was full" and a fault of ours look the same. Checked.
 7. Headers are English labels in every language. Files for people who read right to left get English headers. Checked; now deliberate (#20 D14, backlog 1474): the catalogue answers in the reader's language, while the file keeps the header an import matches on.
 8. The reason is refused when not needed. A form that always sends its text field is refused for ordinary lists. Checked; deliberate.
 
