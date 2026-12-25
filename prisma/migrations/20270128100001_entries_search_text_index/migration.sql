@@ -1,4 +1,4 @@
--- depends-on: 20270127100000_text_search_normalise
+-- depends-on: 20270128100000_text_search_normalise
 -- The catalogue's search, read off a trigram index on the published entries'
 -- search text (`entries_search_text`). Built without blocking a write, alone in
 -- its migration.

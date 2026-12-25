@@ -292,7 +292,7 @@ An unknown collection is an ordinary `404`: collections are announced and not wi
    closed under an open banner (`resolveSaleWindow` in `src/services/inventory/sale-window.ts`, which says one open
    unit opens the product on purpose).
 9. **Fixed:** search no longer takes `%` and `_` as wildcards. Both sides are normalised by `text_search_normalise`
-   (migration `20270127100000_text_search_normalise`), which drops punctuation, so `50%` finds what says 50 and a
+   (migration `20270128100000_text_search_normalise`), which drops punctuation, so `50%` finds what says 50 and a
    query of nothing but punctuation finds nothing (`search` in `src/services/content/filters/catalog.filters.ts`).
 10. `{variant: null}` has four meanings and one answer. A reason would let the page say "choose a size too".
 11. A remembered currency the shop has since switched off breaks the whole shop for that visitor with a `404`. Decide
