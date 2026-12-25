@@ -6,6 +6,7 @@ record may carry it.
 
 ## Who, and what must be true first
 
+- **Making, renaming or deleting a label is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Reading the vocabulary** is open to any operator who holds the capability of a desk labels go on (the owner types below), or
   `content:manage`. **Changing it** (make, rename, delete, restrict) is gated on the **entries** resource: `content:manage`.
   Otherwise 403 `admin.missing_capability_resource`.

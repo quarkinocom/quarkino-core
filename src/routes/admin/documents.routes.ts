@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   getTermsDocument,
   getTermsDocuments,
@@ -37,8 +38,8 @@ export default function adminDocumentRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("terms_documents.list", "terms_documents.list");
   const can_view = fastify.requirePermission("terms_documents.view", "terms_documents.view");
-  const can_create = fastify.requirePermission("terms_documents.create", "terms_documents.create");
-  const can_edit = fastify.requirePermission("terms_documents.edit", "terms_documents.edit");
+  const can_create = instanceWrite(fastify, "terms_documents.create", "terms_documents.create");
+  const can_edit = instanceWrite(fastify, "terms_documents.edit", "terms_documents.edit");
 
   const tag = "admin-documents";
   const sec = [{ cookieAuth: [] }];

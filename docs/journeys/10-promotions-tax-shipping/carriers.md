@@ -4,6 +4,7 @@ A carrier is an account with somebody who carries parcels: a name, a kind of con
 
 ## Who, and what must be true first
 
+- **Carriers, reading included, are only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`. The row is the instance's account with the carrier. An order's own parcels, and the methods and rates, are read as before.
 - **Delivery manager** with `shipping.list`, `.view`, `.create`, `.edit`, `.destroy`. The `shipping` feature.
 - The secret box of the instance, which encrypts what is stored.
 - **Screen.** `shipping`, the Carriers tab.

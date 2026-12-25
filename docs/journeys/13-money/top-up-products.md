@@ -4,6 +4,7 @@ The amounts of credit on sale: "20 of credit for 18", in which currency, at a ga
 
 ## Who, and what must be true first
 
+- **Adding or changing an amount on sale is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Operator** with `wallet_top_up_products.list`, `.view`, `.create`, `.edit` (all with `settings:manage`). Screen "Top-up products", `/commerce/wallet-top-up-products`. The `wallet` switch is on.
 - `wallet_deposit_mode` must be `products` or `both`, or nobody sees them.
 - `wallet_top_up_min_price` may set the least price per currency.

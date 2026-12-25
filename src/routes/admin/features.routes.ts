@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import { errorRef } from "../../models/common.schemas.js";
 import {
   featureBulkResponseSchema,
@@ -20,7 +21,7 @@ import {
 export default function adminFeatureRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("features.list", "features.list");
-  const can_config = fastify.requirePermission("features.config", "features.config");
+  const can_config = instanceWrite(fastify, "features.config", "features.config");
 
   fastify.get(
     "/",

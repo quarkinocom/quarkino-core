@@ -960,13 +960,13 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**172 bundles · 1046 endpoints · 7 lanes.**
+**173 bundles · 1048 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
 | ----------------------- | -------- | ------- | --------- |
 | L1 public-read          | 1, 3     | 9       | 55        |
-| L2 storefront-commerce  | 1, 2, 3  | 12      | 63        |
+| L2 storefront-commerce  | 1, 2, 3  | 13      | 65        |
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 149       |
@@ -1273,7 +1273,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 2 bundles — 15 bundles, 109 endpoints
+## Phase 2 bundles — 15 bundles, 110 endpoints
 
 ### T30.14 — Sign-in: one-time codes, Google, password & the second factor `effort:L` · deps: T30.6
 
@@ -1630,7 +1630,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 2 · lane L2 storefront-commerce · 8 endpoints. Every one already has a scenario document.
+**Current state:** Phase 2 · lane L2 storefront-commerce · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1646,6 +1646,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `POST /me/orders/{id}/withdraw`
 - [ ] `GET /me/orders/counts`
 - [ ] `POST /orders/lookup`
+- [ ] `POST /orders/lookup/phone`
 
 **Acceptance Criteria (AC):**
 
@@ -1997,7 +1998,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 151 bundles, 885 endpoints
+## Phase 3 bundles — 152 bundles, 886 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -9200,6 +9201,45 @@ repeated here. On top of it, this bundle must show:
 - [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
 - [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
 - [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.251 — Cart: what goes with a basket `effort:S` · deps: T30.6
+
+**Goal / why:** The basket's suggestions: products saved together with its own, then products sharing its collections and brands. The scenario class is WHOSE SHOP: every candidate and every card is the basket's own organisation's, and the basket's lines are never suggested back.
+
+**Personas:** 🧪 QA · 🌐 API · 💰 Finance
+
+**Current state:** Phase 3 · lane L2 storefront-commerce · 1 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/cart/cart.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /cart/suggestions`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A product of another organisation is never suggested, however strongly it is paired.
+2. An empty basket answers an empty row, not an error.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L2 was touched (§ _Parallel execution policy_ rule 2).
 
 **Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
 (`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.

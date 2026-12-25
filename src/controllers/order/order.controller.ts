@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   countMyOrders,
   getGuestOrderStatus,
+  getGuestPhoneOrderStatus,
   getMyOrder,
   listMyOrders,
 } from "../../services/order/order-read.service.js";
@@ -91,14 +92,29 @@ export async function postOrderLookup(
   request: FastifyRequest<{ Body: { orderNumber: string; email: string } }>,
   reply: FastifyReply,
 ) {
-  const order = await getGuestOrderStatus(
-    request.body.orderNumber,
-    request.body.email,
-    await readerOf(request),
-  );
+  const { orderNumber, email } = request.body;
+  const order = await getGuestOrderStatus(orderNumber, email, await readerOf(request));
   const tracker = await getGuestOrderTracker(
-    request.body.orderNumber,
-    request.body.email,
+    orderNumber,
+    { email },
+    await resolveRequestLocale(request),
+  );
+  return noStore(reply).code(200).send({ order, tracker });
+}
+
+/**
+ * The guest lookup by the phone on the delivery address: the parcel's status
+ * and the same tracker, never the address or the money (`PhoneProofOrder`).
+ */
+export async function postOrderPhoneLookup(
+  request: FastifyRequest<{ Body: { orderNumber: string; phone: string } }>,
+  reply: FastifyReply,
+) {
+  const { orderNumber, phone } = request.body;
+  const order = await getGuestPhoneOrderStatus(orderNumber, phone, await readerOf(request));
+  const tracker = await getGuestOrderTracker(
+    orderNumber,
+    { phone },
     await resolveRequestLocale(request),
   );
   return noStore(reply).code(200).send({ order, tracker });

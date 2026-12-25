@@ -15,6 +15,7 @@ notes: "One customer group by id, in the shape of its list row, with its `member
 
 - **Auth:** admin · **Permission:** `customer_groups.list` (the list's own)
 - **Test:** `test/endpoint/admin/panel-records-get.test.ts`
+- **For one organisation:** `memberCount` is left out, since it counts everybody's (#222; `test/endpoint/_meta/instance-writes.test.ts`).
 
 The panel opens a record from a link: a bookmark, a notification, a link pasted by a colleague. The list
 alone made it page through to find the record, and a record past the first pages could not be opened. This

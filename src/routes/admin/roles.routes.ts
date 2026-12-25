@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { instanceOnly } from "../../plugins/instance-guard.js";
+import { instanceOnly, instanceWrite } from "../../plugins/instance-guard.js";
 import {
   createRoleForAdmin,
   deleteRoleForAdmin,
@@ -53,10 +53,11 @@ export default function adminRoleRoutes(fastify: FastifyInstance) {
   // grant rights — the verb the vocabulary added for exactly this (T33.2a).
   const list = fastify.requirePermission("roles.list", "GET /admin/roles");
   const view = fastify.requirePermission("roles.view", "GET /admin/roles/:id");
-  const create = fastify.requirePermission("roles.create", "POST /admin/roles");
-  const edit = fastify.requirePermission("roles.edit", "PATCH /admin/roles/:id");
-  const destroy = fastify.requirePermission("roles.destroy", "DELETE /admin/roles/:id");
-  const permit = fastify.requirePermission("roles.permit", "PUT /admin/roles/:id/capabilities");
+  const create = instanceWrite(fastify, "roles.create", "POST /admin/roles");
+  const edit = instanceWrite(fastify, "roles.edit", "PATCH /admin/roles/:id");
+  const destroy = instanceWrite(fastify, "roles.destroy", "DELETE /admin/roles/:id");
+  const mayAssign = fastify.requirePermission("roles.permit", "PUT /admin/users/:id/roles");
+  const permit = instanceWrite(fastify, "roles.permit", "PUT /admin/roles/:id/capabilities");
   const catalogue = fastify.requirePermission("roles.view", "GET /admin/roles/capabilities");
 
   fastify.get<{ Querystring: PageRequest }>(
@@ -276,7 +277,7 @@ export default function adminRoleRoutes(fastify: FastifyInstance) {
   fastify.put<{ Params: { id: string }; Body: { roleIds: string[] } }>(
     "/users/:id/roles",
     {
-      onRequest: [permit, instanceOnly("roles.permit", "user.instance_only")],
+      onRequest: [mayAssign, instanceOnly("roles.permit", "user.instance_only")],
       schema: {
         tags: [tag],
         summary: "Replace the roles a user holds",
@@ -313,7 +314,7 @@ export default function adminRoleRoutes(fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string; roleId: string }; Body: { expiresAt: string | null } }>(
     "/users/:id/roles/:roleId",
     {
-      onRequest: [permit, instanceOnly("roles.permit", "user.instance_only")],
+      onRequest: [mayAssign, instanceOnly("roles.permit", "user.instance_only")],
       schema: {
         tags: [tag],
         summary: "Bound one of a user's grants with an end date, or remove the end date",

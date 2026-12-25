@@ -19,6 +19,7 @@ seven days.
 
 - **Tier:** developer (`instance:manage`). `super_admin` never holds it.
 - **Test:** `test/endpoint/admin/system-queues.test.ts`
+- **Whose:** the instance's. An operator acting for one organisation is 403 `organization.instance_only` (#222), covered by `test/endpoint/_meta/instance-writes.test.ts`.
 
 A job is described by its name, its attempts and the error's first line. Its data is never served: it is
 whatever the enqueuer needed, a person's address among it. Nor is its stack.

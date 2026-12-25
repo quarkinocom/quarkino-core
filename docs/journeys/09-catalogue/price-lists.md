@@ -5,6 +5,7 @@ trade fair's two days. The list says who and when; the prices in it are typed on
 
 ## Who, and what must be true first
 
+- **Making, changing or removing a list is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Actors.** An operator with `customer_groups.list` to see and `customer_groups.edit` to change the lists; the prices
   inside need the permission of 06-editorial. Buyers, who never see a list, only its price.
 - **Records.** An active currency ([currencies](currencies-and-rates.md)); a group if the list is not for everybody

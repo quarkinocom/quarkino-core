@@ -301,6 +301,7 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
         // per person, and the route says who that is where it opts in.
         fastify.authenticateAdmin,
         fastify.requirePermission("broadcasts.process", "POST /admin/broadcasts/:id/send"),
+        instanceOnly("broadcasts.process", "broadcast.instance_only"),
         freshStepUp,
       ],
       // Sending twice is the failure this route exists to prevent. The key is

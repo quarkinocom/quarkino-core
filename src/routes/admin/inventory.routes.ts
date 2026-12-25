@@ -4,6 +4,7 @@ import {
   unitMovementQuerySchema,
 } from "../../models/inventory/stocktake.schemas.js";
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import { permissionGranted } from "../../services/authz/catalog.js";
 import {
@@ -85,6 +86,8 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
   const sec = [{ cookieAuth: [] }];
   const errors = { 401: errorRef, 403: errorRef, 404: errorRef, 409: errorRef, 422: errorRef };
   const config = fastify.requirePermission("inventory.config", "admin/inventory/reasons");
+  // The words a movement is filed under are the instance's; the stock is not.
+  const reasons = instanceWrite(fastify, "inventory.config", "admin/inventory/reasons");
   const read = fastify.requirePermission("inventory.view", "admin/inventory/kinds");
 
   fastify.get(
@@ -203,7 +206,7 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: StockReasonBody }>(
     "/reasons",
     {
-      onRequest: config,
+      onRequest: reasons,
       schema: {
         tags: [tag],
         summary: "Create a stock-movement reason",
@@ -224,7 +227,7 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string }; Body: Record<string, unknown> }>(
     "/reasons/:id",
     {
-      onRequest: config,
+      onRequest: reasons,
       schema: {
         tags: [tag],
         summary: "Rename or reorder a stock-movement reason",
@@ -248,7 +251,7 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string } }>(
     "/reasons/:id",
     {
-      onRequest: config,
+      onRequest: reasons,
       schema: {
         tags: [tag],
         summary: "Delete an unused stock-movement reason",

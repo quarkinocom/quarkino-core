@@ -12,6 +12,8 @@ import {
   removeCartCoupons,
   removeCartLine,
   removeCartLineById,
+  restoreSavedCartLine,
+  saveCartLineForLater,
   setCartLineQuantity,
   updateCartFlags,
   updateCartLinePrice,
@@ -208,6 +210,21 @@ export async function addLineToCart(
     );
   }
 
+  // The unit saved for later comes back into the basket rather than being
+  // refused as already there: the person is asking for it, and every check
+  // above has just passed for it. A product without variants matches by product.
+  const savedTwin = cart.savedLines?.find(
+    (line) =>
+      line.productEntryId === productEntryId &&
+      (line.productUnitId === null || !chosen.unit || line.productUnitId === chosen.unit.id),
+  );
+  if (savedTwin) {
+    if (!(await restoreSavedCartLine(cart.id, savedTwin.id, price.amountMinor, quantity))) {
+      throw new NotFoundError({ messageKey: "cart.line_not_found" });
+    }
+    return reload(cart.id);
+  }
+
   try {
     await addCartLine(cart.id, productEntryId, price.amountMinor, chosen.unit?.id, quantity);
   } catch (error) {
@@ -331,7 +348,7 @@ export async function swapLineUnit(
   storefront: string | null,
   quantity?: number,
 ): Promise<CartWithLines> {
-  const line = await lineByKey(cart, lineKey);
+  const { line } = await lineByKey(cart, lineKey);
   if (line.productUnitId === productUnitId) {
     return quantity === undefined ? cart : setLineQuantity(cart, lineKey, quantity);
   }
@@ -353,16 +370,52 @@ export async function swapLineUnit(
 async function lineByKey(
   cart: CartWithLines,
   lineKey: string,
-): Promise<CartWithLines["lines"][number]> {
+  /** Where to look: the basket, unless the caller names the saved lines too. */
+  among: CartWithLines["lines"] = cart.lines,
+): Promise<{ line: CartWithLines["lines"][number]; variantId: string | null }> {
   const units = await findUnitsForLines(
-    cart.lines.map((line) => line.productUnitId).filter((id): id is string => id !== null),
+    among.map((line) => line.productUnitId).filter((id): id is string => id !== null),
   );
-  const line = cart.lines.find((candidate) => {
+  const variantIdOf = (candidate: CartWithLines["lines"][number]) => {
     const unit = candidate.productUnitId ? units.get(candidate.productUnitId) : undefined;
-    return ((unit && !unit.isImplicit ? unit.id : null) ?? candidate.productEntryId) === lineKey;
-  });
+    return unit && !unit.isImplicit ? unit.id : null;
+  };
+  const line = among.find(
+    (candidate) => (variantIdOf(candidate) ?? candidate.productEntryId) === lineKey,
+  );
   if (!line) throw new NotFoundError({ messageKey: "cart.line_not_found" });
-  return line;
+  return { line, variantId: variantIdOf(line) };
+}
+
+/**
+ * Saves a basket line for later, or brings a saved one back.
+ *
+ * A saved line is still the person's, out of the basket: in no money, no hold
+ * and no checkout, so saving one releases the hold `POST /cart/reserve` placed
+ * for it. Bringing it back goes through every check `POST /cart/lines` makes,
+ * at today's price, so a piece sold, unpublished or out of season while it sat
+ * saved is refused as an add of it would be, and the line stays saved. Asking
+ * for what the line already is answers the cart unchanged.
+ */
+export async function setLineSaved(
+  cart: CartWithLines,
+  lineKey: string,
+  saved: boolean,
+  storefront: string | null,
+): Promise<CartWithLines> {
+  const { line, variantId } = await lineByKey(cart, lineKey, [
+    ...cart.lines,
+    ...(cart.savedLines ?? []),
+  ]);
+  if (line.saved === saved) return cart;
+  if (!saved) {
+    return addLineToCart(cart, line.productEntryId, storefront, variantId, line.quantity);
+  }
+  if (!(await saveCartLineForLater(cart.id, line.id))) {
+    throw new NotFoundError({ messageKey: "cart.line_not_found" });
+  }
+  await releaseCartHolds(cart.id, line.productEntryId, variantId);
+  return reload(cart.id);
 }
 
 /**
@@ -498,6 +551,12 @@ export interface CartView {
   giftPackagingCharge: OfferedGiftPackaging | null;
   note: string | null;
   lines: ResolvedCartLine[];
+  /**
+   * The lines saved for later, at today's price, in no total. One whose piece
+   * is gone, sold or out of season is left out until it is back; it is not
+   * deleted, since it was set aside on purpose.
+   */
+  saved: ResolvedCartLine[];
   removed: CartRemovedNotice[];
   /** Lines whose price moved since they were added (campaign, price list). */
   repriced: CartPriceChange[];
@@ -633,6 +692,14 @@ export async function buildCartView(
   const giftPackaging = packaging.dropped ? false : cart.giftPackaging;
   const charge = packaging.option;
 
+  // The saved lines, resolved as the basket's are but only shown: nothing here
+  // prunes them, re-prices their snapshot or counts them. No saved lines, no read.
+  const savedLines = cart.savedLines ?? [];
+  const saved =
+    savedLines.length > 0
+      ? (await resolveActiveLines({ ...cart, lines: savedLines }, priceCtx)).lines
+      : [];
+
   const money = computeCartMoney({
     currency: priceCtx.currency,
     lines: lines.map((line) => ({ id: line.lineKey, amountMinor: line.lineTotalMinor })),
@@ -664,6 +731,7 @@ export async function buildCartView(
     giftPackagingCharge: charge,
     note: cart.note,
     lines,
+    saved,
     removed,
     repriced,
     requiresShipping: basketRequiresShipping(lines.map((line) => line.lineKind)),

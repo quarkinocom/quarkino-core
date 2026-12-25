@@ -7,6 +7,7 @@ changed.
 
 ## Who, and what must be true first
 
+- **Making, changing, removing or rebuilding a policy is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open, without `assetCount` (how many files it took, everywhere).
 - **Operator** with `media.list` and `media.view` to read and try, `media.config` to change. The writing
   level of media lacks `media.config`.
 - Policies belong to the **instance**: changing one changes it for all organisations.
@@ -179,7 +180,7 @@ be taken back.** Make it again with the same key; the files do not come back und
    (src/services/media/regeneration.service.ts:222-230). Read, not run.
 7. Missing: progress of a rebuild, and a run started by hand for one picture.
 8. **Done:** the list of places to store is `GET /admin/storage/status` and `GET /admin/storage/locations` ([storage locations](storage-locations.md)).
-9. To decide: one organisation's holder of `media.config` changes the rules of all. Root only?
+9. **Done (#222):** one organisation's holder of `media.config` no longer changes the rules of all.
 10. To decide: `fromVideoAtSec` is accepted in a size and no code takes a frame from a video (_unverified_
     beyond the pipeline).
 

@@ -115,6 +115,11 @@ export const POST_AS_QUERY: Readonly<Record<string, string>> = {
     "not reach a URL or an access log; rate-limited by IP for the same reason. Proved twice — `S11` " +
     "for the failed lookup and `S12` for the successful one: no order event, no claim.",
 
+  "POST /orders/lookup/phone":
+    "a guest finds an order by number and the phone on its delivery address. A POST for the same " +
+    "reason as the email lookup: the pair is the credential. Proved by `P6` for the failed lookup; " +
+    "the failure budget it spends lives in Redis, never in a row.",
+
   // --- the effect is a signed token, and the token IS round-tripped ---------
 
   "POST /auth/2fa/webauthn/options":

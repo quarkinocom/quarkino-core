@@ -13,6 +13,7 @@ notes: "Returns `providers` beside `carriers` — the installed plugins, bounded
 
 - **Tier:** 4 · **Auth:** admin (`shipping.list` ← `shipping:manage`)
 - **Test:** `test/endpoint/admin/shipping-carriers-and-methods.test.ts`
+- **Whose:** the instance's. An operator acting for one organisation is 403 `organization.instance_only` (#222), covered by `test/endpoint/_meta/instance-writes.test.ts`.
 
 ## Two lists in one response, with different rules
 

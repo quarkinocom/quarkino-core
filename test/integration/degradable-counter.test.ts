@@ -111,6 +111,23 @@ describe("the degradable counter (D47.2)", () => {
     expect((await counter.countAndCheck(b, OPTIONS)).allowed).toBe(true);
   });
 
+  it("gives a hit back for a failure budget, never below zero, on the local window too", async () => {
+    // 12 across 4 instances is 3 here. A try that turned out not to be a
+    // failure returns its hit, so the window has room again.
+    const key = `refund:${Math.random()}`;
+    for (let i = 0; i < 3; i += 1) await counter.countAndCheck(key, OPTIONS);
+    await counter.refundCount(key);
+    expect((await counter.countAndCheck(key, OPTIONS)).allowed).toBe(true);
+    expect((await counter.countAndCheck(key, OPTIONS)).allowed).toBe(false);
+
+    // A refund with nothing counted is not credit for later.
+    const fresh = `refund-fresh:${Math.random()}`;
+    await counter.refundCount(fresh);
+    await counter.refundCount(fresh);
+    for (let i = 0; i < 3; i += 1) await counter.countAndCheck(fresh, OPTIONS);
+    expect((await counter.countAndCheck(fresh, OPTIONS)).allowed).toBe(false);
+  });
+
   it("never configures a local limit of zero, however many instances are expected", async () => {
     // A deployment that expects more instances than its limit would otherwise
     // divide to nought and refuse everything — fail-closed by arithmetic

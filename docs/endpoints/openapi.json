@@ -1077,6 +1077,78 @@
           },
           "requiresShipping": {
             "type": "boolean"
+          },
+          "saved": {
+            "items": {
+              "properties": {
+                "availability": {
+                  "type": "string"
+                },
+                "compareAtMinor": {
+                  "maximum": 2147483647,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "lineKey": {
+                  "type": "string"
+                },
+                "lineTotalMinor": {
+                  "maximum": 2147483647,
+                  "type": "integer"
+                },
+                "onSale": {
+                  "type": "boolean"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "unitPriceMinor": {
+                  "maximum": 2147483647,
+                  "type": "integer"
+                },
+                "variant": {
+                  "properties": {
+                    "optionValues": {
+                      "additionalProperties": true,
+                      "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                      "type": "object"
+                    },
+                    "productUnitId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "productUnitId",
+                    "optionValues"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "productId",
+                "lineKey",
+                "title",
+                "slug",
+                "unitPriceMinor",
+                "quantity",
+                "lineTotalMinor",
+                "availability"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -1087,6 +1159,7 @@
           "giftPackagingDropped",
           "requiresShipping",
           "lines",
+          "saved",
           "removed",
           "coupons",
           "money"
@@ -2835,6 +2908,207 @@
           "isRoot",
           "memberCount",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "PhoneProofOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "cancellation": {
+            "properties": {
+              "at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "by": {
+                "enum": [
+                  "customer",
+                  "shop",
+                  "system"
+                ],
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "reasonKey": {
+                "enum": [
+                  "customer_request",
+                  "out_of_stock",
+                  "payment_not_received",
+                  "superseded",
+                  "shop_decision"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "by",
+              "at",
+              "reasonKey",
+              "reason"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "cancelledAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliverySlot": {
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "endTime": {
+                "type": "string"
+              },
+              "startTime": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "startTime",
+              "endTime"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "deliveryType": {
+            "type": "string"
+          },
+          "estimatedDeliveryAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handedOverAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "image": {
+                  "properties": {
+                    "alt": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "quantity",
+                "image"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "shippingCourier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusCategory": {
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "COMPLETED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "trackingCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "orderNumber",
+          "status",
+          "statusCategory",
+          "statusLabel",
+          "paymentStatus",
+          "createdAt",
+          "paidAt",
+          "cancelledAt",
+          "cancellation",
+          "closedAt",
+          "handedOverAt",
+          "deliveryType",
+          "shippingMethodTitle",
+          "shippingCourier",
+          "trackingCode",
+          "estimatedDeliveryAt",
+          "deliverySlot",
+          "lines"
         ],
         "type": "object"
       },
@@ -19501,6 +19775,7 @@
                             "type": "string"
                           },
                           "memberCount": {
+                            "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                             "type": "integer"
                           },
                           "name": {
@@ -19725,6 +20000,7 @@
                             "type": "string"
                           },
                           "memberCount": {
+                            "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                             "type": "integer"
                           },
                           "name": {
@@ -21200,6 +21476,7 @@
                             "type": "string"
                           },
                           "memberCount": {
+                            "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                             "type": "integer"
                           },
                           "name": {
@@ -21414,6 +21691,7 @@
                           "type": "string"
                         },
                         "memberCount": {
+                          "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                           "type": "integer"
                         },
                         "name": {
@@ -21667,6 +21945,7 @@
                           "type": "string"
                         },
                         "memberCount": {
+                          "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                           "type": "integer"
                         },
                         "name": {
@@ -21829,6 +22108,7 @@
                           "type": "string"
                         },
                         "memberCount": {
+                          "description": "How many accounts are in it, in the whole instance. Left out for an operator of one organisation.",
                           "type": "integer"
                         },
                         "name": {
@@ -118357,7 +118637,7 @@
                       "items": {
                         "properties": {
                           "answerCount": {
-                            "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+                            "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                             "type": "integer"
                           },
                           "config": {
@@ -118688,7 +118968,7 @@
                     "field": {
                       "properties": {
                         "answerCount": {
-                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "config": {
@@ -118992,7 +119272,7 @@
                     "field": {
                       "properties": {
                         "answerCount": {
-                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "config": {
@@ -119306,7 +119586,7 @@
                     "field": {
                       "properties": {
                         "answerCount": {
-                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "config": {
@@ -119536,7 +119816,7 @@
                     "field": {
                       "properties": {
                         "answerCount": {
-                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many live accounts have answered it; a cleared answer is not one. Above zero, the field cannot be deleted. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "config": {
@@ -158576,7 +158856,7 @@
                             "type": "array"
                           },
                           "assetCount": {
-                            "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out.",
+                            "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                             "type": "integer"
                           },
                           "createdAt": {
@@ -158936,7 +159216,7 @@
                           "type": "array"
                         },
                         "assetCount": {
-                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "createdAt": {
@@ -159246,7 +159526,7 @@
                           "type": "array"
                         },
                         "assetCount": {
-                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "createdAt": {
@@ -159600,7 +159880,7 @@
                           "type": "array"
                         },
                         "assetCount": {
-                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out.",
+                          "description": "How many files record this policy, in the whole instance. On the list and the single read; a write's answer leaves it out, and so does an answer to an operator of one organisation.",
                           "type": "integer"
                         },
                         "createdAt": {
@@ -172313,8 +172593,29 @@
                     "required": [
                       "productUnitId"
                     ]
+                  },
+                  {
+                    "required": [
+                      "saved"
+                    ]
                   }
                 ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "saved",
+                        "quantity"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "saved",
+                        "productUnitId"
+                      ]
+                    }
+                  ]
+                },
                 "properties": {
                   "productUnitId": {
                     "description": "Another unit of the line's product to swap the line to (a size M becomes an L), with the line's quantity unless `quantity` is sent too.",
@@ -172326,6 +172627,10 @@
                     "maximum": 999,
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "saved": {
+                    "description": "`true` sets the line aside for later: out of the basket, its money and its hold, into the cart's `saved`. `false` brings a saved line back, through every check `POST /cart/lines` makes, at today's price. Sent alone.",
+                    "type": "boolean"
                   }
                 },
                 "type": "object"
@@ -172954,6 +173259,237 @@
           "cart"
         ],
         "x-rate-limit-service-read": true,
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/cart/suggestions": {
+      "get": {
+        "description": "Product cards for this basket: first those saved together with its products (the precomputed pairs, each above the privacy floor), then those sharing its collections and brands. Only the basket's own shop; never a product in the basket or saved for later, one sold, or one this reader may not see. Empty, never a substitute, for an empty basket or one with nothing related. Never cached.",
+        "operationId": "getCartSuggestions",
+        "parameters": [
+          {
+            "description": "How many cards at most. 8 when omitted.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Display the prices in this currency, as on the product list.",
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "maxLength": 3,
+              "minLength": 3,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "suggestions": {
+                      "description": "Products to offer beside this basket, as the product list's cards: first those saved together with the basket's, then those sharing its collections and brands. Only the basket's own shop, never a product in the basket or saved for later, never one sold or one this reader may not see. Empty for an empty basket or one with nothing related.",
+                      "items": {
+                        "properties": {
+                          "availability": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "bestSeller": {
+                            "type": "boolean"
+                          },
+                          "brand": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "compareAtCents": {
+                            "description": "Deprecated (M29 T29.9) — use `price.compareAtMinor`.",
+                            "maximum": 2147483647,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "featured": {
+                            "type": "boolean"
+                          },
+                          "fields": {
+                            "additionalProperties": true,
+                            "description": "Open by design — the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+                            "type": "object"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "properties": {
+                              "alt": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "onSale": {
+                            "type": "boolean"
+                          },
+                          "price": {
+                            "$ref": "#/components/schemas/Price"
+                          },
+                          "priceCents": {
+                            "description": "Deprecated (M29 T29.9) — minor units of `price.currency`. Use `price`.",
+                            "maximum": 2147483647,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "priceFrom": {
+                            "$ref": "#/components/schemas/Price"
+                          },
+                          "priceRange": {
+                            "description": "The lowest and highest price among the product's variants, in minor units of `price.currency`. Present only where they differ.",
+                            "properties": {
+                              "maxMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              },
+                              "minMinor": {
+                                "maximum": 2147483647,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "minMinor",
+                              "maxMinor"
+                            ],
+                            "type": "object"
+                          },
+                          "pricesVary": {
+                            "description": "True when the variants on sale are sold at more than one price, which is exactly when `priceRange` is present.",
+                            "type": "boolean"
+                          },
+                          "slug": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "variants": {
+                            "description": "The product's variants on sale, as its own page lists them: `id` is the `productUnitId` `POST /cart/lines` takes. Empty for a product without variants, which is added by its id. At most 100: a product has no more on sale at once.",
+                            "items": {
+                              "properties": {
+                                "availability": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "maxPerOrder": {
+                                  "description": "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "options": {
+                                  "additionalProperties": true,
+                                  "description": "Open by design — a variant's option values are keyed by the option fields of its product type, which operators define at runtime",
+                                  "type": "object"
+                                },
+                                "price": {
+                                  "$ref": "#/components/schemas/Price"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "code",
+                                "options",
+                                "price",
+                                "availability",
+                                "maxPerOrder"
+                              ],
+                              "type": "object"
+                            },
+                            "maxItems": 100,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "variants",
+                          "priceFrom",
+                          "pricesVary",
+                          "fields"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 20,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "suggestions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Products to suggest beside the current cart",
+        "tags": [
+          "cart"
+        ],
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },
@@ -207305,6 +207841,7 @@
     },
     "/orders/lookup": {
       "post": {
+        "description": "Ten tries per address per ten minutes, shared with `POST /orders/lookup/phone` (429 past it). Beside that, each email has thirty failed tries per hour from any address: past them every try with that email, the right pair included, is the same 404 as a miss until the hour ends, and a right pair costs nothing. A spent budget reads as \"not found\", so a storefront can offer the phone form or signing in on any not-found.",
         "operationId": "lookupOrder",
         "parameters": [
           {
@@ -207427,6 +207964,143 @@
           }
         },
         "summary": "Look up an order's status by number + email (guest)",
+        "tags": [
+          "orders"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 10,
+          "timeWindow": "10 minutes"
+        },
+        "x-rate-limit-tier": "public-unauthenticated"
+      }
+    },
+    "/orders/lookup/phone": {
+      "post": {
+        "description": "For a buyer who signs in by phone and never reads an email. The phone is printed on the parcel label, so it proves less than an email and is answered less: the status, the shipping and delivery fields and each line's title, quantity and picture, with the tracker; never the address, the email or any price. Ten tries per address per ten minutes, shared with `POST /orders/lookup` (429 past it). Beside that, each phone has ten failed tries per hour from any address: past them every try with that phone, the right pair included, is the same 404 as a miss until the hour ends, and a right pair costs nothing. A spent budget reads as \"not found\", so a storefront can offer the email form or signing in on any not-found; a buyer whose phone is being tried can still look up by email.",
+        "operationId": "lookupOrderByPhone",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "orderNumber": {
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "phone": {
+                    "description": "The phone on the order's delivery address, in any form a person writes it: with its country code, `00`, spaces or dashes, Persian or Arabic digits, or the national form where the instance has a default calling code. An order with no delivery address has no phone to prove.",
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "orderNumber",
+                  "phone"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/PhoneProofOrder"
+                    },
+                    "tracker": {
+                      "properties": {
+                        "entries": {
+                          "items": {
+                            "properties": {
+                              "kind": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "occurredAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "reference": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "type": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "type",
+                              "label",
+                              "occurredAt"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "orderNumber": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "orderNumber",
+                        "entries"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "order",
+                    "tracker"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "summary": "Look up an order's status by number + delivery phone (guest)",
         "tags": [
           "orders"
         ],
@@ -215617,6 +216291,7 @@
     "organization.already_a_member",
     "organization.cannot_leave_root",
     "organization.form_store_unavailable",
+    "organization.instance_only",
     "organization.invitation_already_accepted",
     "organization.invitation_already_pending",
     "organization.invitation_email_required",

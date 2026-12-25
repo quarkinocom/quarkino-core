@@ -1,3 +1,4 @@
+import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 import type { Prisma, UploadPolicy } from "../../generated/prisma/client.js";
 import {
   countAssetsByPolicy,
@@ -117,7 +118,7 @@ function toWrite(normalized: ReturnType<typeof normalizeUploadPolicy>) {
   };
 }
 
-export async function listUploadPolicyDefs(locale: string, query: ListQueryInput = {}) {
+export async function listUploadPolicyDefs(locale: string, query: ListQueryInput, reach: OrgReach) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = defaultAscendingListContract.resolve(query, dateContext);
   const { rows, total } = await listUploadPoliciesPage({
@@ -130,14 +131,15 @@ export async function listUploadPolicyDefs(locale: string, query: ListQueryInput
   const [bundle, defaultLocale, assetCounts] = await Promise.all([
     loadEntityTranslations(ENTITY, ids),
     getDefaultLocale(),
-    countAssetsByPolicy(ids),
+    // Counted over every library, so only for who speaks for the instance (#222).
+    speaksForTheInstance(reach) ? countAssetsByPolicy(ids) : undefined,
   ]);
   return {
     policies: rows.map((row) =>
       toDTO(
         row,
         { locale, defaultLocale, translations: bundle.get(row.id) ?? {} },
-        assetCounts.get(row.id) ?? 0,
+        assetCounts && (assetCounts.get(row.id) ?? 0),
       ),
     ),
     ...pageMeta(total, page),
@@ -152,10 +154,14 @@ async function copyFor(id: string, locale: string) {
   return { locale, defaultLocale, translations: bundle.get(id) ?? {} };
 }
 
-export async function getUploadPolicy(id: string, locale: string): Promise<UploadPolicyDTO> {
+export async function getUploadPolicy(
+  id: string,
+  locale: string,
+  reach: OrgReach,
+): Promise<UploadPolicyDTO> {
   const row = await findUploadPolicyById(id);
   if (!row) throw new NotFoundError({ messageKey: "upload_policy.not_found" });
-  const assetCount = await countAssetsForPolicy(id);
+  const assetCount = speaksForTheInstance(reach) ? await countAssetsForPolicy(id) : undefined;
   return toDTO(row, await copyFor(id, locale), assetCount);
 }
 

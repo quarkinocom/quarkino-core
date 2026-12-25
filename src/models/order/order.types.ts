@@ -1,4 +1,9 @@
-import type { CUSTOMER_ORDER_FIELDS, CUSTOMER_ORDER_LINE_FIELDS } from "./customer-order.fields.js";
+import type {
+  CUSTOMER_ORDER_FIELDS,
+  CUSTOMER_ORDER_LINE_FIELDS,
+  PHONE_PROOF_ORDER_FIELDS,
+  PHONE_PROOF_ORDER_LINE_FIELDS,
+} from "./customer-order.fields.js";
 
 export interface OrderLineDTO {
   id: string;
@@ -196,3 +201,15 @@ export interface CustomerOrderView extends Omit<CustomerOrderDTO, "lines"> {
   } | null;
   lines: CustomerOrderLineView[];
 }
+
+/** A line as the phone proof reads it (`PHONE_PROOF_ORDER_LINE_FIELDS`). */
+export type PhoneProofOrderLineView = Pick<
+  CustomerOrderLineView,
+  (typeof PHONE_PROOF_ORDER_LINE_FIELDS)[number]
+>;
+
+/** The order as the phone proof reads it (`PHONE_PROOF_ORDER_FIELDS`): no money, no address. */
+export type PhoneProofOrderView = Omit<
+  Pick<CustomerOrderView, (typeof PHONE_PROOF_ORDER_FIELDS)[number]>,
+  "lines"
+> & { lines: PhoneProofOrderLineView[] };

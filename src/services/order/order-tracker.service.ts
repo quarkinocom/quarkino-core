@@ -5,7 +5,7 @@ import {
   customerVisibleOrderEntry,
   type CustomerVisibleEntry,
 } from "../timeline/customer-projection.js";
-import { loadGuestOrder, loadMyOrder } from "./order-read.service.js";
+import { loadGuestOrder, loadMyOrder, type GuestOrderProof } from "./order-read.service.js";
 
 /**
  * The customer's order tracker (M50 T50.8, #229).
@@ -166,8 +166,8 @@ export async function getMyOrderTracker(
  */
 export async function getGuestOrderTracker(
   orderNumber: string,
-  email: string,
+  proof: GuestOrderProof,
   locale: string,
 ): Promise<OrderTrackerDTO> {
-  return buildOrderTracker(await loadGuestOrder(orderNumber, email), locale);
+  return buildOrderTracker(await loadGuestOrder(orderNumber, proof), locale);
 }

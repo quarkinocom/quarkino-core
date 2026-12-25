@@ -1,0 +1,365 @@
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ALL_CAPABILITIES, asOperatorIn } from "../../helpers/actors.js";
+import { composeFirstParty } from "../../helpers/composition.js";
+import { sample, slotOf, type Document } from "./admin-document.js";
+import { SLOTS, WORD, WORDS } from "./other-organisation-slots.js";
+
+vi.mock("../../../src/services/notifications/notify.js", () => ({
+  notify: vi.fn().mockResolvedValue(undefined),
+}));
+
+const { buildApp } = await import("../../../src/app.js");
+const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { setFeature } = await import("../../helpers/features.js");
+const { allFeatures } = await import("../../../src/services/features/registry.js");
+const { tableScope } = await import("../../../src/services/authz/scoped-tables.js");
+const { mintStepUpToken } = await import("../../../src/services/security/step-up.service.js");
+
+/**
+ * What belongs to the instance is written by whoever speaks for it (#222).
+ *
+ * An operator of one organisation, holding every capability there is, sends
+ * every write of the admin. Each is either about the organisation's own records
+ * (its path names a model `scoped-tables.ts` gives to an organisation), or
+ * refused with a 403 that says whose the record is, or named below with the
+ * reason it is open. So a new write of a shared record fails here until its
+ * route has `instanceWrite`, or a reason.
+ */
+await composeFirstParty();
+
+/** Open to an operator of one organisation, by the start of the operation, and why. */
+const OPEN: Readonly<Record<string, string>> = {
+  "POST /admin/auth/": "the caller's own sign-in.",
+  "PATCH /admin/auth/me": "the caller's own account.",
+  "PUT /admin/navigation/preferences": "the caller's own menu.",
+  "PUT /admin/dashboard/layout": "the caller's own dashboard.",
+  "POST /admin/saved-views/": "a person's own filter, kept by its owner.",
+  "PATCH /admin/saved-views/{id}": "a person's own filter, kept by its owner.",
+  "DELETE /admin/saved-views/{id}": "a person's own filter, kept by its owner.",
+  "POST /admin/export-presets/": "a person's own columns, kept by their owner.",
+  "PATCH /admin/export-presets/{id}": "a person's own columns, kept by their owner.",
+  "DELETE /admin/export-presets/{id}": "a person's own columns, kept by their owner.",
+  "POST /admin/assist/": "the caller's own request to the assistant.",
+  "POST /admin/bulk/{resource}": "each action reads the records it names as their own list does.",
+  "POST /admin/imports/{key}":
+    "a file of shared rows is offered to no organisation (`instanceOnly`).",
+  "POST /admin/exports/": "a file of what the caller may read.",
+  "POST /admin/reports/{key}/export": "a file of the organisation's own figures.",
+  "POST /admin/reports/{key}/annotations": "a note on the organisation's own figures.",
+  "PATCH /admin/reports/annotations/{id}": "a note on the organisation's own figures.",
+  "DELETE /admin/reports/annotations/{id}": "a note on the organisation's own figures.",
+  "PATCH /admin/remarks/{id}": "a note is reached through its record, which is the organisation's.",
+  "DELETE /admin/remarks/{id}":
+    "a note is reached through its record, which is the organisation's.",
+  "POST /admin/timeline/nodes/{nodeId}/confirm": "a step is reached through its record.",
+  "PATCH /admin/settings/{key}": "an organisation's own answer to a setting, not the setting.",
+  "DELETE /admin/settings/{key}/override": "an organisation's own answer to a setting.",
+  "POST /admin/organizations": "refused by `assertPlatformAdmin`, or the organisation's own.",
+  "PATCH /admin/organizations/{id}": "their own organisation (`organization-access.ts`).",
+  "DELETE /admin/organizations/{id}": "their own organisation (`organization-access.ts`).",
+  "POST /admin/orders/drafts/customers": "an account made for an order, which is theirs (D-013).",
+  "POST /admin/commerce/customers/{userId}/memberships": "a membership the organisation gives.",
+  "POST /admin/helpdesk/conversations/bulk": "each conversation is read in the operator's reach.",
+  "POST /admin/helpdesk/tickets": "a ticket of the organisation.",
+  "POST /admin/helpdesk/me/heartbeat": "the caller's own presence, in the organisation.",
+  "PUT /admin/helpdesk/me/status": "the caller's own availability, in the organisation.",
+  "POST /admin/inventory/transfers": "stock moved between the organisation's own locations.",
+  "POST /admin/i18n/bulk-translate/estimate": "the organisation's own entries.",
+  "POST /admin/i18n/glossary/import": "the organisation's own glossary.",
+  "POST /admin/media/editor": "a file of the organisation's own library.",
+  "POST /admin/upload-policies/{id}/simulate": "writes nothing.",
+  "POST /admin/content-types/{key}/sale-rules/preview": "writes nothing.",
+  "POST /admin/tax/vat-id/validate": "writes nothing.",
+  "POST /admin/history/search": "writes nothing.",
+};
+
+/** Refused inside an organisation even to who holds the permission for every one, and why. */
+const FROM_THE_ROOT_ONLY: Readonly<Record<string, string>> = {
+  "POST /admin/settings/": "inside an organisation a setting is that organisation's answer (#153).",
+  "DELETE /admin/settings/{key}": "as above: it would remove the setting, not the answer.",
+  "POST /admin/retention/purge":
+    "it deletes, for everybody, and is asked from the root on purpose.",
+};
+
+/**
+ * Shared, and read by an operator of one organisation, by the start of the
+ * path, and why. What is not here and names no record of an organisation is
+ * refused: it shows what the others did, or how the instance is set up.
+ */
+const READS: Readonly<Record<string, string>> = {
+  "/admin/auth/me": "the caller.",
+  "/admin/me": "the caller.",
+  "/admin/navigation/": "the caller's own menu.",
+  "/admin/dashboard/": "each widget says whom it answers for (`answersFor`).",
+  "/admin/saved-views/": "the caller's own, and those shared in the organisation.",
+  "/admin/export-presets/": "the caller's own.",
+  "/admin/exports/": "what the caller may export, and their own quota.",
+  "/admin/imports/": "what the caller may import.",
+  "/admin/bulk/{resource}/actions": "a list the code declares.",
+  "/admin/assist/actions": "a list the code declares.",
+  "/admin/permissions": "a list the code declares, and what somebody of the organisation may do.",
+  "/admin/field-metadata/": "how a form is drawn.",
+  "/admin/audit-logs/": "the organisation's own rows (`auditReachOf`).",
+  "/admin/support-visits/": "the organisation's own rows (`auditReachOf`).",
+  "/admin/people/": "the people of the organisation (`person-reach.ts`).",
+  "/admin/organizations/{id}": "their own organisation (`organization-access.ts`).",
+  "/admin/commerce/customers/{userId}/memberships": "a person of the organisation.",
+  "/admin/orders/drafts/lookup/": "a person and pieces of the organisation.",
+  "/admin/search/": "each group is filtered as its own list is.",
+  "/admin/reports/": "the organisation's own figures.",
+  "/admin/remarks/threads/{id}": "a note is reached through its record.",
+  "/admin/media/": "the organisation's own library.",
+  "/admin/memberships/": "memberships the organisation gave.",
+  "/admin/cases/documents": "documents of the organisation's cases.",
+  "/admin/helpdesk/conversations": "conversations of the organisation.",
+  "/admin/helpdesk/me": "the caller.",
+  "/admin/inventory/locations": "the organisation's own locations.",
+  "/admin/entries/filters": "what the list of entries can be narrowed by.",
+  "/admin/i18n/coverage": "the organisation's own entries.",
+  "/admin/i18n/translation-memory/": "the organisation's own units.",
+  "/admin/roles": "to give a member one that exists.",
+  "/admin/settings/": "to answer a setting for the organisation.",
+  "/admin/features/": "to know what is on.",
+  "/admin/labels/": "to put one on a record.",
+  "/admin/profile-fields/": "to read a person's answers.",
+  "/admin/documents/": "the terms its customers accept.",
+  "/admin/divisions/": "to write an address.",
+  "/admin/division-packs/": "which places there are.",
+  "/admin/currencies/": "to write a price.",
+  "/admin/upload-policies/": "to know which files are taken.",
+  "/admin/content-types/": "to write an entry.",
+  "/admin/content-fields/": "to write an entry.",
+  "/admin/field-sets/": "to write an entry.",
+  "/admin/layout-templates/": "to write an entry.",
+  "/admin/spec-forms/": "to write an entry.",
+  "/admin/taxonomies/": "to write an entry.",
+  "/admin/terms/": "to write an entry.",
+  "/admin/menus/": "what the site already shows.",
+  "/admin/links/redirects": "what the site already answers.",
+  "/admin/form-fields/": "to make a form.",
+  "/admin/notifications/providers/": "a list the code declares.",
+  "/admin/notifications/events/": "which messages its customers are sent.",
+  "/admin/notifications/reminders/": "which messages its customers are sent.",
+  "/admin/wallet/top-up-products/": "what its customers are offered.",
+  "/admin/tax/": "to price a product and explain an invoice.",
+  "/admin/commerce/groups": "to read a price; who is in one is not counted for them.",
+  "/admin/commerce/price-lists": "to read a price.",
+  "/admin/campaigns/": "to read a price; another's product has no name here.",
+  "/admin/coupons/rule-types": "a list the code declares.",
+  "/admin/membership-plans/entitlements": "a list the code declares.",
+  "/admin/inventory/kinds": "a list the code declares.",
+  "/admin/inventory/reasons": "to move stock.",
+  "/admin/claims/reasons": "to answer a claim.",
+  "/admin/order-workflow/": "to move an order on.",
+  "/admin/shipping/zones": "to send an order.",
+  "/admin/shipping/methods": "to send an order; a window's seats are shared by everybody.",
+  "/admin/shipping/rates": "to send an order.",
+  "/admin/shipping/descriptors": "a list the code declares.",
+};
+
+/** Reads answered only from the root, even to who holds the permission for every organisation. */
+const READ_FROM_THE_ROOT_ONLY = [
+  "GET /admin/organizations",
+  "GET /admin/notifications/reminders/{key}/occurrences",
+];
+
+/** What a read cannot be asked without, where the refusal comes after the query is looked at. */
+const QUERIES: Readonly<Record<string, string>> = {
+  "/admin/i18n/locales/impact": "?default=fa",
+  "/admin/i18n/messages": "?locale=fa",
+};
+
+const EVERYWHERE = ALL_CAPABILITIES.map((one) => `${one}@all_orgs` as const);
+const NOBODY = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
+
+let app: FastifyInstance;
+beforeAll(async () => {
+  app = await buildApp({ modules: "all" });
+  await app.ready();
+});
+afterAll(async () => app.close());
+
+/** The models a path's records are of; a collection's is the one its own `{id}` names. */
+function modelsOf(path: string): string[] {
+  const parts = path.replace(/\/$/, "").split("/");
+  const slots = parts.flatMap((part, at) => (part.startsWith("{") ? [slotOf(parts, at)] : []));
+  const own = Object.keys(SLOTS).find((slot) =>
+    ["{id}", "{key}"].some((id) => slot === `${parts.slice(2).join("/")} ${id}`),
+  );
+  return [...slots, ...(own ? [own] : [])].map((slot) => SLOTS[slot]!).filter((m) => m !== WORD);
+}
+
+/** The answers that say a record is not an organisation's to change. */
+const OF_THE_INSTANCE =
+  /instance_only$|_the_instances?$|only_the_instance_|by_the_instance$|platform_admin_required$/;
+
+/** Every write (or read) of the admin, sent once: about nobody's record, with the least body it takes. */
+async function sendAll(
+  operator: Awaited<ReturnType<typeof asOperatorIn>>,
+  kind: "reads" | "writes" = "writes",
+) {
+  const document = app.swagger() as unknown as Document;
+  const answers: { name: string; path: string; status: number; key: string }[] = [];
+  for (const [path, operations] of Object.entries(document.paths)) {
+    if (!path.startsWith("/admin")) continue;
+    for (const [method, operation] of Object.entries(operations)) {
+      if ((method === "get") !== (kind === "reads")) continue;
+      const name = `${method.toUpperCase()} ${path}`;
+      const body = operation.requestBody?.content?.["application/json"]?.schema;
+      const payload = sample(document, body);
+      const res = await app.inject({
+        method: method.toUpperCase() as "POST",
+        url: path.replace(/\{\w+\}/g, (slot) => WORDS[slot] ?? NOBODY) + (QUERIES[path] ?? ""),
+        headers: {
+          ...operator.headers,
+          "x-step-up-token": (await mintStepUpToken(app, operator.id)).token,
+          "idempotency-key": `${operator.id}-${answers.length}`,
+          "if-match": '"1"',
+        },
+        ...(payload === undefined ? {} : { payload: payload as object }),
+      });
+      const { error } = res.body.startsWith("{")
+        ? res.json<{ error?: { key?: string } }>()
+        : { error: undefined };
+      answers.push({ name, path, status: res.statusCode, key: error?.key ?? "" });
+    }
+  }
+  return answers;
+}
+
+describe("the instance's records, written from inside one organisation (#222)", () => {
+  let shop: { id: string; key: string };
+  beforeEach(async () => {
+    await resetDatabase();
+    for (const { key } of allFeatures()) await setFeature(key, true);
+    shop = await prisma.organization.create({ data: { key: "writes-shop", name: "Shop" } });
+  });
+
+  it("🔴 refuses each write by saying whose the record is, or has a reason not to", async () => {
+    const scopes = tableScope();
+    const open: string[] = [];
+    const used = new Set<string>();
+    let refused = 0;
+    for (const { name, path, status, key } of await sendAll(
+      await asOperatorIn(app, shop, ALL_CAPABILITIES),
+    )) {
+      if (status === 403 && OF_THE_INSTANCE.test(key)) {
+        refused += 1;
+        continue;
+      }
+      const models = modelsOf(path);
+      if (models.some((model) => scopes[model]?.scope === "organization")) continue;
+      const reasons = Object.keys(OPEN).filter((start) => name.startsWith(start));
+      reasons.forEach((start) => used.add(start));
+      if (reasons.length === 0) open.push(`${name} (${models.join(", ")}) → ${status} ${key}`);
+    }
+    expect(
+      open,
+      "an operator of one organisation may send these. Guard the route with `instanceWrite` " +
+        "(src/plugins/instance-guard.ts), or say in OPEN why it is theirs to send",
+    ).toEqual([]);
+    expect(
+      Object.keys(OPEN).filter((start) => !used.has(start)),
+      "no longer open: take them out of OPEN",
+    ).toEqual([]);
+    expect(refused).toBeGreaterThan(150);
+  }, 200_000);
+
+  it("🔴 shows an operator of one organisation nothing shared but what READS names", async () => {
+    const scopes = tableScope();
+    const open: string[] = [];
+    const used = new Set<string>();
+    const answers = await sendAll(await asOperatorIn(app, shop, ALL_CAPABILITIES), "reads");
+    for (const { name, path, status, key } of answers) {
+      if (status === 403) continue;
+      if (modelsOf(path).some((model) => scopes[model]?.scope === "organization")) continue;
+      const reasons = Object.keys(READS).filter((start) => path.startsWith(start));
+      reasons.forEach((start) => used.add(start));
+      if (reasons.length === 0) open.push(`${name} → ${status} ${key}`);
+    }
+    expect(
+      open,
+      "an operator of one organisation may read these. Guard the route with `instanceRead` " +
+        "(src/plugins/instance-guard.ts), or say in READS why it is theirs to read",
+    ).toEqual([]);
+    expect(
+      Object.keys(READS).filter((start) => !used.has(start)),
+      "no longer open: take them out of READS",
+    ).toEqual([]);
+  }, 200_000);
+
+  it("refuses no read to an operator who holds the permission for every organisation", async () => {
+    const answers = await sendAll(await asOperatorIn(app, shop, EVERYWHERE), "reads");
+    expect(
+      answers
+        .filter(({ status, key }) => status === 403 && OF_THE_INSTANCE.test(key))
+        .map(({ name }) => name),
+    ).toEqual(READ_FROM_THE_ROOT_ONLY);
+  }, 200_000);
+
+  it("counts everybody's accounts and files only for who speaks for the instance", async () => {
+    await prisma.customerGroup.create({ data: { key: "trade", name: "Trade" } });
+    await prisma.profileFieldDefinition.create({
+      data: { key: "company", type: "TEXT", label: "Company" },
+    });
+    await prisma.uploadPolicy.create({ data: { key: "walk", name: "Walk", maxBytes: 1 } });
+    const inside = await asOperatorIn(app, shop, ALL_CAPABILITIES);
+    const everywhere = await asOperatorIn(app, shop, EVERYWHERE);
+    for (const [url, rows, one, count] of [
+      ["/admin/commerce/groups", "groups", "group", "memberCount"],
+      ["/admin/profile-fields", "fields", "field", "answerCount"],
+      ["/admin/upload-policies", "policies", "policy", "assetCount"],
+    ] as const) {
+      for (const [headers, shown] of [
+        [inside.headers, false],
+        [everywhere.headers, true],
+      ] as const) {
+        const list = (await app.inject({ url, headers })).json<Record<string, { id: string }[]>>();
+        const row = list[rows]![0]!;
+        expect.soft(count in row, `${url} for ${shown ? "the instance" : "a shop"}`).toBe(shown);
+        const read = await app.inject({ url: `${url}/${row.id}`, headers });
+        expect.soft(count in read.json<Record<string, object>>()[one]!, `${url}/{id}`).toBe(shown);
+      }
+    }
+  });
+
+  it("leaves the screens that are only the instance's out of an organisation's menu", async () => {
+    const paths = async (headers: Record<string, string>) =>
+      (await app.inject({ url: "/admin/navigation", headers }))
+        .json<{ groups: { items: { key: string }[] }[] }>()
+        .groups.flatMap(({ items }) => items.map(({ key }) => key));
+    const own = [
+      "system.service_clients",
+      "system.retention",
+      "system.realtime",
+      "system.instance",
+    ];
+    const inside = await paths((await asOperatorIn(app, shop, ALL_CAPABILITIES)).headers);
+    expect(inside.filter((key) => own.includes(key))).toEqual([]);
+    const everywhere = await paths((await asOperatorIn(app, shop, EVERYWHERE)).headers);
+    expect(everywhere).toEqual(expect.arrayContaining(own));
+  });
+
+  it("refuses none of them to an operator who holds the permission for every organisation", async () => {
+    const answers = await sendAll(await asOperatorIn(app, shop, EVERYWHERE));
+    expect(
+      answers
+        .filter(({ status, key }) => status === 403 && OF_THE_INSTANCE.test(key))
+        .map(({ name }) => name),
+    ).toEqual(Object.keys(FROM_THE_ROOT_ONLY));
+  }, 200_000);
+
+  it("offers a file of shared rows to nobody who acts for one organisation", async () => {
+    const shared = ["seo.redirects", "geo.divisions", "people.customers"];
+    const offered = async (headers: Record<string, string>) =>
+      (await app.inject({ url: "/admin/imports", headers }))
+        .json<{ importers: { key: string }[] }>()
+        .importers.map(({ key }) => key);
+    const inside = await offered((await asOperatorIn(app, shop, ALL_CAPABILITIES)).headers);
+    expect(inside).toContain("catalog.prices");
+    expect(inside.filter((key) => shared.includes(key))).toEqual([]);
+    const everywhere = await asOperatorIn(app, shop, EVERYWHERE);
+    expect(await offered(everywhere.headers)).toEqual(expect.arrayContaining(shared));
+  });
+});

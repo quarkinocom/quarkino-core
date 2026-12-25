@@ -92,6 +92,29 @@ export async function listProductCards(
 }
 
 /**
+ * These products, in this order, as the grid's cards, with no count: gated,
+ * priced and narrowed to the shop by the grid's own read, so an id the reader
+ * may not see, or that is no published product of the shop, is absent.
+ */
+export async function productCardsByIds(
+  ids: readonly string[],
+  baseUrl: string,
+  currency: string | null,
+  userId: string | null,
+  storefront: string | null,
+  locale: string,
+): Promise<ProductCard[]> {
+  if (ids.length === 0) return [];
+  const { rows } = await searchProducts(
+    { ids: ids.join(","), pageSize: ids.length },
+    userId,
+    storefront,
+    { withoutTotal: true },
+  );
+  return cardsFor(rows, baseUrl, currency, userId, locale);
+}
+
+/**
  * The newest products whose TITLE holds the query, as cards, with no count:
  * what the search box shows. The grid's read and the grid's cards (gated,
  * priced, narrowed to the shop), with two differences a keystroke needs: the
