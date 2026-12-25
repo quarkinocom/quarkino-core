@@ -61206,6 +61206,7 @@
                   },
                   "visitorId": {
                     "description": "One of the organisation's visitors (the conversation names it).",
+                    "maxLength": 64,
                     "pattern": "^[A-Za-z0-9_-]{1,64}$",
                     "type": "string"
                   }
@@ -70035,6 +70036,7 @@
                                     "properties": {
                                       "date": {
                                         "description": "A local date.",
+                                        "maxLength": 10,
                                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                                         "type": "string"
                                       },
@@ -70356,6 +70358,7 @@
                               "properties": {
                                 "date": {
                                   "description": "A local date.",
+                                  "maxLength": 10,
                                   "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                                   "type": "string"
                                 },
@@ -70568,6 +70571,7 @@
                                     "properties": {
                                       "date": {
                                         "description": "A local date.",
+                                        "maxLength": 10,
                                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                                         "type": "string"
                                       },
@@ -72297,10 +72301,12 @@
                                     "type": "string"
                                   },
                                   "primaryColor": {
+                                    "maxLength": 7,
                                     "pattern": "^#[0-9A-Fa-f]{6}$",
                                     "type": "string"
                                   },
                                   "textColor": {
+                                    "maxLength": 7,
                                     "pattern": "^#[0-9A-Fa-f]{6}$",
                                     "type": "string"
                                   }
@@ -72346,6 +72352,7 @@
                                       "properties": {
                                         "key": {
                                           "description": "What the answer is stored under. Unique within the form.",
+                                          "maxLength": 32,
                                           "pattern": "^[a-z][a-z0-9_]{0,31}$",
                                           "type": "string"
                                         },
@@ -72385,6 +72392,7 @@
                                                 "type": "object"
                                               },
                                               "value": {
+                                                "maxLength": 40,
                                                 "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                                 "type": "string"
                                               }
@@ -72698,10 +72706,12 @@
                             "type": "string"
                           },
                           "primaryColor": {
+                            "maxLength": 7,
                             "pattern": "^#[0-9A-Fa-f]{6}$",
                             "type": "string"
                           },
                           "textColor": {
+                            "maxLength": 7,
                             "pattern": "^#[0-9A-Fa-f]{6}$",
                             "type": "string"
                           }
@@ -72747,6 +72757,7 @@
                               "properties": {
                                 "key": {
                                   "description": "What the answer is stored under. Unique within the form.",
+                                  "maxLength": 32,
                                   "pattern": "^[a-z][a-z0-9_]{0,31}$",
                                   "type": "string"
                                 },
@@ -72786,6 +72797,7 @@
                                         "type": "object"
                                       },
                                       "value": {
+                                        "maxLength": 40,
                                         "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                         "type": "string"
                                       }
@@ -72888,6 +72900,7 @@
                   "departmentIds": {
                     "description": "The organisation's active teams the pre-chat form offers. Empty: no choice. A team of another organisation, or an inactive one, is 422 `helpdesk.widget_config_invalid`.",
                     "items": {
+                      "maxLength": 64,
                       "pattern": "^[A-Za-z0-9_-]{1,64}$",
                       "type": "string"
                     },
@@ -72978,10 +72991,12 @@
                                   "type": "string"
                                 },
                                 "primaryColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 },
                                 "textColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 }
@@ -73027,6 +73042,7 @@
                                     "properties": {
                                       "key": {
                                         "description": "What the answer is stored under. Unique within the form.",
+                                        "maxLength": 32,
                                         "pattern": "^[a-z][a-z0-9_]{0,31}$",
                                         "type": "string"
                                       },
@@ -73066,6 +73082,7 @@
                                               "type": "object"
                                             },
                                             "value": {
+                                              "maxLength": 40,
                                               "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                               "type": "string"
                                             }
@@ -73395,10 +73412,12 @@
                                   "type": "string"
                                 },
                                 "primaryColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 },
                                 "textColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 }
@@ -73444,6 +73463,7 @@
                                     "properties": {
                                       "key": {
                                         "description": "What the answer is stored under. Unique within the form.",
+                                        "maxLength": 32,
                                         "pattern": "^[a-z][a-z0-9_]{0,31}$",
                                         "type": "string"
                                       },
@@ -73483,6 +73503,7 @@
                                               "type": "object"
                                             },
                                             "value": {
+                                              "maxLength": 40,
                                               "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                               "type": "string"
                                             }
@@ -73810,10 +73831,12 @@
                                   "type": "string"
                                 },
                                 "primaryColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 },
                                 "textColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 }
@@ -73859,6 +73882,7 @@
                                     "properties": {
                                       "key": {
                                         "description": "What the answer is stored under. Unique within the form.",
+                                        "maxLength": 32,
                                         "pattern": "^[a-z][a-z0-9_]{0,31}$",
                                         "type": "string"
                                       },
@@ -73898,6 +73922,7 @@
                                               "type": "object"
                                             },
                                             "value": {
+                                              "maxLength": 40,
                                               "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                               "type": "string"
                                             }
@@ -74226,10 +74251,12 @@
                             "type": "string"
                           },
                           "primaryColor": {
+                            "maxLength": 7,
                             "pattern": "^#[0-9A-Fa-f]{6}$",
                             "type": "string"
                           },
                           "textColor": {
+                            "maxLength": 7,
                             "pattern": "^#[0-9A-Fa-f]{6}$",
                             "type": "string"
                           }
@@ -74275,6 +74302,7 @@
                               "properties": {
                                 "key": {
                                   "description": "What the answer is stored under. Unique within the form.",
+                                  "maxLength": 32,
                                   "pattern": "^[a-z][a-z0-9_]{0,31}$",
                                   "type": "string"
                                 },
@@ -74314,6 +74342,7 @@
                                         "type": "object"
                                       },
                                       "value": {
+                                        "maxLength": 40,
                                         "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                         "type": "string"
                                       }
@@ -74416,6 +74445,7 @@
                   "departmentIds": {
                     "description": "The organisation's active teams the pre-chat form offers. Empty: no choice. A team of another organisation, or an inactive one, is 422 `helpdesk.widget_config_invalid`.",
                     "items": {
+                      "maxLength": 64,
                       "pattern": "^[A-Za-z0-9_-]{1,64}$",
                       "type": "string"
                     },
@@ -74504,10 +74534,12 @@
                                   "type": "string"
                                 },
                                 "primaryColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 },
                                 "textColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 }
@@ -74553,6 +74585,7 @@
                                     "properties": {
                                       "key": {
                                         "description": "What the answer is stored under. Unique within the form.",
+                                        "maxLength": 32,
                                         "pattern": "^[a-z][a-z0-9_]{0,31}$",
                                         "type": "string"
                                       },
@@ -74592,6 +74625,7 @@
                                               "type": "object"
                                             },
                                             "value": {
+                                              "maxLength": 40,
                                               "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                               "type": "string"
                                             }
@@ -74945,10 +74979,12 @@
                                   "type": "string"
                                 },
                                 "primaryColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 },
                                 "textColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 }
@@ -74994,6 +75030,7 @@
                                     "properties": {
                                       "key": {
                                         "description": "What the answer is stored under. Unique within the form.",
+                                        "maxLength": 32,
                                         "pattern": "^[a-z][a-z0-9_]{0,31}$",
                                         "type": "string"
                                       },
@@ -75033,6 +75070,7 @@
                                               "type": "object"
                                             },
                                             "value": {
+                                              "maxLength": 40,
                                               "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                               "type": "string"
                                             }
@@ -190373,10 +190411,12 @@
                                   "type": "string"
                                 },
                                 "primaryColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 },
                                 "textColor": {
+                                  "maxLength": 7,
                                   "pattern": "^#[0-9A-Fa-f]{6}$",
                                   "type": "string"
                                 }
@@ -190422,6 +190462,7 @@
                                     "properties": {
                                       "key": {
                                         "description": "What the answer is stored under. Unique within the form.",
+                                        "maxLength": 32,
                                         "pattern": "^[a-z][a-z0-9_]{0,31}$",
                                         "type": "string"
                                       },
@@ -190461,6 +190502,7 @@
                                               "type": "object"
                                             },
                                             "value": {
+                                              "maxLength": 40,
                                               "pattern": "^[A-Za-z0-9_-]{1,40}$",
                                               "type": "string"
                                             }
@@ -193474,11 +193516,13 @@
                 "properties": {
                   "deliveredSeq": {
                     "description": "The newest message the widget has received (its `seq`).",
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   },
                   "readSeq": {
                     "description": "The newest message the visitor has seen; reading implies receiving.",
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   }

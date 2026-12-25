@@ -44,7 +44,7 @@ const departmentIdsSchema = {
   type: "array",
   maxItems: WIDGET_DEPARTMENTS_MAX,
   uniqueItems: true,
-  items: { type: "string", pattern: ID_PATTERN },
+  items: { type: "string", maxLength: 64, pattern: ID_PATTERN },
   description:
     "The organisation's active teams the pre-chat form offers. Empty: no choice. A team of " +
     "another organisation, or an inactive one, is 422 `helpdesk.widget_config_invalid`.",

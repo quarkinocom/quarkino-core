@@ -40,7 +40,12 @@ const HOLIDAY = {
   type: "object",
   additionalProperties: false,
   properties: {
-    date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "A local date." },
+    date: {
+      type: "string",
+      maxLength: 10,
+      pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+      description: "A local date.",
+    },
     intervals: {
       ...INTERVALS,
       description:
