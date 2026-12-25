@@ -640,8 +640,9 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
   a `reason` (ask how the caller was verified). It needs `phone_override:manage` and a fresh step-up;
   the caller's own account, an operator acting for one organisation and a person of equal or higher
   rank are 403. The number is in force at once but unverified: it counts for no step-up until a code
-  sent to it signs the person in. The reason is kept in the audit log; the person's activity feed
-  lists the change and who made it.
+  sent to it signs the person in. It ends every session and trusted device on the account: say so in
+  the confirmation. The person is told at their email and at the number they lost. The reason is kept
+  in the audit log; the person's activity feed lists the change and who made it.
 - A unique profile field holding somebody else's value is 409 `profile_field.value_taken`; a language
   the instance has not enabled is 422 `locale.not_enabled`.
 

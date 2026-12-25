@@ -30,6 +30,14 @@ that sign-in sets the mark; until then it counts for no step-up by phone. A pend
 own or support's, is dropped: this is the number now. The write is tracked, so the step-up cooldown
 counts from it.
 
+## Every session ends, and the number it lost is told
+
+The person lost the phone, so the phone may be in somebody's hands with a live session on it. Every
+refresh token and every trusted device on the account is revoked, and the audit row counts them
+(`sessionsEnded`, `devicesForgotten`). The notice `account.phone_put_in_force_by_support` goes to the
+email and, by text, to the number the account lost: if somebody talked support into this, those are
+where the real owner still reads. An account with no email is told once, at that number.
+
 ## Who may, and who may not be the target
 
 The second-factor reset's rules (`DELETE /admin/users/{id}/second-factor`): its own capability on its
@@ -39,16 +47,17 @@ never an operator acting for one organisation (`account.phone_override_is_the_in
 account holding a role the caller does not outrank. The `reason` is required and kept in the audit row
 `user.phone_override` `{ from, to, reason }`. The person's activity feed lists the change, labelled in
 their language, and who made it, without the reason.
-The person is told by `account.phone_changed_by_support` at their contact address.
 
-| #   | Given / When                                                       | Then                                                                                                        | Class                 |
-| --- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | --------------------- |
-| S1  | The capability, fresh; a pending change open                       | 200; the number in force, unverified, pending dropped; audit with the reason; one notice; the feed shows it | happy · round-trip    |
-| S2  | `users:manage` alone, fresh                                        | 403; the number unchanged                                                                                   | forbidden             |
-| S3  | The capability with a stale step-up                                | 401/403 asking for a step-up; the number unchanged                                                          | forbidden             |
-| S4  | No `reason`                                                        | 400                                                                                                         | validation            |
-| S5  | The caller's own account; an operator acting for one organisation  | 403 `account.phone_override_not_your_own`; 403 `account.phone_override_is_the_instances`                    | ownership · forbidden |
-| S6  | A number another account holds; the number the account already has | 409 `account.phone_in_use`; 422 `account.phone_unchanged`                                                   | conflict · validation |
+| #   | Given / When                                                       | Then                                                                                                                                  | Class                 |
+| --- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| S1  | The capability, fresh; a pending change open                       | 200; the number in force, unverified, pending dropped; audit with the reason; told at the email and the old number; the feed shows it | happy · round-trip    |
+| S1b | Two live sessions and a trusted device                             | 200; none left; the audit counts them                                                                                                 | round-trip            |
+| S1c | An account with no email                                           | told once, at the number it lost                                                                                                      | happy                 |
+| S2  | `users:manage` alone, fresh                                        | 403; the number unchanged                                                                                                             | forbidden             |
+| S3  | The capability with a stale step-up                                | 401/403 asking for a step-up; the number unchanged                                                                                    | forbidden             |
+| S4  | No `reason`                                                        | 400                                                                                                                                   | validation            |
+| S5  | The caller's own account; an operator acting for one organisation  | 403 `account.phone_override_not_your_own`; 403 `account.phone_override_is_the_instances`                                              | ownership · forbidden |
+| S6  | A number another account holds; the number the account already has | 409 `account.phone_in_use`; 422 `account.phone_unchanged`                                                                             | conflict · validation |
 
 **Not applicable:** `notfound` and `unauth` (the second-factor reset's tests cover the same guards on the
 same route family), `feature-gate`, `locale` (the message is chosen by the notification's own locale),

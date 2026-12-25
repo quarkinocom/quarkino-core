@@ -11,6 +11,8 @@ export const faKernelEventLabels: Readonly<Record<string, string>> = {
   "kernel_event.account.phone_change_confirm.label": "تأیید شمارهٔ تلفن تازه",
   "kernel_event.account.phone_change_requested.label": "درخواست تغییر تلفن ثبت شد",
   "kernel_event.account.phone_changed_by_support.label": "شمارهٔ تلفن شما را پشتیبانی تغییر داد",
+  "kernel_event.account.phone_put_in_force_by_support.label":
+    "پشتیبانی شمارهٔ تلفن تازه‌ای روی حساب شما ثبت کرد",
   "kernel_event.account.phone_change_started_by_support.label":
     "پشتیبانی درخواست تغییر شمارهٔ تلفن شما را داد",
   "kernel_event.account.second_factor_removed_by_support.label":

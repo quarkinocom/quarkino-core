@@ -67,6 +67,7 @@ describe("notification event registry (M10 T10.4)", () => {
         "account.phone_change_requested",
         "account.phone_change_started_by_support",
         "account.phone_changed_by_support",
+        "account.phone_put_in_force_by_support",
         "account.second_factor_removed_by_support",
         "account.session_revoked",
         "account.support_access",
