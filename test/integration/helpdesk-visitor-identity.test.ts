@@ -457,7 +457,9 @@ describe("linking a visitor on sign-in", () => {
     const { conversation } = await visitorThread(org.id, visitorId);
     await linkVisitorOnSignIn(pw, token, sara.id);
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: sara.id, email: sara.email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: sara.id, email: sara.email, verifiedEmail: null }),
+    );
     const erased = await prisma.helpdeskVisitor.findUniqueOrThrow({ where: { id: visitorId } });
     expect(erased.userId).toBeNull();
     expect(erased.revokedAt).not.toBeNull();
