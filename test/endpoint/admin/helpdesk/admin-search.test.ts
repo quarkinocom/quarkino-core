@@ -193,6 +193,38 @@ describe("GET /admin/search — helpdesk conversations", () => {
     expect(await hits(root.headers, "acct.only")).toEqual([inA.id, inB.id].sort());
   });
 
+  it("🔴 S6 200 · audit — a search over every organisation writes one cross-organisation entry; one in the acting organisation writes none", async () => {
+    const [a, b] = [await organization(), await organization()];
+    await conversation(a.id, { requesterName: "Audited-token" });
+    await conversation(b.id, { requesterName: "Audited-token" });
+    const entries = () =>
+      prisma.auditLog.findMany({ where: { action: "authz.cross_organization_read" } });
+
+    const lead = await operator(app, a, ["helpdesk:oversee"]);
+    expect(await hits(lead.headers, "Audited-token")).toHaveLength(1);
+    expect(
+      await entries(),
+      "a search in the acting organisation is no cross-organisation read",
+    ).toEqual([]);
+
+    const root = await rootOperator(app, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
+    expect(await hits(root.headers, "Audited-token")).toHaveLength(2);
+    const rows = await entries();
+    expect(
+      rows,
+      "a search that read every organisation's conversations went unrecorded",
+    ).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      actorId: root.id,
+      metadata: {
+        permission: "helpdesk_conversations.list",
+        scope: "all_orgs",
+        model: "HelpdeskConversation",
+        read: "search",
+      },
+    });
+  });
+
   it("S5 200 · without a helpdesk grant there is no helpdesk group", async () => {
     const org = await organization();
     const other = await operator(app, org, ["orders:manage"]);

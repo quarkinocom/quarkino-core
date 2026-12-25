@@ -5,6 +5,7 @@ import {
 } from "../../../repositories/helpdesk/search.repository.js";
 import type { AdminSearchHit } from "../../admin-search/types.js";
 import { countConversations } from "../core/conversation.service.js";
+import { auditWideRead } from "../core/cross-org-audit.js";
 import { operatorScopeIn, speaksForInstance } from "../core/operator-scope.js";
 
 /**
@@ -90,6 +91,8 @@ export async function searchDeskConversations(input: {
     },
     input.limit,
   );
+  // A search over every organisation is a list over every organisation: one entry, as the desk's list.
+  await auditWideRead(scope, "search");
   return rows.map((row) => hitOf(row, input.locale));
 }
 
@@ -100,7 +103,8 @@ export type DeskTile = "open" | "unassigned" | "mine";
  * One tile's figure: the desk's own badge (`GET /admin/helpdesk/conversations/counts`,
  * `countConversations`), read for this operator in this organisation, so a
  * tile and the queue it stands for cannot disagree. `open` is the `all` view's
- * open total.
+ * open total. Over every organisation it is audited as the counts are, once
+ * per tile read (`countConversations`).
  */
 export async function deskTileCount(
   tile: DeskTile,

@@ -11,8 +11,9 @@ import type { OperatorScope } from "./operator-scope.js";
  *
  * - one conversation (its detail, its thread): when the conversation is
  *   another organisation's. The entry names it and its organisation.
- * - a list or the counts: when the scope spans every organisation, one entry
- *   per request naming the scope, never one per conversation.
+ * - a list, the counts or a search (the back office's search box, #182 C13):
+ *   when the scope spans every organisation, one entry per request naming the
+ *   scope, never one per conversation.
  *
  * The root is no exception here, unlike the seam's general rule
  * (`widenedBeyondActingOrganization`): the helpdesk narrows the root to its
@@ -26,7 +27,7 @@ const MODEL = "HelpdeskConversation";
 const CONVERSATION_TARGET = "helpdesk_conversation";
 
 export type ConversationRead = "conversation" | "messages";
-export type WideRead = "list" | "counts";
+export type WideRead = "list" | "counts" | "search";
 
 export async function auditConversationRead(
   scope: OperatorScope,

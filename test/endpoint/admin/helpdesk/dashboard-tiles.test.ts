@@ -7,8 +7,8 @@ vi.mock("../../../../src/lib/queue/queues.js", () => queues);
 Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
-const { resetDatabase } = await import("../../../helpers/db.js");
-const { DESK, DESK_MODULES, conversation, operator, organization, team } =
+const { prisma, resetDatabase } = await import("../../../helpers/db.js");
+const { DESK, DESK_MODULES, conversation, operator, organization, rootOperator, team } =
   await import("../../../helpers/helpdesk-desk.js");
 
 /**
@@ -98,6 +98,19 @@ describe("the helpdesk's dashboard tiles", () => {
     const leadB = await operator(app, b, ["helpdesk:work", "helpdesk:oversee"]);
     expect(await figures(lead.headers)).toEqual({ open: 2, unassigned: 1, mine: 1 });
     expect(await figures(leadB.headers)).toEqual({ open: 3, unassigned: 3, mine: 0 });
+  });
+
+  it("T4 · a tile read over every organisation is audited as the counts are: one entry per read", async () => {
+    const [a, b] = [await organization(), await organization()];
+    await conversation(a.id);
+    await conversation(b.id);
+    const root = await rootOperator(app, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
+    expect((await tile(root.headers, TILES.open)).data.value).toBe(2);
+    const rows = await prisma.auditLog.findMany({
+      where: { action: "authz.cross_organization_read" },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ actorId: root.id, metadata: { read: "counts" } });
   });
 
   it("T3 · the tiles are offered to a helpdesk operator, titled in the reader's language, and to nobody else", async () => {
