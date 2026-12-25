@@ -57,9 +57,9 @@ export interface AdminTransactionDTO {
   user: ActorRef | null;
   receiptAssetId: string | null;
   reason: string | null;
-  /** The payment method the payer chose, where one was named. */
   /** Whose money it is; null is the instance's. */
   organizationId: string | null;
+  /** The payment method the payer chose, where one was named. */
   methodKey: string | null;
   /** What must be looked at before it can settle: a message key, or null. */
   opsFlag: string | null;

@@ -14,6 +14,8 @@ const { makeProduct, seedShop } = await import("../endpoint/checkout/_fixtures.j
 const { markActedOnByOwner } = await import("../../src/repositories/order/order.repository.js");
 const { ensureImplicitUnit } =
   await import("../../src/repositories/catalog/product-unit.repository.js");
+const { linkVerifiedAddressHistory } =
+  await import("../../src/services/notifications/history-linking.js");
 const { isPersonOf, personOf } = await import("../../src/services/user/person-reach.js");
 
 /**
@@ -307,6 +309,28 @@ describe("🔴 an operator cannot make the relation", () => {
     // Until they act on the order themselves.
     await markActedOnByOwner(desk.id, stranger.id);
     expect(await sees(a, stranger.id)).toBe(true);
+  });
+
+  it("not by an order with their address on it, which their next sign-in joins to the account", async () => {
+    // Anybody may check out as a guest with any address, a seller in their own
+    // shop included, and proving an address joins every order nobody owns. The
+    // proof says the address is theirs, not that they placed the order.
+    const { id } = await person("Vera");
+    const { email } = await prisma.user.findUniqueOrThrow({ where: { id } });
+    const typed = await prisma.order.create({
+      data: {
+        organizationId: a.id,
+        orderNumber: next("O"),
+        email: email!,
+        subtotalCents: 0,
+        totalCents: 0,
+        netCents: 0,
+        vatCents: 0,
+      },
+    });
+    await linkVerifiedAddressHistory(id, email!);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: typed.id } })).userId).toBe(id);
+    expect(await sees(a, id)).toBe(false);
   });
 
   it("not by typing the address of somebody who has an account, which says no more than that", async () => {
