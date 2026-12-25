@@ -1225,13 +1225,15 @@ No entries yet.
 
 ## `streamKinds`
 
-| Key               | Owner    |
-| ----------------- | -------- |
-| `kernel.inbox`    | kernel   |
-| `helpdesk.thread` | helpdesk |
-| `helpdesk.desk`   | helpdesk |
-| `helpdesk.agent`  | helpdesk |
-| `helpdesk.queue`  | helpdesk |
+| Key                   | Owner    |
+| --------------------- | -------- |
+| `kernel.inbox`        | kernel   |
+| `helpdesk.thread`     | helpdesk |
+| `helpdesk.desk`       | helpdesk |
+| `helpdesk.agent`      | helpdesk |
+| `helpdesk.queue`      | helpdesk |
+| `helpdesk.threadLive` | helpdesk |
+| `helpdesk.deskLive`   | helpdesk |
 
 ## `realtimePrincipals`
 

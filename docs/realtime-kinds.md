@@ -88,3 +88,31 @@ One queue: a team's (the topic's id is the department's) or an organisation's un
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | `conversation` | `id`: string, `kind`: string, `number`: any, `departmentId`: any, `assigneeId`: any, `isOpen`: boolean, `lastMessageAt`: any, `lastPreview`: any, `priority`: any | no             |
 | `removed`      | `id`: string                                                                                                                                                      | no             |
+
+## `helpdesk.threadLive`
+
+A requester's conversation, live and kept nowhere: whether an agent is typing a reply, and which agents have it open, by display name only. Never a note's typing, never an id. The topic's id is the conversation's; read by exactly who reads helpdesk.thread.
+
+- **Owner:** helpdesk · **Since:** 1.0.0 · **Feature:** `helpdesk_tickets`
+- **Who may subscribe:** whoever the module lets in, asked per topic
+- **Delivery:** live: said to whoever reads the topic now, with offset 0; never kept, never replayed
+- **A reader that cannot keep up:** loses the live events that find its queue waiting, and keeps its connection
+
+| Event     | Data                                           | Ends the topic |
+| --------- | ---------------------------------------------- | -------------- |
+| `typing`  | `side`: string, `active`: boolean, `name`: any | no             |
+| `viewers` | `agents`: array                                | no             |
+
+## `helpdesk.deskLive`
+
+One conversation on the operator desk, live and kept nowhere: who is typing (an operator, into the reply or a note, or the requester) and which operators have it open, for the collision warning. The topic's id is the conversation's; read by exactly who reads helpdesk.desk.
+
+- **Owner:** helpdesk · **Since:** 1.0.0
+- **Who may subscribe:** whoever the module lets in, asked per topic
+- **Delivery:** live: said to whoever reads the topic now, with offset 0; never kept, never replayed
+- **A reader that cannot keep up:** loses the live events that find its queue waiting, and keeps its connection
+
+| Event     | Data                                                               | Ends the topic |
+| --------- | ------------------------------------------------------------------ | -------------- |
+| `typing`  | `side`: string, `userId`: any, `active`: boolean, `target`: string | no             |
+| `viewers` | `viewing`: array, `typing`: array                                  | no             |

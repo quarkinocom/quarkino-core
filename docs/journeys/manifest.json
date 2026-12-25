@@ -1080,6 +1080,7 @@
       "GET /admin/helpdesk/conversations/{id}/messages",
       "POST /admin/helpdesk/conversations/{id}/receipts",
       "POST /admin/helpdesk/conversations/{id}/presence",
+      "POST /admin/helpdesk/conversations/{id}/typing",
       "POST /admin/helpdesk/conversations/{id}/claim",
       "POST /admin/helpdesk/conversations/{id}/release",
       "POST /admin/helpdesk/conversations/{id}/messages",

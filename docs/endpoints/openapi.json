@@ -67385,6 +67385,122 @@
         "x-stability": "experimental"
       }
     },
+    "/admin/helpdesk/conversations/{id}/typing": {
+      "post": {
+        "description": "Said live and kept nowhere: not in the database, not in a topic's log, so a reconnect replays none of it. Told to the operators who can see the conversation (`helpdesk.deskLive` `typing`, with the caller's id and `target`); for `target: \"reply\"` the requester is told too, by the caller's display name only (`helpdesk.threadLive`), and for `\"note\"` never. Post `active: true` again at most every 2 s while typing (one per 2 s per caller and conversation, 429 `helpdesk.typing_too_frequent` with `Retry-After`), and `active: false` on stopping, which is never refused. With the realtime layer off it is still 204, and nothing is said. Asks `helpdesk_conversations.view`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "operationId": "postHelpdeskConversationTyping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "active": {
+                    "description": "`true` while the caller types, again at most every 2 s; `false` when they stop.",
+                    "type": "boolean"
+                  },
+                  "target": {
+                    "description": "Where they type. `reply` is told to the requester too; `note` to the desk only. Required, so that a client that forgets it never tells the requester of a note.",
+                    "enum": [
+                      "reply",
+                      "note"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "active",
+                  "target"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Said, or nobody is listening."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Say the caller is typing in a conversation, or has stopped",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/helpdesk/departments/{id}/settings": {
       "get": {
         "description": "The team's routing strategy (`manual` until it is set, with `updatedAt: null`), and the strategies this instance composes. Reading writes nothing. A department of the organisation `X-Organization` names; another organisation's is the same 404 `department.not_found` as one that does not exist.",
@@ -218424,6 +218540,7 @@
     "helpdesk.ticket_not_found",
     "helpdesk.transfer_not_allowed",
     "helpdesk.transfer_note_required",
+    "helpdesk.typing_too_frequent",
     "helpdesk.visitor_linked_elsewhere",
     "helpdesk.visitor_start_limited",
     "helpdesk.visitor_token_invalid",

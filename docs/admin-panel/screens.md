@@ -996,7 +996,13 @@ each equal to the open total of its view); one conversation with its ticket, its
 has not ended and the requester panel; its thread by `seq`, notes included (`afterSeq` to catch up,
 `beforeSeq` to scroll back). Mark read with `POST …/receipts { readSeq }` as the thread is shown,
 and post `POST …/presence { viewing | typing | left }` at most every 2 s while it is open (`left` on
-closing it). What the caller may see is the helpdesk's own predicate: a conversation outside it is
+closing it). While the operator types, post `POST …/typing { active: true, target: "reply" | "note" }`
+at most every 2 s and `active: false` on stopping (#183 D7); `target` follows the composer in focus,
+and a note's typing is never told to the requester. Subscribe to `helpdesk.deskLive:<id>` beside
+`helpdesk.desk:<id>` for the focused conversation: `typing` (who, and into which composer; a
+requester's has `userId: null`) and `viewers` (the whole set of who has it open, for the collision
+warning; drop it 30 s after the last one, and lapse a typing not repeated within a few seconds).
+Nothing of it is kept: a reconnect replays none, and the desk learns the set at the next post. What the caller may see is the helpdesk's own predicate: a conversation outside it is
 the 404 of one that does not exist, so the panel shows "not found", never "no access".
 
 **The requester panel** (#182 T1) shows what the conversation holds: the name, email, phone and

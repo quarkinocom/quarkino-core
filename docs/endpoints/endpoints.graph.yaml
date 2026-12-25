@@ -5758,6 +5758,16 @@ endpoints:
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}
     settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/typing
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/typing
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
   - id: POST /admin/helpdesk/conversations/bulk
     method: POST
     path: /admin/helpdesk/conversations/bulk

@@ -4207,6 +4207,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "helpdesk.typing_too_frequent",
+      "unit": "helpdesk",
+      "statuses": [429],
+      "codes": ["RATE_LIMITED"]
+    },
+    {
       "key": "helpdesk.visitor_linked_elsewhere",
       "unit": "helpdesk",
       "statuses": [409],
