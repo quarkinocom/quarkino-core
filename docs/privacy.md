@@ -134,7 +134,8 @@ and no account, even when an account has that address, because a typed address p
 writes a conversation with that name and address, its first message, its ticket, and a **guest
 link** (`helpdesk_guest_links`): the sha256 of the token, the conversation, the address the link was
 sent to, when it expires, was revoked and was last used. A guest link is personal (linked by the
-address), not in any copy (a revocable credential, not the person's data), deleted by an erasure,
+address), not in any copy (a revocable credential, not the person's data), deleted by the erasure
+of an account that proved the address (erasure matches guest records by verified contact only),
 and purged 30 days after it expires and with its conversation. An erasure of an account whose address
 is proved also revokes, after its commit, every link sent to that address however it was written
 (`revokeGuestLinksForAddress`), so a link issued before is refused with the one 401. The token is

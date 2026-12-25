@@ -39,6 +39,12 @@ flowchart TD
 
 **Result.** From now on, each chosen event.
 
+**A shop's front end that keeps rendered pages** subscribes the same way, to the events that say a
+page moved: an entry published, unpublished, updated (with the slug it had, when that changed) or
+trashed, each with its type key, slug and locale. The list and when each is stated are in
+[`docs/webhooks.md`](../../webhooks.md#the-events-a-storefront-rebuilds-on). It filters on
+`organizationId`: a subscription receives every organisation's events.
+
 **If, and else.**
 
 | What is different                               | Answer                                                      | What the person sees                 | What next         |

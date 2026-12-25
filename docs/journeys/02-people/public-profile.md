@@ -96,7 +96,7 @@ theirs; an erasure deals with it by the personal-data map.
 
 ## Seen as a product
 
-1. **Partly fixed (F-067):** `findPublicProfileByHandle` (`src/repositories/ugc/public-profile.repository.ts`) requires the account to be `ACTIVE` and not deleted, and so do the posts the profile lists. A deactivated account's posts are still served in an entry's threads and reviews: `listApprovedTopLevel`, `listApprovedRootComments`, `listApprovedThreadByRoot` and `listApprovedReviews` (`src/repositories/ugc/ugc-post.repository.ts`) do not look at the account.
+1. **Fixed (F-067, #251):** `findPublicProfileByHandle` (`src/repositories/ugc/public-profile.repository.ts`) requires the account to be `ACTIVE` and not deleted, and so do the posts the profile lists. An entry's threads, reviews and their counts, the rating average and breakdown, and the composed page's aggregate read through one filter (`APPROVED_PUBLIC` in `src/repositories/ugc/ugc-post.repository.ts`) that leaves out a post whose account is not active or is deleted; a guest's post stays. Deactivating, reactivating or erasing the account refreshes the cached pages of the entries it posted on: engagement reads them before the change and busts them after the commit (`kernel.account.standingChange`).
 2. Every edit takes the page down, also a hide or a typo. Keep the approved version public until the new
    one is decided. Checked.
 3. A rejection has no reason for the person, though the moderator writes one. Checked: the note is in no

@@ -32,7 +32,11 @@ const { everyNotificationEvent } =
 await composeFirstParty();
 
 const DROPPED = "notify() dropped: the feature it belongs to is off";
-const deliveries = (eventKey: string) => prisma.notificationDelivery.count({ where: { eventKey } });
+/** The deliveries of an event, on one channel kind when the event has several. */
+const deliveries = (eventKey: string, channelKind?: string) =>
+  prisma.notificationDelivery.count({
+    where: { eventKey, ...(channelKind ? { channelKind } : {}) },
+  });
 
 beforeEach(async () => {
   await resetDatabase();
@@ -113,7 +117,7 @@ describe("an event whose feature is off is dropped before anything is written (A
       { orderNumber: "ORD-1", formattedTotal: "€100" },
       { user: "buyer@example.com", dedupeKey: "order-1" },
     );
-    expect(await deliveries("order.confirmation")).toBe(1);
+    expect(await deliveries("order.confirmation", "email")).toBe(1);
   });
 });
 

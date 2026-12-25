@@ -37,12 +37,13 @@ export interface ErasureStepSubject {
   /** As stored; null for an account without one. */
   readonly email: string | null;
   /**
-   * Whether the account PROVED its address (F-089). Only a proved address may
-   * reach rows that name an address and no account: an operator can give an
-   * account an address nobody confirmed, and erasing what a guest wrote with it
-   * would erase somebody else's.
+   * The account's address when it PROVED it, else null (F-089): what the
+   * kernel's erasure matches a guest's rows by. Only a proved address may reach
+   * rows that name an address and no account: an operator can give an account
+   * an address nobody confirmed, and erasing what a guest wrote with it would
+   * erase somebody else's.
    */
-  readonly emailVerified: boolean;
+  readonly verifiedEmail: string | null;
 }
 
 /** What a step leaves for after the commit. */

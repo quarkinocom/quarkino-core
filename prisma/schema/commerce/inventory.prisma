@@ -889,9 +889,13 @@ model StockWaitlistEntry {
   productUnitId String      @map("product_unit_id")
   productUnit   ProductUnit @relation(fields: [productUnitId], references: [id], onDelete: Cascade)
 
-  /// The address to write to. Present even for a signed-in waiter, because the
-  /// promise was made to an address and an account's email can change.
-  email String
+  /// The address to write to. Present for every waiter who has one, signed in
+  /// or not, because the promise was made to an address and an account's email
+  /// can change. Null only for an account with no address (made by a phone
+  /// number), which is told on its account's kinds (text, inbox); one such row
+  /// per account and unit, by the partial unique index
+  /// `stock_waitlist_entries_one_per_account_without_email`.
+  email String?
 
   /// The account, when there was one. Nulled rather than cascaded on erasure —
   /// see `personal-data.ts`.

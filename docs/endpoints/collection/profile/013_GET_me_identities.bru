@@ -1,0 +1,20 @@
+meta {
+  name: List the other systems that know me as this account
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/me/identities
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/identities
+  Tier: authenticated-read · Auth: user
+}

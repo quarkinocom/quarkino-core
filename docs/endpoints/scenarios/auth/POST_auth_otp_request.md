@@ -15,6 +15,7 @@ settings:
   - auth_required_identifiers
   - OTP_REQUEST_MAX_PER_WINDOW
   - OTP_REQUEST_WINDOW_MINUTES
+  - SMS_TEST_NUMBERS
 i18n: per-locale
 notes: "two throttles set to the same number — told apart by their error codes, RATE_LIMITED vs OTP_RATE_LIMITED"
 perf:
@@ -125,3 +126,14 @@ collection. `locale` — the _response_ carries no translatable content; the ema
 locale is pinned at send from the request's negotiated locale (M27 T27.11), which the notification
 suites assert. `pii` — the body is `{ message }` and carries no user object. `feature-gate` —
 asserted once, in `sign-in-methods.test.ts`.
+
+## Test phone numbers (`SMS_TEST_NUMBERS`)
+
+A number on the list is sent no text: the code is its fixed one, `codeLength` is that code's length,
+and no gateway is needed for it. The challenge is otherwise the real one (the wait, the request
+limit, the lifetime, the tries). Each code issued is an `auth.otp.test_number` audit entry on the
+challenge, and the sign-in by it another on the account; neither holds the number or the code. Any
+number not on the list is answered as before, exactly in E.164. A process with `NODE_ENV=production`
+refuses to start with the list set, and the lookup answers nothing in production whatever the boot
+saw. After Firebase Authentication's phone numbers for testing. Pinned in
+`test/endpoint/auth/otp-test-numbers.test.ts` and `src/config/sms-test-numbers.test.ts`.

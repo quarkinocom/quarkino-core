@@ -3,7 +3,8 @@ import { parseDurationToMs } from "../../utils/duration.js";
 import { generateOpaqueToken, hashOpaqueToken } from "../../utils/crypto.js";
 import { UnauthorizedError } from "../../utils/app-error.js";
 import { currentSessionOrigin, type SessionOrigin } from "../../lib/request-context.js";
-import { sessionLifetime } from "../settings/auth-settings.js";
+import { refreshReuseSeconds, sessionLifetime } from "../settings/auth-settings.js";
+import { keepSuccessor, keptSuccessorOf } from "./refresh-reuse.js";
 import {
   createRefreshToken,
   expireRefreshToken,
@@ -160,6 +161,10 @@ export async function rotateRefreshToken(
     if (existing.replacedByTokenId === null) {
       throw new UnauthorizedError({ messageKey: "auth.refresh_invalid" });
     }
+    // Inside the reuse interval (off unless the owner sets one), a replay of
+    // the token just rotated is answered with its successor (`refresh-reuse.ts`).
+    const again = await successorWithinReuse(fastify, existing);
+    if (again) return again;
     await revokeAllRefreshTokensForUser(existing.userId);
     throw new UnauthorizedError({ messageKey: "auth.refresh_reused" });
   }
@@ -227,9 +232,81 @@ export async function rotateRefreshToken(
       deviceId: presented.deviceId ?? existing.deviceId ?? undefined,
     },
   });
+  // The successor is kept for the reuse interval BEFORE the link: a replay
+  // that lands between the two finds no link and is refused as an ended
+  // token, never read as theft for want of a kept successor.
+  const reuse = await refreshReuseSeconds();
+  if (reuse > 0) {
+    await keepSuccessor(
+      existing.id,
+      { refreshToken: tokens.refreshToken, refreshTokenId: tokens.refreshTokenId },
+      reuse,
+    );
+  }
   // Only now does the claimed token name its successor, which is what makes a
   // later replay of it read as theft.
   await linkReplacement(existing.id, tokens.refreshTokenId);
 
   return { userId: existing.userId, tokens };
+}
+
+/**
+ * The successor of a token rotated within the reuse interval, issued again,
+ * or null when the replay is to be read as theft.
+ *
+ * Every condition the rotation itself asks is asked again of the successor:
+ * it is still live (not rotated on, not signed out, not expired), it travels
+ * the same way as the replay, and the account may still sign in. The window is
+ * measured from the rotation (`revokedAt`), and the kept successor must be the
+ * row this token names, so only the immediately previous token of a chain is
+ * ever answered: an older one names a successor that was itself rotated.
+ *
+ * The refresh token returned is the successor itself, not a new one; the
+ * access token is signed afresh for the same session (`sid`), as every access
+ * token of a session is.
+ */
+async function successorWithinReuse(
+  fastify: FastifyInstance,
+  replayed: {
+    id: string;
+    userId: string;
+    revokedAt: Date | null;
+    replacedByTokenId: string | null;
+  },
+): Promise<{ userId: string; tokens: IssuedTokenPair } | null> {
+  const window = await refreshReuseSeconds();
+  if (window <= 0 || !replayed.revokedAt) return null;
+  const now = new Date();
+  if (now.getTime() - replayed.revokedAt.getTime() > window * 1000) return null;
+
+  const kept = await keptSuccessorOf(replayed.id);
+  if (!kept || kept.refreshTokenId !== replayed.replacedByTokenId) return null;
+  const successor = await findRefreshTokenByHash(hashOpaqueToken(kept.refreshToken));
+  if (
+    !successor ||
+    successor.id !== kept.refreshTokenId ||
+    successor.userId !== replayed.userId ||
+    successor.revokedAt ||
+    successor.expiresAt <= now ||
+    successor.transport !== currentSessionOrigin().transport
+  ) {
+    return null;
+  }
+  const user = await findUserById(replayed.userId);
+  if (!user || user.deletedAt || user.status !== "ACTIVE") return null;
+
+  const accessTokenTtl = fastify.config.ACCESS_TOKEN_TTL;
+  return {
+    userId: replayed.userId,
+    tokens: {
+      accessToken: fastify.jwt.sign(
+        { userId: replayed.userId, sid: successor.id },
+        { expiresIn: accessTokenTtl },
+      ),
+      accessTokenMaxAgeSeconds: Math.floor(parseDurationToMs(accessTokenTtl) / 1000),
+      refreshToken: kept.refreshToken,
+      refreshTokenId: successor.id,
+      refreshTokenMaxAgeSeconds: Math.floor((successor.expiresAt.getTime() - now.getTime()) / 1000),
+    },
+  };
 }

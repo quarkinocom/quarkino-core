@@ -274,7 +274,7 @@ describe("duplication provenance and surfaces", () => {
 
     const { eraseUserData } = await import("../../src/services/privacy/erasure.service.js");
     await prisma.$transaction(async (tx) => {
-      await eraseUserData(tx, { id: other.id, email: other.email });
+      await eraseUserData(tx, { id: other.id, email: other.email, verifiedEmail: other.email });
     });
 
     const survivor = await prisma.entry.findUniqueOrThrow({ where: { id: copyId } });

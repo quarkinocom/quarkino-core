@@ -70,7 +70,9 @@ describe("fiscal retention and erasure (M40 T40.4c)", () => {
   it("leaves the invoice standing when the customer asks to be erased", async () => {
     const { user, document } = await customerWithInvoice();
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: user.id, email: user.email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: user.id, email: user.email, verifiedEmail: user.email }),
+    );
 
     const after = await prisma.legalDocument.findUniqueOrThrow({
       where: { id: document.id },
@@ -88,7 +90,9 @@ describe("fiscal retention and erasure (M40 T40.4c)", () => {
   it("clears the erasable columns elsewhere in the same run", async () => {
     const { user } = await customerWithInvoice();
 
-    await prisma.$transaction((tx) => eraseUserData(tx, { id: user.id, email: user.email }));
+    await prisma.$transaction((tx) =>
+      eraseUserData(tx, { id: user.id, email: user.email, verifiedEmail: user.email }),
+    );
 
     const scrubbed = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     // The account becomes a tombstone: the row survives so retained records
@@ -107,7 +111,7 @@ describe("fiscal retention and erasure (M40 T40.4c)", () => {
     // the whole run down — leaving the person's OTHER data un-erased. `retain`
     // is what keeps the run clean, and this asserts it rather than assuming it.
     const report = await prisma.$transaction((tx) =>
-      eraseUserData(tx, { id: user.id, email: user.email }),
+      eraseUserData(tx, { id: user.id, email: user.email, verifiedEmail: user.email }),
     );
     expect(report.touched).not.toHaveProperty("LegalDocument");
     expect(report.touched).not.toHaveProperty("LegalDocumentLine");

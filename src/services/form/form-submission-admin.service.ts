@@ -23,7 +23,7 @@ import {
 } from "../../repositories/media/asset.repository.js";
 import { isServableToAuthorised } from "../media/scan/resolution.js";
 import { AuditAction, recordAudit } from "../audit/audit.service.js";
-import { NotFoundError } from "../../utils/app-error.js";
+import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { submissionListContract } from "../../models/form/form-submission.schemas.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { resolveAdminActors, unknownActor, type ActorRef } from "../actor/actor.js";
@@ -69,6 +69,7 @@ function toListItem(row: SubmissionListRow): SubmissionListItemDTO {
     formTitle: row.form.title,
     contactName: row.contactName,
     contactEmail: row.contactEmail,
+    contactPhone: row.contactPhone,
     isRead: row.isRead,
     status: row.status,
     replyCount: row._count.replies,
@@ -288,6 +289,12 @@ export async function replyToSubmission(
   organizationId: string,
 ): Promise<SubmissionDetailDTO> {
   const submission = await loadDetailOr404(id, organizationId);
+  // A sender who gave only a phone has no address to mail. Refused before the
+  // reply is kept, so the thread never shows an answer nobody was sent.
+  const recipient = submission.contactEmail;
+  if (!recipient) {
+    throw new ConflictError({ messageKey: "form.reply_needs_an_email" });
+  }
 
   const reply = await createReply({ submissionId: id, adminUserId, body });
 
@@ -299,7 +306,7 @@ export async function replyToSubmission(
       submitterName: submission.contactName ?? "there",
     },
     {
-      user: submission.contactEmail,
+      user: recipient,
       dedupeKey: `form-reply-${reply.id}`,
       // The language the submitter wrote in (F-448), as the thank-you was sent in.
       ...(submission.locale ? { locale: submission.locale } : {}),

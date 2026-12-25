@@ -30,6 +30,11 @@ flowchart TD
   E["Entry unpublished, deleted, gated"] --> V
 ```
 
+**What else it tells.** Every write here (make, rename, delete, add, remove, arrange) states
+`content.collection.changed` with the collection's id, key and organisation and which kind of
+change, in the same transaction; a write refused or rolled back states nothing. A subscribed
+storefront rebuilds the shelf on it ([webhooks](../../webhooks.md#the-events-a-storefront-rebuilds-on)).
+
 ## Journeys
 
 ### J1. Make a shelf and fill it

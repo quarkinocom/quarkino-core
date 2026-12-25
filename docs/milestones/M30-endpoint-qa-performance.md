@@ -960,17 +960,17 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**168 bundles · 1026 endpoints · 7 lanes.**
+**168 bundles · 1024 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
 | ----------------------- | -------- | ------- | --------- |
 | L1 public-read          | 1, 3     | 9       | 54        |
 | L2 storefront-commerce  | 1, 2, 3  | 12      | 60        |
-| L3 identity             | 2, 3     | 9       | 57        |
+| L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 149       |
-| L6 commerce-back-office | 3        | 43      | 293       |
+| L6 commerce-back-office | 3        | 42      | 288       |
 | L7 platform-back-office | 3        | 64      | 375       |
 
 ---
@@ -1993,7 +1993,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 147 bundles, 869 endpoints
+## Phase 3 bundles — 147 bundles, 867 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -8773,7 +8773,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 1 reached only from elsewhere in the suite and 9 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. No test file in the suite reaches any of them — this bundle writes the first.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8990,42 +8990,39 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-### T30.246 — The helpdesk: an agent's status and heartbeat, and how a team's queue is routed `effort:M` · deps: T30.6
+### T30.246 — A customer with no password: the step-up's phone code, and their own back-in-stock requests `effort:S` · deps: T30.6
 
-**Goal / why:** Routing a team's queue (#182 C8, ADR D-011 §5.5). The scenario class is ONE CONVERSATION, ONE OWNER: two routing passes, a claim by hand and a pass at the same moment, and a member who leaves while owning work must each end with one owner who may work it, or none.
+**Goal / why:** An account made by a phone number, with no password and no address. The scenario class is OWNERSHIP BY THE SESSION: nothing in a request names an account or a number, the code goes only to the account's own verified phone, and a leave of a unit the account was not waiting for is the same 204 as one it was.
 
-**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L3 identity · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
-**Affected files (likely):** `src/routes/helpdesk/admin-agent.routes.ts` · `src/routes/helpdesk/admin-settings.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+**Affected files (likely):** `src/routes/auth/me-security.routes.ts` · `src/routes/account/me-waitlist.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
 
 **Sub-tasks:**
 
-- [ ] `GET /admin/helpdesk/departments/{id}/settings`
-- [ ] `PUT /admin/helpdesk/departments/{id}/settings`
-- [ ] `GET /admin/helpdesk/me`
-- [ ] `POST /admin/helpdesk/me/heartbeat`
-- [ ] `PUT /admin/helpdesk/me/status`
+- [ ] `POST /me/security/step-up/phone-code`
+- [ ] `GET /me/waitlist`
+- [ ] `DELETE /me/waitlist/{productUnitId}`
 
 **Acceptance Criteria (AC):**
 
 The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
 repeated here. On top of it, this bundle must show:
 
-1. Two routing passes on one team at once make one assignment, proved by a rendezvous.
-2. A claim by hand between a pass's pick and its write wins; the pass assigns nothing.
-3. Presence lives in Redis with a 30 s life and never in the database.
-4. A member who may no longer work a conversation has it given back to its team's queue.
+1. A number changed within the cooling-off window refuses the send and the step-up.
+2. Another account's requests are never listed, and a leave never touches them.
+3. An account made by a phone number waits with no address, one row per unit.
 
 **Definition of Done (DoD):**
 
 - [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
 - [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
 - [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
-- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+- [ ] No file outside lane L3 was touched (§ _Parallel execution policy_ rule 2).
 
 **Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
 (`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.

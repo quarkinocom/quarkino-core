@@ -162,7 +162,7 @@ describe("a contact number as personal data (M54 T54.1)", () => {
   it("AC8 — an erasure takes it with the person", async () => {
     const { user } = await userWithPhone();
     await prisma.$transaction(async (tx) => {
-      await eraseUserData(tx, { id: user.id, email: user.email });
+      await eraseUserData(tx, { id: user.id, email: user.email, verifiedEmail: user.email });
     });
     expect(await prisma.userPhone.count({ where: { userId: user.id } })).toBe(0);
   });

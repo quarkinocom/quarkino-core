@@ -305,7 +305,8 @@ describe("what happens to what cannot be sent (AC5, AC7)", () => {
 
     expect(report).toMatchObject({ sent: true, carried: 2, omitted: 1 });
     const skipped = await prisma.notificationDelivery.findMany({
-      where: { userId: user.id, status: "SKIPPED" },
+      // The window is an email one; the inbox rows, with no inbox channel here, are not its.
+      where: { userId: user.id, status: "SKIPPED", channelKind: "email" },
     });
     expect(skipped.map((row) => `${row.eventKey}:${row.error}`)).toEqual([
       "order.retired_in_a_later_milestone:could not be rendered when the digest closed",
@@ -321,7 +322,7 @@ describe("what happens to what cannot be sent (AC5, AC7)", () => {
 
     expect(settled).toBe(2);
     const rows = await prisma.notificationDelivery.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, channelKind: "email" },
       include: { attemptLog: true },
       orderBy: { createdAt: "asc" },
     });

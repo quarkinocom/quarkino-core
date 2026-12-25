@@ -18,6 +18,8 @@ export const faInventory: Readonly<Record<string, string>> = {
   "inventory.stop_sell_above_low_stock":
     "آستانه‌ی توقف فروش نمی‌تواند از آستانه‌ی هشدار موجودی کم بیشتر باشد: فروش پیش از هر هشداری متوقف می‌شد.",
   "inventory.unit_not_found": "چنین محصول یا واحد فروشی وجود ندارد.",
+  "inventory.waitlist_email_required":
+    "برای خبردار شدن از موجود شدن، یک نشانی ایمیل وارد کنید یا با حسابی که شمارهٔ تلفن دارد وارد شوید.",
 
   // --- variant options and per-quantity pricing (T38.1c) ---------------------
   "inventory.option_not_declared":

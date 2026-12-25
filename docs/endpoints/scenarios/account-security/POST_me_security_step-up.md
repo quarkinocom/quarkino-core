@@ -7,6 +7,7 @@ dependsOn:
   - "GET /auth/me"
 settings:
   - two_factor_policy
+  - security_step_up_phone_cooldown_hours
 i18n: n/a
 notes: "for a 2FA account the password is never sufficient — the session already proves it was right once"
 perf:
@@ -83,3 +84,14 @@ A request authenticated by `Authorization: Bearer` is answered `stepUpToken` and
 `stepUpExpiresInSeconds` beside `steppedUp`, and **no** cookie: the client presents the proof as
 `X-Step-Up-Token` on a route that asks for one. A cookie request is answered the cookie and no
 token, as before. The header is read only when the request carries no `step_up` cookie.
+
+## A customer with no password and no second step: `phoneCode`
+
+Such an account proves `phoneCode`, the code `POST /me/security/step-up/phone-code` sent to its own
+verified phone. Without one it is 400 `security.step_up_phone_code_required` where the phone may be
+used, and `security.step_up_nothing_to_prove` as before where it may not (no verified phone, an
+operator; a number verified within `security_step_up_phone_cooldown_hours`, counted from its proof,
+is `security.step_up_phone_changed_recently`). A wrong code is
+400 `security.step_up_phone_code_invalid` with `details.attemptsLeft`; one that is spent, expired or
+never sent is `security.step_up_phone_code_expired`; both are counted. An account with a password
+or a second step ignores `phoneCode`. Pinned in `test/endpoint/account-security/step-up-phone-code.test.ts`.

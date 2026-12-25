@@ -1008,7 +1008,7 @@
       "isPublic": false,
       "key": "automation_actor_calls_per_hour",
       "label": "Assist calls one operator may make per action per hour",
-      "sortOrder": 115,
+      "sortOrder": 116,
       "type": "NUMBER",
       "value": 60
     },
@@ -1021,7 +1021,7 @@
       "isPublic": false,
       "key": "automation_breaker_cooldown_seconds",
       "label": "Seconds before an open breaker is probed again (1 or more)",
-      "sortOrder": 118,
+      "sortOrder": 119,
       "type": "NUMBER",
       "value": 300
     },
@@ -1034,7 +1034,7 @@
       "isPublic": false,
       "key": "automation_breaker_threshold",
       "label": "Consecutive provider outages that open its breaker (1 or more)",
-      "sortOrder": 117,
+      "sortOrder": 118,
       "type": "NUMBER",
       "value": 5
     },
@@ -1047,7 +1047,7 @@
       "isPublic": false,
       "key": "automation_instance_calls_per_hour",
       "label": "Assist calls the whole instance may make per hour",
-      "sortOrder": 116,
+      "sortOrder": 117,
       "type": "NUMBER",
       "value": 600
     },
@@ -1060,7 +1060,7 @@
       "isPublic": false,
       "key": "automation_rate_alert_calls",
       "label": "Alert ops when assist calls within the window pass this (1 or more)",
-      "sortOrder": 113,
+      "sortOrder": 114,
       "type": "NUMBER",
       "value": 200
     },
@@ -1073,7 +1073,7 @@
       "isPublic": false,
       "key": "automation_rate_alert_window_minutes",
       "label": "The window of that alert (minutes, 1 or more)",
-      "sortOrder": 114,
+      "sortOrder": 115,
       "type": "NUMBER",
       "value": 10
     },
@@ -1086,7 +1086,7 @@
       "isPublic": false,
       "key": "automation_spend_alert_minor",
       "label": "Alert ops when a month's assist spend passes this (minor units of the usage currency; 0 is never)",
-      "sortOrder": 111,
+      "sortOrder": 112,
       "type": "NUMBER",
       "value": 50000
     },
@@ -1099,7 +1099,7 @@
       "isPublic": false,
       "key": "automation_usage_currency",
       "label": "Currency the assist spend is reported in (three letters)",
-      "sortOrder": 112,
+      "sortOrder": 113,
       "type": "TEXT",
       "value": "EUR"
     },
@@ -1111,7 +1111,7 @@
       "isPublic": false,
       "key": "automation_voice",
       "label": "The voice assist writes in, for every language (up to 1000 characters; empty is the neutral voice)",
-      "sortOrder": 120,
+      "sortOrder": 121,
       "type": "TEXTAREA",
       "value": ""
     },
@@ -1124,7 +1124,7 @@
       "isPublic": false,
       "key": "bulk_translate_max_entries",
       "label": "Most entries one bulk translation may select (1 or more)",
-      "sortOrder": 119,
+      "sortOrder": 120,
       "type": "NUMBER",
       "value": 50
     },
@@ -1164,7 +1164,7 @@
       "isPublic": false,
       "key": "commerce_discretionary_discount_alert",
       "label": "Alert ops when an operator gives a discretionary discount",
-      "sortOrder": 172,
+      "sortOrder": 173,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1174,7 +1174,7 @@
       "isPublic": false,
       "key": "commerce_exchange_rate_stale_alert",
       "label": "Alert ops when an exchange rate has gone stale",
-      "sortOrder": 165,
+      "sortOrder": 166,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1184,7 +1184,7 @@
       "isPublic": false,
       "key": "commerce_sale_rules_changed_alert",
       "label": "Alert ops when the sale rules are changed",
-      "sortOrder": 171,
+      "sortOrder": 172,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1194,7 +1194,7 @@
       "isPublic": false,
       "key": "commerce_shipping_rate_unquotable_alert",
       "label": "Alert ops when a shipping method cannot quote a rate",
-      "sortOrder": 170,
+      "sortOrder": 171,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1204,7 +1204,7 @@
       "isPublic": false,
       "key": "commerce_stock_drift_alert",
       "label": "Alert ops when counted stock and recorded stock drift apart",
-      "sortOrder": 168,
+      "sortOrder": 169,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1214,7 +1214,7 @@
       "isPublic": false,
       "key": "commerce_stock_low_alert",
       "label": "Alert ops when a product runs low",
-      "sortOrder": 169,
+      "sortOrder": 170,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1224,7 +1224,7 @@
       "isPublic": false,
       "key": "commerce_tax_rate_expiring_alert",
       "label": "Alert ops when a tax rate is about to end with no successor",
-      "sortOrder": 166,
+      "sortOrder": 167,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1237,7 +1237,7 @@
       "isPublic": false,
       "key": "commerce_tax_rate_expiring_days",
       "label": "Days ahead that alert looks (1 or more)",
-      "sortOrder": 167,
+      "sortOrder": 168,
       "type": "NUMBER",
       "value": 30
     },
@@ -1261,7 +1261,7 @@
       "isPublic": false,
       "key": "engagement_reactions_per_minute",
       "label": "Reactions one reader may leave per minute (1 to 10000)",
-      "sortOrder": 164,
+      "sortOrder": 165,
       "type": "NUMBER",
       "value": 20
     },
@@ -1289,7 +1289,7 @@
       "isPublic": false,
       "key": "helpdesk_guest_link_days",
       "label": "Days a helpdesk guest link opens its conversation",
-      "sortOrder": 193,
+      "sortOrder": 194,
       "type": "NUMBER",
       "value": 30
     },
@@ -1299,7 +1299,7 @@
       "isPublic": false,
       "key": "helpdesk_guest_tickets_enabled",
       "label": "Visitors without an account can open a helpdesk ticket",
-      "sortOrder": 194,
+      "sortOrder": 195,
       "type": "BOOLEAN",
       "value": true
     },
@@ -1309,7 +1309,7 @@
       "isPublic": false,
       "key": "helpdesk_intake_forms",
       "label": "Forms whose submissions open a helpdesk ticket (form ids, one per line)",
-      "sortOrder": 192,
+      "sortOrder": 193,
       "type": "TEXTAREA",
       "value": ""
     },
@@ -1322,7 +1322,7 @@
       "isPublic": false,
       "key": "helpdesk_retention_days",
       "label": "Days a closed helpdesk conversation is kept (30 or more)",
-      "sortOrder": 190,
+      "sortOrder": 191,
       "type": "NUMBER",
       "value": 730
     },
@@ -1343,7 +1343,7 @@
       "isPublic": false,
       "key": "helpdesk_unrouted_visible_to",
       "label": "Who sees helpdesk conversations routed to no department",
-      "sortOrder": 191,
+      "sortOrder": 192,
       "type": "SELECT",
       "value": "agents"
     },
@@ -1353,7 +1353,7 @@
       "isPublic": false,
       "key": "inventory_serial_verification_enabled",
       "label": "Anyone may check a serial number is genuine (public)",
-      "sortOrder": 180,
+      "sortOrder": 181,
       "type": "BOOLEAN",
       "value": false
     },
@@ -1363,7 +1363,7 @@
       "isPublic": false,
       "key": "inventory_serial_verification_fields",
       "label": "What that check tells beyond \"genuine\" (productTitle, condition, acquiredAt, state; comma-separated)",
-      "sortOrder": 181,
+      "sortOrder": 182,
       "type": "TEXT",
       "value": ""
     },
@@ -1387,7 +1387,7 @@
       "isPublic": false,
       "key": "membership_allowance_low_percent",
       "label": "Tell a member their allowance is running low at this percentage left (0 to 100)",
-      "sortOrder": 178,
+      "sortOrder": 179,
       "type": "NUMBER",
       "value": 20
     },
@@ -1400,7 +1400,7 @@
       "isPublic": false,
       "key": "membership_charge_notice_days",
       "label": "Days before a renewal charge that the member is told of it (0 or more)",
-      "sortOrder": 177,
+      "sortOrder": 178,
       "type": "NUMBER",
       "value": 3
     },
@@ -1413,7 +1413,7 @@
       "isPublic": false,
       "key": "membership_dunning_attempts",
       "label": "Renewal attempts in all, the first included (1 or more)",
-      "sortOrder": 173,
+      "sortOrder": 174,
       "type": "NUMBER",
       "value": 4
     },
@@ -1423,7 +1423,7 @@
       "isPublic": false,
       "key": "membership_dunning_spacing_days",
       "label": "Days to wait before each further renewal attempt (comma-separated whole numbers; the last repeats)",
-      "sortOrder": 174,
+      "sortOrder": 175,
       "type": "TEXT",
       "value": "2,4,7"
     },
@@ -1436,7 +1436,7 @@
       "isPublic": false,
       "key": "membership_grace_days",
       "label": "Days a lapsed membership keeps its access (0 or more)",
-      "sortOrder": 175,
+      "sortOrder": 176,
       "type": "NUMBER",
       "value": 14
     },
@@ -1449,7 +1449,7 @@
       "isPublic": false,
       "key": "membership_lapse_threshold_days",
       "label": "Days unpaid before a membership lapses (0 or more)",
-      "sortOrder": 176,
+      "sortOrder": 177,
       "type": "NUMBER",
       "value": 30
     },
@@ -1462,7 +1462,7 @@
       "isPublic": false,
       "key": "not_found_max_paths",
       "label": "Distinct broken addresses collected before the sweep runs (10 or more)",
-      "sortOrder": 152,
+      "sortOrder": 153,
       "type": "NUMBER",
       "value": 5000
     },
@@ -1475,7 +1475,7 @@
       "isPublic": false,
       "key": "not_found_resurface_after_hits",
       "label": "Hits that bring a dismissed broken address back to the queue (0 is never)",
-      "sortOrder": 153,
+      "sortOrder": 154,
       "type": "NUMBER",
       "value": 0
     },
@@ -1497,7 +1497,7 @@
       "isPublic": false,
       "key": "order_number_prefix",
       "label": "Prefix of every order number (capital letters, digits and hyphens)",
-      "sortOrder": 183,
+      "sortOrder": 184,
       "type": "TEXT",
       "value": "ORD"
     },
@@ -1537,7 +1537,7 @@
       "isPublic": false,
       "key": "redirect_allowed_hosts",
       "label": "External hosts a redirect may point at (one per line or comma-separated)",
-      "sortOrder": 154,
+      "sortOrder": 155,
       "type": "TEXTAREA",
       "value": ""
     },
@@ -1558,7 +1558,7 @@
       "isPublic": false,
       "key": "report_source",
       "label": "Where the tax report reads its figures from",
-      "sortOrder": 182,
+      "sortOrder": 183,
       "type": "SELECT",
       "value": "orders"
     },
@@ -1828,7 +1828,7 @@
       "isPublic": false,
       "key": "visit_aggregation_batch_days",
       "label": "Days one aggregation run may fold (1 to 90)",
-      "sortOrder": 161,
+      "sortOrder": 162,
       "type": "NUMBER",
       "value": 7
     },
@@ -1842,7 +1842,7 @@
       "isPublic": false,
       "key": "visit_dedupe_window_minutes",
       "label": "Minutes one reader counts once for a piece (1 or more, and not beyond the salt rotation)",
-      "sortOrder": 159,
+      "sortOrder": 160,
       "type": "NUMBER",
       "value": 720
     },
@@ -1855,7 +1855,7 @@
       "isPublic": false,
       "key": "visit_retention_days",
       "label": "Days a raw visit row is kept (1 or more)",
-      "sortOrder": 163,
+      "sortOrder": 164,
       "type": "NUMBER",
       "value": 90
     },
@@ -1869,7 +1869,7 @@
       "isPublic": false,
       "key": "visit_salt_rotation_days",
       "label": "Days an anonymous visitor's hash stays reproducible (1 to 365)",
-      "sortOrder": 160,
+      "sortOrder": 161,
       "type": "NUMBER",
       "value": 30
     },
@@ -1883,7 +1883,7 @@
       "isPublic": false,
       "key": "visit_trending_window_days",
       "label": "Days \"trending\" looks back over (1 to 90, and not beyond the retention)",
-      "sortOrder": 162,
+      "sortOrder": 163,
       "type": "NUMBER",
       "value": 7
     },
@@ -1896,7 +1896,7 @@
       "isPublic": false,
       "key": "waitlist_claim_window_hours",
       "label": "Hours a notified waiter may claim the piece (1 or more)",
-      "sortOrder": 179,
+      "sortOrder": 180,
       "type": "NUMBER",
       "value": 24
     },

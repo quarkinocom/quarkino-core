@@ -95,15 +95,15 @@ async function account(email = `buyer-${unique()}@example.test`) {
 
 function submit(
   f: { id: string; organizationId: string },
-  by: { userId?: string; email?: string } = {},
+  by: { userId?: string; email?: string; phone?: string } = {},
 ) {
   return createSubmission({
     formId: f.id,
     organizationId: f.organizationId,
     userId: by.userId ?? null,
     contactName: "Sam Guest",
-    contactEmail: by.email ?? `guest-${unique()}@example.test`,
-    contactPhone: null,
+    contactEmail: by.phone ? null : (by.email ?? `guest-${unique()}@example.test`),
+    contactPhone: by.phone ?? null,
     valuesJson: [
       { key: "topic", label: "Topic", type: "TEXT", value: "My parcel never arrived" },
       { key: "colours", label: "Colours", type: "CHECKBOX", value: ["red", "blue"] },
@@ -275,6 +275,18 @@ describe("a form's submission opens a ticket (#182 C7)", () => {
       authorUserId: null,
       authorVisitorId: null,
     });
+  });
+
+  it("S4b: a guest who gave only a phone opens nothing, and the handler does not fail", async () => {
+    const org = await organization();
+    const f = await form(org.id);
+    await switchOn(org.id, f.id);
+    // The conversation's own check wants an account, a visitor or an address;
+    // without this skip the insert would fail on every retry.
+    expect(
+      await ticketFromFormSubmission(payloadOf(await submit(f, { phone: "+989121234567" }))),
+    ).toEqual({ kind: "skipped", reason: "no_requester_contact" });
+    expect(await conversations()).toEqual([]);
   });
 
   it("S5: the conversation and the ticket are the form's organisation's, numbered there", async () => {

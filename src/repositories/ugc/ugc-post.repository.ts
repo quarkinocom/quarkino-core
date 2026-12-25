@@ -3,6 +3,8 @@ import type { OrgReach } from "../../services/authz/org-reach.js";
 import { whereForOrg } from "../../services/authz/scope.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { UgcKind, UgcStatus } from "../../generated/prisma/enums.js";
+import { emit } from "../../services/events/emit.js";
+import { REVIEW_MODERATED } from "../../modules/engagement/public/events.js";
 
 /**
  * Persistence for the generic UGC engine (M24) — reviews and comments share one
@@ -111,18 +113,36 @@ export function findUgcPostForUser(id: string, userId: string) {
 }
 
 /**
+ * 🔴 #251 (F-067): a post is public only while its author's account is. A
+ * deactivated or erased account's comments and reviews leave every public
+ * thread, list, count and average, as its profile does; reactivating brings
+ * them back. A guest post (no account) is unaffected: an erased account's own
+ * posts are deleted with it, so a null `userId` is never a former author here.
+ */
+const PUBLIC_AUTHOR = {
+  OR: [{ userId: null }, { user: { status: "ACTIVE", deletedAt: null } }],
+} as const satisfies Prisma.UgcPostWhereInput;
+
+/**
+ * Approved, public, not deleted, and by an author whose account is live. Every
+ * public read and aggregate goes through this one constant (#251); moderation,
+ * export and the author's own list do not.
+ */
+const APPROVED_PUBLIC = {
+  status: "APPROVED",
+  isPrivate: false,
+  deletedAt: null,
+  AND: [PUBLIC_AUTHOR],
+} as const satisfies Prisma.UgcPostWhereInput;
+
+/**
  * The whole approved thread for a root post, one indexed query (no N+1). By
  * convention the root itself carries a null `rootId` (only descendants point back
  * to it), so the thread = the root (by id) plus everything whose `rootId` is it.
  */
 export function listApprovedThreadByRoot(rootId: string) {
   return prisma.ugcPost.findMany({
-    where: {
-      status: "APPROVED",
-      isPrivate: false,
-      deletedAt: null,
-      OR: [{ id: rootId }, { rootId }],
-    },
+    where: { ...APPROVED_PUBLIC, OR: [{ id: rootId }, { rootId }] },
     orderBy: { createdAt: "asc" },
   });
 }
@@ -134,9 +154,7 @@ export function listApprovedTopLevel(entryId: string, kind: UgcKind, skip = 0, t
       entryId,
       kind,
       parentId: null,
-      status: "APPROVED",
-      isPrivate: false,
-      deletedAt: null,
+      ...APPROVED_PUBLIC,
     },
     orderBy: { createdAt: "desc" },
     skip,
@@ -146,8 +164,6 @@ export function listApprovedTopLevel(entryId: string, kind: UgcKind, skip = 0, t
 
 export type CommentSort = "newest" | "oldest";
 export type ReviewSort = "recent" | "top" | "helpful";
-
-const APPROVED_PUBLIC = { status: "APPROVED", isPrivate: false, deletedAt: null } as const;
 
 /** Approved root comments for an entry (paginated), the public thread heads. */
 export function listApprovedRootComments(
@@ -368,6 +384,22 @@ export async function hasRecentDuplicate(params: {
 }
 
 /**
+ * The entries that carry an account's approved, public posts, whatever the
+ * account's status (#251): the pages to refresh when the account is
+ * deactivated, reactivated or erased. Read by the account, on its
+ * `userId` index, across
+ * every organisation it posted in.
+ */
+export async function listEntryIdsWithPublicPostsBy(userId: string): Promise<string[]> {
+  const rows = await prisma.ugcPost.findMany({
+    where: { userId, status: "APPROVED", isPrivate: false, deletedAt: null },
+    distinct: ["entryId"],
+    select: { entryId: true },
+  });
+  return rows.map((row) => row.entryId);
+}
+
+/**
  * Average rating + count over APPROVED, non-private, non-deleted REVIEWs for an
  * entry. Comments and pending/rejected rows never count toward the aggregate.
  */
@@ -378,10 +410,8 @@ export async function ratingSummary(
     where: {
       entryId,
       kind: "REVIEW",
-      status: "APPROVED",
-      isPrivate: false,
-      deletedAt: null,
       rating: { not: null },
+      ...APPROVED_PUBLIC,
     },
     _avg: { rating: true },
     _count: { rating: true },
@@ -509,14 +539,35 @@ export function setUgcPostStatus(
   moderatedById: string,
   moderationNote?: string | null,
 ) {
-  return prisma.ugcPost.update({
-    where: { id },
-    data: {
-      status,
-      moderatedById,
-      moderatedAt: new Date(),
-      moderationNote: moderationNote ?? null,
-    },
+  return writeStatusStated(id, {
+    status,
+    moderatedById,
+    moderatedAt: new Date(),
+    moderationNote: moderationNote ?? null,
+  });
+}
+
+/**
+ * A post's status write, and, for a review whose status it moved, the fact
+ * (`engagement.review.moderated`) in the same transaction. The status before
+ * is the transaction's own read, so a decision repeated states nothing.
+ */
+function writeStatusStated(
+  id: string,
+  data: Prisma.UgcPostUncheckedUpdateInput & { status: UgcStatus },
+) {
+  return prisma.$transaction(async (tx) => {
+    const before = await tx.ugcPost.findUnique({ where: { id }, select: { status: true } });
+    const after = await tx.ugcPost.update({ where: { id }, data });
+    if (after.kind === "REVIEW" && before?.status !== after.status) {
+      await emit(tx, REVIEW_MODERATED, {
+        postId: after.id,
+        entryId: after.entryId,
+        organizationId: after.organizationId,
+        status: after.status,
+      });
+    }
+    return after;
   });
 }
 
@@ -574,8 +625,5 @@ export function setUgcPostPrivate(id: string, isPrivate: boolean) {
 
 /** Auto-hold a post for re-moderation (crossed the community-report threshold). */
 export function autoHoldUgcPost(id: string, note: string) {
-  return prisma.ugcPost.update({
-    where: { id },
-    data: { status: "PENDING", moderationNote: note },
-  });
+  return writeStatusStated(id, { status: "PENDING", moderationNote: note });
 }

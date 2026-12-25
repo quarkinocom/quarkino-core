@@ -62,8 +62,14 @@ export type IntakeResult =
   | { kind: "opened"; conversationId: string; ticketNumber: number }
   /** The source had already opened one: this is it. */
   | { kind: "existing"; conversationId: string; ticketNumber: number | null }
-  /** Nothing to open: the form is not switched on, or its submission cannot be read. */
-  | { kind: "skipped"; reason: "form_not_switched_on" | "submission_not_found" };
+  /**
+   * Nothing to open: the form is not switched on, its submission cannot be
+   * read, or a guest gave only a phone, which no conversation can be with.
+   */
+  | {
+      kind: "skipped";
+      reason: "form_not_switched_on" | "submission_not_found" | "no_requester_contact";
+    };
 
 /** At most `max` characters, by code point, so a pair is never cut in half. */
 function clip(text: string, max: number): string {
@@ -200,6 +206,12 @@ export async function ticketFromFormSubmission(
     return { kind: "skipped", reason: "submission_not_found" };
   }
   const account = submission.userId;
+  // A guest who gave only a phone has nothing a conversation can be with: the
+  // helpdesk answers by account or by mail. The lead stays in the submissions
+  // inbox, where the operator has the phone.
+  if (!account && !submission.contactEmail) {
+    return { kind: "skipped", reason: "no_requester_contact" };
+  }
   return openFromSource({
     conversation: {
       organizationId: submission.organizationId,

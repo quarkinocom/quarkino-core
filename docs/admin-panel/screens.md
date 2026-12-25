@@ -183,7 +183,12 @@ none, and the label is the key.
 secret. Changing a member's status, end date or removal is 403 unless the operator outranks the member's
 role there. An organisation's `key` and `status` are changed by a platform administrator only (403
 `organization.platform_admin_required`): show them read only to an organisation's own administrator.
-`status`, `expiresAt` and `roleId` of a member are written together or not at all.
+`status`, `expiresAt` and `roleId` of a member are written together or not at all. Giving a member a role,
+or inviting into one, is also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability
+the operator does not hold (`params.capabilities` names them): offer only roles within what they hold (#249).
+Removing, suspending, demoting or dating the organisation's last **undated** administrator is 409
+`organization.would_leave_no_administrator`, even while another holds the role until a date: an administrator
+with an end date does not count (#250). Say so beside an end date set on an administrator.
 
 **Teams** (`/admin/departments`, `departments:manage`, experimental) is a tab of the acting
 organisation: its departments by order, each with its member count; create (a lower snake case key,
@@ -226,6 +231,37 @@ declares); every response that returns an event does so, the PATCH and route ech
 - **Templates**: `variableInfo` (`name`, `labelKey`, `example` or null) labels the variables in the
   order of `variables`. An audience the event is not sent to, and a consent-gated text without its
   unsubscribe variable, are 422. Reset restores the copy of the kind.
+- **Patterns the order and stock texts need.** On a gateway that sends approved patterns, these events
+  go as a pattern or not at all (`smsForm: "pattern"`, seeded; the text route itself is seeded off).
+  Switched on with no pattern bound for the event and the recipient's language (or the instance's), each
+  text is a `FAILED` delivery whose `error` and attempt name the reason (the event "is sent as a
+  pattern and none is bound on this channel"), never a silent skip. Show, on the channel's pattern
+  list, which of these have none yet. Register the pattern at the gateway, then bind it
+  (`PUT …/channels/{id}/patterns`), each of its parameters fed by one of the event's variables (the
+  instance's name is not a variable: write it into the pattern's text):
+
+  | Event                     | Variables a parameter may take                                |
+  | ------------------------- | ------------------------------------------------------------- |
+  | `order.confirmation`      | `orderNumber`, `formattedTotal`                               |
+  | `order.edited`            | `orderNumber`, `summary`                                      |
+  | `order.handed_to_courier` | `orderNumber`, `courier`                                      |
+  | `order.shipped`           | `orderNumber`, `trackingCode`, `courier`, `estimatedDelivery` |
+  | `order.out_for_delivery`  | `orderNumber`, `trackingCode`                                 |
+  | `order.delivered`         | `orderNumber`                                                 |
+  | `order.cancelled`         | `orderNumber`, `refundNote`                                   |
+  | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                        |
+  | `order.withdrawal`        | `orderNumber`                                                 |
+  | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                |
+  | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`          |
+
+  A gateway without patterns sends the written text. An operator who wants free text on a pattern
+  gateway sets the event's form to `either` or `text` (`PATCH /admin/notifications/events/{key}`).
+
+  Where an operator switches the text route of one of these events on, the panel says: "This text is
+  sent as an approved pattern. Bind one on each pattern gateway, or set the event's form to `either`
+  to send free text." The form is `pattern` because a free text refused by a pattern gateway is the
+  more expensive mistake, and the route stays off until an operator turns it on.
+
 - **Refusals to expect**: switching off an event of a mandatory group, or its last enabled route, is 409
   (`notification.event_mandatory_cannot_switch_off`, `…event_last_route_cannot_switch_off`); removing
   the last pattern of an event sent by pattern is 409 `notification.pattern_last_of_pattern_event`; a
@@ -267,7 +303,8 @@ a checkout agrees to.
 **Nav** `people.profile_fields`. Extra fields on a person, with deactivate beside delete. A row says how many people answered it
 (`answerCount`): above zero it can be deactivated and not deleted. A text field
 takes `config.pattern` (at most 200 characters); one that does not compile is 422
-`profile_field.pattern_invalid`. Making a field unique over answers that collide is 409
+`profile_field.pattern_invalid`. It also takes `config.checksum`, a check digit its answer must pass
+(`luhn` or `mod11_descending`, offered as a choice); another is 422 `profile_field.checksum_invalid`. Making a field unique over answers that collide is 409
 `profile_field.existing_values_collide`.
 
 ### `upload-policies`
@@ -473,7 +510,9 @@ See [order-workflow.md](../order-workflow.md).
 ### `webhooks`
 
 **Nav** `system.webhooks`. Endpoints, subscribed events, deliveries with resend, secret rotation, test. A secret is shown once.
-Experimental. See [webhooks.md](../webhooks.md).
+Experimental. See [webhooks.md](../webhooks.md). The event picker lists what `GET /admin/webhooks/events` answers, and
+draws no list of its own: it now includes the events a shop's front end rebuilds its pages on (entries, and the rest
+of [that table](../webhooks.md#the-events-a-storefront-rebuilds-on)), each with its description and payload.
 
 ### `links`
 
@@ -574,7 +613,9 @@ key needs a member (400 `spec.group_requires_subfield`); a key takes `fieldSetKe
 
 **Nav** `people.users`. List with search and export; a page per person with roles, sessions, activity,
 addresses, orders by way of the orders list, wallet and groups. Deactivate, merge (`absorb`: cannot
-be undone), change email, impersonate. Deletion erases personal data: ask twice. Privacy
+be undone), change email, impersonate. Deletion erases personal data: ask twice.
+Deactivating takes the person's comments and reviews off the storefront, out of every count and average,
+until they are reactivated (#251): say so in the confirmation. Privacy
 requests (exports, postponed erasures, due and overdue) are in `GET /admin/privacy/requests`, read only,
 experimental. Outside identities are in the user's detail; an operator unlinks one and can never link one.
 
@@ -826,7 +867,13 @@ no number. Offer a top-up product's `providerKey` from `receiptProviders` in the
 `name`, `mimeType`, `sizeBytes`, `downloadUrl`; null when the file is gone): download it with
 `GET /admin/submissions/{id}/files/{assetId}` (`submissions.view`, an attachment, audited), never by the
 public media address, which answers 404 for a private file. `formSlug` of another organisation's form is
-404 `form.form_not_found`.
+404 `form.form_not_found`. A lead whose sender gave only a phone has `contactEmail: null` and
+`contactPhone` set, in the list (which now carries `contactPhone`) and the detail: show the phone where the
+email would be, and a row with no name falls back to the phone. Its reply box is replaced by the phone:
+`POST /admin/submissions/{id}/replies` answers 409 `form.reply_needs_an_email` and keeps nothing. In the
+export its Email cell is empty. Where the form opens helpdesk tickets (`helpdesk_intake_forms`), a guest's
+lead with only a phone opens **no ticket**: it stays here, in the forms inbox, and is answered from here by
+phone. The screen should not offer a link to a ticket for it. A signed-in sender's lead opens one as usual.
 
 ### `forms`
 
@@ -979,7 +1026,8 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
-**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview.
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. A customer row
+that changes a phone leaves that number unverified (#253): say so on the preview of such a row.
 A preview once the job started is 409 `transfer.import.preview.not_previewable`. Offer "download the
 refused rows": `GET /admin/imports/jobs/{id}/failures` answers the operator's own file, only the failed
 rows, with a column saying why (XLSX for a spreadsheet, CSV otherwise), to correct and upload again; 404

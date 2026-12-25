@@ -51,12 +51,27 @@ export const commerceEvents: NotificationEventDefinition[] = [
     audience: { user: true },
     group: "stock_and_holds",
     transactional: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["sms"],
+    // A pattern or nothing on a gateway that sends them, as the order notices
+    // (`order.events.ts`): with none bound the delivery fails, saying so.
+    smsForm: "pattern",
     variables: ["title", "reference", "expiresAt", "hoursLeft"],
     defaults: {
       subject: "{{title}} is reserved for you until {{expiresAt}}",
       body: "<p>We are still holding <strong>{{title}}</strong> ({{reference}}) for you, but only for another {{hoursLeft}} hour(s) — after that it goes back on sale.</p><p>If you would like more time, just reply and we will arrange it.</p>",
     },
+    defaultsByKind: {
+      sms: {
+        subject: "{{title}} is held until {{expiresAt}}",
+        body: "{{siteName}}: {{title}} ({{reference}}) is held for you until {{expiresAt}}.",
+      },
+      inbox: {
+        subject: "{{title}} is held until {{expiresAt}}",
+        body: "We are holding {{title}} ({{reference}}) for another {{hoursLeft}} hour(s).",
+      },
+    },
+    inboxData: ["reference"],
   }),
   defineNotificationEvent({
     key: "commerce.sale_rules.changed",

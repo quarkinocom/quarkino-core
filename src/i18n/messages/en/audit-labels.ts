@@ -371,6 +371,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.helpdesk.conversation.intervened": "Helpdesk conversation intervened",
   "kernel_audit.helpdesk.ticket.created": "Helpdesk ticket created",
   "kernel_audit.helpdesk.ticket.updated": "Helpdesk ticket updated",
+  "kernel_audit.auth.otp.test_number": "Auth otp test number",
   "kernel_audit.helpdesk.department_settings.updated": "Helpdesk department settings updated",
   "kernel_audit.helpdesk.conversations.backstop_purged": "Helpdesk conversations backstop purged",
 };

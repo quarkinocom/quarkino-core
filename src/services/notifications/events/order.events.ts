@@ -2,9 +2,26 @@ import { defineNotificationEvent, type NotificationEventDefinition } from "./def
 
 /**
  * Order-domain events: confirmation, the four manual tracking stages, and the
- * cancellation/withdrawal notices. All to the customer. Producer-formatted
- * presentational vars (`formattedTotal`, `estimatedDelivery`, `refundNote`) keep
- * the render pure. Pure data.
+ * cancellation/withdrawal notices. All to the customer.
+ *
+ * Each order-lifecycle notice may also go as a text message and to the
+ * account's inbox. The inbox route is on; the text route is seeded OFF
+ * (`routedOffByDefault`), because a text is metered and an upgrade must not
+ * start paying for one per order on an instance that never chose it. The
+ * operator switches it on per event. The text is short on purpose: it bills by
+ * segment.
+ *
+ * On a gateway that sends approved patterns, the text is a pattern or nothing
+ * (`smsForm: "pattern"`), as the sign-in code is: a transactional text to a
+ * customer is what such a gateway's lines are approved for, and a free text in
+ * its place would be refused by the gateway, or sent where it should not be.
+ * With no pattern bound for the event and the locale, the attempt is refused
+ * before anything is paid for and the delivery ends FAILED, saying so: never a
+ * silent skip. A gateway without patterns sends the text as written. The
+ * operator may change the form per event.
+ *
+ * Producer-formatted presentational vars (`formattedTotal`, `estimatedDelivery`,
+ * `refundNote`) keep the render pure. Pure data.
  */
 export const orderEvents: NotificationEventDefinition[] = [
   defineNotificationEvent({
@@ -23,12 +40,22 @@ export const orderEvents: NotificationEventDefinition[] = [
     // their shipping update and their invoice (M41 T41.4a). The address always
     // comes from the ORDER, server-side.
     guestCapable: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "summary"],
     defaults: {
       subject: "Your {{siteName}} order {{orderNumber}} has been updated",
       body: "<p>We have updated your order <strong>{{orderNumber}}</strong>: {{summary}}.</p><p>If that is not what you expected, reply to this message and we will put it right.</p>",
     },
+    defaultsByKind: {
+      sms: {
+        subject: "Order {{orderNumber}} updated",
+        body: "{{siteName}}: your order {{orderNumber}} was updated: {{summary}}.",
+      },
+      inbox: { subject: "Order {{orderNumber}} updated", body: "{{summary}}." },
+    },
+    inboxData: ["orderNumber"],
   }),
   defineNotificationEvent({
     key: "order.confirmation",
@@ -41,12 +68,22 @@ export const orderEvents: NotificationEventDefinition[] = [
     // their shipping update and their invoice (M41 T41.4a). The address always
     // comes from the ORDER, server-side.
     guestCapable: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "formattedTotal"],
     defaults: {
       subject: "Your {{siteName}} order is confirmed",
       body: "<p>Your order <strong>{{orderNumber}}</strong> is confirmed.</p><p>Total: {{formattedTotal}}.</p>",
     },
+    defaultsByKind: {
+      sms: {
+        subject: "Order {{orderNumber}} confirmed",
+        body: "{{siteName}}: your order {{orderNumber}} is confirmed. Total {{formattedTotal}}.",
+      },
+      inbox: { subject: "Order {{orderNumber}} confirmed", body: "Total: {{formattedTotal}}." },
+    },
+    inboxData: ["orderNumber"],
   }),
   defineNotificationEvent({
     key: "order.download_ready",
@@ -76,12 +113,22 @@ export const orderEvents: NotificationEventDefinition[] = [
     // their shipping update and their invoice (M41 T41.4a). The address always
     // comes from the ORDER, server-side.
     guestCapable: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "courier"],
     defaults: {
       subject: "Your {{siteName}} order is on its way",
       body: "<p>Your order <strong>{{orderNumber}}</strong> has been handed to {{courier}}.</p>",
     },
+    defaultsByKind: {
+      sms: {
+        subject: "Order {{orderNumber}} is on its way",
+        body: "{{siteName}}: your order {{orderNumber}} is with {{courier}}.",
+      },
+      inbox: { subject: "Order {{orderNumber}} is on its way", body: "Handed to {{courier}}." },
+    },
+    inboxData: ["orderNumber"],
   }),
   defineNotificationEvent({
     key: "order.shipped",
@@ -94,12 +141,25 @@ export const orderEvents: NotificationEventDefinition[] = [
     // their shipping update and their invoice (M41 T41.4a). The address always
     // comes from the ORDER, server-side.
     guestCapable: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "trackingCode", "courier", "estimatedDelivery"],
     defaults: {
       subject: "Your {{siteName}} order has shipped",
       body: "<p>Your order <strong>{{orderNumber}}</strong> has shipped via {{courier}}.</p><p>Tracking: {{trackingCode}}. Estimated delivery: {{estimatedDelivery}}.</p>",
     },
+    defaultsByKind: {
+      sms: {
+        subject: "Order {{orderNumber}} shipped",
+        body: "{{siteName}}: your order {{orderNumber}} has shipped. Tracking: {{trackingCode}}.",
+      },
+      inbox: {
+        subject: "Order {{orderNumber}} shipped",
+        body: "Tracking code {{trackingCode}}, with {{courier}}.",
+      },
+    },
+    inboxData: ["orderNumber", "trackingCode"],
   }),
   defineNotificationEvent({
     key: "order.out_for_delivery",
@@ -112,12 +172,25 @@ export const orderEvents: NotificationEventDefinition[] = [
     // their shipping update and their invoice (M41 T41.4a). The address always
     // comes from the ORDER, server-side.
     guestCapable: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "trackingCode"],
     defaults: {
       subject: "Your {{siteName}} order is out for delivery",
       body: "<p>Your order <strong>{{orderNumber}}</strong> is out for delivery.</p><p>Tracking: {{trackingCode}}.</p>",
     },
+    defaultsByKind: {
+      sms: {
+        subject: "Order {{orderNumber}} is out for delivery",
+        body: "{{siteName}}: your order {{orderNumber}} is out for delivery today.",
+      },
+      inbox: {
+        subject: "Order {{orderNumber}} is out for delivery",
+        body: "Tracking code {{trackingCode}}.",
+      },
+    },
+    inboxData: ["orderNumber", "trackingCode"],
   }),
   defineNotificationEvent({
     key: "order.delivered",
@@ -130,12 +203,22 @@ export const orderEvents: NotificationEventDefinition[] = [
     // their shipping update and their invoice (M41 T41.4a). The address always
     // comes from the ORDER, server-side.
     guestCapable: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber"],
     defaults: {
       subject: "Your {{siteName}} order has been delivered",
       body: "<p>Your order <strong>{{orderNumber}}</strong> has been delivered. We hope you enjoy it.</p>",
     },
+    defaultsByKind: {
+      sms: {
+        subject: "Order {{orderNumber}} delivered",
+        body: "{{siteName}}: your order {{orderNumber}} has been delivered.",
+      },
+      inbox: { subject: "Order {{orderNumber}} delivered", body: "Your order has been delivered." },
+    },
+    inboxData: ["orderNumber"],
   }),
   defineNotificationEvent({
     key: "order.cancelled",
@@ -148,12 +231,22 @@ export const orderEvents: NotificationEventDefinition[] = [
     // their shipping update and their invoice (M41 T41.4a). The address always
     // comes from the ORDER, server-side.
     guestCapable: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "refundNote"],
     defaults: {
       subject: "Your {{siteName}} order has been cancelled",
       body: "<p>Your order <strong>{{orderNumber}}</strong> has been cancelled.</p><p>{{refundNote}}</p>",
     },
+    defaultsByKind: {
+      sms: {
+        subject: "Order {{orderNumber}} cancelled",
+        body: "{{siteName}}: your order {{orderNumber}} was cancelled. {{refundNote}}",
+      },
+      inbox: { subject: "Order {{orderNumber}} cancelled", body: "{{refundNote}}" },
+    },
+    inboxData: ["orderNumber"],
   }),
   defineNotificationEvent({
     key: "order.state_changed",
@@ -167,12 +260,25 @@ export const orderEvents: NotificationEventDefinition[] = [
     // their shipping update and their invoice (M41 T41.4a). The address always
     // comes from the ORDER, server-side.
     guestCapable: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber", "stateName", "stateKey"],
     defaults: {
       subject: "Your {{siteName}} order is now {{stateName}}",
       body: "<p>Your order <strong>{{orderNumber}}</strong> is now <strong>{{stateName}}</strong>.</p>",
     },
+    defaultsByKind: {
+      sms: {
+        subject: "Order {{orderNumber}}: {{stateName}}",
+        body: "{{siteName}}: your order {{orderNumber}} is now {{stateName}}.",
+      },
+      inbox: {
+        subject: "Order {{orderNumber}}: {{stateName}}",
+        body: "Your order is now {{stateName}}.",
+      },
+    },
+    inboxData: ["orderNumber", "stateKey"],
   }),
   defineNotificationEvent({
     key: "order.withdrawal",
@@ -185,11 +291,24 @@ export const orderEvents: NotificationEventDefinition[] = [
     // their shipping update and their invoice (M41 T41.4a). The address always
     // comes from the ORDER, server-side.
     guestCapable: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["orderNumber"],
     defaults: {
       subject: "We've received your withdrawal request",
       body: "<p>We've received your withdrawal request for order <strong>{{orderNumber}}</strong> and will be in touch with next steps.</p>",
     },
+    defaultsByKind: {
+      sms: {
+        subject: "Withdrawal request received",
+        body: "{{siteName}}: we received your withdrawal request for order {{orderNumber}}.",
+      },
+      inbox: {
+        subject: "Withdrawal request received",
+        body: "For order {{orderNumber}}. We will be in touch with next steps.",
+      },
+    },
+    inboxData: ["orderNumber"],
   }),
 ];

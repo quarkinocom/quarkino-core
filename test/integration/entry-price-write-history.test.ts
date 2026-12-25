@@ -29,6 +29,11 @@ const { saveEntryPriceForAdmin } =
   await import("../../src/services/catalog/entry-price-admin.service.js");
 const { ensureImplicitUnit } =
   await import("../../src/repositories/catalog/product-unit.repository.js");
+const { composeFirstParty } = await import("../helpers/composition.js");
+
+// A price write states `commerce.price.changed`, and an event is read from the
+// composed units: this file builds no app, so it composes them.
+await composeFirstParty();
 
 beforeEach(async () => {
   await resetDatabase();

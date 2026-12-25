@@ -45,7 +45,9 @@ promise about repeated delivery that a single-call assertion would not test.
 
 ## 🔴 A signed-in submitter cannot post somebody else's address
 
-`contactEmail` is `activeAccount?.email ?? emailFromValues`. With a session present the account wins
+`contactEmail` is `activeAccount?.email ?? emailFromValues ?? null`; a submission with neither an email
+nor a phone is refused with 400 `form.contact_required`, and one with only a phone is stored with a null
+email (a database check holds that one of the two is set). With a session present the account wins
 and the payload's EMAIL field is ignored for contact purposes — a submission under your session
 always reaches you. It is one of the few places in the product where a mismatch is silently corrected
 rather than refused, and the reason is sound: the visitor typed their own address into a form and the
@@ -136,7 +138,8 @@ answers, as before. Proved in `test/endpoint/forms/public-forms.test.ts`.
 | S7c  | 🔴 A guest submitting a MEMBER's upload, form and field agreeing                                 | 422 — only the actor differs, so only the actor rule can refuse it                                                                                 | ownership    |
 | S7d  | 🔴 A member claiming a GUEST's upload                                                            | 422 — the other unowned side, the one #898 names on the UGC door                                                                                   | ownership    |
 | S8   | A DRAFT form, a DISABLED form, an unknown slug                                                   | 404 three times                                                                                                                                    | notfound     |
-| S9   | A form with no EMAIL field, submitted by a guest                                                 | 400 — an acknowledgement needs somewhere to go                                                                                                     | validation   |
+| S9   | A form with no EMAIL and no PHONE field, submitted by a guest                                    | 400 `form.contact_required` — the lead needs a way back to its sender                                                                              | validation   |
+| S9b  | A guest answering a form whose only contact question is a PHONE                                  | 201; the row carries the phone and a null `contactEmail`                                                                                           | round-trip   |
 | S10  | 🔴 A valid submission by a signed-in, verified account (AC2)                                     | exactly one `form.submission_ack`, carrying the submission's dedupe key                                                                            | round-trip   |
 | S10b | 🔴 A guest submits with a typed address; then an account whose address is unverified (**F-059**) | 201 with the thank-you message; **no** acknowledgement is sent, the lead notification to the form's own recipients still is, and the row is stored | pii          |
 | S11  | A form naming ops recipients, then one naming none                                               | the lead notification fires for the first and is skipped for the second                                                                            | round-trip   |

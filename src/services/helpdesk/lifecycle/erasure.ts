@@ -57,7 +57,7 @@ export const helpdeskRequesterErased = defineAccountErasureStep({
     "Reaches a guest's conversations by the account's proved address, closes the person's open tickets and chats, removes the files they sent, and revokes their chat visitors and guest links.",
   async run(tx, subject) {
     const now = new Date();
-    const address = subject.emailVerified ? subject.email : null;
+    const address = subject.verifiedEmail;
 
     if (address) {
       await claimForErasure(tx, await guestConversationIdsByAddress(tx, address), subject.id);

@@ -66,6 +66,13 @@ export interface PersonLink {
   /** A second column that also names a person (an invitation has both a recipient and an acceptor). */
   readonly and?: string;
   /**
+   * A column holding a phone the row is also found by — `column` links only,
+   * and only for a subject whose phone is VERIFIED. A phone typed into a form
+   * by a guest is nobody's until an account proves it holds that number; an
+   * unproved one would let anybody claim a stranger's enquiry.
+   */
+  readonly verifiedPhone?: string;
+  /**
    * The relation FIELD this row reaches its parent through — `parent` links only.
    *
    * The map names the parent MODEL so a reader can follow it; a query needs the

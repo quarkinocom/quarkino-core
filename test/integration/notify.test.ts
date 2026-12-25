@@ -158,7 +158,9 @@ describe("notify() core (M10 T10.6)", () => {
     await notify(...args); // replay
 
     expect(mockQueues.notificationDeliveryQueue.add).toHaveBeenCalledTimes(1);
-    expect(await prisma.notificationDelivery.count()).toBe(1);
+    // One email. The event's inbox route turns the bare address away (no
+    // account), and that skip carries no key, so it is not what this is about.
+    expect(await prisma.notificationDelivery.count({ where: { channelKind: "email" } })).toBe(1);
   });
 
   it("never throws into the caller even if enqueue fails, and says the delivery was not enqueued (#1336)", async () => {
@@ -173,12 +175,15 @@ describe("notify() core (M10 T10.6)", () => {
     await expect(ask()).resolves.toEqual({
       accepted: 0,
       duplicates: 0,
-      skipped: [],
+      // The inbox route has no account to reach behind a bare address.
+      skipped: ["no account for the inbox kind"],
       notEnqueued: 1,
       failed: 0,
     });
     // No row waits as QUEUED with no job behind it, and its key is free again.
-    expect(await prisma.notificationDelivery.findMany()).toMatchObject([
+    expect(
+      await prisma.notificationDelivery.findMany({ where: { channelKind: "email" } }),
+    ).toMatchObject([
       { status: "FAILED", error: expect.stringMatching(/^not_enqueued/), dedupeKey: null },
     ]);
 
@@ -199,10 +204,12 @@ describe("notify() core (M10 T10.6)", () => {
       ),
     ).resolves.toMatchObject({ accepted: 1, notEnqueued: 1 });
     expect(
-      (await prisma.notificationDelivery.findMany({ orderBy: { createdAt: "asc" } })).map((row) => [
-        row.recipient,
-        row.status,
-      ]),
+      (
+        await prisma.notificationDelivery.findMany({
+          where: { channelKind: "email" },
+          orderBy: { createdAt: "asc" },
+        })
+      ).map((row) => [row.recipient, row.status]),
     ).toEqual([
       ["first@b.co", "FAILED"],
       ["second@b.co", "QUEUED"],

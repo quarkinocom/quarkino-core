@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { smsTestCodeFor } from "../../config/sms-test-numbers.js";
 import type { FastifyBaseLogger } from "fastify";
 import { generateNumericCode, hashOtpCode, verifyOtpCodeHash } from "../../utils/crypto.js";
 import { requireEnv } from "../../config/load-env.js";
@@ -69,6 +70,8 @@ export interface IssueOtpResult {
   /** What the client presents with the code. */
   challengeId: string;
   codeLength: number;
+  /** The number is on `SMS_TEST_NUMBERS`: the code is its fixed one, and no text is sent. */
+  testNumber?: boolean;
 }
 
 export async function issueOtp(params: IssueOtpParams): Promise<IssueOtpResult> {
@@ -97,7 +100,11 @@ export async function issueOtp(params: IssueOtpParams): Promise<IssueOtpResult> 
     throw new TooManyOtpRequestsError();
   }
 
-  const code = generateNumericCode(policy.codeLength);
+  // A listed test number's code is its fixed one (`sms-test-numbers.ts`);
+  // everything else about the challenge is the real one.
+  const fixed = identifier.kind === "phone" ? smsTestCodeFor(identifier.value) : null;
+  const code = fixed ?? generateNumericCode(policy.codeLength);
+  const codeLength = code.length;
   const codeHash = hashOtpCode(code, requireEnv("OTP_PEPPER"));
   const expiresAt = new Date(Date.now() + policy.codeTtlSeconds * 1000);
   const challengeId = randomBytes(24).toString("base64url");
@@ -105,14 +112,14 @@ export async function issueOtp(params: IssueOtpParams): Promise<IssueOtpResult> 
   await createOtpToken({
     identifier,
     challengeId,
-    codeLength: policy.codeLength,
+    codeLength,
     codeHash,
     expiresAt,
     ipAddress: params.ipAddress,
     userAgent: params.userAgent,
   });
 
-  return { code, expiresAt, challengeId, codeLength: policy.codeLength };
+  return { code, expiresAt, challengeId, codeLength, ...(fixed ? { testNumber: true } : {}) };
 }
 
 export interface VerifyOtpParams {
@@ -200,7 +207,13 @@ export async function verifyOtpFor(params: VerifyOtpParams): Promise<VerifiedOtp
       if (tried.attempts >= policy.maxAttempts) {
         throw new OtpLockedError({ messageKey: "auth.otp.too_many_attempts" });
       }
-      throw new InvalidOtpError({ messageKey: "auth.otp.wrong_code" });
+      // How many tries are left, so the screen can say so before the last one
+      // burns the code. Told only to the holder of the challenge, who could
+      // count the refusals themselves; the email path below stays uniform.
+      throw new InvalidOtpError({
+        messageKey: "auth.otp.wrong_code",
+        details: { attemptsLeft: policy.maxAttempts - tried.attempts },
+      });
     }
     return { tokenId: token.id, identifier: identifierOf(token) };
   }

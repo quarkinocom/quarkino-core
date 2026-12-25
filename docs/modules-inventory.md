@@ -11,11 +11,11 @@ What each unit owns, read off its manifest. What a module is, and how to add one
 | `content`    | —                               | 6        | 31           | 5       | 3         |
 | `wallet`     | —                               | 1        | 5            | 0       | 3         |
 | `payments`   | `wallet`                        | 1        | 6            | 0       | 1         |
-| `commerce`   | `content`, `wallet`, `payments` | 5        | 35           | 6       | 10        |
+| `commerce`   | `content`, `wallet`, `payments` | 5        | 36           | 6       | 10        |
 | `engagement` | `content`                       | 6        | 19           | 0       | 0         |
 | `chat_bots`  | `payments`                      | 1        | 2            | 1       | 0         |
-| `helpdesk`   | —                               | 1        | 6            | 1       | 4         |
-| **all**      |                                 | 38       | 188          | 31      | 34        |
+| `helpdesk`   | —                               | 1        | 4            | 1       | 1         |
+| **all**      |                                 | 38       | 187          | 31      | 31        |
 
 ### `kernel` — The kernel
 
@@ -277,11 +277,12 @@ Catalog, cart, checkout, orders and returns, invoices, shipping, tax, currency, 
 - **Depends on:** `content`, `wallet`, `payments` and the kernel
 - **Features (5):** `catalog`, `cart`, `shipping`, `checkout`, `coupons`
 
-**Route groups (35)**
+**Route groups (36)**
 
 | Scope  | Mounted at                | Feature gate | Plugin                          |
 | ------ | ------------------------- | ------------ | ------------------------------- |
 | me     | `/me`                     | —            | `meMembershipRoutes`            |
+| me     | `/me`                     | `catalog`    | `meWaitlistRoutes`              |
 | me     | `/me`                     | `checkout`   | `meDownloadRoutes`              |
 | me     | `/me/tax-profile`         | —            | `taxProfileRoutes`              |
 | me     | `/me/orders`              | `checkout`   | `myOrderRoutes`                 |
@@ -413,14 +414,12 @@ Tickets and live chat: conversations between a requester and an organisation's s
 - **Depends on:** the kernel only
 - **Features (1):** `helpdesk_tickets`
 
-**Route groups (6)**
+**Route groups (4)**
 
 | Scope  | Mounted at        | Feature gate       | Plugin                            |
 | ------ | ----------------- | ------------------ | --------------------------------- |
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskConversationRoutes` |
 | admin  | `/admin/helpdesk` | —                  | `adminHelpdeskTicketRoutes`       |
-| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskAgentRoutes`        |
-| admin  | `/admin/helpdesk` | —                  | `adminHelpdeskSettingsRoutes`     |
 | me     | `/me/helpdesk`    | `helpdesk_tickets` | `requesterRoutes`                 |
 | public | `/helpdesk`       | `helpdesk_tickets` | `requesterGuestRoutes`            |
 
@@ -428,9 +427,6 @@ Tickets and live chat: conversations between a requester and an organisation's s
 
 - `helpdesk` (`startHelpdeskWorker`)
 
-**Schedules (4)**
+**Schedules (1)**
 
 - `helpdesk-republish` on the `helpdesk` queue
-- `helpdesk-route` on the `helpdesk` queue
-- `helpdesk-unassign-departed` on the `helpdesk` queue
-- `helpdesk-retention` on the `helpdesk` queue

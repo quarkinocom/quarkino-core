@@ -1,0 +1,24 @@
+meta {
+  name: Begin passkey enrolment — returns creation options + a challenge token
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/me/security/webauthn/register/options
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/security/webauthn/register/options
+  Tier: authenticated-write · Auth: user
+}

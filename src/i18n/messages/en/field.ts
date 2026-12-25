@@ -64,6 +64,7 @@ export const enField: Readonly<Record<string, string>> = {
   "field.text.must_be_text": "This must be text.",
   "field.text.too_short": "Must be at least {min} characters.",
   "field.text.pattern": "Does not match the required format.",
+  "field.text.checksum": "This number is not valid: check its digits.",
   "field.text.too_long": "Must be at most {max} characters.",
   "field.number.invalid": "Enter a valid number.",
   "field.number.must_be_number": "This must be a number, not text.",

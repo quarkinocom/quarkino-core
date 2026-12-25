@@ -24,6 +24,27 @@
  * functions because they answer two questions, and both say which.
  */
 
+/**
+ * Digits in the two Arabic-script blocks, read as the ASCII digits they are.
+ *
+ * A keyboard set to Persian types `۰۹۱۲…` (U+06F0–U+06F9) and one set to
+ * Arabic types `٠٩١٢…` (U+0660–U+0669). Both are the same number as `0912…`,
+ * and a box that refused them would refuse a person for the keyboard they
+ * have. `\d` in a JavaScript pattern without the `u` flag is ASCII only, so
+ * the fold has to happen before any digit is matched.
+ *
+ * Invisible format characters (`\p{Cf}`: the left-to-right and right-to-left
+ * marks, the isolates, the zero-width joiners) are dropped too: an RTL
+ * contacts app puts them around a number when it is copied, and they are
+ * presentation, never part of the number.
+ */
+export function asciiDigits(raw: string): string {
+  return raw
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\p{Cf}/gu, "");
+}
+
 /** E.164: `+`, a non-zero country digit, then 7–15 digits in total. */
 const E164_SHAPE = /^\+[1-9]\d{6,14}$/;
 
@@ -38,7 +59,7 @@ const PRESENTATION = /[\s()‐-―-]/g;
 
 /** The E.164 form of `raw`, or null when it is not a complete number. */
 export function normalisePhoneNumber(raw: string): string | null {
-  const cleaned = raw.replace(PRESENTATION, "");
+  const cleaned = asciiDigits(raw).replace(PRESENTATION, "");
   const e164 = cleaned.startsWith("00") ? `+${cleaned.slice(2)}` : cleaned;
   return E164_SHAPE.test(e164) ? e164 : null;
 }
@@ -57,7 +78,7 @@ export function completePhoneNumber(raw: string, defaultCallingCode: string | nu
   const international = normalisePhoneNumber(raw);
   if (international) return international;
   if (!defaultCallingCode) return null;
-  const digits = raw.replace(/[^\d]/g, "");
+  const digits = asciiDigits(raw).replace(/[^\d]/g, "");
   // One leading zero is the trunk prefix; two would have been `00<country>`,
   // which the line above already read.
   if (!/^0[1-9]\d+$/.test(digits)) return null;
