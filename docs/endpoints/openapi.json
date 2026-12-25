@@ -1576,7 +1576,8 @@
                 "destination": {
                   "enum": [
                     "wallet",
-                    "original_method"
+                    "original_method",
+                    "other_method"
                   ],
                   "type": "string"
                 },
