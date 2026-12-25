@@ -42,22 +42,55 @@ const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 const { expectRowCount } = await import("../../helpers/round-trip.js");
 const { makeCustomer, makeOrder, nextIp } = await import("./_fixtures.js");
+const { AUTH_DEFAULT_CALLING_CODE_KEY, AUTH_SETTINGS_GROUP } =
+  await import("../../../src/services/settings/auth-settings.js");
+
+const { Redis } = await import("ioredis");
+const { resetDegradableCountersForTests } =
+  await import("../../../src/services/security/degradable-counter.js");
+const {
+  GUEST_LOOKUP_BUDGET_PREFIX,
+  GUEST_LOOKUP_FAILURES_PER_PHONE,
+  GUEST_LOOKUP_FAILURES_PER_EMAIL,
+} = await import("../../../src/services/order/guest-lookup-budget.js");
 
 let app: FastifyInstance;
+// The proof budgets live in Redis for an hour, so a rerun would inherit the
+// last run's misses on the same phone; each test starts from none. The real
+// store the counter uses, not a double.
+const redis = new Redis(process.env.REDIS_URL!);
 
 beforeAll(async () => {
   app = await buildApp();
   await app.ready();
 });
-afterAll(async () => app.close());
+afterAll(async () => {
+  await app.close();
+  await redis.quit();
+});
 beforeEach(async () => {
   await resetDatabase();
   await seedOrderWorkflowForTest();
+  const budgets = await redis.keys(`${GUEST_LOOKUP_BUDGET_PREFIX}*`);
+  if (budgets.length > 0) await redis.del(...budgets);
+  resetDegradableCountersForTests();
   vi.clearAllMocks();
 });
 
+/**
+ * A lookup through the door its proof names: a body with a `phone` and no
+ * `email` goes to `POST /orders/lookup/phone`, anything else to the email
+ * door. `lookupAt` names the door outright, for the scenarios about which
+ * door accepts which body.
+ */
+const lookupAt = (url: string, payload: Record<string, unknown>, ip = nextIp()) =>
+  app.inject({ method: "POST", url, payload, remoteAddress: ip });
 const lookup = (payload: Record<string, unknown>, ip = nextIp()) =>
-  app.inject({ method: "POST", url: "/orders/lookup", payload, remoteAddress: ip });
+  lookupAt(
+    "phone" in payload && !("email" in payload) ? "/orders/lookup/phone" : "/orders/lookup",
+    payload,
+    ip,
+  );
 
 describe("POST /orders/lookup — a guest finds their order by number and email", () => {
   it("S1 200 — the matching pair returns the order and its tracker", async () => {
@@ -344,5 +377,338 @@ describe("POST /orders/lookup — a guest finds their order by number and email"
     });
     expect(res.body).not.toContain("usr_leaked");
     expect(res.body).not.toContain("under the mat");
+  });
+});
+
+/**
+ * 🔴 BY NUMBER AND PHONE: THE REFUSALS ARE COMPARED TO EACH OTHER, AND TO A
+ * PHONE THAT HAS NO ORDERS AT ALL.
+ *
+ * A storefront where people sign in by phone has buyers who never gave an
+ * address they read. The phone is the second factor beside the order number,
+ * exactly where the email was: the number alone opens nothing, and nothing in
+ * an answer may tell a phone that has orders from one that has none.
+ */
+describe("POST /orders/lookup/phone — a guest finds their order by number and phone", () => {
+  const PHONE = "+393331234567";
+
+  /** Every part of an answer a caller can read, so two of them compare whole. */
+  const seen = (res: Awaited<ReturnType<typeof lookup>>) => ({
+    status: res.statusCode,
+    body: res.body,
+    length: res.headers["content-length"],
+    cache: res.headers["cache-control"],
+  });
+
+  it("P1 404 — 🔴 a wrong phone, an unknown number, and a phone with no orders answer the same", async () => {
+    const order = await makeOrder({ email: "guest-p1@example.test", phone: PHONE });
+
+    const wrongPhone = await lookup({ orderNumber: order.orderNumber, phone: "+393339999999" });
+    const unknownNumber = await lookup({ orderNumber: "ORD-2999-999999", phone: PHONE });
+    const noOrders = await lookup({ orderNumber: "ORD-2999-999999", phone: "+12025550147" });
+
+    expectError(wrongPhone, 404, "NOT_FOUND");
+    expect(seen(unknownNumber)).toEqual(seen(wrongPhone));
+    expect(seen(noOrders)).toEqual(seen(wrongPhone));
+    // And the same as the email door's refusal: which door was used tells nothing either.
+    const wrongEmail = await lookup({ orderNumber: order.orderNumber, email: "x@example.test" });
+    expect(seen(wrongEmail)).toEqual(seen(wrongPhone));
+
+    // The right pair opens it, so the refusals above are not a door that never opens.
+    const right = await lookup({ orderNumber: order.orderNumber, phone: PHONE });
+    expect(right.statusCode).toBe(200);
+    expect(right.json().order.orderNumber).toBe(order.orderNumber);
+    expect(right.headers["cache-control"]).toBe("private, no-store");
+  });
+
+  it("P2 200 — the phone matches however it is written: spaces, `00`, Persian digits, a national form", async () => {
+    await prisma.setting.upsert({
+      where: { key: AUTH_DEFAULT_CALLING_CODE_KEY },
+      update: { value: "39" },
+      create: {
+        key: AUTH_DEFAULT_CALLING_CODE_KEY,
+        value: "39",
+        group: AUTH_SETTINGS_GROUP,
+        type: "TEXT",
+        label: AUTH_DEFAULT_CALLING_CODE_KEY,
+      },
+    });
+    const order = await makeOrder({ email: "guest-p2@example.test", phone: "0333 123 4567" });
+    for (const typed of ["+39 333 123 4567", "00393331234567", "۰۳۳۳۱۲۳۴۵۶۷", "0333-1234567"]) {
+      const res = await lookup({ orderNumber: order.orderNumber, phone: typed });
+      expect(res.statusCode, typed).toBe(200);
+    }
+  });
+
+  it("P3 404 — an order with no delivery address has no phone to prove, and a draft is never reachable", async () => {
+    const pickup = await makeOrder({ email: "guest-p3@example.test", noShipTo: true });
+    const draft = await makeOrder({ phone: PHONE, stateKey: "draft" });
+    const unknown = await lookup({ orderNumber: "ORD-2999-999999", phone: PHONE });
+    expect(seen(await lookup({ orderNumber: pickup.orderNumber, phone: PHONE }))).toEqual(
+      seen(unknown),
+    );
+    expect(seen(await lookup({ orderNumber: draft.orderNumber, phone: PHONE }))).toEqual(
+      seen(unknown),
+    );
+  });
+
+  it("P4 400 — each door takes its own proof and nothing else; a phone too long", async () => {
+    const order = await makeOrder({ phone: PHONE });
+    const { orderNumber } = order;
+    // The email door is main's contract exactly: an email, required, and no phone.
+    expect((await lookupAt("/orders/lookup", { orderNumber, phone: PHONE })).statusCode).toBe(400);
+    expect(
+      (await lookupAt("/orders/lookup", { orderNumber, phone: PHONE, email: order.email }))
+        .statusCode,
+    ).toBe(400);
+    expect((await lookupAt("/orders/lookup", { orderNumber })).statusCode).toBe(400);
+    // The phone door: a phone, required, and no email.
+    expect(
+      (await lookupAt("/orders/lookup/phone", { orderNumber, phone: PHONE, email: order.email }))
+        .statusCode,
+    ).toBe(400);
+    expectValidationError(await lookupAt("/orders/lookup/phone", { orderNumber }), "phone");
+    expectValidationError(await lookup({ orderNumber, phone: "1".repeat(33) }), "phone");
+    // Not a phone at all is a refusal like any other, not a hint about the order.
+    expect(seen(await lookup({ orderNumber: order.orderNumber, phone: "nope" }))).toEqual(
+      seen(await lookup({ orderNumber: "ORD-2999-999999", phone: PHONE })),
+    );
+  });
+
+  it("P5 429 — 🔴 the two routes share one address's budget: five by email, five by phone, the eleventh refused", async () => {
+    const order = await makeOrder({ email: "guest-p5@example.test", phone: PHONE });
+    const address = nextIp();
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      statuses.push(
+        (await lookup({ orderNumber: order.orderNumber, email: "guest-p5@example.test" }, address))
+          .statusCode,
+      );
+    }
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      statuses.push(
+        (await lookup({ orderNumber: order.orderNumber, phone: "+393330000000" }, address))
+          .statusCode,
+      );
+    }
+    expect(statuses.slice(0, 5)).toEqual(Array(5).fill(200));
+    expect(statuses.slice(5, 10)).toEqual(Array(5).fill(404));
+    expect(statuses[10]).toBe(429);
+  });
+
+  it("P7 404 — 🔴 a stored phone that is not a number matches nothing, not even other junk", async () => {
+    const order = await makeOrder({ email: "guest-p7@example.test", phone: "n/a" });
+    const unknown = await lookup({ orderNumber: "ORD-2999-999999", phone: PHONE });
+    for (const typed of ["n/a", "nope", "-", "12"]) {
+      expect(seen(await lookup({ orderNumber: order.orderNumber, phone: typed })), typed).toEqual(
+        seen(unknown),
+      );
+    }
+  });
+
+  it("P8 200 — 🔴 a phone proof answers the smaller order: exactly its keys, deep, and no address, email or money", async () => {
+    const order = await makeOrder({ email: "guest-p8@example.test", phone: PHONE });
+    // Cancelled, so `cancellation` is an object whose keys the test can pin.
+    await prisma.order.update({ where: { id: order.id }, data: { cancelledAt: new Date() } });
+    const res = await lookup({ orderNumber: order.orderNumber, phone: PHONE });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as {
+      order: Record<string, unknown> & { lines: Record<string, unknown>[] };
+      tracker: { orderNumber: string };
+    };
+    expect(Object.keys(body.order).sort()).toEqual(
+      [
+        "orderNumber",
+        "status",
+        "statusCategory",
+        "statusLabel",
+        "paymentStatus",
+        "createdAt",
+        "paidAt",
+        "cancelledAt",
+        "cancellation",
+        "closedAt",
+        "handedOverAt",
+        "deliveryType",
+        "shippingMethodTitle",
+        "shippingCourier",
+        "trackingCode",
+        "estimatedDeliveryAt",
+        "deliverySlot",
+        "lines",
+      ].sort(),
+    );
+    expect(body.order.lines.length).toBeGreaterThan(0);
+    for (const line of body.order.lines) {
+      expect(Object.keys(line).sort()).toEqual(["image", "quantity", "title"]);
+      if (line.image !== null) {
+        expect(["alt", "url"]).toEqual(expect.arrayContaining(Object.keys(line.image as object)));
+      }
+    }
+    // The nested objects, one level further: a label, never the operator's words.
+    expect(Object.keys(body.order.cancellation as object).sort()).toEqual([
+      "at",
+      "by",
+      "reason",
+      "reasonKey",
+    ]);
+    if (body.order.deliverySlot !== null) {
+      expect(Object.keys(body.order.deliverySlot as object).sort()).toEqual([
+        "date",
+        "endTime",
+        "startTime",
+      ]);
+    }
+    expect(body.tracker.orderNumber).toBe(order.orderNumber);
+    // None of the excluded keys anywhere in the body, and none of their values.
+    for (const key of [
+      "id",
+      "email",
+      "shipTo",
+      "invoiceNumber",
+      "consentMethod",
+      "agreedTerms",
+      "couponCode",
+      "walletAppliedCents",
+      "lastPayment",
+      "deliveryRequest",
+      "currency",
+    ]) {
+      expect(body.order, key).not.toHaveProperty(key);
+    }
+    expect(res.body).not.toMatch(/Cents"|Minor"|"price/);
+    expect(res.body).not.toContain("guest-p8@example.test");
+    expect(res.body).not.toContain(PHONE);
+  });
+
+  it("P9 200 — an email proof still answers the full customer order", async () => {
+    const order = await makeOrder({ email: "guest-p9@example.test", phone: PHONE });
+    const res = await lookup({ orderNumber: order.orderNumber, email: "guest-p9@example.test" });
+    expect(res.statusCode).toBe(200);
+    const full = (res.json() as { order: Record<string, unknown> & { lines: object[] } }).order;
+    for (const key of ["id", "email", "shipTo", "totalCents", "subtotalCents", "lastPayment"]) {
+      expect(full, key).toHaveProperty(key);
+    }
+    expect(full.lines[0]).toHaveProperty("unitPriceCents");
+    expect(full.lines[0]).toHaveProperty("lineTotalCents");
+  });
+
+  it("P6 404 — a failed phone lookup writes nothing", async () => {
+    const order = await makeOrder({ phone: PHONE });
+    const before = await prisma.orderEvent.count({ where: { orderId: order.id } });
+    await lookup({ orderNumber: order.orderNumber, phone: "+393339999999" });
+    expect(await prisma.orderEvent.count({ where: { orderId: order.id } })).toBe(before);
+  });
+});
+
+/**
+ * 🔴 THE BUDGET PER PROOF, BESIDE THE ONE PER ADDRESS.
+ *
+ * Every try here comes from an address of its own, so the route's per-address
+ * limit never fires and only the proof's budget can refuse. The tries that
+ * race are fired together and awaited together (a rendezvous), never spaced
+ * by a delay: what is asserted is that concurrent misses cannot pass the
+ * limit, which a staggered run would not exercise.
+ */
+describe("POST /orders/lookup[/phone] — ten failed tries per phone, thirty per email, per hour", () => {
+  const PHONE = "+393337654321";
+  const LIMIT = GUEST_LOOKUP_FAILURES_PER_PHONE;
+  const EMAIL_LIMIT = GUEST_LOOKUP_FAILURES_PER_EMAIL;
+  const seen = (res: Awaited<ReturnType<typeof lookup>>) => ({
+    status: res.statusCode,
+    body: res.body,
+    length: res.headers["content-length"],
+    cache: res.headers["cache-control"],
+  });
+  /** `n` misses on `proof`, each from its own address, all in flight at once. */
+  const missTogether = (n: number, proof: Record<string, string>) =>
+    Promise.all(
+      Array.from({ length: n }, (_, i) =>
+        lookup({ orderNumber: `ORD-2999-${String(900000 + i)}`, ...proof }),
+      ),
+    );
+
+  it("B1 404 — 🔴 ten misses from ten addresses on one phone, then the right pair is refused like a miss", async () => {
+    expect(LIMIT).toBe(10);
+    const order = await makeOrder({ email: "guest-b1@example.test", phone: PHONE });
+
+    const misses = await missTogether(LIMIT, { phone: PHONE });
+    expect(misses.map((res) => res.statusCode)).toEqual(Array(LIMIT).fill(404));
+
+    const right = await lookup({ orderNumber: order.orderNumber, phone: PHONE });
+    // Byte for byte the answer to a number nobody holds, on a phone nobody has tried.
+    const miss = await lookup({ orderNumber: "ORD-2999-999999", phone: "+12025550147" });
+    expect(miss.statusCode).toBe(404);
+    expect(seen(right)).toEqual(seen(miss));
+
+    // The buyer whose phone is being tried still has the email door.
+    const byEmail = await lookup({ orderNumber: order.orderNumber, email: order.email });
+    expect(byEmail.statusCode).toBe(200);
+  });
+
+  it("B2 200/404 — the boundary: nine misses leave the right pair open, the tenth closes it", async () => {
+    const order = await makeOrder({ phone: PHONE });
+    await missTogether(LIMIT - 1, { phone: PHONE });
+    // Twice: the right pair answers, and gives back what it took, so the
+    // second is still inside the budget. Counting the hit twice (the lookup
+    // reads the order twice) would close it here.
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(200);
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(200);
+
+    await missTogether(1, { phone: PHONE });
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(404);
+  });
+
+  it("B3 200 — the right pair never spends the budget, however often it is used", async () => {
+    const order = await makeOrder({ phone: PHONE });
+    // One after another: each try takes a hit up front and a match gives it
+    // back, so tries IN FLIGHT do hold the budget until they answer. More than
+    // ten at once on one phone is an attack, and is refused like one.
+    for (let i = 0; i < LIMIT + 2; i += 1) {
+      const res = await lookup({ orderNumber: order.orderNumber, phone: PHONE });
+      expect(res.statusCode, `right pair ${i + 1}`).toBe(200);
+    }
+    await missTogether(LIMIT - 1, { phone: PHONE });
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(200);
+  });
+
+  it("B4 404 — the phone written five ways is one budget, not five", async () => {
+    const order = await makeOrder({ phone: PHONE });
+    const ways = ["+39 333 765 4321", "00393337654321", "+۳۹۳۳۳۷۶۵۴۳۲۱", "+39-333-7654321", PHONE];
+    await Promise.all(
+      Array.from({ length: LIMIT }, (_, i) =>
+        lookup({ orderNumber: `ORD-2999-${String(900000 + i)}`, phone: ways[i % ways.length]! }),
+      ),
+    );
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(404);
+  });
+
+  it("B5 200/404 — the email door has thirty, the same way, and spending it leaves the phone door open", async () => {
+    expect(EMAIL_LIMIT).toBe(30);
+    const order = await makeOrder({ email: "guest-b5@example.test", phone: PHONE });
+    // Another case is the same email, so the same budget. Twenty-nine misses
+    // leave the right pair open: the phone's ten is not the email's number.
+    const misses = await missTogether(EMAIL_LIMIT - 1, { email: "Guest-B5@Example.TEST" });
+    expect(misses.map((res) => res.statusCode)).toEqual(Array(EMAIL_LIMIT - 1).fill(404));
+    expect(
+      (await lookup({ orderNumber: order.orderNumber, email: "guest-b5@example.test" })).statusCode,
+    ).toBe(200);
+    await missTogether(1, { email: "Guest-B5@Example.TEST" });
+    const right = await lookup({ orderNumber: order.orderNumber, email: "guest-b5@example.test" });
+    const miss = await lookup({ orderNumber: "ORD-2999-999999", email: "nobody@example.test" });
+    expect(seen(right)).toEqual(seen(miss));
+    expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(200);
+  });
+
+  it("B6 — the budget is stored under a keyed digest, never the phone or the email", async () => {
+    await missTogether(1, { phone: PHONE });
+    await missTogether(1, { email: "guest-b6@example.test" });
+    const keys = await redis.keys(`${GUEST_LOOKUP_BUDGET_PREFIX}*`);
+    expect(keys).toHaveLength(2);
+    for (const key of keys) {
+      expect(key).toMatch(new RegExp(`^${GUEST_LOOKUP_BUDGET_PREFIX}(phone|email):[0-9a-f]{64}$`));
+      expect(key).not.toContain("3337654321");
+      expect(key).not.toContain("guest-b6");
+    }
   });
 });

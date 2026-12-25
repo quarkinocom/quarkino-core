@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ROOT_ORGANIZATION_ID } from "../../../../src/services/organization/constants.js";
 import type { FastifyInstance } from "fastify";
 import { expectError, expectValidationError } from "../../../helpers/contract.js";
 import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
@@ -22,11 +23,13 @@ const {
   eventsOf,
   operator,
   organization,
+  rootOperator,
   stored,
   team,
   thread,
   ticketOn,
 } = await import("../../../helpers/helpdesk-desk.js");
+const { cannedReply } = await import("../../../helpers/helpdesk-canned.js");
 
 /**
  * An operator's reply or note (#182 C5b, D-011 §9.1): appended through C3's
@@ -220,9 +223,8 @@ describe("POST /admin/helpdesk/conversations/{id}/messages — reply or write a 
   });
 
   it("S12 201 · audit — `oversee@all_orgs` with work writes into another organisation: an intervention, in its log", async () => {
-    const a = await organization();
     const b = await organization();
-    const wide = await operator(app, a, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
+    const wide = await rootOperator(app, ["helpdesk:work", "helpdesk:oversee@all_orgs"]);
     const c = await conversation(b.id);
     const res = await post(c.id, wide.headers, reply({ visibility: "INTERNAL" }));
     expect(res.statusCode).toBe(201);
@@ -231,7 +233,7 @@ describe("POST /admin/helpdesk/conversations/{id}/messages — reply or write a 
       actorId: wide.id,
       targetId: c.id,
       organizationId: b.id,
-      metadata: { actingOrganizationId: a.id, what: "note" },
+      metadata: { actingOrganizationId: ROOT_ORGANIZATION_ID, what: "note" },
     });
     expect(await auditOf("helpdesk.message.posted")).toHaveLength(1);
   });
@@ -262,5 +264,54 @@ describe("POST /admin/helpdesk/conversations/{id}/messages — reply or write a 
       401,
       "UNAUTHORIZED",
     );
+  });
+});
+
+describe("POST /admin/helpdesk/conversations/{id}/messages — with a canned reply (#182 C11)", () => {
+  it("S20 201 · happy — the placeholders are filled from the conversation, never the account", async () => {
+    const { a, agent, c } = await world();
+    await prisma.user.update({
+      where: { id: agent.id },
+      data: { firstName: "Reza", lastName: "A" },
+    });
+    await ticketOn(c, "OPEN", 42);
+    // The account says "Sara"; the conversation holds what the requester told the organisation.
+    await prisma.helpdeskConversation.update({
+      where: { id: c.id },
+      data: { requesterName: "S. K." },
+    });
+    const r = await cannedReply(a.id, { ownerUserId: agent.id });
+    const res = await post(
+      c.id,
+      agent.headers,
+      reply({
+        body: "Hi {{requester.name}}, {{agent.name}} here on #{{conversation.number}} {{x.y}}",
+        cannedReplyId: r.id,
+      }),
+    );
+    expect(res.statusCode).toBe(201);
+    expect(res.json().message.body).toBe("Hi S. K., Reza A here on #42 {{x.y}}");
+  });
+
+  it("S21 201 · happy — without a canned reply, a body's braces are sent as typed", async () => {
+    const { agent, c } = await world();
+    const res = await post(c.id, agent.headers, reply({ body: "Hi {{requester.name}}" }));
+    expect(res.json().message.body).toBe("Hi {{requester.name}}");
+  });
+
+  it("S22 404 · notfound — another operator's own reply, another organisation's, another team's; nothing written", async () => {
+    const { a, agent, c } = await world();
+    const colleague = await operator(app, a, ["helpdesk:work"]);
+    const otherTeam = await team(a.id);
+    const refused = [
+      await cannedReply(a.id, { ownerUserId: colleague.id }),
+      await cannedReply((await organization()).id),
+      await cannedReply(a.id, { departmentId: otherTeam.id }),
+    ];
+    for (const r of refused) {
+      const res = await post(c.id, agent.headers, reply({ cannedReplyId: r.id }));
+      expect(expectError(res, 404, "NOT_FOUND").key).toBe("helpdesk.canned_reply_not_found");
+    }
+    expect(await prisma.helpdeskMessage.count({ where: { conversationId: c.id } })).toBe(0);
   });
 });

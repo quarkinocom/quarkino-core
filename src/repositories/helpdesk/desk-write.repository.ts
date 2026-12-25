@@ -289,16 +289,7 @@ export function findDeskTicket(
   });
 }
 
-/** Whether the department is one of the organisation's, and active. */
-export async function departmentIsActive(organizationId: string, departmentId: string) {
-  const row = await prisma.department.findFirst({
-    where: { id: departmentId, ...whereForOrg("own_org", organizationId) },
-    select: { isActive: true },
-  });
-  return row?.isActive ?? false;
-}
-
-/** Whether the account exists, for a ticket opened on its behalf. */
+/** Whether the account exists, for a ticket an operator of the instance opens on its behalf. */
 export async function accountExists(userId: string): Promise<boolean> {
   return (await prisma.user.count({ where: { id: userId } })) === 1;
 }

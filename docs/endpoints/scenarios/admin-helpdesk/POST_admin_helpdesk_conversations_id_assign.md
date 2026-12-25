@@ -23,6 +23,8 @@ notes: "To a person, a team or both, through the assignment service; a transfer 
 
 The transfer note is the next team's context: it is in the event message, never in the audit metadata (which says `noted: true`).
 
+A team named is read under a share lock in the move's own transaction (#182 C8): a team being deactivated at that moment makes the move wait for the deactivation and then refuse it with `department_inactive`, so nothing lands on an inactive team (proved in `test/integration/department-deactivation.test.ts`).
+
 | #   | Given / When                                                                  | Then                                                                         | Class      |
 | --- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------- |
 | S1  | to a member of its team                                                       | 200; owned; an event; `helpdesk.conversation.assigned`                       | round-trip |

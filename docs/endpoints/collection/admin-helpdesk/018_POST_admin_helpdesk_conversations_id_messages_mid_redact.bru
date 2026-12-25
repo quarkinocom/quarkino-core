@@ -1,0 +1,29 @@
+meta {
+  name: Take a message's text away for good
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/admin/helpdesk/conversations/:id/messages/:mid/redact
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  mid: replace-me-mid
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact
+  Tier: authenticated-write · Auth: admin
+}

@@ -851,7 +851,9 @@
       "GET /me/returns/{id}",
       "POST /me/returns/{id}/cancel",
       "POST /orders/lookup",
-      "GET /cart/shipping-quote"
+      "POST /orders/lookup/phone",
+      "GET /cart/shipping-quote",
+      "GET /cart/suggestions"
     ]
   },
   "13-money": {
@@ -1093,6 +1095,16 @@
       "POST /admin/helpdesk/conversations/{id}/messages/{mid}/redact",
       "POST /admin/helpdesk/conversations/bulk",
       "POST /admin/helpdesk/tickets",
+      "GET /admin/helpdesk/me",
+      "PUT /admin/helpdesk/me/status",
+      "POST /admin/helpdesk/me/heartbeat",
+      "GET /admin/helpdesk/departments/{id}/settings",
+      "PUT /admin/helpdesk/departments/{id}/settings",
+      "GET /admin/helpdesk/canned-replies",
+      "POST /admin/helpdesk/canned-replies",
+      "PATCH /admin/helpdesk/canned-replies/{id}",
+      "DELETE /admin/helpdesk/canned-replies/{id}",
+      "POST /admin/helpdesk/tickets/{conversationId}/guest-link",
       "GET /me/helpdesk/tickets",
       "POST /me/helpdesk/tickets",
       "GET /me/helpdesk/tickets/{id}",

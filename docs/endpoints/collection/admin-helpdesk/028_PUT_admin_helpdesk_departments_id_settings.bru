@@ -1,0 +1,28 @@
+meta {
+  name: Set how a department's helpdesk queue is routed
+  type: http
+  seq: 28
+}
+
+put {
+  url: {{baseUrl}}/admin/helpdesk/departments/:id/settings
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PUT /admin/helpdesk/departments/{id}/settings
+  Tier: authenticated-write · Auth: admin
+}

@@ -230,7 +230,7 @@ export const cartAbandonedScanner = defineReminderScanner({
       SELECT c.id, c.updated_at AS "updatedAt"
         FROM carts c
        WHERE c.updated_at <= ${idleSince}
-         AND EXISTS (SELECT 1 FROM cart_lines l WHERE l.cart_id = c.id)
+         AND EXISTS (SELECT 1 FROM cart_lines l WHERE l.cart_id = c.id AND NOT l.saved)
          AND ${unclaimed(Prisma.sql`c.id`, "cart", reminderKey, offsetMinutes)}
        ORDER BY c.updated_at ASC
        LIMIT ${limit}
@@ -264,7 +264,9 @@ export const cartAbandonedScanner = defineReminderScanner({
   async stillDue(subjectId) {
     const cart = await prisma.cart.findUnique({
       where: { id: subjectId },
-      select: { id: true, _count: { select: { lines: true } } },
+      // The basket's lines: a cart holding only what was saved for later is
+      // not a basket left at the till.
+      select: { id: true, _count: { select: { lines: { where: { saved: false } } } } },
     });
     // Checked out or emptied: both mean the reason is gone (AC3, AC7). A
     // checked-out cart is deleted or emptied by the checkout path, so one query
@@ -276,7 +278,7 @@ export const cartAbandonedScanner = defineReminderScanner({
   async message(subjectId) {
     const cart = await prisma.cart.findUnique({
       where: { id: subjectId },
-      select: { _count: { select: { lines: true } } },
+      select: { _count: { select: { lines: { where: { saved: false } } } } },
     });
     if (!cart) return { skip: "the cart no longer exists" };
     return { message: { context: { itemCount: String(cart._count.lines) } } };

@@ -6,7 +6,8 @@ test: test/endpoint/orders/lookup.test.ts
 dependsOn:
   - GET /me/orders/{id}
 settings:
-  - "rate limit: 10 / 10 minutes, bespoke, by IP"
+  - "rate limit: 10 / 10 minutes, bespoke, by IP, shared with POST /orders/lookup/phone"
+  - "failure budget: 30 / hour per email, keyed digest, in Redis"
 i18n: per-locale
 notes: "🔴 The two refusals are compared byte for byte. The order number carries five random characters since #875, so the pair is no longer an address plus an index."
 perf:
@@ -18,6 +19,8 @@ perf:
 - **Auth:** public · **Test:** `test/endpoint/orders/lookup.test.ts`
 - **Bundle AC 3:** requires the documented order-number-plus-email pair, is rate-limited, and does
   not confirm the existence of an order for a mismatched email.
+- **Beside it:** `POST /orders/lookup/phone`, the same lookup by the phone on the delivery address,
+  answered less (its own document).
 
 ## What this endpoint is for
 
@@ -100,6 +103,27 @@ isolation by succeeding from a different address immediately afterwards.
 That second half matters on its own: a limiter keyed by the order **number** would be a
 denial-of-service against whoever is looking up that order.
 
+The ten per address are **shared with `POST /orders/lookup/phone`**: a route's own limit counts in a
+store of that route's alone, so on its own it would give an address ten tries on each door. One
+limiter, made once in `orderLookupRoutes` and called by both routes, holds the address's count for
+both (P5).
+
+## 🔒 Thirty failed tries per email, per hour
+
+The budget per address does not stop someone with many addresses walking order numbers against one
+email. So each email has thirty failed tries per hour from any address (`guest-lookup-budget.ts`); the
+phone door's number is ten, because a phone is printed on the parcel label and an email is not. Past
+them every try with that email, **the right pair included**, is the same 404 as a miss until the hour
+ends: a budget that still let the right pair through would stop no one, since wrong pairs are refused
+anyway. Only failures count: each try takes a hit before the order is read, atomically, and a match
+gives it back, so a right pair costs nothing. The key is an HMAC of the lower-cased email, keyed with
+the instance's `address_hash_key` under a context of its own, never the email in the clear (B5, B6).
+
+A spent budget reads as "not found", and that is all a storefront sees; on any not-found it can offer
+the phone form or signing in. The phone door keeps its own budget, so spending the email's leaves it
+open (B5). Someone who knows a buyer's email can spend that buyer's budget for an hour; the phone door
+and signing in stay open to the buyer.
+
 ## What the lenses produced
 
 - **The security lens** asked about a timing oracle — `loadGuestOrder` returns early for an unknown
@@ -122,12 +146,17 @@ denial-of-service against whoever is looking up that order.
 | S6   | an undeclared field in the body                                                                                 | 400 naming it — refused, not ignored                                                                    | validation |
 | S7   | 🔴 eleven attempts from one address                                                                             | ten 200s then a 429; a different address is still served (AC 3)                                         | ratelimit  |
 | S8   | a `draft` order's number and its email                                                                          | 404 — an operator's half-built order is not reachable                                                   | notfound   |
-| S9   | 🔴 three orders placed in a row                                                                                 | their numbers are consecutive — the second factor is the email alone (#875)                             | ownership  |
+| S9   | 🔴 three orders placed in a row                                                                                 | their numbers are consecutive — the second factor is the email (#875)                                   | ownership  |
 | S10  | an order with a payment intent and a blunt operator note                                                        | no payment secret; the operator's words appear nowhere; no `events`                                     | pii        |
 | S10b | 🔴 an order carrying an operator's id and a written reason on each of the six columns and on a line (**F-065**) | 200; none of the six keys, and no `reason` or `overrideReason` on any line (the order is an allow-list) | pii        |
 | S11  | a failed lookup, twice                                                                                          | nothing is written — no event, no claim                                                                 | round-trip |
 | S12  | a successful lookup                                                                                             | nothing is written                                                                                      | round-trip |
 | S13  | 🔴 a stored `shipTo` carrying two keys beside the address                                                       | the address answers with its own keys only; neither extra reaches the wire (#1096)                      | pii        |
+| P4   | a `phone` in the body, with or without an email; neither                                                        | 400 each: the body is main's, an email and nothing else                                                 | validation |
+| P5   | 🔴 five here, then six at `POST /orders/lookup/phone`, from one address                                         | the eleventh is 429: one budget per address for both routes                                             | ratelimit  |
+| P9   | the right number and email                                                                                      | 200 the customer's order, with `id`, `email`, `shipTo`, the totals and the line prices                  | happy      |
+| B5   | 🔴 twenty-nine misses on one email in another case, the right email, one more miss, the right email             | 200, then 404 byte for byte a miss; the phone door for the same order is 200                            | ratelimit  |
+| B6   | a miss by email and one by phone                                                                                | two Redis keys, each a 64-hex digest; no email or phone in them                                         | pii        |
 
 **Not applicable:** `unauth` (the endpoint is public by design — S3 is the refusal that matters),
 `forbidden` (no capability to lack), `conflict` and `list` (a single read), `feature-gate` (not

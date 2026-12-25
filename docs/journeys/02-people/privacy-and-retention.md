@@ -187,7 +187,9 @@ others swept elsewhere).
 **What else changes.** Each job writes its own `retention.purge` audit row with no actor (table,
 window, cutoff, count), as at night. Then one `retention.purge_now` row names the operator, the total
 and each job's count; it is written only when every job finished. No event, no notification, no job is
-enqueued. The report of J3 shows this run as the last run of each job.
+enqueued. The report of J3 shows this run as the last run of each job. A purged helpdesk conversation
+takes its files, their rows and their stored objects, with it (#182 C12); the guest backstop is not part
+of this call: it is the helpdesk's nightly `helpdesk.retention`, after a notice to the organisation.
 
 **Order and time.** One purge at a time for the instance: this call and the daily sweep take the same
 lock (`retention:purge`, held at most 30 minutes); the one that finds it held does not run, the sweep

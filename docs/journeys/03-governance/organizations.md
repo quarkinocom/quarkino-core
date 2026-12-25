@@ -155,7 +155,8 @@ Its audit rows move to root.
 | Someone reactivated it a second before | 409 or 200, whichever read came first        | —                                                                                     | Status is read before the transaction, not under a lock               |
 
 **What else changes.** Storefront resolutions dropped; the key retired for ever. Files in storage that belonged to its
-media: `_unverified_`. Members' accounts stay, with one membership less. Nobody is told.
+media: `_unverified_`, except the helpdesk's: the files sent on its conversations lose their rows and their stored
+objects in the delete, unless another organisation's asset holds the same bytes (#182 C12). Members' accounts stay, with one membership less. Nobody is told.
 
 **Order and time.** Deliberately two calls, so that the first is a thing that can be undone.
 

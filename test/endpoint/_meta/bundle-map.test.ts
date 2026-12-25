@@ -350,6 +350,10 @@ describe("M30 bundle map covers the whole surface", () => {
       "T30.246",
       // #222, D-013: the people of an organisation. Two endpoints, a door of their own.
       "T30.248",
+      // What goes with a basket. One endpoint: T30.12, the cart's own bundle, is at
+      // the ten-endpoint cap, and this one is a read about the shop's other
+      // products rather than about the basket's lines.
+      "T30.251",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

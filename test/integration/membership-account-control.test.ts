@@ -194,7 +194,7 @@ describe("the customer's own membership controls (M48 T48.4c)", () => {
   it("tells the customer once when renewal goes off, and not when it is already off", async () => {
     const notify = vi
       .spyOn(notifyModule, "notify")
-      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0 });
+      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 });
     await setAutoRenew(mine, mySubscription, false);
     await setAutoRenew(mine, mySubscription, false);
     expect(notify.mock.calls.filter((c) => c[0] === "membership.auto_renew_off")).toHaveLength(1);
