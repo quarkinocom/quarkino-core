@@ -36,8 +36,7 @@ beforeEach(async () => {
   await resetDatabase();
 });
 
-const list = (headers: Record<string, string>) =>
-  app.inject({ method: "GET", url: DESK, headers });
+const list = (headers: Record<string, string>) => app.inject({ method: "GET", url: DESK, headers });
 const one = (id: string, headers: Record<string, string>) =>
   app.inject({ method: "GET", url: `${DESK}/${id}`, headers });
 
@@ -63,13 +62,9 @@ describe("operator() — the helpdesk tests' organisation operator", () => {
     const b = await organization();
     const c = await organization();
     const inC = await conversation(c.id);
-    const actor = await operator(
-      app,
-      b,
-      ["helpdesk:work", "helpdesk:oversee@all_orgs"],
-      [],
-      { allOrgs: true },
-    );
+    const actor = await operator(app, b, ["helpdesk:work", "helpdesk:oversee@all_orgs"], [], {
+      allOrgs: true,
+    });
     const { cookie } = actor.headers;
 
     expect((await list({ cookie, "x-organization": ROOT_ORGANIZATION_KEY })).statusCode).toBe(200);
