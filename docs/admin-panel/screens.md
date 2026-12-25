@@ -1042,6 +1042,19 @@ Beside the name and email, show who vouches for them (`requester.identity`): "fr
 but the words are still what somebody typed: the panel must not present them as the account's, and
 an operator should not hand out an account's order on their strength.
 
+**A message's files.** Every message in the thread, the writes' answers and the `desk` topic's
+`message` carry `attachments`: `{ id, name, size, mime, state }`, in the order they were sent. Show
+each under its message by name and size. `pending` is a file the scan has not cleared yet: show it
+greyed, "being checked", with no open action. An infected file is never listed. Opening one →
+`GET …/conversations/{id}/attachments/{attachmentId}/link` → `{ url, expiresAt, expiresInSeconds,
+variant }`: open `url` at once, in a new tab, without a session. Never store it or put it in a page
+others see: it is good for a few minutes and opens the file for whoever holds it. Ask for a
+fresh link on every click. A note's files are the desk's alone and open the same way. A 404
+`media.media_not_found` is a file that is not on this conversation, is not scanned yet, or was
+found infected: say "This file can't be opened", and refresh the thread. A link opened after the
+operator left the team or lost the conversation is a 404 `media.private_link_invalid`. The operator
+cannot attach a file of their own yet: offer no attach button in the composer.
+
 The writes (#182 C5b):
 
 - **Reply and note**: `POST …/messages { body, visibility, clientMessageId, basedOnSeq, setStatus? }`.

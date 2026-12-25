@@ -90,7 +90,10 @@ the thread reaches the desk at least once. A claim notifies nobody: the claimer 
 3. Within ten minutes, the note's author may correct it → `PATCH …/messages/{mid} { body }`.
 
 **Result.** The message at the next `seq`. A public reply is the requester's to read, with the
-operator named by first and last name only; a note never reaches the requester.
+operator named by first and last name only; a note never reaches the requester. Every message
+these writes answer (the post, the note's correction, the redaction) carries its files as the
+thread lists them (`attachments`); the operator cannot attach a file of their own yet, so a new
+reply answers `attachments: []`.
 
 **If, and else.**
 
@@ -197,6 +200,7 @@ priority or ON_HOLD).
 1. `POST …/messages/{mid}/redact { reason }` (`moderate`) → the message with no body.
 
 **Result.** The text is gone for good; the row, its place in the thread and who redacted it stay.
+Its files stay too, listed and openable: D-011 says a redaction unlinks them, and it does not yet.
 The audit entry has the reason, not the text. Redacting again is 409. After the commit the
 message's earlier events are taken out of its `desk` and `thread` logs, so no reconnecting client,
 from any cursor, is handed the text again; then both are told `message_updated` with no body (the

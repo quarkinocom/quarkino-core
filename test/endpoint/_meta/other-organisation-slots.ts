@@ -66,6 +66,7 @@ export const SLOTS: Readonly<Record<string, string>> = {
   "helpdesk/bans {id}": "HelpdeskBan",
   "helpdesk/canned-replies {id}": "HelpdeskCannedReply",
   "helpdesk/conversations {id}": "HelpdeskConversation",
+  "helpdesk/conversations/attachments {attachmentId}": "Asset",
   "helpdesk/conversations/messages {mid}": "HelpdeskMessage",
   "helpdesk/departments {id}": "Department",
   "helpdesk/tickets {conversationId}": "HelpdeskConversation",
