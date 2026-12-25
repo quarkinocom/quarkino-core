@@ -203,21 +203,29 @@ async function loadGuestOrderWithinBudget(
 }
 
 /**
- * The guest's order, in the shape its proof earns: the customer's order for an
- * email, the phone proof's smaller answer for a phone (`PHONE_PROOF_ORDER_FIELDS`:
- * no address, no email, no money). The proof decides here, once, so no caller
- * can hand a phone the full view.
+ * The guest's order proved by its EMAIL: the customer's order.
+ *
+ * The lookup's first read, so the one that spends the email's budget; the
+ * tracker read after it finds the order this one already proved.
  */
 export async function getGuestOrderStatus(
   orderNumber: string,
-  proof: GuestOrderProof,
+  email: string,
   reader: CustomerOrderReader = { locale: "en" },
-): Promise<CustomerOrderView | PhoneProofOrderView> {
-  // The lookup's first read, so the one that spends the proof's budget; the
-  // tracker read after it finds the order this one already proved.
-  const view = await presentCustomerOrder(
-    await loadGuestOrderWithinBudget(orderNumber, proof),
-    reader,
-  );
-  return proof.email !== undefined ? view : toPhoneProofOrder(view);
+): Promise<CustomerOrderView> {
+  return presentCustomerOrder(await loadGuestOrderWithinBudget(orderNumber, { email }), reader);
+}
+
+/**
+ * The guest's order proved by its PHONE: the phone proof's smaller answer
+ * (`PHONE_PROOF_ORDER_FIELDS`: no address, no email, no money). Its own
+ * function, so no caller can hand a phone the full view.
+ */
+export async function getGuestPhoneOrderStatus(
+  orderNumber: string,
+  phone: string,
+  reader: CustomerOrderReader = { locale: "en" },
+): Promise<PhoneProofOrderView> {
+  const order = await loadGuestOrderWithinBudget(orderNumber, { phone });
+  return toPhoneProofOrder(await presentCustomerOrder(order, reader));
 }

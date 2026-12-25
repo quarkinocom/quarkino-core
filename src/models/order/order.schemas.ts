@@ -614,24 +614,22 @@ export const orderTrackerResponseSchema = {
 export const orderLookupResponseSchema = {
   type: "object",
   required: ["order", "tracker"],
-  properties: {
-    order: {
-      description:
-        "Which shape depends on the proof. With `email`: the customer's order (`CustomerOrder`), " +
-        "as before. With `phone`: `PhoneProofOrder`, the status, the shipping and delivery " +
-        "fields and the lines' titles, quantities and pictures, without the address, the email " +
-        "or any price or total. The customer's order has an `id` and the phone proof's never " +
-        "does, which is how the two are told apart.",
-      // Chosen by a key, not by trying each shape: an `anyOf` picks the first
-      // shape the value VALIDATES against, and a stored address carrying a key
-      // the address schema does not name fails it, which turned the email
-      // proof's answer into a 500.
-      if: { type: "object", required: ["id"] },
-      then: customerOrderSchema,
-      else: { $ref: "PhoneProofOrder#" },
-    },
-    tracker: orderTrackerResponseSchema,
-  },
+  properties: { order: customerOrderSchema, tracker: orderTrackerResponseSchema },
+} as const;
+
+/**
+ * The phone lookup's answer: `POST /orders/lookup/phone`.
+ *
+ * A route of its own rather than a second shape of the email lookup's answer,
+ * so each route's response is one plain object a client can be generated from.
+ * The order is `PhoneProofOrder` (the parcel's status, its shipping and
+ * delivery fields, each line's title, quantity and picture), beside the same
+ * tracker the email lookup carries.
+ */
+export const orderPhoneLookupResponseSchema = {
+  type: "object",
+  required: ["order", "tracker"],
+  properties: { order: { $ref: "PhoneProofOrder#" }, tracker: orderTrackerResponseSchema },
 } as const;
 
 /** Recording who received the goods, and when (M50 T50.7, #280). */
@@ -1667,10 +1665,20 @@ export const orderDocumentRenderPendingSchema = {
 
 export const orderLookupBodySchema = {
   type: "object",
-  required: ["orderNumber"],
+  required: ["orderNumber", "email"],
   properties: {
     orderNumber: { type: "string", minLength: 1, maxLength: 40 },
     email: { type: "string", format: "email" },
+  },
+  additionalProperties: false,
+} as const;
+
+/** `POST /orders/lookup/phone`: the order number and the phone it was sent to. */
+export const orderPhoneLookupBodySchema = {
+  type: "object",
+  required: ["orderNumber", "phone"],
+  properties: {
+    orderNumber: { type: "string", minLength: 1, maxLength: 40 },
     phone: {
       type: "string",
       minLength: 1,
@@ -1682,8 +1690,6 @@ export const orderLookupBodySchema = {
         "no phone to prove.",
     },
   },
-  // One of them beside the number, never both and never neither.
-  oneOf: [{ required: ["email"] }, { required: ["phone"] }],
   additionalProperties: false,
 } as const;
 

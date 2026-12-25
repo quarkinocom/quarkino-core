@@ -7,11 +7,16 @@ import { countAndCheck, refundCount, type CounterOptions } from "../security/deg
  *
  * ## Why one per address is not enough
  *
- * `POST /orders/lookup` allows ten tries per address per ten minutes. Someone
- * with a phone and many addresses can still walk order numbers against that
- * one phone: the number runs in sequence and the phone is printed on the
- * parcel label. So the phone (and, the same way, the email) carries a budget
- * of its own: ten failed tries per hour, from wherever they come.
+ * The two lookups (`POST /orders/lookup` by email, `POST /orders/lookup/phone`)
+ * share ten tries per address per ten minutes. Someone with a phone and many
+ * addresses can still walk order numbers against that one phone: the number
+ * runs in sequence and the phone is printed on the parcel label. So the phone
+ * carries a budget of its own, ten failed tries per hour from wherever they
+ * come, and the email the same way with thirty: an email is not printed on the
+ * parcel, and a buyer who mistypes the number has more room.
+ *
+ * A spent budget reads as "not found", which is all a storefront sees; it can
+ * offer the other form, or signing in, on any "not found".
  *
  * ## The rule once it is spent
  *
@@ -43,8 +48,11 @@ import { countAndCheck, refundCount, type CounterOptions } from "../security/deg
  * per-address limit still applies.
  */
 
-/** Failed tries one proof may spend in a window. */
-export const GUEST_LOOKUP_FAILURES_PER_PROOF = 10;
+/** Failed tries one phone may spend in a window. */
+export const GUEST_LOOKUP_FAILURES_PER_PHONE = 10;
+
+/** Failed tries one email may spend in a window. */
+export const GUEST_LOOKUP_FAILURES_PER_EMAIL = 30;
 
 /** The window, in seconds: an hour. */
 export const GUEST_LOOKUP_WINDOW_SECONDS = 60 * 60;
@@ -55,12 +63,12 @@ export const GUEST_LOOKUP_BUDGET_PREFIX = "orders:lookup:proof:";
 /** Domain separation, so this HMAC can never be confused with another use of the key. */
 const HASH_CONTEXT = "orders:guest-lookup-proof:v1";
 
-const OPTIONS: CounterOptions = {
-  limit: GUEST_LOOKUP_FAILURES_PER_PROOF,
+const optionsFor = (kind: GuestLookupProofKey["kind"]): CounterOptions => ({
+  limit: kind === "phone" ? GUEST_LOOKUP_FAILURES_PER_PHONE : GUEST_LOOKUP_FAILURES_PER_EMAIL,
   windowSeconds: GUEST_LOOKUP_WINDOW_SECONDS,
   expectedInstances: 1,
   failClosed: false,
-};
+});
 
 /** The proof, already in the form it is compared in. */
 export type GuestLookupProofKey = { kind: "phone" | "email"; normalised: string };
@@ -84,7 +92,7 @@ export async function withinGuestLookupBudget(
   attempt: () => Promise<boolean>,
 ): Promise<boolean> {
   const key = await budgetKey(proof);
-  const verdict = await countAndCheck(key, OPTIONS);
+  const verdict = await countAndCheck(key, optionsFor(proof.kind));
   if (!verdict.allowed) return false;
   const matched = await attempt();
   if (matched) await refundCount(key);

@@ -2,9 +2,9 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   countMyOrders,
   getGuestOrderStatus,
+  getGuestPhoneOrderStatus,
   getMyOrder,
   listMyOrders,
-  type GuestOrderProof,
 } from "../../services/order/order-read.service.js";
 import { cancelMyOrder, requestWithdrawal } from "../../services/order/order-cancel.service.js";
 import {
@@ -89,16 +89,32 @@ export async function getMyOrderTrackerById(
  * fails it once, in one place, and gets the same 404 a signed-in stranger gets.
  */
 export async function postOrderLookup(
-  request: FastifyRequest<{ Body: { orderNumber: string; email?: string; phone?: string } }>,
+  request: FastifyRequest<{ Body: { orderNumber: string; email: string } }>,
   reply: FastifyReply,
 ) {
-  // The schema lets exactly one of the two through.
-  const { email, phone } = request.body;
-  const proof: GuestOrderProof = email !== undefined ? { email } : { phone: phone ?? "" };
-  const order = await getGuestOrderStatus(request.body.orderNumber, proof, await readerOf(request));
+  const { orderNumber, email } = request.body;
+  const order = await getGuestOrderStatus(orderNumber, email, await readerOf(request));
   const tracker = await getGuestOrderTracker(
-    request.body.orderNumber,
-    proof,
+    orderNumber,
+    { email },
+    await resolveRequestLocale(request),
+  );
+  return noStore(reply).code(200).send({ order, tracker });
+}
+
+/**
+ * The guest lookup by the phone on the delivery address: the parcel's status
+ * and the same tracker, never the address or the money (`PhoneProofOrder`).
+ */
+export async function postOrderPhoneLookup(
+  request: FastifyRequest<{ Body: { orderNumber: string; phone: string } }>,
+  reply: FastifyReply,
+) {
+  const { orderNumber, phone } = request.body;
+  const order = await getGuestPhoneOrderStatus(orderNumber, phone, await readerOf(request));
+  const tracker = await getGuestOrderTracker(
+    orderNumber,
+    { phone },
     await resolveRequestLocale(request),
   );
   return noStore(reply).code(200).send({ order, tracker });

@@ -5,7 +5,7 @@ After the checkout a buyer wants to know: did it work, where is it, can I stop i
 ## Who, and what must be true first
 
 - **Customer**: own orders only, in states the workflow shows to customers (a draft at the desk is hidden). Another's and a made-up id are one 404 `order.not_found`.
-- **Guest**: one route, `POST /orders/lookup`.
+- **Guest**: two routes, `POST /orders/lookup` by email and `POST /orders/lookup/phone` by the delivery phone.
 - The `checkout` switch: with it off, buyers lose the sight of old orders too.
 
 ## The map
@@ -82,9 +82,9 @@ stateDiagram-v2
 
 **Where they are.** "Where is my order", no account.
 
-1. Number and email, or number and phone → `POST /orders/lookup` (both in the body, so that neither is in an address or a log) → 200 with the order and its tracker. The phone is the one on the order's delivery address, written any way a person writes it: with its country code, `00`, spaces, Persian or Arabic digits, or the national form where the shop has a default calling code.
-2. A phone proves less than an email (it is on the parcel label, beside a number that runs in sequence), so it is answered less: `PhoneProofOrder`, the status, the shipping and delivery fields and the lines' titles, quantities and pictures, with the tracker. No address, no email, no price or total, no invoice, no payment, no code or credit used. The email proof answers the whole order, as before.
-3. Ten failed tries per phone, and per email, per hour, from any address, beside the ten per address per ten minutes. Past them every try with that phone or email is the same 404 as a miss, the right pair included, until the hour ends; a right pair costs nothing. A buyer whose phone is being tried looks the order up by its email instead, which has its own ten.
+1. Number and email → `POST /orders/lookup` (both in the body, so that neither is in an address or a log) → 200 with the order and its tracker.
+2. Or number and phone → `POST /orders/lookup/phone`, for a buyer who signs in by phone and never reads an email. The phone is the one on the order's delivery address, written any way a person writes it: with its country code, `00`, spaces, Persian or Arabic digits, or the national form where the shop has a default calling code. A phone proves less than an email (it is on the parcel label, beside a number that runs in sequence), so it is answered less: `PhoneProofOrder`, the status, the shipping and delivery fields and the lines' titles, quantities and pictures, with the tracker. No address, no email, no price or total, no invoice, no payment, no code or credit used.
+3. The two routes share ten tries per address per ten minutes. Beside that, each phone has ten failed tries per hour and each email thirty, from any address. Past them every try with that phone or email is the same 404 as a miss, the right pair included, until the hour ends; a right pair costs nothing. A spent budget reads as "not found", so the storefront offers the other form, or signing in, on any not-found: a buyer whose phone is being tried looks the order up by its email instead, and the other way round.
 
 **If, and else.**
 
@@ -92,8 +92,9 @@ stateDiagram-v2
 | ------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Wrong number, wrong email, or both                                                   | 404, one answer      | "No order with these"                                            | Check the spelling. They never knew the number: **dead end** before payment, since no mail was sent |
 | Wrong phone, a phone with no orders, or an order with no delivery address (a pickup) | 404, the same answer | "No order with these": nothing says whether the phone has orders | Try the email                                                                                       |
-| Both email and phone, or neither                                                     | 400                  | The form asks for one                                            | —                                                                                                   |
-| 11th try in ten minutes, by email and phone together                                 | 429                  | Wait                                                             | —                                                                                                   |
+| The phone's ten, or the email's thirty, failed tries this hour are spent             | 404, the same answer | "No order with these", even for the right pair                   | The other form, or signing in; or wait out the hour                                                 |
+| A phone at the email route, an email at the phone route, or no proof                 | 400                  | The form asks for its own field                                  | —                                                                                                   |
+| 11th try in ten minutes, across the two routes                                       | 429                  | Wait                                                             | —                                                                                                   |
 | A customer's order by its email                                                      | 200                  | Works signed out too                                             | Whoever knows both reads it                                                                         |
 | It is unpaid                                                                         | 200, with its id     | "Pay now" works only with the cart cookie or a matching account  | Else **dead end**: [paying](paying-an-order.md)                                                     |
 | They want to cancel, return, get the invoice                                         | No such route        | —                                                                | **Dead end**: support, or make an account with the same email (pays, does not list)                 |
@@ -164,4 +165,5 @@ A guest's unpaid order becomes the account's when the guest signs in from the sa
 | `GET /me/orders/{id}`          | J1      | [GET_me_orders_id.md](../../endpoints/scenarios/orders/GET_me_orders_id.md)                   |
 | `GET /me/orders/{id}/tracker`  | J2      | [GET_me_orders_id_tracker.md](../../endpoints/scenarios/orders/GET_me_orders_id_tracker.md)   |
 | `POST /orders/lookup`          | J3      | [POST_orders_lookup.md](../../endpoints/scenarios/orders/POST_orders_lookup.md)               |
+| `POST /orders/lookup/phone`    | J3      | [POST_orders_lookup_phone.md](../../endpoints/scenarios/orders/POST_orders_lookup_phone.md)   |
 | `POST /me/orders/{id}/cancel`  | J4      | [POST_me_orders_id_cancel.md](../../endpoints/scenarios/orders/POST_me_orders_id_cancel.md)   |

@@ -48,8 +48,11 @@ const { AUTH_DEFAULT_CALLING_CODE_KEY, AUTH_SETTINGS_GROUP } =
 const { Redis } = await import("ioredis");
 const { resetDegradableCountersForTests } =
   await import("../../../src/services/security/degradable-counter.js");
-const { GUEST_LOOKUP_BUDGET_PREFIX, GUEST_LOOKUP_FAILURES_PER_PROOF } =
-  await import("../../../src/services/order/guest-lookup-budget.js");
+const {
+  GUEST_LOOKUP_BUDGET_PREFIX,
+  GUEST_LOOKUP_FAILURES_PER_PHONE,
+  GUEST_LOOKUP_FAILURES_PER_EMAIL,
+} = await import("../../../src/services/order/guest-lookup-budget.js");
 
 let app: FastifyInstance;
 // The proof budgets live in Redis for an hour, so a rerun would inherit the
@@ -74,8 +77,20 @@ beforeEach(async () => {
   vi.clearAllMocks();
 });
 
+/**
+ * A lookup through the door its proof names: a body with a `phone` and no
+ * `email` goes to `POST /orders/lookup/phone`, anything else to the email
+ * door. `lookupAt` names the door outright, for the scenarios about which
+ * door accepts which body.
+ */
+const lookupAt = (url: string, payload: Record<string, unknown>, ip = nextIp()) =>
+  app.inject({ method: "POST", url, payload, remoteAddress: ip });
 const lookup = (payload: Record<string, unknown>, ip = nextIp()) =>
-  app.inject({ method: "POST", url: "/orders/lookup", payload, remoteAddress: ip });
+  lookupAt(
+    "phone" in payload && !("email" in payload) ? "/orders/lookup/phone" : "/orders/lookup",
+    payload,
+    ip,
+  );
 
 describe("POST /orders/lookup — a guest finds their order by number and email", () => {
   it("S1 200 — the matching pair returns the order and its tracker", async () => {
@@ -437,24 +452,30 @@ describe("POST /orders/lookup — a guest finds their order by number and phone"
     );
   });
 
-  it("P4 400 — one of `email` and `phone`, never both and never neither; a phone too long", async () => {
+  it("P4 400 — each door takes its own proof and nothing else; a phone too long", async () => {
     const order = await makeOrder({ phone: PHONE });
+    const { orderNumber } = order;
+    // The email door is main's contract exactly: an email, required, and no phone.
+    expect((await lookupAt("/orders/lookup", { orderNumber, phone: PHONE })).statusCode).toBe(400);
     expect(
-      (await lookup({ orderNumber: order.orderNumber, phone: PHONE, email: order.email }))
+      (await lookupAt("/orders/lookup", { orderNumber, phone: PHONE, email: order.email }))
         .statusCode,
     ).toBe(400);
-    expect((await lookup({ orderNumber: order.orderNumber })).statusCode).toBe(400);
-    expectValidationError(
-      await lookup({ orderNumber: order.orderNumber, phone: "1".repeat(33) }),
-      "phone",
-    );
+    expect((await lookupAt("/orders/lookup", { orderNumber })).statusCode).toBe(400);
+    // The phone door: a phone, required, and no email.
+    expect(
+      (await lookupAt("/orders/lookup/phone", { orderNumber, phone: PHONE, email: order.email }))
+        .statusCode,
+    ).toBe(400);
+    expectValidationError(await lookupAt("/orders/lookup/phone", { orderNumber }), "phone");
+    expectValidationError(await lookup({ orderNumber, phone: "1".repeat(33) }), "phone");
     // Not a phone at all is a refusal like any other, not a hint about the order.
     expect(seen(await lookup({ orderNumber: order.orderNumber, phone: "nope" }))).toEqual(
       seen(await lookup({ orderNumber: "ORD-2999-999999", phone: PHONE })),
     );
   });
 
-  it("P5 429 — 🔴 the phone door spends the email door's budget: ten from one address, then refused", async () => {
+  it("P5 429 — 🔴 the two routes share one address's budget: five by email, five by phone, the eleventh refused", async () => {
     const order = await makeOrder({ email: "guest-p5@example.test", phone: PHONE });
     const address = nextIp();
     const statuses: number[] = [];
@@ -589,9 +610,10 @@ describe("POST /orders/lookup — a guest finds their order by number and phone"
  * by a delay: what is asserted is that concurrent misses cannot pass the
  * limit, which a staggered run would not exercise.
  */
-describe("POST /orders/lookup — ten failed tries per phone, or per email, per hour", () => {
+describe("POST /orders/lookup[/phone] — ten failed tries per phone, thirty per email, per hour", () => {
   const PHONE = "+393337654321";
-  const LIMIT = GUEST_LOOKUP_FAILURES_PER_PROOF;
+  const LIMIT = GUEST_LOOKUP_FAILURES_PER_PHONE;
+  const EMAIL_LIMIT = GUEST_LOOKUP_FAILURES_PER_EMAIL;
   const seen = (res: Awaited<ReturnType<typeof lookup>>) => ({
     status: res.statusCode,
     body: res.body,
@@ -661,11 +683,17 @@ describe("POST /orders/lookup — ten failed tries per phone, or per email, per 
     expect((await lookup({ orderNumber: order.orderNumber, phone: PHONE })).statusCode).toBe(404);
   });
 
-  it("B5 404 — the email door has its own budget, the same way, and spending it leaves the phone door open", async () => {
+  it("B5 200/404 — the email door has thirty, the same way, and spending it leaves the phone door open", async () => {
+    expect(EMAIL_LIMIT).toBe(30);
     const order = await makeOrder({ email: "guest-b5@example.test", phone: PHONE });
-    // Another case is the same email, so the same budget.
-    const misses = await missTogether(LIMIT, { email: "Guest-B5@Example.TEST" });
-    expect(misses.map((res) => res.statusCode)).toEqual(Array(LIMIT).fill(404));
+    // Another case is the same email, so the same budget. Twenty-nine misses
+    // leave the right pair open: the phone's ten is not the email's number.
+    const misses = await missTogether(EMAIL_LIMIT - 1, { email: "Guest-B5@Example.TEST" });
+    expect(misses.map((res) => res.statusCode)).toEqual(Array(EMAIL_LIMIT - 1).fill(404));
+    expect(
+      (await lookup({ orderNumber: order.orderNumber, email: "guest-b5@example.test" })).statusCode,
+    ).toBe(200);
+    await missTogether(1, { email: "Guest-B5@Example.TEST" });
     const right = await lookup({ orderNumber: order.orderNumber, email: "guest-b5@example.test" });
     const miss = await lookup({ orderNumber: "ORD-2999-999999", email: "nobody@example.test" });
     expect(seen(right)).toEqual(seen(miss));

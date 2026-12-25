@@ -60,8 +60,9 @@ sequenceDiagram
 8. They pay: [online](paid-online.md) or [by transfer](paid-by-transfer.md).
 9. `order.confirmation`, then each stage of the parcel, to the address on the order: those events are
    guest-capable ([events](../14-messaging/events-and-routing.md)).
-10. `POST /orders/lookup` with number and email (or the delivery phone) shows the order whenever they like
-    ([own orders](../12-buying/own-orders.md) J3).
+10. `POST /orders/lookup` with number and email shows the order whenever they like;
+    `POST /orders/lookup/phone` with number and the delivery phone shows its status, without the
+    address or the money ([own orders](../12-buying/own-orders.md) J3).
 
 ### Third life: an account
 

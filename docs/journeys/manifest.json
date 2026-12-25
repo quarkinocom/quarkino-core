@@ -851,6 +851,7 @@
       "GET /me/returns/{id}",
       "POST /me/returns/{id}/cancel",
       "POST /orders/lookup",
+      "POST /orders/lookup/phone",
       "GET /cart/shipping-quote",
       "GET /cart/suggestions"
     ]

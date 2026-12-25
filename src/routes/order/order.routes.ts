@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
   getMyOrderById,
   getMyOrderInvoice,
@@ -6,6 +6,7 @@ import {
   getMyOrders,
   postCancelMyOrder,
   postOrderLookup,
+  postOrderPhoneLookup,
   postWithdrawMyOrder,
   postReorderMyOrder,
   getMyOrderDocumentList,
@@ -22,6 +23,8 @@ import {
   orderIdParamsSchema,
   orderLookupBodySchema,
   orderLookupResponseSchema,
+  orderPhoneLookupBodySchema,
+  orderPhoneLookupResponseSchema,
   orderTrackerResponseSchema,
   orderWithdrawBodySchema,
   orderWithdrawalResponseSchema,
@@ -33,6 +36,7 @@ import {
 import { errorRef, fileResponse } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import { requireFeature } from "../../plugins/require-feature.js";
+import { LimitReachedError } from "../../utils/app-error.js";
 
 /**
  * A signed-in customer's own orders. Every route is authenticated and scoped to
@@ -264,31 +268,89 @@ export function myOrderRoutes(fastify: FastifyInstance) {
   );
 }
 
+/** Each lookup route's own number, and the one the two share per address. */
+const LOOKUP_ADDRESS_LIMIT = { max: 10, timeWindow: "10 minutes" } as const;
+
 /**
- * Guest order visibility: look an order up by its number and the matching email,
- * or the phone on its delivery address. POST (never PII in a URL/query) and
- * rate-limited to blunt enumeration: one budget per address for both, and one
- * of failed tries per phone and per email (`guest-lookup-budget.ts`).
+ * Guest order visibility: look an order up by its number and the matching
+ * email, or by its number and the phone on its delivery address. POST (never
+ * PII in a URL/query) and rate-limited to blunt enumeration: ten tries per
+ * address per ten minutes across BOTH routes, and a budget of failed tries
+ * per email and per phone (`guest-lookup-budget.ts`).
  */
 export function orderLookupRoutes(fastify: FastifyInstance) {
-  fastify.post<{ Body: { orderNumber: string; email?: string; phone?: string } }>(
+  /**
+   * The bucket the two routes share. A route's own `config.rateLimit` counts in
+   * a store of that route's alone, so on its own it would give an address ten
+   * tries on each door. This limiter is made once and called by both routes, so
+   * its store, and the address's count in it, is one. Its refusal is the same
+   * `RATE_LIMITED` 429, with `Retry-After`, that the routes' own limit answers.
+   */
+  const sharedBudget = fastify.createRateLimit?.({
+    ...LOOKUP_ADDRESS_LIMIT,
+    keyGenerator: (request) => `orders-lookup:ip:${request.ip}`,
+  });
+  const shareAddressBudget = async (request: FastifyRequest) => {
+    if (!sharedBudget) return;
+    const verdict = await sharedBudget(request);
+    // `isAllowed: true` is only the allow-list (an inner read); anything else is counted.
+    if (!verdict.isAllowed && verdict.isExceeded) {
+      throw new LimitReachedError(verdict.ttlInSeconds);
+    }
+  };
+
+  fastify.post<{ Body: { orderNumber: string; email: string } }>(
     "/lookup",
     {
-      config: { rateLimit: { max: 10, timeWindow: "10 minutes" } },
+      config: { rateLimit: { ...LOOKUP_ADDRESS_LIMIT } },
+      preHandler: shareAddressBudget,
       schema: {
         tags: ["orders"],
-        summary: "Look up an order's status by number and email or phone (guest)",
+        summary: "Look up an order's status by number + email (guest)",
         description:
-          "Ten tries per address per ten minutes (429 past it). Beside that, each phone and " +
-          "each email has ten failed tries per hour, from any address: past them every try " +
-          "with that phone or email, the right pair included, is the same 404 as a miss, " +
-          "until the hour ends. A right pair costs nothing. A person whose phone is being " +
-          "tried can still look the order up by its email, which has a budget of its own.",
+          "Ten tries per address per ten minutes, shared with `POST /orders/lookup/phone` " +
+          "(429 past it). Beside that, each email has thirty failed tries per hour from any " +
+          "address: past them every try with that email, the right pair included, is the " +
+          "same 404 as a miss until the hour ends, and a right pair costs nothing. A spent " +
+          'budget reads as "not found", so a storefront can offer the phone form or signing ' +
+          "in on any not-found.",
         operationId: "lookupOrder",
         body: orderLookupBodySchema,
         response: { 200: orderLookupResponseSchema, 400: errorRef, 404: errorRef, 429: errorRef },
       },
     },
     postOrderLookup,
+  );
+
+  fastify.post<{ Body: { orderNumber: string; phone: string } }>(
+    "/lookup/phone",
+    {
+      config: { rateLimit: { ...LOOKUP_ADDRESS_LIMIT } },
+      preHandler: shareAddressBudget,
+      schema: {
+        tags: ["orders"],
+        summary: "Look up an order's status by number + delivery phone (guest)",
+        description:
+          "For a buyer who signs in by phone and never reads an email. The phone is printed " +
+          "on the parcel label, so it proves less than an email and is answered less: the " +
+          "status, the shipping and delivery fields and each line's title, quantity and " +
+          "picture, with the tracker; never the address, the email or any price. Ten tries " +
+          "per address per ten minutes, shared with `POST /orders/lookup` (429 past it). " +
+          "Beside that, each phone has ten failed tries per hour from any address: past them " +
+          "every try with that phone, the right pair included, is the same 404 as a miss " +
+          "until the hour ends, and a right pair costs nothing. A spent budget reads as " +
+          '"not found", so a storefront can offer the email form or signing in on any ' +
+          "not-found; a buyer whose phone is being tried can still look up by email.",
+        operationId: "lookupOrderByPhone",
+        body: orderPhoneLookupBodySchema,
+        response: {
+          200: orderPhoneLookupResponseSchema,
+          400: errorRef,
+          404: errorRef,
+          429: errorRef,
+        },
+      },
+    },
+    postOrderPhoneLookup,
   );
 }
