@@ -1042,6 +1042,19 @@ Beside the name and email, show who vouches for them (`requester.identity`): "fr
 but the words are still what somebody typed: the panel must not present them as the account's, and
 an operator should not hand out an account's order on their strength.
 
+**A message's files.** Every message in the thread, the writes' answers and the `desk` topic's
+`message` carry `attachments`: `{ id, name, size, mime, state }`, in the order they were sent. Show
+each under its message by name and size. `pending` is a file the scan has not cleared yet: show it
+greyed, "being checked", with no open action. An infected file is never listed. Opening one →
+`GET …/conversations/{id}/attachments/{attachmentId}/link` → `{ url, expiresAt, expiresInSeconds,
+variant }`: open `url` at once, in a new tab, without a session. Never store it or put it in a page
+others see: it is good for a few minutes and opens the file for whoever holds it. Ask for a
+fresh link on every click. A note's files are the desk's alone and open the same way. A 404
+`media.media_not_found` is a file that is not on this conversation, is not scanned yet, or was
+found infected: say "This file can't be opened", and refresh the thread. A link opened after the
+operator left the team or lost the conversation is a 404 `media.private_link_invalid`. The operator
+cannot attach a file of their own yet: offer no attach button in the composer.
+
 The writes (#182 C5b):
 
 - **Reply and note**: `POST …/messages { body, visibility, clientMessageId, basedOnSeq, setStatus? }`.
@@ -1049,12 +1062,17 @@ The writes (#182 C5b):
   requester wrote meanwhile; show the new messages and offer "send anyway" (`force: true`). A new
   `clientMessageId` per composed message, kept across retries: a retry answers 200 with the same
   message. A note's own author may change it for ten minutes (`PATCH …/messages/{mid}`); a public
-  reply never. `helpdesk:moderate` redacts (`…/redact { reason }`), which cannot be undone: confirm it.
+  reply never. `helpdesk:moderate` redacts (`…/redact { reason }`), which cannot be undone: confirm it,
+  and say in the confirmation that the message's files go with its text (a photo of a card or of an
+  identity document is the usual reason). The answer has no body and no files; a file link the
+  panel still holds for it stops opening (404 `media.private_link_invalid`), so drop it.
 - **Ownership**: `…/claim` (a 409 `helpdesk.already_claimed` means somebody was quicker: refresh the
   row; on a waiting chat it is the pickup, and a 409 `helpdesk.over_capacity` with
   `details: { load, capacity }` means the operator serves their chat limit: say "finish a chat
   first"), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
-  needs a note. Offer only `helpdesk:work` holders of the destination team as assignees.
+  needs a note. Fill the assignee picker from `GET /admin/helpdesk/operators?conversationId={id}`
+  (with `departmentId` when the team changes, #183): whoever it lists, the assignment accepts, and
+  anyone else is the 422 `helpdesk.assignee_not_eligible`, so offer exactly those rows.
 - **Fields**: `PATCH /conversations/{id} { tags }` and `PATCH /tickets/{conversationId} { status,
 priority, subject }`, each with `If-Match` (the conversation's `version`, the ticket's
   `updatedAt`); a 409 `helpdesk.conflict` means somebody else changed it: reload and re-apply.
@@ -1086,10 +1104,18 @@ A live chat (#183 D6), shown when the conversation's `session` is not null:
   had already ended (the visitor, the idle sweep): refresh. The conversation stays open for
   `helpdesk_chat_reopen_minutes`, so the thread stays writable and "convert to ticket" stays
   offered; show "chat ended" rather than moving it out of the list.
-- **Transfer**: `POST …/transfer { toAgentId? , toDepartmentId?, note }`, the note required. Offer
-  as agents only those the panel sees available (ONLINE and present); a 422
-  `helpdesk.transfer_target_unavailable` on the field means they went away meanwhile: ask for
-  another. The answer is `{ transfer }`, not the conversation: after a transfer to a team the
+- **Transfer**: `POST …/transfer { toAgentId? , toDepartmentId?, note }`, the note required. The
+  dialog's list is `GET /admin/helpdesk/operators?conversationId={id}` (with `departmentId` for an
+  agent on another team, #183): a row per operator who may work it there, with a status dot
+  (`status`, `present`), a load bar (`chat.load` of `chat.limit`, and whether the limit is their own,
+  the team's or the default 3, `chat.limitSource`), and `takesChatNow`. Offer only rows with
+  `takesChatNow: true` and grey the rest ("away", "absent", "at their limit"); for a team, offer it
+  when `team.takesChatNow` is true. Those flags are the transfer's own tests, so an offered row is
+  taken; a 422 `helpdesk.transfer_target_unavailable` on the field means they went away meanwhile:
+  refresh the list and ask for another. The bar is the limit routing, a claim and the transfer all
+  count, so a row shown full is never `takesChatNow`. To go past the limit, a lead assigns
+  (`POST …/assign`), which does not count it: offer that, not the transfer, for a full row. The list
+  is paged (`page`, `pageSize`, `total`), by name; it gives no address and no phone. The answer is `{ transfer }`, not the conversation: after a transfer to a team the
   operator is not on, close the conversation's tab (the next read would be a 404).
 - **Convert to ticket**: `POST …/convert-to-ticket { subject, priority? }` → 201, the conversation
   with its ticket. Offer it on a chat with no ticket, ended or not; while the chat is live, to the
@@ -1103,7 +1129,7 @@ for "mine". Each topic answers to the same predicate as the REST reads, so a ref
 conversation the panel could not open either. Every write above is said there after it commits, the
 operator's own included: apply an event by `seq`, and keep the REST answer for the row being edited.
 A `message` event with `truncated: true` is read again by REST; `message_updated` replaces a message
-already shown (a note's edit, a redaction, which then has no body). Nothing is live where `realtime`
+already shown (a note's edit, a redaction, which then has no body and no files). Nothing is live where `realtime`
 is off: poll then. `helpdesk_tickets` silences only the requester's thread, never the desk.
 
 ### `helpdesk-agent`
@@ -1113,15 +1139,36 @@ is off: poll then. `helpdesk_tickets` silences only the requester's thread, neve
 `GET /admin/helpdesk/me`; `PUT /admin/helpdesk/me/status { status }` on a switch. While any panel tab
 is open, `POST /admin/helpdesk/me/heartbeat` every `heartbeat.intervalSeconds` (30; a beat lasts 75 s, so a hidden tab's throttled timer keeps the operator present): a 429 means a
 second tab beat first; wait `Retry-After`. Show "connecting" while `status` is `ONLINE` and
-`available` is false. Going `AWAY` keeps what the operator owns: say so beside the switch.
+`available` is false. Going `AWAY` keeps what the operator owns: say so beside the switch. Beside it, the
+operator's live chats against their limit (`chat.load` of `chat.limit`; #183): say whether the limit
+is their own, the team's (each of `departments` has its own `chat`) or the default 3. It is read
+only here: a lead sets it.
 
 ### `helpdesk-settings`
 
-**Nav** a Helpdesk tab of a team's page (`helpdesk:configure`). The routing strategy, a picker of
+**Nav** `engagement.helpdesk_settings` (in `people` where engagement is not composed; #183): a
+Teams tab listing the organisation's teams, each opening these settings, and the same as a Helpdesk
+tab of a team's page (`helpdesk:configure`). The item asks `helpdesk_settings.list`, so a configurer
+who works no queue (no `engagement.helpdesk`) still reaches it. The team list is
+`GET /admin/departments`, which asks `departments.list`: hide the Teams tab without it (no helpdesk
+route lists teams yet). **Rights:** `helpdesk_settings.list` for the item and the widgets; listing
+the teams needs `departments.list`; choosing an operator to set a limit uses the picker
+(`GET /admin/helpdesk/operators`), which needs `helpdesk:work`. The organisation's admin holds all
+three. The routing strategy, a picker of
 `strategies` from `GET /admin/helpdesk/departments/{id}/settings`, saved with
 `PUT …/settings { routingStrategy }`. Explain each: `manual` (agents claim), `round_robin` (the
 available member assigned longest ago), `least_loaded` (the one with the fewest open conversations).
 A 422 `helpdesk.routing_strategy_unknown` means the picker is stale: reload it.
+
+**An operator's own chat limit** (#183), beside the team's "chats per operator": list the team's
+operators from `GET /admin/helpdesk/operators?departmentId={id}` (it asks `helpdesk:work`), each with
+`chat.limit` and where it comes from (`chat.limitSource`: "their own", "the team's", "the default
+3"), and set one with `PUT /admin/helpdesk/operators/{userId}/chat-limit { maxConcurrentChats }`
+(1 to 100; empty sends null, which falls back to the team's, else 3, for routing, a claim and a
+transfer alike). It is the operator's limit in the
+whole organisation, whatever team a chat comes from: say so. Only `helpdesk:configure` sets it, so
+a lead with `helpdesk:assign` alone sees it read only. A 404 `helpdesk.operator_not_found` means
+they can no longer work the helpdesk here: reload the list.
 
 ### `helpdesk-canned-replies`
 
@@ -1140,8 +1187,8 @@ message already sent keeps its words.
 
 ### `helpdesk-widgets`
 
-**Nav** a Widgets tab of the helpdesk's settings (`helpdesk:configure`), wherever the `helpdesk`
-module runs (#183 D2). A list from `GET /admin/helpdesk/widgets` (`state`, `q`, `sort=name`), each
+**Nav** a Widgets tab of `engagement.helpdesk_settings`, the helpdesk's settings
+(`helpdesk:configure`), wherever the `helpdesk` module runs (#183 D2). A list from `GET /admin/helpdesk/widgets` (`state`, `q`, `sort=name`), each
 row with its `state` badge (`active`, `inactive`, `revoked`). A form for `POST` and `PATCH
 /admin/helpdesk/widgets/{id}`: the name; the sites (`allowedOrigins`, one exact `https://` origin a
 line, at most 20: say that `https://www.shop.example` and `https://shop.example` are two sites, and

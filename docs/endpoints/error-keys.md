@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1671 keys.
+1672 keys.
 
 ## kernel (756)
 
@@ -1570,7 +1570,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |
 
-## helpdesk (58)
+## helpdesk (59)
 
 | Key                                    | Status | Code                  |
 | -------------------------------------- | ------ | --------------------- |
@@ -1609,6 +1609,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.not_message_author`          | 403    | `FORBIDDEN`           |
 | `helpdesk.note_not_editable`           | 409    | `CONFLICT`            |
 | `helpdesk.office_hours_invalid`        | 422    | `VALIDATION_FAILED`   |
+| `helpdesk.operator_not_found`          | 404    | `NOT_FOUND`           |
 | `helpdesk.origin_not_allowed`          | 403    | `FORBIDDEN`           |
 | `helpdesk.over_capacity`               | 409    | `CONFLICT`            |
 | `helpdesk.rate_limited`                | 429    | `RATE_LIMITED`        |

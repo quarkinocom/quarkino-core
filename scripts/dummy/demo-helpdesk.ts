@@ -71,7 +71,7 @@ import { inDeskTransaction } from "../../src/repositories/helpdesk/desk-write.re
  *
  * ## It lasts between two looks
  *
- * The sweeps run on this data like on any other (`demo-helpdesk-sweeps.test.ts`
+ * The sweeps run on this data like on any other (`test/integration/demo-instance.test.ts`
  * proves an hour of them changes nothing):
  *
  * - the **waiting chat** comes from a widget whose offline messages wait as

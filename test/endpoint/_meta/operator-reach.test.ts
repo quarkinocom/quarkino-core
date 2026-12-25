@@ -146,7 +146,7 @@ const BY_EXEMPTION: Record<string, Row> = {
     control: "access-check",
     via: ["findVisibleConversation", "insertOnBehalfConversation"],
     reason:
-      "the files of the one public message the publisher says on its conversation's thread (#182 C9): a message of the conversation the operator reached through `findVisibleConversation`, or of the one `insertOnBehalfConversation` made in the acting organisation.",
+      "the files of the one public message the publisher says on its conversation's thread (#182 C9), and of the messages the desk reads or writes back: messages of the conversation the operator reached through `findVisibleConversation`, or of the one `insertOnBehalfConversation` made in the acting organisation.",
   },
   "automation.repository.ts → spendByCurrencySince": {
     control: "instance-wide",
@@ -521,7 +521,36 @@ const BY_EXEMPTION: Record<string, Row> = {
  * delete it — the ratchet is what stops a known defect from outliving its fix
  * as a comment.
  */
+/** Why a redaction's file removal reaches the media layer's unscoped reads. */
+const REDACTED_FILES =
+  "the assets are those the redaction just took off one message of a conversation `writable` resolved in the operator's reach (D-011 §4.5): `detachMessageFiles` answers the asset ids of that message's own attachment rows, and the media layer's guarded delete (`removeHelpdeskFiles`) reads each one by id only to remove it, its relations and its twins counted so a file something else still holds is kept. Nothing is answered to the operator.";
+
 const OPERATOR_REACHED: Record<string, Row> = {
+  "POST src/routes/helpdesk/admin-conversations.routes.ts /conversations/:id/messages/:mid/redact → src/repositories/helpdesk/lifecycle.repository.ts → detachMessageFiles":
+    {
+      control: "access-check",
+      via: "writable",
+      reason:
+        "takes the attachment rows of the one message the redaction just updated, on a conversation `writable` resolved in the operator's reach (D-011 §4.5); keyed by that message's id, inside the redaction's transaction.",
+    },
+  "POST src/routes/helpdesk/admin-conversations.routes.ts /conversations/:id/messages/:mid/redact → asset.repository.ts → findAssetById":
+    {
+      control: "access-check",
+      via: "writable",
+      reason: REDACTED_FILES,
+    },
+  "POST src/routes/helpdesk/admin-conversations.routes.ts /conversations/:id/messages/:mid/redact → asset.repository.ts → assetRelationUsages":
+    {
+      control: "access-check",
+      via: "writable",
+      reason: REDACTED_FILES,
+    },
+  "POST src/routes/helpdesk/admin-conversations.routes.ts /conversations/:id/messages/:mid/redact → asset.repository.ts → countOtherAssetsWithChecksum":
+    {
+      control: "access-check",
+      via: "writable",
+      reason: REDACTED_FILES,
+    },
   "POST orders.routes.ts /:id/coupons/:code/release → coupon-release.service.ts → releaseOrderCoupon":
     {
       control: "access-check",

@@ -111,7 +111,9 @@ three answers in one email; a receipt (step 2) that covers them means no email.
 
 **Order and time.** A retried reply is answered before the ticket moves, and if two race, the
 append's unique index rolls the loser back, its ticket event with it: a retry never reopens twice.
-A signed file link is checked again when opened; a file moved onto a note since stops opening.
+A signed file link is checked again when opened; a file moved onto a note since stops opening,
+and so does a file whose message the team redacted: a redaction takes the message's files with it,
+and the thread lists them no more (`message_updated` says so, with `attachments: []`).
 
 **Can it be taken back.** No; a sent message stays.
 

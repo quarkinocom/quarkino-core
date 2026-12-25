@@ -84,6 +84,10 @@ const NO_FILTERS: Readonly<Record<string, string>> = {
     "the people of one organisation (#222), who are no table: a row is put together from what " +
     "each module's records say of a person. It declares its own sorts, by those dates and the " +
     "name, and a search; a field of the account is exactly what it may not filter by.",
+  "helpdesk/admin-operators.routes.ts → /operators":
+    "who may take one conversation or one team's work (#183): the team's members, or the " +
+    "organisation's operators, narrowed by the assignment's own test, so no table; ordered by " +
+    "name, and a date or a sort over people a dialog picks from would answer no question.",
   "helpdesk/requester.routes.ts → /tickets":
     "a person's own helpdesk tickets (#182 C6), newest activity first, with the one filter a " +
     "requester has a use for: what they are told the status is. A person has a handful of " +

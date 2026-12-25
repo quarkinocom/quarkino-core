@@ -15,6 +15,7 @@ import {
   writeTags,
 } from "../../../repositories/helpdesk/desk-write.repository.js";
 import { findOperatorName } from "../../../repositories/helpdesk/desk.repository.js";
+import { detachMessageFiles } from "../../../repositories/helpdesk/lifecycle.repository.js";
 import {
   AppError,
   ConflictError,
@@ -51,6 +52,8 @@ import { noticeAppended } from "../notify/dispatcher.js";
 import type { OperatorScope } from "./operator-scope.js";
 import type { BULK_ACTION_NAMES } from "../../../models/helpdesk/admin-conversations.schemas.js";
 import { fillFromCannedReply } from "../canned/canned-reply.service.js";
+import { attachmentsOfMessages } from "../requester/attachments.service.js";
+import { removeHelpdeskFiles } from "../lifecycle/files.js";
 
 /**
  * The operator desk's writes on a conversation (#182 C5b, D-011 §9.1).
@@ -148,10 +151,13 @@ async function auditIntervention(
 
 const messageNotFound = () => new NotFoundError({ messageKey: "helpdesk.message_not_found" });
 
-/** A message as the desk answers it: the thread's fields, a staff author by name only. */
+/** A message as the desk answers it: the thread's fields, a staff author by name only, its files. */
 async function messageView(m: HelpdeskMessageRow) {
   const authorId = staffAuthorId(m);
-  const author = authorId ? await findOperatorName(authorId) : null;
+  const [author, files] = await Promise.all([
+    authorId ? findOperatorName(authorId) : null,
+    attachmentsOfMessages([m.id]),
+  ]);
   return {
     id: m.id,
     seq: m.seq,
@@ -169,6 +175,7 @@ async function messageView(m: HelpdeskMessageRow) {
     rev: m.rev,
     editedAt: m.editedAt,
     redactedAt: m.redactedAt,
+    attachments: files.get(m.id) ?? [],
     createdAt: m.createdAt,
   };
 }
@@ -340,6 +347,17 @@ export async function editNote(
  * good; the row, its two sequence numbers and who redacted it stay (D-011
  * §4.5). Irreversible: a redacted message, or an event (no text), is 409
  * `helpdesk.message_not_redactable`, and no edit gives a body back.
+ *
+ * 🔒 Its files go with the text, in the same transaction: a redaction is how
+ * a photo of a card or an identity document is taken back. Once the rows are
+ * gone no message carries the file, so the helpdesk's door refuses it to every
+ * reader, a link already minted included (the kernel asks the door again when
+ * a link is opened). After the commit each asset is removed as a purge removes
+ * one (`removeHelpdeskFiles`), unless something else still holds it: another
+ * message filed under the same asset keeps it, and reads it as before. A file
+ * still waiting for its scan goes too; a verdict that arrives later finds no
+ * asset, or no message to show it on. The audit entry counts the files, and
+ * never names one.
  */
 export async function redactMessage(
   scope: OperatorScope,
@@ -351,10 +369,13 @@ export async function redactMessage(
   const { conversation, elsewhere } = await writable(scope, id, "moderation");
   const message = await findConversationMessage(conversation.id, messageId);
   if (!message) throw messageNotFound();
-  const redacted = await inDeskTransaction((tx) =>
-    redactMessageBody(tx, conversation.id, message.id, scope.userId),
-  );
-  if (!redacted) throw new ConflictError({ messageKey: "helpdesk.message_not_redactable" });
+  const done = await inDeskTransaction(async (tx) => {
+    const row = await redactMessageBody(tx, conversation.id, message.id, scope.userId);
+    return row ? { row, files: await detachMessageFiles(tx, row.id) } : null;
+  });
+  if (!done) throw new ConflictError({ messageKey: "helpdesk.message_not_redactable" });
+  const { row: redacted, files } = done;
+  await removeHelpdeskFiles(files.assetIds, "helpdesk: the message was redacted", "redaction");
   await recordAudit(
     {
       actorId: scope.userId,
@@ -368,6 +389,8 @@ export async function redactMessage(
         visibility: redacted.visibility,
         authorType: redacted.authorType,
         reason,
+        // How many files went with it; their names stay out of the log.
+        files: files.count,
         ...(elsewhere ? { actingOrganizationId: scope.orgId } : {}),
       },
     },

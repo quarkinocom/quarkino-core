@@ -1,0 +1,20 @@
+meta {
+  name: Who may take a conversation, or a team's work
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/admin/helpdesk/operators
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/helpdesk/operators
+  Tier: authenticated-read · Auth: admin
+}

@@ -46,6 +46,10 @@ A message carries its author as `{ id, firstName, lastName }` when an operator w
 
 **Not applicable.** `round-trip`, `conflict`: a read. `locale`: messages are what people wrote. `pii` beyond S9: what people wrote is the content an operator is there to read. `feature-gate`: held by the list's S11. `ratelimit`: the admin surface's general limit.
 
+## Each message's files
+
+Every message carries `attachments`: its files in the order they were sent, in the requester's own shape (`id`, `name`, `size`, `mime`, `state`), read in one query for the page. `pending` is a file the scan has not cleared. An infected one, or one whose scan failed, is never listed. A note's files are listed beside the note, for the desk alone. A file opens by `GET …/attachments/{attachmentId}/link`. All of this is proved in `test/endpoint/admin/helpdesk/conversation-attachment-link.test.ts` (the messages' S1–S3, the desk's realtime event included).
+
 ## The audit of a cross-organisation read
 
 A read through `helpdesk:oversee@all_orgs` of another organisation's thread writes one audit entry per request, as the detail does (`read: messages`, the conversation and its organisation named); a read in the acting organisation writes nothing. Proved in `test/endpoint/admin/helpdesk/cross-organization-audit.test.ts` (S2, S3).

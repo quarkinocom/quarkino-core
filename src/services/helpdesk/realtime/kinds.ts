@@ -78,6 +78,19 @@ const kind = (key: string, description: string, change: Partial<StreamKind>): St
     ...change,
   } as StreamKind);
 
+/** A message's files, as both sides list them: an infected one is never listed. */
+const MESSAGE_FILES = {
+  type: "array",
+  maxItems: 20,
+  items: object({
+    id: ID,
+    name: { type: "string", maxLength: 255 },
+    size: { type: "integer", minimum: 0 },
+    mime: { type: "string", maxLength: 255 },
+    state: { type: "string", enum: ["available", "pending"] },
+  }),
+} as const;
+
 const THREAD_MESSAGE = object(
   {
     id: ID,
@@ -93,17 +106,7 @@ const THREAD_MESSAGE = object(
     redacted: { type: "boolean" },
     // The body was cut to fit the stream; the client reads the message by REST.
     truncated: { type: "boolean" },
-    attachments: {
-      type: "array",
-      maxItems: 20,
-      items: object({
-        id: ID,
-        name: { type: "string", maxLength: 255 },
-        size: { type: "integer", minimum: 0 },
-        mime: { type: "string", maxLength: 255 },
-        state: { type: "string", enum: ["available", "pending"] },
-      }),
-    },
+    attachments: MESSAGE_FILES,
     // Only on the requester's own messages: what their client sent it with.
     clientMessageId: NULLABLE_ID,
     createdAt: AT,
@@ -170,6 +173,8 @@ const DESK_MESSAGE = object(
     event: { anyOf: [{ type: "object", maxProperties: 32 }, { type: "null" }] },
     channel: { type: "string", maxLength: 64 },
     clientMessageId: NULLABLE_ID,
+    // Its files (an optional property, so no reader of the earlier shape breaks).
+    attachments: MESSAGE_FILES,
     createdAt: AT,
   },
   [

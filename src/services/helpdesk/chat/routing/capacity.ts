@@ -24,11 +24,26 @@ type Tx = Prisma.TransactionClient;
 /** The limit when neither the operator nor the team names one (`shared-foundations.md` §9). */
 export const DEFAULT_CHAT_CAPACITY = 3;
 
+/** Where a limit comes from: the operator's own, the team's, or {@link DEFAULT_CHAT_CAPACITY}. */
+export type ChatLimitSource = "own" | "team" | "default";
+
 export interface ChatRoom {
   /** ACTIVE chats they serve in the organisation now. */
   load: number;
   /** The most they may serve at once. */
   capacity: number;
+  /** Which of the three the limit is (#183: the picker and the agent's status say so). */
+  source: ChatLimitSource;
+}
+
+/** The limit, and where it comes from, for an own limit and a team's (null: none set). */
+export function chatLimitOf(
+  own: number | null | undefined,
+  team: number | null | undefined,
+): { capacity: number; source: ChatLimitSource } {
+  if (own !== null && own !== undefined) return { capacity: own, source: "own" };
+  if (team !== null && team !== undefined) return { capacity: team, source: "team" };
+  return { capacity: DEFAULT_CHAT_CAPACITY, source: "default" };
 }
 
 /** Each operator's load and limit for a chat of `departmentId` (null: no team). */
@@ -45,14 +60,17 @@ export async function chatRoomsOf(
       ? Promise.resolve(null)
       : findTeamChatSettings(db, organizationId, departmentId),
   ]);
-  const teamLimit = team?.maxConcurrentChats ?? DEFAULT_CHAT_CAPACITY;
   return new Map(
-    userIds.map((id) => [id, { load: load.get(id) ?? 0, capacity: own.get(id) ?? teamLimit }]),
+    userIds.map((id) => [
+      id,
+      { load: load.get(id) ?? 0, ...chatLimitOf(own.get(id), team?.maxConcurrentChats) },
+    ]),
   );
 }
 
 /** Whether there is room for one more. */
-export const hasRoom = (room: ChatRoom): boolean => room.load < room.capacity;
+export const hasRoom = (room: Pick<ChatRoom, "load" | "capacity">): boolean =>
+  room.load < room.capacity;
 
 /**
  * Refuse, with 409 `helpdesk.over_capacity`, a chat for an operator already

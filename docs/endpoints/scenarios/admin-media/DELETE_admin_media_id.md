@@ -66,7 +66,7 @@ DELETE /admin/media/{id}              → 409 "That file is used in 1 place(s)�
 DELETE /admin/media/{id}?force=true   → 204
 GET /content/{type}/{slug}     after  → fields.hero = null          ← resolved away, not a dead link
 GET /media/{id}/webp                  → 404 { code: "NOT_FOUND" }
-audit_logs                            → media.deleted { forced: true, attachments: 1, originalName: "a.png" }
+audit_logs                            → media.force_deleted { forced: true, attachments: 1, cause: "operator", originalName: "a.png" }
 ```
 
 `fields.hero: null` is the assertion that matters. The entry's JSON still holds the asset id — it is

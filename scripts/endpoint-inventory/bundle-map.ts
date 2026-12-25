@@ -4774,4 +4774,68 @@ export const BUNDLES: BundleDef[] = [
       "A banned visitor's open connection ends at its next recheck.",
     ],
   },
+  {
+    // Its own bundle rather than T30.240's area claim, which holds ten, the cap.
+    id: "T30.258",
+    title: "The helpdesk desk's files: a message's files and the link that opens one",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link"],
+    routes: ["src/routes/helpdesk/admin-conversations.routes.ts"],
+    focus:
+      "The operator sees the files a customer sent (ADR D-011 §9.4): every message the desk reads " +
+      "carries them, and one opens by the kernel's short-lived signed link, minted through the " +
+      "helpdesk's door. The scenario class is A DOOR ASKED TWICE: the link is decided again when " +
+      "it is opened, so access withdrawn between the mint and the click closes it; a note's file " +
+      "opens for the desk and never for the requester; an unscanned or infected file opens for " +
+      "nobody; another conversation's file is the 404 of a missing one.",
+    extraAcs: [
+      "A link minted before the operator left the team is the dead link's 404 when opened.",
+      "A file of a sibling conversation the operator may also see does not open on this one.",
+      "The desk's realtime message event carries the files through the layer's own schema.",
+    ],
+  },
+  {
+    id: "T30.259",
+    title: "Who can take this: the transfer's and the assignment's picker",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /admin/helpdesk/operators"],
+    routes: ["src/routes/helpdesk/admin-operators.routes.ts"],
+    focus:
+      "The operators of the acting organisation who may take a conversation or a team's work " +
+      "(#183). The scenario class is AGREEMENT: the picker decides nothing of its own, so every " +
+      "operator it offers is accepted by the assignment, its `takesChatNow` is the transfer's " +
+      "answer, and one it leaves out is refused, proved by sending the action for each.",
+    extraAcs: [
+      "Every operator listed is accepted by `POST …/assign`; one left out is its 422.",
+      "`takesChatNow` equals the transfer's answer, at and under a limit; `team.takesChatNow` the team transfer's.",
+      "Another organisation's operator is never listed, even with a row on this organisation's team.",
+      "Names only: no address and no phone.",
+    ],
+  },
+  {
+    id: "T30.260",
+    title: "An operator's own chat limit",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["PUT /admin/helpdesk/operators/{userId}/chat-limit"],
+    routes: ["src/routes/helpdesk/admin-operators.routes.ts"],
+    focus:
+      "How many live chats one operator serves at once in an organisation (#183), which routing " +
+      "has read since D5 and nothing set. The scenario class is THE LIMIT IS WHAT IS COUNTED: a " +
+      "value set here is what a claim's 409 counts against, null falls back to the team's, and a " +
+      "lead of one organisation reaches no operator of another.",
+    extraAcs: [
+      "At the limit a claim is 409 `helpdesk.over_capacity`; raised, the claim is taken.",
+      "Null falls back to the team's limit, and `GET /admin/helpdesk/me` says which applies.",
+      "A lead of one organisation setting it for another's operator is 404, and B's is untouched.",
+    ],
+  },
 ];

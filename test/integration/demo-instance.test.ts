@@ -705,6 +705,40 @@ describe("the demo instance (T62.6)", () => {
     for (const email of addresses) expect(email).toMatch(/\.example$/);
   });
 
+  it("opens a seeded file on the desk by the operator's link, as the panel's thread will", async () => {
+    const files = await prisma.attachment.findMany({
+      where: { ownerType: HELPDESK_MESSAGE_OWNER_TYPE },
+      select: { assetId: true, ownerId: true },
+    });
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const message = await prisma.helpdeskMessage.findUniqueOrThrow({
+        where: { id: file.ownerId },
+        select: { conversationId: true },
+      });
+      const thread = await app.inject({
+        method: "GET",
+        url: `/admin/helpdesk/conversations/${message.conversationId}/messages`,
+        headers: { cookie },
+      });
+      expect(thread.statusCode, thread.body.slice(0, 200)).toBe(200);
+      const listed = (
+        thread.json() as { messages: { attachments?: { id: string; state: string }[] }[] }
+      ).messages.flatMap((m) => m.attachments ?? []);
+      expect(
+        listed.find((a) => a.id === file.assetId)?.state,
+        "the desk does not list the file",
+      ).toBe("available");
+      const link = await app.inject({
+        method: "GET",
+        url: `/admin/helpdesk/conversations/${message.conversationId}/attachments/${file.assetId}/link`,
+        headers: { cookie },
+      });
+      expect(link.statusCode, link.body.slice(0, 200)).toBe(200);
+      expect((link.json() as { url: string }).url).toMatch(/^\/media\/private\//);
+    }
+  });
+
   it("gives the login the runner prints a desk of its own: a queue, a ticket, a reply", async () => {
     const admin = await prisma.user.findUniqueOrThrow({ where: { email: DEMO_ADMIN_EMAIL } });
     const scope = (await operatorScopeIn(admin.id, ROOT_ORGANIZATION_ID))!;

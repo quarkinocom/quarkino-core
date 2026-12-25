@@ -86,6 +86,8 @@ const OPEN: Readonly<Record<string, string>> = {
   "POST /admin/upload-policies/{id}/simulate": "writes nothing.",
   "PUT /admin/dashboard/layout": "the caller's own dashboard.",
   "PUT /admin/helpdesk/me/status": "the caller's own availability, in the organisation.",
+  "PUT /admin/helpdesk/operators/{userId}/chat-limit":
+    "an operator of the organisation, in the organisation (`operatorScopeIn`).",
   "PUT /admin/navigation/preferences": "the caller's own menu.",
 };
 
@@ -156,6 +158,7 @@ const READS: Readonly<Record<string, string>> = {
   "/admin/form-fields/{id}/forms": "to make a form.",
   "/admin/helpdesk/conversations/counts": "conversations the operator reaches.",
   "/admin/helpdesk/me": "the caller.",
+  "/admin/helpdesk/operators": "the organisation's own operators who may work its helpdesk.",
   "/admin/i18n/coverage": "the organisation's own entries.",
   "/admin/i18n/translation-memory/": "the organisation's own units.",
   "/admin/i18n/translation-memory/savings": "the organisation's own units.",

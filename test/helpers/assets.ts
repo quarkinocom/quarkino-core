@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { prisma } from "./db.js";
 
 /**
@@ -26,4 +27,34 @@ export async function anAssetIn(
     },
   });
   return row.id;
+}
+
+/**
+ * The media layer's audit entry for a deletion the system made (a redaction,
+ * a purge, an erasure, a person taking their own file back): it says why and
+ * describes the file by type and size, and never names it.
+ *
+ * The entry is required first: a missing entry would also hold no name, and
+ * would pass a bare "no name" check for a deletion that never happened.
+ */
+export async function expectUnnamedMediaDeletion(
+  assetId: string,
+  cause: "owner" | "redaction" | "purge" | "erasure",
+  file: { mimeType: string; sizeBytes: number },
+): Promise<Record<string, unknown>> {
+  const entry = await prisma.auditLog.findFirst({
+    where: { targetId: assetId, action: { in: ["media.deleted", "media.force_deleted"] } },
+  });
+  expect(entry, `the deletion of asset ${assetId} left no media.deleted entry`).not.toBeNull();
+  const metadata = entry!.metadata as Record<string, unknown>;
+  expect(metadata, `the media.deleted entry does not say why, or what the file was`).toMatchObject({
+    cause,
+    mimeType: file.mimeType,
+    sizeBytes: file.sizeBytes,
+  });
+  expect(
+    metadata,
+    `the media.deleted entry of a ${cause} names the file it deleted: ${JSON.stringify(metadata)}`,
+  ).not.toHaveProperty("originalName");
+  return metadata;
 }

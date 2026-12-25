@@ -99,12 +99,21 @@ realtime reset.
    first, notes marked `INTERNAL`, with `lastSeq` and `hasMore`. An operator's message names them
    (`author`); a requester's message has `author: null`, and the panel names them by the
    conversation's `requesterName`. Scrolling back → `?beforeSeq=<first shown>`; after a
-   reconnect → `?afterSeq=<last seen>` until `hasMore` is false.
+   reconnect → `?afterSeq=<last seen>` until `hasMore` is false. Each message carries its files
+   (`attachments`: `id`, `name`, `size`, `mime`, `state`), as the requester's thread lists them:
+   `pending` until the scan clears one, an infected one never listed. A note's files are listed
+   beside the note, for the desk alone.
+   Opening one → `GET …/attachments/{attachmentId}/link` → a signed link (`url`, `expiresAt`,
+   `expiresInSeconds`, `variant`), good for a few minutes (`media_private_link_ttl_seconds`), which
+   opens without a session. A note's file opens here; the requester never reaches it. The link
+   is asked again when it is opened: an operator who has left the team, lost the assignment or
+   had their membership suspended since gets the 404 of a dead link, and so does anyone once the
+   message is redacted, whose files go with its text ([desk writes](helpdesk-desk-writes.md), J5).
 3. As the thread is shown → `POST …/receipts { readSeq: <last shown> }` → 204.
 4. While it is open, it stays current by itself → subscribe `helpdesk.desk:<id>`, beside their
    `helpdesk.agent:<org id>_<their id>` and one `helpdesk.queue:<team id>` per team
    ([real-time](../../realtime.md#the-helpdesk)): every message, notes included, as `message` by
-   `seq`, a requester's with `author: null` as on REST; who has it and its tags as `conversation`;
+   `seq`, a requester's with `author: null` as on REST, with its files as REST lists them; who has it and its tags as `conversation`;
    the ticket as `ticket`. They are let in by the
    same rule as step 1, in the conversation's organisation: what step 1 answers 404 the socket
    refuses (`rt.denied`), and a grant taken away loses the topic within 90 s.
@@ -120,13 +129,17 @@ conversation's fall to what came after it.
 | A `readSeq` older than the one stored           | 204, nothing lowered                  | Nothing changes                                                                | —                 |
 | A `readSeq` past the last message               | 204, held at `lastSeq`                | Nothing changes                                                                | —                 |
 | A `limit` over 100                              | 400 `REQUEST_VALIDATION`              | —                                                                              | A client bug      |
+| A file not yet scanned, or found infected       | 404 `media.media_not_found`           | The file stays marked "being checked", or is not listed at all                 | Wait for the scan |
+| A file of another conversation, or none         | 404 `media.media_not_found`           | "Not found"                                                                    | —                 |
+| A file link opened after access was withdrawn   | 404 `media.private_link_invalid`      | "This link has expired"                                                        | Back to the queue |
 | A seller's operator, a signed-in customer       | 200, the conversation's own details   | The name the customer gave; no email or phone unless they gave this seller one | —                 |
 | An operator of the instance, the same customer  | 200, the account behind the gaps      | The account's email, phone and language                                        | —                 |
 
 **What else changes.** One read-state row of the operator's own, and no event. Opening or reading
 another organisation's conversation through `helpdesk:oversee@all_orgs` writes one audit entry per
 request, naming the conversation and its organisation (D-011 §8.1); a read in the acting
-organisation writes none.
+organisation writes none. A link to one of that conversation's files writes one more, `read:
+attachment`; opening the link writes nothing more.
 
 **Order and time.** Two tabs posting receipts at once leave the higher one. A colleague's receipt
 never moves this operator's `unread`.
@@ -230,12 +243,13 @@ so a closed tab does not leave a typist on the other side.
 
 ## Operations told here
 
-| Operation                                          | Journey | Scenario document                                                                                     |
-| -------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `GET /admin/helpdesk/conversations/counts`         | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_counts.md)       |
-| `GET /admin/helpdesk/conversations`                | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations.md)              |
-| `GET /admin/helpdesk/conversations/{id}`           | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_id.md)           |
-| `GET /admin/helpdesk/conversations/{id}/messages`  | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_id_messages.md)  |
-| `POST /admin/helpdesk/conversations/{id}/receipts` | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_receipts.md) |
-| `POST /admin/helpdesk/conversations/{id}/presence` | J3      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_presence.md) |
-| `POST /admin/helpdesk/conversations/{id}/typing`   | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_typing.md)   |
+| Operation                                                                | Journey | Scenario document                                                                                                         |
+| ------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/helpdesk/conversations/counts`                               | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_counts.md)                           |
+| `GET /admin/helpdesk/conversations`                                      | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations.md)                                  |
+| `GET /admin/helpdesk/conversations/{id}`                                 | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_id.md)                               |
+| `GET /admin/helpdesk/conversations/{id}/messages`                        | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_id_messages.md)                      |
+| `GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link` | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_conversations_id_attachments_attachmentId_link.md) |
+| `POST /admin/helpdesk/conversations/{id}/receipts`                       | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_receipts.md)                     |
+| `POST /admin/helpdesk/conversations/{id}/presence`                       | J3      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_presence.md)                     |
+| `POST /admin/helpdesk/conversations/{id}/typing`                         | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_typing.md)                       |

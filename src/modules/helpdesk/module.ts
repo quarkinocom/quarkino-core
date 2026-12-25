@@ -33,6 +33,7 @@ import adminHelpdeskGuestLinkRoutes from "../../routes/helpdesk/admin-guest-link
 import adminHelpdeskWidgetRoutes from "../../routes/helpdesk/admin-widgets.routes.js";
 import adminHelpdeskChatRoutes from "../../routes/helpdesk/admin-chat.routes.js";
 import adminHelpdeskBanRoutes from "../../routes/helpdesk/admin-bans.routes.js";
+import adminHelpdeskOperatorRoutes from "../../routes/helpdesk/admin-operators.routes.js";
 import { defineModule } from "../define.js";
 import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
 import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
@@ -67,6 +68,8 @@ export const helpdeskModule = defineModule({
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskChatRoutes },
     // #183 D9: the organisation's visitor bans.
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskBanRoutes },
+    // #183: who may take a conversation, for the transfer and the assignment.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskOperatorRoutes },
 
     // #182 C6: a requester's own tickets, signed in and as a guest.
     { scope: "me", prefix: "/me/helpdesk", feature: "helpdesk_tickets", plugin: requesterRoutes },

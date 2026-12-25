@@ -859,6 +859,8 @@ export const AuditAction = {
   HelpdeskVisitorBanned: "helpdesk.visitor.banned",
   /** #183 D9 — an operator lifted a visitor's ban. */
   HelpdeskVisitorUnbanned: "helpdesk.visitor.unbanned",
+  /** #183 — a lead set an operator's own chat limit in the organisation: before and after (null: the team's). */
+  HelpdeskOperatorChatLimitUpdated: "helpdesk.operator.chat_limit_updated",
 } as const;
 
 /**

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import type { Job } from "bullmq";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,6 +69,7 @@ vi.mock("../../src/services/helpdesk/realtime/state-events.js", async (importOri
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { expectUnnamedMediaDeletion } = await import("../helpers/assets.js");
 const { setFeature } = await import("../helpers/features.js");
 const { expectError } = await import("../helpers/contract.js");
 const { asUser } = await import("../helpers/actors.js");
@@ -325,6 +328,12 @@ describe("an erasure of a requester", () => {
       "We have sent a replacement.",
     ]);
     expect(await goneFromTheStore(receipt)).toEqual(GONE);
+    // The media layer's entry for her file says it was an erasure, and what
+    // kind of file it was; it does not keep its name.
+    await expectUnnamedMediaDeletion(receipt.id, "erasure", {
+      mimeType: "application/pdf",
+      sizeBytes: 4,
+    });
 
     const revoked = await prisma.helpdeskVisitor.findUniqueOrThrow({ where: { id: visitor.id } });
     expect(revoked.userId).toBeNull();
@@ -808,6 +817,12 @@ describe("retention of a closed conversation (item 5, 6f)", () => {
     expect(await prisma.helpdeskConversation.count({ where: { id: old.id } })).toBe(0);
     expect(await goneFromTheStore(sent)).toEqual(GONE);
     expect(await goneFromTheStore(unsent)).toEqual(GONE);
+    for (const purged of [sent, unsent]) {
+      await expectUnnamedMediaDeletion(purged.id, "purge", {
+        mimeType: "application/pdf",
+        sizeBytes: 4,
+      });
+    }
     expect(
       (await prisma.helpdeskConversation.findMany({ select: { id: true } }))
         .map((row) => row.id)
@@ -879,6 +894,48 @@ describe("retention of a closed conversation (item 5, 6f)", () => {
 // ---------------------------------------------------------------------------
 // 6d. The guest backstop
 // ---------------------------------------------------------------------------
+
+describe("files an earlier redaction left (20270208090300_helpdesk__redact_files)", () => {
+  /** The migration's statement, run as `migrate deploy` runs it. */
+  const runMigration = () =>
+    prisma.$executeRawUnsafe(
+      readFileSync(
+        join("prisma/migrations/20270208090300_helpdesk__redact_files/migration.sql"),
+        "utf8",
+      ).replace(/^--.*$/gm, ""),
+    );
+
+  it("unlinks a redacted message's files and no other; the asset then goes with its conversation's purge", async () => {
+    const org = await organization();
+    const c = await ticketed(org.id, { requesterEmail: "g@example.test" });
+    const redacted = await message(c.id, { body: "my card", authorType: "REQUESTER" });
+    await prisma.helpdeskMessage.update({
+      where: { id: redacted.id },
+      data: { body: null, redactedAt: new Date() },
+    });
+    const kept = await message(c.id, { body: "the receipt", authorType: "REQUESTER" });
+    const card = await file(org.id, c.id, redacted.id);
+    const receipt = await file(org.id, c.id, kept.id);
+
+    expect(await runMigration()).toBe(1);
+    expect(
+      await prisma.attachment.count({ where: { assetId: card.id } }),
+      "the redacted message still holds its file after the migration",
+    ).toBe(0);
+    expect(await prisma.attachment.count({ where: { assetId: receipt.id } })).toBe(1);
+    // A second run finds nothing: `migrate deploy` never runs it twice, but a half-applied one is retried.
+    expect(await runMigration()).toBe(0);
+
+    await prisma.helpdeskConversation.update({
+      where: { id: c.id },
+      data: { isOpen: false, closedAt: daysAgo(800) },
+    });
+    await runAllPurgeJobs();
+    expect(await goneFromTheStore(card), "the unlinked file outlived its conversation").toEqual(
+      GONE,
+    );
+  });
+});
 
 describe("the backstop for open guest conversations (6d)", () => {
   /** An open guest conversation whose last message is this many days old. */

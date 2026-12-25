@@ -706,6 +706,7 @@ export const ERROR_KEYS: readonly string[] = [
   "helpdesk.not_message_author",
   "helpdesk.note_not_editable",
   "helpdesk.office_hours_invalid",
+  "helpdesk.operator_not_found",
   "helpdesk.origin_not_allowed",
   "helpdesk.over_capacity",
   "helpdesk.rate_limited",

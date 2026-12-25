@@ -4225,6 +4225,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "helpdesk.operator_not_found",
+      "unit": "helpdesk",
+      "statuses": [404],
+      "codes": ["NOT_FOUND"]
+    },
+    {
       "key": "helpdesk.origin_not_allowed",
       "unit": "helpdesk",
       "statuses": [403],

@@ -632,12 +632,37 @@ export function getMediaUsages(id: string): Promise<AssetUsage[]> {
   return usagesOf(id);
 }
 
+/**
+ * Who, or what, deleted an asset; it decides what the audit entry keeps.
+ *
+ * - `operator`: somebody chose to delete this file from the media library, by
+ *   hand or in a batch. The entry names the file: "who deleted our logo" is
+ *   what the entry is for.
+ * - `owner`: the person the file belongs to took it back (a customer deleting
+ *   their own pending case document).
+ * - `redaction`: a moderator took a message back, its files with it.
+ * - `purge`: a retention rule or the orphan purge removed it on schedule.
+ * - `erasure`: the person it belongs to was erased.
+ *
+ * Every cause but `operator` deletes somebody's private file, often because
+ * it must be forgotten: a file name such as `passport-sara.jpg` left in the
+ * audit log would undo the deletion that wrote it. Those entries keep the
+ * asset's id (the target), its type and size, and the cause; never the name.
+ */
+export type MediaDeleteCause = "operator" | "owner" | "redaction" | "purge" | "erasure";
+
 export interface DeleteMediaOptions {
   /** Proceed despite the usages, and record who chose to. */
   force?: boolean;
   actorId?: string | null;
   /** Why the system, not a person, deleted it: the scheduled orphan purge says so (#158). */
   reason?: string;
+  /**
+   * Only `operator` writes the file's name into the audit entry. Omitted, the
+   * name is not written: forgetting to say who deleted a person's file must
+   * not leave its name behind.
+   */
+  cause?: MediaDeleteCause;
 }
 
 /**
@@ -748,8 +773,13 @@ export async function deleteMedia(
     targetId: id,
     metadata: {
       attachments: attached,
-      originalName: asset.originalName,
       forced: attached > 0,
+      ...(options.cause ? { cause: options.cause } : {}),
+      // The name only for the operator's own delete from the library; every
+      // other entry describes the file without naming it (see `MediaDeleteCause`).
+      ...(options.cause === "operator"
+        ? { originalName: asset.originalName }
+        : { mimeType: asset.mimeType, sizeBytes: asset.sizeBytes }),
       ...(options.reason ? { reason: options.reason } : {}),
     },
   });

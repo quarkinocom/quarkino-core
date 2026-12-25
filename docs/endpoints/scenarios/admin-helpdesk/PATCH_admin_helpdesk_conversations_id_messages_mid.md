@@ -34,3 +34,5 @@ A public reply has been read by the requester; changing it would change what the
 | S9  | no session                                               | 401 `UNAUTHORIZED`                                                            | unauth     |
 
 **Not applicable.** `forbidden`: `helpdesk:work` is who writes a note, and S5 is the author rule. `pii`: the author by name only, as the post. `locale`, `list`, `ratelimit`: none. The realtime `message_updated` event is C9's.
+
+**The note's files.** The edited note is answered with its files (`attachments`, the desk's shape), which the edit leaves as they were. That is proved in `test/endpoint/admin/helpdesk/conversation-attachment-link.test.ts` (the messages' S2): a note with a file, corrected, answers the file.
