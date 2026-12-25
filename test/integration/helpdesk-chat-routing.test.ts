@@ -37,6 +37,7 @@ const {
   sessionOf,
   stored,
   team,
+  ticketOn,
   widgetVisitor,
 } = await import("../helpers/helpdesk-desk.js");
 
@@ -610,7 +611,8 @@ describe("offline (§4.4)", () => {
     const { visitor: queued } = await widgetVisitor(a.id, "queued_chat");
     const kept = await queuedChat(a.id, { departmentId: t.id, visitorId: queued.id });
     expect((await runChatOfflineSweep(new Date())).looked).toBe(0);
-    expect(await runChatOfflineSweep(later)).toEqual({ looked: 1, converted: 0 });
+    // A queued_chat widget's chat is not the sweep's at all: its read leaves it out.
+    expect(await runChatOfflineSweep(later)).toEqual({ looked: 0, converted: 0 });
     expect((await sessionOf(kept.id)).state).toBe("QUEUED");
 
     // Somebody is there, only at their limit: the queue waits.
@@ -621,6 +623,60 @@ describe("offline (§4.4)", () => {
     const waiting = await queuedChat(a.id, { departmentId: t.id });
     expect((await runChatOfflineSweep(later)).converted).toBe(0);
     expect((await sessionOf(waiting.id)).state).toBe("QUEUED");
+  });
+
+  it("one organisation's chats the sweep passes over hold up no other's: B's chat becomes its ticket", async () => {
+    // A is the organisation whose id Postgres sorts first, so its chats came first.
+    const [first, second] = [await organization(), await organization()];
+    const sorted = await prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM organizations WHERE id IN (${first.id}, ${second.id}) ORDER BY id LIMIT 1`;
+    const [a, b] = sorted[0]!.id === first.id ? [first, second] : [second, first];
+
+    const ta = await team(a.id);
+    await settings(a, ta.id, { routingStrategy: "manual", maxConcurrentChats: 1 });
+    const { visitor: waits } = await widgetVisitor(a.id, "queued_chat");
+    const passedOver = [];
+    for (let i = 0; i < 2; i += 1) {
+      passedOver.push(await queuedChat(a.id, { departmentId: ta.id, visitorId: waits.id }));
+    }
+    // A team with somebody at their limit: its queue waits its turn.
+    const full = await team(a.id);
+    await settings(a, full.id, { routingStrategy: "manual", maxConcurrentChats: 1 });
+    const x = await operator(app, a, ["helpdesk:work"], [full]);
+    await available(a, x.id);
+    await claim(undefined, (await queuedChat(a.id, { departmentId: full.id })).id, {
+      by: { userId: x.id },
+    });
+    for (let i = 0; i < 2; i += 1) {
+      passedOver.push(await queuedChat(a.id, { departmentId: full.id }));
+    }
+
+    const tb = await team(b.id);
+    const due = await queuedChat(b.id, { departmentId: tb.id });
+    const later = new Date(Date.now() + CHAT_OFFLINE_GRACE_MS + 1000);
+
+    // Fewer conversions in a run than A has chats waiting.
+    const result = await runChatOfflineSweep(later, { limit: 3 });
+    expect(result.converted).toBe(1);
+    expect(await sessionOf(due.id)).toMatchObject({ state: "ENDED", endedBy: "converted" });
+    expect(await prisma.helpdeskTicket.count({ where: { conversationId: due.id } })).toBe(1);
+    for (const chat of passedOver) expect((await sessionOf(chat.id)).state).toBe("QUEUED");
+  });
+
+  it("a conversion that throws does not stop the chats after it", async () => {
+    const a = await organization();
+    const t = await team(a.id);
+    const broken = await queuedChat(a.id, {
+      departmentId: t.id,
+      queuedAt: new Date(Date.now() - 60_000),
+    });
+    const due = await queuedChat(a.id, { departmentId: t.id });
+    // A ticket already on the conversation: opening its offline ticket throws.
+    await ticketOn(broken, "NEW", 99);
+    const later = new Date(Date.now() + CHAT_OFFLINE_GRACE_MS + 1000);
+    expect((await runChatOfflineSweep(later)).converted).toBe(1);
+    expect((await sessionOf(due.id)).state).toBe("ENDED");
+    expect((await sessionOf(broken.id)).state).toBe("QUEUED");
   });
 
   it("the sweep does not convert a waiting chat only because the office hours closed", async () => {

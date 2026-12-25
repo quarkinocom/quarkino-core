@@ -185,8 +185,11 @@ the deactivation's `department.update` entry carries `reassignedTo` and `moved`.
 agent answered), writes an internal `chat_offline` event with the reason, and is routed as a ticket.
 No message is copied.
 
-**Order and time.** The offline sweep runs every minute (`helpdesk.chat-offline`). A conversion and an
-agent taking the chat meet at the conversation's row lock: one wins, the other does nothing.
+**Order and time.** The offline sweep runs every minute (`helpdesk.chat-offline`). It asks a queue at
+a time whether anybody is left, and reads chats only from the queues nobody is: another
+organisation's chats that wait (a full team's, a `queued_chat` widget's), however many, hold up none
+of these. At most 500 conversions a run; one that fails is logged and the rest go on. A conversion
+and an agent taking the chat meet at the conversation's row lock: one wins, the other does nothing.
 
 **Can it be taken back.** A ticket is not a chat again.
 
