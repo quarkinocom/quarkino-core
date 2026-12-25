@@ -19,7 +19,9 @@ import {
  *
  * - **The token comes from the header only** (rule 3). The controller reads
  *   `X-Helpdesk-Visitor` and nothing else; every route's query and body are
- *   closed schemas with no `token`, so a token there is a 400, never a door.
+ *   closed schemas with no `token`, so beside a header a token there is a
+ *   400, never a door; with no header it is never read at all (the one 401,
+ *   decided before the body).
  * - **A session counts only from the instance's own pages** (rule 2). The
  *   controller passes `sessionUserId` only for a request with no `Origin` (no
  *   browser page: an app, a server) or one the instance's CORS list names

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueueMocks } from "../../helpers/queue-mocks.js";
@@ -46,7 +47,13 @@ const { base, openChat, organization, prefix64, refusalOf, visitorOf, widget, wi
  * refused one and a banned visitor are the one 401 whatever body they sent,
  * never the body's validation details; a visitor the token opens still has
  * its body checked; and the handler takes the visitor the hook resolved
- * rather than resolving it again.
+ * rather than resolving it again. With no token, an unknown key, a known one
+ * and a page off the widget's list are one answer, so the 401 names no widget.
+ *
+ * "Once" is counted at `widget-call.ts`'s bindings (`widgetForPage`,
+ * `resolveVisitor`), on requests that carry no session. An act with a counted
+ * session still reads the token a second time inside `linkVisitorOnSignIn`,
+ * the link's own check in its transaction (D2); this file does not count that.
  */
 
 let app: FastifyInstance;
@@ -61,6 +68,28 @@ beforeEach(async () => {
   await setFeature("helpdesk_chat", true);
   resetWidgetCachesForTests();
 });
+
+/**
+ * Every widget operation the visitor hook guards: each takes the visitor
+ * header, read from the published spec, but the start (`POST …/visitors`),
+ * which mints a token for a caller with none and is not behind the hook.
+ */
+const VISITOR_OPERATIONS: { method: "GET" | "POST"; path: string }[] = (() => {
+  const spec = JSON.parse(readFileSync("docs/endpoints/openapi.json", "utf8")) as {
+    paths: Record<string, Record<string, { parameters?: { in: string; name: string }[] }>>;
+  };
+  const out: { method: "GET" | "POST"; path: string }[] = [];
+  for (const [path, ops] of Object.entries(spec.paths)) {
+    if (!path.startsWith("/helpdesk/widgets/{key}/") || path.endsWith("/visitors")) continue;
+    for (const [method, op] of Object.entries(ops)) {
+      const takesVisitor = (op.parameters ?? []).some(
+        (p) => p.in === "header" && p.name === "x-helpdesk-visitor",
+      );
+      if (takesVisitor) out.push({ method: method.toUpperCase() as "GET" | "POST", path });
+    }
+  }
+  return out;
+})();
 
 /** The 43-character shape of a token nobody was given. */
 const UNKNOWN_TOKEN = "A".repeat(43);
@@ -137,17 +166,32 @@ describe("a caller with no visitor token", () => {
     expect(await written(), "a caller with no token must write nothing").toEqual(before);
   });
 
-  it("🔒 is the one 401 at a widget key nobody has, rather than telling whether the key exists", async () => {
-    const ip = prefix64()(1);
-    const res = await widgetCall(
-      app,
-      "POST",
-      "/helpdesk/widgets/hw_nobodyhasthiskey/conversations",
-      { ip },
-      INVALID_BODY,
-    );
-    expect(res.statusCode).toBe(401);
-    expect(res.json().error.key).toBe("helpdesk.visitor_token_invalid");
+  it("🔒 is the same 401 at an unknown key, a known one and a page off the list: no widget oracle", async () => {
+    expect(VISITOR_OPERATIONS.length, "the spec must list the widget's operations").toBe(13);
+    const { w, chat } = await world();
+    for (const op of VISITOR_OPERATIONS) {
+      const at = (key: string) =>
+        op.path
+          .replace("{key}", key)
+          .replace("/conversations/{id}", `/conversations/${chat.conversation.id}`)
+          .replace("/attachments/{id}", "/attachments/cmz0000000000000000000000");
+      const ask = async (key: string, origin: string | null) =>
+        refusalOf(
+          await widgetCall(app, op.method, at(key), { origin, ip: prefix64()(1) }, undefined),
+        );
+      const known = await ask(w.key, null);
+      expect(known.status, `${op.method} ${op.path}: no token at a known widget`).toBe(401);
+      expect(known.key).toBe("helpdesk.visitor_token_invalid");
+      expect(known.details, `${op.method} ${op.path} leaked details`).toBeUndefined();
+      expect(
+        await ask("hw_nobodyhasthiskey", null),
+        `${op.method} ${op.path}: an unknown key must be answered as a known one`,
+      ).toEqual(known);
+      expect(
+        await ask(w.key, "https://elsewhere.example"),
+        `${op.method} ${op.path}: a page off the list must be answered as one on it`,
+      ).toEqual(known);
+    }
   });
 });
 

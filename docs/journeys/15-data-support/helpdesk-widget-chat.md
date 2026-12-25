@@ -58,7 +58,7 @@ flowchart LR
 | An eleventh new visitor in a minute from one address (an IPv6 /64)      | 429 `helpdesk.visitor_start_limited`                                 | "Try again in a minute"    | Wait                  |
 | The 601st new visitor of this widget in a minute, from any addresses    | 429 `helpdesk.visitor_start_limited`                                 | "Try again in a minute"    | Wait                  |
 | The visitor, its address or its /64 is banned by the organisation       | The 401 above with a token, the 429 above without one, word for word | As above                   | As above              |
-| `token` sent in the body or the query                                   | 400: the field is not allowed                                        | Nothing                    | Use the header        |
+| `token` sent in the body or the query, beside the header                | 400: the field is not allowed (alone, with no header: the 401 above) | Nothing                    | Use the header        |
 
 **What else changes.** Starting writes a visitor row (the token's sha256, never the token; the
 address as a keyed digest). A returning visitor's `lastSeenAt` is written at most every few
