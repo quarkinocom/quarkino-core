@@ -983,7 +983,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 1 · lane L1 public-read · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 1 · lane L1 public-read · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1033,7 +1033,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 1 · lane L1 public-read · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 1 · lane L1 public-read · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1082,7 +1082,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 1 · lane L1 public-read · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 1 · lane L1 public-read · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1131,7 +1131,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 1 · lane L1 public-read · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 1 · lane L1 public-read · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1178,7 +1178,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 💰 Finance
 
-**Current state:** Phase 1 · lane L2 storefront-commerce · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 1 · lane L2 storefront-commerce · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1229,7 +1229,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 1 · lane L1 public-read · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 1 · lane L1 public-read · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1281,7 +1281,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 2 · lane L3 identity · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L3 identity · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1332,7 +1332,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 2 · lane L3 identity · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L3 identity · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1381,7 +1381,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 2 · lane L3 identity · 10 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` and 2 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L3 identity · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1431,7 +1431,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 2 · lane L3 identity · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L3 identity · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1480,7 +1480,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 2 · lane L3 identity · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L3 identity · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1525,7 +1525,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 2 · lane L2 storefront-commerce · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L2 storefront-commerce · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1575,7 +1575,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 💰 Finance
 
-**Current state:** Phase 2 · lane L2 storefront-commerce · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L2 storefront-commerce · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1630,7 +1630,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 2 · lane L2 storefront-commerce · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L2 storefront-commerce · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1678,7 +1678,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 2 · lane L2 storefront-commerce · 6 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` and 1 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L2 storefront-commerce · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1726,7 +1726,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 2 · lane L4 member-services · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L4 member-services · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1772,7 +1772,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 2 · lane L4 member-services · 5 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` and 1 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L4 member-services · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1817,7 +1817,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 2 · lane L4 member-services · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L4 member-services · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1864,7 +1864,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 2 · lane L4 member-services · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L4 member-services · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1909,7 +1909,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 2 · lane L4 member-services · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L4 member-services · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1954,7 +1954,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 2 · lane L4 member-services · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 2 · lane L4 member-services · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2005,7 +2005,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2051,7 +2051,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2098,7 +2098,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2149,7 +2149,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2197,7 +2197,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2248,7 +2248,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2298,7 +2298,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2344,7 +2344,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2394,7 +2394,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2450,7 +2450,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2499,7 +2499,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 8 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/`, 1 reached only from elsewhere in the suite and 2 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2547,7 +2547,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2594,7 +2594,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2644,7 +2644,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2694,7 +2694,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2743,7 +2743,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2793,7 +2793,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2843,7 +2843,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2893,7 +2893,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2943,7 +2943,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2992,7 +2992,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3042,7 +3042,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3092,7 +3092,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3142,7 +3142,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3189,7 +3189,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3235,7 +3235,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3281,7 +3281,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3327,7 +3327,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3377,7 +3377,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3423,7 +3423,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3469,7 +3469,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/`, 2 reached only from elsewhere in the suite and 2 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3519,7 +3519,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` and 2 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3570,7 +3570,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` and 1 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3616,7 +3616,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` and 3 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3661,7 +3661,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3711,7 +3711,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` and 6 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3761,7 +3761,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3809,7 +3809,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3858,7 +3858,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3908,7 +3908,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3955,7 +3955,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L3 identity · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L3 identity · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4002,7 +4002,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L3 identity · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L3 identity · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4045,7 +4045,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4093,7 +4093,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4140,7 +4140,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4193,7 +4193,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4243,7 +4243,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4287,7 +4287,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4333,7 +4333,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4388,7 +4388,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4437,7 +4437,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4488,7 +4488,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4536,7 +4536,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4579,7 +4579,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4635,7 +4635,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4684,7 +4684,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 9 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` and 2 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4740,7 +4740,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4792,7 +4792,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4845,7 +4845,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4901,7 +4901,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4950,7 +4950,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -4997,7 +4997,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5053,7 +5053,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5105,7 +5105,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 3 · lane L1 public-read · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L1 public-read · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5156,7 +5156,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` and 2 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5201,7 +5201,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5251,7 +5251,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5300,7 +5300,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` and 5 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5355,7 +5355,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L2 storefront-commerce · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L2 storefront-commerce · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5398,7 +5398,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 8 endpoints. Every one already has a scenario document. 8 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5460,7 +5460,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5514,7 +5514,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L1 public-read · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L1 public-read · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5561,7 +5561,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 5 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` and 1 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5615,7 +5615,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` and 4 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5670,7 +5670,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L2 storefront-commerce · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L2 storefront-commerce · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5723,7 +5723,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` and 5 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5776,7 +5776,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5822,7 +5822,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5867,7 +5867,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L2 storefront-commerce · 1 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L2 storefront-commerce · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5912,7 +5912,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L2 storefront-commerce · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L2 storefront-commerce · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5960,7 +5960,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 💰 Finance
 
-**Current state:** Phase 3 · lane L2 storefront-commerce · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L2 storefront-commerce · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6005,7 +6005,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6059,7 +6059,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6111,7 +6111,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` and 4 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6164,7 +6164,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 7 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6215,7 +6215,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L2 storefront-commerce · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L2 storefront-commerce · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6261,7 +6261,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6303,7 +6303,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6349,7 +6349,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6393,7 +6393,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6438,7 +6438,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6484,7 +6484,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 1 endpoints. Every one already has a scenario document. No test file in the suite reaches any of them — this bundle writes the first.
+**Current state:** Phase 3 · lane L5 content-back-office · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6526,7 +6526,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L4 member-services · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L4 member-services · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6572,7 +6572,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L4 member-services · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L4 member-services · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6618,7 +6618,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 9 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` and 5 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6671,7 +6671,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L1 public-read · 1 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L1 public-read · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6716,7 +6716,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L3 identity · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L3 identity · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6763,7 +6763,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/`, 1 reached only from elsewhere in the suite and 3 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6815,7 +6815,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` and 1 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6860,7 +6860,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6907,7 +6907,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6951,7 +6951,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -6999,7 +6999,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` and 1 reached only from elsewhere in the suite — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7045,7 +7045,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L3 identity · 4 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L3 identity · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7090,7 +7090,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` and 1 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7135,7 +7135,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document. 10 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7187,7 +7187,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` and 2 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7233,7 +7233,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 💰 Finance
 
-**Current state:** Phase 3 · lane L2 storefront-commerce · 1 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L2 storefront-commerce · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7275,7 +7275,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` and 3 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7322,7 +7322,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document. 7 already reached by a test under `test/endpoint/` and 3 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7374,7 +7374,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7422,7 +7422,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7476,7 +7476,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` and 1 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7528,7 +7528,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 5 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` and 2 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7575,7 +7575,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7621,7 +7621,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7665,7 +7665,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` and 4 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7713,7 +7713,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` and 8 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7765,7 +7765,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7812,7 +7812,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/`, 4 reached only from elsewhere in the suite and 4 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7869,7 +7869,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` and 5 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7919,7 +7919,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/`, 1 reached only from elsewhere in the suite and 2 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -7962,7 +7962,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8004,7 +8004,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` and 3 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8048,7 +8048,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` and 1 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8090,7 +8090,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 1 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8130,7 +8130,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8170,7 +8170,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8210,7 +8210,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8254,7 +8254,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8295,7 +8295,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 1 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8334,7 +8334,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/`, 2 reached only from elsewhere in the suite and 3 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8382,7 +8382,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` and 5 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8430,7 +8430,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8471,7 +8471,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 1 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8511,7 +8511,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8553,7 +8553,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 3 · lane L1 public-read · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L1 public-read · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8594,7 +8594,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` and 3 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8636,7 +8636,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/`, 3 reached only from elsewhere in the suite and 4 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8685,7 +8685,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document. 4 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8729,7 +8729,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document. 1 reached only from elsewhere in the suite and 8 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8778,7 +8778,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document. 1 reached only from elsewhere in the suite and 9 reached by nothing — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8830,7 +8830,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document. 9 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8879,7 +8879,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document. 6 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 6 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8923,7 +8923,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 1 endpoints. Every one already has a scenario document. 1 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L5 content-back-office · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8962,7 +8962,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 1 endpoints. Every one already has a scenario document. No test file in the suite reaches any of them — this bundle writes the first.
+**Current state:** Phase 3 · lane L7 platform-back-office · 1 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -9001,7 +9001,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L3 identity · 3 endpoints. Every one already has a scenario document. 3 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L3 identity · 3 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -9043,7 +9043,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 5 endpoints. Every one already has a scenario document. 5 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 5 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -9086,7 +9086,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document. 2 already reached by a test under `test/endpoint/` — read those before writing new files. Reaching a path is not covering it: a sweep that asserts one thing about many routes reaches every route it names.
+**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
