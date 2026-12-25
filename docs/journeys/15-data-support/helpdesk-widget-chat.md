@@ -153,7 +153,8 @@ email (the operator is in the chat); one on a ticket follows the ticket's notifi
 **What else changes.** Ending is D6's end (`endChatByRequester`), the one writer of a chat's end:
 it writes a PUBLIC `chat_ended` event to the thread (`by: requester`, `missed`), which the visitor
 reads as "this chat has ended" and the widget as its cue for the rating prompt; ends the session
-(`endedBy`, `missed` when no operator answered in it, its range closed at that event); and leaves
+(`endedBy`, `missed` when no operator answered in it, its range closed at that event); marks the
+visitor as having read that event; and leaves
 the conversation open. D6's idle sweep closes a ticketless conversation once the reopen window has
 passed; until then a message reopens it, after it the visitor starts a new conversation. (Before the
 reconcile of D3 with D6, the widget's end closed the conversation at once.) The rating is stored on the chat session (`ratingUp`, `ratingComment`, `ratedAt`), is part of

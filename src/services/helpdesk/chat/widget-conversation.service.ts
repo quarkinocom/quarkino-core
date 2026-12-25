@@ -555,7 +555,10 @@ export async function endWidgetChat(
     if (!(await latestSession(tx, conversation.organizationId, id))) {
       throw new ConflictError({ messageKey: "helpdesk.not_a_chat" });
     }
-    return endChatByRequester(tx, id);
+    const end = await endChatByRequester(tx, id);
+    // The visitor has read the end they asked for: it leaves them nothing unread.
+    if (end?.event?.publicSeq) await raiseRequesterReadState(id, end.event.publicSeq, tx);
+    return end;
   });
   if (end) await settleChatEnd(end);
   return getWidgetConversation(call, id);

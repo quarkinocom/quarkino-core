@@ -459,6 +459,9 @@ describe("the end and the rating", () => {
       event: { type: "chat_ended", by: "requester", missed: true },
     });
     expect(session.lastSeq).toBe(closing!.seq);
+    // The visitor has read the end they asked for: nothing unread they cannot see.
+    const read = await widgetCall(app, "GET", `${base(w)}/conversations/${id}`, { token: v.token });
+    expect(read.json().unread, "the visitor's own end must leave them nothing unread").toBe(0);
     // Ending twice answers it as it stands, and writes nothing twice.
     const twice = await widgetCall(app, "POST", `${base(w)}/conversations/${id}/end`, {
       token: v.token,
