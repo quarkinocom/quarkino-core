@@ -1,4 +1,4 @@
--- depends-on: 20270112101300_helpdesk__lifecycle
+-- depends-on: 20270204100100_helpdesk__lifecycle
 -- #182 C11 (`ticketing-technical.md` §2.10): the helpdesk's canned replies. One
 -- new table; nothing existing is read or rewritten.
 --
