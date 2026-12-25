@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, InjectOptions } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueueMocks } from "../../helpers/queue-mocks.js";
 
@@ -121,7 +121,10 @@ const VISITOR_OPERATIONS: { method: "GET" | "POST"; path: string }[] = (() => {
 })();
 
 /** A body each operation's schema accepts, so the handler (and the ban) is reached. */
-function requestFor(op: { method: string; path: string }) {
+function requestFor(op: { method: string; path: string }): {
+  headers: Record<string, string>;
+  payload: unknown;
+} {
   const PDF = Buffer.concat([
     Buffer.from("%PDF-1.7\n"),
     Buffer.alloc(64, 0x20),
@@ -175,13 +178,13 @@ describe("every production caller of resolveVisitor", () => {
         .replace("/attachments/{id}", "/attachments/cmz0000000000000000000000");
       const answer = async (token: string) => {
         const req = requestFor(op);
-        const options: Parameters<typeof app.inject>[0] = {
+        const options: InjectOptions = {
           method: op.method,
           url,
           headers: { ...headersOf({ token }), ...req.headers },
           remoteAddress: ip,
         };
-        if (req.payload !== undefined) options.payload = req.payload as never;
+        if (req.payload !== undefined) options.payload = req.payload as InjectOptions["payload"];
         return app.inject(options);
       };
       const unknown = refusalOf(await answer(UNKNOWN_TOKEN));
