@@ -312,6 +312,7 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
           403: errorRef,
           404: errorRef,
           409: errorRef,
+          422: errorRef,
         },
       },
     },

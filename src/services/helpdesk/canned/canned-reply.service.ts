@@ -225,7 +225,7 @@ export async function createCannedReply(
     title: input.title,
     body: input.body,
     createdById: actor.scope.userId,
-  }).catch(shortcutTaken);
+  }).catch((error: unknown) => shortcutTaken(error));
   if (shared) await audit(actor, AuditAction.HelpdeskCannedReplyCreated, row, {}, logger);
   return { cannedReply: cannedReplyView(row, actor) };
 }
@@ -255,7 +255,7 @@ export async function patchCannedReply(
   if (patch.title !== undefined) data.title = patch.title;
   if (patch.body !== undefined) data.body = patch.body;
   if (shared && patch.departmentId !== undefined) data.departmentId = patch.departmentId;
-  const after = await updateCannedReply(actor.scope.orgId, id, data).catch(shortcutTaken);
+  const after = await updateCannedReply(actor.scope.orgId, id, data).catch((error: unknown) => shortcutTaken(error));
   if (shared) {
     const changed = Object.keys(data);
     await audit(
