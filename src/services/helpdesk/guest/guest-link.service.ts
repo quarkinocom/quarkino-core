@@ -3,7 +3,7 @@ import {
   insertGuestLink,
   replaceGuestLink,
   revokeGuestLink,
-  revokeOtherGuestLinks,
+  revokeOlderGuestLinks,
   revokeConversationGuestLinks,
   revokeGuestLinksOfAddress,
   touchGuestLink,
@@ -171,8 +171,9 @@ export async function mintPendingGuestLink(
 }
 
 /**
- * After the send: a delivered email's link becomes the guest's one way in,
- * so every other live link of the conversation is revoked; an email not
+ * After the send: a delivered email's link becomes the guest's way in, so
+ * every live link minted BEFORE it is revoked (a link minted after it belongs
+ * to a send still in flight, which settles on its own); an email not
  * delivered (a duplicate of one already sent, a skip, a refusal) takes its
  * own new link with it, and the links the guest holds stay as they were.
  */
@@ -182,7 +183,7 @@ export async function settleGuestLink(
   now: Date = new Date(),
 ): Promise<void> {
   if (delivered) {
-    await revokeOtherGuestLinks(
+    await revokeOlderGuestLinks(
       pending.organizationId,
       pending.conversationId,
       pending.linkId,

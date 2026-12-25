@@ -34,21 +34,43 @@ export function replaceGuestLink(data: GuestLinkData, now: Date) {
 /**
  * Insert a link and revoke nothing: the first half of the two-step form a
  * reply email uses (#182 C10). The email is sent between the halves, and
- * {@link revokeOtherGuestLinks} or {@link revokeGuestLink} settles it.
+ * {@link revokeOlderGuestLinks} or {@link revokeGuestLink} settles it.
  */
 export function insertGuestLink(data: GuestLinkData) {
   return prisma.helpdeskGuestLink.create({ data, select: { id: true, expiresAt: true } });
 }
 
-/** Revoke the conversation's live links but `keepId`. The number revoked. */
-export async function revokeOtherGuestLinks(
+/**
+ * Revoke the conversation's live links OLDER than `keepId`, once its email was
+ * delivered. The number revoked.
+ *
+ * Only older ones (#182 C11's finding): two sends can overlap, as an
+ * operator's re-send racing a reply's or an auto-solve's email. Each settles
+ * after its own send; had each revoked every link but its own, the second to
+ * settle would end the first's, and with the first settling last, the guest
+ * would hold no live link at all. Revoking only what was minted before leaves
+ * the newest delivered link standing whatever order they settle in. Two
+ * minted in the same millisecond both stay: both were delivered.
+ */
+export async function revokeOlderGuestLinks(
   organizationId: string,
   conversationId: string,
   keepId: string,
   now: Date,
 ): Promise<number> {
+  const kept = await prisma.helpdeskGuestLink.findFirst({
+    where: { id: keepId, organizationId, conversationId },
+    select: { createdAt: true },
+  });
+  if (!kept) return 0;
   const { count } = await prisma.helpdeskGuestLink.updateMany({
-    where: { organizationId, conversationId, revokedAt: null, id: { not: keepId } },
+    where: {
+      organizationId,
+      conversationId,
+      revokedAt: null,
+      id: { not: keepId },
+      createdAt: { lt: kept.createdAt },
+    },
     data: { revokedAt: now },
   });
   return count;
