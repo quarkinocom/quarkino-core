@@ -992,7 +992,8 @@ may drop the proof of its opt-out).
 documents. A download goes through a short token: never a permanent link. The review queue is
 `GET /admin/cases/documents` (experimental, `cases.list`, `?label=`), `status` `pending` by default,
 `approved`, `rejected` or `any`. The download token needs `cases.edit`, the permission that reviews a
-document; status moves and assignment stay `cases.process`. An infected file is 404. A case carries
+document; status moves and assignment stay `cases.process`. An assignee must hold it in the case's organisation, or for
+every organisation: offer that organisation's operators. An infected file is 404. A case carries
 `ownerUserId` beside `ownerEmail`.
 
 ### `helpdesk-desk`
