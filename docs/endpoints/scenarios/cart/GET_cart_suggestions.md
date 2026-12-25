@@ -9,6 +9,8 @@ dependsOn:
 settings: []
 i18n: per-locale
 notes: "🔴 Only the basket's own shop: the pairs and the shared collections cross organisations in the data, and both the candidates and the cards are narrowed to the basket's organisation."
+perf:
+  notBenchable: "to be measured on a quiet machine before rc.3"
 ---
 
 # GET /cart/suggestions — scenarios

@@ -173480,7 +173480,6 @@
         "tags": [
           "cart"
         ],
-        "x-rate-limit-service-read": true,
         "x-rate-limit-tier": "public-unauthenticated"
       }
     },

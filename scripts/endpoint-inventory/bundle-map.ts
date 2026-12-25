@@ -4597,4 +4597,22 @@ export const BUNDLES: BundleDef[] = [
       "No organisation lists, uses or reuses another organisation's canned reply.",
     ],
   },
+  {
+    id: "T30.251",
+    title: "Cart: what goes with a basket",
+    lane: "L2",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /cart/suggestions"],
+    routes: [],
+    focus:
+      "The basket's suggestions: products saved together with its own, then products sharing its " +
+      "collections and brands. The scenario class is WHOSE SHOP: every candidate and every card " +
+      "is the basket's own organisation's, and the basket's lines are never suggested back.",
+    extraAcs: [
+      "A product of another organisation is never suggested, however strongly it is paired.",
+      "An empty basket answers an empty row, not an error.",
+    ],
+  },
 ];
