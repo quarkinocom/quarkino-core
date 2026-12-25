@@ -209,8 +209,10 @@ that does not exist, and one minted before the redaction, by anyone, is the 404 
 file still waiting for its scan goes too. After the commit each file is deleted with its stored
 bytes, unless another message still holds the same file: that message keeps it, and it opens there
 as before. (This closes the gap the desk-files lane recorded: until now the files stayed, listed
-and openable.) The audit entry has the reason and how many files went, never the text or a file's
-name. Redacting again is 409. After the commit the message's earlier events are taken out of its
+and openable.) The audit entry has the reason and `files`, how many files were taken off the
+message (not how many assets were deleted: one another message holds is taken off and kept), never
+the text or a file's name. The media layer's `media.deleted` entry for each asset that is deleted
+does not name it either: it says `cause: "redaction"`, the file's type and size. Redacting again is 409. After the commit the message's earlier events are taken out of its
 `desk` and `thread` logs, so no reconnecting client, from any cursor, is handed the text again;
 then both are told `message_updated` with no body and no files (the thread only for a public
 message). A screen that already showed the text replaces it; a client that
