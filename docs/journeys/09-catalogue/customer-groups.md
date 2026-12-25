@@ -5,6 +5,7 @@ It decides which price list a person is priced from, whether they pay tax, and w
 
 ## Who, and what must be true first
 
+- **Making, changing or removing a group is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Actors.** An operator with `customer_groups.list` and `customer_groups.edit` for the groups; `users.view` and
   `users.edit` for who is in them. They are different jobs: whoever may edit every group may not, by that, move a
   customer. The system, which puts people in a group while a membership lasts.
@@ -143,7 +144,7 @@ never change.
    so a search by the deleted group's key finds nothing (the same gap F-631 closed for price lists).
 6. Missing: who is in a group; moving many (a customer import may, _unverified_); a date by which somebody leaves; a
    word to the customer.
-7. Groups cross organisations: an operator of one shop edits the tiers of another. Decide before a second shop.
+7. **Done (#222):** groups cross organisations, and an operator of one shop no longer edits the tiers of all.
 8. Works well: a person's group is never in the request; idempotent both ways; an in-use refusal with numbers.
 
 ## Operations told here

@@ -4,6 +4,7 @@ Some SMS gateways send codes only in a text approved beforehand: the operator re
 
 ## Who, and what must be true first
 
+- **Setting or removing a pattern is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Operator** with `notifications.view` (read), `.edit` (bind, unbind).
 - The channel is of a provider that sends patterns. Others answer 409.
 - The text was approved at the gateway, in the gateway's own panel.

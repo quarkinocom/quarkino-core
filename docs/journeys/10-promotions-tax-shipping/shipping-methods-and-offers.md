@@ -4,6 +4,7 @@ A method is a way for a purchase to reach its buyer: a courier, a post office, a
 
 ## Who, and what must be true first
 
+- **Making, changing or removing a method is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Visitor**, with nothing. **Delivery manager** with `shipping.list`, `.create`, `.edit`, `.destroy`.
 - The `shipping` feature, for both sides.
 - Sale rules of the product type ([sale rules](../05-content-model/sale-rules.md)): `shipping_active` (on by default), `shipping_allowed_methods` (empty means all).

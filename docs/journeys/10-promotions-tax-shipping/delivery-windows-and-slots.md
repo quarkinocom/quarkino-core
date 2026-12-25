@@ -4,6 +4,7 @@ A method that must be booked has a window (which days) and slots (which hours, a
 
 ## Who, and what must be true first
 
+- **Changing a window or a slot is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Delivery manager** with `shipping.view` (window, availability and the list of slots), `.create`, `.edit`, `.destroy`. The `shipping` feature.
 - A method with `requiresSlot` ([methods](shipping-methods-and-offers.md)). Without that flag the calendar is kept and never asked for.
 - **Who books a seat.** A buyer at the checkout, with `deliverySlotId` and `deliveryDate` ([checkout](../12-buying/checkout.md)), and an operator on a draft ([draft delivery](../11-order-desk/draft-delivery-and-finalising.md)).

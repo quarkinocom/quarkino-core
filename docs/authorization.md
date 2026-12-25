@@ -1320,6 +1320,11 @@ decision, with a test.
   acting for one organisation gets `403` `tax.zones_are_the_instances` on all three; a zone is
   what every organisation's prices resolve against
   (`test/endpoint/admin/tax-reads-and-zone-delete.test.ts`).
+- **What every organisation shares is written by whoever speaks for the instance (#222).** A role, a tax class, a
+  shipping rate, a redirect, a channel: every model `scoped-tables.ts` gives to the instance. The route takes
+  `instanceWrite` (`src/plugins/instance-guard.ts`), and an operator acting for one organisation gets `403`
+  `organization.instance_only`. Older areas answer a key of their own. The few writes that stay open, each with its
+  reason, are the list `OPEN` in `test/endpoint/_meta/instance-writes.test.ts`, which sends every write of the admin.
 - **`stocktake_review:manage` expands to `stocktake.view` and `stocktake.process`.** The person who
   closes a count can look at it (`test/endpoint/admin/stocktakes.test.ts`).
 

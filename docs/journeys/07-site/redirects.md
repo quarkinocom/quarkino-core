@@ -7,6 +7,7 @@ itself when a published page changes its address. Addresses that nobody has a ru
 
 ## Who, and what must be true first
 
+- **Writing, changing, removing or importing a rule is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Editor** with `links.list`, `links.view`, `links.create`, `links.edit`, `links.destroy` (content
   management holds all; the writing level lacks destroy).
 - **Visitor** who asks for an address that no route of the API answers.

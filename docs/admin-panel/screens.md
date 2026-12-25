@@ -49,6 +49,13 @@ took the address meanwhile: ask again with another) or `expired` (ask again). Ta
 - **Inbox**: `/me/notifications`, live through the stream. `/me/inbox` is another list; read both
   scenario documents before choosing.
 
+**What every organisation shares (#222).** For an operator acting in one organisation of several, these screens are read
+only: `roles`, features, tax, shipping (gift packaging is theirs), redirects and broken addresses, menus, customer groups,
+price lists, campaigns, currencies, places and packs, the order workflow, stock reasons, profile fields, terms documents,
+upload policies, notification channels, events, texts and reminders, wallet top-up amounts, service clients, and the
+labels themselves. Show the list and hide its buttons: a write answers 403 `organization.instance_only`. Say once, above the
+list, that it is changed from the instance's own organisation.
+
 ### `global-search`
 
 `GET /admin/search`: grouped hits, filtered by what the operator may see, each with an `adminPath`.

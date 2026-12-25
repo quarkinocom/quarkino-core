@@ -6,6 +6,7 @@ the [redirects](redirects.md) are made from.
 
 ## Who, and what must be true first
 
+- **Dismissing an address, bringing it back or giving it a redirect is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Editor**: `links.list` to see, `links.create` to make a redirect, `links.edit` to dismiss and restore.
 - **Visitor**: asks by GET or HEAD for what does not exist **at the API**. A 404 page drawn by the
   storefront alone is not seen here.

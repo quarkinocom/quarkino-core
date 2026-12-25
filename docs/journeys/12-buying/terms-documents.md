@@ -4,6 +4,7 @@ A text people accept: terms, a privacy notice, house rules. It is written, dated
 
 ## Who, and what must be true first
 
+- **Writing, changing or publishing a document is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Anybody** reads the text in force. **Signed-in person** sees where they stand, and accepts, themselves: an operator visiting as them cannot.
 - **Operator**: `terms_documents.list`, `.view`, `.create`, `.edit`, all carried by `settings:manage`. Documents are the instance's; they have no organisation.
 - No switch.
