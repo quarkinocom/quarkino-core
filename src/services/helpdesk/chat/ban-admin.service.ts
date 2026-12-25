@@ -57,6 +57,8 @@ export interface BanView {
     name: string | null;
     externalId: string | null;
     userId: string | null;
+    /** The site vouched for it with a signed token (#183 D9): `externalId` and `name` are the site's word. */
+    identified: boolean;
   };
   covers: string;
   reason: string | null;
@@ -68,7 +70,7 @@ export interface BanView {
 export function banView(row: BanRow, now: Date = new Date()): BanView {
   return {
     id: row.id,
-    visitor: row.visitor,
+    visitor: { ...row.visitor, identified: row.visitor.externalId !== null },
     covers: row.covers,
     reason: row.reason,
     expiresAt: row.expiresAt?.toISOString() ?? null,

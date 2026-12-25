@@ -56,16 +56,24 @@ const banSchema = {
       type: "object",
       additionalProperties: false,
       description:
-        "The visitor it names. `name` is what the visitor or their site gave; `externalId` the " +
-        "site's id for them at a `jwt` widget; `userId` the account it was linked to, if any.",
+        "The visitor it names. `identified`: the visitor's site vouched for it with a signed " +
+        "token at a `jwt` widget, so `externalId` is the site's id for its user and `name` the " +
+        "site's word; false for an anonymous browser, of which nothing is known but what it typed " +
+        "(a screen says so). `userId` the account it was linked to, if any.",
       properties: {
         id: { type: "string" },
         widgetId: { type: ["string", "null"] },
         name: { type: ["string", "null"] },
         externalId: { type: ["string", "null"] },
         userId: { type: ["string", "null"] },
+        identified: {
+          type: "boolean",
+          description:
+            "True when the site vouched for this visitor (a signed token's `sub`, kept as " +
+            "`externalId`); false for an anonymous browser.",
+        },
       },
-      required: ["id", "widgetId", "name", "externalId", "userId"],
+      required: ["id", "widgetId", "name", "externalId", "userId", "identified"],
     },
     covers: coversSchema,
     reason: { type: ["string", "null"] },

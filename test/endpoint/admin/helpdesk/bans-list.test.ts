@@ -88,6 +88,33 @@ describe("GET /admin/helpdesk/bans — the organisation's visitor bans", () => {
     expect((await list(theirs.headers)).json()).toMatchObject({ bans: [], total: 0 });
   });
 
+  it("S7 200 · round-trip — a site-named visitor is told from an anonymous one (`identified`)", async () => {
+    const org = await organization();
+    const mod = await operator(app, org, ["helpdesk:moderate"]);
+    const anonymous = await banOf(org.id);
+    const site = await prisma.helpdeskVisitor.create({
+      data: {
+        organizationId: org.id,
+        tokenHash: `t-${Math.random()}`,
+        externalId: "site-user-42",
+        name: "Named by the site",
+      },
+    });
+    await prisma.helpdeskBan.create({ data: { organizationId: org.id, visitorId: site.id } });
+    const bans = (await list(mod.headers)).json().bans as {
+      visitor: { id: string; identified: boolean; externalId: string | null };
+    }[];
+    const view = (id: string) => bans.find((b) => b.visitor.id === id)?.visitor;
+    expect(
+      view(site.id),
+      "a visitor the site vouched for (a signed token's `sub`) must read as identified, so the screen does not show the site's name as typed",
+    ).toMatchObject({ identified: true, externalId: "site-user-42", name: "Named by the site" });
+    expect(
+      view(anonymous.visitorId),
+      "an anonymous browser must not read as identified: whatever it says, it typed",
+    ).toMatchObject({ identified: false, externalId: null });
+  });
+
   it("S4 400 · validation — an unknown state", async () => {
     const org = await organization();
     const mod = await operator(app, org, ["helpdesk:moderate"]);

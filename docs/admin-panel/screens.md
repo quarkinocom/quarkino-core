@@ -862,7 +862,9 @@ token. Link the example client (`docs/helpdesk/widget-example/`).
 **Nav** a Bans tab of the helpdesk's settings (`helpdesk:moderate`), and a **Ban** action on a chat
 whose requester is a widget visitor (#183 D9). A list from `GET /admin/helpdesk/bans` (`state`
 `active` or `expired`, `visitorId`, `sort=expiresAt`), each row with the visitor's `name` (or its
-site's `externalId`, or "an anonymous visitor"), what it `covers`, its `reason`, and `expiresAt`
+site's `externalId`, or "an anonymous visitor"; with `visitor.identified` the site vouched for the
+visitor, so show its name as the site's, a badge such as "signed in on your site"; without it,
+nothing is known but what the visitor typed), what it `covers`, its `reason`, and `expiresAt`
 ("until lifted" when null); an `active: false` row is expired and kept until retention takes it. The
 ban form is `POST /admin/helpdesk/bans { visitorId, covers, expiresAt?, reason? }`, with `covers` a
 choice of three: **this visitor** (`visitor`), **and the address it last came from** (`address`),
