@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 386 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 389 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -258,8 +258,12 @@ describe("the kernel's registry, through the slot", () => {
     // #183 D2: + `helpdesk.widget.created`, `.updated`, `.revoked`, `.secret_rotated` and
     // `helpdesk.visitor.linked`, appended after C11's. The 381 before them are held to C11's
     // digest.
-    expect(values).toHaveLength(386);
-    expect(new Set(values).size).toBe(386);
+    //
+    // #183 D6: + `helpdesk.chat.ended`, `helpdesk.conversation.transferred` and
+    // `helpdesk.conversation.converted_to_ticket`, appended after D2's. The 386 before them
+    // are held to D2's digest.
+    expect(values).toHaveLength(389);
+    expect(new Set(values).size).toBe(389);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -395,8 +399,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 381).join("\n")).digest("hex")).toBe(
       "4b66ac1c4048fcf204104a72e056137293ffbc5fd8a6bf75db6340ea6391903c",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 386).join("\n")).digest("hex")).toBe(
       "eac54d266a0e2609b937b34edba36f0d9c0edb59433d2e84a0dab4ff9b32dff9",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "2546efff2751652da892573d7e3c9929066d2fa7ed45e70cc732ef66f57a977f",
     );
   });
 

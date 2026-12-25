@@ -93,4 +93,11 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.search.status.on_hold": "On hold",
   "helpdesk.search.status.solved": "Solved",
   "helpdesk.search.status.closed": "Closed",
+  // #183 D6: a chat's end, transfer and conversion.
+  "helpdesk.chat_not_live": "This conversation has no chat going on now.",
+  "helpdesk.chat_transfer_refused":
+    "This chat is being offered to an agent; it can be transferred once they answer.",
+  "helpdesk.transfer_target_unavailable":
+    "Nobody there can take this chat now: they are offline, away, at their limit or cannot work it. Choose another.",
+  "helpdesk.ticket_exists": "This conversation is a ticket already.",
 };

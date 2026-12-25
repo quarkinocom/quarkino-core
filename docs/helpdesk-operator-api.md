@@ -128,6 +128,9 @@ Two small writes record the operator's own reading and attention. They ask the r
 | `POST /admin/helpdesk/conversations/bulk`                       | in the handler                   | `{ action: assign\|release\|status\|priority\|tag\|spam, ids, params }`: one result per id. Show each failure beside its row, never as one error                                        |
 | `POST /admin/helpdesk/tickets`                                  | `helpdesk_conversations.create`  | A ticket for somebody: `{ requester: { userId } \| { email, name? }, subject, body, visibility, priority?, departmentId?, clientMessageId }`                                            |
 | `PATCH /admin/helpdesk/tickets/{conversationId}`                | `helpdesk_conversations.edit`    | `{ status, priority, subject }`, with `If-Match: "<updatedAt>"`                                                                                                                         |
+| `POST /admin/helpdesk/conversations/{id}/end`                   | `helpdesk_conversations.process` | Ends the live chat the operator serves; with `helpdesk:assign` anybody's, even one still queued. The conversation stays open for the reopen window (`helpdesk_chat_reopen_minutes`)     |
+| `POST /admin/helpdesk/conversations/{id}/transfer`              | in the handler                   | `{ toAgentId?, toDepartmentId?, note? }`: hands the live chat to an agent who can take it now, or back to a team's queue. `helpdesk:assign`, or `helpdesk:work` for the chat one serves |
+| `POST /admin/helpdesk/conversations/{id}/convert-to-ticket`     | `helpdesk_conversations.create`  | `{ subject, … }`: the conversation gains a ticket and keeps its thread; a live chat ends `converted`                                                                                    |
 
 **Concurrency.** A conversation's `version` and a ticket's `updatedAt` are the `If-Match` tokens. A
 409 `helpdesk.conflict` means somebody else changed it: read it again, re-apply, send again. A new
@@ -261,52 +264,56 @@ rule:
 Every error has the standard envelope ([api-contract-standards.md](api-contract-standards.md)); the
 `code` is stable and the `message` is in the request's language.
 
-| Code                                 | Status | Means                                                                                       | What to do                                 |
-| ------------------------------------ | ------ | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `helpdesk.conversation_not_found`    | 404    | No such conversation, or one the operator may not see: the two are one answer               | Show "not found"; drop it from local state |
-| `helpdesk.ticket_not_found`          | 404    | The conversation has no ticket                                                              | Hide the ticket panel                      |
-| `helpdesk.message_not_found`         | 404    | No such message in this conversation                                                        | Reload the thread                          |
-| `helpdesk.closed_read_only`          | 409    | The conversation is closed                                                                  | Show it read only                          |
-| `helpdesk.stale_reply`               | 409    | The requester wrote after `basedOnSeq` (`details.latestSeq`)                                | Show what is new; offer "send anyway"      |
-| `helpdesk.message_id_taken`          | 409    | The `clientMessageId` belongs to another author's message                                   | Make a new id                              |
-| `helpdesk.already_claimed`           | 409    | Somebody took it first                                                                      | Refresh the row                            |
-| `helpdesk.not_assigned_to_you`       | 409    | A release of a conversation that is not the operator's                                      | Refresh the row                            |
-| `helpdesk.conflict`                  | 409    | The `If-Match` token is stale                                                               | Read again, re-apply                       |
-| `helpdesk.invalid_transition`        | 409    | The ticket cannot move to that status                                                       | Offer only the statuses it can take        |
-| `helpdesk.note_not_editable`         | 409    | Not a note, or older than ten minutes                                                       | Hide the edit action                       |
-| `helpdesk.message_not_redactable`    | 409    | An event, or already redacted                                                               | Hide the redact action                     |
-| `helpdesk.transfer_not_allowed`      | 403    | `helpdesk:work` alone may hand over only a chat it serves                                   | Hide "assign" without `helpdesk:assign`    |
-| `helpdesk.cross_organization_write`  | 403    | A write to another organisation's conversation                                              | Show it read only                          |
-| `helpdesk.not_message_author`        | 403    | A note's edit by somebody else                                                              | Hide the edit action                       |
-| `helpdesk.transfer_note_required`    | 422    | A move to another team without a `note`                                                     | Ask why                                    |
-| `helpdesk.assignee_not_eligible`     | 422    | The person may not work it: no `helpdesk:work` there, or no place on its team               | Offer only eligible assignees              |
-| `helpdesk.department_inactive`       | 422    | Not one of the organisation's active teams                                                  | Reload the team picker                     |
-| `helpdesk.requester_not_found`       | 422    | No customer known here has this id (the marketplace rule)                                   | Fall back to a guest address               |
-| `helpdesk.routing_strategy_unknown`  | 422    | No composed strategy has that key                                                           | Reload the picker                          |
-| `helpdesk.canned_reply_not_found`    | 404    | No such canned reply, or one the operator may not use                                       | Reload the picker                          |
-| `helpdesk.canned_shortcut_taken`     | 409    | The shortcut is used by another reply                                                       | Mark the shortcut field                    |
-| `helpdesk.canned_team_needs_shared`  | 422    | A team on a personal reply                                                                  | Ask to share it                            |
-| `helpdesk.canned_reply_too_long`     | 422    | The reply, its placeholders filled, is longer than a message may be                         | Shorten it                                 |
-| `helpdesk.not_a_guest_ticket`        | 422    | A new guest link for a conversation whose requester signs in, or with no address or ticket  | Hide the action                            |
-| `helpdesk.guest_link_not_sent`       | 503    | The new link could not be emailed; the old one still works                                  | Try again later                            |
-| `helpdesk.widget_not_found`          | 404    | No such widget of the organisation                                                          | Reload the list                            |
-| `helpdesk.widget_revoked`            | 409    | A write to a revoked widget                                                                 | Show it read only                          |
-| `helpdesk.widget_config_invalid`     | 422    | Some entries refused, each named by index in the fields                                     | Mark each line                             |
-| `helpdesk.widget_name_blank`         | 422    | No name                                                                                     | Mark the field                             |
-| `helpdesk.widget_department_invalid` | 422    | Not one of the organisation's active teams                                                  | Reload the team picker                     |
-| `helpdesk.widget_origin_invalid`     | 422    | A site that is not one exact `https://` origin                                              | Mark that line                             |
-| `helpdesk.widget_field_duplicate`    | 422    | Two pre-chat fields with one key                                                            | Mark the second                            |
-| `helpdesk.widget_field_options`      | 422    | A select field without choices, or choices on another kind                                  | Mark the field                             |
-| `helpdesk.visitor_token_invalid`     | 401    | The widget's side only: the visitor token opens nothing                                     | The widget starts anew                     |
-| `helpdesk.origin_not_allowed`        | 403    | The widget's side only: a page on a site the widget does not list                           | Add the site to the widget                 |
-| `helpdesk.visitor_linked_elsewhere`  | 409    | The widget's side only: the visitor's chats belong to another account                       | Sign in with that account, or start anew   |
-| `helpdesk.visitor_start_limited`     | 429    | The widget's side only: too many new visitors from one address                              | Wait a minute                              |
-| `helpdesk.over_capacity`             | 409    | A claim of a waiting chat by an operator at their chat limit (`details { load, capacity }`) | Finish a chat first                        |
-| `helpdesk.office_hours_invalid`      | 422    | A team's office hours that do not add up (`fieldParams { issue, at }`)                      | Mark the day                               |
-| `helpdesk.attachment_not_usable`     | 422    | A file named in a message cannot be sent with it                                            | Upload it again                            |
-| `helpdesk.bulk_params_invalid`       | —      | In a bulk's per-id result: the action needs a value it was not given                        | Show it beside the row                     |
-| `helpdesk.rate_limited`              | 429    | Presence posted again within 2 s                                                            | Wait `Retry-After`                         |
-| `helpdesk.heartbeat_too_frequent`    | 429    | A heartbeat within 10 s of another                                                          | Wait `Retry-After`                         |
+| Code                                   | Status | Means                                                                                       | What to do                                 |
+| -------------------------------------- | ------ | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `helpdesk.conversation_not_found`      | 404    | No such conversation, or one the operator may not see: the two are one answer               | Show "not found"; drop it from local state |
+| `helpdesk.ticket_not_found`            | 404    | The conversation has no ticket                                                              | Hide the ticket panel                      |
+| `helpdesk.message_not_found`           | 404    | No such message in this conversation                                                        | Reload the thread                          |
+| `helpdesk.closed_read_only`            | 409    | The conversation is closed                                                                  | Show it read only                          |
+| `helpdesk.stale_reply`                 | 409    | The requester wrote after `basedOnSeq` (`details.latestSeq`)                                | Show what is new; offer "send anyway"      |
+| `helpdesk.message_id_taken`            | 409    | The `clientMessageId` belongs to another author's message                                   | Make a new id                              |
+| `helpdesk.already_claimed`             | 409    | Somebody took it first                                                                      | Refresh the row                            |
+| `helpdesk.not_assigned_to_you`         | 409    | A release of a conversation that is not the operator's                                      | Refresh the row                            |
+| `helpdesk.conflict`                    | 409    | The `If-Match` token is stale                                                               | Read again, re-apply                       |
+| `helpdesk.invalid_transition`          | 409    | The ticket cannot move to that status                                                       | Offer only the statuses it can take        |
+| `helpdesk.note_not_editable`           | 409    | Not a note, or older than ten minutes                                                       | Hide the edit action                       |
+| `helpdesk.message_not_redactable`      | 409    | An event, or already redacted                                                               | Hide the redact action                     |
+| `helpdesk.transfer_not_allowed`        | 403    | `helpdesk:work` alone may hand over only a chat it serves                                   | Hide "assign" without `helpdesk:assign`    |
+| `helpdesk.cross_organization_write`    | 403    | A write to another organisation's conversation                                              | Show it read only                          |
+| `helpdesk.not_message_author`          | 403    | A note's edit by somebody else                                                              | Hide the edit action                       |
+| `helpdesk.transfer_note_required`      | 422    | A move to another team without a `note`                                                     | Ask why                                    |
+| `helpdesk.assignee_not_eligible`       | 422    | The person may not work it: no `helpdesk:work` there, or no place on its team               | Offer only eligible assignees              |
+| `helpdesk.department_inactive`         | 422    | Not one of the organisation's active teams                                                  | Reload the team picker                     |
+| `helpdesk.requester_not_found`         | 422    | No customer known here has this id (the marketplace rule)                                   | Fall back to a guest address               |
+| `helpdesk.routing_strategy_unknown`    | 422    | No composed strategy has that key                                                           | Reload the picker                          |
+| `helpdesk.chat_not_live`               | 409    | No chat is going on in this conversation                                                    | Refresh the conversation                   |
+| `helpdesk.chat_transfer_refused`       | 409    | The chat is offered to an agent who has not answered yet                                    | Wait, then try again                       |
+| `helpdesk.transfer_target_unavailable` | 422    | Nobody there can take a chat now: offline, away, at their limit or unable to work it        | Offer another agent or team                |
+| `helpdesk.ticket_exists`               | 409    | The conversation is a ticket already                                                        | Open the ticket                            |
+| `helpdesk.canned_reply_not_found`      | 404    | No such canned reply, or one the operator may not use                                       | Reload the picker                          |
+| `helpdesk.canned_shortcut_taken`       | 409    | The shortcut is used by another reply                                                       | Mark the shortcut field                    |
+| `helpdesk.canned_team_needs_shared`    | 422    | A team on a personal reply                                                                  | Ask to share it                            |
+| `helpdesk.canned_reply_too_long`       | 422    | The reply, its placeholders filled, is longer than a message may be                         | Shorten it                                 |
+| `helpdesk.not_a_guest_ticket`          | 422    | A new guest link for a conversation whose requester signs in, or with no address or ticket  | Hide the action                            |
+| `helpdesk.guest_link_not_sent`         | 503    | The new link could not be emailed; the old one still works                                  | Try again later                            |
+| `helpdesk.widget_not_found`            | 404    | No such widget of the organisation                                                          | Reload the list                            |
+| `helpdesk.widget_revoked`              | 409    | A write to a revoked widget                                                                 | Show it read only                          |
+| `helpdesk.widget_config_invalid`       | 422    | Some entries refused, each named by index in the fields                                     | Mark each line                             |
+| `helpdesk.widget_name_blank`           | 422    | No name                                                                                     | Mark the field                             |
+| `helpdesk.widget_department_invalid`   | 422    | Not one of the organisation's active teams                                                  | Reload the team picker                     |
+| `helpdesk.widget_origin_invalid`       | 422    | A site that is not one exact `https://` origin                                              | Mark that line                             |
+| `helpdesk.widget_field_duplicate`      | 422    | Two pre-chat fields with one key                                                            | Mark the second                            |
+| `helpdesk.widget_field_options`        | 422    | A select field without choices, or choices on another kind                                  | Mark the field                             |
+| `helpdesk.visitor_token_invalid`       | 401    | The widget's side only: the visitor token opens nothing                                     | The widget starts anew                     |
+| `helpdesk.origin_not_allowed`          | 403    | The widget's side only: a page on a site the widget does not list                           | Add the site to the widget                 |
+| `helpdesk.visitor_linked_elsewhere`    | 409    | The widget's side only: the visitor's chats belong to another account                       | Sign in with that account, or start anew   |
+| `helpdesk.visitor_start_limited`       | 429    | The widget's side only: too many new visitors from one address                              | Wait a minute                              |
+| `helpdesk.over_capacity`               | 409    | A claim of a waiting chat by an operator at their chat limit (`details { load, capacity }`) | Finish a chat first                        |
+| `helpdesk.office_hours_invalid`        | 422    | A team's office hours that do not add up (`fieldParams { issue, at }`)                      | Mark the day                               |
+| `helpdesk.attachment_not_usable`       | 422    | A file named in a message cannot be sent with it                                            | Upload it again                            |
+| `helpdesk.bulk_params_invalid`         | —      | In a bulk's per-id result: the action needs a value it was not given                        | Show it beside the row                     |
+| `helpdesk.rate_limited`                | 429    | Presence posted again within 2 s                                                            | Wait `Retry-After`                         |
+| `helpdesk.heartbeat_too_frequent`      | 429    | A heartbeat within 10 s of another                                                          | Wait `Retry-After`                         |
 
 Two more belong to the requester's side, not the desk: `helpdesk.guest_link_invalid` (401, a guest's
 link that no longer opens a request) and `helpdesk.guest_tickets_off` (403, guests may not open

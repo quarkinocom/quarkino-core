@@ -386,4 +386,7 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.helpdesk.widget.revoked": "ابطال ابزارک گفت‌وگوی پشتیبانی",
   "kernel_audit.helpdesk.widget.secret_rotated": "ساخت دوبارهٔ رمز امضای ابزارک گفت‌وگو",
   "kernel_audit.helpdesk.visitor.linked": "پیوند بازدیدکنندهٔ گفت‌وگو به حساب",
+  "kernel_audit.helpdesk.chat.ended": "پایان گفت‌وگوی زندهٔ پشتیبانی",
+  "kernel_audit.helpdesk.conversation.transferred": "واگذاری گفت‌وگوی پشتیبانی",
+  "kernel_audit.helpdesk.conversation.converted_to_ticket": "تبدیل گفت‌وگوی پشتیبانی به تیکت",
 };

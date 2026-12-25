@@ -150,6 +150,12 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "the helpdesk's chat widgets (#183 D2, ADR D-011) are where a support case starts from a " +
       "site, as the cases routes T30.39 are; the work is tracked on the new tracker's epic #183, which carries its checklist.",
   },
+  "T30.252": {
+    by: "T30.39",
+    reason:
+      "a live chat's end, transfer and conversion to a ticket (#183 D6, ADR D-011) are an " +
+      "operator's handling of a support case, as the cases routes T30.39 are; the work is tracked on the new tracker's epic #183, which carries its checklist.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:

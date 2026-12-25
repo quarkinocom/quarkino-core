@@ -1149,6 +1149,39 @@ export function settingSpecs(): SettingSpec[] {
       value: true,
       isPublic: false,
     },
+    // #183 D6 (livechat-product §5.4), last so no setting above moves: how
+    // long a live chat may go with no message from either side before it ends,
+    // and how long before that end the visitor is warned. Per organisation, as
+    // each runs its own helpdesk.
+    {
+      key: "helpdesk_chat_idle_minutes",
+      group: "helpdesk",
+      label: "Minutes a live chat may go quiet before it ends",
+      type: "NUMBER",
+      value: 30,
+      config: { integer: true, min: 2, max: 1440 },
+      isPublic: false,
+    },
+    {
+      key: "helpdesk_chat_idle_warning_minutes",
+      group: "helpdesk",
+      label: "Minutes before a quiet chat ends that the visitor is warned",
+      type: "NUMBER",
+      value: 5,
+      config: { integer: true, min: 1, max: 60 },
+      isPublic: false,
+    },
+    // #183 D6: how long after a chat ended a visitor's message still continues
+    // the same conversation; after it the conversation closes.
+    {
+      key: "helpdesk_chat_reopen_minutes",
+      group: "helpdesk",
+      label: "Minutes after a chat ends that the visitor's message reopens it",
+      type: "NUMBER",
+      value: 60,
+      config: { integer: true, min: 0, max: 1440 },
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

@@ -1,11 +1,11 @@
 meta {
-  name: Declare the caller ONLINE, AWAY or OFFLINE
+  name: Keep the caller present for routing
   type: http
-  seq: 35
+  seq: 32
 }
 
-put {
-  url: {{baseUrl}}/admin/helpdesk/me/status
+post {
+  url: {{baseUrl}}/admin/helpdesk/me/heartbeat
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/helpdesk/me/status
+  POST /admin/helpdesk/me/heartbeat
   Tier: authenticated-write · Auth: admin
 }

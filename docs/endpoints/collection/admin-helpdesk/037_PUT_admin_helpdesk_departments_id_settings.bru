@@ -1,11 +1,11 @@
 meta {
-  name: Follow a conversation
+  name: Set how a department's helpdesk queue is routed
   type: http
-  seq: 23
+  seq: 37
 }
 
-post {
-  url: {{baseUrl}}/admin/helpdesk/conversations/:id/participants
+put {
+  url: {{baseUrl}}/admin/helpdesk/departments/:id/settings
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/helpdesk/conversations/{id}/participants
+  PUT /admin/helpdesk/departments/{id}/settings
   Tier: authenticated-write · Auth: admin
 }

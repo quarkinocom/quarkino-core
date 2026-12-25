@@ -460,7 +460,7 @@
     {
       "id": "helpdesk-desk",
       "phase": 9,
-      "title": "The helpdesk desk: queues, a conversation, its thread and the operator's writes",
+      "title": "The helpdesk desk: queues, a conversation, its thread, the operator's writes and a live chat's end, transfer and conversion",
       "navigation": "engagement.helpdesk",
       "match": ["/admin/helpdesk/conversations", "/admin/helpdesk/tickets"]
     },

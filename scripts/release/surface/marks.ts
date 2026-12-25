@@ -59,6 +59,9 @@ const HELPDESK_WRITES =
 const HELPDESK_REQUESTER =
   "new with #182, in an opt-in module, and no storefront calls it yet: what a requester's thread and a guest's link carry follow the first portal built on them";
 
+const HELPDESK_CHAT =
+  "the helpdesk's live chat writes (#183 D6) and no panel calls them yet; an accept step for a " +
+  "transfer, and the panel's first live chat screen, may change their bodies and answers";
 const HELPDESK_ROUTING =
   "shipped with #182 C8 and no panel calls it yet; capacity caps, skills, business hours and the SLA lane may add settings to a team, and the heartbeat's cadence may change with the first live desk";
 
@@ -250,6 +253,9 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "PATCH /admin/helpdesk/widgets/{id}": HELPDESK_WIDGETS,
   "DELETE /admin/helpdesk/widgets/{id}": HELPDESK_WIDGETS,
   "POST /admin/helpdesk/widgets/{id}/rotate-secret": HELPDESK_WIDGETS,
+  "POST /admin/helpdesk/conversations/{id}/end": HELPDESK_CHAT,
+  "POST /admin/helpdesk/conversations/{id}/transfer": HELPDESK_CHAT,
+  "POST /admin/helpdesk/conversations/{id}/convert-to-ticket": HELPDESK_CHAT,
 
   "GET /me/helpdesk/tickets": HELPDESK_REQUESTER,
   "POST /me/helpdesk/tickets": HELPDESK_REQUESTER,

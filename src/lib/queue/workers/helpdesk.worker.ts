@@ -4,6 +4,7 @@ import { QueueName } from "../queue-names.js";
 import {
   HELPDESK_AUTO_CLOSE_JOB,
   HELPDESK_CHAT_OFFLINE_JOB,
+  HELPDESK_CHAT_IDLE_JOB,
   HELPDESK_NOTIFY_REQUESTER_JOB,
   HELPDESK_PENDING_AUTO_SOLVE_JOB,
   HELPDESK_NOTIFY_TEAM_JOB,
@@ -19,6 +20,7 @@ import {
   runAutoClose,
   runPendingAutoSolve,
 } from "../../../services/helpdesk/ticket/auto-status.service.js";
+import { runChatIdleSweep } from "../../../services/helpdesk/chat/lifecycle/idle.service.js";
 import { runDepartedSweep } from "../../../services/helpdesk/routing/departed.service.js";
 import { runRouteJob } from "../../../services/helpdesk/routing/routing.service.js";
 import { runChatOfflineSweep } from "../../../services/helpdesk/chat/offline.service.js";
@@ -49,6 +51,9 @@ import {
  *   window (#182 C11).
  * - `helpdesk.chat-offline`, every minute: a waiting chat whose team has
  *   nobody left becomes a ticket (#183 D5).
+ *   (#182 C12).
+ * - `helpdesk.chat-idle`, every minute: a quiet chat's warning and end, and
+ *   the close of one past its reopen window (#183 D6).
  *
  * `concurrency: 1`: a sweep that overlapped itself would publish one row
  * twice. Harmless, since a client de-duplicates by id and `rev`, but noise.
@@ -101,6 +106,10 @@ export async function processHelpdeskJob(job: Job): Promise<void> {
   }
   if (job.name === HELPDESK_CHAT_OFFLINE_JOB) {
     await runChatOfflineSweep();
+    return;
+  }
+  if (job.name === HELPDESK_CHAT_IDLE_JOB) {
+    await runChatIdleSweep();
     return;
   }
   throw new Error(`helpdesk worker: no handler for job "${job.name}"`);

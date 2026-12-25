@@ -1653,6 +1653,9 @@ No entries yet.
 | `helpdesk.widget.revoked`                     | kernel |
 | `helpdesk.widget.secret_rotated`              | kernel |
 | `helpdesk.visitor.linked`                     | kernel |
+| `helpdesk.chat.ended`                         | kernel |
+| `helpdesk.conversation.transferred`           | kernel |
+| `helpdesk.conversation.converted_to_ticket`   | kernel |
 
 ## `clientScopes`
 

@@ -23,6 +23,12 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_setting.group.helpdesk": "میز پشتیبانی",
   "helpdesk_setting.helpdesk_auto_close_days.label":
     "روزهایی که تیکت حل‌شدهٔ پشتیبانی پیش از بسته شدن قابل بازگشایی می‌ماند",
+  "helpdesk_setting.helpdesk_chat_idle_minutes.label":
+    "دقیقه‌هایی که گفت‌وگوی زنده می‌تواند بی‌پیام بماند پیش از آنکه پایان یابد",
+  "helpdesk_setting.helpdesk_chat_idle_warning_minutes.label":
+    "چند دقیقه پیش از پایان گفت‌وگوی بی‌پیام به بازدیدکننده هشدار داده شود",
+  "helpdesk_setting.helpdesk_chat_reopen_minutes.label":
+    "دقیقه‌هایی پس از پایان گفت‌وگو که پیام بازدیدکننده آن را دوباره باز می‌کند",
   "helpdesk_setting.helpdesk_email_delay_seconds.label":
     "ثانیه‌هایی که پاسخ کارشناس پیش از ایمیل به درخواست‌کننده صبر می‌کند",
   "helpdesk_setting.helpdesk_guest_link_days.label":

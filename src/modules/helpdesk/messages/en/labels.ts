@@ -22,6 +22,12 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_setting.group.helpdesk": "Helpdesk",
   "helpdesk_setting.helpdesk_auto_close_days.label":
     "Days a solved helpdesk ticket stays reopenable before it is closed",
+  "helpdesk_setting.helpdesk_chat_idle_minutes.label":
+    "Minutes a live chat may go quiet before it ends",
+  "helpdesk_setting.helpdesk_chat_idle_warning_minutes.label":
+    "Minutes before a quiet chat ends that the visitor is warned",
+  "helpdesk_setting.helpdesk_chat_reopen_minutes.label":
+    "Minutes after a chat ends that the visitor's message reopens it",
   "helpdesk_setting.helpdesk_email_delay_seconds.label":
     "Seconds an agent's answer waits before the requester is emailed",
   "helpdesk_setting.helpdesk_guest_link_days.label":

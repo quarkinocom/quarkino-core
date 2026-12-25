@@ -95,4 +95,11 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.search.status.on_hold": "معلق",
   "helpdesk.search.status.solved": "حل‌شده",
   "helpdesk.search.status.closed": "بسته",
+  // #183 D6: a chat's end, transfer and conversion.
+  "helpdesk.chat_not_live": "در این گفت‌وگو اکنون گفتگوی زنده‌ای در جریان نیست.",
+  "helpdesk.chat_transfer_refused":
+    "این گفتگو در حال پیشنهاد به یک کارشناس است؛ پس از پاسخ او می‌توان آن را منتقل کرد.",
+  "helpdesk.transfer_target_unavailable":
+    "اکنون کسی در آنجا نمی‌تواند این گفتگو را بپذیرد: آفلاین یا دور است، به سقف خود رسیده یا اجازهٔ کار روی آن را ندارد. مقصد دیگری انتخاب کنید.",
+  "helpdesk.ticket_exists": "این گفت‌وگو هم‌اکنون یک تیکت است.",
 };

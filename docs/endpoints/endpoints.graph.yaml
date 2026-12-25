@@ -5658,6 +5658,27 @@ endpoints:
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}
     settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/convert-to-ticket
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/convert-to-ticket
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/end
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/end
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings:
+      - helpdesk_chat_reopen_minutes
   - id: GET /admin/helpdesk/conversations/{id}/messages
     method: GET
     path: /admin/helpdesk/conversations/{id}/messages
@@ -5757,6 +5778,18 @@ endpoints:
     featureFlag: —
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}
+    settings: []
+  - id: POST /admin/helpdesk/conversations/{id}/transfer
+    method: POST
+    path: /admin/helpdesk/conversations/{id}/transfer
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+      - PUT /admin/helpdesk/me/status
+      - POST /admin/helpdesk/me/heartbeat
     settings: []
   - id: POST /admin/helpdesk/conversations/bulk
     method: POST

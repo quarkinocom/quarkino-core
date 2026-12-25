@@ -1,11 +1,11 @@
 meta {
-  name: Keep the caller present for routing
+  name: Create a chat widget
   type: http
-  seq: 29
+  seq: 35
 }
 
 post {
-  url: {{baseUrl}}/admin/helpdesk/me/heartbeat
+  url: {{baseUrl}}/admin/helpdesk/widgets
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/helpdesk/me/heartbeat
+  POST /admin/helpdesk/widgets
   Tier: authenticated-write · Auth: admin
 }

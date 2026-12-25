@@ -387,4 +387,8 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.helpdesk.widget.revoked": "Helpdesk widget revoked",
   "kernel_audit.helpdesk.widget.secret_rotated": "Helpdesk widget secret rotated",
   "kernel_audit.helpdesk.visitor.linked": "Helpdesk visitor linked",
+  "kernel_audit.helpdesk.chat.ended": "Helpdesk chat ended",
+  "kernel_audit.helpdesk.conversation.transferred": "Helpdesk conversation transferred",
+  "kernel_audit.helpdesk.conversation.converted_to_ticket":
+    "Helpdesk conversation converted to ticket",
 };

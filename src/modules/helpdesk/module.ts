@@ -2,6 +2,7 @@ import {
   HELPDESK_AUTO_CLOSE_INTERVAL_MS,
   HELPDESK_PENDING_AUTO_SOLVE_INTERVAL_MS,
   HELPDESK_CHAT_OFFLINE_INTERVAL_MS,
+  HELPDESK_CHAT_IDLE_INTERVAL_MS,
   HELPDESK_REPUBLISH_INTERVAL_MS,
   HELPDESK_RETENTION_INTERVAL_MS,
   HELPDESK_ROUTE_INTERVAL_MS,
@@ -11,6 +12,7 @@ import { QueueName } from "../../lib/queue/queue-names.js";
 import {
   scheduleHelpdeskAutoClose,
   scheduleHelpdeskChatOffline,
+  scheduleHelpdeskChatIdle,
   scheduleHelpdeskDepartedSweep,
   scheduleHelpdeskPendingAutoSolve,
   scheduleHelpdeskRepublish,
@@ -29,6 +31,7 @@ import adminHelpdeskSettingsRoutes from "../../routes/helpdesk/admin-settings.ro
 import adminHelpdeskCannedReplyRoutes from "../../routes/helpdesk/admin-canned-replies.routes.js";
 import adminHelpdeskGuestLinkRoutes from "../../routes/helpdesk/admin-guest-link.routes.js";
 import adminHelpdeskWidgetRoutes from "../../routes/helpdesk/admin-widgets.routes.js";
+import adminHelpdeskChatRoutes from "../../routes/helpdesk/admin-chat.routes.js";
 import { defineModule } from "../define.js";
 import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
 import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
@@ -58,6 +61,8 @@ export const helpdeskModule = defineModule({
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskGuestLinkRoutes },
     // #183 D2: the organisation's chat widgets, their sites and their signing secret.
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskWidgetRoutes },
+    // #183 D6: a live chat's end, transfer and conversion to a ticket.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskChatRoutes },
 
     // #182 C6: a requester's own tickets, signed in and as a guest.
     { scope: "me", prefix: "/me/helpdesk", feature: "helpdesk_tickets", plugin: requesterRoutes },
@@ -135,6 +140,17 @@ export const helpdeskModule = defineModule({
         "a visitor already waiting is owed an answer while the module runs: with nobody left " +
         "to take the chat, it becomes a ticket the team answers when back; with the tickets " +
         "off the sweep converts nothing and the chat waits.",
+    },
+    // #183 D6 (livechat-technical §4.5): a quiet chat's warning and end, and
+    // the close of an ended chat past its reopen window.
+    {
+      key: "helpdesk-chat-idle",
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskChatIdle(HELPDESK_CHAT_IDLE_INTERVAL_MS),
+      alwaysRuns:
+        "a chat already going is owed its end, and an ended one its close, whatever the " +
+        "switches say: a visitor left waiting in a chat nobody will answer, or a conversation " +
+        "left open for ever, is the harm. With no chat going the sweep reads nothing.",
     },
   ],
 });

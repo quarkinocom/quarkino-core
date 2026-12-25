@@ -1050,6 +1050,23 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
 and the dashboard offers the desk's badges as tiles (`dashboard`). A client other than the panel
 reads [the operator API handbook](../helpdesk-operator-api.md).
 
+A live chat (#183 D6), shown when the conversation's `session` is not null:
+
+- **End**: `POST …/end`, no body. Offer it on the chat the operator serves, and to a lead
+  (`helpdesk:assign`) on anybody's, a queued one included. A 409 `helpdesk.chat_not_live` means it
+  had already ended (the visitor, the idle sweep): refresh. The conversation stays open for
+  `helpdesk_chat_reopen_minutes`, so the thread stays writable and "convert to ticket" stays
+  offered; show "chat ended" rather than moving it out of the list.
+- **Transfer**: `POST …/transfer { toAgentId? , toDepartmentId?, note }`, the note required. Offer
+  as agents only those the panel sees available (ONLINE and present); a 422
+  `helpdesk.transfer_target_unavailable` on the field means they went away meanwhile: ask for
+  another. The answer is `{ transfer }`, not the conversation: after a transfer to a team the
+  operator is not on, close the conversation's tab (the next read would be a 404).
+- **Convert to ticket**: `POST …/convert-to-ticket { subject, priority? }` → 201, the conversation
+  with its ticket. Offer it on a chat with no ticket, ended or not; while the chat is live, to the
+  operator serving it or a lead (`helpdesk:assign`), as the end (a 409 `helpdesk.not_assigned_to_you`
+  otherwise); afterwards the ticket's fields replace the chat controls. A 409 `helpdesk.ticket_exists` means somebody converted it first.
+
 **Live** (#182 C9, [realtime.md](../realtime.md#the-helpdesk)): subscribe on `/ws` to
 `helpdesk.desk:<conversationId>` while a conversation is open, `helpdesk.queue:<departmentId>` (or
 `org_<organizationId>` for the unrouted) for the list, and `helpdesk.agent:<organizationId>_<userId>`

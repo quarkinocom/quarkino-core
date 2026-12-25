@@ -849,6 +849,12 @@ export const AuditAction = {
   HelpdeskWidgetSecretRotated: "helpdesk.widget.secret_rotated",
   /** #183 D2 — a signed-in person's widget visitor was linked to their account: how many conversations came with it. */
   HelpdeskVisitorLinked: "helpdesk.visitor.linked",
+  /** #183 D6 — an operator ended a live chat: which session, and whether it was missed. */
+  HelpdeskChatEnded: "helpdesk.chat.ended",
+  /** #183 D6 — a live chat was handed to another agent or team: the places and the session's states, never the note. */
+  HelpdeskConversationTransferred: "helpdesk.conversation.transferred",
+  /** #183 D6 — a chat became a ticket on the same conversation: its number, and the session it ended. */
+  HelpdeskConversationConvertedToTicket: "helpdesk.conversation.converted_to_ticket",
 } as const;
 
 /**

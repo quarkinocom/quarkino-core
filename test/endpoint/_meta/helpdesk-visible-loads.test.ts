@@ -110,6 +110,10 @@ const RESOLVED_WRITERS: Readonly<Record<string, string>> = {
     "#182 C11: the name and number a canned reply's placeholders are filled from, on the conversation the desk write resolved through `writable` first, in its own organisation",
   "src/repositories/helpdesk/requester.repository.ts::findGuestConversationForLink":
     "#182 C11: the guest link the operator's re-send mints, on the conversation the handler resolved through `findVisibleConversation` first",
+  "src/repositories/helpdesk/routing.repository.ts::countOpenOwned":
+    "C8's load count, reached by D6's transfer through `candidatesFor`: how many open conversations each candidate owns, a number that decides who may take the chat and is never answered to the caller",
+  "src/repositories/helpdesk/chat-lifecycle.repository.ts::lockChatConversation":
+    "D6's chat writes (end, transfer, convert, reopen): the row lock they decide under, on the id the handler resolved",
   "src/repositories/helpdesk/notify.repository.ts::findNoticeConversation":
     "C10's notices: the conversation the handler resolved and wrote, read after the commit; nothing of it is answered, and each operator told is held to `canSee` on their own scope",
 };

@@ -154,6 +154,13 @@ describe("the override classification (#153)", () => {
     // Whether a chat visitor who signs in is linked to their account is the
     // widget organisation's answer, as its chat and its customers are its own;
     // the link reads it for the widget's organisation.
+    //
+    // #183 D6 raises it from 51 to 54 with `helpdesk_chat_idle_minutes`,
+    // `helpdesk_chat_idle_warning_minutes` and `helpdesk_chat_reopen_minutes`.
+    // How long a live chat may go quiet, how early its visitor is warned, and
+    // how long after its end a message continues it are the organisation's own
+    // service promise to its visitors; the idle sweep and the reopen read them
+    // for the chat's organisation (`chat/lifecycle/settings.ts`).
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -165,6 +172,9 @@ describe("the override classification (#153)", () => {
       "font_family",
       "governing_law",
       "helpdesk_auto_close_days",
+      "helpdesk_chat_idle_minutes",
+      "helpdesk_chat_idle_warning_minutes",
+      "helpdesk_chat_reopen_minutes",
       "helpdesk_email_delay_seconds",
       "helpdesk_guest_tickets_enabled",
       "helpdesk_intake_forms",

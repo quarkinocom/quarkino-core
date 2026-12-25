@@ -122,6 +122,8 @@ export function makeQueueMocks() {
     HELPDESK_PENDING_AUTO_SOLVE_JOB: "helpdesk.pending-auto-solve",
     scheduleHelpdeskChatOffline: vi.fn(),
     HELPDESK_CHAT_OFFLINE_JOB: "helpdesk.chat-offline",
+    scheduleHelpdeskChatIdle: vi.fn(),
+    HELPDESK_CHAT_IDLE_JOB: "helpdesk.chat-idle",
     unscheduleJob: vi.fn(),
   };
 }

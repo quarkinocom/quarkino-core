@@ -64293,6 +64293,1094 @@
         "x-stability": "experimental"
       }
     },
+    "/admin/helpdesk/conversations/{id}/convert-to-ticket": {
+      "post": {
+        "description": "The conversation gets a ticket (numbered next, OPEN, source `chat`) and keeps its thread: no message is copied. A live session ends (`endedBy: converted`); a chat that already ended converts too. The visitor sees a public `chat_converted` event with the ticket's number; the status move is written as an internal event. A conversation with a ticket is 409 `helpdesk.ticket_exists`; a closed one 409 `helpdesk.closed_read_only`. From then on a visitor's message is a reply on the ticket, never a new chat. 201; audited. Acts in the organisation `X-Organization` names, on a conversation the caller may see there; one outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist. Another organisation's (`helpdesk:oversee@all_orgs`) is 403 `helpdesk.cross_organization_write`, its own operators' to do. Answers the conversation as `GET` does.",
+        "operationId": "convertHelpdeskChatToTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "priority": {
+                    "enum": [
+                      "LOW",
+                      "NORMAL",
+                      "HIGH",
+                      "URGENT"
+                    ],
+                    "type": "string"
+                  },
+                  "subject": {
+                    "maxLength": 250,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "subject"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "conversation": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "assignee": {
+                          "additionalProperties": false,
+                          "description": "An operator, by name only.",
+                          "properties": {
+                            "firstName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "firstName",
+                            "lastName"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "channel": {
+                          "type": "string"
+                        },
+                        "closedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "departmentId": {
+                          "description": "Null: routed to no team.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isOpen": {
+                          "type": "boolean"
+                        },
+                        "isSpam": {
+                          "type": "boolean"
+                        },
+                        "lastAgentMessageAt": {
+                          "description": "The last public reply.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastMessageAt": {
+                          "description": "The last PUBLIC message.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastPreview": {
+                          "description": "Up to 140 characters of the last PUBLIC text; never a note.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastPublicSeq": {
+                          "type": "integer"
+                        },
+                        "lastRequesterMessageAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastSeq": {
+                          "description": "The last `seq`, notes included.",
+                          "type": "integer"
+                        },
+                        "organizationId": {
+                          "description": "The acting organisation's, except for an operator who oversees every one.",
+                          "type": "string"
+                        },
+                        "readSeq": {
+                          "description": "How far the caller has read, in `seq` (`POST …/receipts`); 0 before they have.",
+                          "type": "integer"
+                        },
+                        "requesterName": {
+                          "description": "What the requester was called when they wrote.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "tags": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "unread": {
+                          "description": "`lastSeq − readSeq`, at least 0: the caller's own count, notes included.",
+                          "type": "integer"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "description": "Rises with every change of the assignee, the team, the tags or the spam mark, never with a message: what `PATCH /conversations/{id}` takes as `If-Match`.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "organizationId",
+                        "channel",
+                        "departmentId",
+                        "assignee",
+                        "isOpen",
+                        "closedAt",
+                        "isSpam",
+                        "tags",
+                        "requesterName",
+                        "lastSeq",
+                        "lastPublicSeq",
+                        "lastMessageAt",
+                        "lastRequesterMessageAt",
+                        "lastAgentMessageAt",
+                        "lastPreview",
+                        "readSeq",
+                        "unread",
+                        "version",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    },
+                    "requester": {
+                      "additionalProperties": false,
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
+                      "properties": {
+                        "email": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "locale": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "phone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "previousCount": {
+                          "description": "The requester's other conversations here that the caller may see.",
+                          "type": "integer"
+                        },
+                        "userId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "visitorId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "visitorId",
+                        "name",
+                        "email",
+                        "phone",
+                        "locale",
+                        "previousCount"
+                      ],
+                      "type": "object"
+                    },
+                    "session": {
+                      "additionalProperties": false,
+                      "description": "The chat session that has not ended, or null: at most one per conversation.",
+                      "properties": {
+                        "acceptedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "agent": {
+                          "additionalProperties": false,
+                          "description": "An operator, by name only.",
+                          "properties": {
+                            "firstName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "firstName",
+                            "lastName"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "agentId": {
+                          "description": "The operator it is offered to or served by.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "departmentId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "firstSeq": {
+                          "type": "integer"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "offeredAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pageUrl": {
+                          "description": "Where the chat started: origin and path, the query stripped.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "queuedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "QUEUED",
+                            "OFFERED",
+                            "ACTIVE",
+                            "ENDED"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "state",
+                        "agentId",
+                        "queuedAt",
+                        "departmentId",
+                        "agent",
+                        "firstSeq",
+                        "offeredAt",
+                        "acceptedAt",
+                        "pageUrl"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "ticket": {
+                      "additionalProperties": false,
+                      "description": "The conversation's ticket, or null when it is not one.",
+                      "properties": {
+                        "closedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "firstResponseAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "number": {
+                          "description": "Per organisation, from 1.",
+                          "type": "integer"
+                        },
+                        "priority": {
+                          "enum": [
+                            "LOW",
+                            "NORMAL",
+                            "HIGH",
+                            "URGENT"
+                          ],
+                          "type": "string"
+                        },
+                        "reopenCount": {
+                          "type": "integer"
+                        },
+                        "solvedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceType": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "NEW",
+                            "OPEN",
+                            "PENDING",
+                            "ON_HOLD",
+                            "SOLVED",
+                            "CLOSED"
+                          ],
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "number",
+                        "subject",
+                        "status",
+                        "priority",
+                        "sourceType",
+                        "sourceId",
+                        "firstResponseAt",
+                        "solvedAt",
+                        "closedAt",
+                        "reopenCount",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "conversation",
+                    "ticket",
+                    "session",
+                    "requester"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Convert a chat to a ticket",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.create",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/conversations/{id}/end": {
+      "post": {
+        "description": "Ends the conversation's live session (`endedBy: agent`): the one the caller serves, or with `helpdesk:assign` anybody's, a queued one included; somebody else's without it is 409 `helpdesk.not_assigned_to_you`, and nothing live is 409 `helpdesk.chat_not_live`. The visitor is told on the thread (a public `chat_ended` event, with `missed` when no agent answered) and the session records its end. The conversation stays open for `helpdesk_chat_reopen_minutes`, so the visitor may continue and the chat may still be converted; the idle sweep closes it after that. Audited. Acts in the organisation `X-Organization` names, on a conversation the caller may see there; one outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist. Another organisation's (`helpdesk:oversee@all_orgs`) is 403 `helpdesk.cross_organization_write`, its own operators' to do. Answers the conversation as `GET` does.",
+        "operationId": "endHelpdeskChat",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "conversation": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "assignee": {
+                          "additionalProperties": false,
+                          "description": "An operator, by name only.",
+                          "properties": {
+                            "firstName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "firstName",
+                            "lastName"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "channel": {
+                          "type": "string"
+                        },
+                        "closedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "departmentId": {
+                          "description": "Null: routed to no team.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isOpen": {
+                          "type": "boolean"
+                        },
+                        "isSpam": {
+                          "type": "boolean"
+                        },
+                        "lastAgentMessageAt": {
+                          "description": "The last public reply.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastMessageAt": {
+                          "description": "The last PUBLIC message.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastPreview": {
+                          "description": "Up to 140 characters of the last PUBLIC text; never a note.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastPublicSeq": {
+                          "type": "integer"
+                        },
+                        "lastRequesterMessageAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastSeq": {
+                          "description": "The last `seq`, notes included.",
+                          "type": "integer"
+                        },
+                        "organizationId": {
+                          "description": "The acting organisation's, except for an operator who oversees every one.",
+                          "type": "string"
+                        },
+                        "readSeq": {
+                          "description": "How far the caller has read, in `seq` (`POST …/receipts`); 0 before they have.",
+                          "type": "integer"
+                        },
+                        "requesterName": {
+                          "description": "What the requester was called when they wrote.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "tags": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "unread": {
+                          "description": "`lastSeq − readSeq`, at least 0: the caller's own count, notes included.",
+                          "type": "integer"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "description": "Rises with every change of the assignee, the team, the tags or the spam mark, never with a message: what `PATCH /conversations/{id}` takes as `If-Match`.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "organizationId",
+                        "channel",
+                        "departmentId",
+                        "assignee",
+                        "isOpen",
+                        "closedAt",
+                        "isSpam",
+                        "tags",
+                        "requesterName",
+                        "lastSeq",
+                        "lastPublicSeq",
+                        "lastMessageAt",
+                        "lastRequesterMessageAt",
+                        "lastAgentMessageAt",
+                        "lastPreview",
+                        "readSeq",
+                        "unread",
+                        "version",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    },
+                    "requester": {
+                      "additionalProperties": false,
+                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. `previousCount` counts only conversations the caller may see.",
+                      "properties": {
+                        "email": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "locale": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "phone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "previousCount": {
+                          "description": "The requester's other conversations here that the caller may see.",
+                          "type": "integer"
+                        },
+                        "userId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "visitorId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "visitorId",
+                        "name",
+                        "email",
+                        "phone",
+                        "locale",
+                        "previousCount"
+                      ],
+                      "type": "object"
+                    },
+                    "session": {
+                      "additionalProperties": false,
+                      "description": "The chat session that has not ended, or null: at most one per conversation.",
+                      "properties": {
+                        "acceptedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "agent": {
+                          "additionalProperties": false,
+                          "description": "An operator, by name only.",
+                          "properties": {
+                            "firstName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "lastName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "firstName",
+                            "lastName"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "agentId": {
+                          "description": "The operator it is offered to or served by.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "departmentId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "firstSeq": {
+                          "type": "integer"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "offeredAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pageUrl": {
+                          "description": "Where the chat started: origin and path, the query stripped.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "queuedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "QUEUED",
+                            "OFFERED",
+                            "ACTIVE",
+                            "ENDED"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "state",
+                        "agentId",
+                        "queuedAt",
+                        "departmentId",
+                        "agent",
+                        "firstSeq",
+                        "offeredAt",
+                        "acceptedAt",
+                        "pageUrl"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "ticket": {
+                      "additionalProperties": false,
+                      "description": "The conversation's ticket, or null when it is not one.",
+                      "properties": {
+                        "closedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "firstResponseAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "number": {
+                          "description": "Per organisation, from 1.",
+                          "type": "integer"
+                        },
+                        "priority": {
+                          "enum": [
+                            "LOW",
+                            "NORMAL",
+                            "HIGH",
+                            "URGENT"
+                          ],
+                          "type": "string"
+                        },
+                        "reopenCount": {
+                          "type": "integer"
+                        },
+                        "solvedAt": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceType": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "NEW",
+                            "OPEN",
+                            "PENDING",
+                            "ON_HOLD",
+                            "SOLVED",
+                            "CLOSED"
+                          ],
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "number",
+                        "subject",
+                        "status",
+                        "priority",
+                        "sourceType",
+                        "sourceId",
+                        "firstResponseAt",
+                        "solvedAt",
+                        "closedAt",
+                        "reopenCount",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "conversation",
+                    "ticket",
+                    "session",
+                    "requester"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "End a live chat",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.process",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/helpdesk/conversations/{id}/messages": {
       "get": {
         "description": "By `seq`, oldest first. `afterSeq` reads forward from a point (catching up after a reconnect); `beforeSeq` alone reads back from one; neither reads the newest. `hasMore` says whether more lie beyond the page in that direction, and `lastSeq` is the conversation's last. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
@@ -67381,6 +68469,227 @@
         ],
         "x-authorization": "permission",
         "x-permission": "helpdesk_moderation.edit",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/conversations/{id}/transfer": {
+      "post": {
+        "description": "`helpdesk:assign`, or `helpdesk:work` handing over the chat the caller serves (decided under the conversation's lock: of two transfers at once by its agent, the second is 409 `helpdesk.not_assigned_to_you`). To an agent: they must be ONLINE, present, able to work it there and under their own limit; to a team: somebody on it other than the caller must be; else 422 `helpdesk.transfer_target_unavailable`. A team must be the organisation's and active (422 `helpdesk.department_inactive`); an agent must be able to work it in the team it ends up with (422 `helpdesk.assignee_not_eligible`). Nothing live is 409 `helpdesk.chat_not_live`; a chat being offered is 409 `helpdesk.chat_transfer_refused`. To an agent the session stays ACTIVE with them; to a team it waits QUEUED there and is routed. The note is written on the thread for the next agent, the visitor sees a public `chat_transferred` event, and the move is audited as an assignment and as a transfer, without the note. Answers where the chat is now, not the conversation: the caller may no longer see it once it went to a team they are not on. Acts in the organisation `X-Organization` names, on a conversation the caller may see there; one outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist. Another organisation's (`helpdesk:oversee@all_orgs`) is 403 `helpdesk.cross_organization_write`, its own operators' to do.",
+        "operationId": "transferHelpdeskChat",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "toAgentId"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "toDepartmentId"
+                    ]
+                  }
+                ],
+                "properties": {
+                  "note": {
+                    "description": "Why, for the next agent: written on the thread (internal), never audited.",
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "toAgentId": {
+                    "description": "The agent who takes the chat; with `toDepartmentId`, in that team. They must be able to take a chat now: ONLINE, present, able to work it there and under their own limit.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "toDepartmentId": {
+                    "description": "The team it goes to. Alone, the chat waits in that team's queue, unowned, and is routed; somebody on the team other than the caller must be able to take a chat now.",
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "note"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "transfer": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "assigneeId": {
+                          "maxLength": 64,
+                          "minLength": 1,
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "changed": {
+                          "description": "False: it already was where it was asked to go, and nothing was written.",
+                          "type": "boolean"
+                        },
+                        "conversationId": {
+                          "maxLength": 64,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "departmentId": {
+                          "maxLength": 64,
+                          "minLength": 1,
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sessionState": {
+                          "enum": [
+                            "QUEUED",
+                            "OFFERED",
+                            "ACTIVE",
+                            "ENDED"
+                          ],
+                          "type": "string"
+                        },
+                        "to": {
+                          "enum": [
+                            "agent",
+                            "department"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "to",
+                        "assigneeId",
+                        "departmentId",
+                        "sessionState",
+                        "changed"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "transfer"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Transfer a live chat to another agent or team",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "target",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
@@ -218961,6 +220270,8 @@
     "helpdesk.canned_reply_too_long",
     "helpdesk.canned_shortcut_taken",
     "helpdesk.canned_team_needs_shared",
+    "helpdesk.chat_not_live",
+    "helpdesk.chat_transfer_refused",
     "helpdesk.closed_read_only",
     "helpdesk.conflict",
     "helpdesk.conversation_not_found",
@@ -218985,9 +220296,11 @@
     "helpdesk.requester_not_found",
     "helpdesk.routing_strategy_unknown",
     "helpdesk.stale_reply",
+    "helpdesk.ticket_exists",
     "helpdesk.ticket_not_found",
     "helpdesk.transfer_not_allowed",
     "helpdesk.transfer_note_required",
+    "helpdesk.transfer_target_unavailable",
     "helpdesk.visitor_linked_elsewhere",
     "helpdesk.visitor_start_limited",
     "helpdesk.visitor_token_invalid",
