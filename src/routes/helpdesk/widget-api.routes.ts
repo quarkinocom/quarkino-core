@@ -246,7 +246,7 @@ export default function widgetApiRoutes(fastify: FastifyInstance) {
           summary: "Write in my widget conversation",
           operationId: "sendHelpdeskWidgetMessage",
           description:
-            "Appends the visitor's message. A chat takes it while it has not ended (an ended one is 409 `helpdesk.chat_ended`: start a new conversation); a ticket takes it as a reply, which reopens it where the ticket's rules say. Files uploaded to the conversation are sent by naming them in `attachmentIds`. A retry with the same `clientMessageId` answers the stored message (200). Twenty a minute per visitor.",
+            "Appends the visitor's message. A chat takes it while it has not ended, and an ended one within `helpdesk_chat_reopen_minutes` continues in a new session on the same conversation; past that window, or once the conversation closed, it is 409 `helpdesk.chat_ended` (start a new conversation), and with another chat of the visitor live 409 `helpdesk.chat_already_open` naming it; a ticket takes it as a reply, which reopens it where the ticket's rules say. Files uploaded to the conversation are sent by naming them in `attachmentIds`. A retry with the same `clientMessageId` answers the stored message (200). Twenty a minute per visitor.",
           ...stability,
           security: optional,
           params: widgetConversationParamsSchema,

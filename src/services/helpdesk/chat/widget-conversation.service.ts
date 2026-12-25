@@ -59,6 +59,7 @@ import { requestRouting } from "../routing/triggers.js";
 import { issueGuestLink } from "../guest/guest-link.service.js";
 import { openTicket } from "../ticket/ticket.service.js";
 import { endChatByRequester, settleChatEnd } from "./lifecycle/end.service.js";
+import { reopenChatInTransaction, type ReopenOutcome } from "./lifecycle/reopen.service.js";
 import { spendVisitorLimit } from "./visitor-limits.js";
 import { actingAccount, readKey, type WidgetCall } from "./widget-call.js";
 import { availabilityOf } from "./widget-page.service.js";
@@ -401,10 +402,24 @@ export interface WidgetMessageInput {
 /**
  * Write in one of the visitor's conversations. A ticket's is a reply on the
  * ticket (C6's `replyAsRequester`: C4 reopens it where it says so). A chat's
- * takes the message while its session has not ended; an ended chat is 409
- * `helpdesk.chat_ended` (the widget starts a new conversation). A retry with
- * the same `clientMessageId` answers the stored message (200) and moves
- * nothing. With a counted session the visitor is linked first (rule 4).
+ * goes through D6's reopen (`reopenChatInTransaction`), in this transaction:
+ *
+ * - a session that has not ended takes the message;
+ * - an ended chat within `helpdesk_chat_reopen_minutes` takes a new session
+ *   on the same conversation, then the message, and the reopen is settled
+ *   (published, routed) after the commit;
+ * - past the window, a closed conversation, or one that never had a chat: 409
+ *   `helpdesk.chat_ended` (the widget starts a new conversation);
+ * - a ticket opened under it since the first read: the message is the reply on
+ *   the ticket, written after this transaction, which holds its lock no more.
+ *
+ * A reopen never gives the visitor a second chat not ended: with another one
+ * live it is 409 `helpdesk.chat_already_open` naming it, decided under the
+ * visitor's row, held first as the opening holds it.
+ *
+ * A retry with the same `clientMessageId` answers the stored message (200),
+ * read before the reopen, so it moves nothing. With a counted session the
+ * visitor is linked first (rule 4).
  */
 export async function sendWidgetMessage(
   call: WidgetCall,
@@ -420,21 +435,45 @@ export async function sendWidgetMessage(
     visitorId: call.visitor.id,
     ...(userId ? { userId } : {}),
   };
+  const onTicket = async () => {
+    const ticket = await findVisitorTicket(key, id);
+    if (!ticket) throw ENDED();
+    return replyAsRequester(ticket, author, input, WIDGET_CHANNEL);
+  };
 
-  const ticket = await findVisitorTicket(key, id);
-  if (ticket) return replyAsRequester(ticket, author, input, WIDGET_CHANNEL);
+  if (await findVisitorTicket(key, id)) return onTicket();
 
   const conversation = await findVisitorConversation(key, id);
   if (!conversation) throw NOT_FOUND();
   const idempotency = { clientMessageId: input.clientMessageId };
-  let appended: HelpdeskMessageRow | { replay: HelpdeskMessageRow };
+  type Sent =
+    | { message: HelpdeskMessageRow; chat: Extract<ReopenOutcome, { kind: "live" }> }
+    | { replay: HelpdeskMessageRow }
+    | { ticket: true };
+  let sent: Sent;
   try {
-    appended = await inWidgetTransaction(async (tx) => {
+    sent = await inWidgetTransaction(async (tx): Promise<Sent> => {
+      if (!(await lockVisitor(tx, call.visitor.id))) {
+        throw new UnauthorizedError({ messageKey: "helpdesk.visitor_token_invalid" });
+      }
       if (!(await lockConversation(tx, id))) throw NOT_FOUND();
       const original = await findMessageByIdempotencyKey(id, idempotency, tx);
       if (original) return { replay: original };
-      const session = await lockLatestSession(tx, id);
-      if (session === null || session.state === "ENDED") throw ENDED();
+      // The same row lock again, in the same transaction: Postgres grants it at once.
+      const chat = await reopenChatInTransaction(tx, id);
+      if (chat.kind === "refused") {
+        if (chat.reason === "ticket") return { ticket: true };
+        throw ENDED();
+      }
+      if (chat.created) {
+        const other = (await findOpenChatsOfVisitor(key, tx)).find((c) => c.id !== id);
+        if (other) {
+          throw new ConflictError({
+            messageKey: "helpdesk.chat_already_open",
+            details: { conversationId: other.id },
+          });
+        }
+      }
       const { message } = await appendMessageInTransaction(tx, {
         conversationId: id,
         kind: "TEXT",
@@ -448,17 +487,18 @@ export async function sendWidgetMessage(
         await linkAttachments(tx, conversation, author, message.id, input.attachmentIds);
       }
       await raiseRequesterReadState(id, message.publicSeq!, tx);
-      return message;
+      return { message, chat };
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
       const original = await findMessageByIdempotencyKey(id, idempotency);
-      if (original) appended = { replay: original };
+      if (original) sent = { replay: original };
       else throw error;
     } else throw error;
   }
-  if ("replay" in appended) {
-    const original = appended.replay;
+  if ("ticket" in sent) return onTicket();
+  if ("replay" in sent) {
+    const original = sent.replay;
     const own =
       original.authorType === "REQUESTER" &&
       original.authorVisitorId === call.visitor.id &&
@@ -471,9 +511,11 @@ export async function sendWidgetMessage(
     };
   }
 
-  await publishAndMark(appended);
-  await noticeAppended(appended);
-  const visible = await findPublicMessage(id, appended.id);
+  // The reopen's event and routing first: its event's seq is below the message's.
+  await sent.chat.settle();
+  await publishAndMark(sent.message);
+  await noticeAppended(sent.message);
+  const visible = await findPublicMessage(id, sent.message.id);
   return {
     message: (await messageViews(conversation.organizationId, [visible!]))[0]!,
     created: true,

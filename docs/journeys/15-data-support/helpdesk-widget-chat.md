@@ -81,17 +81,19 @@ first time they are given. `pageUrl` is kept without its query and fragment.
 
 **If, and else.**
 
-| What is different                                                            | Answer                                                                     | What they see          | Next               |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------- | ------------------ |
-| The same `clientMessageId` again                                             | 200, the first answer; nothing opened                                      | The same chat          | Carry on           |
-| A chat of theirs has not ended                                               | 409 `helpdesk.chat_already_open`, `details.conversationId`                 | The open chat          | Carry on in it     |
-| Nobody online, ticket mode, no email in `preChat`                            | 422 `preChat.email`: `helpdesk.offline_email_required`                     | The email field marked | Give it            |
-| A team the widget does not offer                                             | 422 `preChat.departmentId`: `helpdesk.widget_department_invalid`           | The form again         | Pick another       |
-| A sixth conversation in an hour (21st from one address)                      | 429 `helpdesk.rate_limited`                                                | "Try again later"      | Wait               |
-| A 21st message in a minute (61st from one address)                           | 429 `helpdesk.rate_limited`                                                | "Slow down"            | Wait               |
-| A message after the chat ended                                               | 409 `helpdesk.chat_ended`                                                  | "This chat has ended"  | Start a new one    |
-| Another visitor's conversation, another widget's, or one that does not exist | 404 `helpdesk.conversation_not_found`                                      | Nothing                | None               |
-| The conversation became a ticket                                             | A message is the visitor's reply on the ticket, reopening it as tickets do | Their reply            | Wait for the email |
+| What is different                                                            | Answer                                                                                      | What they see          | Next               |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------- | ------------------ |
+| The same `clientMessageId` again                                             | 200, the first answer; nothing opened                                                       | The same chat          | Carry on           |
+| A chat of theirs has not ended                                               | 409 `helpdesk.chat_already_open`, `details.conversationId`                                  | The open chat          | Carry on in it     |
+| Nobody online, ticket mode, no email in `preChat`                            | 422 `preChat.email`: `helpdesk.offline_email_required`                                      | The email field marked | Give it            |
+| A team the widget does not offer                                             | 422 `preChat.departmentId`: `helpdesk.widget_department_invalid`                            | The form again         | Pick another       |
+| A sixth conversation in an hour (21st from one address)                      | 429 `helpdesk.rate_limited`                                                                 | "Try again later"      | Wait               |
+| A 21st message in a minute (61st from one address)                           | 429 `helpdesk.rate_limited`                                                                 | "Slow down"            | Wait               |
+| A message within `helpdesk_chat_reopen_minutes` of the chat's end            | 201: the same conversation takes a new session (D6's reopen), queued or with the last agent | The chat again         | Carry on           |
+| A message after that window, or once the conversation closed                 | 409 `helpdesk.chat_ended`                                                                   | "This chat has ended"  | Start a new one    |
+| A message within the window while another chat of theirs is live             | 409 `helpdesk.chat_already_open`, `details.conversationId`                                  | The live chat          | Carry on in it     |
+| Another visitor's conversation, another widget's, or one that does not exist | 404 `helpdesk.conversation_not_found`                                                       | Nothing                | None               |
+| The conversation became a ticket                                             | A message is the visitor's reply on the ticket, reopening it as tickets do                  | Their reply            | Wait for the email |
 
 **Signed in.** On a widget whose identity mode is `instance_session`, where the organisation has
 not switched `helpdesk_link_visitor_on_sign_in` off, a visitor whose page carries a session of the

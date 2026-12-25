@@ -521,6 +521,100 @@ describe("the end and the rating", () => {
   });
 });
 
+describe("a message after the end (D6's reopen window)", () => {
+  /** End the chat, and move its end `minutes` into the past. */
+  async function endedAgo(minutes: number) {
+    const chat = await aChat();
+    await widgetCall(app, "POST", `${base(chat.w)}/conversations/${chat.id}/end`, {
+      token: chat.v.token,
+    });
+    await prisma.helpdeskChatSession.updateMany({
+      where: { conversationId: chat.id, state: "ENDED" },
+      data: { endedAt: new Date(Date.now() - minutes * 60_000) },
+    });
+    return chat;
+  }
+  const say = (
+    chat: Awaited<ReturnType<typeof aChat>>,
+    body: string,
+    clientMessageId = randomUUID(),
+  ) =>
+    widgetCall(
+      app,
+      "POST",
+      `${base(chat.w)}/conversations/${chat.id}/messages`,
+      { token: chat.v.token },
+      { body, clientMessageId },
+    );
+  const sessionsOf = (conversationId: string) =>
+    prisma.helpdeskChatSession.findMany({
+      where: { conversationId },
+      orderBy: { createdAt: "asc" },
+    });
+
+  it("a minute after the end, the message continues the same conversation in a new session", async () => {
+    const chat = await endedAgo(1);
+    const res = await say(chat, "one more thing");
+    expect(res.statusCode, "a message within the reopen window must continue the chat").toBe(201);
+    const sessions = await sessionsOf(chat.id);
+    expect(sessions.map((x) => x.state)).toEqual(["ENDED", "QUEUED"]);
+    const reopened = await prisma.helpdeskMessage.findFirstOrThrow({
+      where: { conversationId: chat.id, event: { path: ["type"], equals: "chat_reopened" } },
+    });
+    expect(reopened.event).toMatchObject({ afterSessionId: sessions[0]!.id });
+    expect(sessions[1]!.firstSeq).toBe(reopened.seq);
+    const written = await prisma.helpdeskMessage.findUniqueOrThrow({
+      where: { id: res.json().id },
+    });
+    expect(written.seq).toBeGreaterThan(reopened.seq);
+    const view = await widgetCall(app, "GET", `${base(chat.w)}/conversations/${chat.id}`, {
+      token: chat.v.token,
+    });
+    expect(view.json()).toMatchObject({ isOpen: true, chat: { state: "queued" } });
+  });
+
+  it("a retry of the message after the reopen answers it, and opens no third session", async () => {
+    const chat = await endedAgo(1);
+    const key = randomUUID();
+    expect((await say(chat, "again", key)).statusCode).toBe(201);
+    const retry = await say(chat, "again", key);
+    expect(retry.statusCode, retry.body).toBe(200);
+    expect(await sessionsOf(chat.id)).toHaveLength(2);
+  });
+
+  it("a retry of a message sent before the end answers it, and reopens nothing", async () => {
+    const chat = await aChat();
+    const key = randomUUID();
+    expect((await say(chat, "first", key)).statusCode).toBe(201);
+    await widgetCall(app, "POST", `${base(chat.w)}/conversations/${chat.id}/end`, {
+      token: chat.v.token,
+    });
+    const retry = await say(chat, "first", key);
+    expect(retry.statusCode, retry.body).toBe(200);
+    expect((await sessionsOf(chat.id)).map((x) => x.state)).toEqual(["ENDED"]);
+  });
+
+  it("past the window the message is 409 `helpdesk.chat_ended`, before and after the idle sweep closes it", async () => {
+    const chat = await endedAgo(61);
+    expect(expectError(await say(chat, "late"), 409, "CONFLICT").key).toBe("helpdesk.chat_ended");
+    expect(await sessionsOf(chat.id)).toHaveLength(1);
+    await runChatIdleSweep();
+    expect(
+      (await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: chat.id } })).isOpen,
+    ).toBe(false);
+    expect(expectError(await say(chat, "later"), 409, "CONFLICT").key).toBe("helpdesk.chat_ended");
+  });
+
+  it("🔒 with another chat of the visitor live, the old one is not reopened: 409 naming the live one", async () => {
+    const chat = await endedAgo(1);
+    const other = await openChat(app, chat.w, { token: chat.v.token });
+    const res = await say(chat, "back here");
+    expect(expectError(res, 409, "CONFLICT").key).toBe("helpdesk.chat_already_open");
+    expect(res.json().error.details).toEqual({ conversationId: other.conversation.id });
+    expect(await sessionsOf(chat.id)).toHaveLength(1);
+  });
+});
+
 describe("POST …/transcript", () => {
   it("emails the public thread to the address the visitor gives, and keeps it; another address is 409", async () => {
     const { w, v, id } = await aChat();
