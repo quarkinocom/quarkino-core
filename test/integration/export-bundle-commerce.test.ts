@@ -252,6 +252,46 @@ describe("🔒 an operator's text is in the copy only where the person's own pag
     expect(body).not.toContain("OPS-HOLD");
   });
 
+  it("gives a membership's use as what and when, without the reason whoever recorded it wrote", async () => {
+    const user = await asUser(app);
+    const category = await prisma.membershipPlanCategory.create({
+      data: { key: `cat-${user.id}`, name: "Downloads" },
+    });
+    const plan = await prisma.membershipPlan.create({
+      data: {
+        key: `plan-${user.id}`,
+        name: "Ten downloads",
+        categoryId: category.id,
+        volumeType: "QUOTA",
+        quotaAmount: 10,
+        quotaUnit: "download",
+      },
+    });
+    const subscription = await prisma.subscription.create({
+      data: {
+        userId: user.id,
+        planId: plan.id,
+        planCategoryId: category.id,
+        startsAt: new Date(),
+        source: "GRANTED",
+        status: "ACTIVE",
+        quotaRemaining: 9,
+        grantReason: "Promotion",
+      },
+    });
+    await prisma.membershipUsage.create({
+      data: { subscriptionId: subscription.id, amount: -1, kind: "CONSUME", reason: "OPS-USAGE" },
+    });
+
+    const sections = await sectionsOf(user.id);
+
+    const [membership] = sections.memberships as {
+      usage: { amount: number; kind: string; at: string }[];
+    }[];
+    expect(membership!.usage).toEqual([{ amount: -1, kind: "CONSUME", at: expect.any(String) }]);
+    expect(JSON.stringify(membership)).not.toContain("OPS-USAGE");
+  });
+
   it("gives a payment's reason only when it was refused, as their payments page does", async () => {
     const user = await asUser(app);
     for (const [status, reason] of [

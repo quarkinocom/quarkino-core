@@ -159,8 +159,8 @@ clock → operations (only when stuck); operator → whoever keeps copies outsid
    cancels. An event now carries the label the person's own order tracker shows, in their language, and the
    cancellation's free text is given only when the person cancelled (`src/services/privacy/export-records.ts`,
    `buildRecordSections`). Since #312 every operator's text follows one rule: it is in the copy only where the
-   person's own pages show it. A refused payment's reason and a wallet entry's reason are; a deposit's and a
-   hold's are not.
+   person's own pages show it. A refused payment's reason and a wallet entry's reason are; a deposit's, a
+   hold's and a membership use's are not.
 7. [01](../01-access/signing-in.md) says deleting an account is told in 15; it is in 02.
 8. `docs/retention.md` lists twelve tables and says several purges do not exist; they do
    ([order and time](order-and-time.md)).

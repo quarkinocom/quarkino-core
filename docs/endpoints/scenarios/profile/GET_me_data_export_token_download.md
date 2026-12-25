@@ -96,6 +96,8 @@ pages already show the same text.
 - A wallet entry's `reason` is given, since `/me/wallets/{id}` shows it, an operator's adjustment
   included.
 - A deposit's and a hold's `reason` are not in the copy: no page of theirs shows them.
+- A membership use's `reason` is not in the copy either: whoever recorded the use wrote it, and no
+  page of theirs shows it. The use keeps its amount, kind and time.
 - A return's texts and a case's notes stay, as before.
 
 Each has a case in `test/integration/export-bundle-commerce.test.ts`, under "🔒 an operator's text is
