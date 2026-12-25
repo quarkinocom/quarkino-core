@@ -236,7 +236,7 @@ export const faSaleRules: Readonly<Record<string, string>> = {
   "sale_rules.wallet.usable_at_checkout": "اجازهٔ پرداخت با کیف پول",
   "sale_rules.wallet.usable_at_checkout_hint":
     "خاموش، کیف پول را فقط مقصد بازپرداخت نگه می‌دارد — بدون خرج در تسویه.",
-  "sale_rules.wallet.refundable": "بازگشت به کیف پول",
+  "sale_rules.wallet.refundable": "بازپرداخت به کیف پول",
   "sale_rules.wallet.refundable_hint": "بازپرداخت به‌جای کارت، به‌صورت اعتبار فروشگاهی داده شود.",
   "sale_rules.wallet.cashback_enabled": "پرداخت کش‌بک",
   "sale_rules.wallet.cashback_enabled_hint": "بخشی از سفارش به کیف پول خریدار برگردانده شود.",

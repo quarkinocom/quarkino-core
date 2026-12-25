@@ -33,7 +33,7 @@ export const faAdmin: Readonly<Record<string, string>> = {
   "role.unknown_role": "نقش ناشناخته: {roles}",
   "role.still_assigned":
     "این نقش هنوز در اختیار {count} حساب است. ابتدا با `reassignTo` آن‌ها را به نقش دیگری منتقل کنید.",
-  "role.system_role_cannot_be_deleted": "نقش سیستمی حذف‌شدنی نیست — اینستنس آن را فراهم می‌کند.",
+  "role.system_role_cannot_be_deleted": "نقش سیستمی حذف‌شدنی نیست — سامانه آن را فراهم می‌کند.",
   "role.system_role_edit_would_be_undone":
     "مقدار {fields} در نقش‌های سیستمی را خود سامانه تعیین می‌کند و در به‌روزرسانی بعدی بازگردانده می‌شود. برای تغییر آن‌ها نقش جداگانه‌ای بسازید.",
   "role.reassignment_target_not_found": "نقشی که باید دارندگان به آن منتقل شوند پیدا نشد.",
@@ -45,7 +45,7 @@ export const faAdmin: Readonly<Record<string, string>> = {
   "role.system_role_cannot_be_rekeyed":
     "کلید نقش سیستمی تغییرپذیر نیست — کد و داده‌های اولیه با همین کلید به آن اشاره می‌کنند.",
   "role.would_lock_the_instance_out":
-    "رد شد: با این تغییر هیچ حسابی برای مدیریت اینستنس باقی نمی‌ماند.",
+    "رد شد: با این تغییر هیچ حسابی برای مدیریت سامانه باقی نمی‌ماند.",
   "impersonation.not_permitted_against_this_account": "اجازه ورود به این حساب را ندارید.",
   "impersonation.subject_disabled":
     "این حساب غیرفعال است و ورود پشتیبانی به آن بی‌فایده است. ابتدا آن را فعال کنید.",

@@ -225,8 +225,8 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.windowMinutes": "بازه به دقیقه",
   "notification.variable.zone": "منطقه",
   // #182 C6: the variables of the guest's link email.
-  "notification.variable.ticketNumber": "شمارهٔ درخواست",
-  "notification.variable.ticketUrl": "پیوند درخواست",
+  "notification.variable.ticketNumber": "شمارهٔ تیکت",
+  "notification.variable.ticketUrl": "پیوند تیکت",
   "notification.variable.linkDays": "روزهای اعتبار پیوند",
   // #182 C10: the helpdesk's answer and operator notices link to a conversation by id.
   "notification.variable.conversationId": "شناسهٔ گفت‌وگو",
