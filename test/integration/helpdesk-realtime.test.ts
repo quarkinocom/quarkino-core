@@ -275,6 +275,8 @@ describe("what a desk message event says of its files", () => {
       await asset("CLEAN", "receipt.pdf"),
       await asset("PENDING", "photo.pdf"),
       await asset("INFECTED", "bad.pdf"),
+      // A stored name has no bound: the event holds it to the schema's 255 characters.
+      await asset("CLEAN", `${"n".repeat(300)}.pdf`),
     ];
     await prisma.attachment.createMany({
       data: files.map((file, sortOrder) => ({
@@ -287,8 +289,12 @@ describe("what a desk message event says of its files", () => {
     });
     // Said again with its files: an event the desk's schema refused would not be in the log.
     expect(await publishMessage(message)).toBe("published");
-    const said = (await logOf(deskTopic(c.id))).filter((e) => e.name === "message").at(-1);
-    expect((said!.data as { attachments: unknown }).attachments).toEqual([
+    const said = (await logOf(deskTopic(c.id))).filter((e) => e.name === "message");
+    expect(
+      said,
+      "the desk's schema refused the message event: no `message` in its log",
+    ).toHaveLength(2);
+    expect((said[1]!.data as { attachments: unknown }).attachments).toEqual([
       {
         id: files[0]!.id,
         name: "receipt.pdf",
@@ -297,6 +303,13 @@ describe("what a desk message event says of its files", () => {
         state: "available",
       },
       { id: files[1]!.id, name: "photo.pdf", size: 8, mime: "application/pdf", state: "pending" },
+      {
+        id: files[3]!.id,
+        name: "n".repeat(255),
+        size: 8,
+        mime: "application/pdf",
+        state: "available",
+      },
     ]);
   });
 });

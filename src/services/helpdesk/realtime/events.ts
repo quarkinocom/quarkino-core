@@ -82,6 +82,9 @@ const bodyOf = (body: string | null) => {
   return { body: text, truncated: cut };
 };
 
+/** The longest file name an event carries, as the kinds' schemas bound it. */
+const FILE_NAME_MAX = 255;
+
 const clip = (text: string | null, max = 200) =>
   text === null ? null : Array.from(text).slice(0, max).join("");
 const iso = (at: Date | null) => (at ? at.toISOString() : null);
@@ -142,8 +145,13 @@ export async function deskMessage(message: HelpdeskMessageRow): Promise<Said> {
       event: (message.event as Record<string, unknown> | null) ?? null,
       channel: message.channel,
       clientMessageId: message.clientMessageId,
-      // The files as `GET …/messages` lists them; opened by the desk's link route.
-      attachments: files.get(message.id) ?? [],
+      // The files as `GET …/messages` lists them, a name held to the schema's 255
+      // characters (a stored name has no bound, and one too long would refuse the
+      // whole event); opened by the desk's link route.
+      attachments: (files.get(message.id) ?? []).map((file) => ({
+        ...file,
+        name: clip(file.name, FILE_NAME_MAX)!,
+      })),
       createdAt: message.createdAt.toISOString(),
     },
   };
