@@ -45,13 +45,15 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                    | Answer                             | What the person sees | Next              |
-| ------------------------------------ | ---------------------------------- | -------------------- | ----------------- |
-| A colleague claimed it a moment ago  | 409 `helpdesk.already_claimed`     | "Somebody took it"   | Refresh the queue |
-| They claim one they already own      | 200, nothing written               | Nothing changes      | —                 |
-| The conversation is closed           | 409 `helpdesk.closed_read_only`    | "Closed"             | —                 |
-| They release one that is not theirs  | 409 `helpdesk.not_assigned_to_you` | "Not yours"          | Ask a lead        |
-| A lead (`assign`) releases another's | 200; the event says `unassign`     | Back in the queue    | —                 |
+| What is different                    | Answer                             | What the person sees  | Next              |
+| ------------------------------------ | ---------------------------------- | --------------------- | ----------------- |
+| A colleague claimed it a moment ago  | 409 `helpdesk.already_claimed`     | "Somebody took it"    | Refresh the queue |
+| They claim one they already own      | 200, nothing written               | Nothing changes       | —                 |
+| A waiting live chat (#183 D5)        | 200; its session is served by them | The chat opens        | Answer it         |
+| A chat, at their chat limit          | 409 `helpdesk.over_capacity`       | "Finish a chat first" | End one first     |
+| The conversation is closed           | 409 `helpdesk.closed_read_only`    | "Closed"              | —                 |
+| They release one that is not theirs  | 409 `helpdesk.not_assigned_to_you` | "Not yours"           | Ask a lead        |
+| A lead (`assign`) releases another's | 200; the event says `unassign`     | Back in the queue     | —                 |
 
 **What else changes.** `helpdesk.conversation.claimed` or `.released` in the audit log. After the
 commit the open screens are told (C9): the desk's `conversation` (its new owner), `agent.assigned` on
