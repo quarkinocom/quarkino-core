@@ -153,6 +153,10 @@ clock → operations (only when stuck); operator → whoever keeps copies outsid
 3. A restored backup brings back the erased, and nothing on record outside the database says whom.
 4. **Deliberate (F-088):** an order keeps the buyer's email, delivery address and the recipient's name after the erasure. The model `Order` (`src/modules/commerce/models.ts:445-460`) is `erase: "retain"`, owner-confirmed 2026-08-26, and its comment now says so: the account becomes a tombstone, and the order keeps its own contact snapshot because an invoice has to say whom it was for. Who needs the delivery address and the recipient's name, and until when, is still the owner's question.
 5. **Fixed (F-089):** the copy matches guest orders, submissions and download grants by the account's address only once that address is proved (`emailVerifiedAt`), and so does paying a guest order while signed in (`src/services/privacy/export-records.ts:48-53`, `src/services/checkout/order-access.ts:108-111`).
-6. [01](../01-access/signing-in.md) says deleting an account is told in 15; it is in 02.
-7. `docs/retention.md` lists twelve tables and says several purges do not exist; they do
+6. **Fixed (F-065, found under #312):** the copy carried an order event's stored `message`, which held the
+   operator's note on a transition, and the order's `cancelReason`, which an operator types when the shop
+   cancels. An event now carries the label the person's own order tracker shows, in their language, and the
+   cancellation's free text is left out (`src/services/privacy/export-records.ts`, `buildRecordSections`).
+7. [01](../01-access/signing-in.md) says deleting an account is told in 15; it is in 02.
+8. `docs/retention.md` lists twelve tables and says several purges do not exist; they do
    ([order and time](order-and-time.md)).

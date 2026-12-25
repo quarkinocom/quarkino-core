@@ -9979,3 +9979,9 @@ The events, their payloads and when each is stated: [`docs/webhooks.md`](webhook
 | Recipe kind `shippingMethod`            | behaviour | A localized `title` is also written as a translation in every other enabled language. Removing the recipe takes those translations back                                              |
 | `StepContext` (`defineStepKind`)        | additive  | `languages` and `texts(pointer)`: the languages the recipe is applied in, and the words per language a recipe gave for a field                                                       |
 | The `shop` and `corporate-site` recipes | behaviour | Applied on a Persian instance, their shipping method, zones, tax preset and rate, and menus are written in Persian                                                                   |
+
+### Changed: the personal-data copy carries nothing an operator typed about an order (F-065, #312)
+
+| Operation                              | Change  | Detail                                                                                                                                                                                                                                                |
+| -------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/data-export/{token}/download` | meaning | `orders[].events[]` is `{ type, label, at }`: `message` is gone, and `label` is what the person's order tracker shows for the event, in their language, or null. `orders[].cancelReason` is gone. The bundle is a file, not a schema `spec:diff` sees |
