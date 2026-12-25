@@ -89,6 +89,9 @@ export async function patchAdminMe(
   // and separately rejected (422) by the service.
   if (request.body.panelLocale !== undefined && request.adminUser) {
     request.adminUser.panelLocale = request.body.panelLocale ?? null;
+    // The language was negotiated before the handler, once the guards ran
+    // (#312): asked again, with the language just set.
+    request.localeCode = undefined;
   }
   const effectiveLocale = await resolveRequestLocale(request);
   const admin = await changeAdminCredentials(

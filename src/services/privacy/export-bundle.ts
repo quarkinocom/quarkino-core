@@ -801,10 +801,11 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
     // What they actually used of it (M48 T48.3a). Rendered beside the
     // membership rather than in a section of its own: a consumption is
     // meaningless without the allowance it came out of.
+    // Without the `reason`: whoever recorded the use wrote it, and no page of the
+    // person's shows it, so the copy gives only what and when (#312).
     usage: row.usage.map((entry) => ({
       amount: entry.amount,
       kind: entry.kind,
-      reason: entry.reason,
       at: iso(entry.occurredAt),
     })),
     remaining: row.quotaRemaining,

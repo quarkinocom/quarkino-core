@@ -76,7 +76,8 @@ export type DriveToPaid = "paid" | "already_paid" | "no_order" | "no_paid_state"
 export async function driveOrderToPaid(
   relatedId: string | null,
   actor: TransitionActor,
-  note = "Payment confirmed.",
+  /** What the order's history says about it: a catalogue key (#312). */
+  messageKey = "order.event.payment_confirmed",
 ): Promise<DriveToPaid> {
   if (!relatedId) return "no_order";
   const order = await findOrderById(relatedId);
@@ -94,7 +95,7 @@ export async function driveOrderToPaid(
   // `settle_payment`'s effects (stock commit, coupon count, both emails) run here
   // just as they do for a Stripe webhook — the money's provenance differs, the
   // fulfilment does not.
-  await transitionOrder(order.id, toStateKey, actor, { note });
+  await transitionOrder(order.id, toStateKey, actor, { messageKey });
 
   // The reason for an unpaid-order reminder has just disappeared (M41 T41.5b).
   // Cancelling is an OPTIMISATION — the send re-checks the payment status
@@ -147,7 +148,12 @@ export async function driveOrderToPaid(
 export async function releaseRelatedOrder(
   relatedId: string | null,
   outcome: "FAILED" | "CANCELLED",
-  message?: string,
+  /**
+   * What the history says (#312): a catalogue key, else the outcome's own; and
+   * the reason a person or a gateway gave, which goes in the note operators
+   * read and is never made the event's text.
+   */
+  text: { messageKey?: string; note?: string | null } = {},
   /**
    * The operator who decided it, when one did (#987). A gateway decline has
    * none and passes nothing; an offline receipt an operator refused has a name,
@@ -167,11 +173,10 @@ export async function releaseRelatedOrder(
   const adminId = actor ? actorAdminId(actor) : null;
   await appendOrderEvent(order.id, {
     type: outcome === "CANCELLED" ? "payment_abandoned" : "payment_failed",
-    message:
-      message ??
-      (outcome === "CANCELLED"
-        ? "The customer left the payment page without paying."
-        : "Payment failed."),
+    messageKey:
+      text.messageKey ??
+      (outcome === "CANCELLED" ? "order.event.payment_abandoned" : "order.event.payment_failed"),
+    note: text.note ?? null,
     ...(actor
       ? {
           metadata: {

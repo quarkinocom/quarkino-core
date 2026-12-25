@@ -45,6 +45,19 @@ const CLOSE_GRACE_MS = 1_000;
 const MAX_PENDING_FRAMES = 64;
 
 const OPEN = 1;
+const CLOSED = 3;
+
+/**
+ * Run `listener` when the socket closes, or at once if it already has. A route
+ * awaits between the upgrade and handing the socket on (the inbox's old route
+ * reads the subject, the settings and the log's head first), and a client may
+ * close in that gap: its `close` event has fired by then, and a listener added
+ * after it would wait for ever, holding the hub's connection and its seat.
+ */
+function whenClosed(socket: WebSocket, listener: () => void): void {
+  if (socket.readyState === CLOSED) queueMicrotask(listener);
+  else socket.once("close", listener);
+}
 /** RFC 6455 §7.4.1, and 1012/1013 of the IANA registry. */
 const CLOSE = { normal: 1000, policy: 1008, restart: 1012, tryLater: 1013 } as const;
 
@@ -88,7 +101,7 @@ function keep(socket: WebSocket): Kept {
   // Anything heard is life: the answer to a ping, or a frame of the client's own.
   socket.on("pong", heard);
   socket.on("message", heard);
-  socket.once("close", () => {
+  whenClosed(socket, () => {
     kept.delete(entry);
     if (kept.size === 0 && beat) {
       clearInterval(beat);
@@ -178,7 +191,7 @@ export function createWsTransport(
       drains.push(listener);
     },
     onClose(listener) {
-      socket.once("close", () => {
+      whenClosed(socket, () => {
         open = false;
         listener();
       });

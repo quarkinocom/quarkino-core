@@ -115,9 +115,35 @@ describe("order repository (T6.3)", () => {
     await updateOrder(order.id, { paymentIntentId: "pi_123" });
     expect((await findOrderByPaymentIntentId("pi_123"))?.id).toBe(order.id);
 
-    await appendOrderEvent(order.id, { type: "paid", message: "Settled." });
+    await appendOrderEvent(order.id, {
+      type: "paid",
+      messageKey: "order.event.payment_received",
+      note: "  checked with the bank  ",
+    });
     const reread = await findOrderByNumber(order.orderNumber);
     expect(reread?.events.map((e) => e.type)).toEqual(["created", "paid"]);
+    // Kept as a key and its values, never as a sentence (#312); the note trimmed.
+    expect(
+      reread?.events.map(({ message, messageKey, params, note }) => ({
+        message,
+        messageKey,
+        params,
+        note,
+      })),
+    ).toEqual([
+      {
+        message: null,
+        messageKey: "order.event.created",
+        params: { orderNumber: order.orderNumber },
+        note: null,
+      },
+      {
+        message: null,
+        messageKey: "order.event.payment_received",
+        params: null,
+        note: "checked with the bank",
+      },
+    ]);
   });
 
   it("order-history helpers reflect paid orders per user", async () => {

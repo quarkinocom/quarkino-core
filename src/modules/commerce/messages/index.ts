@@ -21,6 +21,7 @@ import { enInventory } from "./en/inventory.js";
 import { enOrderClose } from "./en/order-close.js";
 import { enOrderRefund } from "./en/order-refund.js";
 import { enOrderTracker } from "./en/order-tracker.js";
+import { enOrderEvent } from "./en/order-event.js";
 import { enOrderDesk } from "./en/order-desk.js";
 import { enOrderPayment } from "./en/order-payment.js";
 import { enInvoicing } from "./en/invoicing.js";
@@ -41,6 +42,7 @@ import { faInventory } from "./fa/inventory.js";
 import { faOrderClose } from "./fa/order-close.js";
 import { faOrderRefund } from "./fa/order-refund.js";
 import { faOrderTracker } from "./fa/order-tracker.js";
+import { faOrderEvent } from "./fa/order-event.js";
 import { faOrderDesk } from "./fa/order-desk.js";
 import { faOrderPayment } from "./fa/order-payment.js";
 import { faInvoicing } from "./fa/invoicing.js";
@@ -80,6 +82,7 @@ export const COMMERCE_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       enOrderClose,
       enOrderRefund,
       enOrderTracker,
+      enOrderEvent,
       enOrderDesk,
       enOrderPayment,
       enInvoicing,
@@ -111,6 +114,7 @@ export const COMMERCE_CATALOGUES: readonly MessageCatalogue[] = Object.freeze([
       faOrderClose,
       faOrderRefund,
       faOrderTracker,
+      faOrderEvent,
       faOrderDesk,
       faOrderPayment,
       faInvoicing,

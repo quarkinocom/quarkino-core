@@ -10222,3 +10222,25 @@ a service client bound to an organisation (#303).
 | Operation                              | Change  | Detail                                                                                                                                                                                                                                                |
 | -------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /me/data-export/{token}/download` | meaning | `orders[].events[]` is `{ type, label, at }`: `message` is gone, and `label` is what the person's order tracker shows for the event, in their language, or null. `orders[].cancelReason` is gone. The bundle is a file, not a schema `spec:diff` sees |
+
+### Changed: an order event's text is made when it is read, and the operator's note is apart (#312)
+
+| Operation                                                         | Change   | Detail                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/orders/{id}` and every response carrying `AdminOrder` | additive | `events[]` is the new `AdminOrderEvent` component: the `OrderEvent` fields and `note`, what an operator typed on the move. Only `AdminOrder` uses it                                                                                       |
+| Every response carrying `Order.events[]`                          | meaning  | `message` is in the reader's language, made from a catalogue key when it is read; an event stored before keeps its English sentence. An operator's note is no longer the message of a move: a move names the workflow's label, snapshotted |
+| `GET /admin/timeline/{targetType}/{targetId}`                     | meaning  | An order event's `payload` is its metadata plus `message`, in the reader's language, and `note` where there is one; before, it was the metadata alone, or the stored message when there was none                                           |
+| Database                                                          | additive | `order_events` gains `message_key`, `params` and `note`, all nullable. No row is rewritten                                                                                                                                                 |
+
+### Changed: the personal-data copy gives an operator's text only where the person's own pages show it (#312)
+
+| Operation                              | Change  | Detail                                                                                                                                                                                                                                                                                      |
+| -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/data-export/{token}/download` | meaning | `orders[].cancelReason` is back, given only when the person cancelled, else null. `payments[].reason` is null except for a refused payment. `wallets[].deposits[].reason`, `wallets[].holds[].reason` and `memberships[].usage[].reason` are gone. `wallets[].ledger[].reason` is unchanged |
+
+### Fixed: a WebSocket the client closed before it was served lets its place go (#312)
+
+| Operation                      | Change  | Detail                                                                                                                                                                                          |
+| ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/notifications/stream` | meaning | A socket the client closed between the upgrade and its subscription no longer stays counted. Before, the hub kept its connection, and the person's place among their connections, until restart |
+| `GET /realtime/ws`             | meaning | The same: a socket already closed when it is handed on is let go at once, and its ping timer stops                                                                                              |

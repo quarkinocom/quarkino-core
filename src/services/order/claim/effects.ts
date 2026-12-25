@@ -366,7 +366,7 @@ async function sayWhatIsDueByHand(ctx: ClaimEffectContext, unpaidMinor: number):
   if (amountMinor <= 0 || (await hasOrderEventForClaim(orderId, "refund_due", claimId))) return;
   await appendOrderEvent(orderId, {
     type: "refund_due",
-    message: "Money received by hand has to be given back.",
+    messageKey: "order.event.refund_due",
     metadata: { amountMinor, claimId },
   });
 }
