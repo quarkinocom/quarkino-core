@@ -1,4 +1,4 @@
--- depends-on: 20270128090000_people_of_an_organisation
+-- depends-on: 20270203090000_people_of_an_organisation
 -- Whose money a payment is: the organisation of the record it pays for, null for the
 -- instance's. Nullable with no default, so no row is rewritten here.
 ALTER TABLE "payment_transactions" ADD COLUMN "organization_id" TEXT;

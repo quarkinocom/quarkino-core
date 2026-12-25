@@ -8,21 +8,21 @@ instance with one organisation is not affected:** its operators act in the insta
 
 Eight migrations:
 
-- `20270128090000_people_of_an_organisation` adds the table `person_introductions` and a nullable
+- `20270203090000_people_of_an_organisation` adds the table `person_introductions` and a nullable
   `remarks.organization_id`. Notes written before have none and stay the instance's: an organisation does not see
   them.
-- `20270128090001_commerce__order_customer_acted_at` adds `orders.customer_acted_at` and fills it for the orders an
+- `20270203090001_commerce__order_customer_acted_at` adds `orders.customer_acted_at` and fills it for the orders an
   account placed at the checkout. It writes those rows once; on a long orders table it takes a while.
-- `20270128090002_commerce__orders_organization_user_index` builds an index on `orders`, `CONCURRENTLY` and alone in
+- `20270203090002_commerce__orders_organization_user_index` builds an index on `orders`, `CONCURRENTLY` and alone in
   its migration. If it is cut off it leaves an invalid index behind: drop
   `orders_organization_id_user_id_idx` and run the upgrade again.
-- `20270128090003_payments__transaction_organization` adds a nullable `payment_transactions.organization_id`.
-- `20270128090004_commerce__order_payments_organization` gives every order's payment its order's organisation, and
+- `20270203090003_payments__transaction_organization` adds a nullable `payment_transactions.organization_id`.
+- `20270203090004_commerce__order_payments_organization` gives every order's payment its order's organisation, and
   fails if one is left that disagrees. It writes each of those rows once.
-- `20270128090005_payments__transaction_organization_index` builds an index on `payment_transactions`,
+- `20270203090005_payments__transaction_organization_index` builds an index on `payment_transactions`,
   `CONCURRENTLY` and alone. If it is cut off, drop `payment_transactions_organization_id_created_at_idx` and run the
   upgrade again.
-- `20270128090006_remarks_organization_validated` and `20270128090007_payments__transaction_organization_validated`
+- `20270203090006_remarks_organization_validated` and `20270203090007_payments__transaction_organization_validated`
   check the two new references against the rows there are, without blocking a write.
 
 **In an instance with several organisations, before upgrading:**
