@@ -9,7 +9,8 @@ with it the organisation, is known before anything else is read.
 
 - **A visitor** on a page of one of the widget's `allowedOrigins`, or on no browser page at all
   (no `Origin`: a native app). Their credential is the visitor token, sent in the
-  `X-Helpdesk-Visitor` header and nowhere else.
+  `X-Helpdesk-Visitor` header and nowhere else. At a widget whose `identityMode` is `jwt`, the same
+  header may carry instead the site's own signed token for the person signed in there (J5).
 - The module `helpdesk` is composed and the feature `helpdesk_chat` is on (off by default); off,
   every route here answers 404 like an unknown route. The widget is active, not revoked, and its
   organisation is not suspended ([helpdesk-widgets.md](helpdesk-widgets.md)).
@@ -46,18 +47,28 @@ flowchart LR
 
 **If, and else.**
 
-| What is different                                                       | Answer                               | What they see              | Next                  |
-| ----------------------------------------------------------------------- | ------------------------------------ | -------------------------- | --------------------- |
-| The widget is unknown, off, revoked, or its organisation suspended      | 404 `helpdesk.widget_not_found`      | No widget                  | None                  |
-| The page's origin is not on the widget's list                           | 403 `helpdesk.origin_not_allowed`    | No widget                  | None                  |
-| The token opens nothing (unknown, revoked, another widget's, idle 90 d) | 401 `helpdesk.visitor_token_invalid` | Nothing; the page drops it | Start without a token |
-| An eleventh new visitor in a minute from one address (an IPv6 /64)      | 429 `helpdesk.visitor_start_limited` | "Try again in a minute"    | Wait                  |
-| `token` sent in the body or the query                                   | 400: the field is not allowed        | Nothing                    | Use the header        |
+| What is different                                                       | Answer                                                               | What they see              | Next                  |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------- | --------------------- |
+| The widget is unknown, off, revoked, or its organisation suspended      | 404 `helpdesk.widget_not_found`                                      | No widget                  | None                  |
+| The page's origin is not on the widget's list                           | 403 `helpdesk.origin_not_allowed`                                    | No widget                  | None                  |
+| The token opens nothing (unknown, revoked, another widget's, idle 90 d) | 401 `helpdesk.visitor_token_invalid`                                 | Nothing; the page drops it | Start without a token |
+| An eleventh new visitor in a minute from one address (an IPv6 /64)      | 429 `helpdesk.visitor_start_limited`                                 | "Try again in a minute"    | Wait                  |
+| The 601st new visitor of this widget in a minute, from any addresses    | 429 `helpdesk.visitor_start_limited`                                 | "Try again in a minute"    | Wait                  |
+| The visitor, its address or its /64 is banned by the organisation       | The 401 above with a token, the 429 above without one, word for word | As above                   | As above              |
+| `token` sent in the body or the query                                   | 400: the field is not allowed                                        | Nothing                    | Use the header        |
 
 **What else changes.** Starting writes a visitor row (the token's sha256, never the token; the
 address as a keyed digest). A returning visitor's `lastSeenAt` is written at most every few
 minutes. Nothing links an account here, even when the page carries a session: linking is done by
 the visitor's act (J2), never by a page load.
+
+**A ban is never told** (#183 D9, [helpdesk-bans.md](helpdesk-bans.md)). A banned visitor is
+answered at every route here exactly as an unknown token is (401 `helpdesk.visitor_token_invalid`),
+and a new visitor from a banned address or /64 exactly as a busy address is (429
+`helpdesk.visitor_start_limited`, its `Retry-After` counted down like a real limit's). The design's
+403 `helpdesk.blocked` would tell the visitor they were banned; it is not used. The configuration
+(`GET /helpdesk/widgets/{key}`) is not changed by a ban: it reads no token or address and is cached
+for every visitor alike.
 
 ### J2. They write to the team
 
@@ -160,6 +171,40 @@ the requester's export, and its comment is erased with the requester.
 
 A file cannot ride on the opening message: an upload is bound to a conversation, and the
 conversation does not exist until it is opened. The page opens with text and sends the file next.
+
+### J5. A site's signed-in user chats, on any of their browsers (`jwt`)
+
+**Where they are.** A page of a site with its own sign-in, whose widget's `identityMode` is `jwt`
+(#183 D9). The site's backend holds the widget's signing secret
+([helpdesk-widgets.md](helpdesk-widgets.md) J3).
+
+1. The site's backend signs a token for the person signed in there: HS256 with the secret (the
+   43-character string as it is), with `sub` its own id for them, `aud` the widget's `key`, `exp` at
+   most ten minutes ahead, and optionally `iat`, `nbf`, `name` and `email`. The page receives it.
+2. The page starts the visitor with it in the header → `POST /helpdesk/widgets/{key}/visitors` →
+   200 `{visitorId}`, no token: the signed token is the credential. The site user's one visitor of
+   this widget is started on their first arrival (counted as a new visitor against the address's and
+   the widget's limits) and the same one answered on every later arrival, from any browser. The
+   `name` and `email` it carries are kept on the visitor as the site's latest word.
+3. Every later call carries a signed token in the same header (J2 to J4 unchanged). When it nears
+   its expiry the page asks the site for a fresh one; a 401 means "ask again".
+
+**Result.** One history across the person's browsers and devices, keyed by (widget, the site's user
+id). It never opens an account of this instance: an id or an address equal to an account's links
+nothing, and a session beside it is not read.
+
+**If, and else.** Each of these is the one 401 `helpdesk.visitor_token_invalid`, exactly as an
+unknown visitor token: an algorithm other than HS256 (`none`, `HS512`, `RS256`); no `exp`, or an
+expired one; an `exp` more than ten minutes ahead (beyond 30 s of clock tolerance), or an `iat` more
+than ten minutes before it or in the future; an `nbf` still ahead; an `aud` that is not exactly
+this widget's key (another widget's, a list); no `sub`; a bad signature (a tampered payload, the
+previous secret after a rotation); a widget not in `jwt` mode, with no secret, switched off; a
+banned site user, address or /64. A visitor token still opens an anonymous visitor at a `jwt`
+widget, for a page whose person is not signed in.
+
+**Order and time.** Rotating the secret refuses every token signed with the previous one from the
+next call: the site switches first. No `jti` is kept: a token is presented on every call while it
+lives, so its ten-minute lifetime is what bounds a stolen one.
 
 ## Seen as a product
 

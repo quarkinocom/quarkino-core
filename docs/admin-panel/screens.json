@@ -479,6 +479,13 @@
       "match": ["/admin/helpdesk/widgets"]
     },
     {
+      "id": "helpdesk-bans",
+      "phase": 9,
+      "title": "The helpdesk's visitor bans: who may no longer reach the chat",
+      "navigation": "engagement.helpdesk",
+      "match": ["/admin/helpdesk/bans"]
+    },
+    {
       "id": "ugc",
       "phase": 9,
       "title": "Reviews and comments",
