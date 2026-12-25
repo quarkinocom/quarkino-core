@@ -27,7 +27,9 @@ import { instanceComposition } from "../../src/cli/instance-composition.js";
  * ## The commerce slice (#11)
  *
  * `--products` also writes one guest cart, cookie `cart_token=perf-cart-token-0001`,
- * holding five of those pieces — what `GET /cart/` is benchmarked against.
+ * holding five of those pieces — what `GET /cart/` is benchmarked against —
+ * and what `GET /cart/suggestions` draws from for them: a few saved-together
+ * pairs per piece and every perf product's brand edge (`seedSuggestionSources`).
  *
  * `--products` clones the functional seed's first product — its data shape,
  * its media references, its brand — into N published pieces that vary in the
@@ -169,7 +171,10 @@ async function main(): Promise<void> {
     }
 
     const products = targetProducts > 0 ? await seedProducts(prisma, targetProducts) : 0;
-    if (products > 0) await seedCart(prisma);
+    if (products > 0) {
+      await seedCart(prisma);
+      await seedSuggestionSources(prisma);
+    }
     const orders = targetOrders > 0 ? await seedOrders(prisma, targetOrders) : 0;
     if (values.member) await seedMember(prisma);
     if (values["back-office"]) await seedBackOffice(prisma);
@@ -301,6 +306,63 @@ async function seedCart(prisma: PrismaClient): Promise<void> {
     })),
     skipDuplicates: true,
   });
+}
+
+/** Products each of the perf cart's pieces is saved together with. */
+const PERF_PAIRS_PER_LINE = 3;
+
+/**
+ * What `GET /cart/suggestions` draws from, for the perf cart's pieces.
+ *
+ * Without it the read finds nothing and answers an empty list, so its bench
+ * would measure the path that builds no card. Two sources, as the read has:
+ *
+ * - **The brand edges** every perf product implies. `createMany` skips the
+ *   reference sync a real write runs, so a perf product's `brand` id had no
+ *   `EntryReference` row; the second source reads those rows. Written for every
+ *   perf product, so the edges the basket shares number in the hundreds and the
+ *   read meets its cap of 500.
+ * - **A few saved-together pairs** per piece, fewer than the row asks for, so
+ *   the first source does not fill it alone and the second is read too.
+ *
+ * Idempotent: both writes skip the rows that exist.
+ */
+async function seedSuggestionSources(prisma: PrismaClient): Promise<void> {
+  const products = await prisma.entry.findMany({
+    where: { slug: { startsWith: "perf-bag-" }, contentType: { key: "product" } },
+    select: { id: true, slug: true, data: true },
+  });
+  const brands = new Set(
+    (
+      await prisma.entry.findMany({
+        where: { contentType: { key: "brand" } },
+        select: { id: true },
+      })
+    ).map((row) => row.id),
+  );
+  const edges = products.flatMap((product) => {
+    const brand = (product.data as { brand?: unknown }).brand;
+    return typeof brand === "string" && brands.has(brand)
+      ? [{ fromEntryId: product.id, toEntryId: brand, fieldKey: "brand", sortOrder: 0 }]
+      : [];
+  });
+  for (let start = 0; start < edges.length; start += 1_000) {
+    await prisma.entryReference.createMany({
+      data: edges.slice(start, start + 1_000),
+      skipDuplicates: true,
+    });
+  }
+
+  const bySlug = new Map(products.map((product) => [product.slug, product.id]));
+  const pairs = Array.from({ length: PERF_CART_LINES }, (_, line) => {
+    const entryId = bySlug.get(`perf-bag-${line + 1}`);
+    return Array.from({ length: PERF_PAIRS_PER_LINE }, (_, k) => {
+      // Pieces past the cart's own, distinct per line, strongest first.
+      const relatedId = bySlug.get(`perf-bag-${100 + line * PERF_PAIRS_PER_LINE + k}`);
+      return entryId && relatedId ? [{ entryId, relatedId, support: 50 - k * 10 }] : [];
+    }).flat();
+  }).flat();
+  await prisma.entryRelatedEntry.createMany({ data: pairs, skipDuplicates: true });
 }
 
 /**
@@ -1343,11 +1405,23 @@ async function seedBroadcasts(prisma: PrismaClient, adminId: string): Promise<vo
   if ((await prisma.broadcast.count({ where: { title: { startsWith: "Perf broadcast " } } })) > 0) {
     return;
   }
-  const channel = await prisma.notificationChannel.findFirst({
-    select: { id: true, type: true },
-    orderBy: { id: "asc" },
-  });
-  if (!channel) throw new Error("The broadcast slice needs a notification channel.");
+  // The functional seed configures no channel, and a broadcast row names one.
+  // The seed's own is the in-app inbox, switched off and with no settings, so
+  // nothing can leave the instance through it; a second run finds it again.
+  const channel =
+    (await prisma.notificationChannel.findFirst({
+      select: { id: true, type: true },
+      orderBy: { id: "asc" },
+    })) ??
+    (await prisma.notificationChannel.create({
+      data: {
+        name: "Perf inbox (switched off)",
+        type: "INBOX",
+        config: {},
+        isActive: false,
+      },
+      select: { id: true, type: true },
+    }));
   const users = await prisma.user.findMany({
     where: { email: { endsWith: "@perf.test" } },
     select: { id: true },

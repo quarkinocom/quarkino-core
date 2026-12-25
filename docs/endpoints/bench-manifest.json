@@ -38,7 +38,7 @@
     "path": "/cart/suggestions",
     "tier": 1,
     "cookie": "cart_token=perf-cart-token-0001",
-    "note": "the perf cart's five pieces: the saved-together pairs of five products, the reference edges they share (at most 500 read), then the grid's cards for at most sixteen ids, no count"
+    "note": "the perf cart's five pieces and the default row of eight: their fifteen saved-together pairs (the seed's, three each), which leave the row short, so the brand edges the pieces share are read too, up to the cap of 500; then the grid's cards for sixteen ids, no count. Before the seed wrote those pairs and edges this answered an empty list, which measured the path that builds no card"
   },
   {
     "id": "DELETE /cart/coupon",
