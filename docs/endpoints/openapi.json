@@ -57148,7 +57148,7 @@
                             "type": "boolean"
                           },
                           "covers": {
-                            "description": "`visitor`: the visitor alone, on every browser its credential opens (for a `jwt` widget's site user, every browser of theirs). `address`: also the one address the visitor last came from, whoever comes from it. `bucket`: also every address of that address's bucket, an IPv6 /64 (one person's or one household's whole range) or an IPv4 address. A shared address (an office, a carrier's NAT) bans everybody behind it.",
+                            "description": "`visitor`: the visitor alone, on every browser its credential opens (for a `jwt` widget's site user, every browser of theirs). `address`: also the one address the visitor last came from, whoever comes from it. `bucket`: also every address of that address's bucket, an IPv6 /64 (one person's or one household's whole range) or an IPv4 address. A shared address (an office, a carrier's NAT) bans everybody behind it, so `address` and `bucket` need an `expiresAt` at most 30 days ahead.",
                             "enum": [
                               "visitor",
                               "address",
@@ -57179,7 +57179,7 @@
                           },
                           "visitor": {
                             "additionalProperties": false,
-                            "description": "The visitor it names. `name` is what the visitor or their site gave; `externalId` the site's id for them at a `jwt` widget; `userId` the account it was linked to, if any.",
+                            "description": "The visitor it names. `identified`: the visitor's site vouched for it with a signed token at a `jwt` widget, so `externalId` is the site's id for its user and `name` the site's word; false for an anonymous browser, of which nothing is known but what it typed (a screen says so). `userId` the account it was linked to, if any.",
                             "properties": {
                               "externalId": {
                                 "type": [
@@ -57189,6 +57189,10 @@
                               },
                               "id": {
                                 "type": "string"
+                              },
+                              "identified": {
+                                "description": "True when the site vouched for this visitor (a signed token's `sub`, kept as `externalId`); false for an anonymous browser.",
+                                "type": "boolean"
                               },
                               "name": {
                                 "type": [
@@ -57214,7 +57218,8 @@
                               "widgetId",
                               "name",
                               "externalId",
-                              "userId"
+                              "userId",
+                              "identified"
                             ],
                             "type": "object"
                           }
@@ -57327,7 +57332,7 @@
                 "properties": {
                   "covers": {
                     "default": "visitor",
-                    "description": "`visitor`: the visitor alone, on every browser its credential opens (for a `jwt` widget's site user, every browser of theirs). `address`: also the one address the visitor last came from, whoever comes from it. `bucket`: also every address of that address's bucket, an IPv6 /64 (one person's or one household's whole range) or an IPv4 address. A shared address (an office, a carrier's NAT) bans everybody behind it.",
+                    "description": "`visitor`: the visitor alone, on every browser its credential opens (for a `jwt` widget's site user, every browser of theirs). `address`: also the one address the visitor last came from, whoever comes from it. `bucket`: also every address of that address's bucket, an IPv6 /64 (one person's or one household's whole range) or an IPv4 address. A shared address (an office, a carrier's NAT) bans everybody behind it, so `address` and `bucket` need an `expiresAt` at most 30 days ahead.",
                     "enum": [
                       "visitor",
                       "address",
@@ -57336,7 +57341,7 @@
                     "type": "string"
                   },
                   "expiresAt": {
-                    "description": "When it ends by itself; in the future. Absent: until lifted.",
+                    "description": "When it ends by itself; in the future. Absent: until lifted, for `covers: visitor` only. With `address` or `bucket` it is required and at most 30 days ahead (`helpdesk.ban_address_needs_end` otherwise): one address is shared by everybody behind a carrier's NAT, often thousands, and is handed to somebody else later, so a ban of one always ends. A screen offers 1 hour, 1 day, 1 week and 30 days for those, not an empty date.",
                     "format": "date-time",
                     "type": "string"
                   },
@@ -57375,7 +57380,7 @@
                           "type": "boolean"
                         },
                         "covers": {
-                          "description": "`visitor`: the visitor alone, on every browser its credential opens (for a `jwt` widget's site user, every browser of theirs). `address`: also the one address the visitor last came from, whoever comes from it. `bucket`: also every address of that address's bucket, an IPv6 /64 (one person's or one household's whole range) or an IPv4 address. A shared address (an office, a carrier's NAT) bans everybody behind it.",
+                          "description": "`visitor`: the visitor alone, on every browser its credential opens (for a `jwt` widget's site user, every browser of theirs). `address`: also the one address the visitor last came from, whoever comes from it. `bucket`: also every address of that address's bucket, an IPv6 /64 (one person's or one household's whole range) or an IPv4 address. A shared address (an office, a carrier's NAT) bans everybody behind it, so `address` and `bucket` need an `expiresAt` at most 30 days ahead.",
                           "enum": [
                             "visitor",
                             "address",
@@ -57406,7 +57411,7 @@
                         },
                         "visitor": {
                           "additionalProperties": false,
-                          "description": "The visitor it names. `name` is what the visitor or their site gave; `externalId` the site's id for them at a `jwt` widget; `userId` the account it was linked to, if any.",
+                          "description": "The visitor it names. `identified`: the visitor's site vouched for it with a signed token at a `jwt` widget, so `externalId` is the site's id for its user and `name` the site's word; false for an anonymous browser, of which nothing is known but what it typed (a screen says so). `userId` the account it was linked to, if any.",
                           "properties": {
                             "externalId": {
                               "type": [
@@ -57416,6 +57421,10 @@
                             },
                             "id": {
                               "type": "string"
+                            },
+                            "identified": {
+                              "description": "True when the site vouched for this visitor (a signed token's `sub`, kept as `externalId`); false for an anonymous browser.",
+                              "type": "boolean"
                             },
                             "name": {
                               "type": [
@@ -57441,7 +57450,8 @@
                             "widgetId",
                             "name",
                             "externalId",
-                            "userId"
+                            "userId",
+                            "identified"
                           ],
                           "type": "object"
                         }
