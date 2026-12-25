@@ -53,18 +53,23 @@ organisation.
 
 **If, and else.**
 
-| What is different                         | Answer                     | What they see                       | Next                   |
-| ----------------------------------------- | -------------------------- | ----------------------------------- | ---------------------- |
-| The key is taken in this organisation     | 409 `department.key_taken` | The key field marked, with the key  | Another key            |
-| The same key in another organisation      | 201                        | Nothing: keys are per organisation  |                        |
-| A key with capitals or a space            | 400 on `key`               | The field marked                    | Fix it                 |
-| No name in any language                   | 400 on `name`              | The field marked                    | Give one               |
-| A team of another organisation, by its id | 404 `department.not_found` | Not found                           | Back to the list       |
-| No `departments:manage`                   | 403                        | The tab is not offered              | Ask for the permission |
-| A second click on create                  | 409 `department.key_taken` | The team made by the first is there | Open it                |
+| What is different                                            | Answer                                          | What they see                       | Next                             |
+| ------------------------------------------------------------ | ----------------------------------------------- | ----------------------------------- | -------------------------------- |
+| The key is taken in this organisation                        | 409 `department.key_taken`                      | The key field marked, with the key  | Another key                      |
+| The same key in another organisation                         | 201                                             | Nothing: keys are per organisation  |                                  |
+| A key with capitals or a space                               | 400 on `key`                                    | The field marked                    | Fix it                           |
+| No name in any language                                      | 400 on `name`                                   | The field marked                    | Give one                         |
+| A team of another organisation, by its id                    | 404 `department.not_found`                      | Not found                           | Back to the list                 |
+| No `departments:manage`                                      | 403                                             | The tab is not offered              | Ask for the permission           |
+| A second click on create                                     | 409 `department.key_taken`                      | The team made by the first is there | Open it                          |
+| Closing a team that holds open helpdesk conversations        | 409 `department.has_open_work`, naming how many | "N open conversations"              | Name `reassignTo`, or close them |
+| Closing it with `reassignTo` another active team             | 200; the conversations moved there              | The team closed                     | —                                |
+| `reassignTo` an inactive or foreign team, or without closing | 422 `department.reassign_target_invalid`        | The field marked                    | Another team                     |
 
 **What else changes.** Audit rows `department.create` and `department.update` (with the fields that
-changed), in the organisation. No notification.
+changed, and on a close with `reassignTo` where the open work went and how much), in the
+organisation. No notification. Taking somebody off a team states `kernel.membership.changed`, so the
+helpdesk gives back what they may no longer work (#182 C8, [routing](../15-data-support/helpdesk-routing.md)).
 
 **Order and time.** Two operators renaming one team: the last write wins, and both are audited.
 

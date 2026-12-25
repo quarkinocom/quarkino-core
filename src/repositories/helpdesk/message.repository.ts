@@ -15,11 +15,16 @@ import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 export type HelpdeskMessageRow = Prisma.HelpdeskMessageGetPayload<object>;
 
 /** What the transaction hands each step: the client, nothing wider. */
-export type AppendTx = Pick<PrismaClient, "helpdeskMessage" | "helpdeskConversation">;
+export type AppendTx = Pick<
+  PrismaClient,
+  "helpdeskMessage" | "helpdeskConversation" | "domainEventOutbox"
+>;
 
 /** The conversation as the lock reads it: what an append decides on. */
 export interface LockedConversation {
   id: string;
+  /** #182 C11: what the append's domain event names. */
+  organizationId: string;
   isOpen: boolean;
   lastSeq: number;
   lastPublicSeq: number;
@@ -58,7 +63,8 @@ export async function lockConversation(
   conversationId: string,
 ): Promise<LockedConversation | null> {
   const rows = await tx.$queryRaw<LockedConversation[]>`
-    SELECT id, is_open AS "isOpen", last_seq AS "lastSeq", last_public_seq AS "lastPublicSeq"
+    SELECT id, organization_id AS "organizationId", is_open AS "isOpen", last_seq AS "lastSeq",
+           last_public_seq AS "lastPublicSeq"
     FROM helpdesk_conversations WHERE id = ${conversationId} FOR UPDATE`;
   return rows[0] ?? null;
 }

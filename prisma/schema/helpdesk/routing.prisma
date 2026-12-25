@@ -1,0 +1,28 @@
+// ---------------------------------------------------------------------
+// The helpdesk's routing (#182 C8, `ticketing-technical.md` §2.6,
+// `shared-foundations.md` §9).
+//
+// How a department hands out its queue. A department with no row is manual:
+// its conversations wait in its queue until somebody claims or assigns one.
+// Who is present is never here: that is Redis (D-011 §5.5).
+// ---------------------------------------------------------------------
+
+/// A department's helpdesk settings: today, how its queue is routed.
+model HelpdeskDepartmentSettings {
+  /// One row per department, and the department's organisation with it: both
+  /// columns make the key to the kernel's department, so a row never names
+  /// another organisation's team. Goes with the department.
+  departmentId   String     @map("department_id")
+  organizationId String     @map("organization_id")
+  department     Department @relation(fields: [organizationId, departmentId], references: [organizationId, id], onDelete: Cascade)
+
+  /// The key of a `helpdeskRoutingStrategies` entry: `manual`, `round_robin`,
+  /// `least_loaded`, or one a module contributes. Text, not an enum, because
+  /// the slot is open; the write refuses a key nothing composed answers.
+  routingStrategy String   @default("manual") @map("routing_strategy")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@id([organizationId, departmentId])
+  @@map("helpdesk_department_settings")
+}

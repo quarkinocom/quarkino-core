@@ -74,4 +74,8 @@ export const faNotificationPreferences: Readonly<Record<string, string>> = {
   "notification.group.ops_collaboration": "اشاره‌های هم‌تیمی‌ها",
   "notification.group.ops_collaboration_hint":
     "کسی در تیم در یادداشت داخلی یک رکورد شما را با @ صدا زده است.",
+  // #182 C10: the support desk's operator notices, by account.
+  "notification.group.support_desk": "میز پشتیبانی",
+  "notification.group.support_desk_hint":
+    "گفت‌وگوهایی که در میز پشتیبانی به شما سپرده می‌شود، و پاسخ درخواست‌کنندگان به آن‌ها.",
 };

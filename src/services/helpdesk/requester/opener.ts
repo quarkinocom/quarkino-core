@@ -8,6 +8,7 @@ import {
 import { raiseRequesterReadState } from "../../../repositories/helpdesk/requester.repository.js";
 import { ConflictError } from "../../../utils/app-error.js";
 import { appendMessageInTransaction, type AppendAuthor } from "../core/message.service.js";
+import { noticeTicketOpened } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { openTicket } from "../ticket/ticket.service.js";
 
@@ -68,6 +69,7 @@ export async function openPortalTicket(opening: PortalOpening): Promise<PortalOp
     throw error;
   }
   await publishAndMark(opened.message);
+  await noticeTicketOpened(opened.conversationId);
   return { kind: "opened", conversationId: opened.conversationId };
 }
 

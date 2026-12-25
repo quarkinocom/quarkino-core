@@ -110,6 +110,16 @@ export function makeQueueMocks() {
     helpdeskQueue: { add: vi.fn(), upsertJobScheduler: vi.fn() },
     scheduleHelpdeskRepublish: vi.fn(),
     HELPDESK_REPUBLISH_JOB: "helpdesk.republish",
+    HELPDESK_NOTIFY_REQUESTER_JOB: "helpdesk.notify-requester",
+    HELPDESK_NOTIFY_TEAM_JOB: "helpdesk.notify-team",
+    scheduleHelpdeskRouteSweep: vi.fn(),
+    scheduleHelpdeskDepartedSweep: vi.fn(),
+    scheduleHelpdeskRetention: vi.fn(),
+    HELPDESK_RETENTION_JOB: "helpdesk.retention",
+    scheduleHelpdeskAutoClose: vi.fn(),
+    HELPDESK_AUTO_CLOSE_JOB: "helpdesk.auto-close",
+    scheduleHelpdeskPendingAutoSolve: vi.fn(),
+    HELPDESK_PENDING_AUTO_SOLVE_JOB: "helpdesk.pending-auto-solve",
     unscheduleJob: vi.fn(),
   };
 }

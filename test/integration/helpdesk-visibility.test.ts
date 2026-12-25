@@ -80,9 +80,11 @@ const CASES: Case[] = [
     sees: A_ROWS,
   },
   {
-    name: "oversee@all_orgs: every organisation",
+    // Only the instance reaches every organisation (#182 T1, S2): an
+    // organisation's role holding `@all_orgs` is that organisation's overseer.
+    name: "oversee@all_orgs held by an organisation's role: that organisation only",
     grants: ["helpdesk:oversee@all_orgs"],
-    sees: [...ROWS],
+    sees: A_ROWS,
   },
   {
     name: "assignee without work: only what is assigned, a team place notwithstanding",
@@ -451,14 +453,15 @@ describe("operatorScopeFor against real roles", () => {
     });
   });
 
-  it("a custom role: oversee@all_orgs gives all orgs and oversee; reports alone gives neither", async () => {
+  it("a custom role in an organisation: oversee@all_orgs is that organisation's oversee, never all orgs; reports alone gives neither", async () => {
     const org = await organization("seller");
     const wide = await role(["helpdesk:oversee@all_orgs", "helpdesk:reports"]);
     const narrow = await role(["helpdesk:reports", "helpdesk:oversee@own"]);
     const one = await memberOf(org, wide.id);
     const two = await memberOf(org, narrow.id);
     expect(await scopeIn(one.id, org)).toMatchObject({
-      allOrgs: true,
+      orgId: org.id,
+      allOrgs: false,
       oversee: true,
       work: false,
     });
@@ -497,6 +500,17 @@ describe("operatorScopeFor against real roles", () => {
     // No organisation named: the request acts at the root.
     const scope = await scopeIn(me.id, { key: undefined });
     expect(scope).toMatchObject({ orgId: ROOT_ORGANIZATION_ID, work: true, oversee: false });
+  });
+
+  it("at the root, oversee@all_orgs held globally reaches every organisation", async () => {
+    const me = await person("root-wide");
+    const wide = await role(["helpdesk:oversee@all_orgs"]);
+    await prisma.roleAssignment.create({ data: { userId: me.id, roleId: wide.id } });
+    expect(await scopeIn(me.id, { key: undefined })).toMatchObject({
+      orgId: ROOT_ORGANIZATION_ID,
+      allOrgs: true,
+      oversee: true,
+    });
   });
 
   it("a root role does not follow the operator into a seller: support_lead globally, agent there", async () => {

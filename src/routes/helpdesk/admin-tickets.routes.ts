@@ -47,8 +47,12 @@ export default function adminHelpdeskTicketRoutes(fastify: FastifyInstance) {
         description:
           "In the acting organisation: a conversation on the `agent` channel, its ticket " +
           "(numbered next, OPEN) and its first message, in one write. The requester is an account " +
-          "(`userId`; 422 `helpdesk.requester_not_found` if there is none) or a guest address, " +
-          "never matched to an account. A team must be the organisation's and active (422 " +
+          "(`userId`) or a guest address, never matched to an account. An organisation's operator " +
+          "names only a person the organisation already knows: an active membership the person " +
+          "accepted, or a conversation here in which they wrote. Any other account, and one that " +
+          "does not exist, is the same 422 `helpdesk.requester_not_found`; an operator of the " +
+          "instance may name any account. The ticket's `requesterName` is only what the operator " +
+          "typed, never the account's. A team must be the organisation's and active (422 " +
           "`helpdesk.department_inactive`). 201; a retry with the same `clientMessageId` answers " +
           "the ticket the first opened with 200, and the same key from another operator is 409 " +
           "`helpdesk.message_id_taken`. A guest is not sent a link to it yet (#182 C6).",

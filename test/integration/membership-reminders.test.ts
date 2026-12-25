@@ -113,7 +113,7 @@ describe("membership reminders and lifecycle notices (M48 T48.3c)", () => {
   it("sends the grace notice exactly once, however often the sweep runs", async () => {
     const notify = vi
       .spyOn(notifyModule, "notify")
-      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0 });
+      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 });
     await activate({
       userId,
       planId,
@@ -135,7 +135,7 @@ describe("membership reminders and lifecycle notices (M48 T48.3c)", () => {
   it("sends the expiry notice exactly once when grace runs out", async () => {
     const notify = vi
       .spyOn(notifyModule, "notify")
-      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0 });
+      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 });
     await activate({
       userId,
       planId,
@@ -170,7 +170,7 @@ describe("membership reminders and lifecycle notices (M48 T48.3c)", () => {
   it("sends the grant and the revoke notices, each with its reason", async () => {
     const notify = vi
       .spyOn(notifyModule, "notify")
-      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0 });
+      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 });
     const { subscription } = await grantMembership(actor, {
       userId,
       planId,

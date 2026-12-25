@@ -1,9 +1,15 @@
-import { parseScopedCapability } from "../../authz/capability-resolver.js";
+import {
+  parseScopedCapability,
+  resolveScopedCapabilities,
+} from "../../authz/capability-resolver.js";
+import { speaksForTheInstance } from "../../authz/org-reach.js";
 import { departmentsOf } from "../../department/department.service.js";
 import {
+  pickActingOrganization,
   scopedCapabilitiesForContext,
   type ActingOrganization,
 } from "../../organization/acting-organization.js";
+import { resolveMemberships } from "../../organization/membership.service.js";
 import { organizationById, resolveSettingValue } from "../../settings/setting-resolution.js";
 
 /**
@@ -15,7 +21,7 @@ export interface OperatorScope {
   userId: string;
   /** The acting organisation. */
   orgId: string;
-  /** `helpdesk:oversee@all_orgs`: every organisation's conversations. */
+  /** `helpdesk:oversee@all_orgs`, acting at the root: every organisation's conversations. */
   allOrgs: boolean;
   /** `helpdesk:oversee` in `orgId`. */
   oversee: boolean;
@@ -48,8 +54,10 @@ const OVERSEE = "helpdesk:oversee";
  * A grant scoped `@own` is read as the narrowest thing it can mean. `work@own`
  * and `oversee@own` give no queue and no organisation-wide view: what is
  * assigned to the operator is visible without either, so `@own` adds nothing.
- * Only `oversee@all_orgs` reaches past the acting organisation, and it implies
- * `oversee` there.
+ * Only `oversee@all_orgs`, acting at the root, reaches past the acting
+ * organisation, and it implies `oversee` there. Held through an
+ * organisation's role it is only that organisation's `oversee`: a seller's
+ * operators never read another seller's conversations.
  *
  * Departments and lead status are the kernel's (`departmentsOf`), read every
  * time: a suspended or expired membership, a suspended organisation or a
@@ -76,7 +84,11 @@ export async function operatorScopeFor(
     if (capability === WORK) work = true;
     if (capability === OVERSEE) {
       oversee = true;
-      if (scope === "all_orgs") allOrgs = true;
+      // Only the instance reaches every organisation (#182 T1): an
+      // organisation's role holding `@all_orgs` is that organisation's
+      // overseer, never another's. The kernel passes the suffix through
+      // (`scopedCapabilitiesForContext`); the helpdesk reads it at the root only.
+      if (scope === "all_orgs" && acting.isRoot) allOrgs = true;
     }
   }
 
@@ -92,4 +104,39 @@ export async function operatorScopeFor(
     // Anything but `leads`, a missing row included, is the default: `agents`.
     unroutedVisible: unroutedTo !== "leads" || leads,
   };
+}
+
+/**
+ * What one account may do in one organisation, resolved as a request of theirs
+ * acting there would be: null when they hold no active membership there.
+ */
+export async function operatorScopeIn(
+  userId: string,
+  organizationId: string,
+): Promise<OperatorScope | null> {
+  const [globalScoped, memberships] = await Promise.all([
+    resolveScopedCapabilities(userId),
+    resolveMemberships(userId),
+  ]);
+  const membership = memberships.find(
+    (m) => m.organizationId === organizationId && m.effective === "ACTIVE",
+  );
+  if (!membership) return null;
+  const acting = pickActingOrganization(membership.organizationKey, memberships);
+  return operatorScopeFor(userId, acting, globalScoped);
+}
+
+/**
+ * Whether this operator speaks for the whole instance: the kernel's own rule
+ * (`speaksForTheInstance`: acting at the root, or holding the grant
+ * `:all_orgs`), read over the helpdesk's reach. Only such an operator sees a
+ * requester's account as the instance holds it, and may open a ticket for any
+ * account (#182 T1); an organisation's operator sees what the organisation's
+ * own records hold.
+ */
+export function speaksForInstance(scope: OperatorScope): boolean {
+  return speaksForTheInstance({
+    organizationId: scope.orgId,
+    orgScope: scope.allOrgs ? "all_orgs" : "own_org",
+  });
 }

@@ -1265,6 +1265,34 @@
       "type": "NUMBER",
       "value": 20
     },
+    "helpdesk_auto_close_days": {
+      "config": {
+        "integer": true,
+        "max": 365,
+        "min": 1
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_auto_close_days",
+      "label": "Days a solved helpdesk ticket stays reopenable before it is closed",
+      "sortOrder": 199,
+      "type": "NUMBER",
+      "value": 4
+    },
+    "helpdesk_email_delay_seconds": {
+      "config": {
+        "integer": true,
+        "max": 3600,
+        "min": 0
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_email_delay_seconds",
+      "label": "Seconds an agent's answer waits before the requester is emailed",
+      "sortOrder": 198,
+      "type": "NUMBER",
+      "value": 120
+    },
     "helpdesk_guest_link_days": {
       "config": {
         "integer": true,
@@ -1298,6 +1326,20 @@
       "sortOrder": 195,
       "type": "TEXTAREA",
       "value": ""
+    },
+    "helpdesk_pending_auto_solve_days": {
+      "config": {
+        "integer": true,
+        "max": 365,
+        "min": 0
+      },
+      "group": "helpdesk",
+      "isPublic": false,
+      "key": "helpdesk_pending_auto_solve_days",
+      "label": "Days a pending helpdesk ticket waits for an answer before it is solved (0: never)",
+      "sortOrder": 200,
+      "type": "NUMBER",
+      "value": 7
     },
     "helpdesk_retention_days": {
       "config": {

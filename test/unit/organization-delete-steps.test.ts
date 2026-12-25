@@ -9,6 +9,7 @@ import {
   organizationDeleteSteps,
 } from "../../src/services/organization/delete-steps.js";
 import { shortLinkKeysKept } from "../../src/services/seo/short-link.service.js";
+import { helpdeskFilesRemoved } from "../../src/services/helpdesk/lifecycle/organization-delete.js";
 
 /**
  * The steps an organisation's delete runs (M76 T76.2): held to their shape
@@ -52,10 +53,13 @@ describe("organisation delete steps", () => {
   });
 
   it("runs every known unit's step, enabled or not", () => {
-    // A composition whose process knows content, with content off.
+    // A composition whose process knows content and the helpdesk, with both off.
     const knowing = composeSelection(selectModules([bare]), undefined);
-    expect(runInComposition(knowing, organizationDeleteSteps)).toEqual([shortLinkKeysKept]);
-    // The same units with nothing else known: content's step is nowhere.
+    expect(runInComposition(knowing, organizationDeleteSteps)).toEqual([
+      shortLinkKeysKept,
+      helpdeskFilesRemoved,
+    ]);
+    // The same units with nothing else known: their steps are nowhere.
     const blind = composeUnits(selectModules([bare]).units);
     expect(runInComposition(blind, organizationDeleteSteps)).toEqual([]);
   });

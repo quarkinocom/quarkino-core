@@ -21,7 +21,7 @@ const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { syncNotificationEvents } = await import("../../src/services/notifications/events/sync.js");
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
 const { setFeature } = await import("../helpers/features.js");
-const { issueGuestLink, resolveGuestToken } =
+const { issueGuestLink, mintPendingGuestLink, resolveGuestToken, settleGuestLink } =
   await import("../../src/services/helpdesk/guest/guest-link.service.js");
 const { hashOpaqueToken } = await import("../../src/utils/crypto.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
@@ -121,5 +121,62 @@ describe("issueGuestLink (#182 C6)", () => {
     const now = new Date("2027-01-01T00:00:00Z");
     const issued = await issueGuestLink(conversation.id, now);
     expect(issued!.expiresAt.toISOString()).toBe("2027-01-31T00:00:00.000Z");
+  });
+
+  it("sends the link by email only: the event's inbox kind is an account's (#182 C10)", async () => {
+    await prisma.notificationChannel.create({
+      data: { name: "Inbox", type: "INBOX", isDefault: true, isActive: true, config: {} },
+    });
+    const conversation = await aGuestConversation();
+    await issueGuestLink(conversation.id);
+
+    const rows = await prisma.notificationDelivery.findMany({
+      where: { eventKey: "helpdesk.ticket_received" },
+      select: { channelKind: true, status: true },
+    });
+    expect(rows.map((row) => row.channelKind)).toEqual(["email"]);
+    expect(mockQueues.notificationDeliveryQueue.add).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("settleGuestLink: two sends that overlap (#182 C11's finding)", () => {
+  /** Two pending links, `first` minted a second before `second`. */
+  async function twoInFlight() {
+    const conversation = await aGuestConversation();
+    const first = (await mintPendingGuestLink(conversation.id))!;
+    const second = (await mintPendingGuestLink(conversation.id))!;
+    await prisma.helpdeskGuestLink.update({
+      where: { id: first.linkId },
+      data: { createdAt: new Date(Date.now() - 1000) },
+    });
+    return { conversation, first, second };
+  }
+  const live = (conversationId: string) =>
+    prisma.helpdeskGuestLink
+      .findMany({ where: { conversationId, revokedAt: null }, select: { id: true } })
+      .then((rows) => rows.map((row) => row.id));
+
+  it("the newer delivered link stands when the older send settles last", async () => {
+    const { conversation, first, second } = await twoInFlight();
+    await settleGuestLink(second, true);
+    await settleGuestLink(first, true);
+    expect(
+      await live(conversation.id),
+      "the older send's settle revoked the newer link: the guest holds no live link",
+    ).toEqual([second.linkId]);
+  });
+
+  it("the newer delivered link stands when it settles last", async () => {
+    const { conversation, first, second } = await twoInFlight();
+    await settleGuestLink(first, true);
+    await settleGuestLink(second, true);
+    expect(await live(conversation.id)).toEqual([second.linkId]);
+  });
+
+  it("a newer send that was not delivered leaves the older delivered link standing", async () => {
+    const { conversation, first, second } = await twoInFlight();
+    await settleGuestLink(first, true);
+    await settleGuestLink(second, false);
+    expect(await live(conversation.id)).toEqual([first.linkId]);
   });
 });

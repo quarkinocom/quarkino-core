@@ -6,6 +6,8 @@ import { UNBOUNDED_GRANT } from "../../services/authz/grant-expiry.js";
 import { captureChange } from "../../services/history/capture.js";
 import { prisma } from "../../database/prisma.js";
 import { eraseUserData, type DeferredErasure } from "../../services/privacy/erasure.service.js";
+import type { ErasureSettle } from "../../services/privacy/erasure-steps.js";
+import { logger } from "../../lib/logger.js";
 import { notify } from "../../services/notifications/notify.js";
 import {
   writeRegistrationAcceptances,
@@ -449,6 +451,9 @@ export async function softDeleteUserIfAllowed(id: string): Promise<AdminGuardOut
   // prevent: the person believes they are gone, and they are not.
   let deferred: DeferredErasure[] = [];
   let subjectAddress: string | undefined;
+  // What the units' erasure steps left for after the commit (#182 C12): stored
+  // files and realtime events, which a refused erasure must not have touched.
+  let settle: ErasureSettle[] = [];
 
   const outcome = await administratorFloorTransaction(async (tx) => {
     // Before the read, so the answer this transaction computes is still true
@@ -470,6 +475,7 @@ export async function softDeleteUserIfAllowed(id: string): Promise<AdminGuardOut
       verifiedPhone: user.phoneVerifiedAt ? user.phone : null,
     });
     deferred = report.deferred;
+    settle = report.settle;
     subjectAddress = contactAddressOf(user);
 
     // The tombstone itself is not a privacy decision, so it is not in the map:
@@ -489,6 +495,19 @@ export async function softDeleteUserIfAllowed(id: string): Promise<AdminGuardOut
 
     return "ok";
   });
+
+  // Once, after the commit. A settle that fails is logged and the erasure
+  // stands: what it owed is a file left over or a screen not told, never the
+  // person's data still named.
+  if (outcome === "ok") {
+    for (const after of settle) {
+      try {
+        await after();
+      } catch (error) {
+        logger.error({ err: error, userId: id }, "an erasure's settle failed after its commit");
+      }
+    }
+  }
 
   // Art. 12/17: the person is TOLD what was erased, what is retained under a
   // legal obligation, and the date that obligation expires. Deduped per

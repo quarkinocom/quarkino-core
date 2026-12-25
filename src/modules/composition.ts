@@ -197,6 +197,10 @@ import {
   type ErasureDischargeStep,
 } from "../services/privacy/discharge-steps.js";
 import {
+  defineAccountErasureStep,
+  type AccountErasureStep,
+} from "../services/privacy/erasure-steps.js";
+import {
   defineExportSectionBuilder,
   type ExportSectionBuilder,
 } from "../services/privacy/export-section-builders.js";
@@ -995,6 +999,13 @@ export const SLOT_SPECS: { readonly [S in KernelSlotName]: SlotSpec<unknown> } =
     slot: "erasureDischargeSteps",
     keyOf: (entry) => entry.key,
     validate: (entry) => defineErasureDischargeStep(entry),
+  }),
+  // What a unit does when a person is erased, beyond the map (#182 C12). Read
+  // from the known units, not only the composed ones (`accountErasureSteps`).
+  accountErasureSteps: spec<AccountErasureStep>({
+    slot: "accountErasureSteps",
+    keyOf: (entry) => entry.key,
+    validate: (entry) => defineAccountErasureStep(entry),
   }),
   // The sections of a person's copy a unit renders from its own tables (#182).
   // Read from the known units, not only the composed ones

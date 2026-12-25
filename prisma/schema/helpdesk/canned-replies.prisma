@@ -1,0 +1,48 @@
+// ---------------------------------------------------------------------
+// The helpdesk's canned replies (#182 C11, `ticketing-technical.md` §2.10,
+// `shared-foundations.md` §11).
+//
+// A reply an operator inserts in the composer, with placeholders the send
+// fills from the conversation. Per organisation, always. A reply with an
+// owner is that operator's alone (personal); one with none is shared: with
+// the whole organisation, or, with a department, with that team's members.
+// ---------------------------------------------------------------------
+
+/// One canned reply of one organisation.
+model HelpdeskCannedReply {
+  id String @id @default(cuid())
+
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// The operator a personal reply belongs to; null for a shared one. Goes
+  /// with the account.
+  ownerUserId String? @map("owner_user_id")
+  owner       User?   @relation("HelpdeskCannedReplyOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  /// A shared reply limited to one team, held to the organisation's own by the
+  /// two-column key. Goes with the team: deleting it never widens a reply to
+  /// the whole organisation.
+  departmentId String?     @map("department_id")
+  department   Department? @relation(fields: [organizationId, departmentId], references: [organizationId, id], onDelete: Cascade)
+
+  /// `^[a-z0-9_-]{1,32}$`: what the composer's `/` finds it by.
+  shortcut String
+  title    String
+  /// Per locale: `{ "en": "…", "fa": "…" }`. Plain text, with placeholders
+  /// (`{{requester.name}}`, `{{agent.name}}`, `{{conversation.number}}`).
+  body     Json
+
+  /// Who wrote it: an operator who acted, kept when they leave.
+  createdById String?  @map("created_by_id")
+  createdBy   User?    @relation("HelpdeskCannedReplyCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  /// One shortcut per operator in an organisation. Shared replies (no owner)
+  /// are held apart by the partial unique index the migration adds, since
+  /// NULLs are distinct here.
+  @@unique([organizationId, ownerUserId, shortcut])
+  @@index([organizationId, departmentId])
+  @@map("helpdesk_canned_replies")
+}

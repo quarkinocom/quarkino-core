@@ -9,6 +9,7 @@ import {
   NOTIFICATION_GROUPS,
   NOTIFICATION_GROUP_KEYS,
   isNotificationGroupKey,
+  notificationGroup,
   type NotificationGroupKey,
 } from "../notifications/events/groups.js";
 import { digestWindowMinutesFor } from "../notifications/digest/plan.js";
@@ -21,6 +22,12 @@ import {
   requestMarketingConsent,
 } from "../notifications/consent.js";
 import { eventSilencedFor } from "./preferences.service.js";
+import { parseScopedCapability, resolveScopedCapabilities } from "../authz/capability-resolver.js";
+import {
+  pickActingOrganization,
+  scopedCapabilitiesForContext,
+} from "../organization/acting-organization.js";
+import { resolveMemberships } from "../organization/membership.service.js";
 import { silencingPreference } from "./preferences/registry.js";
 
 /**
@@ -218,10 +225,11 @@ export async function describeNotificationPreferences(
   // The older preference bag, which the send reads third (F-556): with no row of
   // the new matrix, a switch the bag says is off must read as off here too.
   const bag = (await findUserById(userId))?.preferences;
+  const shown = await groupsShownTo(userId);
   return NOTIFICATION_GROUP_KEYS.filter(
     // An operator group is not a personal preference: the ops audience is a
     // recipient list an organisation names (#153), so it never appears here.
-    (key) => channelKindsForGroup(key).length > 0 && !isOperatorOnly(key),
+    (key) => channelKindsForGroup(key).length > 0 && !isOperatorOnly(key) && shown(key),
   ).map((key) => {
     const group = NOTIFICATION_GROUPS[key];
     return {
@@ -264,6 +272,42 @@ function isOperatorOnly(key: NotificationGroupKey): boolean {
   return events.length > 0 && events.every((event) => event.audience.admin);
 }
 
+/**
+ * Which groups this person's page shows, of those declaring
+ * `shownWithCapability` (#182 C10): a group is shown to someone who holds that
+ * capability in one of their active memberships, read as a request of theirs
+ * acting there would read it. Every other group is shown as before.
+ *
+ * The memberships are read only when some group declares a capability.
+ */
+async function groupsShownTo(userId: string): Promise<(key: NotificationGroupKey) => boolean> {
+  const gated = NOTIFICATION_GROUP_KEYS.filter(
+    (key) => notificationGroup(key).shownWithCapability !== undefined,
+  );
+  if (gated.length === 0) return () => true;
+  const held = await capabilitiesHeldInAMembership(userId);
+  return (key) => {
+    const needed = notificationGroup(key).shownWithCapability;
+    return needed === undefined || held.has(needed);
+  };
+}
+
+async function capabilitiesHeldInAMembership(userId: string): Promise<Set<string>> {
+  const [globalScoped, memberships] = await Promise.all([
+    resolveScopedCapabilities(userId),
+    resolveMemberships(userId),
+  ]);
+  const held = new Set<string>();
+  for (const membership of memberships) {
+    if (membership.effective !== "ACTIVE") continue;
+    const acting = pickActingOrganization(membership.organizationKey, memberships);
+    for (const raw of await scopedCapabilitiesForContext(globalScoped, acting)) {
+      held.add(parseScopedCapability(raw).capability);
+    }
+  }
+  return held;
+}
+
 export interface PreferencePatch {
   groupKey: string;
   channelKind: string;
@@ -298,12 +342,15 @@ export async function updateNotificationPreferences(
   // only `enabled` keeps the stored cadence.
   const stored = storedMap(await listPreferencesForUser(userId));
   const marketingDefault = await marketingDefaultFor(userId);
+  const shown = await groupsShownTo(userId);
   const fields: Record<string, string> = {};
   const writes: PreferenceWrite[] = [];
 
   patches.forEach((patch, index) => {
     const at = `preferences.${index}`;
-    if (!isNotificationGroupKey(patch.groupKey)) {
+    // A group this person's page does not show is, to them, a group that does
+    // not exist: the same refusal, so the answer tells nothing more.
+    if (!isNotificationGroupKey(patch.groupKey) || !shown(patch.groupKey)) {
       fields[`${at}.groupKey`] = "notification.preference_unknown_group";
       return;
     }

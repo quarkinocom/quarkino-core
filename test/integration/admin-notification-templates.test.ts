@@ -64,8 +64,10 @@ describe("admin notification templates (M11 T11.3)", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().isCustomized).toBe(true);
 
+    // The email row the PUT edits: `order.confirmation` has an SMS and an inbox
+    // row too since #293, so a read without the kind takes whichever comes first.
     const row = await prisma.notificationTemplate.findFirst({
-      where: { eventKey: EVENT, audience: "USER" },
+      where: { eventKey: EVENT, audience: "USER", channelKind: "email", locale: "en" },
     });
     expect(row?.subject).toBe("Bespoke {{orderNumber}}");
     expect(row?.isCustomized).toBe(true);

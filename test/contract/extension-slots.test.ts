@@ -43,6 +43,7 @@ import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.
 import { deleteOrganization } from "../../src/services/organization/organization-admin.service.js";
 import { dischargeDueErasures } from "../../src/services/privacy/deferred-erasure.service.js";
 import { buildExportBundle } from "../../src/services/privacy/export-bundle.js";
+import { softDeleteUserIfAllowed } from "../../src/repositories/user/user.repository.js";
 import { invalidateReportDataset } from "../../src/services/reports/report-cache.js";
 import { assembleSitemapUrls } from "../../src/services/seo/sitemap/assemble.js";
 import { defineValueFilter } from "../../src/services/value-filters/define.js";
@@ -63,6 +64,7 @@ import {
   SAMPLE_CONTRIBUTIONS,
   SAMPLE_DELETED_ORGANIZATIONS,
   SAMPLE_DISCHARGED_DOCUMENTS,
+  SAMPLE_ERASED_ACCOUNTS,
   SAMPLE_CURRENCY,
   SAMPLE_EVENT_EFFECTS,
   sampleProbeHandler,
@@ -738,6 +740,19 @@ const OBSERVE: Record<string, Observation> = {
     const { documentId } = await makePendingErasure(new Date(Date.UTC(2037, 0, 1)));
     await inSide(side, () => dischargeDueErasures(new Date(Date.UTC(2037, 0, 2))));
     return SAMPLE_DISCHARGED_DOCUMENTS.includes(documentId);
+  },
+
+  // The sample's erasure step (#182 C12): it sees the account before the map
+  // scrubs it, inside the erasure, and settles once the erasure has committed.
+  accountErasureSteps: async (side) => {
+    const person = await prisma.user.create({
+      data: { email: `erase-${Math.random().toString(36).slice(2, 8)}@example.com` },
+    });
+    await inSide(side, () => softDeleteUserIfAllowed(person.id));
+    return (
+      SAMPLE_ERASED_ACCOUNTS.seen.includes(person.id) &&
+      SAMPLE_ERASED_ACCOUNTS.settled.includes(person.id)
+    );
   },
 
   // The sample's section, in a person's copy of their data (#182).

@@ -4525,6 +4525,35 @@ export const BUNDLES: BundleDef[] = [
     ],
   },
   {
+    id: "T30.249",
+    title: "The helpdesk: an agent's status and heartbeat, and how a team's queue is routed",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /admin/helpdesk/me",
+      "PUT /admin/helpdesk/me/status",
+      "POST /admin/helpdesk/me/heartbeat",
+      "GET /admin/helpdesk/departments/{id}/settings",
+      "PUT /admin/helpdesk/departments/{id}/settings",
+    ],
+    routes: [
+      "src/routes/helpdesk/admin-agent.routes.ts",
+      "src/routes/helpdesk/admin-settings.routes.ts",
+    ],
+    focus:
+      "Routing a team's queue (#182 C8, ADR D-011 §5.5). The scenario class is ONE CONVERSATION, " +
+      "ONE OWNER: two routing passes, a claim by hand and a pass at the same moment, and a member " +
+      "who leaves while owning work must each end with one owner who may work it, or none.",
+    extraAcs: [
+      "Two routing passes on one team at once make one assignment, proved by a rendezvous.",
+      "A claim by hand between a pass's pick and its write wins; the pass assigns nothing.",
+      "Presence lives in Redis with a 30 s life and never in the database.",
+      "A member who may no longer work a conversation has it given back to its team's queue.",
+    ],
+  },
+  {
     id: "T30.248",
     title: "The people of an organisation",
     lane: "L7",
@@ -4538,6 +4567,34 @@ export const BUNDLES: BundleDef[] = [
     extraAcs: [
       "The answer is the same for an operator of the organisation and for one of the instance acting in it.",
       "An address that is only on an account answers exactly as one nobody has.",
+    ],
+  },
+  {
+    id: "T30.250",
+    title: "The helpdesk: canned replies, and a guest's new link",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "GET /admin/helpdesk/canned-replies",
+      "POST /admin/helpdesk/canned-replies",
+      "PATCH /admin/helpdesk/canned-replies/{id}",
+      "DELETE /admin/helpdesk/canned-replies/{id}",
+      "POST /admin/helpdesk/tickets/{conversationId}/guest-link",
+    ],
+    routes: [
+      "src/routes/helpdesk/admin-canned-replies.routes.ts",
+      "src/routes/helpdesk/admin-guest-link.routes.ts",
+    ],
+    focus:
+      "An organisation's own answers, and a guest's way back in (#182 C11, ADR D-011 §9.1). The " +
+      "scenario class is WHOSE IS IT: a personal reply is its owner's alone, a shared one its " +
+      "organisation's or its team's, and a new link goes only to the address the conversation holds.",
+    extraAcs: [
+      "A placeholder is filled from the conversation, never from the requester's account.",
+      "A new link that was not emailed is dropped, and the guest's old link keeps working.",
+      "No organisation lists, uses or reuses another organisation's canned reply.",
     ],
   },
 ];

@@ -46,6 +46,7 @@ import type { AssetIntentDefinition } from "../services/media/asset-intent.js";
 import type { DeclaredSlot } from "./declared-slots.js";
 import type { OrganizationDeleteStep } from "../services/organization/delete-steps.js";
 import type { ErasureDischargeStep } from "../services/privacy/discharge-steps.js";
+import type { AccountErasureStep } from "../services/privacy/erasure-steps.js";
 import type { ExportSectionBuilder } from "../services/privacy/export-section-builders.js";
 import type { SharedSchema } from "../models/shared.schemas.js";
 import type { TranslatableDefinition } from "../services/i18n/translatable-define.js";
@@ -327,6 +328,13 @@ export interface KernelContributions {
    * the document; each is safe to repeat.
    */
   readonly erasureDischargeSteps?: readonly ErasureDischargeStep[];
+  /**
+   * What this unit does when a person is erased, beyond what the personal-data
+   * map says of its columns (`defineAccountErasureStep`, #182 C12): inside the
+   * erasure's transaction and before the map, with what cannot be rolled back
+   * left for after the commit. Every known unit's steps run, enabled or not.
+   */
+  readonly accountErasureSteps?: readonly AccountErasureStep[];
   /**
    * The sections of a person's copy of their data this unit renders from its
    * own tables (`defineExportSectionBuilder`, #182). Every known unit's run,
@@ -773,6 +781,16 @@ export const SLOT_CATALOGUE: readonly SlotInfo[] = Object.freeze([
     entry: "ErasureDischargeStep",
     status: "open",
     task: "B8",
+    contractTest: "test/contract/kernel-points.test.ts",
+    fromOutside: FROM_OUTSIDE,
+  },
+  {
+    slot: "accountErasureSteps",
+    since: "2.0.0",
+    definedIn: "src/services/privacy/erasure-steps.ts",
+    entry: "AccountErasureStep",
+    status: "open",
+    task: "#182 C12",
     contractTest: "test/contract/kernel-points.test.ts",
     fromOutside: FROM_OUTSIDE,
   },
