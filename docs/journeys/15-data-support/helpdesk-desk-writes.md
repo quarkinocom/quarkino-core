@@ -5,6 +5,10 @@ answer it or write a note, take it, hand it on, tag it, follow it, mark it spam,
 status and priority, open a ticket for somebody who called, and do some of it to many at once.
 Reading is told in [helpdesk-desk.md](helpdesk-desk.md).
 
+For a client other than the panel, [the operator API handbook](../../helpdesk-operator-api.md)
+gathers the desk's reads and writes, the stream kinds and catch-up, presence, routing, the refusals and
+the scope rules in one place.
+
 ## Who, and what must be true first
 
 | Who                                              | What they may write                                                                          |

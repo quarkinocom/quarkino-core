@@ -150,22 +150,23 @@ balancer.
 
 ## Where the documentation is
 
-| Where                          | What                                                                                            |
-| ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `docs/handbook/README.md`      | building a project on the core: start here                                                      |
-| `docs/modules.md`              | what a module is, and how to add one                                                            |
-| `docs/extension-points.md`     | where a module plugs into the core (generated)                                                  |
-| `docs/milestones/`             | one document per milestone: the breakdown, the decisions taken, and why                         |
-| `docs/endpoints/INVENTORY.md`  | the generated per-endpoint QA matrix                                                            |
-| `docs/ISSUES.md`               | a generated mirror of the issue tracker                                                         |
-| `docs/mr/`                     | the description of every merge request, written as the work was done                            |
-| `deploy/compose/`              | the compose bundle an instance runs, and the five commands that install, upgrade and back it up |
-| `docs/install.md`              | installing an instance                                                                          |
-| `docs/upgrade.md`              | upgrading an instance, and going back                                                           |
-| `docs/support-policy.md`       | which releases receive fixes, deprecation, and security fixes                                   |
-| `docs/production-checklist.md` | what must be true before an instance takes real traffic                                         |
-| `.claude/skills/`              | the house rules the codebase is held to — code standards, testing, i18n, the response contract  |
-| `tools/project-mcp/`           | a local knowledge server over all of the above                                                  |
+| Where                           | What                                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `docs/handbook/README.md`       | building a project on the core: start here                                                      |
+| `docs/modules.md`               | what a module is, and how to add one                                                            |
+| `docs/helpdesk-operator-api.md` | the helpdesk's operator API, for anyone building an operator client                             |
+| `docs/extension-points.md`      | where a module plugs into the core (generated)                                                  |
+| `docs/milestones/`              | one document per milestone: the breakdown, the decisions taken, and why                         |
+| `docs/endpoints/INVENTORY.md`   | the generated per-endpoint QA matrix                                                            |
+| `docs/ISSUES.md`                | a generated mirror of the issue tracker                                                         |
+| `docs/mr/`                      | the description of every merge request, written as the work was done                            |
+| `deploy/compose/`               | the compose bundle an instance runs, and the five commands that install, upgrade and back it up |
+| `docs/install.md`               | installing an instance                                                                          |
+| `docs/upgrade.md`               | upgrading an instance, and going back                                                           |
+| `docs/support-policy.md`        | which releases receive fixes, deprecation, and security fixes                                   |
+| `docs/production-checklist.md`  | what must be true before an instance takes real traffic                                         |
+| `.claude/skills/`               | the house rules the codebase is held to — code standards, testing, i18n, the response contract  |
+| `tools/project-mcp/`            | a local knowledge server over all of the above                                                  |
 
 ---
 

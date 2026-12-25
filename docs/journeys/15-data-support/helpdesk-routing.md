@@ -4,6 +4,10 @@ How an operator tells the desk they are working, and how a team's queue reaches 
 anybody claiming by hand (#182 C8, D-011 §5.5). Taking and giving back by hand is told in
 [helpdesk-desk-writes.md](helpdesk-desk-writes.md).
 
+For a client other than the panel, [the operator API handbook](../../helpdesk-operator-api.md)
+gathers the desk's reads and writes, the stream kinds and catch-up, presence, routing, the refusals and
+the scope rules in one place.
+
 ## Who, and what must be true first
 
 | Who                                     | What they may do                                                     |

@@ -51,7 +51,11 @@ took the address meanwhile: ask again with another) or `expired` (ask again). Ta
 
 ### `global-search`
 
-`GET /admin/search`: grouped hits, filtered by what the operator may see, each with an `adminPath`.
+`GET /admin/search`: grouped hits, filtered by what the operator may see, each with an `adminPath`. A group's
+`label` is in the request's language. Where the helpdesk runs, `helpdesk_conversations` finds a
+conversation by ticket number, subject, requester name, and the email or phone the conversation holds
+(open its `adminPath`, `/engagement/helpdesk/{id}`, on the desk). A seller's operator never finds a
+customer by an address the seller was not given: say "No results", as for anybody unknown.
 
 ### `saved-views`
 
@@ -126,7 +130,9 @@ be added, `PUT /admin/dashboard/layout` saves order, size (`S M L XL`), title, c
   fixed row labels come in the request's language (#20 D14). A `titleKey`, `descriptionKey` or
   `labelKey` of null marks a literal: a tile's own title, or a module's widget with no message.
 - Today there are sales, orders, wallet, tax, users, content, translation, leads, cases, UGC,
-  security, audit and system widgets.
+  security, audit and system widgets, and, where the helpdesk runs, its three under `helpdesk.desk`
+  (`helpdesk.open`, `helpdesk.unassigned`, `helpdesk.mine`): each operator's own desk badges, so two
+  agents see two figures; a click opens the desk on that view.
 - `activity.audit_feed` shows what the audit list shows the same operator: the acting organisation's
   entries, and every entry at the root.
   An event names its actor (`actorName`), and its target (`targetName`) when that is an operator: a customer
@@ -949,6 +955,10 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
   any other id is the 422 `helpdesk.requester_not_found` of a missing one, so the picker should
   offer customers from the seller's own conversations, and fall back to a guest address. An operator
   of the instance may name any account.
+
+**Search and tiles** (#182 C13): the back office's search box finds conversations (`global-search`),
+and the dashboard offers the desk's badges as tiles (`dashboard`). A client other than the panel
+reads [the operator API handbook](../helpdesk-operator-api.md).
 
 **Live** (#182 C9, [realtime.md](../realtime.md#the-helpdesk)): subscribe on `/ws` to
 `helpdesk.desk:<conversationId>` while a conversation is open, `helpdesk.queue:<departmentId>` (or
