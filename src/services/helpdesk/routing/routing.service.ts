@@ -26,6 +26,7 @@ import {
   type RoutingStrategy,
 } from "./strategies.js";
 import type { RouteTarget } from "./triggers.js";
+import { routeChatQueue } from "../chat/routing/chat-routing.service.js";
 
 /**
  * The routing engine (#182 C8, `shared-foundations.md` §9, D-011 §10): hands a
@@ -153,11 +154,19 @@ async function runPass(
   log: FastifyBaseLogger,
   hooks: PassHooks,
 ): Promise<PassOutcome> {
+  // #183 D5: the team's live chats first, by chat capacity; the queue below leaves them out.
+  const chats = await routeChatQueue(
+    pass,
+    strategy,
+    () => candidatesFor(pass.organizationId, pass.departmentId),
+    log,
+    hooks,
+  );
   const queue = await findQueuedConversations(pass.organizationId, pass.departmentId, {
     limit: PASS_LIMIT,
     ...(pass.only ? { only: pass.only } : {}),
   });
-  if (queue.length === 0) return { kind: "routed", assigned: 0, waiting: 0 };
+  if (queue.length === 0) return { kind: "routed", ...chats };
   const pool = new Map(
     (await candidatesFor(pass.organizationId, pass.departmentId)).map((c) => [c.userId, c]),
   );
@@ -189,7 +198,7 @@ async function runPass(
       waiting += 1;
     }
   }
-  return { kind: "routed", assigned, waiting };
+  return { kind: "routed", assigned: assigned + chats.assigned, waiting: waiting + chats.waiting };
 }
 
 /** One department's pass: under its lock, by its strategy. */

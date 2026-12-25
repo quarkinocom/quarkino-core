@@ -419,3 +419,9 @@ export const HELPDESK_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
  */
 export const HELPDESK_AUTO_CLOSE_INTERVAL_MS = 60 * 60 * 1000;
 export const HELPDESK_PENDING_AUTO_SOLVE_INTERVAL_MS = 60 * 60 * 1000;
+
+/**
+ * #183 D5: the offline sweep of waiting chats. A chat whose team has nobody
+ * left becomes a ticket within this, after its grace (`CHAT_OFFLINE_GRACE_MS`).
+ */
+export const HELPDESK_CHAT_OFFLINE_INTERVAL_MS = 60 * 1000;

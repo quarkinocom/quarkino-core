@@ -77,4 +77,9 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
     "این گفتگوها به حساب دیگری تعلق دارند. با همان حساب وارد شوید یا گفتگوی تازه‌ای آغاز کنید.",
   "helpdesk.visitor_start_limited":
     "گفتگوهای تازه از این نشانی بیش از حد است. یک دقیقهٔ دیگر دوباره تلاش کنید.",
+  // #183 D5: chat capacity and a team's chat settings.
+  "helpdesk.over_capacity":
+    "شما هم‌اکنون {capacity} گفتگو را پاسخ می‌دهید که سقف شماست. پیش از برداشتن گفتگوی دیگر، یکی را به پایان برسانید.",
+  "helpdesk.office_hours_invalid":
+    "این ساعت‌های کاری خوانا نیست. منطقهٔ زمانی، روزهای هفته و هر بازه را بررسی کنید.",
 };

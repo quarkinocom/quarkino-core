@@ -75,4 +75,9 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.visitor_linked_elsewhere":
     "These chats belong to another account. Sign in with that account, or start a new chat.",
   "helpdesk.visitor_start_limited": "Too many new chats from this address. Try again in a minute.",
+  // #183 D5: chat capacity and a team's chat settings.
+  "helpdesk.over_capacity":
+    "You already serve {capacity} chats, your limit. Finish one before taking another.",
+  "helpdesk.office_hours_invalid":
+    "These office hours cannot be read. Check the time zone, the weekdays and each interval.",
 };

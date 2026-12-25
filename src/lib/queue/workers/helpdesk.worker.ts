@@ -3,6 +3,7 @@ import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import {
   HELPDESK_AUTO_CLOSE_JOB,
+  HELPDESK_CHAT_OFFLINE_JOB,
   HELPDESK_NOTIFY_REQUESTER_JOB,
   HELPDESK_PENDING_AUTO_SOLVE_JOB,
   HELPDESK_NOTIFY_TEAM_JOB,
@@ -20,6 +21,7 @@ import {
 } from "../../../services/helpdesk/ticket/auto-status.service.js";
 import { runDepartedSweep } from "../../../services/helpdesk/routing/departed.service.js";
 import { runRouteJob } from "../../../services/helpdesk/routing/routing.service.js";
+import { runChatOfflineSweep } from "../../../services/helpdesk/chat/offline.service.js";
 import {
   HELPDESK_ROUTE_JOB,
   HELPDESK_UNASSIGN_DEPARTED_JOB,
@@ -45,6 +47,8 @@ import {
  * - `helpdesk.auto-close` and `helpdesk.pending-auto-solve`, hourly: a solved
  *   ticket closed, a quiet pending one solved, after each organisation's
  *   window (#182 C11).
+ * - `helpdesk.chat-offline`, every minute: a waiting chat whose team has
+ *   nobody left becomes a ticket (#183 D5).
  *
  * `concurrency: 1`: a sweep that overlapped itself would publish one row
  * twice. Harmless, since a client de-duplicates by id and `rev`, but noise.
@@ -93,6 +97,10 @@ export async function processHelpdeskJob(job: Job): Promise<void> {
   }
   if (job.name === HELPDESK_PENDING_AUTO_SOLVE_JOB) {
     await runPendingAutoSolve();
+    return;
+  }
+  if (job.name === HELPDESK_CHAT_OFFLINE_JOB) {
+    await runChatOfflineSweep();
     return;
   }
   throw new Error(`helpdesk worker: no handler for job "${job.name}"`);

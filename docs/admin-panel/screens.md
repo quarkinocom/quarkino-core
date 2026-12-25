@@ -1016,7 +1016,9 @@ The writes (#182 C5b):
   message. A note's own author may change it for ten minutes (`PATCH …/messages/{mid}`); a public
   reply never. `helpdesk:moderate` redacts (`…/redact { reason }`), which cannot be undone: confirm it.
 - **Ownership**: `…/claim` (a 409 `helpdesk.already_claimed` means somebody was quicker: refresh the
-  row), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
+  row; on a waiting chat it is the pickup, and a 409 `helpdesk.over_capacity` with
+  `details: { load, capacity }` means the operator serves their chat limit: say "finish a chat
+  first"), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
   needs a note. Offer only `helpdesk:work` holders of the destination team as assignees.
 - **Fields**: `PATCH /conversations/{id} { tags }` and `PATCH /tickets/{conversationId} { status,
 priority, subject }`, each with `If-Match` (the conversation's `version`, the ticket's
@@ -1097,6 +1099,14 @@ only (a write is 409 `helpdesk.widget_revoked`). **Signing secret** (for `jwt`):
 …/{id}/rotate-secret` behind a fresh step-up answers `secret` once; show it in a copy-once dialog and
 never store it. Say that the previous secret stops working at once. `hasJwtSecret` and
 `jwtSecretRotatedAt` say whether one exists and since when.
+
+Live chat (#183 D5), in the same form and the same `PUT`: **office hours** (`officeHours`: a time
+zone, weekly hours per weekday as `[start, end)` minutes, and dates that differ; empty means always
+open), **queue limit** (`maxQueueLength`; empty is no limit, 0 lets no chat wait) and **chats per
+operator** (`maxConcurrentChats`; empty is 3). Send a field only when it was edited; send null to
+clear it. A 422 `helpdesk.office_hours_invalid` on `officeHours` names the first problem in
+`fieldParams.officeHours` (`issue`, `at`): mark that row. Say beside the hours that a chat already
+waiting when they close is still served.
 
 ### `ugc`
 

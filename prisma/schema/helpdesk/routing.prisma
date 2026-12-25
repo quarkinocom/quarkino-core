@@ -20,8 +20,20 @@ model HelpdeskDepartmentSettings {
   /// `least_loaded`, or one a module contributes. Text, not an enum, because
   /// the slot is open; the write refuses a key nothing composed answers.
   routingStrategy String   @default("manual") @map("routing_strategy")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  /// #183 D5: when the team takes live chats, as a business calendar
+  /// (`sla/calendar.ts`: an IANA zone, weekly hours, holidays). Null: always.
+  /// Outside it a new chat is an offline message (livechat-technical §4.4).
+  officeHours        Json? @map("office_hours")
+  /// #183 D5: the most chats that may wait in the team's queue; one more is an
+  /// offline message. Null: no limit.
+  maxQueueLength     Int?  @map("max_queue_length")
+  /// #183 D5: how many chats one operator serves at once on this team, unless
+  /// their own profile says otherwise. Null: 3 (`shared-foundations.md` §9).
+  maxConcurrentChats Int?  @map("max_concurrent_chats")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@id([organizationId, departmentId])
   @@map("helpdesk_department_settings")

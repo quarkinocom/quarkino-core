@@ -840,6 +840,22 @@ export async function scheduleHelpdeskPendingAutoSolve(everyMs: number): Promise
   );
 }
 
+/** #183 D5: a waiting chat nobody is left to take, turned into a ticket. */
+export const HELPDESK_CHAT_OFFLINE_JOB = "helpdesk.chat-offline";
+
+/** Install the offline sweep of waiting chats (idempotent). */
+export async function scheduleHelpdeskChatOffline(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-chat-offline",
+    { every: everyMs },
+    {
+      name: "helpdesk.chat-offline",
+      data: {},
+      opts: { removeOnComplete: true, removeOnFail: 100 },
+    },
+  );
+}
+
 /**
  * Remove one job scheduler (M70 T70.5). A scheduler is state in Redis, not in
  * the process that installed it: one installed while a module was enabled keeps

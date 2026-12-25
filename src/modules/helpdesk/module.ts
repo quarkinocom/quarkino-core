@@ -1,6 +1,7 @@
 import {
   HELPDESK_AUTO_CLOSE_INTERVAL_MS,
   HELPDESK_PENDING_AUTO_SOLVE_INTERVAL_MS,
+  HELPDESK_CHAT_OFFLINE_INTERVAL_MS,
   HELPDESK_REPUBLISH_INTERVAL_MS,
   HELPDESK_RETENTION_INTERVAL_MS,
   HELPDESK_ROUTE_INTERVAL_MS,
@@ -9,6 +10,7 @@ import {
 import { QueueName } from "../../lib/queue/queue-names.js";
 import {
   scheduleHelpdeskAutoClose,
+  scheduleHelpdeskChatOffline,
   scheduleHelpdeskDepartedSweep,
   scheduleHelpdeskPendingAutoSolve,
   scheduleHelpdeskRepublish,
@@ -123,6 +125,16 @@ export const helpdeskModule = defineModule({
         "a ticket left PENDING by an operator is owed its solve after the organisation's window " +
         "whatever the requester-side switch says; an organisation that wants none sets " +
         "`helpdesk_pending_auto_solve_days` to 0, and the email is the feature's to send or skip.",
+    },
+    // #183 D5 (livechat-technical §4.4): a waiting chat whose team has nobody left.
+    {
+      key: "helpdesk-chat-offline",
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskChatOffline(HELPDESK_CHAT_OFFLINE_INTERVAL_MS),
+      alwaysRuns:
+        "a visitor already waiting is owed an answer while the module runs: with nobody left " +
+        "to take the chat, it becomes a ticket the team answers when back; with the tickets " +
+        "off the sweep converts nothing and the chat waits.",
     },
   ],
 });
