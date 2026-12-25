@@ -899,6 +899,7 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
       emailVerifiedAt: user.emailVerifiedAt,
       phone: user.phone,
       phoneVerifiedAt: user.phoneVerifiedAt,
+      locale: user.locale,
     }),
   );
 

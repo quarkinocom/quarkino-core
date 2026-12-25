@@ -579,7 +579,7 @@
       "kind": "shippingMethod",
       "data": {
         "key": "standard_delivery",
-        "title": "Standard delivery",
+        "title": { "en": "Standard delivery", "fa": "ارسال عادی" },
         "deliveryType": "HOME_DELIVERY",
         "sortOrder": 0
       }
@@ -590,7 +590,7 @@
       "when": { "input": "freeShippingRegion", "equals": "eu" },
       "data": {
         "key": "european_union",
-        "name": "European Union",
+        "name": { "en": "European Union", "fa": "اتحادیهٔ اروپا" },
         "matchesUnion": true,
         "sortOrder": 0,
         "rates": [{ "method": "standard_delivery", "amountMinor": 0 }]
@@ -602,7 +602,7 @@
       "when": { "input": "freeShippingRegion", "equals": "none" },
       "data": {
         "key": "home_country",
-        "name": "Home country",
+        "name": { "en": "Home country", "fa": "داخل کشور" },
         "countryCodes": ["{{inputs.country}}"],
         "sortOrder": 0,
         "rates": [{ "method": "standard_delivery", "amountMinor": "{{inputs.shippingRate}}" }]
@@ -613,12 +613,15 @@
       "kind": "taxPreset",
       "data": {
         "zone": "world",
-        "name": "All destinations",
+        "name": { "en": "All destinations", "fa": "همهٔ مقصدها" },
         "isDefault": true,
         "rates": [
           {
             "class": "standard",
-            "name": "VAT {{inputs.vatRate}}%",
+            "name": {
+              "en": "VAT {{inputs.vatRate}}%",
+              "fa": "مالیات بر ارزش افزوده {{inputs.vatRate}}%"
+            },
             "percent": "{{inputs.vatRate}}"
           }
         ]
