@@ -68,6 +68,29 @@ and `image` are the catalogue's today, null for a product that is gone or unpubl
 the order's, the page is the catalogue's. `lineTotalCents` is one definition, the agreed price where
 there is one, times the quantity, before the order's discount, shipping and tax.
 
+## 🔒 The refunds a customer reads
+
+`refunds` lists the money that went back, oldest first, and is an empty array when none did, never
+absent. Each entry is `amountCents`, `currency`, `at`, `status` and `destination`, with `method`:
+the allow-list `CUSTOMER_ORDER_REFUND_FIELDS`, read by the schema and the presenter. Money back to a
+payment method is a refund attempt the gateway has not refused, or a return an operator recorded by
+hand: `succeeded` once it answered yes (a return by hand always is), `pending` while it has not
+answered or never did. A refused attempt moved nothing and is not listed; the shop's next try is.
+`method` is the way THAT refund went, by its key and name (empty when the shop has no name for it):
+for a gateway refund, the method the gateway's own payment was made with, else the gateway; for a
+return by hand, how it was given back. It is never the order's latest payment, which a later payment
+by hand would change (R10). The destination is `original_method` for a gateway refund and for a
+return made a way the money came in, `other_method` for a return made another way (R9). Money back
+as store credit (`wallet`) is a credit to the buyer's wallet about the order: always `succeeded`,
+`method` null. `lastPayment` reads money that came in only, so a return is never shown as the last
+payment (R9).
+
+The attempt row holds the gateway's references, the idempotency key, the refusal in the gateway's
+words, the operator who resolved a stuck refund and their note. None is selected (R6). A page of
+orders reads its refunds in one query for the attempts and one for the credits (R8). The same list is
+on `GET /me/orders/`, on `POST /orders/lookup` and on the cancellation's and the withdrawal's answers,
+which render the order the same way. It is not on `POST /orders/lookup/phone` (R7).
+
 ## The asymmetry in the handover fields
 
 `handedOverAt` is on the customer's shape and `handedOverTo` is not (D50.7). The recipient is
@@ -93,6 +116,16 @@ comes back, plus the name's absence from the raw body.
 | S14 | 🔴 a line of a variant with a picture, quantity 3; an agreed price; the product unpublished                                | `variant`, `slug`, `image`, `lineTotalCents` 3 × the price; then 3 × the agreed price; then `slug` and `image` null, the variant kept                                                                                 | happy     |
 | S15 | a guest order through `POST /orders/lookup`, a product without variants                                                    | the same fields: `variant`, `slug`, `image` null, `lastPayment` and `deliverySlot` null                                                                                                                               | happy     |
 | S16 | 🔒 not cancelled; cancelled by the customer; by the shop with a ready reason and a note; by the shop with none; superseded | `cancellation` null; `customer`/`customer_request`; `shop`/`out_of_stock`, the note nowhere in the read or the list; `shop`/`shop_decision`; `system`/`superseded` (`cancel.test.ts` S10–S13, `supersede.test.ts` U1) | pii       |
+| R1  | no refund                                                                                                                  | `refunds` `[]` on the page, the list and the email lookup (`refunds.test.ts` R1–R10)                                                                                                                                  | happy     |
+| R2  | a partial refund to the card, the order paid with a method on record                                                       | one entry, `succeeded`, `original_method`, the method's key and name, exactly the six keys                                                                                                                            | happy     |
+| R3  | two partial refunds and a refused one between them                                                                         | the two, oldest first; the refused one absent; with no payment on record, `method` names the gateway                                                                                                                  | happy     |
+| R4  | store credit given back for the order                                                                                      | one `wallet` entry, `succeeded`, `method` null                                                                                                                                                                        | happy     |
+| R5  | a refund not yet answered, and one nobody heard back from                                                                  | both `pending`; the first dated when it was asked for                                                                                                                                                                 | happy     |
+| R6  | 🔒 gateway references, an idempotency key, a refusal, an operator's id and note on the attempts                            | none of them in the page, the list or the email lookup                                                                                                                                                                | pii       |
+| R7  | the same order through `POST /orders/lookup/phone`                                                                         | no `refunds` key                                                                                                                                                                                                      | pii       |
+| R8  | a page of four orders, each with a card and a wallet refund                                                                | both kinds on each; one query for the attempts, one for the credits                                                                                                                                                   | contract  |
+| R9  | paid by bank transfer at the desk; part returned in cash, part by transfer                                                 | the cash one `other_method` with `cash`; the transfer one `original_method` with the shop's name for it; `lastPayment` the transfer that came in                                                                      | happy     |
+| R10 | paid by card, then the rest in cash; a card refund and a cash return                                                       | the card refund `original_method` with `stripe`, not the later cash; the cash return `original_method` with `cash`                                                                                                    | happy     |
 
 **Not applicable:** `forbidden` (no capability to lack; S4 is the ownership refusal), `round-trip`
 and `conflict` (a read), `list` (a single resource), `feature-gate` (not gated), `validation` (the

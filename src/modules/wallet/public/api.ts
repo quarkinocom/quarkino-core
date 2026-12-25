@@ -10,6 +10,7 @@ import {
   ensureWallet,
   findEntryByIdempotencyKey,
   sumCreditsForReference,
+  listCreditsForReferences,
   findHoldByIdempotencyKey,
   findWalletById,
   listWalletsForUser,
@@ -454,6 +455,20 @@ export const walletApi = {
   creditInTx,
   /** How much was given about one record, so a second giver returns only the rest. */
   creditedForInTx,
+  /**
+   * Each credit given about any of several records under one kind, oldest
+   * first, in one read: what a page of them shows (an order's store-credit
+   * refunds). Its amount, the wallet's currency and its time, nothing else.
+   */
+  creditsFor: (input: {
+    reference: { type: string; ids: readonly string[] };
+    kind: string;
+  }): ReturnType<typeof listCreditsForReferences> =>
+    listCreditsForReferences({
+      referenceType: input.reference.type,
+      referenceIds: input.reference.ids,
+      kind: storedKind(input.kind),
+    }),
   /** Give back exactly what the charge with that key took: once, however often asked. */
   refundCharge: (input: RefundChargeInput): Promise<WalletMove> =>
     own((tx) => refundChargeInTx(tx, input)),

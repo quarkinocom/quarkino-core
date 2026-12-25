@@ -39,7 +39,12 @@ stateDiagram-v2
    for the tab and the colour) and `statusLabel` (the state's name in the reader's language, an
    operator's translation first); `lastPayment` (the latest attempt: id, status, tracking code,
    method, when it failed or was cancelled; null before any); `deliverySlot` (the booked date and
-   band, null without one). Each line carries `lineTotalCents` (the agreed price where there is one,
+   band, null without one); `refunds` (the money that went back, oldest first, `[]` when none: the
+   amount, currency, date, `pending` or `succeeded`, and where it went: the wallet, the way the
+   money came in (`original_method`), or another way a person gave it back by hand
+   (`other_method`), each of the last two with the key and name of the way that refund itself went,
+   never the order's latest payment; a refund the gateway refused is not listed, and nothing the
+   gateway or an operator wrote about it is). `lastPayment` is money that came in, never a return. Each line carries `lineTotalCents` (the agreed price where there is one,
    else the unit price, times the quantity), `variant` (the unit and its option values, null for a
    product without variants), and `slug` and `image` as the product is today, null once it is gone
    or unpublished.
@@ -82,8 +87,8 @@ stateDiagram-v2
 
 **Where they are.** "Where is my order", no account.
 
-1. Number and email → `POST /orders/lookup` (both in the body, so that neither is in an address or a log) → 200 with the order and its tracker.
-2. Or number and phone → `POST /orders/lookup/phone`, for a buyer who signs in by phone and never reads an email. The phone is the one on the order's delivery address, written any way a person writes it: with its country code, `00`, spaces, Persian or Arabic digits, or the national form where the shop has a default calling code. A phone proves less than an email (it is on the parcel label, beside a number that runs in sequence), so it is answered less: `PhoneProofOrder`, the status, the shipping and delivery fields and the lines' titles, quantities and pictures, with the tracker. No address, no email, no price or total, no invoice, no payment, no code or credit used.
+1. Number and email → `POST /orders/lookup` (both in the body, so that neither is in an address or a log) → 200 with the order and its tracker, its `refunds` included as in J1.
+2. Or number and phone → `POST /orders/lookup/phone`, for a buyer who signs in by phone and never reads an email. The phone is the one on the order's delivery address, written any way a person writes it: with its country code, `00`, spaces, Persian or Arabic digits, or the national form where the shop has a default calling code. A phone proves less than an email (it is on the parcel label, beside a number that runs in sequence), so it is answered less: `PhoneProofOrder`, the status, the shipping and delivery fields and the lines' titles, quantities and pictures, with the tracker. No address, no email, no price or total, no refund, no invoice, no payment, no code or credit used.
 3. The two routes share ten tries per address per ten minutes. Beside that, each phone has ten failed tries per hour and each email thirty, from any address. Past them every try with that phone or email is the same 404 as a miss, the right pair included, until the hour ends; a right pair costs nothing. A spent budget reads as "not found", so the storefront offers the other form, or signing in, on any not-found: a buyer whose phone is being tried looks the order up by its email instead, and the other way round.
 
 **If, and else.**

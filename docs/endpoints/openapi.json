@@ -1557,6 +1557,68 @@
           "priceLocked": {
             "type": "boolean"
           },
+          "refunds": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amountCents": {
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "at": {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "destination": {
+                  "enum": [
+                    "wallet",
+                    "original_method",
+                    "other_method"
+                  ],
+                  "type": "string"
+                },
+                "method": {
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "pending",
+                    "succeeded"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "amountCents",
+                "currency",
+                "at",
+                "status",
+                "destination",
+                "method"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "shipTo": {
             "$ref": "#/components/schemas/OrderAddress"
           },
@@ -1635,7 +1697,8 @@
           "statusLabel",
           "lastPayment",
           "deliverySlot",
-          "cancellation"
+          "cancellation",
+          "refunds"
         ],
         "type": "object"
       },
@@ -3193,6 +3256,14 @@
             "type": "string"
           }
         },
+        "required": [
+          "amountMinor",
+          "compareAtMinor",
+          "currency",
+          "source",
+          "transactionCurrency",
+          "displayMode"
+        ],
         "type": [
           "object",
           "null"
@@ -3221,6 +3292,12 @@
             "type": "integer"
           }
         },
+        "required": [
+          "key",
+          "badgeLabel",
+          "originalMinor",
+          "endsAt"
+        ],
         "type": "object"
       },
       "ProductUnit": {
@@ -3367,6 +3444,12 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "locale",
+                "slug",
+                "urlEncode",
+                "direction"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -3413,6 +3496,11 @@
                     "type": "integer"
                   }
                 },
+                "required": [
+                  "thisLocale",
+                  "translationGroup",
+                  "mine"
+                ],
                 "type": "object"
               },
               "reactions": {
@@ -3426,6 +3514,10 @@
                         "type": "integer"
                       }
                     },
+                    "required": [
+                      "thisLocale",
+                      "translationGroup"
+                    ],
                     "type": "object"
                   },
                   "mine": {
@@ -3443,9 +3535,18 @@
                         "type": "integer"
                       }
                     },
+                    "required": [
+                      "thisLocale",
+                      "translationGroup"
+                    ],
                     "type": "object"
                   }
                 },
+                "required": [
+                  "up",
+                  "down",
+                  "mine"
+                ],
                 "type": "object"
               },
               "views": {
@@ -3457,9 +3558,19 @@
                     "type": "integer"
                   }
                 },
+                "required": [
+                  "thisLocale",
+                  "translationGroup"
+                ],
                 "type": "object"
               }
             },
+            "required": [
+              "views",
+              "botFilteringSince",
+              "reactions",
+              "favourites"
+            ],
             "type": "object"
           },
           "fields": {
@@ -3633,6 +3744,19 @@
                 ]
               }
             },
+            "required": [
+              "metaTitle",
+              "metaDescription",
+              "ogImage",
+              "ogImageUrl",
+              "ogType",
+              "canonicalPath",
+              "keywords",
+              "noindex",
+              "twitterCard",
+              "twitterHandle",
+              "jsonLd"
+            ],
             "type": "object"
           },
           "slug": {
@@ -3651,6 +3775,11 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "taxonomy",
+                "name",
+                "slug"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -3714,7 +3843,21 @@
           }
         },
         "required": [
-          "updatedAt"
+          "id",
+          "type",
+          "slug",
+          "urlEncode",
+          "locale",
+          "title",
+          "fields",
+          "blocks",
+          "terms",
+          "availableLocales",
+          "seo",
+          "publishedAt",
+          "updatedAt",
+          "price",
+          "engagement"
         ],
         "type": "object"
       },
@@ -173351,6 +173494,10 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -173384,6 +173531,9 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "url"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -173481,10 +173631,22 @@
                           }
                         },
                         "required": [
-                          "variants",
+                          "id",
+                          "slug",
+                          "title",
+                          "brand",
+                          "priceCents",
+                          "compareAtCents",
+                          "price",
                           "priceFrom",
                           "pricesVary",
-                          "fields"
+                          "fields",
+                          "variants",
+                          "onSale",
+                          "availability",
+                          "image",
+                          "featured",
+                          "bestSeller"
                         ],
                         "type": "object"
                       },
@@ -173702,6 +173864,9 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "url"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -173715,7 +173880,10 @@
                           }
                         },
                         "required": [
-                          "id"
+                          "id",
+                          "slug",
+                          "title",
+                          "logo"
                         ],
                         "type": "object"
                       },
@@ -173734,6 +173902,12 @@
                       "type": "integer"
                     }
                   },
+                  "required": [
+                    "brands",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
                   "type": "object"
                 }
               }
@@ -173851,6 +174025,10 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -173884,6 +174062,9 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "url"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -173981,10 +174162,22 @@
                           }
                         },
                         "required": [
-                          "variants",
+                          "id",
+                          "slug",
+                          "title",
+                          "brand",
+                          "priceCents",
+                          "compareAtCents",
+                          "price",
                           "priceFrom",
                           "pricesVary",
-                          "fields"
+                          "fields",
+                          "variants",
+                          "onSale",
+                          "availability",
+                          "image",
+                          "featured",
+                          "bestSeller"
                         ],
                         "type": "object"
                       },
@@ -173995,6 +174188,13 @@
                       "type": "integer"
                     }
                   },
+                  "required": [
+                    "brand",
+                    "products",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
                   "type": "object"
                 }
               }
@@ -174082,6 +174282,9 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "url"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -174105,7 +174308,11 @@
                           }
                         },
                         "required": [
-                          "id"
+                          "id",
+                          "slug",
+                          "title",
+                          "cover",
+                          "excerpt"
                         ],
                         "type": "object"
                       },
@@ -174124,6 +174331,12 @@
                       "type": "integer"
                     }
                   },
+                  "required": [
+                    "collections",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
                   "type": "object"
                 }
               }
@@ -174241,6 +174454,10 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -174274,6 +174491,9 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "url"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -174371,10 +174591,22 @@
                           }
                         },
                         "required": [
-                          "variants",
+                          "id",
+                          "slug",
+                          "title",
+                          "brand",
+                          "priceCents",
+                          "compareAtCents",
+                          "price",
                           "priceFrom",
                           "pricesVary",
-                          "fields"
+                          "fields",
+                          "variants",
+                          "onSale",
+                          "availability",
+                          "image",
+                          "featured",
+                          "bestSeller"
                         ],
                         "type": "object"
                       },
@@ -174385,6 +174617,13 @@
                       "type": "integer"
                     }
                   },
+                  "required": [
+                    "collection",
+                    "products",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
                   "type": "object"
                 }
               }
@@ -174601,6 +174840,10 @@
                                   "type": "string"
                                 }
                               },
+                              "required": [
+                                "value",
+                                "count"
+                              ],
                               "type": "object"
                             },
                             "type": "array"
@@ -174628,6 +174871,10 @@
                             "type": "string"
                           }
                         },
+                        "required": [
+                          "value",
+                          "count"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -174645,6 +174892,10 @@
                             "type": "string"
                           }
                         },
+                        "required": [
+                          "value",
+                          "count"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -174682,6 +174933,13 @@
                       "type": "integer"
                     }
                   },
+                  "required": [
+                    "brand",
+                    "availability",
+                    "attributes",
+                    "collections",
+                    "total"
+                  ],
                   "type": "object"
                 }
               }
@@ -174895,6 +175153,10 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -174928,6 +175190,9 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "url"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -175025,10 +175290,22 @@
                           }
                         },
                         "required": [
-                          "variants",
+                          "id",
+                          "slug",
+                          "title",
+                          "brand",
+                          "priceCents",
+                          "compareAtCents",
+                          "price",
                           "priceFrom",
                           "pricesVary",
-                          "fields"
+                          "fields",
+                          "variants",
+                          "onSale",
+                          "availability",
+                          "image",
+                          "featured",
+                          "bestSeller"
                         ],
                         "type": "object"
                       },
@@ -175038,6 +175315,12 @@
                       "type": "integer"
                     }
                   },
+                  "required": [
+                    "products",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
                   "type": "object"
                 }
               }
@@ -175410,6 +175693,10 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -175443,6 +175730,9 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "url"
+                            ],
                             "type": [
                               "object",
                               "null"
@@ -175540,10 +175830,22 @@
                           }
                         },
                         "required": [
-                          "variants",
+                          "id",
+                          "slug",
+                          "title",
+                          "brand",
+                          "priceCents",
+                          "compareAtCents",
+                          "price",
                           "priceFrom",
                           "pricesVary",
-                          "fields"
+                          "fields",
+                          "variants",
+                          "onSale",
+                          "availability",
+                          "image",
+                          "featured",
+                          "bestSeller"
                         ],
                         "type": "object"
                       },
@@ -177780,6 +178082,12 @@
                       "type": "object"
                     }
                   },
+                  "required": [
+                    "entries",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
                   "type": "object"
                 }
               }
@@ -200980,6 +201288,12 @@
                       "type": "object"
                     }
                   },
+                  "required": [
+                    "entries",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
                   "type": "object"
                 }
               }

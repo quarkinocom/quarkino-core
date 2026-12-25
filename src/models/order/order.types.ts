@@ -211,7 +211,18 @@ export interface CustomerOrderView extends Omit<CustomerOrderDTO, "lines"> {
     reasonKey: string;
     reason: string;
   } | null;
+  refunds: CustomerOrderRefundView[];
   lines: CustomerOrderLineView[];
+}
+
+/** A refund as its customer reads it (`CUSTOMER_ORDER_REFUND_FIELDS`). */
+export interface CustomerOrderRefundView {
+  amountCents: number;
+  currency: string;
+  at: string;
+  status: "pending" | "succeeded";
+  destination: "wallet" | "original_method" | "other_method";
+  method: { key: string; label: string } | null;
 }
 
 /** A line as the phone proof reads it (`PHONE_PROOF_ORDER_LINE_FIELDS`). */

@@ -15,6 +15,7 @@ import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
   CUSTOMER_ORDER_FIELDS,
   CUSTOMER_ORDER_LINE_FIELDS,
+  CUSTOMER_ORDER_REFUND_FIELDS,
   PHONE_PROOF_ORDER_FIELDS,
   PHONE_PROOF_ORDER_LINE_FIELDS,
   pickFields,
@@ -381,6 +382,45 @@ export const customerOrderLineComponentSchema = {
   },
 } as const;
 
+/**
+ * One refund of the order, as its customer reads it: `CUSTOMER_ORDER_REFUND_FIELDS`,
+ * which the presenter reads too. Money back to a payment method is one refund
+ * attempt the gateway has not refused, or one return an operator recorded by
+ * hand: `original_method` when it went back the way the money came in,
+ * `other_method` when a person gave it back another way. Money back as store
+ * credit (`wallet`) is one credit to the buyer's wallet.
+ */
+const customerOrderRefundSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [...CUSTOMER_ORDER_REFUND_FIELDS],
+  properties: {
+    /** How much, in minor units of `currency`. */
+    amountCents: { type: "integer", minimum: 0 },
+    currency: { type: "string" },
+    /** When it was done; for a pending one, when it was asked for. */
+    at: { type: "string", format: "date-time" },
+    /**
+     * `succeeded` once the money has gone; `pending` while the gateway has not
+     * answered, or no answer came. A refund the gateway refused moved nothing
+     * and is not listed: the shop may try again, and that try is listed.
+     */
+    status: { type: "string", enum: ["pending", "succeeded"] },
+    destination: { type: "string", enum: ["wallet", "original_method", "other_method"] },
+    /**
+     * The way this refund went, by its key and its name (empty when the shop
+     * has no name for it): the gateway's payment method for a gateway refund,
+     * how it was given back for a return by hand. Never the order's latest
+     * payment. Null for `wallet`.
+     */
+    method: {
+      type: ["object", "null"],
+      required: ["key", "label"],
+      properties: { key: { type: "string" }, label: { type: "string" } },
+    },
+  },
+} as const;
+
 export const customerOrderComponentSchema = {
   ...orderComponentSchema,
   $id: "CustomerOrder",
@@ -391,6 +431,7 @@ export const customerOrderComponentSchema = {
     "lastPayment",
     "deliverySlot",
     "cancellation",
+    "refunds",
   ],
   properties: {
     ...pickFields(
@@ -398,6 +439,11 @@ export const customerOrderComponentSchema = {
       CUSTOMER_ORDER_FIELDS.filter((k) => k !== "lines"),
     ),
     ...orderViewProperties,
+    /**
+     * Every refund of the order, oldest first; an empty array when there is
+     * none, never absent. Not on the phone proof's answer.
+     */
+    refunds: { type: "array", items: customerOrderRefundSchema },
     lines: { type: "array", items: { $ref: "CustomerOrderLine#" } },
   },
 } as const;

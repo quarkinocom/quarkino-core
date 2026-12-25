@@ -44,7 +44,7 @@ status, the shipping and delivery fields and the lines' titles, quantities and p
 same tracker. It leaves out the order's `id`, `email`, `shipTo`, `invoiceNumber`, `consentMethod`,
 `agreedTerms`, `couponCode`, `walletAppliedCents`, `lastPayment`, the buyer's note to the courier
 (`deliveryRequest`, which may hold a door code), and every price and total, on the order and on each
-line (P8).
+line (P8). It has no `refunds` either: those are amounts (`refunds.test.ts` R7).
 
 ## 🔒 Ten failed tries per phone, per hour
 

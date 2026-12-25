@@ -69,6 +69,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the latest attempt for one record the caller has already resolved as the payer's own.",
   "src/repositories/payments/payment-transaction.repository.ts → listPaymentTransactionsFor":
     "the attempts for one order that `order-admin.service.ts` has read in the operator's organisation. A payment carries its order's organisation, so narrowing again would add nothing.",
+  "src/repositories/payments/payment-transaction.repository.ts → findConfirmedIncomingWaysFor":
+    "the ways a page of the customer's own orders was paid, for their refunds: the orders were read as that customer's, and a payment carries its order's organisation, so narrowing again would add nothing.",
   "src/repositories/payments/payment-transaction.repository.ts → findLatestPaymentTransactionsFor":
     "the latest attempts for a page of wallet deposits, which are the instance's and open only to whoever speaks for it.",
   "src/repositories/payments/payment-transaction.repository.ts → settlePaymentTransaction":

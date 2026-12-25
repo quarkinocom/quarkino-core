@@ -4,22 +4,6 @@
     "body": {
       "products": [
         {
-          "priceFrom": {
-            "amountMinor": 900000,
-            "compareAtMinor": null,
-            "currency": {
-              "code": "EUR",
-              "minorUnit": 2,
-              "symbol": "€",
-              "symbolPosition": "BEFORE"
-            },
-            "source": "base",
-            "transactionCurrency": "EUR",
-            "displayMode": "INCLUSIVE"
-          },
-          "fields": {},
-          "pricesVary": false,
-          "variants": [],
           "id": "<id:0>",
           "slug": "kite-28",
           "title": "Kite 28",
@@ -42,16 +26,9 @@
             "transactionCurrency": "EUR",
             "displayMode": "INCLUSIVE"
           },
-          "onSale": false,
-          "availability": "sold",
-          "image": null,
-          "featured": false,
-          "bestSeller": false
-        },
-        {
           "priceFrom": {
-            "amountMinor": 1500000,
-            "compareAtMinor": 1800000,
+            "amountMinor": 900000,
+            "compareAtMinor": null,
             "currency": {
               "code": "EUR",
               "minorUnit": 2,
@@ -65,6 +42,13 @@
           "fields": {},
           "pricesVary": false,
           "variants": [],
+          "onSale": false,
+          "availability": "sold",
+          "image": null,
+          "featured": false,
+          "bestSeller": false
+        },
+        {
           "id": "<id:2>",
           "slug": "birch-30",
           "title": "Birch 30",
@@ -87,6 +71,22 @@
             "transactionCurrency": "EUR",
             "displayMode": "INCLUSIVE"
           },
+          "priceFrom": {
+            "amountMinor": 1500000,
+            "compareAtMinor": 1800000,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "fields": {},
+          "pricesVary": false,
+          "variants": [],
           "onSale": true,
           "availability": "in_stock",
           "image": {
@@ -107,22 +107,6 @@
     "body": {
       "products": [
         {
-          "priceFrom": {
-            "amountMinor": 900000,
-            "compareAtMinor": null,
-            "currency": {
-              "code": "EUR",
-              "minorUnit": 2,
-              "symbol": "€",
-              "symbolPosition": "BEFORE"
-            },
-            "source": "base",
-            "transactionCurrency": "EUR",
-            "displayMode": "INCLUSIVE"
-          },
-          "fields": {},
-          "pricesVary": false,
-          "variants": [],
           "id": "<id:0>",
           "slug": "kite-28",
           "title": "Kite 28",
@@ -145,16 +129,9 @@
             "transactionCurrency": "EUR",
             "displayMode": "INCLUSIVE"
           },
-          "onSale": false,
-          "availability": "sold",
-          "image": null,
-          "featured": false,
-          "bestSeller": false
-        },
-        {
           "priceFrom": {
-            "amountMinor": 1500000,
-            "compareAtMinor": 1800000,
+            "amountMinor": 900000,
+            "compareAtMinor": null,
             "currency": {
               "code": "EUR",
               "minorUnit": 2,
@@ -168,6 +145,13 @@
           "fields": {},
           "pricesVary": false,
           "variants": [],
+          "onSale": false,
+          "availability": "sold",
+          "image": null,
+          "featured": false,
+          "bestSeller": false
+        },
+        {
           "id": "<id:2>",
           "slug": "birch-30",
           "title": "Birch 30",
@@ -190,6 +174,22 @@
             "transactionCurrency": "EUR",
             "displayMode": "INCLUSIVE"
           },
+          "priceFrom": {
+            "amountMinor": 1500000,
+            "compareAtMinor": 1800000,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "fields": {},
+          "pricesVary": false,
+          "variants": [],
           "onSale": true,
           "availability": "in_stock",
           "image": {
@@ -210,22 +210,6 @@
     "body": {
       "products": [
         {
-          "priceFrom": {
-            "amountMinor": 1500000,
-            "compareAtMinor": 1800000,
-            "currency": {
-              "code": "EUR",
-              "minorUnit": 2,
-              "symbol": "€",
-              "symbolPosition": "BEFORE"
-            },
-            "source": "base",
-            "transactionCurrency": "EUR",
-            "displayMode": "INCLUSIVE"
-          },
-          "fields": {},
-          "pricesVary": false,
-          "variants": [],
           "id": "<id:2>",
           "slug": "birch-30",
           "title": "Birch 30",
@@ -248,6 +232,22 @@
             "transactionCurrency": "EUR",
             "displayMode": "INCLUSIVE"
           },
+          "priceFrom": {
+            "amountMinor": 1500000,
+            "compareAtMinor": 1800000,
+            "currency": {
+              "code": "EUR",
+              "minorUnit": 2,
+              "symbol": "€",
+              "symbolPosition": "BEFORE"
+            },
+            "source": "base",
+            "transactionCurrency": "EUR",
+            "displayMode": "INCLUSIVE"
+          },
+          "fields": {},
+          "pricesVary": false,
+          "variants": [],
           "onSale": true,
           "availability": "in_stock",
           "image": {
@@ -269,8 +269,8 @@
       "brand": [
         {
           "value": "<id:1>",
-          "label": "Example Works",
-          "count": 2
+          "count": 2,
+          "label": "Example Works"
         }
       ],
       "availability": [
@@ -290,13 +290,13 @@
           "options": [
             {
               "value": "black",
-              "label": "black",
-              "count": 1
+              "count": 1,
+              "label": "black"
             },
             {
               "value": "brown",
-              "label": "brown",
-              "count": 1
+              "count": 1,
+              "label": "brown"
             }
           ]
         },
@@ -313,7 +313,6 @@
   "catalog.product.in_stock": {
     "status": 200,
     "body": {
-      "updatedAt": "<ts:0>",
       "id": "<id:2>",
       "type": "product",
       "slug": "birch-30",
@@ -405,7 +404,8 @@
           }
         ]
       },
-      "publishedAt": "<ts:1>",
+      "publishedAt": "<ts:0>",
+      "updatedAt": "<ts:1>",
       "price": {
         "amountMinor": 1500000,
         "compareAtMinor": 1800000,
@@ -417,11 +417,8 @@
         },
         "source": "base",
         "transactionCurrency": "EUR",
-        "onSale": true,
-        "displayMode": "INCLUSIVE"
-      },
-      "saleWindow": {
-        "open": true
+        "displayMode": "INCLUSIVE",
+        "onSale": true
       },
       "engagement": {
         "views": {
@@ -445,13 +442,15 @@
           "translationGroup": 0,
           "mine": null
         }
+      },
+      "saleWindow": {
+        "open": true
       }
     }
   },
   "catalog.product.sold": {
     "status": 200,
     "body": {
-      "updatedAt": "<ts:2>",
       "id": "<id:0>",
       "type": "product",
       "slug": "kite-28",
@@ -532,7 +531,8 @@
           }
         ]
       },
-      "publishedAt": "<ts:3>",
+      "publishedAt": "<ts:2>",
+      "updatedAt": "<ts:3>",
       "price": {
         "amountMinor": 900000,
         "compareAtMinor": null,
@@ -544,11 +544,8 @@
         },
         "source": "base",
         "transactionCurrency": "EUR",
-        "onSale": false,
-        "displayMode": "INCLUSIVE"
-      },
-      "saleWindow": {
-        "open": true
+        "displayMode": "INCLUSIVE",
+        "onSale": false
       },
       "engagement": {
         "views": {
@@ -572,13 +569,15 @@
           "translationGroup": 0,
           "mine": null
         }
+      },
+      "saleWindow": {
+        "open": true
       }
     }
   },
   "content.product.in_stock": {
     "status": 200,
     "body": {
-      "updatedAt": "<ts:0>",
       "id": "<id:2>",
       "type": "product",
       "slug": "birch-30",
@@ -670,7 +669,8 @@
           }
         ]
       },
-      "publishedAt": "<ts:1>",
+      "publishedAt": "<ts:0>",
+      "updatedAt": "<ts:1>",
       "price": {
         "amountMinor": 1500000,
         "compareAtMinor": 1800000,
@@ -682,11 +682,8 @@
         },
         "source": "base",
         "transactionCurrency": "EUR",
-        "onSale": true,
-        "displayMode": "INCLUSIVE"
-      },
-      "saleWindow": {
-        "open": true
+        "displayMode": "INCLUSIVE",
+        "onSale": true
       },
       "engagement": {
         "views": {
@@ -710,13 +707,15 @@
           "translationGroup": 0,
           "mine": null
         }
+      },
+      "saleWindow": {
+        "open": true
       }
     }
   },
   "content.product.sold": {
     "status": 200,
     "body": {
-      "updatedAt": "<ts:2>",
       "id": "<id:0>",
       "type": "product",
       "slug": "kite-28",
@@ -797,7 +796,8 @@
           }
         ]
       },
-      "publishedAt": "<ts:3>",
+      "publishedAt": "<ts:2>",
+      "updatedAt": "<ts:3>",
       "price": {
         "amountMinor": 900000,
         "compareAtMinor": null,
@@ -809,11 +809,8 @@
         },
         "source": "base",
         "transactionCurrency": "EUR",
-        "onSale": false,
-        "displayMode": "INCLUSIVE"
-      },
-      "saleWindow": {
-        "open": true
+        "displayMode": "INCLUSIVE",
+        "onSale": false
       },
       "engagement": {
         "views": {
@@ -837,6 +834,9 @@
           "translationGroup": 0,
           "mine": null
         }
+      },
+      "saleWindow": {
+        "open": true
       }
     }
   },
@@ -845,7 +845,6 @@
     "body": {
       "entries": [
         {
-          "updatedAt": "<ts:0>",
           "id": "<id:2>",
           "type": "product",
           "slug": "birch-30",
@@ -930,7 +929,8 @@
               }
             ]
           },
-          "publishedAt": "<ts:1>",
+          "publishedAt": "<ts:0>",
+          "updatedAt": "<ts:1>",
           "price": null,
           "engagement": {
             "views": {
@@ -957,7 +957,6 @@
           }
         },
         {
-          "updatedAt": "<ts:2>",
           "id": "<id:0>",
           "type": "product",
           "slug": "kite-28",
@@ -1031,7 +1030,8 @@
               }
             ]
           },
-          "publishedAt": "<ts:3>",
+          "publishedAt": "<ts:2>",
+          "updatedAt": "<ts:3>",
           "price": null,
           "engagement": {
             "views": {
