@@ -22,6 +22,11 @@ const mockQueues = vi.hoisted(() => ({
   scheduleReservationRelease: vi.fn(),
 }));
 vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
+const mockStripe = vi.hoisted(() => ({ refundPaymentIntent: vi.fn() }));
+vi.mock("../../../src/lib/stripe/stripe.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../src/lib/stripe/stripe.js")>()),
+  ...mockStripe,
+}));
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
@@ -31,6 +36,8 @@ const { makeCustomer, makeOrder, nextIp } = await import("./_fixtures.js");
 const { walletApi } = await import("../../../src/modules/wallet/public/index.js");
 const { CUSTOMER_ORDER_REFUND_FIELDS } =
   await import("../../../src/models/order/customer-order.fields.js");
+const { refundOrderPayment } = await import("../../../src/services/order/refund-claim.js");
+const { takeForAnOrder } = await import("../../../src/services/checkout/stripe-webhook.service.js");
 
 let app: FastifyInstance;
 
@@ -373,6 +380,92 @@ describe("GET /me/orders/{id} — the refunds a customer reads on their order", 
       [2_000, "original_method", "stripe"],
       [1_000, "original_method", "cash"],
     ]);
+  });
+
+  it("R11 200 🔴 — every way of refunding, one after another: the refunds add up to what the order says came back, the wallet's part included", async () => {
+    // A €120 order: €20 from the wallet, €30 in cash at the desk, €70 by card.
+    mockStripe.refundPaymentIntent.mockResolvedValue("re_ours");
+    const admin = await prisma.user.create({ data: { email: "desk@example.test", role: "ADMIN" } });
+    await giveSystemRole(admin.id, "super_admin");
+    const desk = { cookie: `access_token=${app.jwt.sign({ userId: admin.id })}` };
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    const paid = await app.inject({
+      method: "POST",
+      url: `/admin/orders/${order.id}/payments`,
+      headers: desk,
+      payload: { amountCents: 3_000, method: "cash" },
+    });
+    expect(paid.statusCode, paid.body).toBe(201);
+    await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        stateKey: "paid",
+        paymentStatus: "PAID",
+        paymentIntentId: "pi_EVERY_WAY",
+        paymentProviderKey: "stripe",
+        walletAppliedCents: 2_000,
+      },
+    });
+    const notice = (amountMinor: number | null) =>
+      takeForAnOrder({
+        providerKey: "stripe",
+        kind: "refunded",
+        providerRef: "pi_EVERY_WAY",
+        metadata: {},
+        amountMinor,
+        currencyCode: "EUR",
+      } as unknown as Parameters<typeof takeForAnOrder>[0]);
+    const byHand = async (amountCents: number) => {
+      const back = await app.inject({
+        method: "POST",
+        url: `/admin/orders/${order.id}/payments/returns`,
+        headers: desk,
+        payload: { amountCents, method: "cash", reason: "Returned at the counter." },
+      });
+      expect(back.statusCode, back.body).toBe(201);
+    };
+    /** What the order says came back, and what the customer's refunds add up to. */
+    const balance = async () => {
+      const [row, refunds, credits] = await Promise.all([
+        prisma.order.findUniqueOrThrow({ where: { id: order.id } }),
+        refundsOf(customer, order.id),
+        prisma.walletLedgerEntry.aggregate({
+          // Every credit about the order, read apart from the customer view's
+          // own query: the only ones this order can have are its refunds.
+          where: { referenceType: "order", referenceId: order.id, direction: "CREDIT" },
+          _sum: { amountMinor: true },
+        }),
+      ]);
+      const wallet = Number(credits._sum.amountMinor ?? 0);
+      return {
+        refunded: row.refundedCents,
+        orderSays: row.refundedCents + wallet,
+        refundsAddUpTo: refunds.reduce((total, r) => total + r.amountCents, 0),
+      };
+    };
+    const steps: [string, () => Promise<unknown>, number][] = [
+      ["a claim of €10 through the gateway", () => refundOrderPayment(order.id, 1_000), 1_000],
+      ["€15 more from the gateway's dashboard (its total €25)", () => notice(2_500), 2_500],
+      ["the same notice again", () => notice(2_500), 2_500],
+      ["€10 of the cash back by hand", () => byHand(1_000), 3_500],
+      ["the rest of the card from the dashboard, no amount named", () => notice(null), 8_000],
+      // The last of the card's part back: the order moves to refunded, and that
+      // move gives the wallet's €20 back to the wallet.
+      ["the last €20 of cash back by hand", () => byHand(2_000), 10_000],
+      [
+        "the wallet's €20 asked for again, given once",
+        () => toWallet(customer.id, order.id, 2_000),
+        10_000,
+      ],
+    ];
+    for (const [step, run, refunded] of steps) {
+      await run();
+      const now = await balance();
+      expect(now.refunded, step).toBe(refunded);
+      expect(now.refundsAddUpTo, step).toBe(now.orderSays);
+    }
+    expect((await balance()).orderSays).toBe(12_000);
   });
 
   it("R8 200 — a page of orders reads its refunds in one query each, whatever the page holds", async () => {
