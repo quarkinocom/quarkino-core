@@ -124,6 +124,16 @@ export function isChatConversation(conversation: NoticeConversation): boolean {
   return !conversation.ticket && conversation.chatSessions.length > 0;
 }
 
+/**
+ * A conversation with no ticket that has had a chat session, ended or not:
+ * what the requester's notices read. An agent who answers and then ends the
+ * chat, or a chat that idles out inside the email's delay, still tells a
+ * requester who was away.
+ */
+export function wasChatConversation(conversation: NoticeConversation): boolean {
+  return !conversation.ticket && conversation._count.chatSessions > 0;
+}
+
 /** Ask for a chat notice; while one waits for the same conversation and side, nothing is added. */
 export async function enqueueChatNotice(job: ChatNoticeJob): Promise<void> {
   await helpdeskQueue.add(HELPDESK_NOTIFY_CHAT_JOB, job, {
@@ -225,9 +235,14 @@ export async function runChatNotice(
   now: number = Date.now(),
 ): Promise<ChatNoticeOutcome> {
   const conversation = await findNoticeConversation(job.conversationId);
-  if (!conversation || !conversation.isOpen || !isChatConversation(conversation)) {
-    return { sent: [], reason: "gone" };
-  }
+  if (!conversation) return { sent: [], reason: "gone" };
+  // The requester is told of an answer whatever became of the chat since; the
+  // agent and the team only of a chat still going.
+  const live =
+    job.side === "requester"
+      ? wasChatConversation(conversation)
+      : conversation.isOpen && isChatConversation(conversation);
+  if (!live) return { sent: [], reason: "gone" };
   const outcome =
     job.side === "agent"
       ? await toAgent(job, conversation, now)
@@ -247,7 +262,13 @@ async function toAgent(
   const agentId = conversation.assigneeId;
   // Nobody serves it any more: the team's notice is asked by the next message.
   if (!agentId) return { sent: [], reason: "not_here" };
-  const reachable = await reachableOperators([agentId], conversation, null, now);
+  // Never the requester (staff trying their own widget): their own words.
+  const reachable = await reachableOperators(
+    [agentId],
+    conversation,
+    conversation.requesterUserId,
+    now,
+  );
   if (reachable.length === 0) return { sent: [], reason: "looking" };
   // Status is the operator's quiet hours (D-011 §7.1 rule 4): OFFLINE gets no
   // push, and this notice is a push alone.
@@ -325,7 +346,12 @@ async function toTeam(conversation: NoticeConversation, now: number): Promise<Ch
     return { sent: [], reason: "not_here" };
   }
   const members = await departmentMemberIds(conversation.organizationId, conversation.departmentId);
-  const reachable = await reachableOperators(members, conversation, null, now);
+  const reachable = await reachableOperators(
+    members,
+    conversation,
+    conversation.requesterUserId,
+    now,
+  );
   if (reachable.length === 0) return { sent: [], reason: "looking" };
   const online = new Set(
     (await findAgentProfiles(conversation.organizationId, reachable))

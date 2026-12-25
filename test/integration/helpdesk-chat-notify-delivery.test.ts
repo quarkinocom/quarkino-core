@@ -24,7 +24,10 @@ const { notificationTranslations } =
   await import("../../src/services/notifications/reference-data.js");
 const { syncNotificationEvents } = await import("../../src/services/notifications/events/sync.js");
 const { appendMessage } = await import("../../src/services/helpdesk/core/message.service.js");
-const { runChatNotice } = await import("../../src/services/helpdesk/notify/chat.js");
+const { noticeChatAssigned, runChatNotice } =
+  await import("../../src/services/helpdesk/notify/chat.js");
+const { findNoticeConversation } =
+  await import("../../src/repositories/helpdesk/notify.repository.js");
 const { PUSH_PREVIEW_CHARS } = await import("../../src/services/helpdesk/notify/chat-events.js");
 const { DESK_MODULES, clientId, conversation, liveChat, operator, organization, team } =
   await import("../helpers/helpdesk-desk.js");
@@ -65,10 +68,11 @@ interface DeliveryJob {
   to: string;
   rendered: Record<string, { title?: string; subject?: string; body?: string; text?: string }>;
 }
-const pushes = (): DeliveryJob[] =>
+const jobsOfKind = (kind: string): DeliveryJob[] =>
   delivery.add.mock.calls
     .map((call) => call[1] as DeliveryJob)
-    .filter((job) => job.channelKind === "push");
+    .filter((job) => job.channelKind === kind);
+const pushes = () => jobsOfKind("push");
 
 const SECRET_TAIL = "and my card number is in this sentence too";
 const LONG = `${"Hello there, I need help with my order. ".repeat(4)}${SECRET_TAIL}`;
@@ -158,6 +162,49 @@ describe("a chat notice's push, as sent (#183 D8)", () => {
     expect(words, "the Persian push carried the message past its bound").not.toContain("پایان");
     for (const m of Object.values(push!.rendered)) {
       expect([...(m.body ?? m.text ?? "")].length).toBeLessThanOrEqual(PUSH_PREVIEW_CHARS);
+    }
+  });
+
+  it("quotes markup and placeholders as text, inside the bound", async () => {
+    const typed = `<b>bold</b> & "quoted" {{count}} ${"x".repeat(120)}`;
+    const { org, c } = await chatWithMessage(typed);
+    await previewOn(org.id);
+    await runChatNotice({ conversationId: c.id, side: "agent" });
+    const [push] = pushes();
+    const bodies = Object.values(push!.rendered).map((m) => m.body ?? m.text ?? "");
+    for (const body of bodies) {
+      expect(body, "a visitor's placeholder was filled in").toContain("{{count}}");
+      expect([...body].length, "escaping took the preview past its bound").toBeLessThanOrEqual(
+        PUSH_PREVIEW_CHARS,
+      );
+    }
+  });
+
+  it("names the visitor in an assignment's inbox row, and nowhere in its push", async () => {
+    const { agent, c } = await chatWithMessage();
+    const conversation = (await findNoticeConversation(c.id))!;
+    await prisma.notificationChannel.create({
+      data: { name: "Inbox", type: "INBOX", isDefault: true, isActive: true, config: {} },
+    });
+    for (const locale of ["en", "fa"]) {
+      delivery.add.mockClear();
+      await prisma.user.update({ where: { id: agent.id }, data: { locale } });
+      if (locale === "fa") await syncReference(notificationTranslations);
+      await noticeChatAssigned(conversation, {
+        assigneeId: agent.id,
+        departmentId: c.departmentId,
+        actorId: null,
+        eventId: `move-${locale}`,
+      });
+      const [push] = pushes();
+      expect(push, `no ${locale} push for an assignment`).toBeDefined();
+      expect(JSON.stringify(push), `the visitor's name in the ${locale} push`).not.toContain(
+        "Visitorname",
+      );
+      const [inbox] = jobsOfKind("inbox");
+      expect(JSON.stringify(inbox?.rendered), `the ${locale} inbox row names nobody`).toContain(
+        "Visitorname",
+      );
     }
   });
 

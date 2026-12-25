@@ -111,7 +111,7 @@ ones once it is delivered. A note notifies nobody.
 On a **live chat** (no ticket, a session not ended, #183 D8) a public reply tells a signed-in
 requester instead by `helpdesk.chat_agent_replied`: a push **ten seconds later**, without the words
 and only for answers their chat has not received, never while the chat is open in their widget, at
-most once in 30 s; then the same delayed email. A guest's chat is not told (an address nobody
+most once in 30 s; then the same delayed email. Both still go if the chat ended meanwhile. A guest's chat is not told (an address nobody
 proved; the widget's rules decide what may go there).
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's

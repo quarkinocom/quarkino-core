@@ -11,7 +11,7 @@ import { mintPendingGuestLink, settleGuestLink } from "../guest/guest-link.servi
 import { emailDelaySeconds, requesterEmailJobId } from "./dispatcher.js";
 import { REPLY_WAITING_EVENT, REPLY_WAITING_GUEST_EVENT } from "./events.js";
 import { CHAT_AGENT_REPLIED_EVENT } from "./chat-events.js";
-import { isChatConversation } from "./chat.js";
+import { wasChatConversation } from "./chat.js";
 
 /**
  * The delayed email to a requester about an agent's answers (#182 C10, D-011
@@ -41,7 +41,7 @@ import { isChatConversation } from "./chat.js";
  *    (or past the receipt, when nothing was new): a follow-up job takes it
  *    after another wait. A run that lost the claim leaves that to the winner.
  *
- * **A live chat** (#183 D8, no ticket, a session not ended) is emailed the
+ * **A chat** (#183 D8, no ticket, a session ended or not) is emailed the
  * same way, as `helpdesk.chat_agent_replied`, to a signed-in requester only:
  * a guest's chat address is one nobody proved, and what may be sent there is
  * D3's to rule.
@@ -82,7 +82,7 @@ export async function runRequesterEmail(
 ): Promise<RequesterEmailOutcome> {
   const conversation = await findNoticeConversation(conversationId);
   if (!conversation) return { sent: false, reason: "no_ticket" };
-  const chat = isChatConversation(conversation);
+  const chat = wasChatConversation(conversation);
   if (!conversation.ticket && !chat) return { sent: false, reason: "no_ticket" };
   if (!conversation.requesterUserId && (chat || !conversation.requesterEmail)) {
     return { sent: false, reason: "no_address" };

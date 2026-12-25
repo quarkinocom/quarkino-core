@@ -16,7 +16,12 @@ import type { AssignmentMove } from "../routing/assignment.service.js";
 import { TICKET_RECEIVED_EVENT } from "../guest/events.js";
 import { ASSIGNED_EVENT, REPLY_WAITING_EVENT, REQUESTER_REPLIED_EVENT } from "./events.js";
 import { collapseKeyOf, originOf, reachableOperators } from "./reach.js";
-import { enqueueChatNotice, isChatConversation, noticeChatAssigned } from "./chat.js";
+import {
+  enqueueChatNotice,
+  isChatConversation,
+  noticeChatAssigned,
+  wasChatConversation,
+} from "./chat.js";
 
 export { collapseKeyOf } from "./reach.js";
 
@@ -136,7 +141,8 @@ export function noticeAppended(message: HelpdeskMessageRow, now: Date = new Date
 async function agentAnswered(message: HelpdeskMessageRow): Promise<void> {
   const found = await findNoticeConversation(message.conversationId);
   if (!found) return;
-  const chat = isChatConversation(found);
+  // A chat whose session has ended is still one: its requester may be away.
+  const chat = wasChatConversation(found);
   if (!found.ticket && !chat) return;
   const conversation = found;
   if (!conversation.requesterUserId && !conversation.requesterEmail) return;

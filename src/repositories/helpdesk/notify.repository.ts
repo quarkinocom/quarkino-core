@@ -31,6 +31,9 @@ export function findNoticeConversation(conversationId: string) {
         select: { state: true, agentId: true },
         take: 1,
       },
+      // Whether it was ever a chat: a requester is still told of an answer
+      // after the session ended.
+      _count: { select: { chatSessions: true } },
     },
   });
 }

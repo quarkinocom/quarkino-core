@@ -20,11 +20,13 @@ const notifyCalls = vi.hoisted(
   () =>
     [] as { event: string; context: Record<string, string>; options: Record<string, unknown> }[],
 );
+const onNotify = vi.hoisted(() => ({ hook: null as null | ((event: string) => Promise<void>) }));
 vi.mock("../../src/services/notifications/notify.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/services/notifications/notify.js")>()),
   notify: vi.fn(
     async (event: string, context: Record<string, string>, options: Record<string, unknown>) => {
       notifyCalls.push({ event, context, options });
+      if (onNotify.hook) await onNotify.hook(event);
       return { accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 };
     },
   ),
@@ -88,6 +90,7 @@ beforeEach(async () => {
   await resetDatabase();
   await helpdeskQueue.obliterate({ force: true });
   notifyCalls.length = 0;
+  onNotify.hook = null;
 });
 
 const sent = (event: string) => notifyCalls.filter((call) => call.event === event);
@@ -268,6 +271,43 @@ describe("the agent serving a chat, of the visitor's messages (D-011 §7.3)", ()
     expect(sent(VISITOR_MESSAGE)).toEqual([]);
   });
 
+  it("asks again for a message written while its notice was being sent", async () => {
+    const { user, c } = await world();
+    await visitorWrites(c, user.id, "first");
+    // While the notice is sent its job is still in the queue, so the second
+    // message's ask is ignored under the same id: the race BullMQ leaves.
+    onNotify.hook = async () => {
+      onNotify.hook = null;
+      await visitorWrites(c, user.id, "second");
+    };
+    const at = Date.now() + CHAT_NOTICE_DELAY_MS;
+    await runChatJobs(at);
+    expect(sent(VISITOR_MESSAGE)).toHaveLength(1);
+    expect(
+      (await jobsOf()).map((j) => j.id),
+      "a message written during the send was never told",
+    ).toEqual([
+      `${chatNoticeJobId({ conversationId: c.id, side: "agent" })}-${at + CHAT_NOTICE_WINDOW_MS}`,
+    ]);
+  });
+
+  it("never tells a requester who is also the agent of their own words", async () => {
+    const { org, t } = await world();
+    const self = await operator(app, org, ["helpdesk:work"], [t]);
+    const c = await conversation(org.id, {
+      departmentId: t.id,
+      channel: "widget",
+      requesterUserId: self.id,
+      assigneeId: self.id,
+    });
+    await liveChat(c, self.id);
+    await visitorWrites(c, self.id);
+    expect(await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS)).toEqual([
+      { sent: [], reason: "looking" },
+    ]);
+    expect(sent(VISITOR_MESSAGE), "an agent was told of their own words").toEqual([]);
+  });
+
   it("quotes the visitor only with the preview on, bounded, and never by name", async () => {
     const { org, user, c } = await world();
     const long = `${"سلام ".repeat(40)}end`;
@@ -437,6 +477,20 @@ describe("the requester, of an agent's answers (D-011 §7.3)", () => {
     const [email] = sent("helpdesk.chat_agent_replied");
     expect(email!.options).toMatchObject({ accounts: user.id, onlyKinds: ["email"] });
     expect(email!.context.replyBody).toBe("We are here.");
+  });
+
+  it("still tells the requester when the agent answered and ended the chat", async () => {
+    const { agent, user, c } = await world();
+    await answer(agent, c);
+    await prisma.helpdeskChatSession.updateMany({
+      where: { conversationId: c.id },
+      data: { state: "ENDED", endedAt: new Date(), endedBy: "agent" },
+    });
+    const outcomes = await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS);
+    expect(outcomes, "an answer told nobody because the chat ended").toEqual([{ sent: [user.id] }]);
+    expect(await runRequesterEmail(c.id), "no email because the chat ended").toMatchObject({
+      sent: true,
+    });
   });
 
   it("tells a requester who has the chat open nothing", async () => {
