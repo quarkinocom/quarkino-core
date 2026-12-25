@@ -36,6 +36,7 @@ interface TaxonomyBody {
   hierarchical?: boolean;
   contentTypeKeys?: string[];
   isActive?: boolean;
+  pathPattern?: string | null;
 }
 interface TermBody {
   parentId?: string | null;
@@ -122,6 +123,7 @@ export default function adminTaxonomyRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           409: errorRef,
+          422: errorRef,
         },
       },
     },
@@ -145,6 +147,7 @@ export default function adminTaxonomyRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          422: errorRef,
         },
       },
     },

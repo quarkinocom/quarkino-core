@@ -321,6 +321,7 @@ const saleWindowObject = {
 export const publicEntryComponentSchema = {
   $id: "PublicEntry",
   type: "object",
+  required: ["updatedAt"],
   properties: {
     id: { type: "string" },
     type: { type: "string" },
@@ -367,6 +368,13 @@ export const publicEntryComponentSchema = {
     },
     seo: seoObject,
     publishedAt: { type: ["string", "null"] },
+    updatedAt: {
+      type: "string",
+      format: "date-time",
+      description:
+        "When the entry itself was last written: an edit, a publish, a translation saved on it. " +
+        "A value it inherits from a parent entry does not move it.",
+    },
     price: priceSchema,
     saleWindow: saleWindowObject,
     maxPerOrder: {

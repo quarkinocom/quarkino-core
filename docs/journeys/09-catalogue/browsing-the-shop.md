@@ -51,13 +51,38 @@ shows more than one, and a grid.
 2. Beside it → `GET /catalog/facets` with the same filters. Back come three families: `brand`, `availability` and
    `attributes`, each option with a count. A family with nothing in it is present and empty, so the panel keeps its
    shape. Labels are in the reader's language; the values are the same in every language and are what is sent back.
+   Beside them come `collections`, the published collections the matching products are in, each `{id, slug, title,
+count}` with `id` what `collectionId` takes, and `total`, the products every filter matches: the same number the
+   grid's `total` says.
 3. They tick Black, then Blue → `attribute=colour:black&attribute=colour:blue`. Two values of one key widen
    (black **or** blue); a second key narrows (**and** size M). Both calls go out again together: the counts must
-   narrow with the grid.
+   narrow with the grid. By default every count is over all the filters, so once Black is ticked Blue's count is
+   the products that are both. A panel that lets a person tick several values of one group asks
+   `facetMode=disjunctive`: each group's counts then ignore that group's own filter and keep the others, so Blue
+   still says how many blue products there are under the rest of the filters.
 4. They choose a brand (the brand's entry id, not its slug), a price band, "on sale", "in stock", or type in the
    search box → `brand`, `priceMin`/`priceMax`, `onSale`, `availability`, `search`. The search reads title,
-   reference and tagline, and any part of a word.
-5. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`.
+   reference and tagline, and any part of a word. Both sides are compared folded: Arabic and Persian letters typed
+   for one another (ي and ی, ك and ک, ة and ه), Persian and Arabic-Indic digits as ASCII, marks dropped, and spaces,
+   ZWNJ and punctuation removed, so `کیف‌چرمی`, `كيف چرمي` and `کیفچرمی` find the same products and `٥٠٠` finds
+   `500`. A query of one or two letters is a real search and is answered, folded the same way; it is read without
+   the trigram index, which holds nothing for it, and so carries the unindexed bound: on a catalogue of more than
+   50 000 entries it is a `400 content.filter_surface_too_large` naming `search`, and the page asks for one more
+   letter. While they type, the box asks → `GET /catalog/suggest?q=<typed>&limit=5` and opens a dropdown: the
+   collections and the brands whose name holds it (`id`, `slug`, `title`, by title) and the newest products whose
+   title holds it, as the grid's cards. Titles only, folded as the grid's search folds: a word in a product's
+   tagline is found when they press enter, not suggested. One or two letters carry the grid's bound. A collection
+   or brand only some people may read is never offered.
+5. They sort → `sort=newest|price_asc|price_desc|featured`, and page → `page=2`. "What I can buy first" →
+   `inStockFirst=true` beside any sort: the products whose `availability` is `in_stock` come first, then the rest,
+   each part in the sort's order. A product with no availability is with the rest. Without it the order is the
+   sort's alone.
+6. A row of chosen products (a saved list, the products an article names, what was looked at last) →
+   `GET /catalog/products?ids=<id>,<id>,…`, at most 100 product entry ids. The cards come back in the order the ids
+   were given, each once, read and priced as on the grid. An id that names no published product this person may
+   see is absent rather than refused, and `total` counts only what came back. The order is the ids', so `sort`
+   or `inStockFirst` beside them is a `400 content.filter_ids_take_no_sort` naming the one given; the other filters
+   still narrow, and the page size still pages.
 
 **What each price on a card says.** The resolver takes the first of these that exists
 [src/services/catalog/price-resolver.ts]:
@@ -72,7 +97,11 @@ shows more than one, and a grid.
 | 6     | nothing                                                                                                                                                                                   | no price                                                              | no price and no buy button                                   |
 
 A campaign then changes the figure and names itself in the reader's language. A product whose variants differ has
-`priceRange` as well. Every card carries `variants`, the same list the product's page has (`id`, `code`, `options`,
+`priceRange` as well, and `pricesVary: true`. Every card carries `priceFrom`, the figure to say "from": the cheapest of
+its variants on sale, or its own price without variants. A product sold by weight is drawn "from" it. Every card
+carries `fields`, the fields the product type names for its cards (`config.card.fields`, set on the type's screen),
+each under its key: a selling unit, a badge, a reference shown as its published entry's `{id, type, slug, title}`.
+A field with a read permission or a members-only gate is never one of them; `{}` where the type names none. Every card carries `variants`, the same list the product's page has (`id`, `code`, `options`,
 `price`, `availability`, `maxPerOrder`, the most one order may take of it or null), empty for a product without variants: a grid can show the sizes and put one in the basket
 with `POST /cart/lines {productId, productUnitId: variants[n].id}` without opening the product. Option labels are
 the page's alone. A product without variants whose shop capped it says `maxPerOrder` on its page, and nothing when uncapped. A unit's own typed price beats its product's. A group may be shown prices without tax
@@ -184,7 +213,7 @@ it costs what J2 costs.
 
 **Where they are.** A page of logos.
 
-1. `GET /catalog/brands` → a page of `{slug, title, logo}`.
+1. `GET /catalog/brands` → a page of `{id, slug, title, logo}`. `id` is the brand's entry id, which `brand=` takes.
 2. They press one → `GET /catalog/brands/{slug}`, with `currency` if chosen → the brand's own entry and a page of its
    products, in one answer, priced for this person as the grid is; `page` and `pageSize` move through the products.
 3. To filter inside the brand the page goes back to J1 with `brand=<the entry id in this answer>`.
@@ -213,8 +242,9 @@ it costs what J2 costs.
 
 **Where they are.** An edit chosen by the shop: "For the summer".
 
-1. `GET /catalog/collections` → a page of `{slug, title, cover, excerpt}`.
+1. `GET /catalog/collections` → a page of `{id, slug, title, cover, excerpt}`.
 2. `GET /catalog/collections/{slug}`, with `currency` if chosen → the collection's entry and a page of its products.
+   For a collection page with filters and a sort, the page goes to J1 with `collectionId=<id from the list>` instead.
 
 **Result.** The same shape as a brand page: one component draws both. The refusals and the limits are J4's, word
 for word: the lookup in the instance's default language, and cards priced for this person in the currency asked for.
@@ -261,8 +291,9 @@ An unknown collection is an ordinary `404`: collections are announced and not wi
    is open when any one unit's is, and a variant carries no window of its own, so a chosen size may be refused as
    closed under an open banner (`resolveSaleWindow` in `src/services/inventory/sale-window.ts`, which says one open
    unit opens the product on purpose).
-9. Search takes `%` and `_` as wildcards [src/services/content/filters/catalog.filters.ts:310]: typing `50%` finds
-   more than it says.
+9. **Fixed:** search no longer takes `%` and `_` as wildcards. Both sides are normalised by `text_search_normalise`
+   (migration `20270127100000_text_search_normalise`), which drops punctuation, so `50%` finds what says 50 and a
+   query of nothing but punctuation finds nothing (`search` in `src/services/content/filters/catalog.filters.ts`).
 10. `{variant: null}` has four meanings and one answer. A reason would let the page say "choose a size too".
 11. A remembered currency the shop has since switched off breaks the whole shop for that visitor with a `404`. Decide
     whether to ignore it and say so instead.
@@ -276,6 +307,7 @@ An unknown collection is an ordinary `404`: collections are announced and not wi
 | -------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
 | `GET /catalog/products`                | J1      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_products.md)              |
 | `GET /catalog/facets`                  | J1      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_facets.md)                |
+| `GET /catalog/suggest`                 | J1      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_suggest.md)               |
 | `GET /catalog/products/{slug}`         | J2      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_products_slug.md)         |
 | `GET /catalog/products/{slug}/variant` | J3      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_products_slug_variant.md) |
 | `GET /catalog/brands`                  | J4      | [scenario](../../endpoints/scenarios/catalog/GET_catalog_brands.md)                |

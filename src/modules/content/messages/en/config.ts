@@ -18,6 +18,19 @@ export const enConfig: Readonly<Record<string, string>> = {
   "config.hierarchy_urls_need_hierarchy":
     "config.hierarchy.composedUrls has nothing to compose from while the hierarchy is off.",
   "config.auto_short_link_not_boolean": "config.autoShortLink must be true or false.",
+  "config.card_must_be_an_object": 'config.card must be an object with a "fields" list.',
+  "config.card_too_many_fields": "config.card.fields names at most {max} fields.",
+  "config.card_field_invalid_key":
+    "config.card.fields[{i}] must be a field key: lower-case letters, digits and _.",
+  "config.card_field_duplicate": 'config.card.fields names "{key}" twice.',
+  "config.path_pattern_not_a_pattern":
+    "config.pathPattern must be a path of at most 200 characters starting with /, with no spaces, ?, # or %.",
+  "config.path_pattern_unknown_placeholder":
+    "config.pathPattern may use only the slug and key placeholders (key is the type's key).",
+  "config.path_pattern_slug_last":
+    "config.pathPattern must end with the slug placeholder as its own last segment, and use it once, so a path leads back to its entry.",
+  "config.path_pattern_with_composed_urls":
+    "config.pathPattern cannot be set on a type whose URLs compose from its hierarchy: an entry would have two addresses.",
   "config.config_layout_must_be_an_object":
     'config.layout must be an object with an "enabled" key.',
   "config.config_ugc_must_be_an_object": "config.ugc must be an object.",

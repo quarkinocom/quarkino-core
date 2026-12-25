@@ -30,6 +30,23 @@ function requireString(raw: unknown, key: string): string {
   return raw;
 }
 
+/** The shortest text a trigram index holds anything for. */
+const TRIGRAM_LENGTH = 3;
+
+/**
+ * Whether a catalogue search is too short for its trigram index: fewer than
+ * three letters or digits once `text_search_normalise` has dropped the marks,
+ * spaces, ZWNJ, tatweel and punctuation, so "a b" is two, as the index sees it.
+ * Counted here rather than in SQL because the plan is chosen before a bound
+ * value is read. Where the two counts could differ, a symbol the database
+ * keeps, this counts fewer, which only sends a query to the slower, bounded
+ * comparison.
+ */
+export function isShortSearch(value: string): boolean {
+  const kept = value.normalize("NFD").match(/[\p{L}\p{N}]/gu) ?? [];
+  return kept.filter((char) => char !== "\u0640").length < TRIGRAM_LENGTH;
+}
+
 /** A value that must be a finite whole number. */
 function requireInt(raw: unknown, key: string): number {
   const n = typeof raw === "number" ? raw : Number(raw);
@@ -294,21 +311,32 @@ export const catalogFilters: FilterDefinition[] = [
     surfaces: ["catalog_list"],
     contentTypes: ["product"],
     public: true,
+    // A part of a word in the title, the reference or the tagline, compared
+    // after `text_search_normalise` on both sides: Arabic and Persian letters
+    // people type for one another, Persian and Arabic-Indic digits, marks,
+    // spaces, ZWNJ and punctuation all fold, so "كيف" finds "کیف" and "۵۰۰"
+    // finds "500". Punctuation folds away, so `%` and `_` are no wildcards. A
+    // query that is nothing but punctuation matches nothing, as the places'
+    // search does. Not the full-text search, which `?q` on the content list is.
     index: {
-      kind: "unindexed",
-      reason:
-        "three `ILIKE '%term%'` comparisons. A leading wildcard cannot use a btree, and this is " +
-        "deliberately NOT the full-text search — `?q` on the content list is that, with its own " +
-        "GIN index. This is the catalogue's quick title/reference lookup and is bounded rather " +
-        "than promoted.",
-      maxRows: 50_000,
+      kind: "index",
+      name: "entries_search_text_trgm_idx",
+      shortValues: {
+        isShort: (params) => isShortSearch(params.value as string),
+        reason:
+          `a query of fewer than ${TRIGRAM_LENGTH} letters or digits holds no trigram, and a ` +
+          "trigram index asked for one reads every entry it holds. A two-letter word is a real " +
+          "search, so it is answered rather than refused: by `strpos` over the same folded text, " +
+          "which the planner cannot read off the index, bounded as the comparison it replaced was.",
+        maxRows: 50_000,
+      },
     },
     schema: STRING_SCHEMA,
     parse: (raw) => ({ value: requireString(raw, "search").trim() }),
-    toSql: (params) => {
-      const like = `%${params.value as string}%`;
-      return Prisma.sql`(title ILIKE ${like} OR data->>'reference' ILIKE ${like} OR data->>'tagline' ILIKE ${like})`;
-    },
+    toSql: (params) =>
+      isShortSearch(params.value as string)
+        ? Prisma.sql`(text_search_normalise(${params.value}) <> '' AND strpos(entries_search_text(title, data), text_search_normalise(${params.value})) > 0)`
+        : Prisma.sql`(text_search_normalise(${params.value}) <> '' AND entries_search_text(title, data) LIKE '%' || text_search_normalise(${params.value}) || '%')`,
   }),
   defineFilter({
     key: "collection_id",

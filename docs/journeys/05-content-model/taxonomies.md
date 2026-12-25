@@ -81,22 +81,30 @@ vocabulary is the instance's, so the event names no organisation
 
 1. → `PATCH /admin/taxonomies/{id}` with what changed → 200. `contentTypeKeys` is replaced, not added
    to.
+2. Where its term pages live, when not where the instance's `term_path_pattern` puts them →
+   `pathPattern: "/brand/{slug}"` (or `/c/{key}/{slug}`) → 200. Search's term results and the
+   sitemap place its terms there; `null` hands them back to the instance's pattern. The same field
+   is taken on the create (J1). Changing it writes no redirect: every old address of the
+   vocabulary's terms stops working (#304 offers one redirect rule for the whole pattern, before
+   1.0.0).
 
 **Result.** The new name is on the public tree on the next request.
 
 **If, and else.**
 
-| What is different                                         | The answer                                                                     | What the person sees        | What they can do next                                                                                    |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `key` in the body                                         | 400, unknown field; nothing else was written either                            | beside it                   | keys are for ever: a new vocabulary, and move the terms by hand: a **dead end** for a rename             |
-| A type is taken off the list whose entries are classified | 200                                                                            | nothing                     | those entries keep their terms; their next assignment is refused with 400 `term.taxonomy_not_applicable` |
-| Tree → flat while terms are nested                        | 200; they stay nested, and no new child is accepted (400 `term.taxonomy_flat`) | a "flat" tree with branches | move the children to the root first                                                                      |
-| Unknown id                                                | 404 `taxonomy.not_found`                                                       | not found                   | reload                                                                                                   |
-| Two operators                                             | the later wins field by field                                                  | —                           | reload before editing                                                                                    |
+| What is different                                                                             | The answer                                                                                                         | What the person sees        | What they can do next                                                                                    |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `key` in the body                                                                             | 400, unknown field; nothing else was written either                                                                | beside it                   | keys are for ever: a new vocabulary, and move the terms by hand: a **dead end** for a rename             |
+| A type is taken off the list whose entries are classified                                     | 200                                                                                                                | nothing                     | those entries keep their terms; their next assignment is refused with 400 `term.taxonomy_not_applicable` |
+| Tree → flat while terms are nested                                                            | 200; they stay nested, and no new child is accepted (400 `term.taxonomy_flat`)                                     | a "flat" tree with branches | move the children to the root first                                                                      |
+| A `pathPattern` without `/` first, without `{slug}`, or with another placeholder than `{key}` | 422 on `pathPattern`: `settings.term_path_not_a_pattern`, `…_needs_slug`, `…_unknown_placeholder`; nothing written | beside it                   | the instance setting's rule                                                                              |
+| Unknown id                                                                                    | 404 `taxonomy.not_found`                                                                                           | not found                   | reload                                                                                                   |
+| Two operators                                                                                 | the later wins field by field                                                                                      | —                           | reload before editing                                                                                    |
 
 **What else changes.** Audit `TaxonomyUpdate` (which fields is not said). The cached tree and term
 pages of the vocabulary are dropped in every language, and so are the composed pages that show its
-terms (page dependency `taxonomy`, F-365).
+terms (page dependency `taxonomy`, F-365). A `pathPattern` or an `isActive` in the body asks for a sitemap rebuild: a
+retired vocabulary's term pages leave the sitemap with it, and come back when it is restored.
 
 **Order and time.** Immediate, plus up to five minutes in browsers and shared caches (`public,
 max-age=300`).

@@ -20,7 +20,8 @@ entry's page; approving, the author's own list, and reporting one post are in `0
   submissions open, shown, manual moderation, guests allowed, no login needed, replies by readers
   allowed, no private posts, depth 3 (at most 5), rating off with scale 5, name, text and email
   required, everything else off, 15 minutes to edit.
-- **Settings:** `ugc_banned_words`, `ugc_max_links` (default 3), `ugc_pow_bits` (0 = off, at most 24).
+- **Settings:** `ugc_banned_words`, `ugc_max_links` (default 3), `ugc_pow_bits` (0 = off, at most 24);
+  for reviews, `reviews_verified_purchase` and `reviews_rating_only`, both off, both instance-wide.
 
 ## The map
 
@@ -57,7 +58,10 @@ reviews, so the section can be drawn before its list arrives.
 2. For reviews → `GET /content/{typeKey}/{slug}/reviews?sort=recent` (or `top`, `helpful`) → the list
    plus `summary {average, count, breakdown}`. The summary is over the whole entry, not the page. A
    review with approved, public answers (the operator's official reply is one) carries them as
-   `replies`, nested as a comment's are (F-220).
+   `replies`, nested as a comment's are (F-220). Each review carries `verifiedPurchase`: where the shop
+   turns on `reviews_verified_purchase`, true when its author has a paid order holding this product
+   (in any of its languages), and the page draws "bought this item". It says nothing else about the
+   order. Off, and for a guest's review, it is false.
 3. Each item shows name, company, country, website if given, the rendered body, rating, like and
    dislike counts, and whether it is official. For a signed-in reader `myReaction` is theirs. Email,
    phone and address never leave the server.
@@ -182,23 +186,29 @@ moderator can reject or remove it.
 
 **Where they are.** A product page with stars.
 
-1. Pick a rating, write, send → `POST /content/{typeKey}/{slug}/reviews` → 201.
-2. Pending or shown, as in J3.
+1. Pick a rating, write, send → `POST /content/{typeKey}/{slug}/reviews` → 201. Where the shop turns on
+   `reviews_rating_only` (public in `GET /settings`, so the form knows), a signed-in customer may send
+   the stars alone, with no text and no title. It is moderated as a review with text is: where reviews
+   wait for approval it waits too, since it moves the average all the same, and where they are
+   published as they come it is shown at once. Only the text checks have nothing to read on it.
+2. Pending or shown, as in J3, as the type's moderation says, whichever setting is on.
 
 **Result.** One review; once approved and public it counts in the average and the breakdown.
 
 **If, and else.** As J3, and also:
 
-| What is different                               | The answer                                                          | What the person sees      | What they can do                                                                                                                                          |
-| ----------------------------------------------- | ------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Already reviewed by this account                | 409 `ugc.you_have_already_reviewed_this`                            | Show their review instead | Edit it if still pending; otherwise delete and write again. A rejected or spam review also blocks (any review not deleted), and the author sees no reason |
-| Rating outside 1 to the scale                   | 422 `ugc.rating_out_of_range` with `max`                            | Error at the stars        | Correct                                                                                                                                                   |
-| Rating needed, missing                          | 422 `ugc.rating_required`                                           | Error at the stars        | Pick                                                                                                                                                      |
-| `parentId` sent                                 | 400 `REQUEST_VALIDATION`                                            | A bug in the page         |                                                                                                                                                           |
-| A guest                                         | 201, each time                                                      |                           | Nothing limits a guest to one review but the 10 per 10 minutes and the same-text rule: the one-review rule is by account                                  |
-| Rating not enabled on the type, a `rating` sent | 422 `validation.failed`, field `rating` = `ugc.rating_not_accepted` | Error at the stars        | Do not draw stars (F-377)                                                                                                                                 |
-| Double send at the same moment, by an account   | One 201, one 409 `ugc.you_have_already_reviewed_this`               | One review                | The partial unique index `ugc_posts_one_review_per_user` settles the race (F-376)                                                                         |
-| Has not bought it                               | 201                                                                 |                           | Reviews are not tied to a purchase here                                                                                                                   |
+| What is different                                                                       | The answer                                                          | What the person sees      | What they can do                                                                                                                                          |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Already reviewed by this account                                                        | 409 `ugc.you_have_already_reviewed_this`                            | Show their review instead | Edit it if still pending; otherwise delete and write again. A rejected or spam review also blocks (any review not deleted), and the author sees no reason |
+| Rating outside 1 to the scale                                                           | 422 `ugc.rating_out_of_range` with `max`                            | Error at the stars        | Correct                                                                                                                                                   |
+| Rating needed, missing                                                                  | 422 `ugc.rating_required`                                           | Error at the stars        | Pick                                                                                                                                                      |
+| Stars and no text, and the shop does not take that, or a guest, or a title with no text | 422 `validation.failed`, field `bodySource`                         | Error at the text box     | Write something, or sign in where `reviews_rating_only` is on                                                                                             |
+| Neither text nor stars                                                                  | 400 `REQUEST_VALIDATION`, as before                                 | A bug in the page         |                                                                                                                                                           |
+| `parentId` sent                                                                         | 400 `REQUEST_VALIDATION`                                            | A bug in the page         |                                                                                                                                                           |
+| A guest                                                                                 | 201, each time                                                      |                           | Nothing limits a guest to one review but the 10 per 10 minutes and the same-text rule: the one-review rule is by account                                  |
+| Rating not enabled on the type, a `rating` sent                                         | 422 `validation.failed`, field `rating` = `ugc.rating_not_accepted` | Error at the stars        | Do not draw stars (F-377)                                                                                                                                 |
+| Double send at the same moment, by an account                                           | One 201, one 409 `ugc.you_have_already_reviewed_this`               | One review                | The partial unique index `ugc_posts_one_review_per_user` settles the race (F-376)                                                                         |
+| Has not bought it                                                                       | 201                                                                 |                           | Reviews are not tied to a purchase here                                                                                                                   |
 
 **What else changes.** As J3. The average is computed at reading time from approved, public reviews;
 nothing is stored on the entry.

@@ -17,6 +17,19 @@ export const faConfig: Readonly<Record<string, string>> = {
   "config.hierarchy_urls_need_hierarchy":
     "وقتی سلسله‌مراتب خاموش است، config.hierarchy.composedUrls چیزی برای ساختن ندارد.",
   "config.auto_short_link_not_boolean": "config.autoShortLink باید true یا false باشد.",
+  "config.card_must_be_an_object": 'config.card باید یک شیء با فهرست "fields" باشد.',
+  "config.card_too_many_fields": "config.card.fields حداکثر {max} فیلد را نام می‌برد.",
+  "config.card_field_invalid_key":
+    "config.card.fields[{i}] باید کلید یک فیلد باشد: حروف کوچک لاتین، رقم و _.",
+  "config.card_field_duplicate": "config.card.fields فیلد «{key}» را دو بار نام برده است.",
+  "config.path_pattern_not_a_pattern":
+    "config.pathPattern باید مسیری حداکثر ۲۰۰ نویسه باشد که با / شروع شود و فاصله، ?، # یا % نداشته باشد.",
+  "config.path_pattern_unknown_placeholder":
+    "config.pathPattern فقط می‌تواند از جانشین‌های slug و key (کلید نوع) استفاده کند.",
+  "config.path_pattern_slug_last":
+    "config.pathPattern باید با جانشین slug به‌عنوان آخرین بخش خودش تمام شود و آن را یک بار به کار ببرد، تا هر مسیر به مدخل خودش برگردد.",
+  "config.path_pattern_with_composed_urls":
+    "روی نوعی که نشانی‌هایش از سلسله‌مراتب ساخته می‌شود نمی‌توان config.pathPattern گذاشت: هر مدخل دو نشانی پیدا می‌کرد.",
   "config.config_layout_must_be_an_object": 'config.layout باید یک شیء با کلید "enabled" باشد.',
   "config.config_ugc_must_be_an_object": "config.ugc باید یک شیء باشد.",
   "config.config_ugc_maxdepth_must_be_an": "config.ugc.maxDepth باید یک عدد صحیح ۱ تا ۵ باشد.",

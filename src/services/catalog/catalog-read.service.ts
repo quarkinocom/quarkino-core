@@ -3,16 +3,19 @@ import {
   searchProducts,
   type ProductFacets,
   type ProductSearchInput,
+  type ProductSearchResult,
 } from "./product-query.service.js";
 import { firstImage, toProductCard, type ProductCard, type ProductImage } from "./catalog-view.js";
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
 import { getPublishedEntry, listPublishedEntries } from "../content/content-read.service.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
+import { cardFieldsOf, findContentTypeByKey } from "../../modules/content/public/content-types.js";
 import { findAssetsByIds } from "../../repositories/media/asset.repository.js";
 import { mediaPath } from "../../lib/storage/keys.js";
 import type { PublicEntry } from "../content/content-view.js";
 import { buildPriceContext, resolvePricesFor, toPublicPrice } from "./price.service.js";
 import { inReaderLanguage } from "./campaign-badge.js";
+import type { ResolvedPrice } from "./price-resolver.js";
 import {
   liveVariantsForEntries,
   priceRangeOf,
@@ -83,7 +86,43 @@ export async function listProductCards(
   // M48 T48.2b: the reader is already here for pricing, and it decides
   // visibility too — a restricted product is absent from the cards.
   const { rows, total, page, pageSize } = await searchProducts(input, userId ?? null, storefront);
+  const products = await cardsFor(rows, baseUrl, currency, userId, locale);
+  // Counted: only `suggestedProductCards` asks for no total.
+  return { products, total: total ?? 0, page, pageSize };
+}
 
+/**
+ * The newest products whose TITLE holds the query, as cards, with no count:
+ * what the search box shows. The grid's read and the grid's cards (gated,
+ * priced, narrowed to the shop), with two differences a keystroke needs: the
+ * match is the title alone, not the grid's `search` over the title, reference
+ * and tagline, and there is no `COUNT(*)` over every match, which a box of
+ * five never shows.
+ */
+export async function suggestedProductCards(
+  query: string,
+  limit: number,
+  baseUrl: string,
+  currency: string | null,
+  userId: string | null,
+  storefront: string | null,
+  locale: string,
+): Promise<ProductCard[]> {
+  const { rows } = await searchProducts({ pageSize: limit }, userId, storefront, {
+    withoutTotal: true,
+    titleSearch: query,
+  });
+  return cardsFor(rows, baseUrl, currency, userId, locale);
+}
+
+/** A page of product rows as cards: priced, imaged, branded, in one pass. */
+async function cardsFor(
+  rows: ProductSearchResult["rows"],
+  baseUrl: string,
+  currency: string | null | undefined,
+  userId: string | null | undefined,
+  locale: string,
+): Promise<ProductCard[]> {
   // One rules read, one currency read, one rate lookup and ONE price query for
   // the whole page — a card never costs a query of its own (T29.9 AC9).
   const priceCtx = await buildPriceContext({ typeKey: PRODUCT_TYPE_KEY, currency, userId });
@@ -103,13 +142,25 @@ export async function listProductCards(
     ),
     locale,
   );
+  const variantPrices = (entryId: string) =>
+    (variantsByEntry.get(entryId) ?? []).flatMap((variant) => {
+      const price = prices.get(variantPriceKey(entryId, variant.id));
+      return price ? [price] : [];
+    });
   const rangeOf = (entryId: string) =>
-    priceRangeOf(
-      (variantsByEntry.get(entryId) ?? []).flatMap((variant) => {
-        const price = prices.get(variantPriceKey(entryId, variant.id));
-        return price ? [price.amountMinor] : [];
-      }),
-    );
+    priceRangeOf(variantPrices(entryId).map((price) => price.amountMinor));
+  // The headline a card says "from": the cheapest of the variants on sale, out
+  // of the same priced list the range is (so `pricesVary` and `priceRange`
+  // cannot disagree), or the product's own price where it has no priced variant.
+  // The first of equal amounts wins, which is the variants' display order.
+  const priceFromOf = (entryId: string) =>
+    variantPrices(entryId).reduce<ResolvedPrice | null>(
+      (cheapest, price) =>
+        cheapest === null || price.amountMinor < cheapest.amountMinor ? price : cheapest,
+      null,
+    ) ??
+    prices.get(entryId) ??
+    null;
 
   // The variants a card offers, priced in the pass above (#248): what the
   // product's page lists, so a list can add a size without another read.
@@ -126,11 +177,31 @@ export async function listProductCards(
       };
     });
 
+  // The fields the product type puts on its cards, and the entries the
+  // REFERENCE ones among them point at, resolved with the brands in one read.
+  const cardFields = cardFieldsOf(await findContentTypeByKey(PRODUCT_TYPE_KEY));
+  const referenceKeys = cardFields.filter((f) => f.type === "REFERENCE").map((f) => f.key);
   const brandIds = [
     ...new Set(rows.map((r) => r.data.brand).filter((b): b is string => typeof b === "string")),
   ];
-  const summaries = await findPublishedEntrySummaries(brandIds);
+  const referenceIds = rows.flatMap((row) =>
+    referenceKeys.flatMap((key) => (typeof row.data[key] === "string" ? [row.data[key]] : [])),
+  );
+  const summaries = await findPublishedEntrySummaries([...new Set([...brandIds, ...referenceIds])]);
   const nameById = new Map(summaries.map((s) => [s.id, s.title]));
+  const summaryById = new Map(summaries.map((s) => [s.id, s]));
+  const cardFieldsOfRow = (data: Record<string, unknown>): Record<string, unknown> =>
+    Object.fromEntries(
+      cardFields.map(({ key, type }) => {
+        const value = data[key];
+        // A reference names an entry; it is shown only while that entry is
+        // published, as on the product's page, and as its summary.
+        if (type === "REFERENCE") {
+          return [key, typeof value === "string" ? (summaryById.get(value) ?? null) : null];
+        }
+        return [key, value ?? null];
+      }),
+    );
 
   // Resolve each card's featured image (asset-backed) to a proxied WebP URL.
   const assetIds = [
@@ -139,7 +210,7 @@ export async function listProductCards(
   const assetRows = await findAssetsByIds(assetIds);
   const hasAsset = new Set(assetRows.map((a) => a.id));
 
-  const products = rows.map((row) => {
+  return rows.map((row) => {
     const brandId = typeof row.data.brand === "string" ? row.data.brand : null;
     const id = featuredAssetId(row.data);
     const alt = (row.data.featured_image as { alt?: unknown })?.alt;
@@ -154,9 +225,10 @@ export async function listProductCards(
       prices.get(row.id) ?? null,
       rangeOf(row.id),
       variantsOf(row.id),
+      priceFromOf(row.id),
+      cardFieldsOfRow(row.data),
     );
   });
-  return { products, total, page, pageSize };
 }
 
 /** Full single product — reuses the M1 public read (published-only, refs resolved). */
@@ -214,6 +286,8 @@ function text(value: unknown): string | null {
 }
 
 export interface CollectionCard {
+  /** The entry id, which the product list's `?collectionId=` filter takes. */
+  id: string;
   slug: string;
   title: string;
   cover: ProductImage | null;
@@ -221,6 +295,8 @@ export interface CollectionCard {
 }
 
 export interface BrandCard {
+  /** The entry id, which the product list's `?brand=` filter takes. */
+  id: string;
   slug: string;
   title: string;
   logo: ProductImage | null;
@@ -251,6 +327,7 @@ export async function listCollections(
   );
   return {
     collections: entries.map((e) => ({
+      id: e.id,
       slug: e.slug,
       title: e.title,
       cover: image(e.fields.cover),
@@ -307,6 +384,7 @@ export async function listBrands(
   );
   return {
     brands: entries.map((e) => ({
+      id: e.id,
       slug: e.slug,
       title: e.title,
       logo: image(e.fields.logo),

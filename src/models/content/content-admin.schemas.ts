@@ -222,6 +222,28 @@ const typeConfigSchema = {
       type: ["object", "null"],
       properties: { fieldKey: { type: "string" } },
     },
+    card: {
+      type: ["object", "null"],
+      description:
+        "What a list card of this type carries besides its own keys: the fields named, under " +
+        "`fields` on the card, in this order. At most 12; each an active field of this type " +
+        "holding text, a number, a choice, a date, a URL or a reference, with no read " +
+        "permission and no members-only gate. Read by the catalogue's product card.",
+      properties: {
+        fields: { type: "array", maxItems: 50, items: { type: "string", maxLength: 128 } },
+      },
+    },
+    pathPattern: {
+      type: ["string", "null"],
+      maxLength: 200,
+      description:
+        "Where this type's entries live on the storefront, e.g. `/collections/{slug}` or " +
+        "`/{key}/{slug}` (`key` is the type's key). Must start with `/` and end with `/{slug}`. " +
+        "The canonical, the sitemap and the path lookup follow it. Absent or null, an entry is " +
+        "`/{slug}`. Refused beside `hierarchy.composedUrls`. Changing it writes no redirect: " +
+        "every old address of the type stops working (#304 offers one redirect rule for the " +
+        "whole pattern, before 1.0.0).",
+    },
   },
 } as const;
 

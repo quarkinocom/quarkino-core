@@ -25,6 +25,15 @@ export {
   getTermPathPattern,
 };
 
+/**
+ * The pattern a vocabulary's terms are addressed by: its own, where it has a
+ * usable one, else the instance's. A write refuses an unusable one; a value
+ * that became unusable since is dropped rather than published.
+ */
+export function vocabularyPattern(own: string | null | undefined, instance: string): string {
+  return typeof own === "string" && termPathPatternProblem(own) === null ? own : instance;
+}
+
 /** One term's path under a pattern. */
 export function termPathOf(pattern: string, taxonomyKey: string, slug: string): string {
   return pattern.replaceAll("{key}", taxonomyKey).replaceAll("{slug}", slug);
@@ -40,6 +49,14 @@ export function termPathSql(
   pattern: string,
   keyColumn: Prisma.Sql,
   slugColumn: Prisma.Sql,
+  /**
+   * The vocabulary's own pattern column, preferred where it is set. A write
+   * refuses an unusable one (as for the setting), so the query trusts it.
+   */
+  ownPatternColumn?: Prisma.Sql,
 ): Prisma.Sql {
-  return Prisma.sql`replace(replace(${pattern}::text, '{key}', ${keyColumn}), '{slug}', ${slugColumn})`;
+  const inForce = ownPatternColumn
+    ? Prisma.sql`coalesce(${ownPatternColumn}, ${pattern}::text)`
+    : Prisma.sql`${pattern}::text`;
+  return Prisma.sql`replace(replace(${inForce}, '{key}', ${keyColumn}), '{slug}', ${slugColumn})`;
 }

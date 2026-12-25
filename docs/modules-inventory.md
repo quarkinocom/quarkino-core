@@ -291,6 +291,7 @@ Catalog, cart, checkout, orders and returns, invoices, shipping, tax, currency, 
 | public | `/catalog`                | `catalog`    | `catalogRoutes`                 |
 | public | `/inventory`              | `catalog`    | `serialVerificationRoutes`      |
 | public | `/catalog`                | `catalog`    | `catalogCollectionRoutes`       |
+| public | `/catalog`                | `catalog`    | `catalogSuggestRoutes`          |
 | public | `/membership`             | —            | `publicMembershipPlanRoutes`    |
 | public | `/cart`                   | `cart`       | `cartRoutes`                    |
 | public | `/shipping`               | `shipping`   | `shippingRoutes`                |

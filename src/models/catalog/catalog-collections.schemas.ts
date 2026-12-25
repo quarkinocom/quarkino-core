@@ -32,7 +32,12 @@ const imageSchema = {
 
 const collectionCardSchema = {
   type: "object",
+  required: ["id"],
   properties: {
+    id: {
+      type: "string",
+      description: "The collection's entry id: what `?collectionId=` on `/catalog/products` takes.",
+    },
     slug: { type: "string" },
     title: { type: "string" },
     cover: imageSchema,
@@ -42,7 +47,12 @@ const collectionCardSchema = {
 
 const brandCardSchema = {
   type: "object",
+  required: ["id"],
   properties: {
+    id: {
+      type: "string",
+      description: "The brand's entry id: what `?brand=` on `/catalog/products` takes.",
+    },
     slug: { type: "string" },
     title: { type: "string" },
     logo: imageSchema,

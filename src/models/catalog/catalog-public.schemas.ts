@@ -2,6 +2,7 @@ import { openResponse } from "../common.schemas.js";
 import { priceSchema } from "../commerce/price.schemas.js";
 import { MAX_LIVE_VARIANTS } from "../../services/inventory/variant-limits.js";
 import { ATTRIBUTE_SCHEMA } from "../../services/content/filters/catalog.filters.js";
+import { ID_SET_MAX, ID_SET_MAX_CHARS } from "../../utils/list-query.js";
 
 const SORTS = ["newest", "price_asc", "price_desc", "featured"] as const;
 
@@ -39,6 +40,55 @@ export const productQuerySchema = {
     },
     page: { type: "integer", minimum: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 100 },
+  },
+} as const;
+
+/**
+ * The product list's query: the shared filters, and what only a list of cards
+ * means. Its own schema, so `/catalog/facets` refuses these as unknown rather
+ * than taking them and counting as if they were not there.
+ */
+export const productListQuerySchema = {
+  ...productQuerySchema,
+  additionalProperties: false,
+  properties: {
+    ...productQuerySchema.properties,
+    ids: {
+      type: "string",
+      maxLength: ID_SET_MAX_CHARS,
+      description:
+        `Only these products, by entry id, comma-separated, at most ${ID_SET_MAX}, in the order ` +
+        "given: a saved list, a hand-picked row. Each comes once. An id naming no published " +
+        "product this reader may see is absent and not counted, never refused. The other " +
+        "filters still narrow and `page`/`pageSize` still page. The order is the ids', so " +
+        "`sort` or `inStockFirst` beside them is a 400 `content.filter_ids_take_no_sort`.",
+    },
+    inStockFirst: {
+      type: "boolean",
+      description:
+        "The products whose `availability` is `in_stock` first, then the rest, each part in " +
+        "`sort`'s order (newest when none is given). Off by default: without it the order is " +
+        "the sort's alone, as before.",
+    },
+  },
+} as const;
+
+/** The facets' query: the shared filters, and how the counts are counted. */
+export const facetsQuerySchema = {
+  ...productQuerySchema,
+  additionalProperties: false,
+  properties: {
+    ...productQuerySchema.properties,
+    facetMode: {
+      type: "string",
+      enum: ["default", "disjunctive"],
+      description:
+        "`default` (when omitted): every count is over the products all the filters match, as " +
+        "before. `disjunctive`: each group's counts (brand, availability, each attribute, " +
+        "collections) ignore that group's own filter and keep every other, so a multi-select " +
+        "panel can show what ticking one more value of a group would add. `total` is always " +
+        "the products all the filters match.",
+    },
   },
 } as const;
 
@@ -90,7 +140,7 @@ const publicVariantSchema = {
 
 export const productCardSchema = {
   type: "object",
-  required: ["variants"],
+  required: ["variants", "priceFrom", "pricesVary", "fields"],
   properties: {
     id: { type: "string" },
     slug: { type: "string" },
@@ -115,6 +165,19 @@ export const productCardSchema = {
         "`price.currency`. Present only where they differ.",
       required: ["minMinor", "maxMinor"],
       properties: { minMinor: { type: "integer" }, maxMinor: { type: "integer" } },
+    },
+    // The cheapest of the variants on sale, priced for this reader as `price`
+    // is, or the product's own price where it has no priced variant; null where
+    // nothing is priced. A `$ref` takes no description beside it.
+    priceFrom: priceSchema,
+    fields: openResponse(
+      "the fields a product type puts on its cards are named by its `config.card.fields`, which operators define at runtime: each is the field's value, null where the product holds none, and a REFERENCE the published entry's `{id, type, slug, title}` or null",
+    ),
+    pricesVary: {
+      type: "boolean",
+      description:
+        "True when the variants on sale are sold at more than one price, which is exactly " +
+        "when `priceRange` is present.",
     },
     variants: {
       type: "array",
@@ -179,6 +242,27 @@ export const facetsResponseSchema = {
       description:
         "Every field the product type marks `facet: true`, in the product form's order — " +
         "present with no options when nothing matches.",
+    },
+    collections: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "slug", "title", "count"],
+        properties: {
+          id: { type: "string", description: "What `?collectionId=` takes." },
+          slug: { type: "string" },
+          title: { type: "string" },
+          count: { type: "integer" },
+        },
+      },
+      description:
+        "The published collections the matching products are in, through the product " +
+        "type's REFERENCE fields, most products first; each count is the list's `total` " +
+        "with that collection applied. Empty when none is.",
+    },
+    total: {
+      type: "integer",
+      description: "How many products the filters match: the list's `total` for the same query.",
     },
   },
 } as const;

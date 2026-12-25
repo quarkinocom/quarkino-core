@@ -7,6 +7,22 @@ import {
   compileFilters,
   facetsFor,
 } from "../../services/content/filters/registry.js";
+import { isShortSearch } from "../../services/content/filters/catalog.filters.js";
+
+/**
+ * A part of a word in a title, folded on both sides by `text_search_normalise`
+ * as the grid's `search` is, so Persian and Arabic letters, digits, marks,
+ * spaces and ZWNJ fold alike. Over the title alone: a word deep in a product's
+ * text makes a poor suggestion, and folding one short title is what keeps a
+ * keystroke cheap. A query of fewer than three letters holds no trigram, so it
+ * is answered by `strpos`, as the grid's short search is.
+ */
+function titleSearchSql(query: string, column: Prisma.Sql = Prisma.sql`title`): Prisma.Sql {
+  const value = query.trim();
+  return isShortSearch(value)
+    ? Prisma.sql`(text_search_normalise(${value}) <> '' AND strpos(text_search_normalise(${column}), text_search_normalise(${value})) > 0)`
+    : Prisma.sql`(text_search_normalise(${value}) <> '' AND text_search_normalise(${column}) LIKE '%' || text_search_normalise(${value}) || '%')`;
+}
 
 /**
  * The catalog query layer. Products are entries of the `product` content type;
@@ -53,6 +69,26 @@ export interface ProductQueryFilters {
 
 export interface ProductQueryParams extends ProductQueryFilters {
   sort?: ProductSort;
+  /**
+   * These products only, in this order (a saved list, a hand-picked row). The
+   * reader's narrowing still applies: an id it may not see, or that names no
+   * published product, is absent rather than refused, as on every list.
+   */
+  ids?: readonly string[];
+  /** The products in stock before the rest, each part in `sort`'s order. */
+  inStockFirst?: boolean;
+  /**
+   * Skip the `COUNT(*)` (and answer `total: null`): for a caller that shows a
+   * few rows and no count, such as the search box, which would otherwise pay a
+   * second scan of every match on each keystroke.
+   */
+  withoutTotal?: boolean;
+  /**
+   * A part of a word in the product's TITLE alone, folded as `search` folds:
+   * what the search box suggests from. Not a query parameter. Bounded as
+   * `search` is, and read off `entries_title_search_trgm_idx`.
+   */
+  titleSearch?: string;
   skip?: number;
   take?: number;
 }
@@ -190,14 +226,47 @@ const SORTS: Record<ProductSort, Prisma.Sql> = {
   featured: Prisma.sql`(CASE data->>'featured' WHEN 'true' THEN true WHEN 'false' THEN false END) DESC NULLS LAST, published_at DESC NULLS LAST, id DESC`,
 };
 
+/**
+ * In stock first (`?inStockFirst=true`): the product's own `availability`, the
+ * one its card shows, `in_stock` before anything else, then the sort. A `CASE`
+ * that is never null, so a product with no availability sorts with the rest
+ * rather than first or last by accident.
+ *
+ * No index of its own, deliberately. Each sort's index cannot serve this key
+ * ahead of it, so the page is a top-N sort of the matching rows: the cost #11
+ * measured before those indexes (about 21 ms on 2 000 products), paid only by
+ * the reader who asks. An index per sort with this key in front is four more
+ * on `entries`, written on every product save; `catalog-sort-plan.test.ts`
+ * says which plan this gets, so the day it is the slow request the evidence
+ * is there.
+ */
+const IN_STOCK_FIRST = Prisma.sql`(CASE data->>'availability' WHEN 'in_stock' THEN 0 ELSE 1 END)`;
+
 export async function queryProducts(
   params: ProductQueryParams,
-): Promise<{ rows: ProductRow[]; total: number }> {
+): Promise<{ rows: ProductRow[]; total: number | null }> {
   // An unindexed filter is bounded by the size of the surface it runs on
   // (T44.6c AC3). Checked before the query rather than after the timeout.
-  assertWithinBounds(requestedFilters(params), await estimatedEntryRows());
-  const where = buildWhere(params);
-  const orderBy = SORTS[params.sort ?? "newest"];
+  // A title search is bounded as the grid's `search` is: the same short-query
+  // rule, over the same surface.
+  assertWithinBounds(
+    requestedFilters(
+      params.titleSearch !== undefined ? { ...params, search: params.titleSearch } : params,
+    ),
+    await estimatedEntryRows(),
+  );
+  const base =
+    params.titleSearch !== undefined
+      ? Prisma.sql`${buildWhere(params)} AND ${titleSearchSql(params.titleSearch)}`
+      : buildWhere(params);
+  const where = params.ids ? Prisma.sql`${base} AND id IN (${Prisma.join([...params.ids])})` : base;
+  // The order the ids were given in, when they were. `id` breaks no tie, as
+  // each id is listed once; the set is at most a page, read off the primary key.
+  const orderBy = params.ids
+    ? Prisma.sql`array_position(${[...params.ids]}::text[], id)`
+    : params.inStockFirst
+      ? Prisma.sql`${IN_STOCK_FIRST} ASC, ${SORTS[params.sort ?? "newest"]}`
+      : SORTS[params.sort ?? "newest"];
   const take = params.take ?? 24;
   const skip = params.skip ?? 0;
 
@@ -208,6 +277,7 @@ export async function queryProducts(
     ORDER BY ${orderBy}
     LIMIT ${take} OFFSET ${skip}
   `);
+  if (params.withoutTotal) return { rows, total: null };
   const totals = await prisma.$queryRaw<{ count: number }[]>(Prisma.sql`
     SELECT COUNT(*)::int AS count FROM entries WHERE ${where}
   `);
@@ -375,4 +445,88 @@ export async function facetProducts(
   `);
   for (const { dimension, value, count } of rows) out[dimension]?.push({ value, count });
   return out;
+}
+
+/**
+ * How many of the matching products each collection holds: the collections
+ * their REFERENCE fields point at, counted once per product. That is the
+ * `total` the list answers for `collectionId=<that collection>` beside the same
+ * filters, since that filter follows the same edge. Only a published collection
+ * of the shop being read; its title and slug are the caller's to resolve.
+ */
+export async function facetCollections(filters: ProductQueryFilters): Promise<FacetBucket[]> {
+  return prisma.$queryRaw<FacetBucket[]>(Prisma.sql`
+    SELECT c.id AS value, COUNT(DISTINCT er.from_entry_id)::int AS count
+    FROM entry_references er
+    JOIN entries c ON c.id = er.to_entry_id
+    WHERE er.from_entry_id IN (SELECT id FROM entries WHERE ${buildWhere(filters)})
+      AND c.content_type_id = (SELECT id FROM content_types WHERE key = 'collection')
+      AND c.status = 'PUBLISHED' AND c.deleted_at IS NULL
+      ${filters.storefront ? Prisma.sql`AND c.organization_id = ${filters.storefront}` : Prisma.empty}
+    GROUP BY c.id
+    ORDER BY count DESC, c.id ASC
+  `);
+}
+
+export interface SuggestedEntry {
+  id: string;
+  slug: string;
+  title: string;
+}
+
+/** The kinds of entry the search box names beside the products. */
+const SUGGESTED_TYPES = {
+  collection: Prisma.sql`'collection'`,
+  brand: Prisma.sql`'brand'`,
+} as const;
+
+/**
+ * The published collections, or brands, whose TITLE holds the query, folded as
+ * the product suggestions are ({@link titleSearchSql}).
+ *
+ * Only one every visitor may read: not restricted to a role, not behind an
+ * entitlement, not a template. A members-only collection is absent for
+ * everybody rather than a suggestion that leads a guest to a refusal, the
+ * fail-closed direction for a box anyone can type into.
+ */
+export async function suggestEntriesByTitle(
+  typeKey: keyof typeof SUGGESTED_TYPES,
+  query: string,
+  limit: number,
+  /** The storefront's organisation, or null for the whole instance (#1106). */
+  storefront: string | null,
+): Promise<SuggestedEntry[]> {
+  if (!query.trim()) return [];
+  // The search is tested on this type's rows alone. Left to the planner, it
+  // reads a trigram index whose matches are mostly PRODUCTS, and folds each
+  // one's text before the type filter drops it: 70 ms for a word every product
+  // holds, against a shop's few collections. Materialised, the type's rows are
+  // read first and the title folded for them only. A shop has tens of
+  // collections and brands, not thousands.
+  return prisma.$queryRaw<SuggestedEntry[]>(Prisma.sql`
+    WITH visible AS MATERIALIZED (
+      SELECT id, slug, title
+      FROM entries
+      WHERE content_type_id = (SELECT id FROM content_types WHERE key = ${SUGGESTED_TYPES[typeKey]})
+        AND status = 'PUBLISHED'
+        AND deleted_at IS NULL
+        AND is_template = false
+        AND cardinality(visible_to_role_ids) = 0
+        AND requires_entitlement IS NULL
+        ${storefront ? Prisma.sql`AND organization_id = ${storefront}` : Prisma.empty}
+    )
+    SELECT id, slug, title
+    FROM visible
+    WHERE ${titleSearchSql(query)}
+    ORDER BY title ASC, id ASC
+    LIMIT ${limit}
+  `);
+}
+
+/** How many products match: the list's own `total` for the same filters. */
+export async function countProducts(filters: ProductQueryFilters): Promise<number> {
+  const rows = await prisma.$queryRaw<{ count: number }[]>(Prisma.sql`
+    SELECT COUNT(*)::int AS count FROM entries WHERE ${buildWhere(filters)}
+  `);
+  return rows[0]?.count ?? 0;
 }

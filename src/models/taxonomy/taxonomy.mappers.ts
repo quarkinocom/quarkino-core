@@ -10,6 +10,8 @@ export interface TaxonomySummary {
   hierarchical: boolean;
   contentTypeKeys: string[];
   isActive: boolean;
+  /** Where its term pages live, over the instance's `term_path_pattern`; null keeps that. */
+  pathPattern: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,6 +45,7 @@ export function toTaxonomySummary(t: Taxonomy): TaxonomySummary {
     hierarchical: t.hierarchical,
     contentTypeKeys: t.contentTypeKeys,
     isActive: t.isActive,
+    pathPattern: t.pathPattern,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
   };

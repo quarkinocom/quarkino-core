@@ -582,6 +582,19 @@ options from a list with `config.optionsFrom`: offer the sources of
   computed input, inheritance, the breadcrumb or a reverse relation names is 409
   `content.field_referenced_by_type`; a type its layout templates use is 409 `content.type_in_use`
   (`templates`). A field answer carries `fieldSetKey`.
+- What a list card shows is `config.card.fields`, at most 12 field keys in order: offer only the
+  type's active fields holding text, a number, a choice, a date, a URL or a reference, with no read
+  permission and no members-only gate. Anything else is 422 on `config.card.fields[n]`
+  (`content.card_field_unknown`, `content.card_field_type_not_allowed`,
+  `content.card_field_not_public`). The product type's cards carry them as `fields`.
+- Where the type's entries live is `config.pathPattern`, a text box beside "routable": a path that
+  starts with `/` and ends with `/{slug}`, which may also name `{key}` (the type's key), e.g.
+  `/collections/{slug}`. Empty keeps `/{slug}`. The canonical, the sitemap and the path lookup follow
+  it at once. Say beside the box, plainly, that changing it writes no redirect: every old address of
+  the type stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0). A bad pattern is 422 on `config.pathPattern` (`config.path_pattern_not_a_pattern`,
+  `config.path_pattern_unknown_placeholder`, `config.path_pattern_slug_last`), and so is a pattern on
+  a type whose URLs compose from its hierarchy (`config.path_pattern_with_composed_urls`): disable the
+  box while `hierarchy.composedUrls` is ticked.
 
 The sale rules tab is read-only for an operator whose view has no panels: their save is 403 (#181), so hide the tab or
 its Save button when `panels` is empty.
@@ -595,7 +608,12 @@ shop did) or after them (`after_discount`). The storefront's quote and the check
 **Nav** `content.taxonomy`. Trees of terms, drag to reorder, translation per language. `hierarchical` filters
 the list to trees or flat vocabularies. Any picker of a term uses `GET /admin/terms/` (`q`, `ids`,
 `isActive=true`) and shows each term's vocabulary. A vocabulary in use
-is 409 `taxonomy.in_use` with the counts of fields and entries. Vocabularies, spec forms, layout
+is 409 `taxonomy.in_use` with the counts of fields and entries. A vocabulary's "Term page address"
+(`pathPattern`, e.g. `/brand/{slug}`) overrides the instance's `term_path_pattern` for its terms; empty
+sends `null`, and a pattern the setting would refuse is a 422 on the field with its key. Say beside the
+box, plainly, that changing it writes no redirect: every old address of the vocabulary's terms stops
+working (#304 offers one redirect rule for the whole pattern, before 1.0.0). The same holds for the
+`term_path_pattern` setting, for every vocabulary that keeps it. Vocabularies, spec forms, layout
 templates, sale rules and form questions are the instance's: writing them from one organisation is 403
 with the area's `…_are_the_instances` key.
 

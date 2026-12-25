@@ -73,6 +73,7 @@ exports[`the composed page payload contract > AC2: a FLAT page — no layout sec
     "terms": [],
     "title": "Post",
     "type": "article",
+    "updatedAt": "<generated>",
     "urlEncode": "post",
   },
   "reverse": {},
@@ -166,6 +167,7 @@ exports[`the composed page payload contract > AC2: a MULTI-ROW page 1`] = `
     "terms": [],
     "title": "multi-row",
     "type": "landing",
+    "updatedAt": "<generated>",
     "urlEncode": "multi-row",
   },
   "layout": [
@@ -307,6 +309,7 @@ exports[`the composed page payload contract > AC2: a NESTED page 1`] = `
     "terms": [],
     "title": "nested",
     "type": "landing",
+    "updatedAt": "<generated>",
     "urlEncode": "nested",
   },
   "layout": [
@@ -453,6 +456,7 @@ exports[`the composed page payload contract > AC5: a page carrying EVERY block t
     "terms": [],
     "title": "all-blocks",
     "type": "landing",
+    "updatedAt": "<generated>",
     "urlEncode": "all-blocks",
   },
   "layout": [

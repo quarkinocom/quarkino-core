@@ -65,6 +65,7 @@ export const BUNDLES: BundleDef[] = [
     routes: [
       "src/routes/catalog/catalog.routes.ts",
       "src/routes/catalog/catalog-collections.routes.ts",
+      "src/routes/catalog/catalog-suggest.routes.ts",
     ],
     focus:
       "The storefront's read path: filtering, sorting, pagination, faceting and per-slug detail across products, collections and brands. It is the highest-traffic surface in the product and the one where an N+1 or a missing index is most expensive.",
