@@ -1,3 +1,4 @@
+import { assertListIsTheirs } from "../../services/admin/instance-resources.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { SavedViewScope } from "../../generated/prisma/enums.js";
 import {
@@ -26,6 +27,7 @@ export async function getSavedViews(
   }>,
   reply: FastifyReply,
 ) {
+  assertListIsTheirs(request.adminUser!, request.query.resource);
   return reply
     .header("cache-control", "private, no-store")
     .code(200)
@@ -51,6 +53,7 @@ export async function postSavedView(
   }>,
   reply: FastifyReply,
 ) {
+  assertListIsTheirs(request.adminUser!, request.body.resource);
   const view = await createSavedView(
     actor(request),
     request.body,

@@ -66,6 +66,12 @@ model PaymentTransaction {
   relatedType String? @map("related_type")
   relatedId   String? @map("related_id")
 
+  /// Whose money it is (#222): the organisation of the record it pays for, as
+  /// the record's kind says when the payment is made, and never written again.
+  /// Null is the instance's: a wallet's top-up, or a record of no organisation.
+  organizationId String?       @map("organization_id")
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
   userId String? @map("user_id")
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
@@ -98,6 +104,8 @@ model PaymentTransaction {
   @@unique([providerKey, providerChargeId])
   @@index([relatedType, relatedId])
   @@index([userId, createdAt])
+  /// An organisation's own queue, newest first.
+  @@index([organizationId, createdAt])
   @@index([providerKey, status])
   @@map("payment_transactions")
 }

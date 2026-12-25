@@ -420,6 +420,7 @@ describe("navItems: an item placed in a section another unit owns (#1287)", () =
     const composition = compose("content", vendors("people"));
     expect(itemsOf(composition, "people")).toEqual([
       "people.users",
+      "people.people",
       "people.roles",
       "market.vendors",
       "people.organizations",

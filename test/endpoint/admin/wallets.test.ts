@@ -309,14 +309,12 @@ describe("GET /admin/wallets/ — a customer's wallets", () => {
       return app.inject({ method: "GET", url: `/admin/wallets/${query}`, headers });
     };
 
-    for (const query of ["", "?pageSize=1"]) {
+    for (const query of ["", "?pageSize=1", `?userId=${customer.id}`]) {
       const refused = await as("users:manage", query);
       expect(expectError(refused, 403, "FORBIDDEN").key).toBe("wallet.instance_only");
       expect(Object.keys(refused.json())).toEqual(["error"]);
       expect(refused.body).not.toContain(wallet.id);
     }
-    // One person's wallets are answered as they were.
-    expect((await as("users:manage", `?userId=${customer.id}`)).json()).toMatchObject({ total: 1 });
     // The instance's own team, and a grant that reaches every organisation.
     for (const served of [await get("/admin/wallets/"), await as("users:manage@all_orgs", "")]) {
       expect(served.statusCode, served.body).toBe(200);

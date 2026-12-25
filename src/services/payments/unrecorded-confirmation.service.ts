@@ -3,6 +3,7 @@ import {
   createPaymentTransaction,
   findPaymentTransactionByProviderRef,
 } from "../../repositories/payments/payment-transaction.repository.js";
+import { payableKind } from "./payable-registry.js";
 import { settle } from "./payment-settlement.service.js";
 
 /**
@@ -47,6 +48,8 @@ export async function refuseUnrecordedConfirmation(
           currencyCode: input.owed.currencyCode,
           relatedType: input.payable.kind,
           relatedId: input.payable.id,
+          organizationId:
+            (await payableKind(input.payable.kind)?.organizationOf(input.payable.id)) ?? null,
           userId: input.owed.userId,
           // One attempt per gateway payment, however often it is delivered.
           idempotencyKey: `unrecorded:${input.providerKey}:${input.providerRef}`,

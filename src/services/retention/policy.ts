@@ -469,6 +469,10 @@ export const KERNEL_RETENTION_POLICY: Readonly<Record<string, RetentionEntry>> =
     "an invitation past its date grants nothing, but the record that it was sent, to whom and by " +
       "whom is how an unexpected membership is explained afterwards.",
   ),
+  PersonIntroduction: retained(
+    "one row per account an organisation's operator made (#222), and what lets them see the person " +
+      "they entered. It goes with the account or the organisation; a clock would hide a customer.",
+  ),
   OrganizationSetting: retained(),
   Department: retained(
     "an organisation's configuration (#181): kept until an operator deletes it, which is refused " +

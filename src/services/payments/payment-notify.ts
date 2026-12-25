@@ -1,6 +1,6 @@
 import type { PaymentTransaction } from "../../generated/prisma/client.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
-import { resolveAdminActors } from "../actor/actor.js";
+import { INSTANCE_READER, resolveAdminActors } from "../actor/actor.js";
 import { getCurrency } from "../currency/currency.service.js";
 import { notify } from "../notifications/notify.js";
 
@@ -80,7 +80,7 @@ export async function notifyPayerOfRejection(
 export async function notifyOpsOfReceipt(transaction: PaymentTransaction): Promise<void> {
   // The name the panel shows for the account, never its address.
   const payer = transaction.userId
-    ? (await resolveAdminActors([transaction.userId])).get(transaction.userId)
+    ? (await resolveAdminActors([transaction.userId], INSTANCE_READER)).get(transaction.userId)
     : undefined;
   await notify(
     "payments.receipt_submitted",

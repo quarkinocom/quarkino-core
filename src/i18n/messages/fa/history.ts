@@ -111,6 +111,8 @@ export const faHistory: Readonly<Record<string, string>> = {
   // --- labels (M37 T37.4) ---------------------------------------------------
   "label.not_yours_to_use": "برچسب «{key}» تنها برای اپراتورهای مشخصی مجاز است.",
   "label.unknown_operator": "یکی از آن حساب‌ها مدیر نیست.",
+  "label.operators_instance_only":
+    "این‌که چه کسانی از یک برچسب استفاده کنند برای کل سامانه تعیین می‌شود. برای دیدن یا تغییر آن، در سازمان خودِ سامانه باشید.",
   "label.not_found": "چنین برچسبی وجود ندارد.",
   "label.owner_not_found": "این رکورد وجود ندارد.",
   "label.parent_not_found": "برچسب والد وجود ندارد.",

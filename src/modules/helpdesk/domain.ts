@@ -1,3 +1,4 @@
+import { wroteToTheHelpdesk } from "../../services/helpdesk/person-relation.js";
 import type { Contributions } from "../contributions.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
 import {
@@ -41,6 +42,8 @@ export const HELPDESK_DOMAIN = {
   // the form (`helpdesk_intake_forms`). On the kernel's event, so the
   // helpdesk depends on the kernel and not on engagement, which keeps forms.
   eventHandlers: [ticketFromFormHandler],
+  // Who has written to an organisation's helpdesk.
+  personRelations: [wroteToTheHelpdesk],
   // #182 C6: what a guest is emailed (their link), and a message's files: the
   // policy they are accepted under, what an upload is for, and the door that
   // decides who reads one.

@@ -1,3 +1,4 @@
+import { emailsShownTo } from "../user/person-reach.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { whereForOrg } from "../authz/scope.js";
@@ -93,12 +94,15 @@ export interface HoldSummary {
 }
 
 /** How the holder is described, without ever naming the guest cart token. */
-function describeHolder(row: {
-  orderId: string | null;
-  cartId: string | null;
-  cart: { userId: string | null; user: { email: string | null } | null } | null;
-  order: { id: string; email: string } | null;
-}): HoldSummary["holder"] {
+function describeHolder(
+  row: {
+    orderId: string | null;
+    cartId: string | null;
+    cart: { userId: string | null; user: { email: string | null } | null } | null;
+    order: { id: string; email: string } | null;
+  },
+  emails: ReadonlyMap<string, string | null>,
+): HoldSummary["holder"] {
   if (row.orderId && row.order) {
     return { kind: "draft", userId: null, email: row.order.email, orderId: row.order.id };
   }
@@ -112,7 +116,7 @@ function describeHolder(row: {
     return {
       kind: "customer",
       userId: row.cart.userId,
-      email: row.cart.user?.email ?? null,
+      email: emails.get(row.cart.userId) ?? null,
       orderId: null,
     };
   }
@@ -179,13 +183,17 @@ export async function listHoldsForAdmin(query: HoldListQuery, scope: HoldScope) 
         // Explicit, and deliberately WITHOUT `cart.token`: the token is a
         // bearer credential for that cart, and an admin list is not where it
         // belongs.
-        cart: { select: { userId: true, user: { select: { email: true } } } },
+        cart: { select: { userId: true, user: { select: { id: true, email: true } } } },
         order: { select: { id: true, email: true } },
       },
     }),
     prisma.reservation.count({ where }),
   ]);
 
+  const emails = await emailsShownTo(
+    scope,
+    rows.flatMap((row) => (row.cart?.user ? [row.cart.user] : [])),
+  );
   const holds: HoldSummary[] = rows.map((row) => {
     const data = (row.productEntry?.data ?? {}) as { reference?: unknown };
     return {
@@ -199,7 +207,7 @@ export async function listHoldsForAdmin(query: HoldListQuery, scope: HoldScope) 
       // Computed here, not by the client: two clocks disagreeing about whether
       // a hold has minutes left is how an operator promises what is not there.
       remainingSeconds: Math.max(0, Math.floor((row.expiresAt.getTime() - now.getTime()) / 1000)),
-      holder: describeHolder(row),
+      holder: describeHolder(row, emails),
     };
   });
 

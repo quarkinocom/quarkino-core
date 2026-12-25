@@ -94,7 +94,7 @@ export async function listPendingDocumentsPage(
         type: true,
         status: true,
         createdAt: true,
-        case: { select: { trackingCode: true, user: { select: { email: true } } } },
+        case: { select: { trackingCode: true, user: { select: { id: true, email: true } } } },
       },
     }),
     prisma.caseDocument.count({ where }),

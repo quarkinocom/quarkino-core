@@ -42,6 +42,8 @@ export interface NavAccess {
   capabilities: ReadonlySet<string>;
   /** Permissions, with their scope suffixes: what the route guards compare. */
   grants: readonly string[];
+  /** The organisation they are acting in. */
+  organizationId: string;
 }
 
 /** A code-owned navigation item — one sidebar link. */

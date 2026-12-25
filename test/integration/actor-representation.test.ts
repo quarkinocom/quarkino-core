@@ -20,7 +20,7 @@ const mockQueues = vi.hoisted(() => ({
 vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
-const { resolveAdminActors, resolvePublicActors, unknownActor } =
+const { INSTANCE_READER, resolveAdminActors, resolvePublicActors, staffOf, unknownActor } =
   await import("../../src/services/actor/actor.js");
 const { softDeleteUserIfAllowed } = await import("../../src/repositories/user/user.repository.js");
 
@@ -71,7 +71,8 @@ describe("the admin actor is derived from the account (AC1)", () => {
     const user = await makeUser({ firstName: null, lastName: null, email: "solo@example.com" });
     // The local part, not the address: a list of authors is not a reason to
     // publish everyone's email domain.
-    expect(actors(await resolveAdminActors([user.id]), user.id).displayName).toBe("solo");
+    const named = await resolveAdminActors([user.id], INSTANCE_READER);
+    expect(actors(named, user.id).displayName).toBe("solo");
   });
 
   it("never returns an empty display name", async () => {
@@ -99,6 +100,46 @@ function actors(map: Map<string, { displayName: string }>, id: string) {
   if (!found) throw new Error(`no actor resolved for ${id}`);
   return found;
 }
+
+describe("🔴 an account without a name, to whoever may not see its address (#222)", () => {
+  const nameless = (email: string) => makeUser({ firstName: null, lastName: null, email });
+  const nameFor = async (id: string, ...reader: [] | [ReturnType<typeof staffOf>]) =>
+    actors(await resolveAdminActors([id], ...reader), id).displayName;
+
+  it("is a reference to an operator of one organisation, and to a reader nobody names", async () => {
+    const shop = await prisma.organization.create({ data: { key: `o-${uid()}`, name: "O" } });
+    const one = await nameless("one.person@example.com");
+    const two = await nameless("two.person@example.com");
+
+    const first = await nameFor(one.id, staffOf(shop.id));
+    expect(first).toMatch(/^Unnamed account [2-9A-Z]{5}$/);
+    // Two on a page are told apart, and each stays who it was.
+    expect(await nameFor(two.id, staffOf(shop.id))).not.toBe(first);
+    expect(await nameFor(one.id, staffOf(shop.id))).toBe(first);
+    // Another organisation cannot compare its list with this one.
+    expect(await nameFor(one.id, staffOf("another"))).not.toBe(first);
+    expect(await nameFor(one.id, staffOf(shop.id, "fa"))).toMatch(/^حساب بی‌نام /);
+    // Outside a request, with no reader named: the narrower view.
+    expect(await nameFor(one.id)).toMatch(/^Unnamed account [2-9A-Z]{5}$/);
+  });
+
+  it("calls an organisation's own staff as before, and nobody else's", async () => {
+    const shop = await prisma.organization.create({ data: { key: `o-${uid()}`, name: "O" } });
+    const role = await prisma.role.create({ data: { key: `r-${uid()}`, name: "R" } });
+    const colleague = await nameless("colleague@example.com");
+    const customer = await nameless("member.only@example.com");
+    const instances = await nameless("instance.operator@example.com");
+    await prisma.membership.createMany({
+      data: [
+        { userId: colleague.id, organizationId: shop.id, roleId: role.id },
+        { userId: customer.id, organizationId: shop.id },
+      ],
+    });
+    expect(await nameFor(colleague.id, staffOf(shop.id))).toBe("colleague");
+    expect(await nameFor(customer.id, staffOf(shop.id))).toMatch(/^Unnamed account/);
+    expect(await nameFor(instances.id, staffOf(shop.id))).toMatch(/^Unnamed account/);
+  });
+});
 
 describe("resolving a page of actors costs ONE query (AC2)", () => {
   it("does not scale with the number of rows", async () => {
@@ -223,7 +264,8 @@ describe("the public actor uses a profile only when it is public AND approved", 
     // The two surfaces differ on purpose. An operator reading an audit trail
     // needs the administrative fact; a visitor does not.
     const user = await makeUser({ firstName: null, lastName: null, email: "jsmith@gmail.com" });
-    expect(actors(await resolveAdminActors([user.id]), user.id).displayName).toBe("jsmith");
+    const named = await resolveAdminActors([user.id], INSTANCE_READER);
+    expect(actors(named, user.id).displayName).toBe("jsmith");
   });
 
   it("never exposes an avatar from a profile that is not both", async () => {

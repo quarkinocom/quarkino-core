@@ -95,7 +95,12 @@ describe("recurring exports", () => {
         name: key,
         level: 50,
         sortOrder: 500,
-        capabilities: { create: capabilities.map((capability) => ({ capability })) },
+        capabilities: {
+          create: capabilities.map((granted) => {
+            const [capability, scope] = granted.split("@") as [string, string?];
+            return { capability, ...(scope ? { scope } : {}) };
+          }),
+        },
       },
     });
     const user = await prisma.user.create({
@@ -119,6 +124,10 @@ describe("recurring exports", () => {
 
   /** Everything the customers exporter and its destinations need. */
   const OWNER: Capability[] = ["users:manage", "personal_data:export", "settings:manage"];
+  /** The same in another organisation, where the customers' file needs the reach over all (#222). */
+  const OWNER_ELSEWHERE = OWNER.map((one) =>
+    one === "users:manage" ? ("users:manage@all_orgs" as Capability) : one,
+  );
 
   async function destinationRow(organizationId = ROOT_ORGANIZATION_ID, createdById?: string) {
     const owner = createdById ?? (await operator(OWNER, organizationId)).id;
@@ -305,7 +314,7 @@ describe("recurring exports", () => {
       expect(await prisma.exportSchedule.count()).toBe(0);
       // Non-vacuity: the foreign destination exists and is reachable by its
       // owner, so the 404 is a narrowing rather than a missing fixture.
-      const theirs = await operator(OWNER, other.id);
+      const theirs = await operator(OWNER_ELSEWHERE, other.id);
       expect(
         (
           await app.inject({
@@ -377,7 +386,7 @@ describe("recurring exports", () => {
       const other = await prisma.organization.create({
         data: { key: `org-${uid()}`, name: "Other" },
       });
-      const theirs = await operator(OWNER, other.id);
+      const theirs = await operator(OWNER_ELSEWHERE, other.id);
       const theirTarget = await destinationRow(other.id);
       const elsewhere = await app.inject({
         method: "POST",
@@ -385,7 +394,7 @@ describe("recurring exports", () => {
         headers: { cookie: theirs.cookie, "x-organization": other.key },
         payload: { ...body({ name: first.name }), destinationId: theirTarget.id },
       });
-      expect(elsewhere.statusCode).toBe(201);
+      expect(elsewhere.statusCode, elsewhere.body).toBe(201);
       expect(await prisma.exportSchedule.count()).toBe(2);
     });
 
@@ -422,7 +431,7 @@ describe("recurring exports", () => {
       const other = await prisma.organization.create({
         data: { key: `org-${uid()}`, name: "Other" },
       });
-      const theirs = await operator(OWNER, other.id);
+      const theirs = await operator(OWNER_ELSEWHERE, other.id);
       const theirTarget = await destinationRow(other.id);
       const foreign = json<{ schedule: Schedule }>(
         await app.inject({
@@ -683,7 +692,7 @@ describe("recurring exports", () => {
       const other = await prisma.organization.create({
         data: { key: `org-${uid()}`, name: "Other" },
       });
-      const theirs = await operator(OWNER, other.id);
+      const theirs = await operator(OWNER_ELSEWHERE, other.id);
       const theirTarget = await destinationRow(other.id);
       const foreign = json<{ schedule: Schedule }>(
         await app.inject({

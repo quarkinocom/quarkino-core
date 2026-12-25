@@ -9,6 +9,9 @@ themselves in `01-access`.
 - `users.view` to read, `users.edit` to end. Rank to end an operator's session, unless it is one's own.
 - The activity reaches as far back as the security log is kept (a setting; a purge takes the rest, see
   [privacy-and-retention.md](privacy-and-retention.md)).
+- **Only for an operator who speaks for the instance** (acting in its own organisation, or holding the permission
+  for every organisation): an account is not one organisation's. Anyone else is 403 `user.instance_only`, whatever
+  their role grants, and finds their customers at [the people of an organisation](people-of-an-organisation.md) ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

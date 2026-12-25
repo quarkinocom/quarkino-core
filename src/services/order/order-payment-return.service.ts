@@ -100,7 +100,13 @@ export async function recordPaymentReturned(
 
     const current = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
-      select: { currency: true, userId: true, paymentStatus: true, refundedCents: true },
+      select: {
+        currency: true,
+        organizationId: true,
+        userId: true,
+        paymentStatus: true,
+        refundedCents: true,
+      },
     });
     const { heldMinor } = await moneyByHand(orderId, tx);
     if (input.amountCents > heldMinor) {
@@ -120,6 +126,7 @@ export async function recordPaymentReturned(
         confirmedAt: returnedAt,
         relatedType: "order",
         relatedId: orderId,
+        organizationId: current.organizationId,
         userId: current.userId,
         bankRef: input.bankRef ?? null,
         receiptAssetId: input.receiptAssetId ?? null,

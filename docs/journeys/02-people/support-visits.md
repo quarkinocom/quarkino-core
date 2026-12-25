@@ -15,6 +15,9 @@ supervisor reads it afterwards.
 - Reading the record: `audit.list` for the list and `audit.view` for one. `supervision:read` is not enough.
   A visit is read in the organisation it was started in, as an audit entry is; the root organisation and a
   permission held across organisations read every visit.
+- **Only for an operator who speaks for the instance** (acting in its own organisation, or holding the permission
+  for every organisation): an account is not one organisation's. Anyone else is 403 `user.instance_only`, whatever
+  their role grants, and finds their customers at [the people of an organisation](people-of-an-organisation.md) ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

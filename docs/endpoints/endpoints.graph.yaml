@@ -8125,6 +8125,25 @@ endpoints:
     dependsOn:
       - POST /admin/payments/transactions/{id}/confirm
     settings: []
+  - id: GET /admin/people/
+    method: GET
+    path: /admin/people/
+    tier: 4
+    area: admin-people
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: GET /admin/people/{id}
+    method: GET
+    path: /admin/people/{id}
+    tier: 4
+    area: admin-people
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/people/
+    settings: []
   - id: GET /admin/permissions
     method: GET
     path: /admin/permissions

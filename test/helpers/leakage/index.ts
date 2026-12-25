@@ -3,6 +3,7 @@ import { CONTENT_ROW_FACTORIES } from "./content.js";
 import { ENGAGEMENT_ROW_FACTORIES } from "./engagement.js";
 import { HELPDESK_ROW_FACTORIES } from "./helpdesk.js";
 import { KERNEL_ROW_FACTORIES } from "./kernel.js";
+import { PAYMENTS_ROW_FACTORIES } from "./payments.js";
 import type { RowFactoryKit } from "./kit.js";
 
 /**
@@ -16,4 +17,5 @@ export const FIRST_PARTY_ROW_FACTORIES: Readonly<Record<string, RowFactoryKit>> 
   commerce: COMMERCE_ROW_FACTORIES,
   engagement: ENGAGEMENT_ROW_FACTORIES,
   helpdesk: HELPDESK_ROW_FACTORIES,
+  payments: PAYMENTS_ROW_FACTORIES,
 };

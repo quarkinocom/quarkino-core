@@ -543,12 +543,6 @@ const OPERATOR_REACHED: Record<string, Row> = {
       reason:
         "hydrates the images of a product's option values (#1347): the ids are attachments of the option rows of the product `productInOrganization` resolved in the operator's organisation, and the write that stored them held each asset to that product's organisation.",
     },
-  "GET permissions.routes.ts /permissions/explain → membership.service.ts → resolveMemberships": {
-    control: "access-check",
-    via: "explainPermission",
-    reason:
-      "the SUBJECT's memberships, read to pick the organisation asked about; `explainPermission` then refuses any organisation outside the caller's (`confinedTo`, #1116) with the unknown-organisation answer. A key comparison this rule cannot read — `permission-explain.test.ts` holds it.",
-  },
   "GET cases.routes.ts /:id/documents/:docId/download → asset.repository.ts → findAssetById": {
     control: "access-check",
     via: "accessibleDocument",

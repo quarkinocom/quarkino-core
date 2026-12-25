@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import {
   postStartImpersonation,
   postStartReadOnlyImpersonation,
@@ -31,6 +32,7 @@ export default function adminImpersonationRoutes(fastify: FastifyInstance) {
     {
       onRequest: [
         fastify.requirePermission("impersonation.create", "POST /admin/users/:id/impersonate"),
+        instanceOnly("impersonation.create", "user.instance_only"),
         buildFreshStepUpGuard(fastify),
       ],
       schema: {
@@ -81,6 +83,7 @@ export default function adminImpersonationRoutes(fastify: FastifyInstance) {
           "impersonation.readonly.create",
           "POST /admin/users/:id/impersonate/readonly",
         ),
+        instanceOnly("impersonation.readonly.create", "user.instance_only"),
         buildFreshStepUpGuard(fastify),
       ],
       schema: {

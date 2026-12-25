@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1627 keys.
+1633 keys.
 
-## kernel (750)
+## kernel (753)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -137,6 +137,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `broadcast.class_switched_off`                       | 409      | `CONFLICT`                                |
 | `broadcast.content_not_for_kind`                     | 422      | `VALIDATION_FAILED`                       |
 | `broadcast.default_locale_missing`                   | 422      | `VALIDATION_FAILED`                       |
+| `broadcast.instance_only`                            | 403      | `FORBIDDEN`                               |
 | `broadcast.kill_switch`                              | 409      | `CONFLICT`                                |
 | `broadcast.kind_feature_off`                         | 409      | `CONFLICT`                                |
 | `broadcast.locale_not_enabled`                       | 422      | `VALIDATION_FAILED`                       |
@@ -301,6 +302,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `label.not_applicable_to`                            | 422      | `VALIDATION_FAILED`                       |
 | `label.not_found`                                    | 404      | `NOT_FOUND`                               |
 | `label.not_yours_to_use`                             | 403      | `FORBIDDEN`                               |
+| `label.operators_instance_only`                      | 403      | `FORBIDDEN`                               |
 | `label.owner_not_found`                              | 404      | `NOT_FOUND`                               |
 | `label.parent_not_found`                             | 404      | `NOT_FOUND`                               |
 | `label.too_deep`                                     | 409      | `CONFLICT`                                |
@@ -742,6 +744,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `upload_policy.system_policy_undeletable`            | 409      | `CONFLICT`                                |
 | `upload_policy.too_many_renditions`                  | 422      | `VALIDATION_FAILED`                       |
 | `upload_policy.unknown_key`                          | 404, 422 | `NOT_FOUND`, `VALIDATION_FAILED`          |
+| `user.instance_only`                                 | 403      | `FORBIDDEN`                               |
 | `user.last_admin`                                    | 409      | `CONFLICT`                                |
 | `user.last_instance_admin`                           | 409      | `CONFLICT`                                |
 | `user.merged`                                        | 410      | `GONE`                                    |
@@ -777,7 +780,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (350)
+## commerce (351)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -1007,6 +1010,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_close.not_finished`                  | 409           | `CONFLICT`                                               |
 | `order_close.reopen_reason_required`        | 422           | `VALIDATION_FAILED`                                      |
 | `order_close.state_unknown`                 | 409           | `CONFLICT`                                               |
+| `order_desk.address_has_account`            | 409           | `CONFLICT`                                               |
 | `order_desk.adjustment_one_of`              | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.consent_required`               | 409           | `CONFLICT`                                               |
 | `order_desk.coupon_lost`                    | 409           | `CONFLICT`                                               |
@@ -1489,7 +1493,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `term.too_many`                                        | 400      | `BAD_REQUEST`                      |
 | `term.unknown`                                         | 400      | `BAD_REQUEST`                      |
 
-## engagement (68)
+## engagement (69)
 
 | Key                                             | Status   | Code                      |
 | ----------------------------------------------- | -------- | ------------------------- |
@@ -1531,6 +1535,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `form.submission_file_not_found`                | 404      | `NOT_FOUND`               |
 | `form.submission_not_found`                     | 404      | `NOT_FOUND`               |
 | `form.this_form_has_no_such_file`               | 400      | `BAD_REQUEST`             |
+| `newsletter.instance_only`                      | 403      | `FORBIDDEN`               |
 | `newsletter.subscriber_not_found`               | 404      | `NOT_FOUND`               |
 | `ugc.a_moderation_decision_must_be_approved`    | 400      | `BAD_REQUEST`             |
 | `ugc.a_reply_body_is_required`                  | 400      | `BAD_REQUEST`             |
@@ -1590,13 +1595,14 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.transfer_not_allowed`     | 403    | `FORBIDDEN`         |
 | `helpdesk.transfer_note_required`   | 422    | `VALIDATION_FAILED` |
 
-## payments (30)
+## payments (31)
 
 | Key                                      | Status        | Code                                                    |
 | ---------------------------------------- | ------------- | ------------------------------------------------------- |
 | `payment.method_key_exists`              | 409           | `CONFLICT`                                              |
 | `payment.method_not_found`               | 404           | `NOT_FOUND`                                             |
 | `payment.method_not_offline`             | 422           | `VALIDATION_FAILED`                                     |
+| `payment.methods_instance_only`          | 403           | `FORBIDDEN`                                             |
 | `payment.not_claimable`                  | 409           | `CONFLICT`                                              |
 | `payment.not_confirmable`                | 409           | `CONFLICT`                                              |
 | `payment.not_rejectable`                 | 409           | `CONFLICT`                                              |

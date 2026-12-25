@@ -1,4 +1,4 @@
-import { NO, global_, purgeable, retained } from "../../data/models/classify.js";
+import { NO, global_, purgeable, retained, scoped } from "../../data/models/classify.js";
 import { defineModel, type ModelDeclaration } from "../../data/models/define.js";
 
 /**
@@ -14,31 +14,16 @@ export const PAYMENTS_MODELS: readonly ModelDeclaration[] = Object.freeze([
   defineModel({
     model: "PaymentTransaction",
     merge: "moves",
-    // #703 — it was declared `scoped("Order")` and there is no `Order` to inherit
-    // from: no `orderId` column and no relation. `"order"` is one value its
-    // POLYMORPHIC `relatedType` takes; a wallet deposit is another, and a wallet
-    // deposit has no order at all. So the declaration named a parent that does
-    // not exist, which no guard can enforce and no reader can check — the same
-    // shape as a read guard filtering a column production never varies.
-    //
-    // Instance, and not the other repair. Giving it its own `organization_id`
-    // would need a backfill rule for every `relatedType`, and for a wallet
-    // deposit there is none: the payer is a `User`, itself instance-wide, so
-    // there is nothing to inherit an organisation FROM. Inventing one at
-    // migration time would put a guess in a money row.
-    //
-    // 🔴 This does NOT claim money is instance-wide for ever. It records what is
-    // true today: one merchant account, one provider configuration, and a ledger
-    // whose rows are the instance's. The day a second tenant takes money under
-    // its own credentials, this sentence is what has to be revisited — written
-    // here so that revisiting it is a decision somebody makes rather than a
-    // defect somebody finds.
-    scope: global_(
-      "the instance's money ledger, and POLYMORPHIC: `relatedType` is `order` for a checkout and " +
-        "`wallet_deposit` for a top-up, and those two have no common scope to inherit from — an " +
-        "order carries an organisation and a deposit's payer does not. Revisit when a second " +
-        "tenant takes money under its own provider credentials (#703).",
-    ),
+    // Whose money it is (#222), which reverses what #703 recorded. The ledger was the
+    // instance's then because `relatedType` is polymorphic: an order has an
+    // organisation, a wallet's top-up has none, and a column would have needed a guess
+    // for the second. Two things changed. Wallets were decided to be the instance's, so
+    // a top-up's answer is known: null, the instance's. And every operator of one
+    // organisation was found reading every other's payments, which a row that does not
+    // say whose it is cannot prevent in a list. The record's kind answers
+    // (`PayableKind.organizationOf`, required), once, when the payment is made.
+    // The gateway's account and its credentials are still the instance's (`PaymentMethod`).
+    scope: scoped(),
     personalData: {
       holds: "personal",
       link: { by: "column", via: "userId" },

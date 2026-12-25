@@ -1,6 +1,7 @@
 import {
   listPaymentTransactionsForAdmin,
   type AdminTransactionFilters,
+  type PaymentRowsReach,
 } from "../../repositories/payments/payment-transaction.repository.js";
 import type { PaymentTransaction } from "../../generated/prisma/client.js";
 import { transactionListContract } from "../../models/payments/offline-payment.schemas.js";
@@ -56,6 +57,8 @@ export interface AdminTransactionDTO {
   user: ActorRef | null;
   receiptAssetId: string | null;
   reason: string | null;
+  /** Whose money it is; null is the instance's. */
+  organizationId: string | null;
   /** The payment method the payer chose, where one was named. */
   methodKey: string | null;
   /** What must be looked at before it can settle: a message key, or null. */
@@ -80,6 +83,7 @@ function toDTO(t: PaymentTransaction, actors: ReadonlyMap<string, ActorRef>): Ad
     bankRef: t.bankRef,
     relatedType: t.relatedType,
     relatedId: t.relatedId,
+    organizationId: t.organizationId,
     userId: t.userId,
     user: t.userId ? (actors.get(t.userId) ?? unknownActor(t.userId)) : null,
     receiptAssetId: t.receiptAssetId,
@@ -104,6 +108,8 @@ export interface AdminTransactionListResult {
 
 export async function listTransactionsForAdmin(
   query: AdminTransactionListQuery,
+  /** Whose payments they are shown (#222). */
+  inReach: PaymentRowsReach,
   /** Kinds this operator is not shown (M81 T81.8): another desk's. */
   hiddenKinds: readonly string[] = [],
 ): Promise<AdminTransactionListResult> {
@@ -125,6 +131,7 @@ export async function listTransactionsForAdmin(
       : {}),
     ...((query.orderId ?? query.relatedId) ? { relatedId: query.orderId ?? query.relatedId } : {}),
     ...(query.opsFlag ? { opsFlag: query.opsFlag } : {}),
+    inReach,
     ...(hiddenKinds.length > 0 ? { excludeRelatedTypes: hiddenKinds } : {}),
     ...(query.amountMin !== undefined ? { amountMin: query.amountMin } : {}),
     ...(query.amountMax !== undefined ? { amountMax: query.amountMax } : {}),

@@ -128,3 +128,9 @@ Both are held in `test/integration/payments-offline.test.ts`.
   reference onto the order, so a transfer started first and a card started after left the order
   naming the card. Confirming the transfer now writes the transfer's provider and reference, and a
   refund reaches it rather than a card nobody charged.
+
+## Whose it is (#222)
+
+A payment of another organisation, or of none (a wallet's top-up) for an operator of one organisation, is 404
+`payment.transaction_not_found`, as an id that never was is, and nothing is written. Tests:
+`test/endpoint/admin/payment-review.test.ts` and `test/endpoint/_meta/other-organisation-walk.test.ts`.

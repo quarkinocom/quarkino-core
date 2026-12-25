@@ -1,4 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { assertSpeaksForTheInstance, speaksForTheInstance } from "../authz/org-reach.js";
+import { countAndCheck } from "../security/degradable-counter.js";
+import { emailHeldBy, isPersonOf, mayNamePerson } from "../user/person-reach.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import {
   findOrderInOrganization,
@@ -90,6 +93,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  RateLimitedError,
   ValidationError,
 } from "../../utils/app-error.js";
 
@@ -129,6 +133,8 @@ export interface DraftLineInput {
 export interface CreateDraftInput {
   /** The organisation the operator is acting as — the sale is by them (#707). */
   organizationId: string;
+  /** Whose people the operator may sell to (`person-reach.ts`). */
+  reach: OrgReach;
   /** An existing customer, or null for a guest draft carrying only an email. */
   userId?: string | null;
   email?: string | null;
@@ -391,6 +397,27 @@ const pieceOfLine = (line: ResolvedDraftLine) => ({
 });
 
 /**
+ * The address a draft for this account goes to. Whoever speaks for the instance
+ * gets the account's own. An operator of one organisation gets the one their
+ * organisation holds, or gives one: an order written with the account's address
+ * would show it to them.
+ */
+async function draftEmailOf(
+  userId: string,
+  reach: OrgReach,
+  typed: string | null,
+): Promise<string | null> {
+  const missing = () => new NotFoundError({ messageKey: "order_desk.customer_not_found" });
+  if (speaksForTheInstance(reach)) {
+    const email = (await findUserById(userId))?.email;
+    if (!email) throw missing();
+    return email;
+  }
+  if (!(await isPersonOf(userId, reach.organizationId))) throw missing();
+  return typed ?? emailHeldBy(reach.organizationId, userId);
+}
+
+/**
  * Opens a draft: prices it through the shared pipeline, writes it in the draft
  * state, and holds every stock-bearing piece — all in ONE transaction.
  *
@@ -400,11 +427,8 @@ const pieceOfLine = (line: ResolvedDraftLine) => ({
  * gets a 409 and there is no half-built draft holding half a basket.
  */
 export async function createDraftOrder(input: CreateDraftInput): Promise<OrderDTO> {
-  const email = input.userId
-    ? ((await findUserById(input.userId))?.email ?? null)
-    : (input.email?.trim().toLowerCase() ?? null);
-  if (input.userId && !email)
-    throw new NotFoundError({ messageKey: "order_desk.customer_not_found" });
+  const typed = input.email?.trim().toLowerCase() || null;
+  const email = input.userId ? await draftEmailOf(input.userId, input.reach, typed) : typed;
   if (!email) throw new BadRequestError({ messageKey: "order_desk.email_required" });
 
   // AC4 — a guest DESK order is refused for the same reason and with the same
@@ -2102,6 +2126,23 @@ export interface DeskCustomerInput {
   };
 }
 
+const NEW_CUSTOMERS_PER_WINDOW = 30;
+const NEW_CUSTOMERS_WINDOW_SECONDS = 3600;
+
+/**
+ * "This address has an account" is an answer about somebody the organisation may
+ * never have dealt with, so an operator of one may not ask it address after address.
+ */
+async function assertMayAskAgain(operatorId: string): Promise<void> {
+  const budget = await countAndCheck(`desk:new-customer:${operatorId}`, {
+    limit: NEW_CUSTOMERS_PER_WINDOW,
+    windowSeconds: NEW_CUSTOMERS_WINDOW_SECONDS,
+    expectedInstances: 1,
+    failClosed: true,
+  });
+  if (!budget.allowed) throw new RateLimitedError();
+}
+
 /**
  * Creates a customer from the desk — through the SAME service the users screen
  * uses, and no other.
@@ -2130,17 +2171,23 @@ export interface DeskCustomerInput {
 export async function createDeskCustomer(
   input: DeskCustomerInput,
   baseUrl: string,
+  operator: { id: string; reach: OrgReach },
 ): Promise<{ userId: string; email: string | null }> {
   const email = input.email.trim().toLowerCase();
+  const forInstance = speaksForTheInstance(operator.reach);
+  // A tax profile is the account's in every organisation it buys from.
+  if (input.tax) assertSpeaksForTheInstance(operator.reach, "user.instance_only");
+  if (!forInstance) await assertMayAskAgain(operator.id);
 
   // A duplicate is not an error to be swallowed: the operator is told the
-  // customer exists and given the id, so they attach to it rather than being
-  // stuck (AC6). A second user is never created.
+  // customer exists, so they look them up rather than being stuck (AC6). A second user is never created.
   const existing = await findUserByEmail(email);
   if (existing) {
     throw new ConflictError({
-      messageKey: "order_desk.customer_exists",
-      params: { userId: existing.id, email },
+      // An operator of one organisation may not see the account, so is not told
+      // to attach the order to it.
+      messageKey: forInstance ? "order_desk.customer_exists" : "order_desk.address_has_account",
+      params: { email },
     });
   }
 
@@ -2153,6 +2200,9 @@ export async function createDeskCustomer(
       ...(input.locale ? { locale: input.locale } : {}),
     },
     baseUrl,
+    forInstance
+      ? undefined
+      : { organizationId: operator.reach.organizationId, introducedById: operator.id },
   );
 
   // The business-buyer facts, through the existing tax-profile service, which
@@ -2214,8 +2264,8 @@ export async function setDraftProvenance(
   }
 
   if (input.referrerUserId) {
-    const referrer = await findUserById(input.referrerUserId);
-    if (!referrer) {
+    // Somebody the operator may see, or nobody: this names a person by id.
+    if (!(await mayNamePerson(input.referrerUserId, access))) {
       throw new ValidationError(
         { referrerUserId: "order_desk.referrer_unknown" },
         { messageKey: "order_desk.referrer_unknown" },

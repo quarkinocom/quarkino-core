@@ -7,6 +7,8 @@ Where staff look at one customer's credit, open a wallet, freeze it, and give or
 - **Reading**: `users.list` (wallets of a person), `users.view` (one wallet, its entries). **Opening, freezing, backfill**: `users.create`. **Adjusting**: `users.wallet_adjust.create`, capability `wallet_adjust:manage`, given to no ordinary role.
 - The `wallet` switch is on. Screen "Wallets", `/commerce/wallets`; also the wallet tab of a customer (02-people).
 - One wallet at a time, on purpose: there is no list of all wallets.
+- **Only for an operator who speaks for the instance**: a wallet holds money that is spent in every organisation. Anyone
+  else is 403 `wallet.instance_only`, the deposits and every write included ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

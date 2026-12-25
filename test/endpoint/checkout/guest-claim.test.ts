@@ -12,6 +12,8 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
 const { asUser } = await import("../../helpers/actors.js");
+const { linkVerifiedAddressHistory } =
+  await import("../../../src/services/notifications/history-linking.js");
 const { seedShop, setSetting, guestCartWith, ADDRESS } = await import("./_fixtures.js");
 type Shop = Awaited<ReturnType<typeof seedShop>>;
 
@@ -154,5 +156,43 @@ describe("POST /checkout/ — after a guest signs in, their unpaid order is the 
     expect(order.userId).toBeNull();
     expect(order.cartId).toBe(guestCartId);
     expect(order.events.map((event) => event.type)).not.toContain("claimed_by_account");
+  });
+
+  // Whose customer the buyer is by it (#222, D-013).
+  const signIn = (cookie: string) =>
+    app.inject({ method: "GET", url: "/cart", headers: { cookie }, remoteAddress: anIp() });
+  const actedAt = async (id: string) =>
+    (await prisma.order.findUniqueOrThrow({ where: { id } })).customerActedAt;
+
+  it("G4 the basket's token shows who placed the order: claimed unpaid, or paid and theirs by now", async () => {
+    const unpaid = await guestThenSignedIn("cup");
+    expect(await actedAt(unpaid.guestOrderId)).toBeNull();
+    await signIn(unpaid.cookie);
+    expect(await actedAt(unpaid.guestOrderId)).not.toBeNull();
+
+    const paid = await guestThenSignedIn("plate");
+    // Paid, and joined to the account by its proved address, as a sign-in does.
+    await prisma.order.update({
+      where: { id: paid.guestOrderId },
+      data: { paymentStatus: "PAID", userId: paid.buyer.id },
+    });
+    await signIn(paid.cookie);
+    expect(await actedAt(paid.guestOrderId)).not.toBeNull();
+  });
+
+  it("G5 🔴 an order with somebody else's address on it is never marked by the one who typed it", async () => {
+    const { guestOrderId, cookie } = await guestThenSignedIn("tray");
+    const stranger = await asUser(app);
+    // Paid by whoever placed it, who then signs in as themselves; the address is
+    // the stranger's, whose own sign-in joins the order to them afterwards.
+    await prisma.order.update({
+      where: { id: guestOrderId },
+      data: { paymentStatus: "PAID", email: stranger.email },
+    });
+    await signIn(cookie);
+    expect(await actedAt(guestOrderId)).toBeNull();
+    await linkVerifiedAddressHistory(stranger.id, stranger.email);
+    const joined = await prisma.order.findUniqueOrThrow({ where: { id: guestOrderId } });
+    expect([joined.userId, joined.customerActedAt]).toEqual([stranger.id, null]);
   });
 });
