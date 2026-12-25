@@ -1,4 +1,6 @@
 import { reconsiderAdminReach } from "./admin-reach.service.js";
+import { MEMBERSHIP_CHANGED } from "../../modules/kernel/public/events.js";
+import { emit } from "../events/emit.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { deleteDepartmentMembershipsIn } from "../../repositories/department/department.repository.js";
 import { isExpired, liveGrantFilter, UNBOUNDED_GRANT } from "../authz/grant-expiry.js";
@@ -356,13 +358,14 @@ export async function updateMember(
         },
       })) === 0);
   const stops = (status !== undefined && status !== "ACTIVE") || !!expiresAt;
+  const changes = roleId !== undefined || status !== undefined || expiresAt !== undefined;
   const updated = await administratorFloorTransaction(async (tx) => {
     // Under the organisation's lock, so a concurrent change to another
     // administrator is counted after it is written, not before (#250).
     if ((losesRole || stops) && (await administersOrganization(organizationId, userId, tx))) {
       await assertOrganizationKeepsAnAdmin(organizationId, userId, tx);
     }
-    return tx.membership.update({
+    const row = await tx.membership.update({
       where: { userId_organizationId: { userId, organizationId } },
       data: {
         ...(roleId !== undefined ? { roleId } : {}),
@@ -371,6 +374,9 @@ export async function updateMember(
       },
       select: MEMBER_SELECT,
     });
+    // #182 C8: with the change, for a module that holds work by membership.
+    if (changes) await emit(tx, MEMBERSHIP_CHANGED, { organizationId, userId });
+    return row;
   });
   await invalidateUser(userId);
   // #181 B2: a suspension, an end date or a role taken away may close `/admin`;
@@ -443,6 +449,8 @@ export async function removeMember(
     await tx.membership.delete({
       where: { userId_organizationId: { userId, organizationId } },
     });
+    // #182 C8: with the removal, for a module that holds work by membership.
+    await emit(tx, MEMBERSHIP_CHANGED, { organizationId, userId });
   });
   await invalidateUser(userId);
   await reconsiderAdminReach(userId, "membership_removed", { organizationId, actorId });

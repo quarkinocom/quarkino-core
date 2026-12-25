@@ -9,8 +9,18 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { resetDatabase } = await import("../../../helpers/db.js");
-const { DESK, DESK_MODULES, conversation, operator, organization, team, thread, unroutedToLeads } =
-  await import("../../../helpers/helpdesk-desk.js");
+const {
+  DESK,
+  DESK_MODULES,
+  conversation,
+  formTicket,
+  operator,
+  organization,
+  team,
+  thread,
+  unroutedToLeads,
+} = await import("../../../helpers/helpdesk-desk.js");
+const { prisma } = await import("../../../helpers/db.js");
 
 /**
  * A conversation's thread, for an operator (#182 C5a): every message by `seq`,
@@ -118,6 +128,26 @@ describe("GET /admin/helpdesk/conversations/{id}/messages — a conversation's m
     const unrouted = await conversation(a.id);
     expect((await read(unrouted.id, agent.headers)).statusCode).toBe(404);
     expect((await read(unrouted.id, lead.headers)).statusCode).toBe(200);
+  });
+
+  it("S9 200 · pii — a signed-in requester's message names no account; the desk calls them what they gave the organisation", async () => {
+    const a = await organization();
+    const seller = await operator(app, a, ["helpdesk:oversee"]);
+    const u = await prisma.user.create({
+      data: { email: "u@x.test", firstName: "Global", lastName: "Account" },
+    });
+    const id = await formTicket(a.id, u.id, "Local");
+    const res = await read(id, seller.headers);
+    expect(res.statusCode).toBe(200);
+    const [first] = res.json().messages;
+    expect(first).toMatchObject({ authorType: "REQUESTER", author: null });
+    expect(res.body).not.toMatch(/Global|Account/);
+    const detail = await app.inject({
+      method: "GET",
+      url: `${DESK}/${id}`,
+      headers: seller.headers,
+    });
+    expect(detail.json().conversation.requesterName).toBe("Local");
   });
 
   it("S7 401 · unauth — no session", async () => {

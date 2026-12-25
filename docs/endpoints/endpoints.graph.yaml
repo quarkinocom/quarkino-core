@@ -5582,6 +5582,45 @@ endpoints:
     dependsOn:
       - POST /admin/gift-packaging/
     settings: []
+  - id: GET /admin/helpdesk/canned-replies
+    method: GET
+    path: /admin/helpdesk/canned-replies
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: POST /admin/helpdesk/canned-replies
+    method: POST
+    path: /admin/helpdesk/canned-replies
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/canned-replies
+    settings: []
+  - id: PATCH /admin/helpdesk/canned-replies/{id}
+    method: PATCH
+    path: /admin/helpdesk/canned-replies/{id}
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/canned-replies
+    settings: []
+  - id: DELETE /admin/helpdesk/canned-replies/{id}
+    method: DELETE
+    path: /admin/helpdesk/canned-replies/{id}
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/canned-replies
+    settings: []
   - id: GET /admin/helpdesk/conversations
     method: GET
     path: /admin/helpdesk/conversations
@@ -5754,6 +5793,55 @@ endpoints:
       - GET /admin/helpdesk/conversations
     settings:
       - helpdesk_unrouted_visible_to
+  - id: GET /admin/helpdesk/departments/{id}/settings
+    method: GET
+    path: /admin/helpdesk/departments/{id}/settings
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/departments/{id}
+    settings: []
+  - id: PUT /admin/helpdesk/departments/{id}/settings
+    method: PUT
+    path: /admin/helpdesk/departments/{id}/settings
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/departments/{id}/settings
+    settings: []
+  - id: GET /admin/helpdesk/me
+    method: GET
+    path: /admin/helpdesk/me
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: POST /admin/helpdesk/me/heartbeat
+    method: POST
+    path: /admin/helpdesk/me/heartbeat
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/me
+    settings: []
+  - id: PUT /admin/helpdesk/me/status
+    method: PUT
+    path: /admin/helpdesk/me/status
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/me
+    settings: []
   - id: POST /admin/helpdesk/tickets
     method: POST
     path: /admin/helpdesk/tickets
@@ -5774,6 +5862,17 @@ endpoints:
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}
     settings: []
+  - id: POST /admin/helpdesk/tickets/{conversationId}/guest-link
+    method: POST
+    path: /admin/helpdesk/tickets/{conversationId}/guest-link
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}
+    settings:
+      - helpdesk_guest_link_days
   - id: GET /admin/history/{targetType}/{targetId}
     method: GET
     path: /admin/history/{targetType}/{targetId}

@@ -1,14 +1,50 @@
 import { Worker, type Job } from "bullmq";
 import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
-import { HELPDESK_REPUBLISH_JOB } from "../queues.js";
+import {
+  HELPDESK_AUTO_CLOSE_JOB,
+  HELPDESK_NOTIFY_REQUESTER_JOB,
+  HELPDESK_PENDING_AUTO_SOLVE_JOB,
+  HELPDESK_NOTIFY_TEAM_JOB,
+  HELPDESK_REPUBLISH_JOB,
+  HELPDESK_RETENTION_JOB,
+} from "../queues.js";
 import { logger } from "../../logger.js";
+import { runRequesterEmail } from "../../../services/helpdesk/notify/requester-email.js";
+import { runTeamNotice } from "../../../services/helpdesk/notify/dispatcher.js";
 import { runHelpdeskRepublish } from "../../../services/helpdesk/realtime/republish.js";
+import { runHelpdeskRetention } from "../../../services/helpdesk/lifecycle/retention.js";
+import {
+  runAutoClose,
+  runPendingAutoSolve,
+} from "../../../services/helpdesk/ticket/auto-status.service.js";
+import { runDepartedSweep } from "../../../services/helpdesk/routing/departed.service.js";
+import { runRouteJob } from "../../../services/helpdesk/routing/routing.service.js";
+import {
+  HELPDESK_ROUTE_JOB,
+  HELPDESK_UNASSIGN_DEPARTED_JOB,
+  type DepartedTarget,
+  type RouteTarget,
+} from "../../../services/helpdesk/routing/triggers.js";
 
 /**
  * The helpdesk's worker (#182 C3, D-011 §10): every helpdesk job, on the one
- * `helpdesk` queue, run by name. Today that is `helpdesk.republish`, every
- * 30 s: the messages whose publish after the append failed (§5.6).
+ * `helpdesk` queue, run by name:
+ *
+ * - `helpdesk.republish`, every 30 s: the messages whose publish after the
+ *   append failed (§5.6);
+ * - `helpdesk.notify-requester`, delayed, one per conversation at a time: the
+ *   email telling a requester of an agent's answers (#182 C10, §7.3);
+ * - `helpdesk.notify-team`, at once, one per requester message on a ticket
+ *   nobody owns: its team told, once a minute (#182 C10, §7.3);
+ * - `helpdesk.route` (#182 C8), which hands a team's queue out;
+ * - `helpdesk.unassign-departed` (#182 C8), which gives back what somebody who
+ *   may no longer work it still owns;
+ * - `helpdesk.retention`, nightly: the closed purge and the guest backstop
+ *   (#182 C12);
+ * - `helpdesk.auto-close` and `helpdesk.pending-auto-solve`, hourly: a solved
+ *   ticket closed, a quiet pending one solved, after each organisation's
+ *   window (#182 C11).
  *
  * `concurrency: 1`: a sweep that overlapped itself would publish one row
  * twice. Harmless, since a client de-duplicates by id and `rev`, but noise.
@@ -16,6 +52,47 @@ import { runHelpdeskRepublish } from "../../../services/helpdesk/realtime/republ
 export async function processHelpdeskJob(job: Job): Promise<void> {
   if (job.name === HELPDESK_REPUBLISH_JOB) {
     await runHelpdeskRepublish();
+    return;
+  }
+  if (job.name === HELPDESK_NOTIFY_REQUESTER_JOB) {
+    const { conversationId } = job.data as { conversationId?: unknown };
+    if (typeof conversationId !== "string") {
+      throw new Error("helpdesk.notify-requester: the job names no conversation");
+    }
+    await runRequesterEmail(conversationId);
+    return;
+  }
+  if (job.name === HELPDESK_NOTIFY_TEAM_JOB) {
+    const { conversationId, seq, authorUserId, window } = job.data as Record<string, unknown>;
+    if (
+      typeof conversationId !== "string" ||
+      typeof seq !== "number" ||
+      typeof window !== "number" ||
+      (authorUserId !== null && typeof authorUserId !== "string")
+    ) {
+      throw new Error("helpdesk.notify-team: the job names no message");
+    }
+    await runTeamNotice({ conversationId, seq, authorUserId, window });
+    return;
+  }
+  if (job.name === HELPDESK_ROUTE_JOB) {
+    await runRouteJob((job.data ?? {}) as RouteTarget);
+    return;
+  }
+  if (job.name === HELPDESK_UNASSIGN_DEPARTED_JOB) {
+    await runDepartedSweep((job.data ?? {}) as DepartedTarget);
+    return;
+  }
+  if (job.name === HELPDESK_RETENTION_JOB) {
+    await runHelpdeskRetention();
+    return;
+  }
+  if (job.name === HELPDESK_AUTO_CLOSE_JOB) {
+    await runAutoClose();
+    return;
+  }
+  if (job.name === HELPDESK_PENDING_AUTO_SOLVE_JOB) {
+    await runPendingAutoSolve();
     return;
   }
   throw new Error(`helpdesk worker: no handler for job "${job.name}"`);

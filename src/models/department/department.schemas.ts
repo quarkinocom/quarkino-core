@@ -205,7 +205,17 @@ export const updateDepartmentBodySchema = {
   type: "object",
   additionalProperties: false,
   minProperties: 1,
-  properties: createDepartmentBodySchema.properties,
+  properties: {
+    ...createDepartmentBodySchema.properties,
+    // #182 C8: with `isActive: false`, where the department's open work moves.
+    reassignTo: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "With `isActive: false`: another active department of the organisation, to which the open work routed here (helpdesk conversations) moves. Without it, deactivating a department that holds open work is 409 `department.has_open_work`.",
+    },
+  },
 } as const;
 
 export const addDepartmentMemberBodySchema = {

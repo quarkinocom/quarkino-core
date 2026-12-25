@@ -25,6 +25,12 @@ export interface ExportSubject {
   readonly id: string;
   /** As stored; null for an account without one. */
   readonly email: string | null;
+  /**
+   * Whether the account proved `email` (F-089, #182 C12). A section that holds
+   * a guest's rows by an address reaches them only where it was proved, as
+   * `export-records.ts` does for a guest's orders. Absent is not proved.
+   */
+  readonly emailVerified?: boolean;
 }
 
 const SECTION = /^[a-z][A-Za-z0-9]*$/;

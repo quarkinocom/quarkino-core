@@ -81,18 +81,19 @@ The journeys end in "Seen as a product". Four of those findings stop a whole job
 
 ## Files
 
-| File                                                   | What it tells                                           | Operations |
-| ------------------------------------------------------ | ------------------------------------------------------- | ---------- |
-| [own-cases.md](own-cases.md)                           | A person applies, answers and follows                   | 6          |
-| [case-documents.md](case-documents.md)                 | Papers: handed in, opened once, approved or rejected    | 8          |
-| [case-desk.md](case-desk.md)                           | Officers find, take, decide and explain                 | 4          |
-| [exporting-a-list.md](exporting-a-list.md)             | A list becomes a file; jobs, downloads, the quota       | 7          |
-| [export-presets.md](export-presets.md)                 | A personal choice of columns                            | 5          |
-| [export-destinations.md](export-destinations.md)       | A bucket outside, and its key                           | 5          |
-| [export-schedules.md](export-schedules.md)             | A file every night                                      | 6          |
-| [imports.md](imports.md)                               | Upload, preview, apply                                  | 6          |
-| [reading-reports.md](reading-reports.md)               | Figures, the records behind them, the table as a file   | 5          |
-| [report-annotations.md](report-annotations.md)         | Notes on a period                                       | 3          |
-| [report-schedules.md](report-schedules.md)             | Reports by email, and a band to watch                   | 7          |
-| [helpdesk-own-tickets.md](helpdesk-own-tickets.md)     | A signed-in requester asks, follows, replies and solves | 9          |
-| [helpdesk-guest-tickets.md](helpdesk-guest-tickets.md) | A guest asks, and answers through an emailed link       | 6          |
+| File                                                     | What it tells                                           | Operations |
+| -------------------------------------------------------- | ------------------------------------------------------- | ---------- |
+| [own-cases.md](own-cases.md)                             | A person applies, answers and follows                   | 6          |
+| [case-documents.md](case-documents.md)                   | Papers: handed in, opened once, approved or rejected    | 8          |
+| [case-desk.md](case-desk.md)                             | Officers find, take, decide and explain                 | 4          |
+| [exporting-a-list.md](exporting-a-list.md)               | A list becomes a file; jobs, downloads, the quota       | 7          |
+| [export-presets.md](export-presets.md)                   | A personal choice of columns                            | 5          |
+| [export-destinations.md](export-destinations.md)         | A bucket outside, and its key                           | 5          |
+| [export-schedules.md](export-schedules.md)               | A file every night                                      | 6          |
+| [imports.md](imports.md)                                 | Upload, preview, apply                                  | 6          |
+| [reading-reports.md](reading-reports.md)                 | Figures, the records behind them, the table as a file   | 5          |
+| [report-annotations.md](report-annotations.md)           | Notes on a period                                       | 3          |
+| [report-schedules.md](report-schedules.md)               | Reports by email, and a band to watch                   | 7          |
+| [helpdesk-own-tickets.md](helpdesk-own-tickets.md)       | A signed-in requester asks, follows, replies and solves | 9          |
+| [helpdesk-guest-tickets.md](helpdesk-guest-tickets.md)   | A guest asks, and answers through an emailed link       | 7          |
+| [helpdesk-canned-replies.md](helpdesk-canned-replies.md) | The answers a team keeps and sends again                | 4          |

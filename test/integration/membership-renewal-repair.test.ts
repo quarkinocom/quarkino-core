@@ -34,7 +34,7 @@ describe("membership renewal repairs (#11)", () => {
     world = await buildRenewalWorld();
     notify = vi
       .spyOn(notifyModule, "notify")
-      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0 });
+      .mockResolvedValue({ accepted: 1, duplicates: 0, skipped: [], notEnqueued: 0, failed: 0 });
   });
   afterEach(() => {
     removeFakeGateway();

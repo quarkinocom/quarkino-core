@@ -37,6 +37,10 @@ const REQUEST_SCHEMA = /(?:Body|Query|Querystring|Params)\w*Schema$/;
  * its reason. Narrow on purpose: "the panel does not need it yet" is not one.
  */
 const NO_ACTOR: Readonly<Record<string, string>> = {
+  agentSchema:
+    "the caller's own helpdesk desk state (#182 C8). Its `userId` is the CALLER, the subject of " +
+    "the answer and nobody who acted on it: a status is declared by its own operator, and the " +
+    "answer already carries their display name.",
   requesterSchema:
     "the requester panel of a helpdesk conversation (#182 C5a). Its `userId` is the PERSON the " +
     "conversation is with, the subject of the panel and nobody who acted, and the panel already " +

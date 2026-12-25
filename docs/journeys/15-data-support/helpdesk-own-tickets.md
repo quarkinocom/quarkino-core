@@ -56,7 +56,10 @@ source, else in the storefront's organisation (the root without a storefront key
 | More than ten openings in ten minutes | 429                                   | "Try again later"          | Wait                           |
 
 **What else changes.** The message is published to the conversation's realtime topics after the
-commit (the republish sweep retries a failed publish). No email goes to a signed-in requester here.
+commit (the republish sweep retries a failed publish). The requester's inbox gets a row
+acknowledging the ticket (`helpdesk.ticket_received`, inbox only: its email is a guest's link,
+#182 C10); no email goes to a signed-in requester here. The team is not told yet: the queue's own
+notice (`helpdesk.queue_new`) is not built.
 
 **Order and time.** Two sends with one key at once open one ticket: the loser meets the unique index
 and is answered the winner's ticket.
@@ -78,6 +81,12 @@ and is answered the winner's ticket.
 attachmentIds}` → 201 with the message, its file listed.
 5. They open a file → `GET /me/helpdesk/attachments/{id}/link` → a signed link for a few minutes,
    opened without a session.
+6. While the page is open, the answer arrives by itself → subscribe `helpdesk.thread:<id>`
+   ([real-time](../../realtime.md#the-helpdesk)): each public message as `message` (the same view
+   as step 1, `seq` its place, not dense: a status notice takes a number and is not a message here),
+   a redacted one again as `message_updated` with no body, and the status as `ticket`. Nobody
+   else's account is let in, and no note or internal event is ever said there. After a reconnect with the cursor it hands over what
+   was missed; after `rt.reset`, step 1 again with `afterSeq`.
 
 **Result.** The reply is the next public message; a ticket awaiting the requester, on hold or
 solved is open again (from solved, `reopenCount` goes up and `solvedAt` is cleared).
@@ -93,7 +102,12 @@ solved is open again (from solved, `reopenCount` goes up and `solvedAt` is clear
 | The same `clientMessageId` again                    | 200, the stored message         | The message once        | Nothing                 |
 
 **What else changes.** The file's upload intent is spent in the reply's transaction. A file not yet
-scanned is listed as `pending`; an infected one is never listed.
+scanned is listed as `pending`; an infected one is never listed. The ticket's assignee is told by
+push (`helpdesk.requester_replied`, #182 C10); while nobody owns it, its team's members who can work
+it are, at most once a minute each, from the worker (`helpdesk.notify-team`, one job per message,
+read again when it runs: a ticket taken meanwhile tells its team nothing). Nobody with the conversation open is pushed. An agent's answer
+reaches the requester by push at once and by email after `helpdesk_email_delay_seconds`, up to
+three answers in one email; a receipt (step 2) that covers them means no email.
 
 **Order and time.** A retried reply is answered before the ticket moves, and if two race, the
 append's unique index rolls the loser back, its ticket event with it: a retry never reopens twice.
@@ -105,6 +119,10 @@ A signed file link is checked again when opened; a file moved onto a note since 
 
 1. → `POST /me/helpdesk/tickets/{id}/solve` → 200, `status: solved`, `solvedAt` set. Again → the
    same answer. A closed ticket → 409.
+
+**What else changes.** After the commit an open desk is told the new status (`desk.ticket`), and the
+requester's other tabs theirs (`thread.ticket`). A reply that reopens the ticket (J2) says the same;
+a reply to a ticket that was already open moves nothing and says no ticket event.
 
 **Can it be taken back.** Yes: a reply reopens it (J2).
 
@@ -118,6 +136,10 @@ A signed file link is checked again when opened; a file moved onto a note since 
    requester's "solved" does not make the ticket read-only to operators.
 3. Attachments on the first message of a ticket are not offered; the requester sends them in a
    reply.
+4. Their tickets are in their copy (`support`, `POST /me/data-export`): each ticket's number, subject and
+   status, its public thread with each file by name, type, size and its own link, and its chats;
+   never a note. Erasing the account closes what is still open and blanks what they wrote (#182 C12,
+   [copy and erasure](../00-whole-journeys/data-copy-and-erasure.md)).
 
 ## Operations told here
 

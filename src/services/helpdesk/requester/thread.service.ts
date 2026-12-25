@@ -15,7 +15,9 @@ import {
 } from "../../../repositories/helpdesk/requester.repository.js";
 import { ConflictError, NotFoundError } from "../../../utils/app-error.js";
 import { appendMessageInTransaction, type AppendAuthor } from "../core/message.service.js";
+import { noticeAppended } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
+import { moveOf, publishTicketChanged, type TicketMove } from "../realtime/state-events.js";
 import { applyTicketEvent } from "../ticket/ticket.service.js";
 import { attachmentsOfMessages, linkAttachments } from "./attachments.service.js";
 import { toRequesterMessage, type RequesterMessageView } from "./ticket-view.js";
@@ -86,6 +88,7 @@ export async function replyAsRequester(
 ): Promise<RequesterReplyResult> {
   const key = { clientMessageId: input.clientMessageId };
   let appended: HelpdeskMessageRow | { replay: HelpdeskMessageRow };
+  let ticketMove: TicketMove | null = null;
   try {
     appended = await inRequesterTransaction(async (tx) => {
       if (!(await lockConversation(tx, conversation.id))) throw NOT_FOUND();
@@ -101,6 +104,7 @@ export async function replyAsRequester(
       if (moved.kind === "refused") {
         throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
       }
+      ticketMove = moveOf(moved);
       const { message } = await appendMessageInTransaction(tx, {
         conversationId: conversation.id,
         kind: "TEXT",
@@ -129,6 +133,8 @@ export async function replyAsRequester(
 
   // After the commit, as every append publishes; a failed publish is the sweep's.
   await publishAndMark(appended);
+  await publishTicketChanged(conversation.id, { moved: ticketMove });
+  await noticeAppended(appended, now);
   const visible = await findPublicMessage(conversation.id, appended.id);
   const [message] = await viewsOf(conversation, [visible!]);
   return { message: message!, created: true };
@@ -143,14 +149,16 @@ export async function solveAsRequester(
   conversation: RequesterTicketRow,
   now: Date = new Date(),
 ): Promise<void> {
-  await inRequesterTransaction(async (tx) => {
+  const ticketMove = await inRequesterTransaction(async (tx) => {
     if (!(await lockConversation(tx, conversation.id))) throw NOT_FOUND();
     const moved = await applyTicketEvent(tx, conversation.id, { type: "requester_solved" }, now);
     if (!moved) throw NOT_FOUND();
     if (moved.kind === "refused") {
       throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
     }
+    return moveOf(moved);
   });
+  await publishTicketChanged(conversation.id, { moved: ticketMove });
 }
 
 /** Raise the requester's read place, held to what exists. The place after it. */

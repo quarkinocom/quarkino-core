@@ -17,11 +17,13 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       // The conversation is the organisation's record of what it was asked and
       // what it answered; the person stops being named in it.
       erase: "detach",
-      columns: ["requesterName", "requesterPhone", "requesterLocale"],
+      // `lastPreview` is up to 140 characters of the last public message, which
+      // may be what the person wrote (#182 C12); the next message rewrites it.
+      columns: ["requesterName", "requesterPhone", "requesterLocale", "lastPreview"],
       // NOT NULL in effect: a CHECK wants a requester, so the address becomes
       // the account row's own non-routable tombstone rather than null.
       replace: { requesterEmail: "@tombstone" },
-      note: "a guest's conversation names an address and no account; it is not reached by an account's erasure. `assigneeId` and `createdById` name operators, who acted.",
+      note: "a guest's conversation names an address and no account; an account reaches it in its copy and its erasure only by an address it PROVED (#182 C12, F-089), the erasure step naming the account on it so this detach takes it. `assigneeId` and `createdById` name operators, who acted.",
     },
     merge: "moves",
     mergeColumns: ["requesterUserId"],
@@ -42,6 +44,13 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
         "Helpdesk conversations closed longer ago than the retention window, with their messages, " +
         "read states and participants. An open conversation has no `closedAt` and is never taken.",
       settingKey: "helpdesk_retention_days",
+      // A message's files are `Attachment` rows no cascade reaches (#182 C12):
+      // the helpdesk's executor deletes exactly these rows with their files.
+      // Imported when first run, so the registries' light half loads no storage.
+      execute: async (cutoff) =>
+        (await import("../../services/helpdesk/lifecycle/retention.js")).purgeClosedConversations(
+          cutoff,
+        ),
     },
   }),
   defineModel({
@@ -62,8 +71,11 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       },
       note: "what the person wrote as the requester becomes empty and stops naming them; the row and both sequence numbers stay, so the thread keeps its shape. Internal notes are not exported.",
     },
-    merge: "moves",
-    mergeColumns: ["authorUserId"],
+    // #182 C12 (D-011 §4.9): only what the absorbed account wrote as the
+    // requester moves; a reply it wrote as an operator stays its own.
+    merge: { step: "helpdesk.requester_messages" },
+    mergeBecause:
+      "one column names both a requester and an operator: what the absorbed account wrote as the requester moves with its conversations, and what it wrote as an operator stays, the act of the person who answered.",
     retention: retained(
       "a message of a conversation. It has no lifetime of its own: it cascades with the " +
         "conversation, which is what retention ages.",
@@ -196,7 +208,7 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       // no requester at all, which the database refuses.
       erase: "detach",
       columns: ["externalId", "name", "email", "phone", "locale", "ipHash", "userAgent"],
-      note: "the row stays as a nameless browser until retention takes it, 30 days after no conversation names it. Its token hash is a random value's and identifies nobody. A conversation held only through the visitor names no account and is not reached by an account's erasure or export (the guest gap, #182 C12).",
+      note: "the row stays as a nameless browser until retention takes it, 30 days after no conversation names it. Its token hash is a random value's and identifies nobody; the erasure step replaces it with another nobody holds and stamps `revokedAt`, so the browser that kept the token reads none of its threads again (#182 C12). A conversation held only through the visitor names no account until linking stamps it (D2).",
     },
     merge: "moves",
     retention: purgeable(
@@ -247,7 +259,7 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       reason:
         "a credential for one conversation: an address and the digest of a token. The conversation it opens is the record of what the guest asked and was told; a copy of the link itself would hand a person a digest that opens nothing.",
       erase: "delete",
-      note: "the token is never stored, only its SHA-256. A guest's conversation names an address and no account, and is not reached by an account's erasure or export (the guest gap, #182 C12); its links are, by the address.",
+      note: "the token is never stored, only its SHA-256. A link to the account's address is deleted here; one sent to a proved address written differently (another case) is revoked by the erasure step after the commit (#182 C12).",
     },
     retention: purgeable(
       "a guest's credential for one conversation. It opens nothing after it expires, so it is kept " +
@@ -264,5 +276,39 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       // A purged conversation takes its links with it.
       cascadesFrom: [{ job: "helpdesk_conversations", relation: "conversation" }],
     },
+  }),
+  defineModel({
+    model: "HelpdeskDepartmentSettings",
+    // Its own `organization_id`, held to its department's by the two-column key (#182 C8).
+    scope: scoped(),
+    personalData: NO,
+    retention: retained(
+      "how a department routes its helpdesk queue: configuration, not a record of anybody. It " +
+        "goes with its department, by cascade.",
+    ),
+  }),
+  defineModel({
+    model: "HelpdeskCannedReply",
+    // #182 C11 (`ticketing-technical.md` §2.10): per organisation, always.
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      // A personal reply is its owner's; a shared one names nobody.
+      link: { by: "column", via: "ownerUserId" },
+      export: "none",
+      reason:
+        "an operator's working text for one organisation's helpdesk, kept by the organisation for its desk; it says nothing about the operator beyond that they wrote it.",
+      // Their personal replies go with them; shared ones have no owner to reach.
+      erase: "delete",
+      note: "`createdById` names the operator who wrote a shared reply, who acted for the organisation; it is set null when the account goes.",
+    },
+    merge: "stays",
+    mergeBecause:
+      "a shortcut is unique per operator per organisation, so re-pointing the absorbed account's personal replies would collide with the survivor's own; they are a working tool, and stay with the account that wrote them.",
+    retention: retained(
+      "an organisation's canned replies: configuration of its desk, not a record of anybody. A " +
+        "personal one goes with its owner's account, a team's with the team, all of them with the " +
+        "organisation, by cascade.",
+    ),
   }),
 ]);

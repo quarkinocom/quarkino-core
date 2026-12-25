@@ -48,7 +48,7 @@ describe("syncNotificationEvents (M10 T10.4)", () => {
   it("routes the lead notification to the ADMIN audience", async () => {
     await syncNotificationEvents(prisma);
     const lead = await prisma.notificationEventChannel.findFirst({
-      where: { eventKey: "form.lead_notification" },
+      where: { eventKey: "form.lead_notification", channelKind: "email" },
     });
     expect(lead?.audience).toBe("ADMIN");
   });
@@ -111,8 +111,10 @@ describe("syncNotificationEvents (M10 T10.4)", () => {
       where: { key: "account.welcome" },
       data: { isEnabled: false },
     });
+    // One row named by its kind and locale: an event with several channels has a
+    // template for each, and the read back must be the row the edit wrote.
     const tpl = await prisma.notificationTemplate.findFirst({
-      where: { eventKey: "account.welcome" },
+      where: { eventKey: "account.welcome", channelKind: "email", audience: "USER", locale: "en" },
     });
     await prisma.notificationTemplate.update({
       where: { id: tpl!.id },
@@ -124,7 +126,7 @@ describe("syncNotificationEvents (M10 T10.4)", () => {
     const event = await prisma.notificationEvent.findUnique({ where: { key: "account.welcome" } });
     expect(event?.isEnabled).toBe(false); // toggle survived
     const after = await prisma.notificationTemplate.findFirst({
-      where: { eventKey: "account.welcome" },
+      where: { eventKey: "account.welcome", channelKind: "email", audience: "USER", locale: "en" },
     });
     expect(after?.subject).toBe("Bespoke welcome"); // edit survived
     expect(after?.body).toBe("<p>custom</p>");
@@ -133,7 +135,7 @@ describe("syncNotificationEvents (M10 T10.4)", () => {
   it("refreshes a NON-customized template to the current default on re-sync", async () => {
     await syncNotificationEvents(prisma);
     const tpl = await prisma.notificationTemplate.findFirst({
-      where: { eventKey: "order.delivered" },
+      where: { eventKey: "order.delivered", channelKind: "email", audience: "USER", locale: "en" },
     });
     // Simulate a stale default still marked non-customized.
     await prisma.notificationTemplate.update({
@@ -144,7 +146,7 @@ describe("syncNotificationEvents (M10 T10.4)", () => {
     await syncNotificationEvents(prisma);
 
     const after = await prisma.notificationTemplate.findFirst({
-      where: { eventKey: "order.delivered" },
+      where: { eventKey: "order.delivered", channelKind: "email", audience: "USER", locale: "en" },
     });
     expect(after?.subject).toContain("delivered"); // reset to the definition default
   });

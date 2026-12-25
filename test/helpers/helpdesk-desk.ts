@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { appendMessage } from "../../src/services/helpdesk/core/message.service.js";
-import { asOperatorIn, type GrantableCapability } from "./actors.js";
+import { asAdmin, asOperatorIn, type GrantableCapability } from "./actors.js";
 import { prisma } from "./db.js";
 
 /**
@@ -41,6 +41,17 @@ export async function operator(
   return actor;
 }
 
+/**
+ * An operator of the instance itself: `grants` held globally, acting at the
+ * root (no `X-Organization`). Only here does `helpdesk:oversee@all_orgs` reach
+ * every organisation; held through an organisation's role it is that
+ * organisation's `oversee` (#182 T1).
+ */
+export async function rootOperator(app: FastifyInstance, grants: readonly GrantableCapability[]) {
+  const actor = await asAdmin(app, grants);
+  return { ...actor, headers: { cookie: actor.cookie } };
+}
+
 export interface ConversationOver {
   departmentId?: string | null;
   assigneeId?: string | null;
@@ -67,6 +78,69 @@ export function conversation(organizationId: string, over: ConversationOver = {}
       ...(over.tags ? { tags: over.tags } : {}),
     },
   });
+}
+
+/**
+ * `userId` accepted an invitation into `organizationId`: the invitation, spent
+ * by them, and the ACTIVE membership it left. The tie an organisation's
+ * operator may open a ticket on (#182 T1); a bare membership row is not one.
+ */
+export async function acceptedMember(organizationId: string, userId: string) {
+  await prisma.organizationInvitation.create({
+    data: {
+      organizationId,
+      email: `inv-${unique()}@x.test`,
+      tokenHash: crypto.randomUUID(),
+      expiresAt: new Date(Date.now() + 86_400_000),
+      acceptedAt: new Date(),
+      acceptedByUserId: userId,
+    },
+  });
+  await prisma.membership.create({ data: { userId, organizationId } });
+}
+
+/** `userId` wrote, as the requester, in a conversation of `organizationId`: the other tie. */
+export async function wroteIn(organizationId: string, userId: string) {
+  const c = await conversation(organizationId, { requesterUserId: userId });
+  await appendMessage({
+    conversationId: c.id,
+    kind: "TEXT",
+    visibility: "PUBLIC",
+    author: { type: "REQUESTER", userId },
+    body: "Hello",
+    channel: "portal",
+  });
+  return c;
+}
+
+/**
+ * What C7's intake writes when `userId`, signed in, sends `organizationId`'s
+ * contact form as `contactName` (`ticketFromFormSubmission`): the conversation
+ * under the name they gave, no address of the account's, and their first
+ * message as the requester, through the real append (which publishes it).
+ * Written here rather than through the form store, which the desk's
+ * composition (the helpdesk alone) does not have. Answers the conversation's id.
+ */
+export async function formTicket(organizationId: string, userId: string, contactName: string) {
+  const c = await prisma.helpdeskConversation.create({
+    data: {
+      organizationId,
+      channel: "form",
+      externalThreadId: crypto.randomUUID(),
+      requesterUserId: userId,
+      requesterName: contactName,
+      requesterLocale: "en",
+    },
+  });
+  await appendMessage({
+    conversationId: c.id,
+    kind: "TEXT",
+    visibility: "PUBLIC",
+    author: { type: "REQUESTER", userId },
+    body: "Topic: Where is my parcel?",
+    channel: "form",
+  });
+  return c.id;
 }
 
 /** Write `n` messages through the real append: odd ones from the requester, even ones notes. */

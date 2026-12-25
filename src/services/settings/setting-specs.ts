@@ -1098,6 +1098,44 @@ export function settingSpecs(): SettingSpec[] {
       value: true,
       isPublic: false,
     },
+    // #182 C10 (D-011 §7.3), last so no setting above moves: how long an
+    // agent's answer waits before the requester is emailed about it. Answers
+    // inside the wait share one email, and none is sent for what the requester
+    // has read meanwhile. Per organisation, as each runs its own helpdesk.
+    {
+      key: "helpdesk_email_delay_seconds",
+      group: "helpdesk",
+      label: "Seconds an agent's answer waits before the requester is emailed",
+      type: "NUMBER",
+      value: 120,
+      config: { integer: true, min: 0, max: 3600 },
+      isPublic: false,
+    },
+    // #182 C11 (`ticketing-product.md` §6, §8.2), last so no setting above
+    // moves: how long a solved ticket waits for its requester before the
+    // `helpdesk.auto-close` job closes it for good. Per organisation, as each
+    // runs its own helpdesk.
+    {
+      key: "helpdesk_auto_close_days",
+      group: "helpdesk",
+      label: "Days a solved helpdesk ticket stays reopenable before it is closed",
+      type: "NUMBER",
+      value: 4,
+      config: { integer: true, min: 1, max: 365 },
+      isPublic: false,
+    },
+    // #182 C11: how long a pending ticket waits for its requester's answer
+    // before `helpdesk.pending-auto-solve` marks it solved and tells them. 0
+    // switches it off. Per organisation.
+    {
+      key: "helpdesk_pending_auto_solve_days",
+      group: "helpdesk",
+      label: "Days a pending helpdesk ticket waits for an answer before it is solved (0: never)",
+      type: "NUMBER",
+      value: 7,
+      config: { integer: true, min: 0, max: 365 },
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }
