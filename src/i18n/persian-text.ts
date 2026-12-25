@@ -37,7 +37,7 @@ function prose(message: string): string {
 
 /** Whether a Latin token is technical: a path, a code, an acronym, a name with case or digits. */
 function isTechnical(token: string): boolean {
-  return /[._:/=\[\]@0-9\-]/.test(token) || /[A-Z]/.test(token);
+  return /[._:/=[\]@0-9-]/.test(token) || /[A-Z]/.test(token);
 }
 
 /**
@@ -46,10 +46,10 @@ function isTechnical(token: string): boolean {
  */
 export function persianProblem(message: string): string | null {
   const text = prose(message);
-  const latin = text.match(/[A-Za-z][A-Za-z0-9._:/=\[\]@\-]*/g) ?? [];
+  const latin = text.match(/[A-Za-z][A-Za-z0-9._:/=[\]@-]*/g) ?? [];
   if (!PERSIAN.test(text) && latin.length > 0) return "no Persian in it";
   const words = latin
-    .map((token) => token.replace(/[.:\-]+$/, ""))
+    .map((token) => token.replace(/[.:-]+$/, ""))
     .filter((token) => !isTechnical(token) && !WORDS_THAT_STAY.has(token));
   return words.length > 0 ? `English left in it: ${[...new Set(words)].join(", ")}` : null;
 }
