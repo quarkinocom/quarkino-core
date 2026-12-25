@@ -96,6 +96,8 @@ const RESOLVED_WRITERS: Readonly<Record<string, string>> = {
     "the realtime publisher (#182 C9), after the write committed: the state of the conversation " +
     "it changed, said only on that conversation's own topics, whose audiences admit a reader " +
     "through the same predicate; it answers no request",
+  "src/repositories/helpdesk/routing.repository.ts::countOpenOwned":
+    "C8's load count, reached by D6's transfer through `candidatesFor`: how many open conversations each candidate owns, a number that decides who may take the chat and is never answered to the caller",
   "src/repositories/helpdesk/chat-lifecycle.repository.ts::lockChatConversation":
     "D6's chat writes (end, transfer, convert, reopen): the row lock they decide under, on the id the handler resolved",
   "src/repositories/helpdesk/notify.repository.ts::findNoticeConversation":

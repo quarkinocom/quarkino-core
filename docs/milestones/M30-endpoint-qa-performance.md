@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**166 bundles · 1018 endpoints · 7 lanes.**
+**167 bundles · 1021 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 9       | 57        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 22      | 148       |
-| L6 commerce-back-office | 3        | 43      | 289       |
+| L6 commerce-back-office | 3        | 44      | 292       |
 | L7 platform-back-office | 3        | 63      | 372       |
 
 ---
@@ -1993,7 +1993,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 145 bundles, 861 endpoints
+## Phase 3 bundles — 146 bundles, 864 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -8934,6 +8934,49 @@ repeated here. On top of it, this bundle must show:
 2. A claim by hand between a pass's pick and its write wins; the pass assigns nothing.
 3. Presence lives in Redis with a 30 s life and never in the database.
 4. A member who may no longer work a conversation has it given back to its team's queue.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.251 — The helpdesk: a live chat's end, transfer and conversion to a ticket `effort:M` · deps: T30.6
+
+**Goal / why:** A chat session's life once an agent has it (#183 D6, livechat-technical §4.5-4.6). The scenario class is ONE LIVE SESSION: an end, a transfer, a conversion, a reopen and the idle sweep on one conversation queue on its row lock, and each must leave at most one session not ended and the conversation with one owner, or none. Three endpoints, under the floor of five, because the rest of a chat's life (the visitor's end, the reopen, the idle sweep) is services D3's widget routes and the worker call, not routes of their own.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document. No test file in the suite reaches any of them — this bundle writes the first.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-chat.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `POST /admin/helpdesk/conversations/{id}/convert-to-ticket`
+- [ ] `POST /admin/helpdesk/conversations/{id}/end`
+- [ ] `POST /admin/helpdesk/conversations/{id}/transfer`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. Two transfers of one chat by its agent at once: one moves it, the other is 409, proved by a rendezvous.
+2. A conversion racing an end leaves one ticket and the session ended once.
+3. The idle sweep re-reads under the lock: a visitor's message committed meanwhile keeps the chat going.
+4. A conversion copies no message: the ticket is the same conversation.
 
 **Definition of Done (DoD):**
 

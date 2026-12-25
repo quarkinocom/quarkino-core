@@ -1,11 +1,11 @@
 meta {
-  name: Set how a department's helpdesk queue is routed
+  name: Reply to the requester, or write an internal note
   type: http
-  seq: 23
+  seq: 15
 }
 
-put {
-  url: {{baseUrl}}/admin/helpdesk/departments/:id/settings
+post {
+  url: {{baseUrl}}/admin/helpdesk/conversations/:id/messages
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/helpdesk/departments/{id}/settings
+  POST /admin/helpdesk/conversations/{id}/messages
   Tier: authenticated-write · Auth: admin
 }

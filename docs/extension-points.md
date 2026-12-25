@@ -1586,6 +1586,9 @@ No entries yet.
 | `helpdesk.ticket.updated`                     | kernel |
 | `helpdesk.department_settings.updated`        | kernel |
 | `helpdesk.conversations.backstop_purged`      | kernel |
+| `helpdesk.chat.ended`                         | kernel |
+| `helpdesk.conversation.transferred`           | kernel |
+| `helpdesk.conversation.converted_to_ticket`   | kernel |
 
 ## `clientScopes`
 

@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 371 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 374 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -242,8 +242,12 @@ describe("the kernel's registry, through the slot", () => {
     //
     // #182 C12: + `helpdesk.conversations.backstop_purged`, appended after C8's. The 370
     // before it are held to C8's digest.
-    expect(values).toHaveLength(371);
-    expect(new Set(values).size).toBe(371);
+    //
+    // #183 D6: + `helpdesk.chat.ended`, `helpdesk.conversation.transferred` and
+    // `helpdesk.conversation.converted_to_ticket`, appended after C12's. The 371 before them
+    // are held to C12's digest.
+    expect(values).toHaveLength(374);
+    expect(new Set(values).size).toBe(374);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -367,8 +371,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 370).join("\n")).digest("hex")).toBe(
       "f03b844dc4a008c9356bd785fca4dad6911fab8b49d6bd01d09fbfcf5f728d07",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 371).join("\n")).digest("hex")).toBe(
       "d5dee01b20d3beadbac2491480e289ab09cb49f9554e9859bce9cd4c51cda1b3",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "acf2c848354af591365fd823b847512894b201dc2e7e423ed43aca294c26731c",
     );
   });
 

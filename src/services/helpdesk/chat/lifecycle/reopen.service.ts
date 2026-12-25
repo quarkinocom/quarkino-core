@@ -80,7 +80,7 @@ export async function reopenChatInTransaction(
   const live = await lockLiveSession(tx, conversationId);
   if (live) return { kind: "live", created: false, session: live, settle: NOTHING };
 
-  const last = await latestSession(tx, conversationId);
+  const last = await latestSession(tx, conversation.organizationId, conversationId);
   if (!last?.endedAt) return { kind: "refused", reason: "not_chat" };
   const { reopenMs } = await chatTimingsOf(conversation.organizationId);
   if (now.getTime() - last.endedAt.getTime() >= reopenMs) {

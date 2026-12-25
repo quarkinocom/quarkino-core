@@ -134,7 +134,7 @@ async function closeEnded(conversationId: string, timings: ChatTimings, now: Dat
     const conversation = await lockChatConversation(tx, conversationId);
     if (!conversation?.isOpen || conversation.hasTicket) return false;
     if (await lockLiveSession(tx, conversationId)) return false;
-    const endedAt = await lastChatEndedAt(tx, conversationId);
+    const endedAt = await lastChatEndedAt(tx, conversation.organizationId, conversationId);
     if (!endedAt || now.getTime() - endedAt.getTime() < timings.reopenMs) return false;
     await closeConversation(tx, conversationId, now);
     return true;

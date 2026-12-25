@@ -83,7 +83,7 @@ export async function convertChatToTicket(
       now,
       silent: true,
     });
-    const session = await latestSession(tx, visible.id);
+    const session = await latestSession(tx, conversation.organizationId, visible.id);
     const ticket = await openTicket(tx, {
       conversationId: visible.id,
       organizationId: conversation.organizationId,

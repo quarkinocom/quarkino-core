@@ -4463,4 +4463,31 @@ export const BUNDLES: BundleDef[] = [
       "A member who may no longer work a conversation has it given back to its team's queue.",
     ],
   },
+  {
+    id: "T30.251",
+    title: "The helpdesk: a live chat's end, transfer and conversion to a ticket",
+    lane: "L6",
+    phase: 3,
+    effort: "M",
+    areas: [],
+    ids: [
+      "POST /admin/helpdesk/conversations/{id}/end",
+      "POST /admin/helpdesk/conversations/{id}/transfer",
+      "POST /admin/helpdesk/conversations/{id}/convert-to-ticket",
+    ],
+    routes: ["src/routes/helpdesk/admin-chat.routes.ts"],
+    focus:
+      "A chat session's life once an agent has it (#183 D6, livechat-technical §4.5-4.6). The " +
+      "scenario class is ONE LIVE SESSION: an end, a transfer, a conversion, a reopen and the " +
+      "idle sweep on one conversation queue on its row lock, and each must leave at most one " +
+      "session not ended and the conversation with one owner, or none. Three endpoints, under the " +
+      "floor of five, because the rest of a chat's life (the visitor's end, the reopen, the idle " +
+      "sweep) is services D3's widget routes and the worker call, not routes of their own.",
+    extraAcs: [
+      "Two transfers of one chat by its agent at once: one moves it, the other is 409, proved by a rendezvous.",
+      "A conversion racing an end leaves one ticket and the session ended once.",
+      "The idle sweep re-reads under the lock: a visitor's message committed meanwhile keeps the chat going.",
+      "A conversion copies no message: the ticket is the same conversation.",
+    ],
+  },
 ];

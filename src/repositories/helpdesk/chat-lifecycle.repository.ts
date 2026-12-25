@@ -111,9 +111,13 @@ export async function lockLiveSession(
 }
 
 /** The conversation's latest session, whatever its state, or null when it never had one. */
-export function latestSession(tx: Tx, conversationId: string): Promise<ChatSessionRow | null> {
+export function latestSession(
+  tx: Tx,
+  organizationId: string,
+  conversationId: string,
+): Promise<ChatSessionRow | null> {
   return tx.helpdeskChatSession.findFirst({
-    where: { conversationId },
+    where: { conversationId, ...whereForOrg("own_org", organizationId) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: SESSION_COLUMNS,
   });
@@ -232,9 +236,13 @@ export function insertChatSession(tx: Tx, data: NewSessionData): Promise<ChatSes
 }
 
 /** When the conversation's last chat session ended, or null when none has. */
-export async function lastChatEndedAt(tx: Tx, conversationId: string): Promise<Date | null> {
+export async function lastChatEndedAt(
+  tx: Tx,
+  organizationId: string,
+  conversationId: string,
+): Promise<Date | null> {
   const row = await tx.helpdeskChatSession.aggregate({
-    where: { conversationId },
+    where: { conversationId, ...whereForOrg("own_org", organizationId) },
     _max: { endedAt: true },
   });
   return row._max.endedAt;

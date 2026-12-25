@@ -1,11 +1,11 @@
 meta {
-  name: Declare the caller ONLINE, AWAY or OFFLINE
+  name: Do one thing to many conversations, one result per id
   type: http
-  seq: 24
+  seq: 23
 }
 
-put {
-  url: {{baseUrl}}/admin/helpdesk/me/status
+post {
+  url: {{baseUrl}}/admin/helpdesk/conversations/bulk
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/helpdesk/me/status
+  POST /admin/helpdesk/conversations/bulk
   Tier: authenticated-write · Auth: admin
 }
