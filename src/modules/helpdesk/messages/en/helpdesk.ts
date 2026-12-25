@@ -86,6 +86,8 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.visitor_not_found": "Visitor not found.",
   "helpdesk.ban_invalid": "Some of this ban's details need your attention.",
   "helpdesk.ban_expiry_past": "Choose an end in the future, or leave it empty to ban until lifted.",
+  "helpdesk.ban_address_needs_end":
+    "A ban of an address or a network must end, within 30 days: choose 1 hour, 1 day, 1 week or 30 days. Many people can share one address.",
   "helpdesk.ban_address_unknown":
     "This visitor's address was not recorded, so it cannot be banned. Ban the visitor alone.",
 };

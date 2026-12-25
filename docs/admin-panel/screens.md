@@ -867,10 +867,12 @@ site's `externalId`, or "an anonymous visitor"), what it `covers`, its `reason`,
 ban form is `POST /admin/helpdesk/bans { visitorId, covers, expiresAt?, reason? }`, with `covers` a
 choice of three: **this visitor** (`visitor`), **and the address it last came from** (`address`),
 **and its whole network** (`bucket`: an IPv6 /64, or one IPv4 address). Warn on the last two that a
-shared address (an office, a mobile carrier) bans everybody behind it, and offer an end date: a
-week is a good default. Say that the visitor is **never told**: their chat simply stops working, as
-if it had expired. A 422 `helpdesk.ban_invalid` names `expiresAt` (in the past) or `covers` (no
-address recorded for this visitor: ban the visitor alone). **Lift** is `DELETE …/bans/{id}`, from
+shared address (an office, a mobile carrier) bans everybody behind it. For those two the end is
+required and at most 30 days ahead: offer **1 hour, 1 day, 1 week, 30 days** (a week preselected),
+never an empty date field; only **this visitor** may also be **until lifted**. Say that the visitor is **never told**: their chat simply stops working, as
+if it had expired. A 422 `helpdesk.ban_invalid` names `expiresAt` (in the past, or missing or past 30 days
+on an address or network ban) or `covers` (no address recorded for this visitor: ban the visitor
+alone). **Lift** is `DELETE …/bans/{id}`, from
 the next request; a 404 `helpdesk.ban_not_found` means somebody lifted it already: reload. No
 address is ever shown: the core keeps none.
 

@@ -44,7 +44,10 @@ themselves. Erasing the visitor still deletes its bans.
 settings, acting in their organisation.
 
 1. They ban the visitor → `POST /admin/helpdesk/bans` with `visitorId`, and optionally `covers`
-   (`visitor`, `address`, `bucket`), `reason` and `expiresAt` → 201 `{ ban }`.
+   (`visitor`, `address`, `bucket`), `reason` and `expiresAt` → 201 `{ ban }`. An `address` or
+   `bucket` ban needs an `expiresAt` at most 30 days ahead (the screen offers 1 hour, 1 day, 1 week
+   and 30 days): an address is shared, often by thousands behind a carrier's NAT, and moves on. Only
+   a visitor's own ban may stand until lifted.
 2. They see it listed → `GET /admin/helpdesk/bans` → `{ bans, total, page, pageSize }`, newest first,
    `state=active|expired` and `visitorId` narrowing it.
 
@@ -58,13 +61,14 @@ ban reaches them all.
 
 **If, and else.**
 
-| What is different                                          | Answer                                                 | What the person sees       | Next                  |
-| ---------------------------------------------------------- | ------------------------------------------------------ | -------------------------- | --------------------- |
-| The visitor is another organisation's, or missing          | 404 `helpdesk.visitor_not_found`                       | Not found                  | —                     |
-| `expiresAt` is not ahead                                   | 422 `helpdesk.ban_invalid`, `details.fields.expiresAt` | The date marked            | Pick a later one      |
-| `address` or `bucket`, and the visitor has no digest of it | 422 `helpdesk.ban_invalid`, `details.fields.covers`    | The choice marked          | Ban the visitor alone |
-| An unknown `covers`, an unknown field                      | 400 `REQUEST_VALIDATION`                               | A client bug               | —                     |
-| No `helpdesk:moderate`                                     | 403                                                    | No Bans tab, no Ban action | Ask for it            |
+| What is different                                              | Answer                                                                                    | What the person sees                 | Next                   |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------ | ---------------------- |
+| The visitor is another organisation's, or missing              | 404 `helpdesk.visitor_not_found`                                                          | Not found                            | —                      |
+| `expiresAt` is not ahead                                       | 422 `helpdesk.ban_invalid`, `details.fields.expiresAt`                                    | The date marked                      | Pick a later one       |
+| `address` or `bucket` with no `expiresAt`, or one past 30 days | 422 `helpdesk.ban_invalid`, `details.fields.expiresAt` (`helpdesk.ban_address_needs_end`) | The end marked: an address is shared | Pick 1 hour to 30 days |
+| `address` or `bucket`, and the visitor has no digest of it     | 422 `helpdesk.ban_invalid`, `details.fields.covers`                                       | The choice marked                    | Ban the visitor alone  |
+| An unknown `covers`, an unknown field                          | 400 `REQUEST_VALIDATION`                                                                  | A client bug                         | —                      |
+| No `helpdesk:moderate`                                         | 403                                                                                       | No Bans tab, no Ban action           | Ask for it             |
 
 **What else changes.** `helpdesk.visitor.banned` in the audit log, with the ban's id, what it
 covers, its expiry and whether a reason was written; never the reason, the address or a digest.

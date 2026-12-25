@@ -65,7 +65,12 @@ async function ban(
   headers: Record<string, string>,
   body: { visitorId: string; covers?: string; expiresAt?: string },
 ) {
-  const res = await app.inject({ method: "POST", url: BANS, headers, payload: body });
+  // An address or /64 ban always ends, within 30 days: a day, unless the test says.
+  const payload =
+    body.covers && body.covers !== "visitor" && body.expiresAt === undefined
+      ? { ...body, expiresAt: new Date(Date.now() + 86_400_000).toISOString() }
+      : body;
+  const res = await app.inject({ method: "POST", url: BANS, headers, payload });
   if (res.statusCode !== 201) throw new Error(`ban not made: ${res.statusCode} ${res.body}`);
   return res.json().ban as { id: string };
 }

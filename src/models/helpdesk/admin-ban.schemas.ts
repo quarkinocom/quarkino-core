@@ -22,6 +22,14 @@ export const BAN_COVERS = ["visitor", "address", "bucket"] as const;
 export type BanCovers = (typeof BAN_COVERS)[number];
 /** Where a ban stands. */
 export const BAN_STATES = ["active", "expired"] as const;
+/**
+ * The longest an address or /64 ban may stand, in days (#183 D9). An address
+ * is shared (a carrier's NAT puts thousands, a mobile operator a whole city,
+ * behind a few) and is handed to somebody else later, so a ban of one always
+ * ends; a visitor's own ban may stand until lifted.
+ */
+export const ADDRESS_BAN_MAX_DAYS = 30;
+
 /** The longest reason an operator writes. */
 export const BAN_REASON_MAX = 500;
 
@@ -35,7 +43,8 @@ const coversSchema = {
     "widget's site user, every browser of theirs). `address`: also the one address the visitor " +
     "last came from, whoever comes from it. `bucket`: also every address of that address's " +
     "bucket, an IPv6 /64 (one person's or one household's whole range) or an IPv4 address. A " +
-    "shared address (an office, a carrier's NAT) bans everybody behind it.",
+    "shared address (an office, a carrier's NAT) bans everybody behind it, so `address` and " +
+    "`bucket` need an `expiresAt` at most 30 days ahead.",
 } as const;
 
 const banSchema = {
@@ -136,7 +145,12 @@ export const createBanBodySchema = {
     expiresAt: {
       type: "string",
       format: "date-time",
-      description: "When it ends by itself; in the future. Absent: until lifted.",
+      description:
+        "When it ends by itself; in the future. Absent: until lifted, for `covers: visitor` only. " +
+        "With `address` or `bucket` it is required and at most 30 days ahead " +
+        "(`helpdesk.ban_address_needs_end` otherwise): one address is shared by everybody behind " +
+        "a carrier's NAT, often thousands, and is handed to somebody else later, so a ban of one " +
+        "always ends. A screen offers 1 hour, 1 day, 1 week and 30 days for those, not an empty date.",
     },
   },
 } as const;

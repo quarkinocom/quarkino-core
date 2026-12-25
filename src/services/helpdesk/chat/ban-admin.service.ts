@@ -1,6 +1,10 @@
 import type { FastifyBaseLogger } from "fastify";
 import type { Prisma } from "../../../generated/prisma/client.js";
-import { banListContract, type BanCovers } from "../../../models/helpdesk/admin-ban.schemas.js";
+import {
+  ADDRESS_BAN_MAX_DAYS,
+  banListContract,
+  type BanCovers,
+} from "../../../models/helpdesk/admin-ban.schemas.js";
 import {
   banStateWhere,
   deleteOrganizationBan,
@@ -123,6 +127,14 @@ export async function createBan(
   const expiresAt = input.expiresAt !== undefined ? new Date(input.expiresAt) : null;
   if (expiresAt !== null && !(expiresAt.getTime() > now.getTime())) {
     fields.expiresAt = "helpdesk.ban_expiry_past";
+  } else if (
+    covers !== "visitor" &&
+    (expiresAt === null ||
+      expiresAt.getTime() > now.getTime() + ADDRESS_BAN_MAX_DAYS * 24 * 60 * 60 * 1000)
+  ) {
+    // An address is shared (a carrier's NAT puts thousands behind one) and moves on:
+    // a ban of one, or of its /64, always ends, and within 30 days.
+    fields.expiresAt = "helpdesk.ban_address_needs_end";
   }
   const addressHash = covers === "address" ? visitor.ipHash : null;
   const bucketHash = covers === "bucket" ? visitor.bucketHash : null;

@@ -45,7 +45,11 @@ async function bannedWorld() {
     method: "POST",
     url: BANS,
     headers: mod.headers,
-    payload: { visitorId: v.visitorId, covers: "address" },
+    payload: {
+      visitorId: v.visitorId,
+      covers: "address",
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    },
   });
   return { org, w, mod, ip, v, ban: made.json().ban as { id: string } };
 }

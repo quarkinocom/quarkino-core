@@ -11,6 +11,7 @@ const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
 const { setFeature } = await import("../../../helpers/features.js");
 const { BANS, DESK_MODULES, auditOf, operator } = await import("../../../helpers/helpdesk-desk.js");
+const { enHelpdesk } = await import("../../../../src/modules/helpdesk/messages/en/helpdesk.js");
 const { organization, prefix64, visitorOf, widget } =
   await import("../../../helpers/helpdesk-widget.js");
 const { resetWidgetCachesForTests } =
@@ -99,7 +100,11 @@ describe("POST /admin/helpdesk/bans — ban a widget visitor", () => {
     expect(stored).toMatchObject({ addressHash: null, bucketHash: null });
 
     const address = (
-      await create(mod.headers, { visitorId: v.visitorId, covers: "address" })
+      await create(mod.headers, {
+        visitorId: v.visitorId,
+        covers: "address",
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      })
     ).json().ban;
     const visitor = await prisma.helpdeskVisitor.findUniqueOrThrow({ where: { id: v.visitorId } });
     expect(await prisma.helpdeskBan.findUniqueOrThrow({ where: { id: address.id } })).toMatchObject(
@@ -145,13 +150,55 @@ describe("POST /admin/helpdesk/bans — ban a widget visitor", () => {
     });
     for (const covers of ["address", "bucket"]) {
       const res = expectError(
-        await create(mod.headers, { visitorId: bare.id, covers }),
+        await create(mod.headers, {
+          visitorId: bare.id,
+          covers,
+          expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        }),
         422,
         "VALIDATION_FAILED",
       );
-      expect(res.details?.fields).toMatchObject({ covers: expect.any(String) });
+      expect(res.details?.fields).toEqual({ covers: enHelpdesk["helpdesk.ban_address_unknown"] });
     }
     expect(await prisma.helpdeskBan.count()).toBe(0);
+  });
+
+  it("🔒 S8 422 · validation — an address or a /64 ban needs an end at most 30 days ahead; a visitor's may be open-ended", async () => {
+    const { mod, v } = await world();
+    const DAY = 24 * 60 * 60 * 1000;
+    const ahead = (ms: number) => new Date(Date.now() + ms).toISOString();
+    for (const covers of ["address", "bucket"]) {
+      for (const [what, expiresAt] of [
+        ["no end", undefined],
+        ["an end past 30 days", ahead(30 * DAY + 60_000)],
+      ] as const) {
+        const res = await create(mod.headers, {
+          visitorId: v.visitorId,
+          covers,
+          ...(expiresAt ? { expiresAt } : {}),
+        });
+        expect(
+          res.statusCode,
+          `a ${covers} ban with ${what} must be refused: a shared address (a carrier's NAT) would stay banned for everybody behind it: ${res.body}`,
+        ).toBe(422);
+        const err = expectError(res, 422, "VALIDATION_FAILED");
+        expect(err.key).toBe("helpdesk.ban_invalid");
+        expect(err.details?.fields).toEqual({
+          expiresAt: enHelpdesk["helpdesk.ban_address_needs_end"],
+        });
+      }
+    }
+    expect(await prisma.helpdeskBan.count(), "a refused ban was written").toBe(0);
+
+    const month = await create(mod.headers, {
+      visitorId: v.visitorId,
+      covers: "address",
+      expiresAt: ahead(30 * DAY - 60_000),
+    });
+    expect(month.statusCode, `an address ban for 30 days is allowed: ${month.body}`).toBe(201);
+    const open = await create(mod.headers, { visitorId: v.visitorId, covers: "visitor" });
+    expect(open.statusCode, `a visitor's own ban may be open-ended: ${open.body}`).toBe(201);
+    expect(open.json().ban.expiresAt).toBeNull();
   });
 
   it("S5 400 · validation — an unknown cover, an unknown field, no visitor", async () => {
