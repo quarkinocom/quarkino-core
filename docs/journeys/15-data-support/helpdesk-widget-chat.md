@@ -107,7 +107,8 @@ widget drops its token when the person signs out** (the client note in
 one's anonymous chats.
 
 **What else changes.** The first message is published to the thread's subscribers; a ticket opened
-offline sends its acknowledgement; a chat asks routing. A message in a chat notifies nobody by
+offline by a visitor naming no account is acknowledged by the guest-link email (the ticket's number
+and the link, nothing the visitor typed), and an account's by its inbox; a chat asks routing. A message in a chat notifies nobody by
 email (the operator is in the chat); one on a ticket follows the ticket's notifications.
 
 ### J3. The chat ends, and they rate it
@@ -125,17 +126,18 @@ email (the operator is in the chat); one on a ticket follows the ticket's notifi
 
 **If, and else.**
 
-| What is different                                                      | Answer                                            | What they see                     | Next           |
-| ---------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------- | -------------- |
-| The chat already ended                                                 | 200, as it stands                                 | The ended chat                    | Rate it        |
-| The conversation is a ticket                                           | 409 `helpdesk.not_a_chat`                         | Nothing to end                    | None           |
-| Rating before the end                                                  | 409 `helpdesk.chat_not_ended`                     | The rating hidden                 | End it first   |
-| Rating twice                                                           | 409 `helpdesk.already_rated`                      | The rating given                  | None           |
-| The widget offers no rating, no files or no transcript                 | 403 `helpdesk.widget_feature_off`                 | The control hidden                | None           |
-| No address known and none given                                        | 422 `email`: `helpdesk.transcript_email_required` | The email field                   | Give it        |
-| The conversation names an account that has no email address            | 422 `helpdesk.transcript_account_no_email`        | "Add an address to your account"  | Add one        |
-| An address other than the one kept                                     | 409 `helpdesk.transcript_address_fixed`           | "We send to the address you gave" | Leave it empty |
-| A second transcript of the conversation within the hour; a sixth a day | 429 `helpdesk.rate_limited`                       | "Try again later"                 | Wait           |
+| What is different                                                                                 | Answer                                            | What they see                          | Next                |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------- | ------------------- |
+| The chat already ended                                                                            | 200, as it stands                                 | The ended chat                         | Rate it             |
+| The conversation is a ticket                                                                      | 409 `helpdesk.not_a_chat`                         | Nothing to end                         | None                |
+| Rating before the end                                                                             | 409 `helpdesk.chat_not_ended`                     | The rating hidden                      | End it first        |
+| Rating twice                                                                                      | 409 `helpdesk.already_rated`                      | The rating given                       | None                |
+| The widget offers no rating, no files or no transcript                                            | 403 `helpdesk.widget_feature_off`                 | The control hidden                     | None                |
+| No address known and none given                                                                   | 422 `email`: `helpdesk.transcript_email_required` | The email field                        | Give it             |
+| The conversation names an account that has no email address                                       | 422 `helpdesk.transcript_account_no_email`        | "Add an address to your account"       | Add one             |
+| An address nobody proved (typed, or an account's unverified one) and no operator has answered yet | 409 `helpdesk.transcript_awaits_answer`           | "Available once the team has answered" | Wait for the answer |
+| An address other than the one kept                                                                | 409 `helpdesk.transcript_address_fixed`           | "We send to the address you gave"      | Leave it empty      |
+| A second transcript of the conversation within the hour; a sixth a day                            | 429 `helpdesk.rate_limited`                       | "Try again later"                      | Wait                |
 
 **What else changes.** Ending writes an internal `chat_ended` event to the thread, closes the
 session (with its `endedBy`), marks it missed when no operator ever answered, and closes a

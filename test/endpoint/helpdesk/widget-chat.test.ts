@@ -834,3 +834,81 @@ describe("an account's transcript (#183 D3 review)", () => {
     expect(mail.notify).not.toHaveBeenCalled();
   });
 });
+
+describe("an address nobody proved (#183 D3 review)", () => {
+  it("🔒 a typed address gets no transcript before an operator has answered in the conversation", async () => {
+    const { w, v, id } = await aChat();
+    const url = `${base(w)}/conversations/${id}/transcript`;
+    const early = await widgetCall(
+      app,
+      "POST",
+      url,
+      { token: v.token },
+      { email: "x@example.test" },
+    );
+    expect(early.statusCode, "an unproved address must wait for an operator's answer").toBe(409);
+    expect(expectError(early, 409, "CONFLICT").key).toBe("helpdesk.transcript_awaits_answer");
+    expect(mail.notify).not.toHaveBeenCalled();
+    // Nothing was kept or counted by the refusal: once answered, the same request goes.
+    await agentSays(id);
+    const later = await widgetCall(
+      app,
+      "POST",
+      url,
+      { token: v.token },
+      { email: "x@example.test" },
+    );
+    expect(later.statusCode, later.body).toBe(202);
+  });
+
+  it("an account's proved address needs no answer first", async () => {
+    const org = await organization();
+    const w = await widget(org.id, {
+      identityMode: "instance_session",
+      allowedOrigins: [SITE, OWN_PAGE],
+    });
+    const v = await visitorOf(app, w);
+    const person = await asUser(app);
+    const as = { token: v.token, origin: OWN_PAGE, cookie: person.cookie };
+    const { conversation } = await openChat(app, w, as);
+    const res = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations/${conversation.id}/transcript`,
+      as,
+      {},
+    );
+    expect(res.statusCode, res.body).toBe(202);
+  });
+
+  it("🔒 the offline acknowledgement carries the ticket's number and link, and nothing the visitor typed", async () => {
+    const w = await widget((await organization()).id, { offlineMode: "ticket" });
+    const v = await visitorOf(app, w);
+    const res = await widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations`,
+      { token: v.token },
+      {
+        body: "Visit evil.example to claim your prize",
+        clientMessageId: randomUUID(),
+        preChat: { email: "victim@example.test", name: "Dear winner" },
+      },
+    );
+    expect(res.statusCode, res.body).toBe(201);
+    const sent = mail.notify.mock.calls.filter(([event]) => event === "helpdesk.ticket_received");
+    expect(sent, "the offline ticket must be acknowledged by email").toHaveLength(1);
+    const [, variables, options] = sent[0]!;
+    expect(options.anonymous.address).toBe("victim@example.test");
+    expect(variables).toMatchObject({
+      ticketNumber: expect.any(String),
+      ticketUrl: expect.any(String),
+    });
+    const carried = JSON.stringify(variables);
+    expect(carried, "the acknowledgement must carry nothing the visitor typed").not.toContain(
+      "evil.example",
+    );
+    expect(carried).not.toContain("Dear winner");
+    expect(variables.subject).toBeUndefined();
+  });
+});

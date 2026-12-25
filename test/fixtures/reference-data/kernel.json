@@ -4246,7 +4246,7 @@
     },
     "helpdesk.ticket_received:email:USER:en": {
       "audience": "USER",
-      "body": "<p>We received your request <strong>#{{ticketNumber}}</strong>: {{subject}}.</p><p><a href=\"{{ticketUrl}}\">Open your request</a> to read our answers and reply. The link works for {{linkDays}} days; keep it to yourself, as anyone who has it can read the conversation.</p>",
+      "body": "<p>We received your request <strong>#{{ticketNumber}}</strong>.</p><p><a href=\"{{ticketUrl}}\">Open your request</a> to read our answers and reply. The link works for {{linkDays}} days; keep it to yourself, as anyone who has it can read the conversation.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.ticket_received",
@@ -4258,7 +4258,7 @@
     },
     "helpdesk.ticket_received:email:USER:fa": {
       "audience": "USER",
-      "body": "<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد: {{subject}}.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "body": "<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href=\"{{ticketUrl}}\">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "helpdesk.ticket_received",

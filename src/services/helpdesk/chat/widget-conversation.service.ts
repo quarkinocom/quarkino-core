@@ -52,6 +52,7 @@ import { attachmentsOfMessages, linkAttachments } from "../requester/attachments
 import { replyAsRequester } from "../requester/thread.service.js";
 import { toRequesterMessage, type RequesterMessageView } from "../requester/ticket-view.js";
 import { requestRouting } from "../routing/triggers.js";
+import { issueGuestLink } from "../guest/guest-link.service.js";
 import { openTicket } from "../ticket/ticket.service.js";
 import { endChatSession } from "./chat-session.service.js";
 import { spendVisitorLimit } from "./visitor-limits.js";
@@ -336,8 +337,12 @@ export async function openWidgetConversation(
   }
 
   await publishAndMark(opened.message);
-  if (asTicket) await noticeTicketOpened(opened.conversationId);
-  else await requestRouting({ conversationId: opened.conversationId });
+  if (asTicket) {
+    // An account is told in its inbox; a visitor naming no account is emailed
+    // the guest link to the ticket (its number and the link, nothing typed).
+    if (userId !== null) await noticeTicketOpened(opened.conversationId);
+    else await issueGuestLink(opened.conversationId);
+  } else await requestRouting({ conversationId: opened.conversationId });
   const row = await findVisitorConversation(key, opened.conversationId);
   const visible = await findPublicMessage(opened.conversationId, opened.message.id);
   return {

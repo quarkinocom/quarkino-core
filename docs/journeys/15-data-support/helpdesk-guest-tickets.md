@@ -29,7 +29,10 @@ flowchart LR
 
 1. They fill name, address, subject and message → `POST /helpdesk/tickets` (optionally with a
    `clientMessageId`) → 202 `{accepted: true}`, whatever the address.
-2. The email says the ticket's number and holds `<storefront>/support/t#<token>`.
+2. The email says the ticket's number and holds `<storefront>/support/t#<token>`, and nothing the
+   guest typed: not the subject, not the message, not their name (#183 D3 review: the address is
+   unproved, so an acknowledgement carrying the guest's words would make the shop's mail server a
+   relay for whatever a stranger writes to whoever they name).
 
 **Result.** A conversation naming the address and no account, its first message, a ticket NEW, and
 one live link stored as the token's sha256.

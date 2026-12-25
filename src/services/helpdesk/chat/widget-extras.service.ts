@@ -5,6 +5,7 @@ import {
   listPublicMessages,
 } from "../../../repositories/helpdesk/requester.repository.js";
 import {
+  conversationHasOperatorAnswer,
   findAccountAddress,
   findFollowableConversations,
   findVisitorConversation,
@@ -108,7 +109,7 @@ export async function widgetFileLink(call: WidgetCall, assetId: string) {
 const TIME = (at: Date) => at.toISOString().slice(0, 16).replace("T", " ");
 
 /** The address of the account the conversation names; the request's is not read. */
-async function accountRecipient(userId: string): Promise<string> {
+async function accountRecipient(userId: string): Promise<Recipient> {
   const account = await findAccountAddress(userId);
   if (!account?.email) {
     throw new ValidationError(
@@ -116,27 +117,31 @@ async function accountRecipient(userId: string): Promise<string> {
       { messageKey: "helpdesk.transcript_account_no_email" },
     );
   }
-  return account.email;
+  return { address: account.email, keep: false, proved: account.emailVerifiedAt !== null };
+}
+
+/** Where a transcript goes; `keep` stores a given address on the visitor, `proved` an owner proved it. */
+interface Recipient {
+  address: string;
+  keep: boolean;
+  proved: boolean;
 }
 
 /**
  * The address of a visitor whose conversation names nobody: the one kept on the
  * visitor, or the one given now, which the caller keeps once it is counted.
  */
-async function visitorRecipient(
-  call: WidgetCall,
-  input: { email?: string },
-): Promise<{ address: string; keep: boolean }> {
+async function visitorRecipient(call: WidgetCall, input: { email?: string }): Promise<Recipient> {
   const given = input.email?.trim().toLowerCase() || null;
   const kept = await findVisitorEmail(call.visitor.id);
   if (kept !== null) {
     if (given !== null && given !== kept.toLowerCase()) {
       throw new ConflictError({ messageKey: "helpdesk.transcript_address_fixed" });
     }
-    return { address: kept, keep: false };
+    return { address: kept, keep: false, proved: false };
   }
   if (given === null) throw new ValidationError({ email: "helpdesk.transcript_email_required" });
-  return { address: given, keep: true };
+  return { address: given, keep: true, proved: false };
 }
 
 /** Keep the given address on the visitor; a racing request with another one keeps the first. */
@@ -177,8 +182,17 @@ export async function emailWidgetTranscript(
 
   const recipient =
     conversation.requesterUserId !== null
-      ? { address: await accountRecipient(conversation.requesterUserId), keep: false }
+      ? await accountRecipient(conversation.requesterUserId)
       : await visitorRecipient(call, input);
+  // An address nobody proved receives the thread only once an operator has
+  // answered in it: before that it would carry nothing but what the requester
+  // typed, to whatever address they typed (the shop's mail server as a relay).
+  if (
+    !recipient.proved &&
+    !(await conversationHasOperatorAnswer(conversation.organizationId, conversationId))
+  ) {
+    throw new ConflictError({ messageKey: "helpdesk.transcript_awaits_answer" });
+  }
   // Counted before the address is kept, so a refused request keeps none.
   await spendVisitorLimit("transcript", call.visitor.id, call.ip);
   await spendTranscriptOf(conversationId);

@@ -267,7 +267,7 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "helpdesk.ticket_received",
       audience: "USER",
       subject: `${siteName} درخواست شمارهٔ {{ticketNumber}} شما را دریافت کرد`,
-      body: '<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد: {{subject}}.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+      body: '<p>درخواست شما با شمارهٔ <strong>{{ticketNumber}}</strong> دریافت شد.</p><p>برای خواندن پاسخ‌های ما و پاسخ دادن، <a href="{{ticketUrl}}">درخواست خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
     },
     {
       eventKey: "helpdesk.ticket_received",

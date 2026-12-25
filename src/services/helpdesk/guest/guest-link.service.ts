@@ -102,7 +102,8 @@ export async function issueGuestLink(
     TICKET_RECEIVED_EVENT,
     {
       ticketNumber: String(conversation.ticket.number),
-      subject: conversation.ticket.subject,
+      // No subject: it is what the guest typed, and the address is unproved
+      // (#183 D3 review). The email carries the number and the link only.
       ticketUrl: `${storefront}${GUEST_TICKET_PATH}#${token}`,
       linkDays: String(days),
       organizationId: conversation.organizationId,

@@ -4063,6 +4063,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "helpdesk.transcript_awaits_answer",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "helpdesk.transfer_not_allowed",
       "unit": "helpdesk",
       "statuses": [403],

@@ -104,6 +104,19 @@ describe("issueGuestLink (#182 C6)", () => {
     expect(await resolveGuestToken(token)).toMatchObject({ conversationId: conversation.id });
   });
 
+  it("🔒 the email carries the ticket's number and the link, and nothing the guest typed (#183 D3 review)", async () => {
+    const conversation = await aGuestConversation();
+    await issueGuestLink(conversation.id);
+    const job = mockQueues.notificationDeliveryQueue.add.mock.calls.at(-1)![1] as {
+      rendered: Record<string, unknown>;
+    };
+    const text = JSON.stringify(job.rendered);
+    expect(text).toContain("#7");
+    expect(text, "the acknowledgement must not carry the subject the guest typed").not.toContain(
+      "Where is my parcel",
+    );
+  });
+
   it("issues nothing for an account's conversation, which has no guest to email", async () => {
     const user = await prisma.user.create({ data: { email: "account@example.test" } });
     const conversation = await aGuestConversation();

@@ -333,6 +333,26 @@ export async function closeSessionRange(tx: Tx, sessionId: string, conversationI
     WHERE s."id" = ${sessionId} AND c."id" = ${conversationId}`;
 }
 
+/**
+ * Whether an operator has answered in the conversation (a public message of
+ * theirs): before that, a transcript may not go to an address nobody proved
+ * (#183 D3 review), or the shop's mail server relays what a stranger typed.
+ */
+export async function conversationHasOperatorAnswer(
+  organizationId: string,
+  conversationId: string,
+): Promise<boolean> {
+  const row = await prisma.helpdeskMessage.findFirst({
+    where: {
+      conversation: { id: conversationId, organizationId },
+      authorType: "AGENT",
+      visibility: "PUBLIC",
+    },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
 /** Whether a public message of an agent falls in the session's range: if none, the chat was missed. */
 export async function sessionHadAgentReply(
   tx: Tx,

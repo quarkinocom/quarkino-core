@@ -83,4 +83,6 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.widget.transcript_support": "Support",
   "helpdesk.transcript_account_no_email":
     "Your account has no email address to send the transcript to. Add one in your account first.",
+  "helpdesk.transcript_awaits_answer":
+    "A transcript can be emailed once someone from the team has answered in this chat.",
 };

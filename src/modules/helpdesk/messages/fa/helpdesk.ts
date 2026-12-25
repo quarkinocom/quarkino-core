@@ -85,4 +85,6 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.widget.transcript_support": "پشتیبانی",
   "helpdesk.transcript_account_no_email":
     "حساب شما نشانی ایمیلی برای فرستادن متن گفتگو ندارد. نخست در حساب خود یکی بیفزایید.",
+  "helpdesk.transcript_awaits_answer":
+    "متن گفتگو را پس از آنکه یکی از اعضای تیم در این گفتگو پاسخ داد می‌توان ایمیل کرد.",
 };
