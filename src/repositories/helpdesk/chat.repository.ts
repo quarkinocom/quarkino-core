@@ -57,3 +57,17 @@ export async function storeWidgetJwtSecret(
   });
   return count > 0;
 }
+
+/**
+ * The sealed signing secret of a widget that still verifies (#183 D9): the
+ * `jwt` identity mode's one read of it. Null for a widget with none, revoked,
+ * or switched off. The envelope only: the service opens it, never a select
+ * that answers anybody.
+ */
+export async function findSealedWidgetJwtSecret(widgetId: string): Promise<string | null> {
+  const row = await prisma.helpdeskWidget.findFirst({
+    where: { id: widgetId, revokedAt: null, isActive: true },
+    select: { jwtSecret: true },
+  });
+  return row?.jwtSecret ?? null;
+}

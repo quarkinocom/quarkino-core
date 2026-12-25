@@ -391,4 +391,6 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.helpdesk.conversation.transferred": "Helpdesk conversation transferred",
   "kernel_audit.helpdesk.conversation.converted_to_ticket":
     "Helpdesk conversation converted to ticket",
+  "kernel_audit.helpdesk.visitor.banned": "Helpdesk visitor banned",
+  "kernel_audit.helpdesk.visitor.unbanned": "Helpdesk visitor unbanned",
 };

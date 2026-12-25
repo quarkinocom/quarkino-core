@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1667 keys.
+1670 keys.
 
 ## kernel (755)
 
@@ -1569,13 +1569,15 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |
 
-## helpdesk (55)
+## helpdesk (58)
 
 | Key                                    | Status | Code                  |
 | -------------------------------------- | ------ | --------------------- |
 | `helpdesk.already_claimed`             | 409    | `CONFLICT`            |
 | `helpdesk.already_rated`               | 409    | `CONFLICT`            |
 | `helpdesk.assignee_not_eligible`       | 422    | `VALIDATION_FAILED`   |
+| `helpdesk.ban_invalid`                 | 422    | `VALIDATION_FAILED`   |
+| `helpdesk.ban_not_found`               | 404    | `NOT_FOUND`           |
 | `helpdesk.bulk_params_invalid`         | 422    | `VALIDATION_FAILED`   |
 | `helpdesk.canned_reply_not_found`      | 404    | `NOT_FOUND`           |
 | `helpdesk.canned_reply_too_long`       | 422    | `VALIDATION_FAILED`   |
@@ -1622,6 +1624,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.transfer_target_unavailable` | 422    | `VALIDATION_FAILED`   |
 | `helpdesk.typing_too_frequent`         | 429    | `RATE_LIMITED`        |
 | `helpdesk.visitor_linked_elsewhere`    | 409    | `CONFLICT`            |
+| `helpdesk.visitor_not_found`           | 404    | `NOT_FOUND`           |
 | `helpdesk.visitor_start_limited`       | 429    | `RATE_LIMITED`        |
 | `helpdesk.visitor_token_invalid`       | 401    | `UNAUTHORIZED`        |
 | `helpdesk.widget_config_invalid`       | 422    | `VALIDATION_FAILED`   |

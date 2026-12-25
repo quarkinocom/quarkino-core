@@ -389,4 +389,6 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.helpdesk.chat.ended": "پایان گفت‌وگوی زندهٔ پشتیبانی",
   "kernel_audit.helpdesk.conversation.transferred": "واگذاری گفت‌وگوی پشتیبانی",
   "kernel_audit.helpdesk.conversation.converted_to_ticket": "تبدیل گفت‌وگوی پشتیبانی به تیکت",
+  "kernel_audit.helpdesk.visitor.banned": "مسدود کردن بازدیدکنندهٔ پشتیبانی",
+  "kernel_audit.helpdesk.visitor.unbanned": "رفع مسدودیت بازدیدکنندهٔ پشتیبانی",
 };

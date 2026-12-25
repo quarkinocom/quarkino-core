@@ -855,6 +855,10 @@ export const AuditAction = {
   HelpdeskConversationTransferred: "helpdesk.conversation.transferred",
   /** #183 D6 — a chat became a ticket on the same conversation: its number, and the session it ended. */
   HelpdeskConversationConvertedToTicket: "helpdesk.conversation.converted_to_ticket",
+  /** #183 D9 — an operator banned a widget visitor: the ban, what it covers and until when. Never a digest. */
+  HelpdeskVisitorBanned: "helpdesk.visitor.banned",
+  /** #183 D9 — an operator lifted a visitor's ban. */
+  HelpdeskVisitorUnbanned: "helpdesk.visitor.unbanned",
 } as const;
 
 /**

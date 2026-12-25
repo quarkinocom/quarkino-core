@@ -9,7 +9,9 @@ import { canWorkIn } from "../routing/assignment.service.js";
 import { presentAmong } from "../routing/presence.service.js";
 import { candidatesFor } from "../routing/routing.service.js";
 import type { WidgetConfig } from "../../../models/helpdesk/widget-config.schemas.js";
+import { looksSigned } from "./site-token.js";
 import {
+  arriveSiteUser,
   resolveVisitor,
   startVisitor,
   widgetForPage,
@@ -173,6 +175,12 @@ export type VisitorStart =
  * presented and refused is the one 401 (the widget then starts afresh, without
  * it); the token is answered only on creation. Never links an account: that
  * happens on an act in the widget, not on arrival (rule 4).
+ *
+ * At a `jwt` widget the header may carry the site's signed token (#183 D9):
+ * the site user's visitor is started on their first arrival and the same one
+ * answered on every later one, from any browser, with no visitor token (the
+ * signed token is the credential). A ban is the 401 where a token was
+ * presented, and a busy address's 429 where none was.
  */
 export async function startOrResumeVisitor(
   key: unknown,
@@ -181,8 +189,12 @@ export async function startOrResumeVisitor(
   arrival: VisitorArrival,
 ): Promise<VisitorStart> {
   const widget = await widgetForPage(key, origin);
+  if (token !== undefined && widget.identityMode === "jwt" && looksSigned(token)) {
+    const arrived = await arriveSiteUser(widget, token, arrival);
+    return { created: false, visitorId: arrived.visitorId };
+  }
   if (token !== undefined) {
-    const visitor = await resolveVisitor(widget, token);
+    const visitor = await resolveVisitor(widget, token, arrival.ip);
     return { created: false, visitorId: visitor.id };
   }
   const started = await startVisitor(widget, arrival);

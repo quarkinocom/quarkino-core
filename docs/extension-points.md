@@ -1072,6 +1072,7 @@ No entries yet.
 | `HelpdeskChatSession`        | helpdesk   |
 | `HelpdeskWidget`             | helpdesk   |
 | `HelpdeskVisitor`            | helpdesk   |
+| `HelpdeskBan`                | helpdesk   |
 | `HelpdeskAgentProfile`       | helpdesk   |
 | `HelpdeskGuestLink`          | helpdesk   |
 | `HelpdeskDepartmentSettings` | helpdesk   |
@@ -1659,6 +1660,8 @@ No entries yet.
 | `helpdesk.chat.ended`                         | kernel |
 | `helpdesk.conversation.transferred`           | kernel |
 | `helpdesk.conversation.converted_to_ticket`   | kernel |
+| `helpdesk.visitor.banned`                     | kernel |
+| `helpdesk.visitor.unbanned`                   | kernel |
 
 ## `clientScopes`
 

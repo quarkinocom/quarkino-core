@@ -77,7 +77,10 @@ const HELPDESK_WIDGETS =
   "shipped with #183 D2 and no panel or widget calls it yet; an avatar and a launcher image (stored files), proactive rules and a grace window for the signing secret may join, and the config may grow with the first widget the routes of #183 D3 serve";
 
 const HELPDESK_WIDGET_API =
-  "shipped with #183 D3 and no widget calls it yet; typing (D7), the reopen window and transfers (D6), bans (D9) and an attachment on the opening message may add to these routes, and the answers may grow with the first widget embedded on a live site";
+  "shipped with #183 D3 and no widget calls it yet; typing (D7), the reopen window and transfers (D6) and an attachment on the opening message may add to these routes, and a `jwt` widget's token rules (D9) may widen to a key id for an overlap at rotation, and the answers may grow with the first widget embedded on a live site";
+
+const HELPDESK_BANS =
+  "shipped with #183 D9 and no panel calls it yet; a ban by email or by account, a ban made from a conversation, and the bulk lift a busy desk asks for may join";
 
 const BROADCASTS =
   "shipped with M81 and no panel calls it yet; what a broadcast's content may hold, and how its counts outlive the delivery log, may change with the owner's answers to the questions the task put";
@@ -263,6 +266,9 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "POST /admin/helpdesk/conversations/{id}/end": HELPDESK_CHAT,
   "POST /admin/helpdesk/conversations/{id}/transfer": HELPDESK_CHAT,
   "POST /admin/helpdesk/conversations/{id}/convert-to-ticket": HELPDESK_CHAT,
+  "GET /admin/helpdesk/bans": HELPDESK_BANS,
+  "POST /admin/helpdesk/bans": HELPDESK_BANS,
+  "DELETE /admin/helpdesk/bans/{id}": HELPDESK_BANS,
 
   "GET /me/helpdesk/tickets": HELPDESK_REQUESTER,
   "POST /me/helpdesk/tickets": HELPDESK_REQUESTER,

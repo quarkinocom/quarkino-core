@@ -147,6 +147,10 @@ const NAMES_NONE = new Set([
   "PATCH /widgets/:id",
   "DELETE /widgets/:id",
   "POST /widgets/:id/rotate-secret",
+  // #183 D9: a visitor's bans; the id is the ban's, and no conversation is read.
+  "GET /bans",
+  "POST /bans",
+  "DELETE /bans/:id",
 ]);
 
 /** Where the kernel keeps what modules contribute to the slots that read their rows (rule 6). */

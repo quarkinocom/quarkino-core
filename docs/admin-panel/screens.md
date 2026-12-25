@@ -1132,6 +1132,31 @@ only (a write is 409 `helpdesk.widget_revoked`). **Signing secret** (for `jwt`):
 …/{id}/rotate-secret` behind a fresh step-up answers `secret` once; show it in a copy-once dialog and
 never store it. Say that the previous secret stops working at once. `hasJwtSecret` and
 `jwtSecretRotatedAt` say whether one exists and since when.
+Explain the `jwt` mode beside it: the site's own backend signs, for its signed-in user, an HS256
+token with this secret (the 43-character string as it is), `aud` the widget's `key`, `sub` its own
+id for the user, an `exp` at most ten minutes ahead, and the widget sends it in place of a visitor
+token. Link the example client (`docs/helpdesk/widget-example/`).
+
+### `helpdesk-bans`
+
+**Nav** a Bans tab of the helpdesk's settings (`helpdesk:moderate`), and a **Ban** action on a chat
+whose requester is a widget visitor (#183 D9). A list from `GET /admin/helpdesk/bans` (`state`
+`active` or `expired`, `visitorId`, `sort=expiresAt`), each row with the visitor's `name` (or its
+site's `externalId`, or "an anonymous visitor"; with `visitor.identified` the site vouched for the
+visitor, so show its name as the site's, a badge such as "signed in on your site"; without it,
+nothing is known but what the visitor typed), what it `covers`, its `reason`, and `expiresAt`
+("until lifted" when null); an `active: false` row is expired and kept until retention takes it. The
+ban form is `POST /admin/helpdesk/bans { visitorId, covers, expiresAt?, reason? }`, with `covers` a
+choice of three: **this visitor** (`visitor`), **and the address it last came from** (`address`),
+**and its whole network** (`bucket`: an IPv6 /64, or one IPv4 address). Warn on the last two that a
+shared address (an office, a mobile carrier) bans everybody behind it. For those two the end is
+required and at most 30 days ahead: offer **1 hour, 1 day, 1 week, 30 days** (a week preselected),
+never an empty date field; only **this visitor** may also be **until lifted**. Say that the visitor is **never told**: their chat simply stops working, as
+if it had expired. A 422 `helpdesk.ban_invalid` names `expiresAt` (in the past, or missing or past 30 days
+on an address or network ban) or `covers` (no address recorded for this visitor: ban the visitor
+alone). **Lift** is `DELETE …/bans/{id}`, from
+the next request; a 404 `helpdesk.ban_not_found` means somebody lifted it already: reload. No
+address is ever shown: the core keeps none.
 
 Live chat (#183 D5), in the same form and the same `PUT`: **office hours** (`officeHours`: a time
 zone, weekly hours per weekday as `[start, end)` minutes, and dates that differ; empty means always

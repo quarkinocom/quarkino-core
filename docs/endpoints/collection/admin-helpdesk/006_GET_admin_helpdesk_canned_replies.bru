@@ -1,0 +1,20 @@
+meta {
+  name: List the canned replies the caller sees (paginated)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/helpdesk/canned-replies
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/helpdesk/canned-replies
+  Tier: authenticated-read · Auth: admin
+}

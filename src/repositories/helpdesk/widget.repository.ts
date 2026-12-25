@@ -135,6 +135,7 @@ export async function activeDepartmentIdsOf(
 /** What a widget page's request is decided on, found by the public key it names. */
 export const PUBLIC_WIDGET_SELECT = {
   id: true,
+  key: true,
   organizationId: true,
   isActive: true,
   revokedAt: true,

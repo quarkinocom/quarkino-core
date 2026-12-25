@@ -32,6 +32,7 @@ import adminHelpdeskCannedReplyRoutes from "../../routes/helpdesk/admin-canned-r
 import adminHelpdeskGuestLinkRoutes from "../../routes/helpdesk/admin-guest-link.routes.js";
 import adminHelpdeskWidgetRoutes from "../../routes/helpdesk/admin-widgets.routes.js";
 import adminHelpdeskChatRoutes from "../../routes/helpdesk/admin-chat.routes.js";
+import adminHelpdeskBanRoutes from "../../routes/helpdesk/admin-bans.routes.js";
 import { defineModule } from "../define.js";
 import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
 import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
@@ -64,6 +65,8 @@ export const helpdeskModule = defineModule({
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskWidgetRoutes },
     // #183 D6: a live chat's end, transfer and conversion to a ticket.
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskChatRoutes },
+    // #183 D9: the organisation's visitor bans.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskBanRoutes },
 
     // #182 C6: a requester's own tickets, signed in and as a guest.
     { scope: "me", prefix: "/me/helpdesk", feature: "helpdesk_tickets", plugin: requesterRoutes },

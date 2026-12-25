@@ -98,8 +98,11 @@ row stays with its visitors and their conversations.
 2. They make the secret → `POST /admin/helpdesk/widgets/{id}/rotate-secret` → 200 `{ widget, secret }`,
    `Cache-Control: no-store`.
 
-**Result.** The host application signs its users' tokens with `secret` (HS256). The answer is the
-only place it ever appears: it is sealed by the secret box, and `hasJwtSecret` says one exists.
+**Result.** The host application signs its users' tokens with `secret` (HS256, the string's bytes as
+the key, `aud` the widget's `key`, `exp` at most ten minutes ahead; what the widget then does is
+[helpdesk-widget-chat.md](helpdesk-widget-chat.md) J5, and `docs/helpdesk/widget-example/` shows
+both sides). The answer is the only place it ever appears: it is sealed by the secret box, and
+`hasJwtSecret` says one exists.
 
 **If, and else.**
 
@@ -111,7 +114,8 @@ only place it ever appears: it is sealed by the secret box, and `hasJwtSecret` s
 **What else changes.** `helpdesk.widget.secret_rotated`, with whether there was one before; never
 the secret.
 
-**Order and time.** The previous secret stops verifying at once: there is no overlap.
+**Order and time.** The previous secret stops verifying at once: there is no overlap, and a token
+signed with it is refused from the next call (#183 D9).
 
 **Can it be taken back.** No: a lost secret is replaced by another one.
 
@@ -122,10 +126,12 @@ the secret.
    SHA-256, sent as the `X-Helpdesk-Visitor` header (censored in the request log) and never in a URL.
    It opens one widget of one organisation; anywhere else, missing, malformed, unknown or revoked, it
    is one 401 `helpdesk.visitor_token_invalid`. It has no expiry: it lives as long as its visitor,
-   until an erasure (or a ban, D9) revokes it, or retention takes a visitor no conversation has
-   named for 30 days. At most 10 new visitors a minute from one IPv4 address, or from one IPv6
-   /64, which one person holds whole (429 `helpdesk.visitor_start_limited`); each visitor still
-   keeps its own address's digest, for a ban.
+   until an erasure revokes it, or retention takes a visitor no conversation has named for 30 days.
+   A ban does not revoke it: it refuses it, with the same 401, while the ban stands
+   ([helpdesk-bans.md](helpdesk-bans.md)). At most 10 new visitors a minute from one IPv4 address,
+   or from one IPv6 /64, which one person holds whole, and 600 a minute for one widget from every
+   address together (429 `helpdesk.visitor_start_limited`); each visitor keeps the keyed digests of
+   the address it last came from and of that address's /64, for a ban.
 2. **A page's origin** must be one of the widget's sites exactly (403 `helpdesk.origin_not_allowed`);
    `https://shop.example.evil.test` is not `https://shop.example`. A request with no `Origin` comes
    from no browser's page and is not held to it.
@@ -140,6 +146,8 @@ the secret.
 5. No `http://localhost` for a developer's machine, and no `*.shop.example`: one exact origin per
    site, as the design names no exception.
 6. The signing secret has no grace window, so a host application that rotates must switch at once.
+   A site user of a `jwt` widget is one visitor per widget (#183 D9): two `jwt` widgets of one
+   organisation, each with its own secret, never share a user, even with the same id.
 7. The widget's avatar and launcher image are not in its config yet: both name a stored file, which
    needs the asset's organisation checked and an "in use" refusal first.
 

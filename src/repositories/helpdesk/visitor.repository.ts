@@ -20,6 +20,8 @@ export interface VisitorInsert {
   widgetId: string;
   tokenHash: string;
   ipHash: string | null;
+  /** The keyed digest of the address's bucket (#183 D9), for a ban. */
+  bucketHash: string | null;
   userAgent: string | null;
   locale: string | null;
 }
@@ -52,12 +54,85 @@ export function findVisitorByTokenHash(tokenHash: string): Promise<VisitorTokenR
   });
 }
 
-/** Note that the visitor came back, unless it was noted since `notSince`: one write a minute at most. */
-export async function touchVisitor(id: string, at: Date, notSince: Date): Promise<void> {
+/** Where a returning visitor came from this time: the keyed digests, never the address. */
+export interface VisitorAddress {
+  ipHash: string;
+  bucketHash: string;
+}
+
+/**
+ * Note that the visitor came back, and from where (so a ban of "the address
+ * it last came from" means the last one, #183 D9), unless it was noted since
+ * `notSince`: one write a minute at most.
+ */
+export async function touchVisitor(
+  id: string,
+  at: Date,
+  notSince: Date,
+  from?: VisitorAddress,
+): Promise<void> {
   await prisma.helpdeskVisitor.updateMany({
     where: { id, revokedAt: null, lastSeenAt: { lt: notSince } },
-    data: { lastSeenAt: at },
+    data: { lastSeenAt: at, ...(from ?? {}) },
   });
+}
+
+/** What a signed token's visitor is decided on (#183 D9). */
+export const SITE_USER_SELECT = {
+  id: true,
+  organizationId: true,
+  widgetId: true,
+  userId: true,
+  revokedAt: true,
+} as const satisfies Prisma.HelpdeskVisitorSelect;
+
+export type SiteUserVisitorRow = Prisma.HelpdeskVisitorGetPayload<{
+  select: typeof SITE_USER_SELECT;
+}>;
+
+/** The widget's visitor for a host application's user, whatever browser they use; null if none yet. */
+export function findSiteUserVisitor(
+  organizationId: string,
+  widgetId: string,
+  externalId: string,
+): Promise<SiteUserVisitorRow | null> {
+  return prisma.helpdeskVisitor.findUnique({
+    where: { organizationId_widgetId_externalId: { organizationId, widgetId, externalId } },
+    select: SITE_USER_SELECT,
+  });
+}
+
+export interface SiteUserVisitorInsert extends VisitorInsert {
+  externalId: string;
+  name: string | null;
+  email: string | null;
+}
+
+/**
+ * The widget's visitor for a host application's user: created on its first
+ * signed arrival, or the one a concurrent arrival created first (the unique
+ * key decides, so two browsers arriving at once are still one visitor).
+ */
+export async function insertSiteUserVisitor(
+  data: SiteUserVisitorInsert,
+): Promise<{ row: SiteUserVisitorRow; created: boolean }> {
+  const rows = await prisma.helpdeskVisitor.createManyAndReturn({
+    data: [data],
+    skipDuplicates: true,
+    select: SITE_USER_SELECT,
+  });
+  if (rows[0]) return { row: rows[0], created: true };
+  const row = await findSiteUserVisitor(data.organizationId, data.widgetId, data.externalId);
+  return { row: row!, created: false };
+}
+
+/** What the host application now says of its user: their name and address, when it says them. */
+export async function refreshSiteUserVisitor(
+  id: string,
+  facts: { name?: string; email?: string },
+): Promise<void> {
+  if (facts.name === undefined && facts.email === undefined) return;
+  await prisma.helpdeskVisitor.updateMany({ where: { id, revokedAt: null }, data: facts });
 }
 
 /** Whether a visitor, its widget and its organisation still stand: what a connection is held to. */

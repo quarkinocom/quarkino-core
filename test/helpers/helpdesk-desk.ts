@@ -347,3 +347,6 @@ export function sessionOf(conversationId: string) {
     orderBy: { createdAt: "desc" },
   });
 }
+
+/** The organisation's visitor bans (#183 D9). */
+export const BANS = "/admin/helpdesk/bans";

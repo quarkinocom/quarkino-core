@@ -99,3 +99,4 @@ The journeys end in "Seen as a product". Four of those findings stop a whole job
 | [helpdesk-canned-replies.md](helpdesk-canned-replies.md) | The answers a team keeps and sends again                | 4          |
 | [helpdesk-widgets.md](helpdesk-widgets.md)               | A chat widget: its sites, its visitors, its secret      | 6          |
 | [helpdesk-widget-chat.md](helpdesk-widget-chat.md)       | A visitor chats through a widget, ends and rates it     | 15         |
+| [helpdesk-bans.md](helpdesk-bans.md)                     | A moderator bans a visitor, its address or its /64      | 3          |

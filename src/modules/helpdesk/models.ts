@@ -208,7 +208,16 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       // visitor, and a conversation with nobody else on it would be left with
       // no requester at all, which the database refuses.
       erase: "detach",
-      columns: ["externalId", "name", "email", "phone", "locale", "ipHash", "userAgent"],
+      columns: [
+        "externalId",
+        "name",
+        "email",
+        "phone",
+        "locale",
+        "ipHash",
+        "bucketHash",
+        "userAgent",
+      ],
       note: "the row stays as a nameless browser until retention takes it, 30 days after no conversation names it. Its token hash is a random value's and identifies nobody; the erasure step replaces it with another nobody holds and stamps `revokedAt`, so the browser that kept the token reads none of its threads again (#182 C12). A conversation held only through the visitor names no account until linking stamps it (D2).",
     },
     merge: "moves",
@@ -216,7 +225,8 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       "a browser that opened an organisation's chat. Kept while a conversation names it, so the " +
         "requester's thread keeps its requester, and 30 days after the last one went (by its own " +
         "retention or never having had one), so a returning browser finds its place. A null " +
-        "`noConversationSince` is never before a cutoff.",
+        "`noConversationSince` is never before a cutoff. A visitor a standing ban names is kept " +
+        "too, until the ban is lifted or expired 30 days ago (#183 D9).",
       { by: "age", days: 30 },
     ),
     exportSection: "supportVisitors",
@@ -225,7 +235,47 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       model: "HelpdeskVisitor",
       column: "noConversationSince",
       description:
-        "Widget visitors no conversation has named for 30 days. A visitor a conversation names has no `noConversationSince` and is never taken.",
+        "Widget visitors no conversation has named for 30 days. A visitor a conversation names has no `noConversationSince` and is never taken, nor is one a standing ban names (#183 D9).",
+      // A ban "until lifted" must not lift itself: the visitor it names, and with
+      // it the ban and its digests, stays while the ban has no expiry or expired
+      // less than the window ago (so an operator still sees it, as the bans'
+      // own retention promises). An erasure still takes both.
+      spare: (cutoff) => ({
+        bans: { some: { OR: [{ expiresAt: null }, { expiresAt: { gte: cutoff } }] } },
+      }),
+    },
+  }),
+  defineModel({
+    model: "HelpdeskBan",
+    // Its own `organization_id`, held to its visitor's by the two-column key.
+    scope: scoped(),
+    personalData: {
+      holds: "personal",
+      // A ban names a visitor, and through it whoever the visitor is.
+      link: { by: "parent", via: "HelpdeskVisitor", through: "visitor" },
+      export: "none",
+      reason:
+        "an organisation's decision about a visitor: keyed digests of an address and an operator's note. A copy would hand the person digests that name nothing they could read, and the operator's words are the organisation's record, not the person's.",
+      // ticketing-technical §3: a ban holds a hashed identifier and goes with the person.
+      erase: "delete",
+      note: "no address is stored, only the keyed digests the visitor row holds (`ipHash`, `bucketHash`). An erasure deletes the ban, which lifts it: the erased visitor's token is revoked by the same erasure, so the browser behind it opens nothing either way.",
+    },
+    retention: purgeable(
+      "a ban of a visitor. It refuses nothing after it expires, so it is kept only so an operator " +
+        "can see it was there, and deleted 30 days after its expiry. A ban with no expiry stands " +
+        "until it is lifted: the visitors' purge spares a visitor a standing ban names, so " +
+        "retention never lifts it. It goes with its visitor by cascade only when the visitor is " +
+        "erased, or purged after the ban was lifted or expired.",
+      { by: "age", days: 30 },
+    ),
+    purge: {
+      key: "helpdesk_bans",
+      model: "HelpdeskBan",
+      column: "expiresAt",
+      description:
+        "Helpdesk visitor bans expired more than 30 days ago. A ban refuses nothing after its expiry; one with no expiry is never taken here.",
+      // A purged visitor takes its bans with it.
+      cascadesFrom: [{ job: "helpdesk_visitors", relation: "visitor" }],
     },
   }),
   defineModel({

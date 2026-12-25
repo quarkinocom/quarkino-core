@@ -60,10 +60,14 @@ export interface WidgetCall {
   logger?: FastifyBaseLogger;
 }
 
-/** Resolve the widget, then the visitor (the one 401), then whether the session counts here. */
+/**
+ * Resolve the widget, then the visitor (the one 401: an unknown token, a
+ * site's refused signed token, a ban), then whether the session counts here.
+ */
 export async function widgetCall(input: WidgetCallInput): Promise<WidgetCall> {
   const widget = await widgetForPage(input.key, input.origin);
-  const visitor = await resolveVisitor(widget, input.token);
+  // The address too: a ban of the visitor, the address or its bucket is the one 401 (#183 D9).
+  const visitor = await resolveVisitor(widget, input.token, input.ip);
   const sessionUserId =
     input.sessionUserId !== null && (await linkingOffered(widget)) ? input.sessionUserId : null;
   return {

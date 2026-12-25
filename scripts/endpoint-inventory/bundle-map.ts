@@ -4729,4 +4729,31 @@ export const BUNDLES: BundleDef[] = [
       "With the realtime layer off the answer is still 204, nothing is said, and the no-op is counted.",
     ],
   },
+  {
+    id: "T30.257",
+    title: "The helpdesk's visitor bans",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: [
+      "GET /admin/helpdesk/bans",
+      "POST /admin/helpdesk/bans",
+      "DELETE /admin/helpdesk/bans/{id}",
+    ],
+    routes: ["src/routes/helpdesk/admin-bans.routes.ts"],
+    focus:
+      "An organisation bans a widget visitor, and perhaps its address or the address's /64 " +
+      "(#183 D9). The scenario class is NO ORACLE: a banned party is answered exactly as an " +
+      "unknown token or a busy address is, no address is ever stored, and another " +
+      "organisation's ban or visitor is the 404 of a missing one. Three endpoints, under the " +
+      "floor of five, because a ban has nothing else beside it: the widget routes it changes " +
+      "are T30.253's and T30.254's.",
+    extraAcs: [
+      "A ban refuses its visitor's every door with the unknown token's 401, word for word.",
+      "An address ban refuses that address only; a bucket ban the whole /64.",
+      "A lifted or expired ban lets the visitor back on its next request.",
+      "A banned visitor's open connection ends at its next recheck.",
+    ],
+  },
 ];
