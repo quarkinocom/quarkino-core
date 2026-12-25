@@ -1,0 +1,28 @@
+meta {
+  name: Start a widget conversation
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/helpdesk/widgets/:key/conversations
+  body: json
+  auth: none
+}
+
+params:path {
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /helpdesk/widgets/{key}/conversations
+  Tier: authenticated-write · Auth: user
+}

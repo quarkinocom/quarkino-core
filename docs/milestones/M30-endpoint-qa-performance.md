@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**173 bundles · 1048 endpoints · 7 lanes.**
+**179 bundles · 1076 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 149       |
-| L6 commerce-back-office | 3        | 45      | 304       |
+| L6 commerce-back-office | 3        | 51      | 332       |
 | L7 platform-back-office | 3        | 65      | 377       |
 
 ---
@@ -1998,7 +1998,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 152 bundles, 886 endpoints
+## Phase 3 bundles — 158 bundles, 914 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -9240,6 +9240,272 @@ repeated here. On top of it, this bundle must show:
 - [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
 - [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
 - [ ] No file outside lane L2 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.252 — The helpdesk's chat widgets: their sites, their config and their signing secret `effort:M` · deps: T30.6
+
+**Goal / why:** A widget faces the public internet (#183 D2, livechat-technical §2.2). The scenario class is THE EXACT ORIGIN AND THE SECRET SEEN ONCE: a lookalike, an http or a wildcard site is refused, another organisation's widget or team is the 404 of a missing one, and the signing secret appears in one answer only.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-widgets.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/helpdesk/widgets`
+- [ ] `POST /admin/helpdesk/widgets`
+- [ ] `GET /admin/helpdesk/widgets/{id}`
+- [ ] `PATCH /admin/helpdesk/widgets/{id}`
+- [ ] `DELETE /admin/helpdesk/widgets/{id}`
+- [ ] `POST /admin/helpdesk/widgets/{id}/rotate-secret`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A site is stored as a browser sends Origin, so a page is matched by equality alone.
+2. The signing secret is sealed on the row and in no list, read, audit row or log.
+3. Making the secret needs a fresh step-up; the previous one stops verifying at once.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.253 — The helpdesk: a live chat's end, transfer and conversion to a ticket `effort:M` · deps: T30.6
+
+**Goal / why:** A chat session's life once an agent has it (#183 D6, livechat-technical §4.5-4.6). The scenario class is ONE LIVE SESSION: an end, a transfer, a conversion, a reopen and the idle sweep on one conversation queue on its row lock, and each must leave at most one session not ended and the conversation with one owner, or none. Three endpoints, under the floor of five, because the rest of a chat's life (the visitor's end, the reopen, the idle sweep) is services D3's widget routes and the worker call, not routes of their own.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-chat.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `POST /admin/helpdesk/conversations/{id}/convert-to-ticket`
+- [ ] `POST /admin/helpdesk/conversations/{id}/end`
+- [ ] `POST /admin/helpdesk/conversations/{id}/transfer`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. Two transfers of one chat by its agent at once: one moves it, the other is 409, proved by a rendezvous.
+2. A conversion racing an end leaves one ticket and the session ended once.
+3. The idle sweep re-reads under the lock: a visitor's message committed meanwhile keeps the chat going.
+4. A conversion copies no message: the ticket is the same conversation.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.254 — The chat widget's public API: the widget, its visitor, and a chat's thread `effort:L` · deps: T30.6
+
+**Goal / why:** Public, unauthenticated routes a seller's site calls (#183 D3, livechat-technical §3.1). The scenario class is THE TOKEN ALONE: a visitor's token opens only that visitor's conversations naming no account, at this widget; a session counts only from the instance's own origins; the widget's sites get no credentialed CORS answer.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 9 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/widget-api.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /helpdesk/widgets/{key}`
+- [ ] `GET /helpdesk/widgets/{key}/conversations`
+- [ ] `POST /helpdesk/widgets/{key}/conversations`
+- [ ] `GET /helpdesk/widgets/{key}/conversations/{id}`
+- [ ] `GET /helpdesk/widgets/{key}/conversations/{id}/messages`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/messages`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/receipts`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/typing`
+- [ ] `POST /helpdesk/widgets/{key}/visitors`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A linked visitor's token alone opens no account conversation, at any door.
+2. A token in the query string or the body is never read.
+3. Linking happens on an act, never on a page load.
+4. A token idle past 90 days is the same 401 as an unknown one.
+5. Two chats opened at once by one visitor make one, proved by a rendezvous.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.255 — The chat widget's public API: a chat's end, rating, transcript, files and live updates `effort:M` · deps: T30.6
+
+**Goal / why:** What a widget visitor does around a chat (#183 D3). The scenario class is BOUNDED BY THE VISITOR: a rating once, after the end; a transcript only to the visitor's own kept address, within its limits; a file only in the visitor's own conversation; a realtime ticket naming only conversations the token alone may read.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 6 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/widget-api.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /helpdesk/widgets/{key}/attachments/{id}/link`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/attachments`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/end`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/rating`
+- [ ] `POST /helpdesk/widgets/{key}/conversations/{id}/transcript`
+- [ ] `POST /helpdesk/widgets/{key}/realtime-tickets`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A transcript goes to the address kept on the visitor; another one is 409.
+2. A rating is stored once, on an ended chat, and erased with the requester.
+3. A realtime ticket never names a conversation that names an account.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.256 — The helpdesk's live signals: typing, and who is looking `effort:S` · deps: T30.6
+
+**Goal / why:** Said live and kept nowhere (#183 D7, ADR D-011 K4). The scenario class is WHO IS TOLD: the desk by id and target, the requester by display name and only for a reply, and an operator out of scope neither told nor able to tell.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-conversations.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `POST /admin/helpdesk/conversations/{id}/typing`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A note's typing reaches the desk's live topic and never the requester's.
+2. Nothing is written: no row, no topic log, and a reconnect with a cursor replays none of it.
+3. With the realtime layer off the answer is still 204, nothing is said, and the no-op is counted.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.257 — The helpdesk's visitor bans `effort:S` · deps: T30.6
+
+**Goal / why:** An organisation bans a widget visitor, and perhaps its address or the address's /64 (#183 D9). The scenario class is NO ORACLE: a banned party is answered exactly as an unknown token or a busy address is, no address is ever stored, and another organisation's ban or visitor is the 404 of a missing one. Three endpoints, under the floor of five, because a ban has nothing else beside it: the widget routes it changes are T30.254's and T30.255's.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 3 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-bans.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/helpdesk/bans`
+- [ ] `POST /admin/helpdesk/bans`
+- [ ] `DELETE /admin/helpdesk/bans/{id}`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A ban refuses its visitor's every door with the unknown token's 401, word for word.
+2. An address ban refuses that address only; a bucket ban the whole /64.
+3. A lifted or expired ban lets the visitor back on its next request.
+4. A banned visitor's open connection ends at its next recheck.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
 
 **Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
 (`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.

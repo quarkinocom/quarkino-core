@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import type { FastifyInstance } from "fastify";
 import { expectError } from "../../../helpers/contract.js";
 import { makeQueueMocks } from "../../../helpers/queue-mocks.js";
+import { resetRecipientCounts } from "../../../helpers/recipient-counts.js";
 
 const queues = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("../../../../src/lib/queue/queues.js", () => queues);
@@ -45,6 +46,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await resetDatabase();
+  await resetRecipientCounts();
   deliveries.mockReset();
   await syncNotificationEvents(prisma);
   await setFeature("helpdesk_tickets", true);

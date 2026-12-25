@@ -7,6 +7,8 @@ import {
 import { NotFoundError, ValidationError } from "../../../utils/app-error.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../audit/audit.service.js";
 import { MANUAL_ROUTING, routingStrategyFor, routingStrategyKeys } from "./strategies.js";
+import { chatSettingsPatch, type ChatSettingsInput } from "../chat/routing/chat-settings.js";
+import type { Prisma } from "../../../generated/prisma/client.js";
 import { requestRouting } from "./triggers.js";
 
 /**
@@ -21,8 +23,24 @@ import { requestRouting } from "./triggers.js";
  */
 
 export interface DepartmentSettingsView {
-  settings: { departmentId: string; routingStrategy: string; updatedAt: string | null };
+  settings: {
+    departmentId: string;
+    routingStrategy: string;
+    // #183 D5: the team's live-chat settings (`chat/routing/chat-settings.ts`).
+    officeHours: Prisma.JsonValue | null;
+    maxQueueLength: number | null;
+    maxConcurrentChats: number | null;
+    updatedAt: string | null;
+  };
   strategies: readonly string[];
+}
+
+interface StoredSettings {
+  routingStrategy: string;
+  officeHours: Prisma.JsonValue | null;
+  maxQueueLength: number | null;
+  maxConcurrentChats: number | null;
+  updatedAt: Date;
 }
 
 const notFound = () => new NotFoundError({ messageKey: "department.not_found" });
@@ -33,14 +51,14 @@ async function requireDepartment(organizationId: string, departmentId: string) {
   return department;
 }
 
-function view(
-  departmentId: string,
-  row: { routingStrategy: string; updatedAt: Date } | null,
-): DepartmentSettingsView {
+function view(departmentId: string, row: StoredSettings | null): DepartmentSettingsView {
   return {
     settings: {
       departmentId,
       routingStrategy: row?.routingStrategy ?? MANUAL_ROUTING,
+      officeHours: row?.officeHours ?? null,
+      maxQueueLength: row?.maxQueueLength ?? null,
+      maxConcurrentChats: row?.maxConcurrentChats ?? null,
       updatedAt: row?.updatedAt.toISOString() ?? null,
     },
     strategies: routingStrategyKeys(),
@@ -65,10 +83,11 @@ export async function putDepartmentSettings(
   organizationId: string,
   actorId: string,
   departmentId: string,
-  input: { routingStrategy: string },
+  input: { routingStrategy: string } & ChatSettingsInput,
   logger?: FastifyBaseLogger,
 ): Promise<DepartmentSettingsView> {
   await requireDepartment(organizationId, departmentId);
+  const chat = chatSettingsPatch(input);
   if (!routingStrategyFor(input.routingStrategy)) {
     throw new ValidationError(
       { routingStrategy: "helpdesk.routing_strategy_unknown" },
@@ -80,9 +99,17 @@ export async function putDepartmentSettings(
   }
   const { before, after } = await writeDepartmentSettings(organizationId, departmentId, {
     routingStrategy: input.routingStrategy,
+    ...(chat.officeHours === undefined
+      ? {}
+      : { officeHours: chat.officeHours as Prisma.InputJsonValue | null }),
+    ...(chat.maxQueueLength === undefined ? {} : { maxQueueLength: chat.maxQueueLength }),
+    ...(chat.maxConcurrentChats === undefined
+      ? {}
+      : { maxConcurrentChats: chat.maxConcurrentChats }),
   });
   const from = before?.routingStrategy ?? MANUAL_ROUTING;
-  if (from !== after.routingStrategy || before === null) {
+  const chatChanged = chatFieldsChanged(before, after);
+  if (from !== after.routingStrategy || before === null || chatChanged.length > 0) {
     await recordAudit(
       {
         actorId,
@@ -90,13 +117,29 @@ export async function putDepartmentSettings(
         targetType: AuditTargetType.Department,
         targetId: departmentId,
         organizationId,
-        metadata: { routingStrategy: { from, to: after.routingStrategy } },
+        metadata: {
+          routingStrategy: { from, to: after.routingStrategy },
+          // #183 D5: which chat settings changed (their values are in the settings).
+          ...(chatChanged.length > 0 ? { chatSettings: chatChanged } : {}),
+        },
       },
       logger,
     );
   }
-  if (from !== after.routingStrategy && after.routingStrategy !== MANUAL_ROUTING) {
+  // A higher chat limit is room: what waits may be handed out now.
+  const roomGrew = chatChanged.includes("maxConcurrentChats");
+  if ((from !== after.routingStrategy || roomGrew) && after.routingStrategy !== MANUAL_ROUTING) {
     await requestRouting({ organizationId, departmentId });
   }
   return view(departmentId, after);
+}
+
+const CHAT_FIELDS = ["officeHours", "maxQueueLength", "maxConcurrentChats"] as const;
+
+/** The chat settings a write changed (#183 D5); every one set, on the team's first write. */
+function chatFieldsChanged(before: StoredSettings | null, after: StoredSettings): string[] {
+  return CHAT_FIELDS.filter((field) => {
+    const was = before?.[field] ?? null;
+    return JSON.stringify(was) !== JSON.stringify(after[field] ?? null);
+  });
 }

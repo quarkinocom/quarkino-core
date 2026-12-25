@@ -275,6 +275,21 @@ it; a requester's message has `author: null`, as on REST, and the panel names th
 conversation's `requesterName`. The event is said once for every reader, so it carries only what
 every operator who may read the topic may see (#182 T1).
 
+Beside `thread` and `desk`, two [live kinds](#a-live-kind) say who is typing and who has the
+conversation open, and keep none of it (#183 D7): no log, no offset, nothing replayed on a reconnect.
+Each is read by exactly who reads its logged twin, and follows its twin's feature.
+
+| Topic                                   | Events                                                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `helpdesk.threadLive:<conversation id>` | `typing { side: "agent", active, name }` for a reply only, never a note; `viewers { agents: [{ name }] }`, display names, no id |
+| `helpdesk.deskLive:<conversation id>`   | `typing { side, userId, active, target }` (a requester's has `userId: null`); `viewers { viewing: [userId], typing: [userId] }` |
+
+They are said from the request that caused them (`POST /admin/helpdesk/conversations/{id}/typing`,
+`…/presence`, the widget's typing route), never strictly: with `realtime` off the request still
+succeeds and nothing is said. A `viewers` is the whole set; nothing is said when somebody's 30 s
+lapse, so drop a set 30 s after the last one, and lapse a typing indicator not repeated within a few
+seconds.
+
 ## Reconnecting without losing or repeating anything
 
 Keep the `id` of the last event you received. On reconnecting, send it back:

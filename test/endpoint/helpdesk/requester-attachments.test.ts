@@ -47,6 +47,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { resetRecipientCounts } = await import("../../helpers/recipient-counts.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { expectError } = await import("../../helpers/contract.js");
@@ -74,6 +75,7 @@ beforeAll(async () => {
 });
 afterAll(async () => app?.close());
 beforeEach(async () => {
+  await resetRecipientCounts();
   await resetDatabase();
   // The helpdesk's policy is a module's: the reference sync writes its row,
   // and the reset drops every policy but the kernel's six.

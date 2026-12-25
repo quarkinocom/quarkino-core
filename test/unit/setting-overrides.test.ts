@@ -149,6 +149,24 @@ describe("the override classification (#153)", () => {
     // reopenable, and how long a pending one waits for its requester, are each
     // organisation's own way of working; the two jobs read them for the
     // ticket's organisation.
+    //
+    // #183 D2 raises it from 50 to 51 with `helpdesk_link_visitor_on_sign_in`.
+    // Whether a chat visitor who signs in is linked to their account is the
+    // widget organisation's answer, as its chat and its customers are its own;
+    // the link reads it for the widget's organisation.
+    //
+    // #183 D6 raises it from 51 to 54 with `helpdesk_chat_idle_minutes`,
+    // `helpdesk_chat_idle_warning_minutes` and `helpdesk_chat_reopen_minutes`.
+    // How long a live chat may go quiet, how early its visitor is warned, and
+    // how long after its end a message continues it are the organisation's own
+    // service promise to its visitors; the idle sweep and the reopen read them
+    // for the chat's organisation (`chat/lifecycle/settings.ts`).
+    //
+    // #183 D8 raises it from 54 to 55 with `helpdesk_push_preview`. Whether
+    // an operator's push carries a visitor's first words is the organisation's
+    // answer about its own visitors' words; the reader requires the instance's
+    // answer AND the organisation's, so an override can only narrow
+    // (`notify/attention.ts`).
     expect(overridable).toEqual([
       "contact_email",
       "contact_phone",
@@ -160,10 +178,15 @@ describe("the override classification (#153)", () => {
       "font_family",
       "governing_law",
       "helpdesk_auto_close_days",
+      "helpdesk_chat_idle_minutes",
+      "helpdesk_chat_idle_warning_minutes",
+      "helpdesk_chat_reopen_minutes",
       "helpdesk_email_delay_seconds",
       "helpdesk_guest_tickets_enabled",
       "helpdesk_intake_forms",
+      "helpdesk_link_visitor_on_sign_in",
       "helpdesk_pending_auto_solve_days",
+      "helpdesk_push_preview",
       "helpdesk_unrouted_visible_to",
       "i18n_missing_default_locale_alert",
       "i18n_ops_locale",

@@ -111,6 +111,7 @@ names the routes, jobs and contributions that belong to it, wherever they are.
 | `docs/journeys/`      | core      | Every operation told as part of a user journey, and what was found on the way (`FINDINGS.md`).                                                    |
 | `docs/decisions/`     | core      | The decisions (ADRs): why the core is built as it is. [D-009](../decisions/D-009-starting-a-project.md) is the one about projects.                |
 | `docs/endpoints/`     | core      | The core's generated endpoint inventory, error keys and API document. Your instance's document is `docs/projects/openapi.json`, not the one here. |
+| `docs/helpdesk/`      | core      | For a site embedding the helpdesk's chat widget: how its signed-in users are named to it (`widget-identity.md`) and a page that does it.          |
 | `docs/upgrade-notes/` | core      | One note per change an upgrade must know about. A note of `kind: module` is for you ([the contracts](contracts.md)).                              |
 | `docs/releases/`      | core      | Reviews of a release's surface and security; `docs/releases/1.0-surface-review.md` names which operations are experimental.                       |
 | `docs/runbooks/`      | core      | What an operator does when a named thing goes wrong on an instance.                                                                               |

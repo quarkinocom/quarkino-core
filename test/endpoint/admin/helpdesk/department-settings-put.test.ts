@@ -141,4 +141,95 @@ describe("PUT /admin/helpdesk/departments/{id}/settings — set how a team's que
     );
     expect(await prisma.helpdeskDepartmentSettings.count()).toBe(0);
   });
+
+  // #183 D5: the team's live-chat settings, beside its strategy.
+  const HOURS = { timeZone: "Asia/Tehran", weekly: { sat: [[540, 1080]] } };
+
+  it("S8 200 · round-trip — office hours, queue limit and chats per operator; absent keeps, null clears; audited by name", async () => {
+    const { a, t, admin } = await world();
+    const res = await put(t.id, admin.headers, {
+      routingStrategy: "least_loaded",
+      officeHours: HOURS,
+      maxQueueLength: 5,
+      maxConcurrentChats: 2,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().settings).toMatchObject({
+      officeHours: HOURS,
+      maxQueueLength: 5,
+      maxConcurrentChats: 2,
+    });
+    await expectPersisted(
+      "helpdeskDepartmentSettings",
+      { organizationId: a.id, departmentId: t.id },
+      { maxQueueLength: 5, maxConcurrentChats: 2 },
+    );
+    // Absent: kept.
+    const kept = await put(t.id, admin.headers, { routingStrategy: "least_loaded" });
+    expect(kept.json().settings).toMatchObject({ officeHours: HOURS, maxQueueLength: 5 });
+    expect(await auditOf("helpdesk.department_settings.updated")).toHaveLength(1);
+    // Null: cleared; a higher chat limit routes what waits.
+    add.mockClear();
+    const cleared = await put(t.id, admin.headers, {
+      routingStrategy: "least_loaded",
+      officeHours: null,
+      maxQueueLength: null,
+      maxConcurrentChats: 3,
+    });
+    expect(cleared.json().settings).toMatchObject({
+      officeHours: null,
+      maxQueueLength: null,
+      maxConcurrentChats: 3,
+    });
+    const back = await app.inject({ method: "GET", url: url(t.id), headers: admin.headers });
+    expect(back.json().settings).toEqual(cleared.json().settings);
+    const entries = await auditOf("helpdesk.department_settings.updated");
+    expect(entries).toHaveLength(2);
+    expect(entries[1]!.metadata).toMatchObject({
+      chatSettings: ["officeHours", "maxQueueLength", "maxConcurrentChats"],
+    });
+    expect(add).toHaveBeenCalledWith(
+      "helpdesk.route",
+      { organizationId: a.id, departmentId: t.id },
+      expect.anything(),
+    );
+  });
+
+  it("S9 422 · validation — office hours the calendar cannot read, on officeHours; nothing written", async () => {
+    const { t, admin } = await world();
+    for (const officeHours of [
+      { timeZone: "Mars/Olympus", weekly: {} },
+      { timeZone: "Asia/Tehran", weekly: { sat: [[600, 540]] } },
+      {
+        timeZone: "Asia/Tehran",
+        weekly: {
+          sat: [
+            [540, 700],
+            [600, 800],
+          ],
+        },
+      },
+    ]) {
+      const res = await put(t.id, admin.headers, { routingStrategy: "manual", officeHours });
+      expect(expectFieldValidationError(res, "officeHours").key).toBe(
+        "helpdesk.office_hours_invalid",
+      );
+    }
+    expect(await prisma.helpdeskDepartmentSettings.count()).toBe(0);
+  });
+
+  it("S10 400 · validation — a queue limit or a chat limit out of range, a malformed calendar", async () => {
+    const { t, admin } = await world();
+    for (const extra of [
+      { maxQueueLength: -1 },
+      { maxConcurrentChats: 0 },
+      { maxConcurrentChats: 101 },
+      { officeHours: { weekly: {} } },
+      { officeHours: { timeZone: "Asia/Tehran", weekly: { someday: [] } } },
+    ]) {
+      const res = await put(t.id, admin.headers, { routingStrategy: "manual", ...extra });
+      expect(res.statusCode).toBe(400);
+    }
+    expect(await prisma.helpdeskDepartmentSettings.count()).toBe(0);
+  });
 });

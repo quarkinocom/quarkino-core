@@ -108,7 +108,8 @@ flowchart TD
 **Where they are.** Any screen; they press the search shortcut and type "sara".
 
 1. → `GET /admin/search/?q=sara` after a short pause in typing → groups in a fixed order: entries,
-   users, orders, coupons, terms, submissions, media, spec forms, cases, posts from users. Each up to
+   users, orders, coupons, terms, submissions, media, spec forms, cases, helpdesk conversations
+   (where the helpdesk runs), posts from users. Each up to
    `limit` (1 to 20, 5 by default) hits `{title, subtitle, adminPath}`.
 2. They choose "orders" to see more → the same call with `types=orders&limit=20`.
 3. They press Enter on a hit → the panel goes to `adminPath`.
@@ -117,19 +118,20 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                          | Answer                                              | What they see                             | What next                                         |
-| ------------------------------------------ | --------------------------------------------------- | ----------------------------------------- | ------------------------------------------------- |
-| Only spaces                                | 400 `search.query_required`                         | —                                         | Do not send it                                    |
-| `limit=50`                                 | 400 `REQUEST_VALIDATION`                            | —                                         | 20 at most; the rest is on the list screen        |
-| `types=somethingelse`                      | 200, no groups                                      | "No results"                              | —                                                 |
-| Feature off                                | 404 `feature.not_found`                             | No box                                    | Hide it: the key is in the panel's feature list   |
-| A read-only role                           | 200, groups missing                                 | Nothing, though the menu lists the screen | The list screen's own filter (Found 4)            |
-| One kind's query fails                     | 200 without that group                              | "No orders" when orders could not be read | Nothing says so; try the list                     |
-| The page is in Persian                     | 200; entries are searched in every enabled language | Their Persian page is found               | Fixed (F-257)                                     |
-| A case by an account with no e-mail        | 200, subtitle is the status alone                   | "OPEN"                                    | Fixed (F-597)                                     |
-| More hits than shown                       | `total` is the number returned                      | "5" where there are 500                   | Offer "open the list"                             |
-| A very long paste                          | 200 or 429                                          | Slow                                      | The server sets no length limit; the panel should |
-| A faster second answer overtakes the first | —                                                   | Hits of the older word                    | Drop answers that are not for the present text    |
+| What is different                          | Answer                                                   | What they see                                                       | What next                                                                                                                                   |
+| ------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Only spaces                                | 400 `search.query_required`                              | —                                                                   | Do not send it                                                                                                                              |
+| `limit=50`                                 | 400 `REQUEST_VALIDATION`                                 | —                                                                   | 20 at most; the rest is on the list screen                                                                                                  |
+| `types=somethingelse`                      | 200, no groups                                           | "No results"                                                        | —                                                                                                                                           |
+| Feature off                                | 404 `feature.not_found`                                  | No box                                                              | Hide it: the key is in the panel's feature list                                                                                             |
+| A read-only role                           | 200, groups missing                                      | Nothing, though the menu lists the screen                           | The list screen's own filter (Found 4)                                                                                                      |
+| One kind's query fails                     | 200 without that group                                   | "No orders" when orders could not be read                           | Nothing says so; try the list                                                                                                               |
+| The page is in Persian                     | 200; entries are searched in every enabled language      | Their Persian page is found                                         | Fixed (F-257)                                                                                                                               |
+| A case by an account with no e-mail        | 200, subtitle is the status alone                        | "OPEN"                                                              | Fixed (F-597)                                                                                                                               |
+| An email or phone of the helpdesk's        | 200; only what the organisation's own conversation holds | "No results" for an address held elsewhere, as for one nobody holds | The marketplace rule (#182 C13): [the handbook](../../helpdesk-operator-api.md#the-marketplace-rule-an-organisation-sees-its-own-customers) |
+| More hits than shown                       | `total` is the number returned                           | "5" where there are 500                                             | Offer "open the list"                                                                                                                       |
+| A very long paste                          | 200 or 429                                               | Slow                                                                | The server sets no length limit; the panel should                                                                                           |
+| A faster second answer overtakes the first | —                                                        | Hits of the older word                                              | Drop answers that are not for the present text                                                                                              |
 
 **What else changes.** Nothing. Not audited, `private, no-store`.
 

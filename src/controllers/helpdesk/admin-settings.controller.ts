@@ -3,6 +3,7 @@ import {
   getDepartmentSettings,
   putDepartmentSettings,
 } from "../../services/helpdesk/routing/department-settings.service.js";
+import type { ChatSettingsInput } from "../../services/helpdesk/chat/routing/chat-settings.js";
 
 /**
  * `/admin/helpdesk/departments/{id}/settings` (#182 C8): a team's helpdesk
@@ -10,6 +11,7 @@ import {
  */
 
 type Params = { id: string };
+type DepartmentSettingsBody = { routingStrategy: string } & ChatSettingsInput;
 
 export async function getDepartmentSettingsById(
   request: FastifyRequest<{ Params: Params }>,
@@ -21,7 +23,7 @@ export async function getDepartmentSettingsById(
 }
 
 export async function putDepartmentSettingsById(
-  request: FastifyRequest<{ Params: Params; Body: { routingStrategy: string } }>,
+  request: FastifyRequest<{ Params: Params; Body: DepartmentSettingsBody }>,
   reply: FastifyReply,
 ) {
   const admin = request.adminUser!;

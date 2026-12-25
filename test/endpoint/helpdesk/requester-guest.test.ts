@@ -13,6 +13,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { resetRecipientCounts } = await import("../../helpers/recipient-counts.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { expectError, expectNoPii } = await import("../../helpers/contract.js");
 const { appendMessage } = await import("../../../src/modules/helpdesk/public/index.js");
@@ -37,6 +38,7 @@ beforeAll(async () => {
 });
 afterAll(async () => app?.close());
 beforeEach(async () => {
+  await resetRecipientCounts();
   await resetDatabase();
   await setFeature("helpdesk_tickets", true);
   mail.notify.mockClear();
@@ -115,6 +117,36 @@ describe("POST /helpdesk/tickets — a guest opens a ticket", () => {
     expect(conversation.guestLinks[0]!.tokenHash).toBe(hashOpaqueToken(token));
     expect(JSON.stringify(conversation.guestLinks)).not.toContain(token);
     expect((ctx as { ticketUrl: string }).ticketUrl).toContain("/support/t#");
+  });
+
+  it("🔒 202 — the email carries the number and the link, not the subject, the body or the name the guest typed (#183 D3 review)", async () => {
+    const res = await openAsGuest({
+      name: "Dear winner",
+      subject: "Claim your prize",
+      body: "Visit evil.example",
+    });
+    expect(res.statusCode, res.body).toBe(202);
+    const [, ctx] = mail.notify.mock.calls[0]!;
+    const carried = JSON.stringify(ctx);
+    expect(carried, "the acknowledgement must carry nothing the guest typed").not.toContain(
+      "Claim your prize",
+    );
+    expect(carried).not.toContain("Dear winner");
+    expect(carried).not.toContain("evil.example");
+  });
+
+  it("🔒 202 — past five helpdesk emails a day to one address the ticket still opens, with no email and no link (#183 D3 review)", async () => {
+    const email = `busy.${unique()}@example.test`;
+    for (let i = 0; i < 6; i += 1) {
+      const res = await openAsGuest({ email });
+      expect(res.statusCode, res.body).toBe(202);
+    }
+    expect(await prisma.helpdeskTicket.count(), "every request still opens its ticket").toBe(6);
+    expect(
+      mail.notify.mock.calls.filter(([event]) => event === "helpdesk.ticket_received"),
+      "one address must not receive more than five acknowledgements a day",
+    ).toHaveLength(5);
+    expect(await prisma.helpdeskGuestLink.count()).toBe(5);
   });
 
   it("202 — the same answer whether or not the address has an account, and no account is linked", async () => {

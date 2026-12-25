@@ -1,0 +1,29 @@
+meta {
+  name: Email me my chat
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/helpdesk/widgets/:key/conversations/:id/transcript
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  key: replace-me-key
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /helpdesk/widgets/{key}/conversations/{id}/transcript
+  Tier: authenticated-write · Auth: user
+}

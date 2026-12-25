@@ -1,4 +1,9 @@
 import { helpdeskDeskNavItem } from "../../services/admin-nav/helpdesk.nav.js";
+import { helpdeskSearchProvider } from "../../services/admin-search/helpdesk.search.js";
+import {
+  helpdeskWidgetCategory,
+  helpdeskWidgets,
+} from "../../services/dashboard/widgets/helpdesk.widgets.js";
 import { helpdeskSettings } from "../../services/settings/reference-data.js";
 import type { UnitInput } from "../types.js";
 import { HELPDESK_DOMAIN } from "./domain.js";
@@ -36,6 +41,10 @@ export const HELPDESK_UNIT = {
     messages: HELPDESK_CATALOGUES,
     models: HELPDESK_MODELS,
     navItems: [helpdeskDeskNavItem],
+    // #182 C13: conversations in the back office's search box, and the desk's badges as tiles.
+    adminSearch: [helpdeskSearchProvider],
+    widgetCategories: [helpdeskWidgetCategory],
+    dashboardWidgets: helpdeskWidgets,
     slots: HELPDESK_SLOTS,
   },
 } satisfies UnitInput;

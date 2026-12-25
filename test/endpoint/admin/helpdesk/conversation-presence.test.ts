@@ -14,6 +14,12 @@ const { DESK, DESK_MODULES, conversation, operator, organization, team } =
 
 const { attendingOf, ATTENDING_TTL_SECONDS } =
   await import("../../../../src/services/helpdesk/core/presence.service.js");
+const { listenLive } = await import("../../../helpers/live-channel.js");
+const { setFeature } = await import("../../../helpers/features.js");
+const { realtimeApi } = await import("../../../../src/modules/kernel/public/realtime.js");
+const { HELPDESK_DESK_LIVE_STREAM, HELPDESK_THREAD_LIVE_STREAM } =
+  await import("../../../../src/services/helpdesk/realtime/live-kinds.js");
+const { resetRealtimeLossesForTests } = await import("../../../../src/services/realtime/api.js");
 
 /**
  * An operator's attention on a conversation (#182 C5a, D-011 §5.5): held in
@@ -119,6 +125,41 @@ describe("POST /admin/helpdesk/conversations/{id}/presence — viewing, typing o
       401,
       "UNAUTHORIZED",
     );
+  });
+
+  it("🔒 S9 204 · round-trip — each post says the whole set live: the desk by id and state, the requester by name only (#183 D7)", async () => {
+    await setFeature("realtime", true);
+    await setFeature("helpdesk_tickets", true);
+    resetRealtimeLossesForTests();
+    const { a, t, agent, c } = await world();
+    const colleague = await operator(app, a, ["helpdesk:work"], [t]);
+    const desk = realtimeApi.topic(HELPDESK_DESK_LIVE_STREAM, c.id);
+    const thread = realtimeApi.topic(HELPDESK_THREAD_LIVE_STREAM, c.id);
+    const live = await listenLive([desk, thread]);
+    try {
+      await post(c.id, agent.headers, { state: "viewing" });
+      await live.next();
+      await live.next();
+      await post(c.id, colleague.headers, { state: "typing" });
+      expect(await live.next()).toEqual({
+        topic: desk,
+        name: "viewers",
+        data: { viewing: [agent.id], typing: [colleague.id] },
+      });
+      const told = await live.next();
+      expect(told.topic).toBe(thread);
+      // Display names only (null where an operator has none): no id, no state.
+      const { agents } = told.data as { agents: object[] };
+      expect(Object.keys(told.data as object), "the requester was told more than names").toEqual([
+        "agents",
+      ]);
+      expect(
+        agents.map((x) => Object.keys(x)),
+        "the requester was told an id or a state",
+      ).toEqual([["name"], ["name"]]);
+    } finally {
+      await live.close();
+    }
   });
 
   it("S8 403 · forbidden — neither work nor oversee", async () => {

@@ -2,6 +2,7 @@ import { findSetting, findSettingsByKeys } from "../../repositories/settings/set
 import {
   findOverride,
   findOverrides,
+  findOverridesOfEveryOrganization,
 } from "../../repositories/settings/organization-setting.repository.js";
 import { isOverridable } from "./setting-overrides.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
@@ -128,4 +129,46 @@ export async function resolveSettingValues(
     }
   }
   return out;
+}
+
+/** Several settings as the instance answers them, and as each organisation that answers differently does. */
+export interface EveryOrganizationSettings {
+  instance: Map<string, SettingValue>;
+  /** Only the organisations holding an override the classification allows; the rest read `instance`. */
+  organizations: Map<string, Map<string, SettingValue>>;
+}
+
+/**
+ * Several settings as every organisation sees them, in two queries whatever
+ * the number of organisations: for a sweep over all of them, which must not
+ * resolve once per organisation. The same rules as {@link resolveSettingValues}:
+ * an override counts only for a key the registry has and the classification
+ * lets an organisation answer, and never for the root organisation, which is
+ * the instance.
+ */
+export async function resolveSettingValuesOfEveryOrganization(
+  keys: readonly string[],
+): Promise<EveryOrganizationSettings> {
+  const rows = await findSettingsByKeys([...keys]);
+  const instance = new Map<string, SettingValue>(
+    rows.map((row) => [row.key, (row.value ?? null) as SettingValue]),
+  );
+  const organizations = new Map<string, Map<string, SettingValue>>();
+  const overridable = new Set(
+    rows.filter((row) => isOverridable(row.key, row.group)).map((row) => row.key),
+  );
+  if (overridable.size === 0) return { instance, organizations };
+
+  for (const override of await findOverridesOfEveryOrganization([...overridable])) {
+    if (override.organizationId === ROOT_ORGANIZATION_ID || !overridable.has(override.key)) {
+      continue;
+    }
+    let values = organizations.get(override.organizationId);
+    if (!values) {
+      values = new Map(instance);
+      organizations.set(override.organizationId, values);
+    }
+    values.set(override.key, (override.value ?? null) as SettingValue);
+  }
+  return { instance, organizations };
 }

@@ -776,6 +776,12 @@ export const HELPDESK_REPUBLISH_JOB = "helpdesk.republish";
 export const HELPDESK_NOTIFY_REQUESTER_JOB = "helpdesk.notify-requester";
 /** An unowned ticket's team told of a requester's message, off the request (#182 C10). */
 export const HELPDESK_NOTIFY_TEAM_JOB = "helpdesk.notify-team";
+/**
+ * A chat notice decided when it is sent, not when it is asked for (#183 D8):
+ * a visitor's messages to the agent, an agent's answers to the requester, a
+ * waiting chat to its team. Delayed, one per conversation and side at a time.
+ */
+export const HELPDESK_NOTIFY_CHAT_JOB = "helpdesk.notify-chat";
 
 /** Install the recurring republish sweep (idempotent). */
 export async function scheduleHelpdeskRepublish(everyMs: number): Promise<void> {
@@ -837,6 +843,34 @@ export async function scheduleHelpdeskPendingAutoSolve(everyMs: number): Promise
     "helpdesk-pending-auto-solve",
     { every: everyMs },
     { name: "helpdesk.pending-auto-solve" },
+  );
+}
+
+/** #183 D5: a waiting chat nobody is left to take, turned into a ticket. */
+export const HELPDESK_CHAT_OFFLINE_JOB = "helpdesk.chat-offline";
+
+/** Install the offline sweep of waiting chats (idempotent). */
+export async function scheduleHelpdeskChatOffline(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-chat-offline",
+    { every: everyMs },
+    {
+      name: "helpdesk.chat-offline",
+      data: {},
+      opts: { removeOnComplete: true, removeOnFail: 100 },
+    },
+  );
+}
+
+/** The chat's idle sweep (#183 D6): the warning, the idle end, and the close past the reopen window. */
+export const HELPDESK_CHAT_IDLE_JOB = "helpdesk.chat-idle";
+
+/** Install the chat's idle sweep (idempotent). */
+export async function scheduleHelpdeskChatIdle(everyMs: number): Promise<void> {
+  await helpdeskQueue.upsertJobScheduler(
+    "helpdesk-chat-idle",
+    { every: everyMs },
+    { name: "helpdesk.chat-idle", data: {}, opts: { removeOnComplete: true, removeOnFail: 100 } },
   );
 }
 

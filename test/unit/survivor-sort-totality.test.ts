@@ -176,6 +176,10 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
     rule: "contract",
     why: "an operator's paged read of the blocks. The file deletes abuse counters when a block is made or lifted, and nothing there is chosen by this order",
   },
+  "src/repositories/helpdesk/ban.repository.ts::listOrganizationBans": {
+    rule: "contract",
+    why: "an operator's paged read of the organisation's visitor bans; its `orderBy` is `banListContract`'s, tiebreaker appended by `list-query.ts`. The file's one delete lifts a single ban by its id, which no order decides",
+  },
   "src/repositories/security/login-attempt.repository.ts::listLoginAttempts": {
     rule: "contract",
     why: "an operator's paged read of the sign-in history",

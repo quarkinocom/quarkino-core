@@ -45,6 +45,11 @@ const NO_ACTOR: Readonly<Record<string, string>> = {
     "the requester panel of a helpdesk conversation (#182 C5a). Its `userId` is the PERSON the " +
     "conversation is with, the subject of the panel and nobody who acted, and the panel already " +
     "carries their name, email and phone beside it.",
+  banSchema:
+    "a visitor ban at the desk (#183 D9). Its `visitor.userId` names the ACCOUNT the banned " +
+    "visitor was linked to, the subject of the ban and nobody who acted; the visitor's own name " +
+    "and the site's id for it sit beside it. Who banned, and who lifted, is on the audit log, " +
+    "which resolves actors; the ban row keeps no operator.",
   memberSchema:
     "a member of a department (#181). Its `userId` is the PERSON on the team, the subject of the " +
     "row and nobody who acted, and the row already carries their email and name beside it. Who " +

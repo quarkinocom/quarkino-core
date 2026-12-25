@@ -29,6 +29,19 @@ export function findOverrides(organizationId: string, keys?: readonly string[]) 
   });
 }
 
+/**
+ * Every organisation's overrides of these keys, in one read: for a sweep over
+ * every organisation, which resolves each one's answer without a read per
+ * organisation (`resolveSettingValuesOfEveryOrganization`).
+ */
+export function findOverridesOfEveryOrganization(keys: readonly string[]) {
+  return prisma.organizationSetting.findMany({
+    where: { key: { in: [...keys] } },
+    select: { organizationId: true, key: true, value: true },
+    orderBy: [{ organizationId: "asc" }, { key: "asc" }],
+  });
+}
+
 export function upsertOverride(
   organizationId: string,
   key: string,

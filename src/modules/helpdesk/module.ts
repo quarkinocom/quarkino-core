@@ -1,6 +1,8 @@
 import {
   HELPDESK_AUTO_CLOSE_INTERVAL_MS,
   HELPDESK_PENDING_AUTO_SOLVE_INTERVAL_MS,
+  HELPDESK_CHAT_OFFLINE_INTERVAL_MS,
+  HELPDESK_CHAT_IDLE_INTERVAL_MS,
   HELPDESK_REPUBLISH_INTERVAL_MS,
   HELPDESK_RETENTION_INTERVAL_MS,
   HELPDESK_ROUTE_INTERVAL_MS,
@@ -9,6 +11,8 @@ import {
 import { QueueName } from "../../lib/queue/queue-names.js";
 import {
   scheduleHelpdeskAutoClose,
+  scheduleHelpdeskChatOffline,
+  scheduleHelpdeskChatIdle,
   scheduleHelpdeskDepartedSweep,
   scheduleHelpdeskPendingAutoSolve,
   scheduleHelpdeskRepublish,
@@ -26,9 +30,13 @@ import adminHelpdeskAgentRoutes from "../../routes/helpdesk/admin-agent.routes.j
 import adminHelpdeskSettingsRoutes from "../../routes/helpdesk/admin-settings.routes.js";
 import adminHelpdeskCannedReplyRoutes from "../../routes/helpdesk/admin-canned-replies.routes.js";
 import adminHelpdeskGuestLinkRoutes from "../../routes/helpdesk/admin-guest-link.routes.js";
+import adminHelpdeskWidgetRoutes from "../../routes/helpdesk/admin-widgets.routes.js";
+import adminHelpdeskChatRoutes from "../../routes/helpdesk/admin-chat.routes.js";
+import adminHelpdeskBanRoutes from "../../routes/helpdesk/admin-bans.routes.js";
 import { defineModule } from "../define.js";
 import requesterRoutes from "../../routes/helpdesk/requester.routes.js";
 import requesterGuestRoutes from "../../routes/helpdesk/requester-guest.routes.js";
+import widgetApiRoutes from "../../routes/helpdesk/widget-api.routes.js";
 import { HELPDESK_UNIT } from "./unit.js";
 
 /**
@@ -53,6 +61,12 @@ export const helpdeskModule = defineModule({
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskCannedReplyRoutes },
     // #182 C11: a guest's new link to their ticket, sent by an operator.
     { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskGuestLinkRoutes },
+    // #183 D2: the organisation's chat widgets, their sites and their signing secret.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskWidgetRoutes },
+    // #183 D6: a live chat's end, transfer and conversion to a ticket.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskChatRoutes },
+    // #183 D9: the organisation's visitor bans.
+    { scope: "admin", prefix: "/helpdesk", plugin: adminHelpdeskBanRoutes },
 
     // #182 C6: a requester's own tickets, signed in and as a guest.
     { scope: "me", prefix: "/me/helpdesk", feature: "helpdesk_tickets", plugin: requesterRoutes },
@@ -62,6 +76,8 @@ export const helpdeskModule = defineModule({
       feature: "helpdesk_tickets",
       plugin: requesterGuestRoutes,
     },
+    // #183 D3: the chat widget's public API, under each widget's key.
+    { scope: "public", prefix: "/helpdesk", feature: "helpdesk_chat", plugin: widgetApiRoutes },
   ],
   workers: [{ queue: QueueName.Helpdesk, start: startHelpdeskWorker }],
   schedules: [
@@ -120,6 +136,27 @@ export const helpdeskModule = defineModule({
         "a ticket left PENDING by an operator is owed its solve after the organisation's window " +
         "whatever the requester-side switch says; an organisation that wants none sets " +
         "`helpdesk_pending_auto_solve_days` to 0, and the email is the feature's to send or skip.",
+    },
+    // #183 D5 (livechat-technical §4.4): a waiting chat whose team has nobody left.
+    {
+      key: "helpdesk-chat-offline",
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskChatOffline(HELPDESK_CHAT_OFFLINE_INTERVAL_MS),
+      alwaysRuns:
+        "a visitor already waiting is owed an answer while the module runs: with nobody left " +
+        "to take the chat, it becomes a ticket the team answers when back; with the tickets " +
+        "off the sweep converts nothing and the chat waits.",
+    },
+    // #183 D6 (livechat-technical §4.5): a quiet chat's warning and end, and
+    // the close of an ended chat past its reopen window.
+    {
+      key: "helpdesk-chat-idle",
+      queue: QueueName.Helpdesk,
+      install: () => scheduleHelpdeskChatIdle(HELPDESK_CHAT_IDLE_INTERVAL_MS),
+      alwaysRuns:
+        "a chat already going is owed its end, and an ended one its close, whatever the " +
+        "switches say: a visitor left waiting in a chat nobody will answer, or a conversation " +
+        "left open for ever, is the harm. With no chat going the sweep reads nothing.",
     },
   ],
 });

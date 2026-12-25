@@ -157,9 +157,11 @@ describe("M37 T37.5b — the purge registry", () => {
       (job.cascadesFrom ?? []).map((c) => `${job.key} ← ${c.job} via ${c.relation}`),
     );
 
-    // The corpus, so an empty parse cannot pass: five edges, today (#182 C6
-    // added the guest links' cascade from their conversation).
+    // The corpus, so an empty parse cannot pass: six edges, today (#182 C6
+    // added the guest links' cascade from their conversation, #183 D9 the
+    // bans' from their visitor).
     expect(inSchema.sort()).toEqual([
+      "helpdesk_bans ← helpdesk_visitors via visitor",
       "helpdesk_guest_links ← helpdesk_conversations via conversation",
       "notification_attempts ← notification_deliveries via delivery",
       "notification_digest_items ← notification_deliveries via delivery",
@@ -358,7 +360,10 @@ describe("M37 T37.5b — the purge registry", () => {
     // `createdAt` passes for three of the four, and `entry_visits` — whose
     // column is `visitedAt` — is the one that would quietly purge nothing.
     for (const job of purgeJobs()) {
-      expect(purgeWhere(job, cutoff), job.key).toEqual({ [job.column]: { lt: cutoff } });
+      const past = { [job.column]: { lt: cutoff } };
+      // A job that spares rows (#183 D9) ANDs its own exception onto the column.
+      const expected = job.spare ? { AND: [past, { NOT: job.spare(cutoff) }] } : past;
+      expect(purgeWhere(job, cutoff), job.key).toEqual(expected);
     }
     expect(purgeJobs().map((job) => job.column)).toContain("visitedAt");
   });

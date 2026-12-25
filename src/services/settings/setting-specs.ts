@@ -1136,6 +1136,65 @@ export function settingSpecs(): SettingSpec[] {
       config: { integer: true, min: 0, max: 365 },
       isPublic: false,
     },
+    // #183 D2 (shared-foundations §6), last so no setting above moves: whether
+    // a person who signs in while their widget visitor token is presented has
+    // that visitor, and its conversations, linked to their account. Only on a
+    // widget whose identity mode is `instance_session`. Per organisation, as
+    // each organisation's chat and its customers are its own.
+    {
+      key: "helpdesk_link_visitor_on_sign_in",
+      group: "helpdesk",
+      label: "Link a chat visitor's conversations to the account they sign in with",
+      type: "BOOLEAN",
+      value: true,
+      isPublic: false,
+    },
+    // #183 D6 (livechat-product §5.4), last so no setting above moves: how
+    // long a live chat may go with no message from either side before it ends,
+    // and how long before that end the visitor is warned. Per organisation, as
+    // each runs its own helpdesk.
+    {
+      key: "helpdesk_chat_idle_minutes",
+      group: "helpdesk",
+      label: "Minutes a live chat may go quiet before it ends",
+      type: "NUMBER",
+      value: 30,
+      config: { integer: true, min: 2, max: 1440 },
+      isPublic: false,
+    },
+    {
+      key: "helpdesk_chat_idle_warning_minutes",
+      group: "helpdesk",
+      label: "Minutes before a quiet chat ends that the visitor is warned",
+      type: "NUMBER",
+      value: 5,
+      config: { integer: true, min: 1, max: 60 },
+      isPublic: false,
+    },
+    // #183 D6: how long after a chat ended a visitor's message still continues
+    // the same conversation; after it the conversation closes.
+    {
+      key: "helpdesk_chat_reopen_minutes",
+      group: "helpdesk",
+      label: "Minutes after a chat ends that the visitor's message reopens it",
+      type: "NUMBER",
+      value: 60,
+      config: { integer: true, min: 0, max: 1440 },
+      isPublic: false,
+    },
+    // #183 D8 (livechat-product §7.1, D-011 §7.1 rule 6), last so no setting
+    // above moves: whether an operator's push about a visitor's chat message
+    // carries its first words. Off: the push says only how many are unread.
+    // The instance's answer AND the organisation's must be on, so an
+    // organisation can only turn on what the instance allows.
+    {
+      key: "helpdesk_push_preview",
+      group: "helpdesk",
+      label: "Show the first words of a visitor's chat message in an operator's push notification",
+      type: "BOOLEAN",
+      value: false,
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

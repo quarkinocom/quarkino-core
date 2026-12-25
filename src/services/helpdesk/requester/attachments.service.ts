@@ -11,6 +11,7 @@ import {
   spendIntents,
 } from "../../../repositories/helpdesk/attachment.repository.js";
 import { findLiveGuestLinkById } from "../../../repositories/helpdesk/guest-link.repository.js";
+import { findVisitorStanding } from "../../../repositories/helpdesk/visitor.repository.js";
 import type { RequesterTicketRow } from "../../../repositories/helpdesk/requester.repository.js";
 import { ValidationError } from "../../../utils/app-error.js";
 import { assetIntent, defineAssetIntent, mayReferenceAsset } from "../../media/asset-intent.js";
@@ -36,7 +37,8 @@ import type { RequesterAttachmentView } from "./ticket-view.js";
  *   not yet scanned as `pending`), and a file opens only through the kernel's
  *   signed link, minted through the helpdesk's door: the reader must be the
  *   requester of a conversation where the file is on a PUBLIC message. A note's
- *   file is never theirs, and a revoked guest link closes its file links too.
+ *   file is never theirs, and a revoked guest link closes its file links too,
+ *   as a revoked widget visitor closes theirs (#183 D3).
  */
 
 export const HELPDESK_ATTACHMENT_POLICY = "helpdesk_attachment";
@@ -77,10 +79,15 @@ export interface RequesterUpload {
   originalName: string;
 }
 
-/** Accept a file the signed-in requester will send on their conversation. */
+/**
+ * Accept a file the requester will send on their conversation: a signed-in
+ * account's (`userId`), or a widget visitor's (#183 D3), uploaded as nobody
+ * (null) unless the visitor acts as their linked account. The asset is bound to
+ * the conversation, and only its uploader may then send it.
+ */
 export async function uploadRequesterAttachment(
-  conversation: RequesterTicketRow,
-  userId: string,
+  conversation: Pick<RequesterTicketRow, "id" | "organizationId">,
+  userId: string | null,
   file: RequesterUpload,
 ): Promise<RequesterAttachmentView> {
   const asset = await acceptUpload({
@@ -120,7 +127,7 @@ const notUsable = () => new ValidationError({ attachmentIds: "helpdesk.attachmen
  */
 export async function linkAttachments(
   tx: Prisma.TransactionClient,
-  conversation: RequesterTicketRow,
+  conversation: Pick<RequesterTicketRow, "id" | "organizationId">,
   author: RequesterAuthor,
   messageId: string,
   ids: readonly string[],
@@ -157,11 +164,15 @@ export async function attachmentsOfMessages(
   return byMessage;
 }
 
-/** The reader a link is minted for: an account, or a guest link. */
-export type AttachmentReader = { userId: string } | { guestLinkId: string };
+/** The reader a link is minted for: an account, a guest link, or a widget visitor (#183 D3). */
+export type AttachmentReader = { userId: string } | { guestLinkId: string } | { visitorId: string };
 
 const readerString = (reader: AttachmentReader): string =>
-  "userId" in reader ? `user:${reader.userId}` : `guest:${reader.guestLinkId}`;
+  "userId" in reader
+    ? `user:${reader.userId}`
+    : "guestLinkId" in reader
+      ? `guest:${reader.guestLinkId}`
+      : `visitor:${reader.visitorId}`;
 
 /**
  * Whether this reader may read this file now: it is on a PUBLIC message of a
@@ -187,6 +198,17 @@ async function mayRead(reader: string, assetId: string): Promise<boolean> {
       (message) =>
         message.conversation.id === link.conversationId &&
         message.conversation.organizationId === link.organizationId &&
+        message.conversation.requesterUserId === null,
+    );
+  }
+  if (kind === "visitor") {
+    // A visitor's own conversation that names no account: a linked one is the
+    // account's, read through the account's door (rule 1 of the D2 review).
+    const visitor = await findVisitorStanding(id);
+    if (!visitor || visitor.revokedAt !== null) return false;
+    return messages.some(
+      (message) =>
+        message.conversation.requesterVisitorId === id &&
         message.conversation.requesterUserId === null,
     );
   }

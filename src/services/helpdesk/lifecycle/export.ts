@@ -74,6 +74,11 @@ export const helpdeskSupportSection = defineExportSectionBuilder({
           endedAt: iso(session.endedAt),
           endedBy: session.endedBy,
           pageUrl: session.pageUrl,
+          // What they rated it, and wrote beside it (#183 D3).
+          rating:
+            session.ratingUp === null
+              ? null
+              : { up: session.ratingUp, comment: session.ratingComment, at: iso(session.ratedAt) },
         })),
       };
     });

@@ -340,18 +340,19 @@ deprecated point that goes needs the merge request to be a breaking one.
 
 ## `adminSearch`
 
-| Key           | Owner      |
-| ------------- | ---------- |
-| `users`       | kernel     |
-| `media`       | kernel     |
-| `entries`     | content    |
-| `terms`       | content    |
-| `spec_forms`  | content    |
-| `orders`      | commerce   |
-| `coupons`     | commerce   |
-| `submissions` | engagement |
-| `cases`       | engagement |
-| `ugc`         | engagement |
+| Key                      | Owner      |
+| ------------------------ | ---------- |
+| `users`                  | kernel     |
+| `media`                  | kernel     |
+| `entries`                | content    |
+| `terms`                  | content    |
+| `spec_forms`             | content    |
+| `orders`                 | commerce   |
+| `coupons`                | commerce   |
+| `submissions`            | engagement |
+| `cases`                  | engagement |
+| `ugc`                    | engagement |
+| `helpdesk_conversations` | helpdesk   |
 
 ## `bulkActions`
 
@@ -424,6 +425,9 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `ugc.pending`                  | engagement |
 | `ugc.recent`                   | engagement |
 | `ugc.top_reported`             | engagement |
+| `helpdesk.open`                | helpdesk   |
+| `helpdesk.unassigned`          | helpdesk   |
+| `helpdesk.mine`                | helpdesk   |
 
 ## `reports`
 
@@ -639,9 +643,14 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `helpdesk.reply_waiting_guest`             | helpdesk   |
 | `helpdesk.assigned`                        | helpdesk   |
 | `helpdesk.requester_replied`               | helpdesk   |
+| `helpdesk.chat_assigned`                   | helpdesk   |
+| `helpdesk.chat_waiting`                    | helpdesk   |
+| `helpdesk.chat_visitor_message`            | helpdesk   |
+| `helpdesk.chat_agent_replied`              | helpdesk   |
 | `helpdesk.guest_purge_notice`              | helpdesk   |
 | `helpdesk.ticket_auto_solved`              | helpdesk   |
 | `helpdesk.ticket_auto_solved_guest`        | helpdesk   |
+| `helpdesk.chat_transcript`                 | helpdesk   |
 
 ## `fieldTypes`
 
@@ -1067,6 +1076,7 @@ No entries yet.
 | `HelpdeskChatSession`        | helpdesk   |
 | `HelpdeskWidget`             | helpdesk   |
 | `HelpdeskVisitor`            | helpdesk   |
+| `HelpdeskBan`                | helpdesk   |
 | `HelpdeskAgentProfile`       | helpdesk   |
 | `HelpdeskGuestLink`          | helpdesk   |
 | `HelpdeskDepartmentSettings` | helpdesk   |
@@ -1227,17 +1237,21 @@ No entries yet.
 
 ## `streamKinds`
 
-| Key               | Owner    |
-| ----------------- | -------- |
-| `kernel.inbox`    | kernel   |
-| `helpdesk.thread` | helpdesk |
-| `helpdesk.desk`   | helpdesk |
-| `helpdesk.agent`  | helpdesk |
-| `helpdesk.queue`  | helpdesk |
+| Key                   | Owner    |
+| --------------------- | -------- |
+| `kernel.inbox`        | kernel   |
+| `helpdesk.thread`     | helpdesk |
+| `helpdesk.desk`       | helpdesk |
+| `helpdesk.agent`      | helpdesk |
+| `helpdesk.queue`      | helpdesk |
+| `helpdesk.threadLive` | helpdesk |
+| `helpdesk.deskLive`   | helpdesk |
 
 ## `realtimePrincipals`
 
-No entries yet.
+| Key                | Owner    |
+| ------------------ | -------- |
+| `helpdesk.visitor` | helpdesk |
 
 ## `identityProviders`
 
@@ -1644,6 +1658,16 @@ No entries yet.
 | `helpdesk.canned_reply.updated`               | kernel |
 | `helpdesk.canned_reply.deleted`               | kernel |
 | `helpdesk.guest_link.reissued`                | kernel |
+| `helpdesk.widget.created`                     | kernel |
+| `helpdesk.widget.updated`                     | kernel |
+| `helpdesk.widget.revoked`                     | kernel |
+| `helpdesk.widget.secret_rotated`              | kernel |
+| `helpdesk.visitor.linked`                     | kernel |
+| `helpdesk.chat.ended`                         | kernel |
+| `helpdesk.conversation.transferred`           | kernel |
+| `helpdesk.conversation.converted_to_ticket`   | kernel |
+| `helpdesk.visitor.banned`                     | kernel |
+| `helpdesk.visitor.unbanned`                   | kernel |
 
 ## `clientScopes`
 
@@ -1679,23 +1703,24 @@ No entries yet.
 
 ## `widgetCategories`
 
-| Key          | Owner  |
-| ------------ | ------ |
-| `users`      | kernel |
-| `security`   | kernel |
-| `sales`      | kernel |
-| `leads`      | kernel |
-| `content`    | kernel |
-| `system`     | kernel |
-| `activity`   | kernel |
-| `media`      | kernel |
-| `coupons`    | kernel |
-| `newsletter` | kernel |
-| `taxonomy`   | kernel |
-| `shipping`   | kernel |
-| `specs`      | kernel |
-| `cases`      | kernel |
-| `ugc`        | kernel |
+| Key             | Owner    |
+| --------------- | -------- |
+| `users`         | kernel   |
+| `security`      | kernel   |
+| `sales`         | kernel   |
+| `leads`         | kernel   |
+| `content`       | kernel   |
+| `system`        | kernel   |
+| `activity`      | kernel   |
+| `media`         | kernel   |
+| `coupons`       | kernel   |
+| `newsletter`    | kernel   |
+| `taxonomy`      | kernel   |
+| `shipping`      | kernel   |
+| `specs`         | kernel   |
+| `cases`         | kernel   |
+| `ugc`           | kernel   |
+| `helpdesk.desk` | helpdesk |
 
 ## `uploadPolicies`
 

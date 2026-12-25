@@ -140,7 +140,13 @@ export const KERNEL_DOMAIN = {
   // M76 T76.3: the facts the kernel states, for a module to react to after the commit.
   // M81 T81.12: and that two accounts became one. #182 C7: and that a form
   // was submitted, which the unit keeping forms states.
-  domainEvents: [USER_REGISTERED, USER_ABSORBED, FORM_SUBMITTED, MEMBERSHIP_CHANGED, SETTING_CHANGED],
+  domainEvents: [
+    USER_REGISTERED,
+    USER_ABSORBED,
+    FORM_SUBMITTED,
+    MEMBERSHIP_CHANGED,
+    SETTING_CHANGED,
+  ],
   // M81 T81.5: the one stream the core had, as a kind of the layer.
   streamKinds: [INBOX_STREAM],
   // M81 T81.12: the kernel's part of a merge of two accounts: what a person

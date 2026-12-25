@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { composeFirstParty } from "../helpers/composition.js";
+import { resetRecipientCounts } from "../helpers/recipient-counts.js";
 
 /**
  * The ticket's two timed moves (#182 C11, `ticketing-technical.md` §8):
@@ -16,6 +17,7 @@ const mockQueues = vi.hoisted(() => ({
   helpdeskQueue: { add: vi.fn() },
   HELPDESK_NOTIFY_REQUESTER_JOB: "helpdesk.notify-requester",
   HELPDESK_NOTIFY_TEAM_JOB: "helpdesk.notify-team",
+  HELPDESK_NOTIFY_CHAT_JOB: "helpdesk.notify-chat",
   HELPDESK_REPUBLISH_JOB: "helpdesk.republish",
   HELPDESK_RETENTION_JOB: "helpdesk.retention",
   HELPDESK_AUTO_CLOSE_JOB: "helpdesk.auto-close",
@@ -67,6 +69,7 @@ const ago = (days: number) => new Date(NOW.getTime() - days * DAY);
 
 beforeEach(async () => {
   await resetDatabase();
+  await resetRecipientCounts();
   mockQueues.notificationDeliveryQueue.add.mockReset();
   seams.afterRead = null;
   await syncNotificationEvents(prisma);

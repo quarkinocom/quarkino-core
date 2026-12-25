@@ -1,0 +1,20 @@
+meta {
+  name: List my helpdesk tickets
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/me/helpdesk/tickets
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+docs {
+  GET /me/helpdesk/tickets
+  Tier: authenticated-read · Auth: user
+}

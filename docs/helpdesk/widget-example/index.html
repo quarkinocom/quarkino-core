@@ -1,0 +1,208 @@
+<!doctype html>
+<!--
+  A minimal chat widget client for the helpdesk's public API (#183 D9).
+
+  Not shipped and not a product: the core is a backend (D-011, roadmap D11),
+  and the real widget is its own package. This page shows the sequence a widget
+  follows, with no dependency and no build step:
+
+    1. GET  /helpdesk/widgets/{key}                    the configuration
+    2. POST /helpdesk/widgets/{key}/visitors           a visitor (and its token, once)
+    3. POST /helpdesk/widgets/{key}/conversations      a chat and its first message
+       POST /helpdesk/widgets/{key}/conversations/{id}/messages
+    4. POST /helpdesk/widgets/{key}/realtime-tickets   a one-use ticket for the live thread
+       GET  /realtime/sse?topics=...&ticket=...        the operator's replies as they come
+
+  Serve it from one of the widget's `allowedOrigins` (an https origin the
+  widget lists), and open it as
+  `index.html?api=https://api.example.test&key=hw_...`.
+  See README.md beside it for the same calls as plain requests, and for the
+  `jwt` identity mode.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Helpdesk widget: example client</title>
+    <style>
+      body {
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        max-width: 34rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      #log {
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        padding: 0.5rem;
+        min-height: 12rem;
+      }
+      #log p {
+        margin: 0.25rem 0;
+      }
+      .agent {
+        color: #1a5fb4;
+      }
+      .system {
+        color: #777;
+        font-style: italic;
+      }
+      form {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+      }
+      input {
+        flex: 1;
+        padding: 0.4rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="title">Chat</h1>
+    <p id="status" class="system">Loading…</p>
+    <div id="log" aria-live="polite"></div>
+    <form id="send">
+      <input id="text" autocomplete="off" placeholder="Write a message" disabled />
+      <button disabled>Send</button>
+    </form>
+
+    <script>
+      "use strict";
+
+      const params = new URLSearchParams(location.search);
+      const API = params.get("api") ?? "";
+      const KEY = params.get("key") ?? "";
+      const base = `${API}/helpdesk/widgets/${encodeURIComponent(KEY)}`;
+      // The visitor token lives in the page's own storage, per widget. Drop it
+      // when the person signs out of the site, so the next person on a shared
+      // device does not inherit their chats.
+      const STORE = `helpdesk-visitor:${KEY}`;
+
+      let conversationId = null;
+      let lastSeq = 0;
+
+      const $ = (id) => document.getElementById(id);
+      function say(text, kind = "") {
+        const p = document.createElement("p");
+        p.className = kind;
+        p.textContent = text; // never innerHTML: messages are other people's text
+        $("log").append(p);
+      }
+
+      /**
+       * One call to the widget's API. The token goes in `X-Helpdesk-Visitor`
+       * and nowhere else: never a URL, never a body. No cookie is sent
+       * (`credentials: "omit"`): a session never counts from a widget's site.
+       */
+      async function call(method, path, body) {
+        const headers = { "content-type": "application/json" };
+        const token = localStorage.getItem(STORE);
+        if (token) headers["x-helpdesk-visitor"] = token;
+        const res = await fetch(`${base}${path}`, {
+          method,
+          headers,
+          credentials: "omit",
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        const data = res.status === 204 ? null : await res.json();
+        return { status: res.status, data };
+      }
+
+      /** Step 2: the visitor, resumed with its token, or started without one. */
+      async function visitor() {
+        let res = await call("POST", "/visitors", {});
+        if (res.status === 401) {
+          // The token opens nothing any more (forgotten, idle, or refused for a
+          // reason the API does not tell): start afresh without it.
+          localStorage.removeItem(STORE);
+          res = await call("POST", "/visitors", {});
+        }
+        if (res.status === 429)
+          throw new Error("Too many new chats from here. Try again in a minute.");
+        if (res.status === 201) localStorage.setItem(STORE, res.data.token); // answered this once
+        if (res.status !== 200 && res.status !== 201) throw new Error(`visitor: ${res.status}`);
+      }
+
+      /** Step 3: the first message opens the chat; later ones go into it. */
+      async function send(text) {
+        const clientMessageId = crypto.randomUUID(); // a retry with the same id is not a second message
+        if (conversationId === null) {
+          const res = await call("POST", "/conversations", { body: text, clientMessageId });
+          if (res.status === 409 && res.data.error.key === "helpdesk.chat_already_open") {
+            conversationId = res.data.error.details.conversationId;
+            return send(text);
+          }
+          if (res.status !== 201 && res.status !== 200) throw new Error(res.data.error.message);
+          conversationId = res.data.conversation.id;
+          lastSeq = res.data.message.seq;
+          await live();
+        } else {
+          const res = await call("POST", `/conversations/${conversationId}/messages`, {
+            body: text,
+            clientMessageId,
+          });
+          if (res.status !== 201 && res.status !== 200) throw new Error(res.data.error.message);
+          lastSeq = Math.max(lastSeq, res.data.seq);
+        }
+        say(`You: ${text}`);
+      }
+
+      /** Step 4: a one-use ticket, then the thread over server-sent events. */
+      async function live() {
+        const res = await call("POST", "/realtime-tickets");
+        if (res.status !== 200) return; // the API is still the source of truth: poll it instead
+        const url = new URL(`${API}/realtime/sse`);
+        url.searchParams.set("topics", res.data.topics.join(","));
+        url.searchParams.set("ticket", res.data.ticket); // a ticket is the one credential a URL may carry
+        const stream = new EventSource(url);
+        stream.addEventListener("message", (event) => {
+          const message = JSON.parse(event.data);
+          if (message.seq <= lastSeq) return; // our own, already shown
+          lastSeq = message.seq;
+          if (message.author?.type !== "requester")
+            say(`${message.author?.name ?? "Support"}: ${message.body}`, "agent");
+        });
+        // The connection ends routinely (rt.reauth, rt.shutdown): a new ticket, and on.
+        stream.addEventListener("rt.reauth", () => {
+          stream.close();
+          void live();
+        });
+      }
+
+      async function main() {
+        // Step 1: the configuration, the same for every visitor (cached 15 s).
+        const page = await call("GET", "");
+        if (page.status !== 200) {
+          $("status").textContent = "This chat is not available here.";
+          return;
+        }
+        $("title").textContent = page.data.widget.name;
+        $("status").textContent =
+          page.data.availability.state === "online"
+            ? "We are online."
+            : "Leave a message: we will answer.";
+        await visitor();
+        $("text").disabled = false;
+        $("send").querySelector("button").disabled = false;
+        $("send").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const text = $("text").value.trim();
+          if (!text) return;
+          $("text").value = "";
+          try {
+            await send(text);
+          } catch (error) {
+            say(error.message, "system");
+          }
+        });
+      }
+
+      main().catch((error) => {
+        $("status").textContent = error.message;
+      });
+    </script>
+  </body>
+</html>

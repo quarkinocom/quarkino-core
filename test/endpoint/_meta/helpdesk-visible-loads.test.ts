@@ -45,6 +45,16 @@ import { REPO_ROOT, withoutComments } from "./org-scope-predicates.js";
  *    `writable` itself, the door that also applies the cross-organisation
  *    matrix (§8.3).
  *
+ * The kernel's own routes reach the helpdesk too (#182 C13): the back office's
+ * search box and the dashboard run what the helpdesk contributes to their
+ * slots, and no `/admin/helpdesk` handler is involved. So:
+ *
+ * 6. **The kernel's doors.** Every kernel file that imports from the helpdesk's
+ *    services ({@link KERNEL_SLOT_DIRS}, found, not listed) calls only helpdesk
+ *    functions that build the operator's scope through `operatorScopeIn`, as a
+ *    request of theirs would be scoped, and that reach the conversations'
+ *    table only through the predicate (rule 1). It imports no repository.
+ *
  * The graph is `call-graph.ts`'s: a free call resolved through the module's
  * imports, comments stripped, over the helpdesk's own layers. Its bound is
  * its own (a callback or a member call is no edge), which is why the route
@@ -100,6 +110,10 @@ const RESOLVED_WRITERS: Readonly<Record<string, string>> = {
     "#182 C11: the name and number a canned reply's placeholders are filled from, on the conversation the desk write resolved through `writable` first, in its own organisation",
   "src/repositories/helpdesk/requester.repository.ts::findGuestConversationForLink":
     "#182 C11: the guest link the operator's re-send mints, on the conversation the handler resolved through `findVisibleConversation` first",
+  "src/repositories/helpdesk/routing.repository.ts::countOpenOwned":
+    "C8's load count, reached by D6's transfer through `candidatesFor`: how many open conversations each candidate owns, a number that decides who may take the chat and is never answered to the caller",
+  "src/repositories/helpdesk/chat-lifecycle.repository.ts::lockChatConversation":
+    "D6's chat writes (end, transfer, convert, reopen): the row lock they decide under, on the id the handler resolved",
   "src/repositories/helpdesk/notify.repository.ts::findNoticeConversation":
     "C10's notices: the conversation the handler resolved and wrote, read after the commit; nothing of it is answered, and each operator told is held to `canSee` on their own scope",
 };
@@ -126,7 +140,23 @@ const NAMES_NONE = new Set([
   "POST /canned-replies",
   "PATCH /canned-replies/:id",
   "DELETE /canned-replies/:id",
+  // #183 D2: a chat widget's configuration; the id is the widget's, and no conversation is read.
+  "GET /widgets",
+  "POST /widgets",
+  "GET /widgets/:id",
+  "PATCH /widgets/:id",
+  "DELETE /widgets/:id",
+  "POST /widgets/:id/rotate-secret",
+  // #183 D9: a visitor's bans; the id is the ban's, and no conversation is read.
+  "GET /bans",
+  "POST /bans",
+  "DELETE /bans/:id",
 ]);
+
+/** Where the kernel keeps what modules contribute to the slots that read their rows (rule 6). */
+const KERNEL_SLOT_DIRS = ["src/services/admin-search", "src/services/dashboard/widgets"];
+/** How an operator's scope is built outside a helpdesk route: from the account and the organisation. */
+const SCOPE_DOOR = "src/services/helpdesk/core/operator-scope.ts::operatorScopeIn";
 
 function filesUnder(dir: string): string[] {
   const out: string[] = [];
@@ -283,6 +313,58 @@ describe("every /admin/helpdesk handler reaches a conversation through findVisib
       skipped,
       "a desk write that takes a conversation id and does not open it through `writable` " +
         "decides on a conversation the caller may not see, and skips the cross-organisation rule",
+    ).toEqual([]);
+  });
+
+  it("🔴 rule 6: what the helpdesk contributes to the kernel's search and dashboard scopes the operator and reads through the predicate", () => {
+    const slotFiles = KERNEL_SLOT_DIRS.flatMap(filesUnder)
+      .map((rel) => ({ rel, source: withoutComments(readFileSync(join(REPO_ROOT, rel), "utf8")) }))
+      .filter(({ source }) => /from\s*"[^"]*\/helpdesk\//.test(source));
+    expect(
+      slotFiles.map((f) => f.rel).sort(),
+      "the scan found the helpdesk's search provider and tiles",
+    ).toEqual([
+      "src/services/admin-search/helpdesk.search.ts",
+      "src/services/dashboard/widgets/helpdesk.widgets.ts",
+    ]);
+
+    const problems: string[] = [];
+    let roots = 0;
+    for (const { rel, source } of slotFiles) {
+      for (const m of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*"([^"]+)"/g)) {
+        const from = resolve(rel, m[2]!);
+        if (from.startsWith("src/repositories/")) {
+          problems.push(`${rel} imports a repository (${from}): go through a helpdesk service`);
+        }
+        if (!from.startsWith("src/services/helpdesk/")) continue;
+        for (const name of m[1]!.split(",").map((n) => n.trim().replace(/^type\s+/, ""))) {
+          if (!name || !new RegExp(`\\b${name}\\s*\\(`).test(source)) continue;
+          const root = `${from}::${name}`;
+          roots += 1;
+          if (!SOURCE.has(root)) {
+            problems.push(`${rel} → ${root}: a function the graph does not hold`);
+            continue;
+          }
+          const reached = reachedFrom(GRAPH.callees, root);
+          if (!reached.has(SCOPE_DOOR)) {
+            problems.push(
+              `${rel} → ${root}: never builds the operator's scope through \`operatorScopeIn\``,
+            );
+          }
+          for (const node of reached) {
+            const body = SOURCE.get(node) ?? "";
+            if (node === VISIBLE || !TOUCHES.test(body) || PREDICATE.test(body)) continue;
+            if (node in RESOLVED_WRITERS) continue;
+            problems.push(`${rel} → ${root} → ${node}: a conversation read with no predicate`);
+          }
+        }
+      }
+    }
+    expect(roots, "the scan found the functions the contributions call").toBeGreaterThanOrEqual(2);
+    expect(
+      problems,
+      "a kernel slot (search, dashboard) reaching the helpdesk's conversations outside the " +
+        "operator's scope answers for conversations the operator may not open",
     ).toEqual([]);
   });
 
