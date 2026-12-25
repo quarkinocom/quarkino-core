@@ -202,11 +202,12 @@ a missing one. A new ticket: the operator is its creator, not its owner. Its `re
 name the operator typed for an address, and none for an account: never the account's name.
 
 **Who a seller may open a ticket for.** A marketplace seller's operator may name an account
-(`userId`) only when the seller already knows the person, in a way the seller's operators cannot
-make alone: the person accepted an invitation and is an active member, or wrote to this seller
-before, as the requester, in one of its conversations. Anybody else, and an id that does not exist,
-get the same answer, so a seller cannot find out which accounts exist or reach a stranger with a
-notification (#182 T1). An operator of the instance may name any account.
+(`userId`) only for one of the seller's people: somebody tied to it by what they did there
+themselves, as the kernel's `personRelations` answer it (#306, `person-reach.ts`), such as an
+invitation they accepted, a message they wrote to its helpdesk while signed in, or an order they
+placed. An invitation still waiting, or a conversation in which only an operator wrote, ties nobody.
+Anybody else, and an id that does not exist, get the same answer, so a seller cannot find out which
+accounts exist or reach a stranger with a notification (#182 T1). An operator of the instance may name any account.
 
 **If, and else.**
 
