@@ -51,7 +51,7 @@ const operatorRowSchema = {
     takesChatNow: {
       type: "boolean",
       description:
-        "Whether a transfer to them is taken now: ONLINE, present, able to work it there and under their own limit. False is the transfer's 422 `helpdesk.transfer_target_unavailable`.",
+        "Whether a transfer to them is taken now: ONLINE, present, able to work it there and under their limit (`chat.limit`). False is the transfer's 422 `helpdesk.transfer_target_unavailable`.",
     },
     chat: {
       type: "object",
@@ -129,7 +129,7 @@ export const chatLimitBodySchema = {
       minimum: 1,
       maximum: 100,
       description:
-        "How many live chats they serve at once in this organisation, whatever team a chat comes from. Null: none of their own; routing and a claim take the team's limit, else 3, and a transfer counts none.",
+        "How many live chats they serve at once in this organisation, whatever team a chat comes from. Null: none of their own; routing, a claim and a transfer take the team's limit, else 3.",
     },
   },
 } as const;

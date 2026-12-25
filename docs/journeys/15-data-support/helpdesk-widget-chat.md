@@ -177,7 +177,9 @@ reads as "this chat has ended" and the widget as its cue for the rating prompt; 
 (`endedBy`, `missed` when no operator answered in it, its range closed at that event); marks the
 visitor as having read that event; and leaves
 the conversation open. D6's idle sweep closes a ticketless conversation once the reopen window has
-passed; until then a message reopens it, after it the visitor starts a new conversation. (Before the
+passed; until then a message reopens it, after it the visitor starts a new conversation. The
+reopened chat goes back to the last agent only when they can take it now, under their chat limit
+(their own, else the team's, else 3, the one routing counts); at it, it is queued and routed. (Before the
 reconcile of D3 with D6, the widget's end closed the conversation at once.) The rating is stored on the chat session (`ratingUp`, `ratingComment`, `ratedAt`), is part of
 the requester's export, and its comment is erased with the requester.
 

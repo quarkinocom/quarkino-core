@@ -49,7 +49,7 @@ export default function adminHelpdeskOperatorRoutes(fastify: FastifyInstance) {
           "`helpdesk.assignee_not_eligible`). Each says what they declared, whether a heartbeat " +
           "keeps them present, their live chats against their limit (their own, else the " +
           "team's, else 3, with which), and `takesChatNow`, the transfer's own test (ONLINE, " +
-          "present, under their own limit): false is `POST …/transfer`'s 422 " +
+          "present, under that same limit): false is `POST …/transfer`'s 422 " +
           "`helpdesk.transfer_target_unavailable`. For a team, `team.takesChatNow` says whether " +
           "a transfer to the team is taken (somebody other than the caller can take it). Names " +
           "only: no address and no phone. Ordered by name, then id; paged. A conversation the " +
@@ -86,8 +86,8 @@ export default function adminHelpdeskOperatorRoutes(fastify: FastifyInstance) {
           "The operator's own chat limit in the organisation `X-Organization` names, whatever " +
           "team a chat comes from: routing and a claim hand them no chat past it (409 " +
           "`helpdesk.over_capacity` on a claim), and a transfer to them is refused at it. Null " +
-          "removes it: routing and a claim then take the team's limit, else 3, and a transfer " +
-          "counts none (it reads only an operator's own). The operator reads it, and where it " +
+          "removes it: routing, a claim and a transfer then take the team's limit, else 3. The " +
+          "operator reads it, and where it " +
           "comes from, on `GET /admin/helpdesk/me`, and cannot set it. Somebody who cannot work " +
           "this organisation's helpdesk (no active membership here, or no `helpdesk:work`), " +
           "another organisation's operator included, is 404 `helpdesk.operator_not_found`. A " +

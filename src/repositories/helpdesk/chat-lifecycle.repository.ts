@@ -257,28 +257,6 @@ export async function stampIdleWarning(tx: Tx, id: string, at: Date): Promise<bo
   return count === 1;
 }
 
-/** How many chats the agent serves now in the organisation: their ACTIVE sessions. */
-export function countActiveChats(organizationId: string, agentId: string): Promise<number> {
-  return prisma.helpdeskChatSession.count({
-    where: { ...whereForOrg("own_org", organizationId), agentId, state: "ACTIVE" },
-  });
-}
-
-/**
- * The operator's own chat limit in the organisation (`maxConcurrentChats`),
- * null when they set none or have no profile.
- */
-export async function findChatLimit(
-  organizationId: string,
-  userId: string,
-): Promise<number | null> {
-  const row = await prisma.helpdeskAgentProfile.findFirst({
-    where: { userId, ...whereForOrg("own_org", organizationId) },
-    select: { maxConcurrentChats: true },
-  });
-  return row?.maxConcurrentChats ?? null;
-}
-
 /** A department's name, for the visitor's "transferred to" line; null when it is not the organisation's. */
 export async function findDepartmentName(
   organizationId: string,

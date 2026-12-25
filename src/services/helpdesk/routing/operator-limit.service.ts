@@ -26,8 +26,8 @@ const operatorNotFound = () => new NotFoundError({ messageKey: "helpdesk.operato
 /**
  * `PUT /admin/helpdesk/operators/{userId}/chat-limit`: how many chats this
  * operator serves at once in the acting organisation, whatever team the chat
- * comes from; null: routing and a claim take the team's limit, else 3, and a
- * transfer (which reads only an operator's own) counts none.
+ * comes from; null: routing, a claim and a transfer take the team's limit,
+ * else 3 (one function, `chatRoomsOf`).
  *
  * Somebody who cannot work the organisation's helpdesk (no active membership
  * there, or no `helpdesk:work` in it), another organisation's operator

@@ -322,6 +322,120 @@ describe("POST /admin/helpdesk/conversations/{id}/transfer — hand a live chat 
     expectValidationError(await transfer(c.id, agent.headers, { toAgentId: peer.id }), "note");
   });
 
+  // One limit, one meaning (#183): the transfer counts the limit routing and a
+  // claim count (`chatRoomsOf`), never "no limit" for an operator who set none.
+
+  /** `userId` serves `n` more live chats (load counts the organisation's, whatever the team). */
+  async function serving(org: Org, departmentId: string, userId: string, n: number) {
+    for (let i = 0; i < n; i += 1) {
+      const busy = await conversation(org.id, { departmentId, assigneeId: userId });
+      await liveChat(busy, userId);
+    }
+  }
+  const teamLimit = (org: Org, departmentId: string, maxConcurrentChats: number) =>
+    prisma.helpdeskDepartmentSettings.create({
+      data: { organizationId: org.id, departmentId, maxConcurrentChats },
+    });
+  /** Another live chat of `departmentId` served by `agentId`, to hand over. */
+  async function anotherChat(org: Org, departmentId: string, agentId: string) {
+    const next = await conversation(org.id, { departmentId, assigneeId: agentId });
+    const s = await liveChat(next, agentId);
+    await prisma.helpdeskChatSession.update({ where: { id: s.id }, data: { departmentId } });
+    return next;
+  }
+
+  it("S12 422 · validation — capacity, none of their own: the team's limit holds; under it taken, at it refused; a lead's assign goes past it", async () => {
+    const { a, t1, agent, peer, lead, c } = await world();
+    await teamLimit(a, t1.id, 2);
+    await available(a, peer.id); // no limit of their own
+    await serving(a, t1.id, peer.id, 1);
+    const taken = await transfer(c.id, agent.headers, { toAgentId: peer.id, note: "x" });
+    expect(taken.statusCode, `under the team's limit of 2, serving 1: ${taken.body}`).toBe(200);
+
+    const next = await anotherChat(a, t1.id, agent.id);
+    const refused = await transfer(next.id, agent.headers, { toAgentId: peer.id, note: "x" });
+    expect(
+      refused.statusCode,
+      "serving 2 at the team's limit of 2, with none of their own: the transfer must count the team's limit",
+    ).toBe(422);
+    expect(expectFieldValidationError(refused, "toAgentId").key).toBe(
+      "helpdesk.transfer_target_unavailable",
+    );
+    expect((await stored(next.id)).assigneeId).toBe(agent.id);
+
+    // The plain assignment does not count the limit: the lead's way past it.
+    const assigned = await app.inject({
+      method: "POST",
+      url: `${DESK}/${next.id}/assign`,
+      headers: lead.headers,
+      payload: { assigneeId: peer.id },
+    });
+    expect(assigned.statusCode, assigned.body).toBe(200);
+    expect((await stored(next.id)).assigneeId).toBe(peer.id);
+  });
+
+  it("S13 422 · validation — capacity, neither their own nor the team's: 3", async () => {
+    const { a, t1, agent, peer, c } = await world();
+    await available(a, peer.id);
+    await serving(a, t1.id, peer.id, 2);
+    const taken = await transfer(c.id, agent.headers, { toAgentId: peer.id, note: "x" });
+    expect(taken.statusCode, `serving 2 under the default 3: ${taken.body}`).toBe(200);
+
+    const next = await anotherChat(a, t1.id, agent.id);
+    const refused = await transfer(next.id, agent.headers, { toAgentId: peer.id, note: "x" });
+    expect(
+      refused.statusCode,
+      "serving 3 with no limit set anywhere: the transfer must count the default 3",
+    ).toBe(422);
+    expect(expectFieldValidationError(refused, "toAgentId").key).toBe(
+      "helpdesk.transfer_target_unavailable",
+    );
+  });
+
+  it("S14 200 · happy — capacity, their own limit above the team's: their own wins", async () => {
+    const { a, t1, agent, peer, c } = await world();
+    await teamLimit(a, t1.id, 1);
+    await available(a, peer.id, 3);
+    await serving(a, t1.id, peer.id, 1); // full by the team's 1, not by their own 3
+    const res = await transfer(c.id, agent.headers, { toAgentId: peer.id, note: "x" });
+    expect(res.statusCode, `their own 3 over the team's 1, serving 1: ${res.body}`).toBe(200);
+    expect((await stored(c.id)).assigneeId).toBe(peer.id);
+  });
+
+  it("S15 200 · happy — capacity, to an agent in another team: the team the chat goes to counts, not the one it leaves", async () => {
+    const { a, t1, t2, lead, c } = await world();
+    const x = await operator(app, a, ["helpdesk:work"], [t1, t2]);
+    const y = await operator(app, a, ["helpdesk:work"], [t1, t2]);
+    await teamLimit(a, t1.id, 1);
+    await teamLimit(a, t2.id, 2);
+    await available(a, x.id);
+    await available(a, y.id);
+    await serving(a, t1.id, x.id, 1);
+    await serving(a, t1.id, y.id, 1);
+
+    // From t1 (full at 1) to x in t2 (room at 2): taken.
+    const res = await transfer(c.id, lead.headers, {
+      toAgentId: x.id,
+      toDepartmentId: t2.id,
+      note: "x",
+    });
+    expect(res.statusCode, `t2's limit of 2 counts for a chat going to t2: ${res.body}`).toBe(200);
+
+    // From t2 (room at 2) to y in t1 (full at 1): refused.
+    const fromT2 = await anotherChat(a, t2.id, lead.id);
+    const refused = await transfer(fromT2.id, lead.headers, {
+      toAgentId: y.id,
+      toDepartmentId: t1.id,
+      note: "x",
+    });
+    expect(refused.statusCode, "t1's limit of 1 counts for a chat going to t1, not t2's 2").toBe(
+      422,
+    );
+    expect(expectFieldValidationError(refused, "toAgentId").key).toBe(
+      "helpdesk.transfer_target_unavailable",
+    );
+  });
+
   it("S11 401 · unauth — no session", async () => {
     expectError(
       await app.inject({ method: "POST", url: `${DESK}/x/transfer`, payload: { note: "x" } }),

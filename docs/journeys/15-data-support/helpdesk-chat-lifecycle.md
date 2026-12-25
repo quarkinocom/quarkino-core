@@ -98,8 +98,9 @@ these. At most 500 a pass; the rest the next minute.
 **Where they are.** The widget, after "chat ended" (D3 calls the reopen before it appends).
 
 1. Within `helpdesk_chat_reopen_minutes` → a new QUEUED session on the same conversation, with an
-   internal `chat_reopened` event. If the agent who served it can take a chat now, the session is
-   ACTIVE with them; otherwise the conversation is taken back from them by the system and routed.
+   internal `chat_reopened` event. If the agent who served it can take a chat now (under their
+   limit: their own, else the team's, else 3), the session is ACTIVE with them; otherwise the
+   conversation is taken back from them by the system and routed.
 2. After the window → no session; the message starts a new conversation (D3).
 
 **If, and else.**
@@ -134,6 +135,7 @@ these. At most 500 a pass; the rest the next minute.
 | What is different                                                         | Answer                                                          | What the person sees | Next           |
 | ------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------- | -------------- |
 | The colleague is offline, away, absent, at their limit                    | 422 `helpdesk.transfer_target_unavailable`                      | The field marked     | Choose another |
+| The colleague is at their limit and a lead wants them to have it anyway   | The lead assigns instead: `POST …/assign` does not count it     | Theirs               | —              |
 | The picker: a conversation they cannot see; another organisation's team   | 404 (`helpdesk.conversation_not_found`, `department.not_found`) | Not found            | —              |
 | The picker without `helpdesk:work` (configure or oversee alone)           | 403                                                             | No dialog            | Ask for it     |
 | Nobody on the team but the giver can take a chat                          | 422 `helpdesk.transfer_target_unavailable`                      | The field marked     | Another team   |
@@ -150,10 +152,14 @@ the audit log, neither with the note.
 under the conversation's lock. The picker is a reading of the same tests a moment earlier: an operator
 who goes away between the two is the 422, which still names the field.
 
-The load and the limit the picker shows are routing's (the operator's own, else the team's, else 3);
-the transfer counts only a limit the operator set (below, "Seen as a product" 2). An operator with
-no limit of their own, at the team's, is shown full and `takesChatNow: true`, and the transfer takes
-them: the flag is what the transfer does.
+**The limit.** The transfer counts the limit routing and a claim count (`chatRoomsOf`): the
+operator's own, else that of the team the chat goes to (`toDepartmentId`, else the conversation's),
+else 3. With none of their own, the team's holds: at it the transfer is the 422 above. An own limit
+above the team's wins. The picker shows that same limit, so a row shown full is never
+`takesChatNow`. Before, one setting meant three things: with no limit of their own an
+operator was full for routing and a claim at the team's limit, yet a transfer counted none; that is
+gone. A lead who means to go past the limit assigns (`POST …/assign`), a deliberate act that does
+not count it.
 
 **Can it be taken back.** Transfer it again.
 
@@ -188,8 +194,9 @@ NEW → OPEN move written as an internal event.
 
 1. An ended chat stays in the agent's open desk until its reopen window passes (60 minutes by
    default), then closes.
-2. Capacity is counted against an agent's own `maxConcurrentChats` only; the department and
-   organisation defaults are routing's (D5).
+2. Capacity is one limit everywhere a chat is handed to somebody: the agent's own
+   `maxConcurrentChats`, else the team's, else 3 (D5's `chatRoomsOf`). Routing, a claim, a transfer
+   and a reopen count it; a lead's assignment does not.
 3. No accept step for an agent-to-agent transfer yet; it is ACTIVE with them at once.
 4. The visitor's side (ending, writing again) is the widget's (D3); this lane gives it the services.
 
