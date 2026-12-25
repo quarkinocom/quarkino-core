@@ -285,7 +285,7 @@ describe("rule 3 — the token comes from the header only", () => {
     const v = await visitorOf(app, w);
     await openChat(app, w, { token: v.token });
     const res = await widgetCall(app, "GET", `${base(w)}/conversations?token=${v.token}`, {});
-    expect(res.statusCode).toBe(400);
+    expect(res.statusCode, "a token in the query string must never be read").toBe(400);
     expect(res.body).not.toContain("conversation");
     const noHeader = await widgetCall(app, "GET", `${base(w)}/conversations`, {});
     expect(expectError(noHeader, 401, "UNAUTHORIZED").key).toBe("helpdesk.visitor_token_invalid");
@@ -295,7 +295,7 @@ describe("rule 3 — the token comes from the header only", () => {
     const { w } = await linkingWidget();
     const v = await visitorOf(app, w);
     const resume = await widgetCall(app, "POST", `${base(w)}/visitors`, {}, { token: v.token });
-    expect(resume.statusCode).toBe(400);
+    expect(resume.statusCode, "a token in the body must never resume a visitor").toBe(400);
     expect(resume.body).not.toContain(v.visitorId);
     const send = await widgetCall(
       app,
@@ -308,7 +308,7 @@ describe("rule 3 — the token comes from the header only", () => {
         token: v.token,
       },
     );
-    expect(send.statusCode).toBe(400);
+    expect(send.statusCode, "a token in the body must never open a conversation").toBe(400);
     expect(await prisma.helpdeskConversation.count()).toBe(0);
   });
 
@@ -396,11 +396,16 @@ describe(`rule 5 — a token idle for more than ${VISITOR_IDLE_DAYS} days opens 
     });
     for (let i = 0; i < 2; i += 1) {
       const res = await widgetCall(app, "GET", `${base(w)}/conversations`, { token: v.token });
+      expect(res.statusCode, "a token idle past the window must open nothing").toBe(401);
       expect(expectError(res, 401, "UNAUTHORIZED").key).toBe("helpdesk.visitor_token_invalid");
       expect(res.json().error).toEqual(unknown.json().error);
     }
     const resume = await widgetCall(app, "POST", `${base(w)}/visitors`, { token: v.token }, {});
     expect(resume.statusCode).toBe(401);
+  });
+
+  it("the window is ninety days: changing it is a decision, not a refactor", () => {
+    expect(VISITOR_IDLE_DAYS).toBe(90);
   });
 
   it("a token seen within the window still opens its visitor, and is seen again", async () => {
