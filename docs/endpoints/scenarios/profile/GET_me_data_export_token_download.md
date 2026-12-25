@@ -83,6 +83,24 @@ or the transition's label when there was none, and an old row cannot tell the tw
 `test/integration/export-bundle-commerce.test.ts`, "🔒 nothing an operator typed about the order
 leaves by the export".
 
+## An operator's text only where the person's own pages show it — #312
+
+The rule for every free text in the copy: an operator's words are given only where the person's own
+pages already show the same text.
+
+- `orders[].cancelReason` is given when the person cancelled, read from the actor on the move
+  written with `cancelledAt`. When an operator or the system cancelled, or nothing says who, it is
+  null.
+- A payment's `reason` is given only for a refused payment, which `/me/payments` shows as
+  `rejectionReason`.
+- A wallet entry's `reason` is given, since `/me/wallets/{id}` shows it, an operator's adjustment
+  included.
+- A deposit's and a hold's `reason` are not in the copy: no page of theirs shows them.
+- A return's texts and a case's notes stay, as before.
+
+Each has a case in `test/integration/export-bundle-commerce.test.ts`, under "🔒 an operator's text is
+in the copy only where the person's own pages show it".
+
 ## A file left behind by a failure — F-071
 
 A build that fails after storing the file removes it; if removal fails, the key stays on the `FAILED`

@@ -38,6 +38,32 @@ import { customerVisibleOrderEntry } from "../timeline/customer-projection.js";
 
 const iso = (value: Date | null | undefined): string | null => value?.toISOString() ?? null;
 
+/**
+ * Who cancelled an order, read from the move written with its `cancelledAt`
+ * (#312): the transition event whose time is that of the cancellation, in the
+ * same transaction. Its `metadata.actor` names the kind; an order with no such
+ * event, or one whose event names none, is `unknown`. Read here, in the kernel,
+ * from the rows alone: the workflow that knows which states cancel is commerce's.
+ */
+function cancelledBy(order: {
+  cancelledAt: Date | null;
+  events: readonly { createdAt: Date; metadata: unknown }[];
+}): string {
+  if (!order.cancelledAt) return "unknown";
+  const at = order.cancelledAt.getTime();
+  let best: { gap: number; actor: unknown } | null = null;
+  for (const event of order.events) {
+    const meta =
+      event.metadata && typeof event.metadata === "object" && !Array.isArray(event.metadata)
+        ? (event.metadata as Record<string, unknown>)
+        : null;
+    if (!meta || typeof meta.transition !== "string") continue;
+    const gap = Math.abs(event.createdAt.getTime() - at);
+    if (gap <= 60_000 && (!best || gap < best.gap)) best = { gap, actor: meta.actor };
+  }
+  return typeof best?.actor === "string" ? best.actor : "unknown";
+}
+
 export async function buildRecordSections(user: {
   id: string;
   email: string | null;
@@ -145,12 +171,17 @@ export async function buildRecordSections(user: {
   // cannot tell the two apart; `cancelReason` is what an operator types when the
   // shop cancels. So an event is given with the label the person's own order
   // tracker shows for it, in their language, and null for one the tracker does
-  // not show; and the reason for a cancellation is not given at all.
+  // not show; and the reason for a cancellation is given only where the person
+  // cancelled themselves, since then the words are theirs.
   const locale = user.locale || (await getDefaultLocale());
   const eventLabel = (type: string): string | null => {
     const declared = customerVisibleOrderEntry("workflow", type);
     return declared ? resolveMessage(declared.labelKey, locale) : null;
   };
+  const theirCancelReason = (order: (typeof orders)[number]): string | null =>
+    order.cancelReason && order.cancelledAt && cancelledBy(order) === "customer"
+      ? order.cancelReason
+      : null;
 
   sections.orders = orders.map((order) => ({
     orderNumber: order.orderNumber,
@@ -270,6 +301,8 @@ export async function buildRecordSections(user: {
     placedAt: iso(order.createdAt),
     paidAt: iso(order.paidAt),
     cancelledAt: iso(order.cancelledAt),
+    // Only the person's own words, when it was they who cancelled (#312).
+    cancelReason: theirCancelReason(order),
     // A reference and a provider name. Never instrument data — this system does
     // not hold any, and an export is not where it should first appear.
     payment: { provider: order.paymentProviderKey, reference: order.paymentIntentId },
@@ -341,7 +374,10 @@ export async function buildRecordSections(user: {
     providerRef: row.providerRef,
     bankRef: row.bankRef,
     trackingCode: row.trackingCode,
-    reason: row.reason,
+    // The reason a payment was refused, which their own payments page shows them
+    // (`rejectionReason`, `my-payments.service.ts`); for any other payment the
+    // column is the shop's, and nothing on their pages shows it (#312).
+    reason: row.status === "FAILED" ? row.reason : null,
     relatedType: row.relatedType,
     relatedId: row.relatedId,
     startedAt: iso(row.createdAt),
@@ -378,6 +414,8 @@ export async function buildRecordSections(user: {
       // is null for every kind a module registered since 1.0, and reading it
       // here told a person nothing about those entries.
       kind: entry.kindKey ?? entry.kind,
+      // Their own wallet page shows each entry's reason (`GET /me/wallets/{id}`),
+      // an operator's adjustment included, so the copy gives it too (#312).
       reason: entry.reason,
       orderId: entry.orderId,
       feeMinor: entry.feeMinor,
@@ -387,14 +425,12 @@ export async function buildRecordSections(user: {
       amountMinor: deposit.amountMinor,
       currencyCode: deposit.currencyCode,
       status: deposit.status,
-      reason: deposit.reason,
       startedAt: iso(deposit.createdAt),
       paidAt: iso(deposit.paidAt),
     })),
     holds: wallet.holds.map((hold) => ({
       amountMinor: hold.amountMinor,
       status: hold.status,
-      reason: hold.reason,
       orderId: hold.orderId,
       placedAt: iso(hold.createdAt),
       resolvedAt: iso(hold.resolvedAt),

@@ -157,7 +157,8 @@ describe("🔒 nothing an operator typed about the order leaves by the export (F
     const body = JSON.stringify(exported);
     expect(body).not.toContain(NOTE);
     expect(body).not.toContain(REASON);
-    expect(exported).not.toHaveProperty("cancelReason");
+    // The system cancelled it: the reason is not the person's (#312).
+    expect(exported).toHaveProperty("cancelReason", null);
     const cancelled = exported!.events.find((event) => event.type === "cancelled")!;
     // The label the person's own tracker shows, in their language.
     expect(cancelled).toEqual({
@@ -165,6 +166,114 @@ describe("🔒 nothing an operator typed about the order leaves by the export (F
       label: resolveMessage("order_tracker.cancelled", "fa"),
       at: expect.any(String),
     });
+  });
+});
+
+describe("🔒 an operator's text is in the copy only where the person's own pages show it (#312)", () => {
+  const cancelReasonOf = async (userId: string) =>
+    ((await sectionsOf(userId)).orders as { cancelReason: string | null }[])[0]!.cancelReason;
+
+  it("gives a cancellation's reason when the person cancelled, in their own words", async () => {
+    await seedOrderWorkflowForTest();
+    const user = await asUser(app);
+    const order = await orderFor(user);
+    await transitionOrder(
+      order.id,
+      "cancelled",
+      { kind: "customer", userId: user.id },
+      { confirm: true, reason: "Found it cheaper elsewhere" },
+    );
+
+    expect(await cancelReasonOf(user.id)).toBe("Found it cheaper elsewhere");
+  });
+
+  it("leaves it out when an operator cancelled", async () => {
+    await seedOrderWorkflowForTest();
+    const user = await asUser(app);
+    const admin = await asUser(app);
+    const order = await orderFor(user);
+    await transitionOrder(
+      order.id,
+      "cancelled",
+      { kind: "admin", adminUserId: admin.id, capabilities: new Set(["orders:manage"]) },
+      { confirm: true, reason: "Ops: address looks fake" },
+    );
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).cancelReason).toBe(
+      "Ops: address looks fake",
+    );
+
+    expect(await cancelReasonOf(user.id)).toBeNull();
+  });
+
+  it("leaves it out when nothing says who cancelled", async () => {
+    const user = await asUser(app);
+    await orderFor(user, { cancelledAt: new Date(), cancelReason: "Written by somebody" });
+
+    expect(await cancelReasonOf(user.id)).toBeNull();
+  });
+
+  it("gives a wallet entry's reason, which their wallet page shows, and no deposit's or hold's", async () => {
+    const user = await asUser(app);
+    await prisma.currency.upsert({
+      where: { code: "EUR" },
+      update: {},
+      create: { code: "EUR", name: "Euro", symbol: "€", minorUnit: 2 },
+    });
+    const wallet = await prisma.wallet.create({
+      data: { ownerUserId: user.id, code: "main", title: "Store credit", currencyCode: "EUR" },
+    });
+    await prisma.walletLedgerEntry.create({
+      data: {
+        walletId: wallet.id,
+        direction: "CREDIT",
+        amountMinor: 500,
+        reason: "Goodwill for the late parcel",
+      },
+    });
+    await prisma.walletDeposit.create({
+      data: { walletId: wallet.id, amountMinor: 1000, currencyCode: "EUR", reason: "OPS-DEPOSIT" },
+    });
+    await prisma.walletHold.create({
+      data: { walletId: wallet.id, amountMinor: 200, reason: "OPS-HOLD" },
+    });
+
+    const sections = await sectionsOf(user.id);
+
+    const [exported] = sections.wallets as {
+      ledger: { reason: string | null }[];
+      deposits: { amountMinor: number }[];
+      holds: { amountMinor: number }[];
+    }[];
+    expect(exported!.ledger.map((entry) => entry.reason)).toEqual(["Goodwill for the late parcel"]);
+    expect(exported!.deposits).toEqual([expect.objectContaining({ amountMinor: 1000 })]);
+    expect(exported!.holds).toEqual([expect.objectContaining({ amountMinor: 200 })]);
+    const body = JSON.stringify(exported);
+    expect(body).not.toContain("OPS-DEPOSIT");
+    expect(body).not.toContain("OPS-HOLD");
+  });
+
+  it("gives a payment's reason only when it was refused, as their payments page does", async () => {
+    const user = await asUser(app);
+    for (const [status, reason] of [
+      ["FAILED", "The receipt is unreadable"],
+      ["CONFIRMED", "OPS-ONLY"],
+    ] as const) {
+      await prisma.paymentTransaction.create({
+        data: {
+          userId: user.id,
+          providerKey: "offline",
+          amountMinor: 9_500,
+          currencyCode: "EUR",
+          status,
+          reason,
+        },
+      });
+    }
+
+    const payments = (await sectionsOf(user.id)).payments as { reason: string | null }[];
+
+    // Oldest first: the refused one, then the confirmed one.
+    expect(payments.map((payment) => payment.reason)).toEqual(["The receipt is unreadable", null]);
   });
 });
 
