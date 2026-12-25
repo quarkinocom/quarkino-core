@@ -780,7 +780,8 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
   it.
 - **Lines.** Show `lineTotalCents` in the total column, on an order and on a draft: a line with an agreed price is not
-  `unitPriceCents` times `quantity`.
+  `unitPriceCents` times `quantity`. A line with `origin: "gift_packaging"` is the wrapping the
+  customer chose, by its name (`title`) and key (`reference`); at 0 it is a free one, still to be wrapped.
 - **The desk.** A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
   Its `problems` (`key`, `fields`, `message`) say why it could not be priced again; the draft is still
   answered 200 so that shipping can be changed: show them above the totals. Every draft answer carries

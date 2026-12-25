@@ -83,7 +83,7 @@ was is gone. Orders keep their packaging line.
 1. `POST /checkout/preview` shows it inside `money.subtotalMinor`, and apart as
    `money.giftPackagingMinor`.
 2. `POST /checkout` places the order with one more line: `origin: "gift_packaging"`, `kind:
-   "GIFT_PACKAGING"`, the option's name as `title`, its key as `reference`, quantity 1, no product.
+"GIFT_PACKAGING"`, the option's name as `title`, its key as `reference`, quantity 1, no product.
 
 **Result.** The line is taxed as the goods are, where they are delivered, and is never shipped,
 weighed or held: it does not count toward a method's free-shipping threshold or a per-piece fee, and
@@ -92,7 +92,11 @@ same answer. A code's discount is the one the basket showed. The basket's total 
 preview's and the order's are the same sum (`test/endpoint/cart/gift-packaging.test.ts` S3, S7). The invoice lists it; a refund of it is the refund of
 a line.
 
-**If, and else.** A wrapping priced 0 adds no line. Buying the order again (`POST /me/orders/{id}/reorder`)
+**If, and else.** A wrapping priced 0 is a line at 0 too, with its name and key, so the shop knows
+which wrapping to use. The invoice prints it at 0. A refund, partial or whole, credits only the
+lines with a price, and a credit naming the wrapping alone is refused 409
+`invoice.nothing_left_to_credit`. The desk's recomposition leaves it at 0 and spreads a code's
+discount over the other lines (S9). Buying the order again (`POST /me/orders/{id}/reorder`)
 skips the packaging line silently: it is chosen again on the basket.
 
 ## Seen as a product

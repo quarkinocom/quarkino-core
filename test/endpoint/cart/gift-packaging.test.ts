@@ -17,6 +17,12 @@ const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../
 const { seedShop, guestCartWith, setSetting, ADDRESS } = await import("../checkout/_fixtures.js");
 const { setFeature, setSaleRule } = await import("./_fixtures.js");
 const { asAdmin } = await import("../../helpers/actors.js");
+const { lockPlacedOrder, rewriteOrderMoney } =
+  await import("../../../src/services/order/order-recompose.js");
+const { findOrderById } = await import("../../../src/repositories/order/order.repository.js");
+const { issueInvoiceForOrder } = await import("../../../src/services/invoice/invoice.service.js");
+const { issueCreditNote } = await import("../../../src/services/invoice/credit-note.service.js");
+const { seedSellerIdentity } = await import("../../helpers/fiscal.js");
 
 interface CartAnswer {
   giftPackaging: boolean;
@@ -355,5 +361,129 @@ describe("POST /cart/gift — gift packaging options, from the basket to the ord
       include: { giftPackagingChoice: true },
     });
     expect(accountCart.giftPackagingChoice).toHaveLength(1);
+  });
+
+  it("S9 201 — 🔴 a free wrapping is a line at 0 on the order, and the invoice, a refund and a recomposition take it", async () => {
+    await prisma.giftPackagingOption.create({
+      data: {
+        key: "ribbon",
+        name: "Ribbon",
+        position: 2,
+        prices: { create: [{ currencyCode: "EUR", amountMinor: 0 }] },
+      },
+    });
+    // Tax and a code, so every step below has a figure to spread over the lines.
+    await setSaleRule({ tax_behavior: "EXCLUSIVE", tax_origin_country: "IT" });
+    const standard = await prisma.taxClass.create({
+      data: { key: "standard", name: "Standard", isDefault: true },
+    });
+    const world = await prisma.taxZone.create({
+      data: { key: "world", name: "Everywhere", isDefault: true },
+    });
+    await prisma.taxRate.create({
+      data: {
+        taxClassId: standard.id,
+        taxZoneId: world.id,
+        name: "VAT 22%",
+        components: [{ key: "vat", label: "VAT", percent: 22 }],
+        validFrom: new Date("2020-01-01T00:00:00.000Z"),
+      },
+    });
+    await makeCoupon({
+      data: { code: "TEN", rules: [{ type: "PERCENTAGE", config: { percent: 10 } }] },
+    });
+    const { cookie } = await guestCartWith(app, "vase", 10_000);
+    expect((await gift(cookie, { giftPackagingKey: "ribbon" })).statusCode).toBe(200);
+    const coupon = await app.inject({
+      method: "POST",
+      url: "/cart/coupon",
+      headers: { cookie },
+      payload: { code: "TEN" },
+    });
+    expect(coupon.statusCode, coupon.body.slice(0, 300)).toBe(200);
+    const placed = await app.inject({
+      method: "POST",
+      url: "/checkout",
+      headers: { cookie },
+      remoteAddress: `198.51.100.${++ip}`,
+      payload: { ...body, shippingMethodId: expressId, consentAccepted: true },
+    });
+    expect(placed.statusCode, placed.body.slice(0, 300)).toBe(201);
+    const orderId = (placed.json() as { order: { id: string } }).order.id;
+    const lines = await prisma.orderLine.findMany({ where: { orderId } });
+    // Which wrapping the customer chose, though it cost nothing: the shop wraps by it.
+    expect(lines.find((line) => line.origin === "gift_packaging")).toMatchObject({
+      title: "Ribbon",
+      reference: "ribbon",
+      unitPriceCents: 0,
+      quantity: 1,
+      netCents: 0,
+      taxCents: 0,
+      kind: "GIFT_PACKAGING",
+    });
+    const before = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    // The code and the tax fell on the vase alone.
+    expect(before.discountCents).toBeGreaterThan(0);
+    expect(before.vatCents).toBeGreaterThan(0);
+
+    // The desk's recomposition reads the line and moves no figure.
+    await prisma.$transaction(async (tx) => {
+      const locked = await lockPlacedOrder(tx, orderId);
+      await rewriteOrderMoney(tx, locked!);
+    });
+    const recomposed = await prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { lines: true },
+    });
+    expect(recomposed.totalCents).toBe(before.totalCents);
+    expect(recomposed.subtotalCents).toBe(before.subtotalCents);
+    expect(recomposed.discountCents).toBe(before.discountCents);
+    expect(recomposed.vatCents).toBe(before.vatCents);
+    expect(recomposed.lines.find((line) => line.origin === "gift_packaging")).toMatchObject({
+      netCents: 0,
+      taxCents: 0,
+    });
+
+    // Paid, the invoice prints the line at 0, and a refund of everything credits the order's total.
+    await prisma.order.update({
+      where: { id: orderId },
+      data: { paymentStatus: "PAID", paidAt: new Date(), paymentIntentId: "pi_ribbon" },
+    });
+    await seedSellerIdentity();
+    const paid = await findOrderById(orderId);
+    const invoice = (await prisma.$transaction((tx) => issueInvoiceForOrder(tx, paid!)))!;
+    const printed = await prisma.legalDocumentLine.findMany({
+      where: { documentId: invoice.id },
+      orderBy: { sortOrder: "asc" },
+    });
+    expect(printed).toHaveLength(2);
+    expect(printed.find((line) => line.reference === "ribbon")).toMatchObject({
+      title: "Ribbon",
+      unitPriceMinor: 0,
+      grossMinor: 0,
+    });
+    const credit = (
+      selection: Parameters<typeof issueCreditNote>[1]["selection"],
+      refundReference: string,
+    ) =>
+      prisma.$transaction((tx) =>
+        issueCreditNote(tx, { invoiceId: invoice.id, selection, refundReference }),
+      );
+    // A credit of the wrapping alone has nothing to take back: refused, nothing issued.
+    await expect(
+      credit(
+        { by: "lines", lines: [{ lineId: printed.find((l) => l.reference === "ribbon")!.id }] },
+        "r0",
+      ),
+    ).rejects.toMatchObject({ messageKey: "invoice.nothing_left_to_credit" });
+    // A part, then the rest: spread over the lines, the two sum to the order's total.
+    const part = await credit({ by: "amount", grossMinor: 3_000 }, "r1");
+    const rest = await credit({ by: "remainder" }, "r2");
+    expect(part.grossMinor).toBe(3_000);
+    expect(part.grossMinor + rest.grossMinor).toBe(before.totalCents);
+    const credited = await prisma.legalDocumentLine.findMany({
+      where: { document: { kind: "CREDIT_NOTE", reversesDocumentId: invoice.id } },
+    });
+    expect(credited.every((line) => line.reference !== "ribbon")).toBe(true);
   });
 });
