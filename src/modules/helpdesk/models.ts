@@ -225,7 +225,8 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       "a browser that opened an organisation's chat. Kept while a conversation names it, so the " +
         "requester's thread keeps its requester, and 30 days after the last one went (by its own " +
         "retention or never having had one), so a returning browser finds its place. A null " +
-        "`noConversationSince` is never before a cutoff.",
+        "`noConversationSince` is never before a cutoff. A visitor a standing ban names is kept " +
+        "too, until the ban is lifted or expired 30 days ago (#183 D9).",
       { by: "age", days: 30 },
     ),
     exportSection: "supportVisitors",
@@ -234,7 +235,14 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
       model: "HelpdeskVisitor",
       column: "noConversationSince",
       description:
-        "Widget visitors no conversation has named for 30 days. A visitor a conversation names has no `noConversationSince` and is never taken.",
+        "Widget visitors no conversation has named for 30 days. A visitor a conversation names has no `noConversationSince` and is never taken, nor is one a standing ban names (#183 D9).",
+      // A ban "until lifted" must not lift itself: the visitor it names, and with
+      // it the ban and its digests, stays while the ban has no expiry or expired
+      // less than the window ago (so an operator still sees it, as the bans'
+      // own retention promises). An erasure still takes both.
+      spare: (cutoff) => ({
+        bans: { some: { OR: [{ expiresAt: null }, { expiresAt: { gte: cutoff } }] } },
+      }),
     },
   }),
   defineModel({
@@ -255,7 +263,9 @@ export const HELPDESK_MODELS: readonly ModelDeclaration[] = Object.freeze([
     retention: purgeable(
       "a ban of a visitor. It refuses nothing after it expires, so it is kept only so an operator " +
         "can see it was there, and deleted 30 days after its expiry. A ban with no expiry stands " +
-        "until it is lifted, and goes with its visitor, by cascade.",
+        "until it is lifted: the visitors' purge spares a visitor a standing ban names, so " +
+        "retention never lifts it. It goes with its visitor by cascade only when the visitor is " +
+        "erased, or purged after the ban was lifted or expired.",
       { by: "age", days: 30 },
     ),
     purge: {

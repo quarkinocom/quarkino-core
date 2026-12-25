@@ -360,7 +360,10 @@ describe("M37 T37.5b — the purge registry", () => {
     // `createdAt` passes for three of the four, and `entry_visits` — whose
     // column is `visitedAt` — is the one that would quietly purge nothing.
     for (const job of purgeJobs()) {
-      expect(purgeWhere(job, cutoff), job.key).toEqual({ [job.column]: { lt: cutoff } });
+      const past = { [job.column]: { lt: cutoff } };
+      // A job that spares rows (#183 D9) ANDs its own exception onto the column.
+      const expected = job.spare ? { AND: [past, { NOT: job.spare(cutoff) }] } : past;
+      expect(purgeWhere(job, cutoff), job.key).toEqual(expected);
     }
     expect(purgeJobs().map((job) => job.column)).toContain("visitedAt");
   });

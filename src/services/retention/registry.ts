@@ -88,6 +88,14 @@ export interface PurgeJobDefinition {
    * the delete still read one definition; only the executor is the owner's.
    */
   readonly execute?: (cutoff: Date) => Promise<number>;
+  /**
+   * Rows past the window this job must still keep (#183 D9): a Prisma `where`
+   * on the job's model, given the same cutoff. The purge takes what the column
+   * selects AND NOT what this selects, through `purgeWhere`, so the dry-run and
+   * the delete still read one definition. Measured against the cutoff, never
+   * the clock, like the column.
+   */
+  readonly spare?: (cutoff: Date) => Record<string, unknown>;
 }
 
 /** One foreign key through which an earlier job's delete reaches this table. */
@@ -483,7 +491,8 @@ export function purgeCutoff(windowDays: number, now: Date = new Date()): Date {
  * that drift.
  */
 export function purgeWhere(job: PurgeJobDefinition, cutoff: Date): Record<string, unknown> {
-  return { [job.column]: { lt: cutoff } };
+  const past = { [job.column]: { lt: cutoff } };
+  return job.spare ? { AND: [past, { NOT: job.spare(cutoff) }] } : past;
 }
 
 /** `LoginAttempt` → `loginAttempt`, the delegate on the client. */

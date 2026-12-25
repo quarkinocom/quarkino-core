@@ -7,13 +7,13 @@ seller of a marketplace bans the visitors of its own chat. The visitor is never 
 
 ## Who, and what must be true first
 
-| Who                             | What they may do                                                                                            |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Moderator (`helpdesk:moderate`) | List, ban, lift                                                                                             |
-| Configurer, agent, overseer     | Nothing here, without `helpdesk:moderate`                                                                   |
-| Another organisation's operator | Nothing: another organisation's ban or visitor is the 404 of a missing one                                  |
-| A banned visitor                | Is answered as an unknown token, or a busy address, is: never "banned"                                      |
-| The system                      | Ends a banned visitor's open realtime connection at its next recheck; purges a ban 30 days after its expiry |
+| Who                             | What they may do                                                                                                                                                                    |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Moderator (`helpdesk:moderate`) | List, ban, lift                                                                                                                                                                     |
+| Configurer, agent, overseer     | Nothing here, without `helpdesk:moderate`                                                                                                                                           |
+| Another organisation's operator | Nothing: another organisation's ban or visitor is the 404 of a missing one                                                                                                          |
+| A banned visitor                | Is answered as an unknown token, or a busy address, is: never "banned"                                                                                                              |
+| The system                      | Ends a banned visitor's open realtime connection at its next recheck; purges a ban 30 days after its expiry; never purges a visitor a standing ban names, so retention lifts no ban |
 
 - The `helpdesk` module is composed. The routes take no feature: the module is the switch, as for
   the widgets.
@@ -28,7 +28,13 @@ flowchart TD
   STAND -->|"expiresAt passes"| EXP["Expired: listed, refuses nothing"]
   STAND -->|"DELETE /bans/{id}"| GONE["Lifted: gone, the audit log keeps it"]
   EXP -->|"30 days"| PURGED["Purged by retention"]
+  STAND -.->|"never"| VPURGE["The visitors' purge"]
 ```
+
+A ban with no `expiresAt` stands until a moderator lifts it. The visitors' retention, which takes a
+visitor 30 days after no conversation names it, spares a visitor a standing ban names (one with no
+expiry, or one that expired less than 30 days ago), so the ban, its address and its /64 never end by
+themselves. Erasing the visitor still deletes its bans.
 
 ## Journeys
 
