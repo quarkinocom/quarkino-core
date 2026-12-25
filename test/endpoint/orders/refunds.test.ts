@@ -124,7 +124,7 @@ const toWallet = (userId: string, orderId: string, amountMinor: number) =>
     idempotencyKey: `wallet-refund:order:${orderId}`,
   });
 
-describe("refunds[] on the customer's order", () => {
+describe("GET /me/orders/{id} — the refunds a customer reads on their order", () => {
   it("R1 200 — no refund at all is an empty array, present on the page, the list and the email lookup", async () => {
     const customer = await makeCustomer(app);
     const order = await makeOrder({ userId: customer.id, email: customer.email, paid: true });
