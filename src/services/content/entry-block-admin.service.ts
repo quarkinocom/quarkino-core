@@ -242,8 +242,8 @@ export async function updateEntryBlock(
   // absence. Both sets are held, because the read withholds by the first and
   // the block type declares the second.
   const unwritable = new Set([
-    ...(await unwritableFieldsForActor(blockType.id, actorId)),
-    ...(await withheldFieldsForActor(entry.contentTypeId, actorId)),
+    ...(await unwritableFieldsForActor(blockType.id, actorId, access.organizationId)),
+    ...(await withheldFieldsForActor(entry.contentTypeId, actorId, access.organizationId)),
   ]);
   // The entry's own organisation (F-051): a block's file is checked as the
   // entry's other fields are, not against the root's library.

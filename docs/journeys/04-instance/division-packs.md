@@ -8,6 +8,7 @@ what an operator changed. The places themselves are then ordinary places of the 
 
 ## Who, and what must be true first
 
+- **Installing or taking out a pack is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Operator**: `division_packs.list`, `.view`, `.create` (install and update), `.destroy`
   (uninstall), inside `settings:manage`. Reached under System, Places, on the Packs tab.
 - The country's node and its provinces are in the tree: the installation plants them. A province

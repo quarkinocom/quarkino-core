@@ -4599,6 +4599,24 @@ export const BUNDLES: BundleDef[] = [
   },
   {
     id: "T30.251",
+    title: "Cart: what goes with a basket",
+    lane: "L2",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["GET /cart/suggestions"],
+    routes: ["src/routes/cart/cart.routes.ts"],
+    focus:
+      "The basket's suggestions: products saved together with its own, then products sharing its " +
+      "collections and brands. The scenario class is WHOSE SHOP: every candidate and every card " +
+      "is the basket's own organisation's, and the basket's lines are never suggested back.",
+    extraAcs: [
+      "A product of another organisation is never suggested, however strongly it is paired.",
+      "An empty basket answers an empty row, not an error.",
+    ],
+  },
+  {
+    id: "T30.252",
     title: "The helpdesk's chat widgets: their sites, their config and their signing secret",
     lane: "L6",
     phase: 3,
@@ -4625,7 +4643,7 @@ export const BUNDLES: BundleDef[] = [
     ],
   },
   {
-    id: "T30.252",
+    id: "T30.253",
     title: "The helpdesk: a live chat's end, transfer and conversion to a ticket",
     lane: "L6",
     phase: 3,
@@ -4652,7 +4670,7 @@ export const BUNDLES: BundleDef[] = [
     ],
   },
   {
-    id: "T30.253",
+    id: "T30.254",
     title: "The chat widget's public API: the widget, its visitor, and a chat's thread",
     lane: "L6",
     phase: 3,
@@ -4684,7 +4702,7 @@ export const BUNDLES: BundleDef[] = [
     ],
   },
   {
-    id: "T30.254",
+    id: "T30.255",
     title: "The chat widget's public API: a chat's end, rating, transcript, files and live updates",
     lane: "L6",
     phase: 3,
@@ -4711,7 +4729,7 @@ export const BUNDLES: BundleDef[] = [
     ],
   },
   {
-    id: "T30.255",
+    id: "T30.256",
     title: "The helpdesk's live signals: typing, and who is looking",
     lane: "L6",
     phase: 3,
@@ -4730,7 +4748,7 @@ export const BUNDLES: BundleDef[] = [
     ],
   },
   {
-    id: "T30.256",
+    id: "T30.257",
     title: "The helpdesk's visitor bans",
     lane: "L6",
     phase: 3,
@@ -4748,7 +4766,7 @@ export const BUNDLES: BundleDef[] = [
       "unknown token or a busy address is, no address is ever stored, and another " +
       "organisation's ban or visitor is the 404 of a missing one. Three endpoints, under the " +
       "floor of five, because a ban has nothing else beside it: the widget routes it changes " +
-      "are T30.253's and T30.254's.",
+      "are T30.254's and T30.255's.",
     extraAcs: [
       "A ban refuses its visitor's every door with the unknown token's 401, word for word.",
       "An address ban refuses that address only; a bucket ban the whole /64.",

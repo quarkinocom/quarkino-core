@@ -466,7 +466,9 @@ module reaches it with three things that name the same capability:
    ([`docs/authorization.md`](authorization.md)).
 2. **A guard** on each admin route: `fastify.requireCapability("lookups:manage", "GET
 /admin/lookups")`.
-3. **A navigation entry**: `defineNavItem({ group, item: { key, label, icon, path, capability } })`,
+3. **A navigation entry**: `defineNavItem({ group, item: { key, label, icon, path, capability } })`
+   (name what creates one, `creates: "POST /admin/…"`, or what changes the screen, `changes`: the menu then says
+   `readOnly` to an operator of one organisation where those routes have `instanceWrite`),
    contributed as `navItems`. `GET /admin/navigation` lists it only to a role holding the
    capability, and not at all while its `feature` is off, so the panel never offers a screen whose
    list answers 403 or 404. `path` is the panel's own route for the screen, not an API path. A screen

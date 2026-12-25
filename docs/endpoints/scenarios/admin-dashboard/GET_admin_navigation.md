@@ -76,9 +76,10 @@ authenticated admin may read their own sidebar, which is the same decision as `G
 Ordering, ETag revalidation, fail-soft badge resolution and preference round-trips are **already
 covered** by `test/integration/admin-navigation.test.ts` and are referenced rather than duplicated.
 
-| #   | Given / When                                                | Then                                                                                         | Class  |
-| --- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------ |
-| S1  | 🔴 three narrow roles, each against its own capability list | nothing offered that the list does not grant, and nothing hidden that it does                | happy  |
-| S4  | 🔴 three pending documents across two organisations         | `cases.open` says 1 and `cases.pending_docs` says 3 — an exempted instance-wide count (#806) | pii    |
-| S5  | the sidebar for an admin holding `cases:manage`             | the item is present and carries a numeric badge at all                                       | happy  |
-| S3  | no cookie, then a garbage token                             | 401 both times                                                                               | unauth |
+| #   | Given / When                                                | Then                                                                                                 | Class  |
+| --- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------ |
+| S1  | 🔴 three narrow roles, each against its own capability list | nothing offered that the list does not grant, and nothing hidden that it does                        | happy  |
+| S4  | 🔴 three pending documents across two organisations         | `cases.open` says 1 and `cases.pending_docs` says 3 — an exempted instance-wide count (#806)         | pii    |
+| S5  | the sidebar for an admin holding `cases:manage`             | the item is present and carries a numeric badge at all                                               | happy  |
+| S6  | 🔴 an operator of one organisation, every capability        | `readOnly` and `creatable` agree with what each item's own routes answer (`instance-writes.test.ts`) | happy  |
+| S3  | no cookie, then a garbage token                             | 401 both times                                                                                       | unauth |

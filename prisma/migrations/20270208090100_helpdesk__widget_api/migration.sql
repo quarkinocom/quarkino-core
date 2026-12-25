@@ -1,4 +1,4 @@
--- depends-on: 20270204100300_helpdesk__chat_routing
+-- depends-on: 20270208090000_helpdesk__chat_routing
 -- #183 D3 (livechat-technical §3.1): the widget's visitor rates the chat once it
 -- ended. Three nullable columns on the chat sessions and one CHECK; nothing
 -- existing is read or rewritten (a nullable column with no default is a

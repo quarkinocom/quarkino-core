@@ -54,9 +54,9 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_setting.helpdesk_retention_days.label":
     "روزهایی که گفتگوی بستهٔ پشتیبانی نگه داشته می‌شود (۳۰ یا بیشتر)",
   "helpdesk_setting.helpdesk_unrouted_visible_to.label":
-    "چه کسی گفتگوهای پشتیبانیِ بدون واحد را می‌بیند",
+    "چه کسی گفتگوهای پشتیبانیِ بدون دپارتمان را می‌بیند",
   "helpdesk_setting.helpdesk_unrouted_visible_to.option.agents": "همهٔ کارشناسان",
-  "helpdesk_setting.helpdesk_unrouted_visible_to.option.leads": "فقط سرپرستان واحد",
+  "helpdesk_setting.helpdesk_unrouted_visible_to.option.leads": "فقط سرپرستان دپارتمان",
   "helpdesk_widget.category.desk": "پشتیبانی",
   "helpdesk_widget.mine.description": "گفتگوهای باز پشتیبانی که به شما واگذار شده‌اند.",
   "helpdesk_widget.mine.title": "واگذارشده به من",

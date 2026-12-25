@@ -21,11 +21,11 @@ export const faSettings: Readonly<Record<string, string>> = {
   "settings.value_out_of_bounds": "این مقدار پذیرفته نیست: {problem}.",
   "settings.image_asset_not_found": "فایل تصویری ارجاع‌شده پیدا نشد.",
   "settings.only_the_instance_may_define_settings":
-    "فقط اینستنس می‌تواند تنظیمات را تعریف کند. یک سازمان مقدار را عوض می‌کند، نه تعریف را.",
+    "فقط سامانه می‌تواند تنظیمات را تعریف کند. یک سازمان مقدار را عوض می‌کند، نه تعریف را.",
   "settings.this_setting_belongs_to_the_instance":
-    "این تنظیم متعلق به اینستنس است و سازمان نمی‌تواند آن را بازنویسی کند.",
+    "این تنظیم متعلق به سامانه است و سازمان نمی‌تواند آن را بازنویسی کند.",
   "settings.there_is_no_override_at_the_instance":
-    "چیزی برای پاک کردن نیست: این مقدار خود اینستنس است.",
+    "چیزی برای پاک کردن نیست: این مقدار خود سامانه است.",
   "settings.this_organization_has_no_override": "این سازمان چنین بازنویسی‌ای ندارد.",
   "settings.this_setting_holds_a_secret":
     "این تنظیم یک راز است و هرگز نمی‌تواند برای کاربران ناشناس منتشر شود.",

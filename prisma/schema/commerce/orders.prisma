@@ -695,8 +695,19 @@ model OrderEvent {
   order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   type     String // e.g. "created", "paid", "shipped", "refunded", "cancelled"
+  /// The text as it was stored before #312, in English, kept as it is. A row
+  /// written since has `messageKey` and `params` instead, and its text is made
+  /// when it is read, in the reader's language.
   message  String?
   metadata Json?
+
+  /// The catalogue key the event's text is made from at read (#312).
+  messageKey String? @map("message_key")
+  /// The values the key's text names: an order number, a transition's label.
+  params     Json?
+  /// What an operator typed on the move, for colleagues. Never shown to the
+  /// customer, and never written into `message` (F-065).
+  note       String?
 
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -854,6 +865,13 @@ enum RefundRefSource {
   /// `answeredAt`: what a person established must never read as what the
   /// gateway said.
   OPERATOR
+
+  /// The gateway announced the refund on its own, in a notice (a refund made
+  /// from the gateway's dashboard, or a dispute), rather than answering a call
+  /// of ours. The notice names the charge's refunded total and no refund of its
+  /// own, so `refundRef` stays null beside it. Kept apart from null/null, which
+  /// means "not answered yet", and from `GATEWAY`, which is the answer to a call.
+  NOTICE
 
   @@map("refund_ref_source")
 }

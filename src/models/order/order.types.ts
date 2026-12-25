@@ -1,4 +1,9 @@
-import type { CUSTOMER_ORDER_FIELDS, CUSTOMER_ORDER_LINE_FIELDS } from "./customer-order.fields.js";
+import type {
+  CUSTOMER_ORDER_FIELDS,
+  CUSTOMER_ORDER_LINE_FIELDS,
+  PHONE_PROOF_ORDER_FIELDS,
+  PHONE_PROOF_ORDER_LINE_FIELDS,
+} from "./customer-order.fields.js";
 
 export interface OrderLineDTO {
   id: string;
@@ -28,8 +33,18 @@ export interface OrderLineDTO {
 
 export interface OrderEventDTO {
   type: string;
+  /**
+   * The event's text in the reader's language, made from its catalogue key
+   * when it is read (#312); a row stored before keeps its English sentence.
+   */
   message: string | null;
   createdAt: string;
+}
+
+/** An event as an operator reads it: with the note a colleague typed (#312). */
+export interface AdminOrderEventDTO extends OrderEventDTO {
+  /** What an operator typed on the move. Never customer-facing (F-065). */
+  note: string | null;
 }
 
 export interface OrderDTO {
@@ -125,7 +140,9 @@ export interface OrderDTO {
  * A response schema that merely omits the property would be one
  * `additionalProperties: true` away from leaking it.
  */
-export interface AdminOrderDTO extends OrderDTO {
+export interface AdminOrderDTO extends Omit<OrderDTO, "events"> {
+  /** The history, with each event's note (#312). */
+  events: AdminOrderEventDTO[];
   /** Who physically received the goods. Personal data; never customer-facing. */
   handedOverTo: string | null;
   /** The operator who handed them over. */
@@ -194,5 +211,28 @@ export interface CustomerOrderView extends Omit<CustomerOrderDTO, "lines"> {
     reasonKey: string;
     reason: string;
   } | null;
+  refunds: CustomerOrderRefundView[];
   lines: CustomerOrderLineView[];
 }
+
+/** A refund as its customer reads it (`CUSTOMER_ORDER_REFUND_FIELDS`). */
+export interface CustomerOrderRefundView {
+  amountCents: number;
+  currency: string;
+  at: string;
+  status: "pending" | "succeeded";
+  destination: "wallet" | "original_method" | "other_method";
+  method: { key: string; label: string } | null;
+}
+
+/** A line as the phone proof reads it (`PHONE_PROOF_ORDER_LINE_FIELDS`). */
+export type PhoneProofOrderLineView = Pick<
+  CustomerOrderLineView,
+  (typeof PHONE_PROOF_ORDER_LINE_FIELDS)[number]
+>;
+
+/** The order as the phone proof reads it (`PHONE_PROOF_ORDER_FIELDS`): no money, no address. */
+export type PhoneProofOrderView = Omit<
+  Pick<CustomerOrderView, (typeof PHONE_PROOF_ORDER_FIELDS)[number]>,
+  "lines"
+> & { lines: PhoneProofOrderLineView[] };

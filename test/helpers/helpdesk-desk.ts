@@ -1,5 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import { invalidateUser } from "../../src/services/authz/capability-resolver.js";
 import { appendMessage } from "../../src/services/helpdesk/core/message.service.js";
 import { asAdmin, asOperatorIn, type GrantableCapability } from "./actors.js";
 import { prisma } from "./db.js";
@@ -43,10 +42,10 @@ export interface OperatorOptions {
  * the grants come through the membership's role in `org` and nowhere else.
  *
  * Every account is enrolled in `org_root` by a trigger, so an actor that also
- * held its grants through a global role assignment (what `asOperatorIn`
- * mints) held them in `org_root` too, and a refusal aimed there was decided by
- * that grant, not by the product. The global assignment is removed unless
- * `allOrgs` asks for it; the role stays, the membership's.
+ * held its grants through a global role assignment held them in `org_root`
+ * too, and a refusal aimed there was decided by that grant, not by the
+ * product. `asOperatorIn` (since #321) mints the global assignment only when
+ * `allOrgs` asks for it.
  */
 export async function operator(
   app: FastifyInstance,
@@ -55,11 +54,7 @@ export async function operator(
   teams: readonly { id: string }[] = [],
   { lead = false, allOrgs = false }: OperatorOptions = {},
 ) {
-  const actor = await asOperatorIn(app, org, grants);
-  if (!allOrgs) {
-    await prisma.roleAssignment.deleteMany({ where: { userId: actor.id } });
-    await invalidateUser(actor.id);
-  }
+  const actor = await asOperatorIn(app, org, grants, { allOrgs });
   for (const t of teams) {
     await prisma.departmentMember.create({
       data: { departmentId: t.id, userId: actor.id, isLead: lead },

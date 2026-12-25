@@ -27,12 +27,13 @@ export const pagingWithCurrencyQuerySchema = {
 
 const imageSchema = {
   type: ["object", "null"],
+  required: ["url"],
   properties: { url: { type: "string" }, alt: { type: "string" } },
 } as const;
 
 const collectionCardSchema = {
   type: "object",
-  required: ["id"],
+  required: ["id", "slug", "title", "cover", "excerpt"],
   properties: {
     id: {
       type: "string",
@@ -47,7 +48,7 @@ const collectionCardSchema = {
 
 const brandCardSchema = {
   type: "object",
-  required: ["id"],
+  required: ["id", "slug", "title", "logo"],
   properties: {
     id: {
       type: "string",
@@ -61,6 +62,7 @@ const brandCardSchema = {
 
 export const collectionsListResponseSchema = {
   type: "object",
+  required: ["collections", "total", "page", "pageSize"],
   properties: {
     collections: { type: "array", items: collectionCardSchema },
     ...paginationMetaProperties,
@@ -69,6 +71,7 @@ export const collectionsListResponseSchema = {
 
 export const brandsListResponseSchema = {
   type: "object",
+  required: ["brands", "total", "page", "pageSize"],
   properties: {
     brands: { type: "array", items: brandCardSchema },
     ...paginationMetaProperties,
@@ -77,6 +80,7 @@ export const brandsListResponseSchema = {
 
 export const collectionDetailResponseSchema = {
   type: "object",
+  required: ["collection", "products", "total", "page", "pageSize"],
   properties: {
     collection: publicEntrySchema,
     products: { type: "array", items: productCardSchema },
@@ -86,6 +90,7 @@ export const collectionDetailResponseSchema = {
 
 export const brandDetailResponseSchema = {
   type: "object",
+  required: ["brand", "products", "total", "page", "pageSize"],
   properties: {
     brand: publicEntrySchema,
     products: { type: "array", items: productCardSchema },

@@ -59,7 +59,7 @@ flowchart TD
 
 **Where they are.** A recipient's mailbox; later, the schedule's history.
 
-1. The sweep claims the due moment once and moves `nextRunAt`. The creator's right is asked again, in the schedule's organization: gone, or no longer a member there → the schedule is **switched off** and administrators get `report_schedule.disabled`.
+1. The sweep claims the due moment once and moves `nextRunAt`. The creator's right is asked again, in the schedule's organization: gone, or no longer a member there → the schedule is **switched off** and `report_schedule.disabled` goes to the organization's ops inbox (the instance's where it has none) and to its people who hold the report's permission; at the root, to the ops inbox.
 2. For each recipient: their right is asked in the schedule's organization; their own export is built by the firing itself, with the report's impersonal columns only; `report_schedule.delivered` goes to their address in their language, with a download link.
 3. They click: the link is `<PUBLIC_APP_URL>/admin/exports/download/<token>`. It works only in a browser already signed in to the back office as that person, for the retention days.
 4. `GET /admin/report-schedules/{id}/runs` → the last 50, paged: `SENT`, `PARTIAL`, `FAILED`, `SKIPPED`, how many delivered and refused, and why.

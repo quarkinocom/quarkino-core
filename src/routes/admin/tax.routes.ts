@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deleteTaxClass,
   deleteTaxRate,
@@ -58,6 +59,9 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
   const can_list = fastify.requirePermission("tax.list", "tax.list");
   const can_create = fastify.requirePermission("tax.create", "tax.create");
   const can_edit = fastify.requirePermission("tax.edit", "tax.edit");
+  // The zones, and every removal, answer for themselves in the service.
+  const shared_create = instanceWrite(fastify, "tax.create", "tax.create");
+  const shared_edit = instanceWrite(fastify, "tax.edit", "tax.edit");
 
   const tag = "admin-tax";
   const sec = [{ cookieAuth: [] }];
@@ -103,7 +107,7 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: { key: string; name: string } }>(
     "/classes",
     {
-      onRequest: can_create,
+      onRequest: shared_create,
       schema: {
         tags: [tag],
         summary: "Create a tax class",
@@ -119,7 +123,7 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
   fastify.patch<{ Params: Id; Body: Record<string, unknown> }>(
     "/classes/:id",
     {
-      onRequest: can_edit,
+      onRequest: shared_edit,
       schema: {
         tags: [tag],
         summary: "Update a tax class",
@@ -275,7 +279,7 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: { taxClassKey: string; taxZoneKey: string; name: string } }>(
     "/rates",
     {
-      onRequest: can_create,
+      onRequest: shared_create,
       schema: {
         tags: [tag],
         summary: "Create an effective-dated tax rate",
@@ -294,7 +298,7 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
   fastify.patch<{ Params: Id; Body: Record<string, unknown> }>(
     "/rates/:id",
     {
-      onRequest: can_edit,
+      onRequest: shared_edit,
       schema: {
         tags: [tag],
         summary: "Update a tax rate",

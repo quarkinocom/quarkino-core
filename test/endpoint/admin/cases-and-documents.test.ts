@@ -1114,3 +1114,20 @@ describe("POST /admin/bulk/case_documents — another organisation's case (#1114
     expect((await docRow(ours.docId)).status).toBe("rejected");
   });
 });
+
+describe("POST /admin/cases/{id}/assign — somebody who can work a case of that organisation (#222)", () => {
+  it("🔴 takes the organisation's own operator or the instance's, and not somebody of elsewhere", async () => {
+    const { H, ours } = await documentsInTwoOrganizations();
+    const { organizationId } = await prisma.case.findUniqueOrThrow({ where: { id: ours.caseId } });
+    const shop = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId } });
+    const assign = async (assigneeId: string) =>
+      (await post(H, `/admin/cases/${ours.caseId}/assign`, { assigneeId })).statusCode;
+
+    const colleague = await asOperatorIn(app, shop, ["cases:manage"]);
+    expect.soft(await assign(colleague.id), "theirs, with nothing at the root").toBe(200);
+    const everywhere = await asAdminWithCapability(app, ["cases:manage@all_orgs"]);
+    expect.soft(await assign(everywhere.id), "the instance's, for every organisation").toBe(200);
+    const atRoot = await asAdminWithCapability(app, ["cases:manage"]);
+    expect.soft(await assign(atRoot.id), "the root's own cases only").toBe(400);
+  });
+});

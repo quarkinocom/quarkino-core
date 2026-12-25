@@ -57,7 +57,7 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.canned_reply_too_long":
     "با پر شدن جای‌نماها، این پیام از اندازهٔ مجاز یک پیام بلندتر می‌شود. کوتاهش کنید.",
   "helpdesk.not_a_guest_ticket":
-    "این گفت‌وگو درخواستِ یک مهمان نیست: درخواست‌کننده با ورود به حساب خود آن را می‌خواند.",
+    "این گفت‌وگو تیکتِ یک مهمان نیست: درخواست‌کننده با ورود به حساب خود آن را می‌خواند.",
   "helpdesk.guest_link_not_sent":
     "پیوند تازه با ایمیل فرستاده نشد، پس پیوند پیشین هنوز کار می‌کند. بعداً دوباره تلاش کنید.",
   // #183 D2: the chat widget's admin, and a visitor's identity.

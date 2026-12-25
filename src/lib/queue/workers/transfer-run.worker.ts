@@ -2,7 +2,7 @@ import { Worker } from "bullmq";
 import { createRedisConnection } from "../connection.js";
 import { QueueName } from "../queue-names.js";
 import { logger } from "../../logger.js";
-import { resolvePermissions } from "../../../services/authz/permission-resolver.js";
+import { permissionsInOrganization } from "../../../services/organization/organization-grants.js";
 import { findTransferJobById } from "../../../repositories/transfer/transfer-job.repository.js";
 import { runExport } from "../../../services/export/export.service.js";
 import {
@@ -25,8 +25,8 @@ import { runImportPhase, type ImportPhaseJob } from "../../../services/import/ru
  *
  * ## The grants are re-resolved here, never carried in the payload
  *
- * The job holds a job id and nothing else. The requester's grants are read
- * again when the job runs, so an export queued by somebody whose access was
+ * The job holds a job id and nothing else. The requester's grants, in the
+ * organisation the job was made in, are read again when the job runs, so an export queued by somebody whose access was
  * narrowed in the meantime produces the NARROWER answer — the `report-run`
  * precedent, and the property a scheduled export would inherit for free.
  *
@@ -59,7 +59,7 @@ export async function runTransferJob(data: TransferRunJob): Promise<void> {
     return;
   }
 
-  const grants = await resolvePermissions(job.requestedById);
+  const grants = await permissionsInOrganization(job.requestedById, job.organizationId);
   const actor = {
     id: job.requestedById,
     organizationId: job.organizationId,

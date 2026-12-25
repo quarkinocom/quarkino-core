@@ -11,7 +11,7 @@ export const faLayout: Readonly<Record<string, string>> = {
 
   // --- the grid -------------------------------------------------------------
   "layout.shape_unknown":
-    "«{shape}» از الگوهای مجاز سطر در این نصب نیست. یکی از الگوهای مجاز را انتخاب کنید.",
+    "«{shape}» از الگوهای مجاز سطر در این سامانه نیست. یکی از الگوهای مجاز را انتخاب کنید.",
   "layout.row_column_count":
     "سطر {rowId} با الگوی «{shape}» تعریف شده که {expected} ستون دارد، اما {actual} ستون دارد.",
   "layout.row_column_width":

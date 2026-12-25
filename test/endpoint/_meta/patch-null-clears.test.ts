@@ -171,6 +171,9 @@ const SAFE: Record<string, string> = {
     "The provider's key, a required string on the column and in `updatePaymentMethodBodySchema` " +
     "(no null): a method with no provider cannot be stored. Read only to judge the effective " +
     "(provider, isOffline) pair (F-528).",
+  "src/services/payments/my-payments.service.ts::incomingPaymentWaysFor::row.providerKey":
+    "Not a PATCH: a read naming the way a payment came in, its method when one is on record, " +
+    "else its gateway. `providerKey` is a required column with no null; no request reaches it.",
   "src/services/payments/payment-method.service.ts::updatePaymentMethodAdmin::existing.isOffline":
     "A boolean column with no null in its schema; there is no clearing a flag. Read only to " +
     "judge the effective (provider, isOffline) pair (F-528).",
@@ -233,13 +236,6 @@ const SAFE: Record<string, string> = {
   "src/services/security/activity-feed.service.ts::listSecurityActivity::row.actorId":
     "`row.impersonatorId ?? row.actorId` — who to attribute a feed line to when it was performed " +
     "under impersonation. A read, over rows that already exist.",
-  "src/services/timeline/timeline.service.ts::adapterRows::row.message":
-    "`row.metadata ?? (row.message ? { message: row.message } : null)` — an order event's " +
-    "payload, falling back from its structured metadata to its free-text message. Both are " +
-    "columns of the row being adapted, and the fallback is what the timeline renders, not what " +
-    "is stored. 🔴 It is here because the pre-filter learned to be `??` alone: the earlier one " +
-    "tested for `?? row` literally, and this one is spelled `?? (row` — the pattern allowed the " +
-    "parenthesis and the filter in front of it did not.",
   "src/services/seo/sitemap/contributors.ts::urls::row.publishedAt":
     "`row.updatedAt ?? row.publishedAt` — the `lastModified` a sitemap entry advertises, falling " +
     "back when a row has never been edited since publication.",

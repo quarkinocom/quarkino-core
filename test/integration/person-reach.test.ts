@@ -202,6 +202,24 @@ describe("what ties a person to an organisation", () => {
   });
 });
 
+describe("a membership that is over", () => {
+  it("ties nobody, suspended or past its date, and ties again when the date is moved", async () => {
+    const { id } = await person("Lea");
+    const where = { userId_organizationId: { userId: id, organizationId: a.id } };
+    await prisma.membership.create({ data: { userId: id, organizationId: a.id } });
+    const seenWith = async (data: { status?: "ACTIVE" | "SUSPENDED"; expiresAt?: Date | null }) => {
+      await prisma.membership.update({ where, data });
+      return sees(a, id);
+    };
+    const inAnHour = new Date(Date.now() + 3_600_000);
+    const anHourAgo = new Date(Date.now() - 3_600_000);
+    expect(await seenWith({ expiresAt: inAnHour })).toBe(true);
+    expect(await seenWith({ expiresAt: anHourAgo })).toBe(false);
+    expect(await seenWith({ expiresAt: null })).toBe(true);
+    expect(await seenWith({ status: "SUSPENDED" })).toBe(false);
+  });
+});
+
 describe("a request to be told when a piece is back", () => {
   it("ties the person while it waits, and shows no address, which may be a copy of the account's", async () => {
     const type = await prisma.contentType.create({

@@ -8,12 +8,14 @@ import { productUnitComponentSchema } from "../inventory/inventory.schemas.js";
 import { cartComponentSchema } from "../cart/cart.schemas.js";
 import {
   adminOrderComponentSchema,
+  adminOrderEventComponentSchema,
   customerOrderComponentSchema,
   customerOrderLineComponentSchema,
   orderAddressComponentSchema,
   orderComponentSchema,
   orderEventComponentSchema,
   orderLineComponentSchema,
+  phoneProofOrderComponentSchema,
 } from "../order/order.schemas.js";
 
 /**
@@ -27,8 +29,10 @@ export const COMMERCE_SHARED_SCHEMAS: readonly SharedSchema[] = [
   adminOrderComponentSchema,
   customerOrderComponentSchema,
   customerOrderLineComponentSchema,
+  phoneProofOrderComponentSchema,
   orderLineComponentSchema,
   orderEventComponentSchema,
+  adminOrderEventComponentSchema,
   orderAddressComponentSchema,
   priceComponentSchema,
   moneyCurrencyComponentSchema,

@@ -376,35 +376,37 @@ async function mintAdmin(
   emailPrefix: string,
   overrides: UserOverrides,
 ): Promise<Actor> {
+  const role = await mintRole(capabilities, level);
   const user = await prisma.user.create({
     data: {
       email: overrides.email ?? uniqueEmail(emailPrefix),
       role: "ADMIN",
       emailVerifiedAt: new Date(),
       ...overrides,
-      roleAssignments: {
-        create: {
-          role: {
-            create: {
-              key: `minted_${Math.random().toString(36).slice(2)}`,
-              name: "Minted",
-              level,
-              capabilities: {
-                create: capabilities.map((raw) => {
-                  const at = raw.lastIndexOf("@");
-                  return at === -1
-                    ? { capability: raw, scope: null }
-                    : { capability: raw.slice(0, at), scope: raw.slice(at + 1) };
-                }),
-              },
-            },
-          },
-        },
-      },
+      roleAssignments: { create: { roleId: role.id } },
     },
   });
   await invalidateUser(user.id);
   return actorFrom(app, user);
+}
+
+function mintRole(capabilities: readonly GrantableCapability[], level: number) {
+  return prisma.role.create({
+    data: {
+      key: `minted_${Math.random().toString(36).slice(2)}`,
+      name: "Minted",
+      level,
+      capabilities: {
+        create: capabilities.map((raw) => {
+          const at = raw.lastIndexOf("@");
+          return at === -1
+            ? { capability: raw, scope: null }
+            : { capability: raw.slice(0, at), scope: raw.slice(at + 1) };
+        }),
+      },
+    },
+    select: { id: true },
+  });
 }
 
 /**
@@ -417,21 +419,31 @@ async function mintAdmin(
  * with it. `asAdmin` alone cannot express it: its operator acts at the root,
  * where every organisation is in reach, so a route that forgot to narrow
  * passes.
+ *
+ * They hold the role through the membership and nowhere else, as an invitation
+ * leaves one. Every account is enrolled in the root by a trigger, so an actor
+ * who also held it globally would hold it there too, and a refusal tried at the
+ * root would be decided by that grant. `allOrgs` adds the global one, for a
+ * test about that reach (`test/integration/operator-in-helper.test.ts`).
  */
 export async function asOperatorIn(
   app: FastifyInstance,
   organization: { id: string; key: string },
   capabilities: readonly GrantableCapability[],
+  { allOrgs = false }: { allOrgs?: boolean } = {},
 ): Promise<Actor & { headers: { cookie: string; "x-organization": string } }> {
-  const actor = await mintAdmin(app, capabilities, 40, "operator-in", {});
-  const { roleId } = await prisma.roleAssignment.findFirstOrThrow({
-    where: { userId: actor.id },
-    select: { roleId: true },
+  const role = await mintRole(capabilities, 40);
+  const user = await prisma.user.create({
+    data: {
+      email: uniqueEmail("operator-in"),
+      role: "ADMIN",
+      emailVerifiedAt: new Date(),
+      memberships: { create: { organizationId: organization.id, roleId: role.id } },
+      ...(allOrgs ? { roleAssignments: { create: { roleId: role.id } } } : {}),
+    },
   });
-  await prisma.membership.create({
-    data: { userId: actor.id, organizationId: organization.id, roleId },
-  });
-  await invalidateUser(actor.id);
+  await invalidateUser(user.id);
+  const actor = await actorFrom(app, user);
   return { ...actor, headers: { cookie: actor.cookie, "x-organization": organization.key } };
 }
 

@@ -1,5 +1,6 @@
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   createCampaignForAdmin,
   deleteCampaignForAdmin,
@@ -32,9 +33,9 @@ import { campaignListQuerySchema } from "../../models/commerce/campaign.schemas.
 export default function adminCampaignRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("coupons.list", "coupons.list");
-  const can_create = fastify.requirePermission("coupons.create", "coupons.create");
-  const can_edit = fastify.requirePermission("coupons.edit", "coupons.edit");
-  const can_destroy = fastify.requirePermission("coupons.destroy", "coupons.destroy");
+  const can_create = instanceWrite(fastify, "coupons.create", "coupons.create");
+  const can_edit = instanceWrite(fastify, "coupons.edit", "coupons.edit");
+  const can_destroy = instanceWrite(fastify, "coupons.destroy", "coupons.destroy");
 
   const tag = "admin-commerce";
   const sec = [{ cookieAuth: [] }];

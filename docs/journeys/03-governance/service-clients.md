@@ -7,6 +7,7 @@ correct and empty. The whole contract is in [service clients](../../service-clie
 
 ## Who, and what must be true first
 
+- **Everything here, reading included, is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only` and has no menu item: a client and the addresses it calls from are nobody's who runs one shop.
 - **Operator** with `service_clients:manage`: `developer` and `super_admin` by default. Reads ask the permission; **every write asks
   for a fresh second factor**, whatever the instance's policy says.
 - **The partner's engineer**, who receives a key once, by whatever safe channel the two have.

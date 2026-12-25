@@ -17,6 +17,9 @@ perf:
 
 # GET /admin/retention/dry-run — what the next sweep would take
 
+It is the instance's: an operator acting for one organisation is 403 `organization.instance_only` (#222), covered by
+`test/endpoint/_meta/instance-writes.test.ts`.
+
 A scheduled delete loop ran over production data with no way to ask what it would take. This endpoint
 is the answer to that, and the thing it exists to guarantee is not the shape of its response: it is that
 its numbers come from **the same predicate the delete uses**. `purgeWhere` has two callers,

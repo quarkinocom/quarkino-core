@@ -36,7 +36,9 @@ flowchart TD
 **Where they are.** An order's, case's or entry's page, _Timeline_.
 
 1. → `GET /admin/timeline/{targetType}/{targetId}` (paged) → nodes, newest first, with an exact total across both sources. Each: a label in the
-   reader's language, when, `actorKind`, actor, `confirmable`, `confirmedAt`, `confirmedBy`, payload.
+   reader's language, when, `actorKind`, actor, `confirmable`, `confirmedAt`, `confirmedBy`, payload. An order event's payload is
+   its metadata, its `message` in the reader's language, made when it is read (#312; one stored before keeps its English
+   sentence), and the `note` an operator typed on the move, which the customer's tracker never reads (F-065).
 2. To add a step → `POST /admin/timeline/{targetType}/{targetId}/nodes` `{ kind, type, note? }` → 201 with the node as the read shows
    it. Asked in this order: a kind of record with no timeline (404 `timeline.target_not_supported`), the confirm permission of that
    kind of record (403 `auth.you_do_not_have_permission_to`), the record in the acting organisation (404 `timeline.target_not_found`),

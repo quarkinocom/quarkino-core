@@ -38,6 +38,7 @@ export const moneyCurrencyComponentSchema = {
 export const priceCampaignComponentSchema = {
   $id: "PriceCampaign",
   type: "object",
+  required: ["key", "badgeLabel", "originalMinor", "endsAt"],
   properties: {
     key: { type: "string" },
     badgeLabel: {
@@ -53,6 +54,17 @@ export const priceCampaignComponentSchema = {
 export const priceComponentSchema = {
   $id: "Price",
   type: ["object", "null"],
+  // What `toPublicPrice` and `toCardPrice` always write. The rest is present
+  // only when it applies: `approximate` and `rateUsedAt` on a converted price,
+  // `priceListId` and `campaign` when one priced it, `onSale` on the page's.
+  required: [
+    "amountMinor",
+    "compareAtMinor",
+    "currency",
+    "source",
+    "transactionCurrency",
+    "displayMode",
+  ],
   properties: {
     amountMinor: { type: "integer" },
     compareAtMinor: { type: ["integer", "null"] },

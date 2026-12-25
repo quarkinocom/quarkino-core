@@ -21,6 +21,7 @@ one, the entries this app composed, each with the kernel or module that contribu
 
 - **Tier:** developer (`instance:manage`, D74.7).
 - **Test:** `test/endpoint/admin/system-extension-points.test.ts`
+- **Whose:** the instance's. An operator acting for one organisation is 403 `organization.instance_only` (#222), covered by `test/endpoint/_meta/instance-writes.test.ts`.
 
 Reference data and recipes keep registries of their own (M71), so they are read from
 `buildReferenceRegistry` and `buildRecipeRegistry`; every other open slot from the composition.

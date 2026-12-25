@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   adminGetTopUpProduct,
   adminGetTopUpProducts,
@@ -39,11 +40,13 @@ export default function adminWalletTopUpProductRoutes(fastify: FastifyInstance) 
     "wallet_top_up_products.view",
     "wallet_top_up_products.view",
   );
-  const can_create = fastify.requirePermission(
+  const can_create = instanceWrite(
+    fastify,
     "wallet_top_up_products.create",
     "wallet_top_up_products.create",
   );
-  const can_edit = fastify.requirePermission(
+  const can_edit = instanceWrite(
+    fastify,
     "wallet_top_up_products.edit",
     "wallet_top_up_products.edit",
   );

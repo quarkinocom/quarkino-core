@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import type { DivisionLevel } from "../../generated/prisma/client.js";
 import {
   deleteDivisionHandler,
@@ -52,9 +53,9 @@ export default function adminDivisionRoutes(fastify: FastifyInstance) {
   const can_list = fastify.requirePermission("divisions.list", "divisions.list");
   const can_search = fastify.requirePermission("divisions.search", "divisions.search");
   const can_view = fastify.requirePermission("divisions.view", "divisions.view");
-  const can_create = fastify.requirePermission("divisions.create", "divisions.create");
-  const can_edit = fastify.requirePermission("divisions.edit", "divisions.edit");
-  const can_destroy = fastify.requirePermission("divisions.destroy", "divisions.destroy");
+  const can_create = instanceWrite(fastify, "divisions.create", "divisions.create");
+  const can_edit = instanceWrite(fastify, "divisions.edit", "divisions.edit");
+  const can_destroy = instanceWrite(fastify, "divisions.destroy", "divisions.destroy");
 
   const tag = "admin-divisions";
   const sec = [{ cookieAuth: [] }];

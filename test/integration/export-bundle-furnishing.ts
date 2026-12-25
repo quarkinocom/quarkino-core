@@ -960,7 +960,8 @@ export const FURNISHES: Record<string, Furnishing> = {
     },
   },
   WalletDeposit: {
-    witnessedBy: "the deposit's `reason`",
+    witnessedBy:
+      "the deposit's `startedAt`, a moment no other row has. NOT the `reason`: no page of\n      the person's shows it, so the copy withholds it on purpose (#312)",
     furnish: async (ctx) => {
       const w = await wallet(ctx);
       const row = await prisma.walletDeposit.create({
@@ -968,20 +969,21 @@ export const FURNISHES: Record<string, Furnishing> = {
           walletId: w.id,
           amountMinor: 500,
           currencyCode: "EUR",
-          reason: witness(ctx, "WalletDeposit"),
+          createdAt: new Date("2001-02-03T04:05:06.101Z"),
         },
       });
-      return row.reason!;
+      return row.createdAt.toISOString();
     },
   },
   WalletHold: {
-    witnessedBy: "the hold's `reason`",
+    witnessedBy:
+      "the hold's `orderId`. NOT the `reason`: no page of the person's shows it, so the\n      copy withholds it on purpose (#312)",
     furnish: async (ctx) => {
       const w = await wallet(ctx);
       const row = await prisma.walletHold.create({
-        data: { walletId: w.id, amountMinor: 100, reason: witness(ctx, "WalletHold") },
+        data: { walletId: w.id, amountMinor: 100, orderId: witness(ctx, "WalletHold") },
       });
-      return row.reason!;
+      return row.orderId!;
     },
   },
 
@@ -1272,14 +1274,20 @@ export const FURNISHES: Record<string, Furnishing> = {
     furnish: async (ctx) => (await subscription(ctx)).grantReason!,
   },
   MembershipUsage: {
-    witnessedBy: "the usage `reason`",
+    witnessedBy:
+      "the use's `at`, a moment no other row has. NOT the `reason`: whoever recorded the\n      use wrote it and no page of the person's shows it, so the copy withholds it (#312)",
     furnish: async (ctx) => {
       const plan = await subscription(ctx);
-      const value = witness(ctx, "MembershipUsage");
-      await prisma.membershipUsage.create({
-        data: { subscriptionId: plan.id, amount: -1, kind: "CONSUME", reason: value },
+      const row = await prisma.membershipUsage.create({
+        data: {
+          subscriptionId: plan.id,
+          amount: -1,
+          kind: "CONSUME",
+          reason: witness(ctx, "MembershipUsage"),
+          occurredAt: new Date("2001-02-03T04:05:06.202Z"),
+        },
       });
-      return value;
+      return row.occurredAt.toISOString();
     },
   },
   SubscriptionChargeAttempt: {

@@ -7,7 +7,7 @@ import { transferRunQueue } from "../../lib/queue/queues.js";
 import { AuditAction, recordAudit } from "../audit/audit.service.js";
 import { resolveExportScope, type ExportActor } from "../export/gate.js";
 import { getExporter } from "../export/registry.js";
-import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { ConflictError, ForbiddenError, NotFoundError } from "../../utils/app-error.js";
 import {
   applyImport,
   DEFAULT_APPLY_MODE,
@@ -141,6 +141,15 @@ async function claimInWorker(jobId: string): Promise<boolean> {
     data: { progress: 1 },
   });
   return claimed.count === 1;
+}
+
+/** Why a background run ended, as its requester reads it: a lost right can be asked for back. */
+function backgroundFailureKey(job: TransferJob, actor: ExportActor, error: unknown): string {
+  const importer = getImporter(job.definitionKey);
+  const lost = importer !== undefined && !mayImport(actor, importer);
+  return lost || error instanceof ForbiddenError
+    ? "transfer.import_forbidden"
+    : "transfer.failed_unknown";
 }
 
 /** Decide what the file would do, writing nothing. */
@@ -277,7 +286,7 @@ export async function applyClaimedJob(
       data: {
         status: "FAILED",
         finishedAt: new Date(),
-        ...(options.background ? { errorKey: "transfer.failed_unknown" } : {}),
+        ...(options.background ? { errorKey: backgroundFailureKey(job, actor, error) } : {}),
       },
     });
     throw error;
@@ -317,7 +326,7 @@ export async function runImportPhase(
         data: {
           status: "QUEUED",
           previewTokenHash: null,
-          errorKey: "transfer.failed_unknown",
+          errorKey: backgroundFailureKey(job, actor, error),
           progress: 0,
         },
       });

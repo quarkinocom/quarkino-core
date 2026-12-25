@@ -2,7 +2,7 @@
 export const faKernelCapabilityLabels: Readonly<Record<string, string>> = {
   "kernel_capability.audit.read": "خواندن گزارش رویدادها",
   "kernel_capability.broadcasts.manage": "مدیریت پیام‌های همگانی",
-  "kernel_capability.departments.manage": "مدیریت واحدها",
+  "kernel_capability.departments.manage": "مدیریت دپارتمان‌ها",
   "kernel_capability.features.manage": "روشن و خاموش کردن قابلیت‌ها",
   "kernel_capability.history.search": "جست‌وجو در تاریخچهٔ تغییرات",
   "kernel_capability.impersonation.manage": "ورود به جای مشتری",

@@ -13,6 +13,7 @@ import { SYSTEM_ACTOR_ID } from "../history/constants.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { notify } from "../notifications/notify.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
+import { storedText } from "../../i18n/stored-text.js";
 import {
   TIMELINE_TARGETS,
   isTimelineTarget,
@@ -197,6 +198,32 @@ function declaredNodeDTO(
 }
 
 /** The borrowed rows: the tables that were already recording this target's story. */
+/**
+ * What an order event carries on the operator's timeline: its metadata, and its
+ * text in the reader's language and the note a colleague typed, where it has
+ * them (#312). The timeline is the operators', so the note belongs here; the
+ * customer's tracker reads none of this payload.
+ */
+function orderEventPayload(row: {
+  metadata: unknown;
+  message: string | null;
+  messageKey: string | null;
+  params: unknown;
+  note: string | null;
+}): Record<string, unknown> | null {
+  const text = storedText(row);
+  const metadata =
+    row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
+      ? (row.metadata as Record<string, unknown>)
+      : {};
+  const payload = {
+    ...metadata,
+    ...(text ? { message: text } : {}),
+    ...(row.note ? { note: row.note } : {}),
+  };
+  return Object.keys(payload).length > 0 ? payload : null;
+}
+
 async function adapterRows(
   targetType: TimelineTarget,
   targetId: string,
@@ -222,7 +249,7 @@ async function adapterRows(
       // An `OrderEvent` has no actor column at all: every row is written by the
       // order workflow, so the kind is not a guess.
       actorKind: "SYSTEM",
-      payload: row.metadata ?? (row.message ? { message: row.message } : null),
+      payload: orderEventPayload(row),
       confirmable: false,
       confirmedAt: null,
       confirmedById: null,

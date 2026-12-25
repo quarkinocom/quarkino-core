@@ -203,6 +203,12 @@ const NOT_NARROWED: Record<string, Row> = {
     control: "addressed-by-secret",
     reason: "an order number AND the email it was placed with; the answer is that one order.",
   },
+  "POST /orders/lookup/phone": {
+    control: "addressed-by-secret",
+    reason:
+      "an order number AND the phone on its delivery address; the answer is that one order's " +
+      "parcel status, without its address or money.",
+  },
   "GET /content/:typeKey/:slug/preview": {
     control: "addressed-by-secret",
     reason: "a preview token minted for one draft by its own editors.",

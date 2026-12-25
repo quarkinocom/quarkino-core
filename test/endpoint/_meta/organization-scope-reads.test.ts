@@ -69,6 +69,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the latest attempt for one record the caller has already resolved as the payer's own.",
   "src/repositories/payments/payment-transaction.repository.ts → listPaymentTransactionsFor":
     "the attempts for one order that `order-admin.service.ts` has read in the operator's organisation. A payment carries its order's organisation, so narrowing again would add nothing.",
+  "src/repositories/payments/payment-transaction.repository.ts → findConfirmedIncomingWaysFor":
+    "the ways a page of the customer's own orders was paid, for their refunds: the orders were read as that customer's, and a payment carries its order's organisation, so narrowing again would add nothing.",
   "src/repositories/payments/payment-transaction.repository.ts → findLatestPaymentTransactionsFor":
     "the latest attempts for a page of wallet deposits, which are the instance's and open only to whoever speaks for it.",
   "src/repositories/payments/payment-transaction.repository.ts → settlePaymentTransaction":
@@ -1262,9 +1264,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "that transition rather than a surface of its own. The read here stays unnarrowed for the " +
     "row-lock reason above, which never depended on a caller.",
 
-  "refund-claim.ts → recordGatewayRefundedTotal":
+  "refund-claim.ts → recordGatewayRefundNotice":
     "reads the order a gateway's refund notice names, under its own row lock, to raise " +
-    "`refundedCents` above the locked value (#9: F-103). The same shape as `claimOrderRefund` " +
+    "`refundedCents` above the locked value and write the attempt for what it adds (#9: F-103). " +
+    "The same shape as `claimOrderRefund` " +
     "directly above: the read must be the locked one. The caller is a verified webhook with no " +
     "organisation to narrow by, and found the order by the gateway's own payment reference.",
 
@@ -2212,8 +2215,9 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/remarks/mentions.ts",
     // F-081: a schedule's recipients, as mentions.ts does for a remark's: the
     // membership in the schedule's organisation is what chooses where their
-    // rights are read, so the caller again has no acting organisation yet.
-    "src/services/reports/schedule.service.ts",
+    // rights are read, so the caller again has no acting organisation yet. The
+    // same function answers for every job a worker runs for a person (#222).
+    "src/services/organization/organization-grants.ts",
     // #182 C5b: whether an assignee can work a conversation, as mentions.ts
     // asks whether a person can read a record: the membership in the
     // conversation's organisation chooses where their rights are read. Moved

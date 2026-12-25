@@ -56,6 +56,10 @@ export interface OrderOptions {
   /** Strip the per-line net/tax split, as every pre-M29 order lacks it. */
   legacyLines?: boolean;
   totalCents?: number;
+  /** The phone on the delivery address, as the buyer typed it at checkout. */
+  phone?: string;
+  /** No delivery address at all, as a pickup order has. */
+  noShipTo?: boolean;
 }
 
 /** The frozen rulebook a modern order carries (M29 T29.14). */
@@ -157,7 +161,9 @@ export async function makeOrder(options: OrderOptions = {}): Promise<OrderWithDe
     shippingVatInclusive: true,
     giftPackaging: false,
     deliveryType: "HOME_DELIVERY",
-    shipTo: { ...SHIP_TO },
+    shipTo: options.noShipTo
+      ? null
+      : { ...SHIP_TO, ...(options.phone ? { phone: options.phone } : {}) },
     lines: [
       {
         productEntryId: null,

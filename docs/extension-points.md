@@ -1135,8 +1135,10 @@ No entries yet.
 | `AdminOrder`          | commerce |
 | `CustomerOrder`       | commerce |
 | `CustomerOrderLine`   | commerce |
+| `PhoneProofOrder`     | commerce |
 | `OrderLine`           | commerce |
 | `OrderEvent`          | commerce |
+| `AdminOrderEvent`     | commerce |
 | `OrderAddress`        | commerce |
 | `Price`               | commerce |
 | `MoneyCurrency`       | commerce |

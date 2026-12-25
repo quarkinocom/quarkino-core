@@ -1,4 +1,9 @@
-import { permissionsForCapabilities, resolvePermissions } from "./permission-resolver.js";
+import { currentOrganizationId } from "../../lib/request-context.js";
+import {
+  permissionsInOrganization,
+  permissionsOverOrganization,
+} from "../organization/organization-grants.js";
+import { permissionsForCapabilities } from "./permission-resolver.js";
 import {
   FULL_FIELD_ACCESS,
   PUBLIC_FIELD_ACCESS,
@@ -36,7 +41,19 @@ export function fieldAccessForViewer(viewer: Viewer | undefined): FieldAccess {
  * Collapsing the two either breaks the scheduler or hands the public an
  * operator's fields, depending on which way it is collapsed.
  */
-export async function fieldAccessForActor(actorId: string | null): Promise<FieldAccess> {
+export async function fieldAccessForActor(
+  actorId: string | null,
+  /** The organisation of the write: the acting one, or the row's in a worker. */
+  organizationId: string,
+): Promise<FieldAccess> {
   if (!actorId) return FULL_FIELD_ACCESS;
-  return fieldAccessFor(await resolvePermissions(actorId));
+  // In a request, what the gate has: their rights in the organisation it acts
+  // in. A worker writing for somebody (a translation) knows only whose the row
+  // is, and never falls back on what they hold at the root.
+  const acting = currentOrganizationId();
+  return fieldAccessFor(
+    acting === undefined
+      ? await permissionsOverOrganization(actorId, organizationId)
+      : await permissionsInOrganization(actorId, acting),
+  );
 }

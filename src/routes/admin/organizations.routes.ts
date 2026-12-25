@@ -1,3 +1,4 @@
+import { platformOnly } from "../../plugins/instance-guard.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import { ROOT_ORGANIZATION_ID } from "../../services/organization/constants.js";
 import type {
@@ -194,7 +195,7 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: OrganizationBody }>(
     "/organizations",
     {
-      onRequest: create,
+      onRequest: [create, platformOnly("organizations.create")],
       schema: {
         tags: [tag],
         summary: "Create an organization",
@@ -208,7 +209,6 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      assertPlatformAdmin(request.adminUser!, "organizations.create");
       const result = await createOrganization(request.body);
       await recordAudit(
         {

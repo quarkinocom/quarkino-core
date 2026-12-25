@@ -567,7 +567,9 @@ export async function abandonDraftOrder(
   if (!edge) throw new ConflictError({ messageKey: "order.transition_refused" });
 
   const { order } = await transitionOrder(orderId, edge.toKey, actor, {
-    note: reason ?? "Draft abandoned.",
+    // The operator's reason, when they gave one, is the note (#312).
+    messageKey: "order.event.draft_abandoned",
+    note: reason ?? null,
     // The customer never saw the draft, so there is nothing to tell them about.
     notifyUser: false,
     reason: reason ?? null,
@@ -1546,7 +1548,7 @@ export async function finaliseDraftOrder(
   // commit on their own, and a move the workflow then refused left a number, a
   // booked slot and a claimed code on a draft.
   await assertTransitionAllowed(orderId, composition.stateKey, actor, {
-    note: "Order finalised at the desk.",
+    messageKey: "order.event.finalised_at_desk",
   });
 
   // Read before the transaction opens, not inside it (#126): a read through the
@@ -1654,7 +1656,7 @@ export async function finaliseDraftOrder(
   // Into the workflow at the SAME state a storefront order enters, through the
   // graph's own edge, so the effects that run are the effects that run.
   const { order: finalised } = await transitionOrder(orderId, composition.stateKey, actor, {
-    note: "Order finalised at the desk.",
+    messageKey: "order.event.finalised_at_desk",
   });
   return finalised;
 }

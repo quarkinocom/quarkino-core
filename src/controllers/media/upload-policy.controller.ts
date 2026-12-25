@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { adminAccess } from "../../services/authz/admin-access.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import {
   createUploadPolicyDef,
@@ -23,7 +24,15 @@ export async function getUploadPolicies(
   reply: FastifyReply,
 ) {
   const locale = await resolveRequestLocale(request);
-  return reply.code(200).send(await listUploadPolicyDefs(locale, request.query));
+  return reply
+    .code(200)
+    .send(
+      await listUploadPolicyDefs(
+        locale,
+        request.query,
+        adminAccess(request.adminUser!, "media.list"),
+      ),
+    );
 }
 
 export async function postUploadPolicy(
@@ -40,7 +49,13 @@ export async function getUploadPolicyById(
   reply: FastifyReply,
 ) {
   const locale = await resolveRequestLocale(request);
-  return reply.code(200).send({ policy: await getUploadPolicy(request.params.id, locale) });
+  return reply.code(200).send({
+    policy: await getUploadPolicy(
+      request.params.id,
+      locale,
+      adminAccess(request.adminUser!, "media.view"),
+    ),
+  });
 }
 
 /**
@@ -94,7 +109,11 @@ export async function postUploadPolicyRegeneration(
   reply: FastifyReply,
 ) {
   const locale = await resolveRequestLocale(request);
-  const policy = await getUploadPolicy(request.params.id, locale);
+  const policy = await getUploadPolicy(
+    request.params.id,
+    locale,
+    adminAccess(request.adminUser!, "media.config"),
+  );
   await mediaRegenerationQueue.add(
     "regenerate",
     { policyId: policy.id, actorId: request.user?.userId },

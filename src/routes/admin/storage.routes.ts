@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import {
   cancelStorageMigrationHandler,
   deleteMigrationSourceHandler,
@@ -120,10 +121,10 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
   fastify.patch<{ Params: { name: string }; Body: LocationPatch }>(
     "/locations/:name",
     {
-      onRequest: fastify.requirePermission(
-        "storage.config",
-        "PATCH /admin/storage/locations/:name",
-      ),
+      onRequest: [
+        fastify.requirePermission("storage.config", "PATCH /admin/storage/locations/:name"),
+        instanceOnly("storage.config", "storage.instance_only"),
+      ],
       schema: {
         tags,
         summary: "Change a storage location",

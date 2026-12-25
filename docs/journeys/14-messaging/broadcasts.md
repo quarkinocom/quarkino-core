@@ -9,7 +9,7 @@ An operator writes one message, in each language, chooses a channel and an audie
 - To send: a fresh [step-up](../01-access/password-and-step-up.md), and an `Idempotency-Key`.
 - The class: `marketing` (consent, way out), the default, or `service` (no consent is asked; only the rules for transactional messages apply), which must be confirmed with `confirmService: true`.
 - **Only for an operator who speaks for the instance**: its audience is every account. Anyone else is 403
-  `broadcast.instance_only`. A campaign of one organisation is not supported yet ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
+  `broadcast.instance_only`, sending included. A campaign of one organisation is not supported yet ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

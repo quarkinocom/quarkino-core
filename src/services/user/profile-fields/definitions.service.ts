@@ -1,3 +1,4 @@
+import { speaksForTheInstance, type OrgReach } from "../../authz/org-reach.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import { existingRoleIds } from "../../../repositories/authz/role.repository.js";
 import {
@@ -67,7 +68,11 @@ async function assertRolesExist(...lists: (string[] | undefined)[]): Promise<voi
   }
 }
 
-export async function listProfileFieldDefs(includeInactive = false, query: ListQueryInput = {}) {
+export async function listProfileFieldDefs(
+  includeInactive: boolean,
+  query: ListQueryInput,
+  reach: OrgReach,
+) {
   const dateContext = query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = profileFieldListContract.resolve(query, dateContext);
   // Asking for the ones switched off is asking to see them.
@@ -77,22 +82,27 @@ export async function listProfileFieldDefs(includeInactive = false, query: ListQ
     skip: page.skip,
     take: page.take,
   });
-  const answers = await countUsersHoldingProfileValues(rows.map((row) => row.key));
+  // Counted over every account, so only for who speaks for the instance (#222).
+  const answers = speaksForTheInstance(reach)
+    ? await countUsersHoldingProfileValues(rows.map((row) => row.key))
+    : undefined;
   return {
     fields: rows.map((row) => ({
       ...toProfileFieldDTO(row),
-      answerCount: answers.get(row.key) ?? 0,
+      ...(answers && { answerCount: answers.get(row.key) ?? 0 }),
     })),
     ...pageMeta(total, page),
   };
 }
 
-export async function getProfileFieldDef(id: string): Promise<ProfileFieldDTO> {
+export async function getProfileFieldDef(id: string, reach: OrgReach): Promise<ProfileFieldDTO> {
   const row = await findProfileFieldById(id);
   if (!row) throw new NotFoundError({ messageKey: "profile_field.not_found" });
   return {
     ...toProfileFieldDTO(row),
-    answerCount: await countUsersHoldingProfileValue(row.key),
+    ...(speaksForTheInstance(reach) && {
+      answerCount: await countUsersHoldingProfileValue(row.key),
+    }),
   };
 }
 

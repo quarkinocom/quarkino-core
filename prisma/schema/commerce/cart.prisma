@@ -74,6 +74,12 @@ model CartLine {
   // Price snapshot at add-time (EUR cents); re-validated at reserve + checkout.
   unitPriceCents Int @map("unit_price_cents")
 
+  /// Saved for later: still the person's, out of the basket. A saved line is
+  /// in no money, no hold and no checkout; the cart answers it in `saved`. The
+  /// one-line-per-unit rule still holds, so a unit is in the basket or saved,
+  /// never both.
+  saved Boolean @default(false)
+
   createdAt DateTime @default(now()) @map("created_at")
 
   // A cart holds one line per UNIT (M79 D79.3), so a size M and a size L of

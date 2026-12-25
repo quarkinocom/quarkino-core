@@ -37,8 +37,10 @@ flowchart TD
 **Where they are.** The panel has their session; the frame is empty.
 
 1. → `GET /admin/navigation/` → `groups`, each with a label in the operator's language and items
-   `{key, label, icon, path, creatable, badge?}`, and `quickCreate`: what the "+" button offers
-   (the items the operator may create in).
+   `{key, label, icon, path, creatable, readOnly, badge?}`, and `quickCreate`: what the "+" button offers
+   (the items the operator may create in). `readOnly` is true where every organisation shares what the
+   screen shows and the operator acts in one of them: the list without its buttons, and one line above
+   it saying where it is changed. Never true for whoever acts for the instance.
 2. The panel draws it; a leading group `pinned` with a star if they pinned anything.
 3. Badges are small counts: unread leads, open cases, documents waiting, posts to moderate, reports,
    orders to handle, failed messages. They are worked out at the same time, kept 30 seconds per
@@ -51,17 +53,17 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                           | Answer                                     | What they see                             | What next                                                                   |
-| ------------------------------------------- | ------------------------------------------ | ----------------------------------------- | --------------------------------------------------------------------------- |
-| Not signed in, or the session ended         | 401 `auth.missing_or_invalid_access_token` | The sign-in page                          | Sign in; come back to the same address                                      |
-| A customer's account                        | 403                                        | "Not for you"                             | —                                                                           |
-| A role with nothing                         | 200 with only what states no condition     | A nearly empty menu                       | Ask whoever manages roles (03-governance)                                   |
-| A module is not installed, a feature is off | Its items are absent; an empty group goes  | Less menu                                 | A bookmark to the screen still opens the panel's page: its calls answer 404 |
-| Content or engagement module off            | Media and broadcasts move to "System"      | The same item in another place            | —                                                                           |
-| Panel in Persian                            | Labels in Persian                          | Right to left                             | `key` is the stable name; never match on a label                            |
-| They switch organisation                    | Same address, other answer                 | Other counts                              | Drop the cached menu on switching                                           |
-| A count's query fails                       | 200, no `badge` on the item                | No number, which reads as "nothing to do" | See "Seen as a product" 5                                                   |
-| Network lost                                | none                                       | The last menu                             | It is only a menu: the server checks every call again                       |
+| What is different                           | Answer                                     | What they see                                                                                                                        | What next                                                                   |
+| ------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Not signed in, or the session ended         | 401 `auth.missing_or_invalid_access_token` | The sign-in page                                                                                                                     | Sign in; come back to the same address                                      |
+| A customer's account                        | 403                                        | "Not for you"                                                                                                                        | —                                                                           |
+| A role with nothing                         | 200 with only what states no condition     | A nearly empty menu                                                                                                                  | Ask whoever manages roles (03-governance)                                   |
+| A module is not installed, a feature is off | Its items are absent; an empty group goes  | Less menu                                                                                                                            | A bookmark to the screen still opens the panel's page: its calls answer 404 |
+| Content or engagement module off            | Media and broadcasts move to "System"      | The same item in another place                                                                                                       | —                                                                           |
+| Panel in Persian                            | Labels in Persian                          | Right to left                                                                                                                        | `key` is the stable name; never match on a label                            |
+| They switch organisation                    | Same address, other answer                 | Other counts, some screens read only, and the instance's own screens gone (storage, webhooks, languages, messages, users and others) | Drop the cached menu on switching                                           |
+| A count's query fails                       | 200, no `badge` on the item                | No number, which reads as "nothing to do"                                                                                            | See "Seen as a product" 5                                                   |
+| Network lost                                | none                                       | The last menu                                                                                                                        | It is only a menu: the server checks every call again                       |
 
 **What else changes.** Nothing. A read.
 

@@ -1,6 +1,6 @@
 /** Persian catalog — payment gateways (M62b T62.4, #2). */
 export const faPaymentGateway: Readonly<Record<string, string>> = {
-  "payment_gateway.not_configured": "این درگاه پرداخت هنوز روی این نصب پیکربندی نشده است.",
+  "payment_gateway.not_configured": "این درگاه پرداخت هنوز روی این سامانه پیکربندی نشده است.",
   "payment_gateway.currency_not_supported":
     "این درگاه پرداخت نمی‌تواند پرداخت به {currency} را بپذیرد.",
   "payment_gateway.amount_out_of_range": "این مبلغ خارج از محدوده‌ای است که این درگاه می‌پذیرد.",

@@ -11,6 +11,7 @@ import { getOrderNumberPrefix } from "../../services/settings/site-identity.js";
 import { reportsChanged } from "../../services/reports/invalidation.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { DEFAULT_PRODUCT_KIND } from "../../services/catalog/product-kind.js";
+import { RETURN_BY_HAND_REF } from "../../services/order/money-by-hand.js";
 
 export const orderInclude = {
   // Ordered explicitly (M39 T39.3b AC8). Prisma leaves an unordered relation to
@@ -309,7 +310,13 @@ export async function createOrder(
                 ...(l.origin ? { origin: l.origin } : {}),
               })),
             },
-            events: { create: { type: "created", message: `Order placed (${orderNumber}).` } },
+            events: {
+              create: {
+                type: "created",
+                messageKey: "order.event.created",
+                params: { orderNumber },
+              },
+            },
           },
           include: orderInclude,
         });
@@ -384,6 +391,58 @@ export async function findBookedSlotsForOrders(
       row.orderId,
       { date: row.slotDate, startTime: row.slot.startTime, endTime: row.slot.endTime },
     ]),
+  );
+}
+
+/**
+ * The refund attempts of each of `orderIds` that the gateway has not refused,
+ * oldest first, in one query for a page of orders (the customer's refunds).
+ *
+ * 🔒 Only the columns a customer may read are selected: never the gateway's
+ * references, the idempotency key, the refusal, the operator who resolved it
+ * or what they wrote. `providerKey` is the way the money went back (the
+ * gateway, or how an operator returned it by hand), and `byHand` says which of
+ * the two it is; the reference it is told from stays here.
+ */
+export async function findCustomerRefundAttemptsForOrders(orderIds: readonly string[]): Promise<
+  {
+    orderId: string;
+    outcome: "PENDING" | "SUCCEEDED" | "ERROR";
+    amountMinor: number;
+    currencyCode: string;
+    claimedAt: Date;
+    answeredAt: Date | null;
+    resolvedAt: Date | null;
+    providerKey: string;
+    byHand: boolean;
+  }[]
+> {
+  if (orderIds.length === 0) return [];
+  const rows = await prisma.orderRefundAttempt.findMany({
+    where: { orderId: { in: [...orderIds] }, outcome: { not: "FAILED" } },
+    select: {
+      orderId: true,
+      outcome: true,
+      amountMinor: true,
+      currencyCode: true,
+      claimedAt: true,
+      answeredAt: true,
+      resolvedAt: true,
+      providerKey: true,
+      providerRef: true,
+    },
+    orderBy: [{ claimedAt: "asc" }, { id: "asc" }],
+  });
+  return rows.flatMap(({ providerRef, ...row }) =>
+    row.outcome === "FAILED"
+      ? []
+      : [
+          {
+            ...row,
+            outcome: row.outcome,
+            byHand: providerRef.startsWith(RETURN_BY_HAND_REF),
+          },
+        ],
   );
 }
 
@@ -629,16 +688,33 @@ export function findUnpaidOrdersFromCart(
   });
 }
 
+/**
+ * What an event says, kept as a catalogue key and its values, and made into
+ * text when it is read, in the reader's language (#312). There is no free
+ * `message` here on purpose: a sentence written in English would be English for
+ * every reader, and an operator's words go in `note`, which only operators read.
+ */
+export interface OrderEventInput {
+  type: string;
+  messageKey: string;
+  params?: Prisma.InputJsonObject;
+  /** What an operator typed, for colleagues. Never shown to the customer (F-065). */
+  note?: string | null;
+  metadata?: Prisma.InputJsonValue;
+}
+
 export function appendOrderEvent(
   orderId: string,
-  input: { type: string; message?: string | null; metadata?: Prisma.InputJsonValue },
+  input: OrderEventInput,
   client: Prisma.TransactionClient = prisma,
 ) {
   return client.orderEvent.create({
     data: {
       orderId,
       type: input.type,
-      message: input.message ?? null,
+      messageKey: input.messageKey,
+      ...(input.params !== undefined ? { params: input.params } : {}),
+      note: input.note?.trim() || null,
       ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
     },
   });

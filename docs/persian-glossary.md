@@ -9,13 +9,14 @@ over the bookish one, and the polite plural (`کنید`, `بزنید`) when the 
 something. A sentence that names a value the reader types (a field name, a status code, a command)
 keeps that value in Latin letters inside backticks, `` `force` ``, and says the rest in Persian.
 `test/contract/persian-catalogue.test.ts` refuses a Persian message with an English word left in its
-prose; `src/i18n/persian-text.ts` says what may stay in Latin letters.
+prose, and one of the words under "Not" that are never right; where the English says "instance" or
+"department", it asks for «سامانه» or «دپارتمان». `src/i18n/persian-text.ts` says what may stay in Latin letters.
 
 ## Terms
 
 | English                         | Persian         | Not                            | Note                                                                              |
 | ------------------------------- | --------------- | ------------------------------ | --------------------------------------------------------------------------------- |
-| instance (the installed system) | سامانه          | نمونه                          | نمونه is kept for a statistical sample and in «برای نمونه» (for example).         |
+| instance (the installed system) | سامانه          | نمونه، اینستنس، نصب، نسخه      | نمونه is kept for a statistical sample and in «برای نمونه» (for example).         |
 | operator                        | اپراتور         |                                | Whoever runs the instance. Distinct from an administrator of an organisation.     |
 | administrator                   | مدیر            |                                | The super admin is «مدیر ارشد».                                                   |
 | organisation                    | سازمان          |                                |                                                                                   |

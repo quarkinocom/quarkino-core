@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceRead, instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deleteServiceClientKey,
   getServiceClientById,
@@ -50,7 +51,7 @@ export default function adminServiceClientRoutes(fastify: FastifyInstance) {
   fastify.get<{ Querystring: ListQueryInput }>(
     "/",
     {
-      onRequest: fastify.requirePermission("service_clients.list", "GET /admin/service-clients"),
+      onRequest: instanceRead(fastify, "service_clients.list", "GET /admin/service-clients"),
       config: { listCounts: { withLiveKeys: { keys: "live" }, withoutLiveKeys: { keys: "none" } } },
       schema: {
         tags: [tag],
@@ -79,7 +80,7 @@ export default function adminServiceClientRoutes(fastify: FastifyInstance) {
     "/",
     {
       onRequest: [
-        fastify.requirePermission("service_clients.create", "POST /admin/service-clients"),
+        ...instanceWrite(fastify, "service_clients.create", "POST /admin/service-clients"),
         freshStepUp,
       ],
       schema: {
@@ -110,10 +111,7 @@ export default function adminServiceClientRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string } }>(
     "/:id",
     {
-      onRequest: fastify.requirePermission(
-        "service_clients.view",
-        "GET /admin/service-clients/:id",
-      ),
+      onRequest: instanceRead(fastify, "service_clients.view", "GET /admin/service-clients/:id"),
       schema: {
         tags: [tag],
         summary: "Read a service client and its keys",
@@ -140,7 +138,7 @@ export default function adminServiceClientRoutes(fastify: FastifyInstance) {
     "/:id",
     {
       onRequest: [
-        fastify.requirePermission("service_clients.edit", "PATCH /admin/service-clients/:id"),
+        ...instanceWrite(fastify, "service_clients.edit", "PATCH /admin/service-clients/:id"),
         freshStepUp,
       ],
       schema: {
@@ -173,7 +171,7 @@ export default function adminServiceClientRoutes(fastify: FastifyInstance) {
     "/:id/keys",
     {
       onRequest: [
-        fastify.requirePermission("service_clients.edit", "POST /admin/service-clients/:id/keys"),
+        ...instanceWrite(fastify, "service_clients.edit", "POST /admin/service-clients/:id/keys"),
         freshStepUp,
       ],
       schema: {
@@ -208,7 +206,8 @@ export default function adminServiceClientRoutes(fastify: FastifyInstance) {
     "/:id/keys/:keyId",
     {
       onRequest: [
-        fastify.requirePermission(
+        ...instanceWrite(
+          fastify,
           "service_clients.edit",
           "DELETE /admin/service-clients/:id/keys/:keyId",
         ),

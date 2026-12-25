@@ -57,6 +57,10 @@ a line no longer carries `reason` or `overrideReason`. The leak is asserted on t
 (`my-orders.test.ts`, "S6b 200 🔒 — no operator's id and no operator's written reason (F-065)"), where
 the order is fetched by id; S9 here keeps the payment-secret check on the list.
 
+Each row carries its `refunds`, as the single read describes them (an empty array when none). The
+page reads them in one query for the refund attempts and one for the store-credit refunds, however
+many orders it holds (`refunds.test.ts` R8).
+
 ## Why the rate limit is read from a header
 
 The limiter's state is not reset between tests the way the database is. Spending the budget here

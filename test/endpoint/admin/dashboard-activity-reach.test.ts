@@ -171,7 +171,7 @@ describe("GET /admin/dashboard/ — a tile about the instance", () => {
 
   it("🔴 is hidden on a saved board, kept through a save there, and back at the root", async () => {
     const { a } = await twoOrganizations();
-    const operator = await asOperatorIn(app, a, ["audit:read"]);
+    const operator = await asOperatorIn(app, a, ["audit:read"], { allOrgs: true });
     const atRoot = { cookie: operator.cookie };
     const saved = await inject("PUT", "/admin/dashboard/layout", atRoot, {
       widgets: [

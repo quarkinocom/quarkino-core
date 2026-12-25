@@ -22,6 +22,8 @@ export const faOrganization: Readonly<Record<string, string>> = {
   "organization.invitation_organization_inactive": "این سازمان فعال نیست.",
   "organization.invitation_membership_suspended":
     "عضویت شما در این سازمان معلق است. یکی از مدیران آن می‌تواند دوباره فعالش کند.",
+  "organization.instance_only":
+    "این مورد میان همهٔ سازمان‌ها مشترک است. برای کار با آن در سازمان اصلی سامانه فعالیت کنید.",
   "organization.platform_admin_required": "فقط مدیر پلتفرم می‌تواند این کار را انجام دهد.",
   "organization.storefront_key_not_found": "کلید فروشگاه پیدا نشد.",
   "organization.form_store_unavailable":

@@ -42,12 +42,26 @@ took the address meanwhile: ask again with another) or `expired` (ask again). Ta
   hides and reorders per operator; `hidden` lists the items the operator hid, to offer them again, and `order` is the order
   they saved, by group. Send only the fields that changed: one left out is kept.
 - Icons are names, for the panel to map. Labels come in the language of the request (English and
-  Persian today). An item the operator can open and not write to is returned without `creatable`.
+  Persian today). An item the operator can open and not create in has `creatable: false`.
+- **`readOnly: true`**: every organisation shares what the screen shows, and the operator acts in one of them. Draw the
+  list without its buttons, and say once, above it, that it is changed from the instance's own organisation. False says
+  nothing about the operator's permissions, and a screen may still have a tab that refuses (below).
 - A badge that could not be counted is left out. `?badges=false` skips them.
 - **User menu**: name, roles, organisation switcher (`GET /me/organizations`), my account, language,
   sign out.
 - **Inbox**: `/me/notifications`, live through the stream. `/me/inbox` is another list; read both
   scenario documents before choosing.
+
+**What every organisation shares (#222).** For an operator acting in one organisation of several, the menu's
+`readOnly` names the screens that are read only, so keep no list. A write there answers 403 `organization.instance_only`, or a
+key of its own ending in `_are_the_instances`. **What the flag does not say**, since the rest of the screen is theirs: on `shipping` only
+the gift packaging, on `links` only the short links, on `inventory` all but the stock reasons, on `claims` all but the claim
+reasons, on `forms` all but the questions; and the labels, which have no menu item. For the record, the read-only ones are `roles`, features, tax, shipping (gift packaging is theirs), redirects, menus, customer groups,
+price lists, campaigns, currencies, places and packs, the order workflow, stock reasons, profile fields, terms documents,
+upload policies, notification events, texts and reminders, wallet top-up amounts, content types,
+vocabularies, spec forms, layout templates, and the labels themselves. **Not even read by them**, with the same 403: the whole of
+`service-clients`, `instance`, `storage`, `webhooks`, `languages` and `messages` (their menu items are left out), and the tabs for notification channels, carriers and
+broken addresses. The counts `memberCount`, `answerCount` and `assetCount` are absent for them: draw nothing, not zero.
 
 ### `global-search`
 
@@ -809,6 +823,10 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   `agreedTerms` (`key`, `version`, `versionId`, or null) opens the terms it was placed under
   ([documents](#documents)). `refundSupported: false` means the gateway cannot give the money back:
   offer no gateway refund.
+- **The history.** Each of `events` is `{ type, message, note, createdAt }`. `message` is in the
+  reader's language, made when it is read (#312); an event stored before keeps its English sentence.
+  `note` is what an operator typed on the move, for colleagues: show it apart from the message, as
+  the team's. The customer never sees it. The same text and note are in the timeline's payload.
 - **Moves.** Send `expectedState` with `PATCH …/status`: an order no longer in it is 409
   `common.changed_since_read` and nothing is written. Cancelling a placed order needs a `reason` (422
   `order.cancel_reason_required`): the operators' note, which the customer never sees. Offer
@@ -990,7 +1008,8 @@ may drop the proof of its opt-out).
 documents. A download goes through a short token: never a permanent link. The review queue is
 `GET /admin/cases/documents` (experimental, `cases.list`, `?label=`), `status` `pending` by default,
 `approved`, `rejected` or `any`. The download token needs `cases.edit`, the permission that reviews a
-document; status moves and assignment stay `cases.process`. An infected file is 404. A case carries
+document; status moves and assignment stay `cases.process`. An assignee must hold it in the case's organisation, or for
+every organisation: offer that organisation's operators. An infected file is 404. A case carries
 `ownerUserId` beside `ownerEmail`.
 
 ### `helpdesk-desk`

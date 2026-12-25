@@ -4,6 +4,7 @@ import {
   listActivePaymentMethods,
 } from "../../repositories/payments/payment-method.repository.js";
 import {
+  findConfirmedIncomingWaysFor,
   findLatestPaymentTransactionsFor,
   findPaymentTransactionById,
   findPaymentTransactionByProviderRef,
@@ -59,6 +60,46 @@ export async function toPaymentRecord(transaction: PaymentTransaction): Promise<
     ? await findPaymentMethodsByKeys([transaction.methodKey])
     : [];
   return recordOf(transaction, method);
+}
+
+/** A way money moved, as its payer reads it: the method's key and its name. */
+export interface PaymentWay {
+  key: string;
+  /** Whose gateway carried it: the method's own key for money taken by hand. */
+  providerKey: string;
+}
+
+/**
+ * The ways the money of each of several records came in, by the record's id,
+ * oldest first: one read for the whole page. A way is the method that took it
+ * when one is on record, else the gateway or the hand that did.
+ */
+export async function incomingPaymentWaysFor(
+  relatedType: string,
+  relatedIds: readonly string[],
+): Promise<Map<string, PaymentWay[]>> {
+  const ways = new Map<string, PaymentWay[]>();
+  for (const row of await findConfirmedIncomingWaysFor(relatedType, relatedIds)) {
+    const list = ways.get(row.relatedId) ?? [];
+    list.push({ key: row.methodKey ?? row.providerKey, providerKey: row.providerKey });
+    ways.set(row.relatedId, list);
+  }
+  return ways;
+}
+
+/**
+ * The name of each of `keys`, in one read: the shop's method of that key, else
+ * the gateway of that key, else none (an empty string), as a payment's method
+ * is named.
+ */
+export async function paymentWayNames(keys: readonly string[]): Promise<Map<string, string>> {
+  const distinct = [...new Set(keys)];
+  const methods = new Map(
+    (distinct.length > 0 ? await findPaymentMethodsByKeys(distinct) : []).map((m) => [m.key, m]),
+  );
+  return new Map(
+    distinct.map((key) => [key, methodLabel(methods.get(key) ?? null, getPaymentProvider(key))]),
+  );
 }
 
 /**

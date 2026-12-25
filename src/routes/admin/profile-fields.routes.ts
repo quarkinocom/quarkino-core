@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deactivateProfileFieldById,
   deleteProfileFieldById,
@@ -33,9 +34,9 @@ export default function adminProfileFieldRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("profile_fields.list", "profile_fields.list");
   const can_view = fastify.requirePermission("profile_fields.view", "profile_fields.view");
-  const can_create = fastify.requirePermission("profile_fields.create", "profile_fields.create");
-  const can_edit = fastify.requirePermission("profile_fields.edit", "profile_fields.edit");
-  const can_destroy = fastify.requirePermission("profile_fields.destroy", "profile_fields.destroy");
+  const can_create = instanceWrite(fastify, "profile_fields.create", "profile_fields.create");
+  const can_edit = instanceWrite(fastify, "profile_fields.edit", "profile_fields.edit");
+  const can_destroy = instanceWrite(fastify, "profile_fields.destroy", "profile_fields.destroy");
 
   fastify.get<{ Querystring: { includeInactive?: boolean } & PageRequest }>(
     "/",

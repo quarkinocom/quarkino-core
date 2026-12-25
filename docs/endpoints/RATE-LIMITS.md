@@ -9,8 +9,8 @@
 
 ## What was wrong
 
-Before M49, limits were added where somebody had thought of them: **1074 endpoints, every
-one keyed by IP, 71 with a limit of their own, and no per-actor
+Before M49, limits were added where somebody had thought of them: **1076 endpoints, every
+one keyed by IP, 72 with a limit of their own, and no per-actor
 limiting anywhere.**
 Per-IP-only is simultaneously too strict and too loose — an office behind one NAT shares a bucket, so
 one colleague's bulk edit throttles everybody, while one authenticated account can spend the whole
@@ -22,7 +22,7 @@ instance's quota from a handful of addresses.
 
 | Tier | Limit | Keyed by | Endpoints | Why |
 | --- | --- | --- | --- | --- |
-| `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 127 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
+| `public-unauthenticated` | `RATE_LIMIT_MAX` / 1 minute | ip | 129 | No identity to key against, so the address is all there is. 100/minute is today's ceiling, unchanged. |
 | `authenticated-read` | `RATE_LIMIT_MAX` / 1 minute | actor | 377 | Enumeration is the risk and the actor is the right unit for it. Same number as today, keyed per account instead of per address. |
 | `authenticated-write` | `RATE_LIMIT_MAX` / 1 minute | actor | 541 | Deliberately equal to the read tier for now: this milestone changes keys, not numbers. Separate so a future tightening is one line here. |
 | `metered` | 30 / 1 hour | actor | 23 | Each call spends money or a provider quota. Strict by design: the cost of being wrong here is a bill, not a slow page. |
@@ -42,7 +42,7 @@ asserts — an endpoint cannot be added without one.
 
 A route may set its own `config.rateLimit`. The effective limit is the **stricter** of the two,
 compared as a rate rather than as a raw `max` — `5 / 10 minutes` and `10 / minute` cannot be
-compared by their first number. These 65 are kept because they are stricter than the
+compared by their first number. These 66 are kept because they are stricter than the
 tier they sit in; a tier that overwrote them would silently loosen exactly the endpoints somebody had
 already thought hardest about.
 
@@ -98,6 +98,7 @@ already thought hardest about.
 | `GET /notifications/track/click/{token}` | `public-unauthenticated` | 100 / 1 minute | 100.00 |
 | `GET /notifications/track/open/{token}` | `public-unauthenticated` | 100 / 1 minute | 100.00 |
 | `POST /orders/lookup` | `public-unauthenticated` | 10 / 10 minutes | 1.00 |
+| `POST /orders/lookup/phone` | `public-unauthenticated` | 10 / 10 minutes | 1.00 |
 | `GET /realtime/probe` | `public-unauthenticated` | 10 / 1 minute | 10.00 |
 | `POST /realtime/tickets` | `authenticated-write` | 30 / 1 minute | 30.00 |
 | `GET /realtime/ws` | `authenticated-read` | 30 / 1 minute | 30.00 |
@@ -116,7 +117,7 @@ already thought hardest about.
 
 ## Dispositions
 
-**None.** The pass over all 1074 endpoints found no unprotected endpoint. The tier is
+**None.** The pass over all 1076 endpoints found no unprotected endpoint. The tier is
 derived rather than declared, so an endpoint cannot arrive without one; the only routes not tiered are
 the ones below, which run a stricter limiter of their own.
 
@@ -160,6 +161,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `DELETE /cart/lines/{productId}` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `POST /cart/reserve` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute |  |  |
 | `GET /cart/shipping-quote` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
+| `GET /cart/suggestions` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /catalog/brands` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /catalog/brands/{slug}` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /catalog/collections` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
@@ -414,6 +416,7 @@ rather than derived, because nothing in a route's shape says it calls Stripe.
 | `GET /notifications/track/click/{token}` | public | `public-unauthenticated` | ip | 100 / 1 minute (bespoke) | yes |  |
 | `GET /notifications/track/open/{token}` | public | `public-unauthenticated` | ip | 100 / 1 minute (bespoke) | yes |  |
 | `POST /orders/lookup` | public | `public-unauthenticated` | ip | 10 / 10 minutes (bespoke) |  |  |
+| `POST /orders/lookup/phone` | public | `public-unauthenticated` | ip | 10 / 10 minutes (bespoke) |  |  |
 | `GET /payments/methods` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /payments/redirect/{providerKey}` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |
 | `GET /payments/return/{providerKey}` | public | `public-unauthenticated` | ip | `RATE_LIMIT_MAX` / 1 minute | yes |  |

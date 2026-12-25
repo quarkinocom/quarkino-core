@@ -145,36 +145,42 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "operator's support desk, as the cases desk T30.39 does; the work is tracked on the new tracker's epic #182, which carries its checklist.",
   },
   "T30.251": {
+    by: "T30.12",
+    reason:
+      "what goes with a basket is read from the basket's own lines, which T30.12 covers; the work " +
+      "is tracked on GitHub with the storefront orders pull request, which carries its checklist.",
+  },
+  "T30.252": {
     by: "T30.39",
     reason:
       "the helpdesk's chat widgets (#183 D2, ADR D-011) are where a support case starts from a " +
       "site, as the cases routes T30.39 are; the work is tracked on the new tracker's epic #183, which carries its checklist.",
   },
-  "T30.252": {
+  "T30.253": {
     by: "T30.39",
     reason:
       "a live chat's end, transfer and conversion to a ticket (#183 D6, ADR D-011) are an " +
       "operator's handling of a support case, as the cases routes T30.39 are; the work is tracked on the new tracker's epic #183, which carries its checklist.",
   },
-  "T30.253": {
+  "T30.254": {
     by: "T30.39",
     reason:
       "the chat widget's public API, the widget, its visitor and a chat's thread (#183 D3, ADR D-011), " +
       "is where a support case starts from a site, as the cases routes T30.39 are; the work is tracked on the new tracker's epic #183, which carries its checklist.",
   },
-  "T30.254": {
+  "T30.255": {
     by: "T30.39",
     reason:
       "the chat widget's public API, a chat's end, rating, transcript, files and live updates (#183 D3, ADR D-011), " +
       "continues a support case from a site, as the cases routes T30.39 do; the work is tracked on the new tracker's epic #183, which carries its checklist.",
   },
-  "T30.255": {
+  "T30.256": {
     by: "T30.39",
     reason:
       "the helpdesk's live typing and viewers (#183 D7, ADR D-011 K4) serve an operator's " +
       "support desk, as the cases desk T30.39 does; the work is tracked on the new tracker's epic #183, which carries its checklist.",
   },
-  "T30.256": {
+  "T30.257": {
     by: "T30.39",
     reason:
       "the helpdesk's visitor bans (#183 D9, ADR D-011) moderate who may open a support case from " +

@@ -1,3 +1,5 @@
+import { instanceOnly } from "../../plugins/instance-guard.js";
+import { LAYOUT_TEMPLATES_ARE_THE_INSTANCES } from "../../services/content/layout/layout-template.service.js";
 import type { FastifyInstance } from "fastify";
 import {
   deleteTemplate,
@@ -111,7 +113,10 @@ export default function adminLayoutTemplateRoutes(fastify: FastifyInstance) {
   }>(
     "/",
     {
-      onRequest: can_create,
+      onRequest: [
+        can_create,
+        instanceOnly("layout_templates.create", LAYOUT_TEMPLATES_ARE_THE_INSTANCES),
+      ],
       schema: {
         tags: ["admin-content"],
         summary: "Create a layout template",

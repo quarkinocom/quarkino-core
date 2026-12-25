@@ -115,6 +115,7 @@ export const slugParamsSchema = {
 
 const imageSchema = {
   type: ["object", "null"],
+  required: ["url"],
   properties: { url: { type: "string" }, alt: { type: "string" } },
 } as const;
 
@@ -140,13 +141,33 @@ const publicVariantSchema = {
 
 export const productCardSchema = {
   type: "object",
-  required: ["variants", "priceFrom", "pricesVary", "fields"],
+  // Every key `toProductCard` always writes, null where it may be null. Only
+  // `priceRange` is absent, for a product whose variants are not priced apart.
+  required: [
+    "id",
+    "slug",
+    "title",
+    "brand",
+    "priceCents",
+    "compareAtCents",
+    "price",
+    "priceFrom",
+    "pricesVary",
+    "fields",
+    "variants",
+    "onSale",
+    "availability",
+    "image",
+    "featured",
+    "bestSeller",
+  ],
   properties: {
     id: { type: "string" },
     slug: { type: "string" },
     title: { type: "string" },
     brand: {
       type: ["object", "null"],
+      required: ["id", "name"],
       properties: { id: { type: "string" }, name: { type: "string" } },
     },
     priceCents: {
@@ -198,6 +219,7 @@ export const productCardSchema = {
 
 export const productListResponseSchema = {
   type: "object",
+  required: ["products", "total", "page", "pageSize"],
   properties: {
     products: { type: "array", items: productCardSchema },
     total: { type: "integer" },
@@ -208,6 +230,8 @@ export const productListResponseSchema = {
 
 const facetOptionSchema = {
   type: "object",
+  // `label` is absent on an availability option, whose value is its own name.
+  required: ["value", "count"],
   properties: {
     value: { type: "string" },
     label: { type: "string" },
@@ -233,6 +257,7 @@ const attributeFacetSchema = {
 
 export const facetsResponseSchema = {
   type: "object",
+  required: ["brand", "availability", "attributes", "collections", "total"],
   properties: {
     brand: facetArray,
     availability: facetArray,

@@ -6,6 +6,7 @@ it. The installation plants continents, countries and provinces; everything belo
 
 ## Who, and what must be true first
 
+- **Making, changing, moving, removing or importing a place is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Operator**: `divisions.list`, `.search`, `.view`, `.create`, `.edit`, `.destroy`, `.export`
   (inside `settings:manage`). Reached under System, Places. Loading a spreadsheet of places (J8) is
   `.create`; taking them out again is `.export`.
@@ -307,8 +308,8 @@ uninstall of a pack leaves them; they are deleted one by one in the panel.
 7. **Fixed:** places come in by the hundred from a spreadsheet (J8) or a division pack
    ([division packs](division-packs.md)), not four hundred forms.
 8. The refusal "a promotion names it" does not say which promotion (checked).
-9. The whole instance shares one tree; an organisation's settings operator renames a province for
-   all (checked: no organisation clause).
+9. **Done (#222):** the whole instance shares one tree, and an operator of one organisation no longer renames a
+   province for all.
 10. **Fixed:** a skipped row says why. The preview's skip sample carries `reason`, and the apply's
     `skips` lists each skipped row with its number, a `transfer.import.division.skip.*` key (nothing
     to change, edited in the panel, kept its own names, deleted, deleted with its parent, taken over
