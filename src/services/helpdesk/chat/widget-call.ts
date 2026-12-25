@@ -79,7 +79,7 @@ export async function widgetCall(input: WidgetCallInput): Promise<WidgetCall> {
   return {
     widget,
     visitor,
-    token: input.token as string,
+    token: input.token,
     ip: input.ip,
     origin: input.origin,
     sessionUserId,
