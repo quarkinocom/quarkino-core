@@ -229,7 +229,8 @@ rule:
   conversation by ticket number (`12` or `#12`, exactly), subject, the requester's name, and the
   email or phone the conversation itself holds, open or closed. Each hit is labelled in the reader's
   language (`Ticket #12: subject`, the requester's name and the ticket's status) and carries
-  `adminPath: /engagement/helpdesk/{id}`, the desk's screen for it.
+  `adminPath: /engagement/helpdesk/{id}`, the desk's screen for it. A search over every
+  organisation is audited as the list is (`read: search`).
 - **The dashboard** offers three tiles under the `helpdesk.desk` heading: `helpdesk.open`,
   `helpdesk.unassigned` and `helpdesk.mine`, read with `GET /admin/dashboard/widgets/{key}`. Each is
   the desk's own badge (`all`, `unassigned`, `mine` of `…/conversations/counts`) for the operator
