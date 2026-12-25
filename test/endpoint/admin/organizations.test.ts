@@ -319,7 +319,8 @@ describe("POST /admin/organizations/{id}/invitations — organisations and membe
     it("is invitable, and joins once an account for that address exists", async () => {
       const actor = await admin(PLATFORM);
       const acme = await organization("acme");
-      const editor = await role(["content:manage"]);
+      // What it carries is the operator's to give (#249).
+      const editor = await role(["memberships:manage"]);
 
       // Nobody holds this address at invite time — the whole point of AC3.
       expect(await prisma.user.findUnique({ where: { email: "newcomer@x.com" } })).toBeNull();
@@ -578,7 +579,8 @@ describe("POST /admin/organizations/{id}/invitations — organisations and membe
       const acme = await organization("acme");
       const member = await person("member@x.com");
       await prisma.membership.create({ data: { userId: member.id, organizationId: acme.id } });
-      const editor = await role(["content:manage"]);
+      // What it carries is the operator's to give (#249).
+      const editor = await role(["memberships:manage"]);
 
       await call({
         method: "PATCH",
@@ -794,7 +796,8 @@ describe("POST /admin/organizations/{id}/invitations — organisations and membe
       const actor = await orgAdmin(acme.id);
       const member = await person();
       await prisma.membership.create({ data: { userId: member.id, organizationId: acme.id } });
-      const ordinary = await role(["content:manage"]);
+      // A role ranked below them, carrying only what they hold (#249).
+      const ordinary = await role(["memberships:manage"]);
 
       const res = await call({
         method: "PATCH",
@@ -861,13 +864,52 @@ describe("POST /admin/organizations/{id}/invitations — organisations and membe
       ).toBe(0);
     });
 
-    it("allows inviting into a role the actor outranks (#978)", async () => {
+    it("allows inviting into a role the actor outranks and whose capabilities they hold (#978, #249)", async () => {
       const acme = await organization("acme");
       const actor = await orgAdmin(acme.id);
-      const ordinary = await role(["content:manage"]);
+      const ordinary = await role(["memberships:manage"]);
 
       const res = await invite(actor.cookie, acme.id, "newcomer@x.com", ordinary, "acme");
       expect(res.statusCode).toBe(201);
+    });
+
+    it("🔴 refuses giving a member a role below the actor that carries a capability they lack (F-026, #249)", async () => {
+      // The rank alone let it through: the role is ranked under the actor, and
+      // carries what the actor does not hold. That is escalation by proxy.
+      const acme = await organization("acme");
+      const actor = await orgAdmin(acme.id);
+      const member = await person();
+      await prisma.membership.create({ data: { userId: member.id, organizationId: acme.id } });
+      const beyond = await role(["orders:manage"]);
+
+      const res = await call({
+        method: "PATCH",
+        url: `/admin/organizations/${acme.id}/members/${member.id}`,
+        cookie: actor.cookie,
+        org: "acme",
+        body: { roleId: beyond },
+      });
+
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error.key).toBe("role.cannot_grant_capability_you_lack");
+      const row = await prisma.membership.findFirstOrThrow({
+        where: { userId: member.id, organizationId: acme.id },
+      });
+      expect(row.roleId).toBeNull();
+    });
+
+    it("🔴 refuses inviting into a role below the actor that carries a capability they lack (F-026, #249)", async () => {
+      const acme = await organization("acme");
+      const actor = await orgAdmin(acme.id);
+      const beyond = await role(["orders:manage@all_orgs"]);
+
+      const res = await invite(actor.cookie, acme.id, "newcomer@x.com", beyond, "acme");
+
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error.key).toBe("role.cannot_grant_capability_you_lack");
+      expect(
+        await prisma.organizationInvitation.count({ where: { email: "newcomer@x.com" } }),
+      ).toBe(0);
     });
 
     it("answers 404 for a role that does not exist, before it answers 403", async () => {
@@ -1088,6 +1130,120 @@ describe("🔴 #5: ranks on members, live administrators, old invitations, keys 
       cookie: actor.cookie,
     });
     expect(res.statusCode).toBe(409);
+  });
+
+  /** Two administrators of `acme`, one per entry of `expiresAt`. */
+  async function administrators(acmeId: string, dates: readonly (Date | null)[]) {
+    const adminRole = await role(["memberships:manage"]);
+    const people = [];
+    for (const expiresAt of dates) {
+      const p = await person();
+      await prisma.user.update({ where: { id: p.id }, data: { role: "ADMIN" } });
+      await prisma.membership.create({
+        data: { userId: p.id, organizationId: acmeId, roleId: adminRole, expiresAt },
+      });
+      people.push(p);
+    }
+    return people as [(typeof people)[number], (typeof people)[number]];
+  }
+  const friday = () => new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
+  it("🔴 #250: an administrator whose membership ends on Friday does not count as the one left", async () => {
+    // Counting them called the change safe, and the organisation ran out of
+    // administrators by the clock. Only an undated membership counts, as the
+    // instance's own floor counts only an undated grant (#150).
+    const actor = await admin(PLATFORM);
+    const acme = await organization("acme");
+    const [undated] = await administrators(acme.id, [null, friday()]);
+
+    const res = await call({
+      method: "DELETE",
+      url: member(acme.id, undated.id),
+      cookie: actor.cookie,
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.key).toBe("organization.would_leave_no_administrator");
+    expect(
+      await prisma.membership.count({ where: { userId: undated.id, organizationId: acme.id } }),
+    ).toBe(1);
+  });
+
+  it("🔴 #250: nor may the last undated administrator be dated while another's date is set", async () => {
+    const actor = await admin(PLATFORM);
+    const acme = await organization("acme");
+    const [undated] = await administrators(acme.id, [null, friday()]);
+
+    const res = await call({
+      method: "PATCH",
+      url: member(acme.id, undated.id),
+      cookie: actor.cookie,
+      body: { expiresAt: friday().toISOString() },
+    });
+    expect(res.statusCode).toBe(409);
+    const row = await prisma.membership.findFirstOrThrow({
+      where: { userId: undated.id, organizationId: acme.id },
+    });
+    expect(row.expiresAt).toBeNull();
+  });
+
+  it("#250: with two undated administrators, one may still be removed", async () => {
+    const actor = await admin(PLATFORM);
+    const acme = await organization("acme");
+    const [first] = await administrators(acme.id, [null, null]);
+
+    const res = await call({
+      method: "DELETE",
+      url: member(acme.id, first.id),
+      cookie: actor.cookie,
+    });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("🔴 #250: two requests that each date one of the last two administrators cannot both pass", async () => {
+    // The check and the write are one step under the organisation's own lock:
+    // each request counted the other as staying, and both wrote.
+    const actor = await admin(PLATFORM);
+    const acme = await organization("acme");
+    const [a, b] = await administrators(acme.id, [null, null]);
+
+    const results = await Promise.all(
+      [a, b].map((p) =>
+        call({
+          method: "PATCH",
+          url: member(acme.id, p.id),
+          cookie: actor.cookie,
+          body: { expiresAt: friday().toISOString() },
+        }),
+      ),
+    );
+    expect(results.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    expect(
+      await prisma.membership.count({
+        where: { organizationId: acme.id, userId: { in: [a.id, b.id] }, expiresAt: null },
+      }),
+    ).toBe(1);
+  });
+
+  it("🔴 #250: a removal waits for the organisation's administrator lock before it counts", async () => {
+    // A rendezvous rather than a race: the test holds the lock the PATCH takes,
+    // and the DELETE must still be waiting when the test lets go. A removal that
+    // counted without it would have answered already.
+    const actor = await admin(PLATFORM);
+    const acme = await organization("acme");
+    const [first] = await administrators(acme.id, [null, null]);
+
+    let answered = false;
+    let removal: Promise<{ statusCode: number }> | undefined;
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"organization:administrators:" + acme.id}))`;
+      removal = call({ method: "DELETE", url: member(acme.id, first.id), cookie: actor.cookie });
+      void removal.then(() => {
+        answered = true;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(answered).toBe(false);
+    });
+    expect((await removal!).statusCode).toBe(200);
   });
 
   it("F-030: an old invitation does not undo a suspension, nor change the role", async () => {

@@ -106,6 +106,14 @@ export const ADDRESS_PROVED = defineDecoratable<ProveAddress>({
     "What else follows when an address is proved for an account: the kernel attaches the guest's deliveries and consent; a module that keeps a guest's records by address (orders) attaches them here, taking only what nobody owns.",
 });
 
+// An account about to be deactivated, reactivated or erased (#251).
+export {
+  ACCOUNT_STANDING_CHANGE,
+  type AccountStandingChange,
+  type AfterStandingChange,
+  type PrepareStandingChange,
+} from "./account-standing.js";
+
 // ---------------------------------------------------------------------
 // One account from two (M81 T81.12, D81.10)
 // ---------------------------------------------------------------------

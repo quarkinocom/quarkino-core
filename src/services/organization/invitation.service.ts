@@ -8,7 +8,7 @@ import { invalidateUser } from "../authz/capability-resolver.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { invitationListContract } from "../../models/admin/organization.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
-import { assertOutranks, resolveActorAuthorityIn } from "../authz/guards.js";
+import { assertMayHandOutRole, assertOutranks, resolveActorAuthorityIn } from "../authz/guards.js";
 import { listDateContext } from "../settings/report-settings.js";
 import {
   acceptanceOpensDoor,
@@ -255,11 +255,13 @@ export async function inviteToOrganization(
 async function assertRoleGrantable(roleId: string, params: InviteParams): Promise<void> {
   const role = await prisma.role.findUnique({
     where: { id: roleId },
-    select: { id: true, key: true, level: true },
+    select: { id: true, key: true, level: true, capabilities: { select: { capability: true } } },
   });
   if (!role) throw new NotFoundError({ messageKey: "role.not_found" });
   const actor = await resolveActorAuthorityIn(params.invitedByUserId, params.organizationId);
   assertOutranks(actor, role.level, role.key);
+  // And what it carries must be the inviter's to give (F-026, #249).
+  assertMayHandOutRole(actor, role);
 }
 
 /**

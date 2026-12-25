@@ -79,6 +79,7 @@ keys it apart from a signed-in one. Proved in `test/endpoint/ugc/ugc-comments.te
 | S13 | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                                                                            | notfound     |
 | S14 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront                                                         | feature-gate |
 | S15 | 🔒 the same URL as a guest, then signed in (F-057)                                         | guest: public directive; signed in: `private, max-age=0, no-store`; `Vary: Cookie, Authorization` on both | happy        |
+| S16 | 🔴 the author of one review is deactivated, then reactivated (#251)                        | their review leaves `items`, `total` and `summary`, and comes back                                        |
 
 ## "Bought this item" (`reviews_verified_purchase`, off by default)
 
@@ -99,3 +100,10 @@ Held in `test/endpoint/ugc/ugc-reviews-purchase.test.ts`.
 
 **Not applicable:** `unauth`/`forbidden` — public by design. `round-trip`, `conflict`, `ownership` —
 no write. `ratelimit` — reads are not limited; the ETag and `max-age=30` are the load control.
+
+## 🔴 An inactive author's posts are not public (#251)
+
+A post whose account is deactivated or deleted leaves the list, its total and every aggregate (the
+average, the count and the breakdown); a guest's post stays, and reactivating the account brings its
+posts back. The reads decide by the account, through one filter (`APPROVED_PUBLIC`), so a status written
+by any path is honoured. Tests: `test/endpoint/ugc/ugc-inactive-authors.test.ts`.

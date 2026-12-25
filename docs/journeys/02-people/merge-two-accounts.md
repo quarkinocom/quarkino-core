@@ -95,7 +95,7 @@ account's order finds the moved order by its own id.
 2. Names, profile answers and consent of the absorbed account vanish, also where the survivor has none.
    Checked: no step takes them, and the tombstone is scrubbed. Losing a **refusal** of marketing on the
    absorbed side is a question of law as well.
-3. **Partly fixed (F-069):** `updateUserProfile` (`src/repositories/user/user.repository.ts`) clears `phoneVerifiedAt` whenever the number is written, so a number changed in the profile leaves no stale proof for the merge to read. A number changed by the customer import still keeps the old verified mark.
+3. **Partly fixed (F-069):** `updateUserProfile` (`src/repositories/user/user.repository.ts`) clears `phoneVerifiedAt` whenever the number is written, so a number changed in the profile leaves no stale proof for the merge to read. A number changed by the customer import loses its mark in the same write (#253).
 4. The absorbed id, opened in the panel, answers `410 user.merged` and names its survivor (F-284, see
    [find-and-open-a-person.md](find-and-open-a-person.md)); writes on it are still a plain 404.
 5. `merge_blocked` names the first thing in the way. Three things cost three tries, each perhaps with a

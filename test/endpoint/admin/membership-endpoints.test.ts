@@ -515,13 +515,30 @@ describe("POST /admin/organizations/{id}/invitations — inviting somebody", () 
     // is the whole point of the endpoint.
     const org = await organization();
     const orgAdmin = await memberOf(org.id, ORG_ADMIN);
-    const ordinary = await role(["orders:manage"], 10);
+    // Ranked below them, and carrying only what they hold (#249).
+    const ordinary = await role(["memberships:manage"], 10);
     const invitee = await account();
 
     const sent = await invite(orgAdmin.cookie, org.id, invitee.email!, ordinary, org.key);
     expect(sent.statusCode).toBe(201);
     expect(await prisma.organizationInvitation.count({ where: { organizationId: org.id } })).toBe(
       1,
+    );
+  });
+
+  it("S7 403 — nor a role below the inviter that carries a capability they lack (#249)", async () => {
+    // The rank is not the whole question: a role ranked under the inviter can
+    // still carry what the inviter does not hold, and the invitee would hold it.
+    const org = await organization();
+    const orgAdmin = await memberOf(org.id, ORG_ADMIN);
+    const beyond = await role(["settings:manage"], 10);
+    const invitee = await account();
+
+    const sent = await invite(orgAdmin.cookie, org.id, invitee.email!, beyond, org.key);
+    expect(sent.statusCode).toBe(403);
+    expect(sent.json().error.key).toBe("role.cannot_grant_capability_you_lack");
+    expect(await prisma.organizationInvitation.count({ where: { organizationId: org.id } })).toBe(
+      0,
     );
   });
 });
@@ -821,7 +838,8 @@ describe("PATCH /admin/organizations/{id}/members/{userId} — changing one", ()
     const org = await organization();
     const orgAdmin = await memberOf(org.id, ORG_ADMIN);
     const member = await memberOf(org.id, []);
-    const ordinary = await role(["orders:manage"], 10);
+    // Ranked below them, and carrying only what they hold (#249).
+    const ordinary = await role(["memberships:manage"], 10);
 
     const res = await app.inject({
       method: "PATCH",
@@ -834,6 +852,29 @@ describe("PATCH /admin/organizations/{id}/members/{userId} — changing one", ()
       where: { userId: member.id, organizationId: org.id },
     });
     expect(stored.roleId).toBe(ordinary);
+  });
+
+  it("S10 403 — nor a role below the actor that carries a capability they lack (#249)", async () => {
+    const org = await organization();
+    const orgAdmin = await memberOf(org.id, ORG_ADMIN);
+    const member = await memberOf(org.id, []);
+    const beyond = await role(["settings:manage"], 10);
+    const before = await prisma.membership.findFirstOrThrow({
+      where: { userId: member.id, organizationId: org.id },
+    });
+
+    const res = await app.inject({
+      method: "PATCH",
+      url: `/admin/organizations/${org.id}/members/${member.id}`,
+      headers: headers(orgAdmin.cookie, org.key),
+      payload: { roleId: beyond },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.key).toBe("role.cannot_grant_capability_you_lack");
+    const stored = await prisma.membership.findFirstOrThrow({
+      where: { userId: member.id, organizationId: org.id },
+    });
+    expect(stored.roleId).toBe(before.roleId);
   });
 });
 

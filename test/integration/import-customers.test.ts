@@ -267,6 +267,43 @@ describe("AC2 / AC3 — creating and updating", () => {
   });
 });
 
+describe("🔴 #253 — a phone a file changes is no longer verified", () => {
+  it("🔴 clears the verified mark in the same write that changes the number", async () => {
+    // The mark said the OWNER proved they hold the number. A file that moves
+    // it to another number proves nothing about the new one, and a verified
+    // number is a way in (a sign-in code goes to it) and a way to step up.
+    const who = await operator(fullAccess);
+    const held = await customer("ada@example.test", { firstName: "Ada", phone: "+441111111111" });
+    await prisma.user.update({ where: { id: held.id }, data: { phoneVerifiedAt: new Date() } });
+
+    const { result } = await importCustomers(
+      who,
+      file([row({ email: "ada@example.test", firstName: "Ada", phone: "+442222222222" })]),
+    );
+    expect(result.counts).toEqual({ created: 0, updated: 1, skipped: 0, failed: 0 });
+
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: held.id } });
+    expect(after.phone).toBe("+442222222222");
+    expect(after.phoneVerifiedAt).toBeNull();
+  });
+
+  it("keeps the mark when the row changes something else and the number is the same", async () => {
+    const who = await operator(fullAccess);
+    const held = await customer("ada@example.test", { firstName: "Ada", phone: "+441111111111" });
+    const verifiedAt = new Date(Date.now() - 60_000);
+    await prisma.user.update({ where: { id: held.id }, data: { phoneVerifiedAt: verifiedAt } });
+
+    await importCustomers(
+      who,
+      file([row({ email: "ada@example.test", firstName: "Augusta", phone: "+441111111111" })]),
+    );
+
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: held.id } });
+    expect(after.firstName).toBe("Augusta");
+    expect(after.phoneVerifiedAt?.getTime()).toBe(verifiedAt.getTime());
+  });
+});
+
 describe("🔴 F-076 — the status of an account is not written by a file", () => {
   it("🔴 a file that sets an account DISABLED, or ACTIVE, changes nothing about its status", async () => {
     const who = await operator(fullAccess);
