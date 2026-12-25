@@ -27,6 +27,7 @@ const ops = await import("../../src/repositories/dashboard/dashboard-ops.reposit
 const { taxReport } = await import("../../src/services/reports/tax-report.service.js");
 const { adminSearch } = await import("../../src/services/admin-search/admin-search.service.js");
 const { entitySource } = await import("../../src/services/i18n/translatable-registry.js");
+const deskSearch = await import("../../src/services/helpdesk/search/desk-search.service.js");
 // The search providers and the translatable types are the modules' (M76 D76.4,
 // T76.2): this file calls the services with no app, so it composes them.
 const { composeFirstParty } = await import("../helpers/composition.js");
@@ -212,6 +213,59 @@ describe("admin search discloses neither rows nor counts across organisations (A
     expect(b.total).toBe(2);
     const titles = a.groups.flatMap((g) => g.hits.map((h) => h.title));
     expect(titles).toEqual([`${token}-A`]);
+  });
+});
+
+describe("the helpdesk's search and tiles disclose neither rows nor counts across organisations (#182 C13)", () => {
+  const { deskTileCount } = deskSearch;
+
+  /** An overseer of `organizationId` through a membership, as the helpdesk scopes one. */
+  async function overseerOf(organizationId: string) {
+    const role = await prisma.role.create({
+      data: {
+        key: `hd_${uid()}`,
+        name: "Lead",
+        level: 40,
+        capabilities: {
+          create: [
+            { capability: "helpdesk:work", scope: null },
+            { capability: "helpdesk:oversee", scope: null },
+          ],
+        },
+      },
+    });
+    const user = await prisma.user.create({ data: { email: `op-${uid()}@x.test`, role: "ADMIN" } });
+    await prisma.membership.create({ data: { userId: user.id, organizationId, roleId: role.id } });
+    return user.id;
+  }
+
+  it("the search's count and the open tile are each organisation's own", async () => {
+    const token = `hd${uid()}`;
+    const open = (organizationId: string) =>
+      prisma.helpdeskConversation.create({
+        data: {
+          organizationId,
+          channel: "portal",
+          requesterName: token,
+          requesterEmail: `r-${uid()}@x.test`,
+        },
+      });
+    await open(orgA);
+    await open(orgB);
+    await open(orgB);
+    const [opA, opB] = [await overseerOf(orgA), await overseerOf(orgB)];
+    const CAPS = new Set(["helpdesk:work", "helpdesk:oversee"]) as never;
+    const viewer = { kind: "admin", roleIds: [], capabilities: CAPS } as never;
+    const types = "helpdesk_conversations";
+
+    const a = await adminSearch({ q: token, types }, CAPS, viewer, orgA, { userId: opA, locale: "en" });
+    const b = await adminSearch({ q: token, types }, CAPS, viewer, orgB, { userId: opB, locale: "en" });
+    expect(a.total).toBe(1);
+    expect(b.total).toBe(2);
+    expect(await deskTileCount("open", opA, orgA)).toBe(1);
+    expect(await deskTileCount("open", opB, orgB)).toBe(2);
+    // Acting in an organisation one is not a member of reaches nothing.
+    expect(await deskTileCount("open", opA, orgB)).toBe(0);
   });
 });
 
