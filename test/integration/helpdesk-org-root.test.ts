@@ -30,6 +30,8 @@ const { syncNotificationEvents } = await import("../../src/services/notification
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { appendMessage } = await import("../../src/services/helpdesk/core/message.service.js");
+const { beat } = await import("../../src/services/helpdesk/routing/presence.service.js");
+const { candidatesFor } = await import("../../src/services/helpdesk/routing/routing.service.js");
 const { processHelpdeskJob } = await import("../../src/lib/queue/workers/helpdesk.worker.js");
 const { resetAudienceCachesForTests } =
   await import("../../src/services/helpdesk/realtime/audiences.js");
@@ -142,14 +144,16 @@ describe("the helpdesk in the instance's own organisation (`org_root`)", () => {
     await prisma.helpdeskAgentProfile.create({
       data: { organizationId: ROOT, userId: bystander.id, status: "ONLINE" },
     });
+    // ONLINE and present too: only `helpdesk:work` leaves them out.
+    await beat(ROOT, bystander.id);
     const c = await conversation(ROOT, { departmentId: t.id });
 
-    const beat = await app.inject({
+    const heartbeat = await app.inject({
       method: "POST",
       url: "/admin/helpdesk/me/heartbeat",
       headers: agent.headers,
     });
-    expect(beat.statusCode).toBe(204);
+    expect(heartbeat.statusCode).toBe(204);
     const online = await app.inject({
       method: "PUT",
       url: "/admin/helpdesk/me/status",
@@ -158,6 +162,10 @@ describe("the helpdesk in the instance's own organisation (`org_root`)", () => {
     });
     expect(online.json().agent).toMatchObject({ organizationId: ROOT, available: true });
 
+    expect(
+      (await candidatesFor(ROOT, t.id)).map((x) => x.userId),
+      "a member of org_root without helpdesk:work is a routing candidate",
+    ).toEqual([agent.id]);
     const routes = jobsNamed("helpdesk.route");
     expect(
       routes.map((j) => j.data),
@@ -196,12 +204,12 @@ describe("the helpdesk in the instance's own organisation (`org_root`)", () => {
       payload: { status: "AWAY" },
     });
     expect(away.statusCode).toBe(200);
-    const beat = await app.inject({
+    const heartbeat = await app.inject({
       method: "POST",
       url: "/admin/helpdesk/me/heartbeat",
       headers: agent.headers,
     });
-    expect(beat.statusCode).toBe(204);
+    expect(heartbeat.statusCode).toBe(204);
     expect((await me()).json().agent).toMatchObject({
       organizationId: ROOT,
       status: "AWAY",
