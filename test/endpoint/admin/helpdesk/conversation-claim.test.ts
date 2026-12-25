@@ -49,6 +49,8 @@ const {
   eventsOf,
   operator,
   organization,
+  queuedChat,
+  sessionOf,
   stored,
   team,
   ticketOn,
@@ -225,5 +227,30 @@ describe("POST /admin/helpdesk/conversations/{id}/claim — take an unassigned c
 
   it("S10 401 · unauth — no session", async () => {
     expectError(await app.inject({ method: "POST", url: `${DESK}/x/claim` }), 401, "UNAUTHORIZED");
+  });
+
+  // #183 D5: a claim is the manual pickup of a waiting chat.
+  it("S11 200 · round-trip — a waiting chat picked up: its session is served by the caller", async () => {
+    const { a, t, agent } = await world();
+    const chat = await queuedChat(a.id, { departmentId: t.id });
+    const res = await claim(chat.id, agent.headers);
+    expect(res.statusCode).toBe(200);
+    expect((await stored(chat.id)).assigneeId).toBe(agent.id);
+    expect(await sessionOf(chat.id)).toMatchObject({ state: "ACTIVE", agentId: agent.id });
+  });
+
+  it("S12 409 · conflict — a chat for somebody already serving their limit: `helpdesk.over_capacity`, nothing written", async () => {
+    const { a, t, agent } = await world();
+    await prisma.helpdeskDepartmentSettings.create({
+      data: { organizationId: a.id, departmentId: t.id, maxConcurrentChats: 1 },
+    });
+    await claim((await queuedChat(a.id, { departmentId: t.id })).id, agent.headers);
+    const next = await queuedChat(a.id, { departmentId: t.id });
+    const res = await claim(next.id, agent.headers);
+    const envelope = expectError(res, 409, "CONFLICT");
+    expect(envelope.key).toBe("helpdesk.over_capacity");
+    expect(res.json().error.details).toEqual({ load: 1, capacity: 1 });
+    expect((await stored(next.id)).assigneeId).toBeNull();
+    expect(await sessionOf(next.id)).toMatchObject({ state: "QUEUED", agentId: null });
   });
 });

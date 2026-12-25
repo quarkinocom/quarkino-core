@@ -44,7 +44,14 @@ describe("GET /admin/helpdesk/departments/{id}/settings — how a team's queue i
     const res = await get(t.id, admin.headers);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
-      settings: { departmentId: t.id, routingStrategy: "manual", updatedAt: null },
+      settings: {
+        departmentId: t.id,
+        routingStrategy: "manual",
+        officeHours: null,
+        maxQueueLength: null,
+        maxConcurrentChats: null,
+        updatedAt: null,
+      },
       strategies: STRATEGIES,
     });
     expect(await prisma.helpdeskDepartmentSettings.count()).toBe(0);

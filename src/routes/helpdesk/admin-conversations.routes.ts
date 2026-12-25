@@ -403,8 +403,10 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
           "The caller becomes its owner, in its team. Of two claims at once, one wins and the " +
           "other is 409 `helpdesk.already_claimed`, as is a claim of one somebody owns. A claim by " +
           "its owner changes nothing. Written on the thread as an internal event, and audited. A " +
-          "closed conversation is 409 `helpdesk.closed_read_only`. Answers the conversation as " +
-          "`GET` does." +
+          "closed conversation is 409 `helpdesk.closed_read_only`. A waiting live chat is picked " +
+          "up: its session is served by the caller; when they already serve their chat limit " +
+          "(their profile's, else the team's, else 3) it is 409 `helpdesk.over_capacity`, with " +
+          "`details: { load, capacity }`. Answers the conversation as `GET` does." +
           WORK_ONLY_HERE +
           SCOPE_NOTE +
           NOT_FOUND_NOTE,

@@ -3979,6 +3979,18 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "helpdesk.office_hours_invalid",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "helpdesk.over_capacity",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "helpdesk.rate_limited",
       "unit": "helpdesk",
       "statuses": [429],
