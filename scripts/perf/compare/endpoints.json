@@ -1,12 +1,12 @@
 {
-  "$comment": "What `npm run perf:compare` measures, by bench-manifest id: a short list, so a run stays under about thirty minutes. The first is the control, a read no change should move. `nonEmpty` names a top-level array the head must answer with at least one item, so a seed that gives the endpoint nothing fails the run instead of measuring the path that builds nothing.",
+  "$comment": "What `npm run perf:compare` measures, by bench-manifest id: a short list, so a run stays under about thirty minutes. The first is the control, a read no change should move. `nonEmpty` names an array (a dotted path into the answer) that the head must answer with at least one item, so a seed that gives the endpoint nothing fails the run instead of measuring the path that builds nothing.",
   "control": "GET /health",
   "endpoints": [
     { "id": "GET /health" },
     { "id": "GET /catalog/products", "nonEmpty": "products" },
     { "id": "GET /catalog/products/{slug}" },
     { "id": "GET /catalog/products/{slug}/variant" },
-    { "id": "GET /cart/", "nonEmpty": "lines" },
+    { "id": "GET /cart/", "nonEmpty": "cart.lines" },
     { "id": "GET /cart/suggestions", "nonEmpty": "suggestions" },
     { "id": "GET /admin/orders/" },
     { "id": "GET /admin/entries/" },

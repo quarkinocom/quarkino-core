@@ -155,7 +155,14 @@ async function countQueries(prisma: PrismaClient, base: string, target: Target):
 function nonEmptyProblem(target: Target, body: string): string | null {
   if (!target.nonEmpty) return null;
   try {
-    const value = (JSON.parse(body) as Record<string, unknown>)[target.nonEmpty];
+    // A dotted path: `cart.lines` is the array inside the answer's `cart`.
+    const value = target.nonEmpty
+      .split(".")
+      .reduce<unknown>(
+        (node, key) =>
+          node && typeof node === "object" ? (node as Record<string, unknown>)[key] : undefined,
+        JSON.parse(body),
+      );
     return Array.isArray(value) && value.length > 0
       ? null
       : `${target.id} answers an empty "${target.nonEmpty}": the seed gives it nothing, so its latency would be the path that builds nothing`;
