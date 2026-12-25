@@ -4795,4 +4795,24 @@ export const BUNDLES: BundleDef[] = [
       "Names only: no address and no phone.",
     ],
   },
+  {
+    id: "T30.260",
+    title: "An operator's own chat limit",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["PUT /admin/helpdesk/operators/{userId}/chat-limit"],
+    routes: ["src/routes/helpdesk/admin-operators.routes.ts"],
+    focus:
+      "How many live chats one operator serves at once in an organisation (#183), which routing " +
+      "has read since D5 and nothing set. The scenario class is THE LIMIT IS WHAT IS COUNTED: a " +
+      "value set here is what a claim's 409 counts against, null falls back to the team's, and a " +
+      "lead of one organisation reaches no operator of another.",
+    extraAcs: [
+      "At the limit a claim is 409 `helpdesk.over_capacity`; raised, the claim is taken.",
+      "Null falls back to the team's limit, and `GET /admin/helpdesk/me` says which applies.",
+      "A lead of one organisation setting it for another's operator is 404, and B's is untouched.",
+    ],
+  },
 ];

@@ -1668,6 +1668,7 @@ No entries yet.
 | `helpdesk.conversation.converted_to_ticket`   | kernel |
 | `helpdesk.visitor.banned`                     | kernel |
 | `helpdesk.visitor.unbanned`                   | kernel |
+| `helpdesk.operator.chat_limit_updated`        | kernel |
 
 ## `clientScopes`
 

@@ -4,7 +4,8 @@ import { whereForOrg } from "../../services/authz/scope.js";
 
 /**
  * The reads behind "who can take this?" (#183): the people who might work an
- * organisation's helpdesk, and their names.
+ * organisation's helpdesk, and their names; and the write of an operator's
+ * own chat limit, which a lead sets.
  *
  * Who actually may is never decided here: these are a superset the service
  * narrows with the assignment's own test (`canWorkIn`), so the picker and the
@@ -61,4 +62,28 @@ export async function departmentOfOrganization(
     select: { id: true },
   });
   return row !== null;
+}
+/**
+ * Set an operator's own chat limit in the organisation (null: none, the team's
+ * applies), creating their profile if they never declared a status (OFFLINE,
+ * as `GET /me` reads a missing one). Answers the limit before and after.
+ */
+export function writeOwnChatLimit(
+  organizationId: string,
+  userId: string,
+  maxConcurrentChats: number | null,
+): Promise<{ before: number | null; after: number | null; updatedAt: Date }> {
+  return prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<{ max_concurrent_chats: number | null }[]>`
+      SELECT max_concurrent_chats FROM helpdesk_agent_profiles
+       WHERE organization_id = ${organizationId} AND user_id = ${userId} FOR UPDATE`;
+    const before = rows[0]?.max_concurrent_chats ?? null;
+    const after = await tx.helpdeskAgentProfile.upsert({
+      where: { organizationId_userId: { organizationId, userId } },
+      create: { organizationId, userId, maxConcurrentChats },
+      update: { maxConcurrentChats },
+      select: { maxConcurrentChats: true, updatedAt: true },
+    });
+    return { before, after: after.maxConcurrentChats, updatedAt: after.updatedAt };
+  });
 }

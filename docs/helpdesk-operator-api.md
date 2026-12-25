@@ -102,7 +102,7 @@ All under `/admin/helpdesk`. The list's filters only narrow.
 | `GET /admin/helpdesk/conversations/counts`        | `helpdesk_conversations.list`                     | `{ mine, unassigned, department, all, byDepartment, chatsWaiting }`: each the open total of its view                                                                                                                                                                                                                                                       |
 | `GET /admin/helpdesk/conversations/{id}`          | `helpdesk_conversations.view`                     | `{ conversation, ticket, session, requester }`. Operators appear as `{ id, firstName, lastName }` only. `requester.identity` (`account`, `site`, `typed`) says who vouches for the name and email shown                                                                                                                                                    |
 | `GET /admin/helpdesk/conversations/{id}/messages` | `helpdesk_conversations.view`                     | `{ messages, lastSeq, hasMore }`, by `seq`, notes included. `afterSeq` to catch up, `beforeSeq` to scroll back, at most 100 a page                                                                                                                                                                                                                         |
-| `GET /admin/helpdesk/me`                          | `helpdesk_conversations.view`                     | The operator's own desk state: `{ agent: { status, present, … }, heartbeat: { intervalSeconds } }`                                                                                                                                                                                                                                                         |
+| `GET /admin/helpdesk/me`                          | `helpdesk_conversations.view`                     | The operator's own desk state: `{ agent: { status, present, …, chat: { load, own, limit, limitSource }, departments: [{ …, chat }] }, heartbeat: { intervalSeconds } }`                                                                                                                                                                                    |
 | `GET /admin/helpdesk/operators`                   | `helpdesk_conversations.list` and `helpdesk:work` | Who may take it (#183): `?conversationId=`, `?departmentId=`, paged. `{ operators: [{ id, firstName, lastName, displayName, status, present, takesChatNow, chat: { load, limit, limitSource } }], departmentId, team, total, page, pageSize }`. Listed is the assignment's own test; `takesChatNow` and `team.takesChatNow` are the transfer's. Names only |
 
 Two small writes record the operator's own reading and attention. They ask the read permission:
@@ -221,6 +221,14 @@ A team's strategy decides how a conversation waiting in its queue is handed out:
 | `manual`       | Nobody: agents claim. The default, for a team never set |
 | `round_robin`  | The available member who was assigned longest ago       |
 | `least_loaded` | The available member with the fewest open conversations |
+
+**An operator's own chat limit** (#183): `PUT /admin/helpdesk/operators/{userId}/chat-limit` with
+`{ maxConcurrentChats: 1..100 | null }` (`helpdesk_settings.edit`, so `helpdesk:configure`) sets how
+many live chats one operator serves at once in the organisation. Routing and a claim count it
+first, and with null the team's `maxConcurrentChats`, else 3; a transfer refuses an operator at it,
+and with null counts no limit (it reads only an operator's own). A 404 `helpdesk.operator_not_found` is somebody who cannot work this organisation's helpdesk. The
+operator reads theirs on `GET /admin/helpdesk/me` (`chat`, and each team's in `departments[].chat`,
+each with `limitSource`: `own`, `team` or `default`).
 
 `GET /admin/helpdesk/departments/{id}/settings` (`helpdesk_settings.view`) answers the team's
 `{ settings, strategies }`; `PUT /admin/helpdesk/departments/{id}/settings` with `{ routingStrategy }`

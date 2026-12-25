@@ -480,7 +480,7 @@
       "phase": 9,
       "title": "A team's helpdesk settings: how its queue is routed, its chat hours and limits",
       "navigation": "engagement.helpdesk",
-      "match": ["/admin/helpdesk/departments"]
+      "match": ["/admin/helpdesk/departments", "/admin/helpdesk/operators/{userId}"]
     },
     {
       "id": "helpdesk-canned-replies",

@@ -68,6 +68,7 @@ export const SLOTS: Readonly<Record<string, string>> = {
   "helpdesk/conversations {id}": "HelpdeskConversation",
   "helpdesk/conversations/messages {mid}": "HelpdeskMessage",
   "helpdesk/departments {id}": "Department",
+  "helpdesk/operators {userId}": "User",
   "helpdesk/tickets {conversationId}": "HelpdeskConversation",
   "helpdesk/widgets {id}": "HelpdeskWidget",
   "history {targetType}": WORD,

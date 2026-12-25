@@ -86,6 +86,8 @@ const OPEN: Readonly<Record<string, string>> = {
   "POST /admin/upload-policies/{id}/simulate": "writes nothing.",
   "PUT /admin/dashboard/layout": "the caller's own dashboard.",
   "PUT /admin/helpdesk/me/status": "the caller's own availability, in the organisation.",
+  "PUT /admin/helpdesk/operators/{userId}/chat-limit":
+    "an operator of the organisation, in the organisation (`operatorScopeIn`).",
   "PUT /admin/navigation/preferences": "the caller's own menu.",
 };
 

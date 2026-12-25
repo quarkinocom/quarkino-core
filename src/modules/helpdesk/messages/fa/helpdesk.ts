@@ -128,6 +128,7 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
     "وضعیت نوشتن حداکثر هر ۲ ثانیه یک بار اعلام می‌شود. به نوشتن ادامه دهید؛ اعلام بعدی پذیرفته می‌شود.",
   // #183 D9: visitor bans.
   "helpdesk.ban_not_found": "مسدودسازی پیدا نشد.",
+  "helpdesk.operator_not_found": "کارشناس پیدا نشد.",
   "helpdesk.visitor_not_found": "بازدیدکننده پیدا نشد.",
   "helpdesk.ban_invalid": "برخی از جزئیات این مسدودسازی نیاز به بررسی دارد.",
   "helpdesk.ban_expiry_past":

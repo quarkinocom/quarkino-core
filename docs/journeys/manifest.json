@@ -1101,6 +1101,7 @@
       "POST /admin/helpdesk/me/heartbeat",
       "GET /admin/helpdesk/departments/{id}/settings",
       "PUT /admin/helpdesk/departments/{id}/settings",
+      "PUT /admin/helpdesk/operators/{userId}/chat-limit",
       "GET /admin/helpdesk/canned-replies",
       "POST /admin/helpdesk/canned-replies",
       "PATCH /admin/helpdesk/canned-replies/{id}",

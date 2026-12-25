@@ -1,8 +1,14 @@
 import type { FastifyInstance } from "fastify";
-import { getOperators } from "../../controllers/helpdesk/admin-operators.controller.js";
 import {
+  getOperators,
+  putOperatorChatLimit,
+} from "../../controllers/helpdesk/admin-operators.controller.js";
+import {
+  chatLimitBodySchema,
+  chatLimitResponseSchema,
   operatorListQuerySchema,
   operatorListResponseSchema,
+  operatorParamsSchema,
 } from "../../models/helpdesk/admin-operators.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import type { OperatorQuery } from "../../services/helpdesk/routing/operators.service.js";
@@ -16,7 +22,10 @@ const STABILITY = "experimental";
  * may work a conversation or a team's queue, for the desk's transfer and
  * assignment dialogs. Guarded by the desk's read (`helpdesk_conversations.list`)
  * and refused in the service to anybody without `helpdesk:work` (an overseer
- * reads conversations, works none), not by `departments.*`. Mounted only where the opt-in `helpdesk` module runs.
+ * reads conversations, works none), not by `departments.*`. And an operator's own chat limit, set with
+ * `helpdesk:configure` (`helpdesk_settings.edit`), the right over every other
+ * concurrency setting (`livechat-product.md` §7.2, §7.4). Mounted only where
+ * the opt-in `helpdesk` module runs.
  */
 export default function adminHelpdeskOperatorRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
@@ -60,5 +69,44 @@ export default function adminHelpdeskOperatorRoutes(fastify: FastifyInstance) {
       },
     },
     getOperators,
+  );
+
+  fastify.put<{ Params: { userId: string }; Body: { maxConcurrentChats: number | null } }>(
+    "/operators/:userId/chat-limit",
+    {
+      onRequest: fastify.requirePermission(
+        "helpdesk_settings.edit",
+        "PUT /admin/helpdesk/operators/:userId/chat-limit",
+      ),
+      schema: {
+        tags: [tag],
+        summary: "Set how many live chats an operator serves at once",
+        operationId: "putHelpdeskOperatorChatLimit",
+        description:
+          "The operator's own chat limit in the organisation `X-Organization` names, whatever " +
+          "team a chat comes from: routing and a claim hand them no chat past it (409 " +
+          "`helpdesk.over_capacity` on a claim), and a transfer to them is refused at it. Null " +
+          "removes it: routing and a claim then take the team's limit, else 3, and a transfer " +
+          "counts none (it reads only an operator's own). The operator reads it, and where it " +
+          "comes from, on `GET /admin/helpdesk/me`, and cannot set it. Somebody who cannot work " +
+          "this organisation's helpdesk (no active membership here, or no `helpdesk:work`), " +
+          "another organisation's operator included, is 404 `helpdesk.operator_not_found`. A " +
+          "change is audited (`helpdesk.operator.chat_limit_updated`, before and after) and asks " +
+          "routing to pass over the operator's teams; the same value again changes nothing. " +
+          "Asks `helpdesk_settings.edit`, which `helpdesk:configure` grants.",
+        "x-stability": STABILITY,
+        security: sec,
+        params: operatorParamsSchema,
+        body: chatLimitBodySchema,
+        response: {
+          200: chatLimitResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    putOperatorChatLimit,
   );
 }

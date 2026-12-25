@@ -18,6 +18,27 @@ export type AgentStatus = (typeof AGENT_STATUSES)[number];
 
 const nullableDateTime = { type: ["string", "null"], format: "date-time" } as const;
 
+/** Where a chat limit comes from (`capacity.ts`). */
+export const CHAT_LIMIT_SOURCES = ["own", "team", "default"] as const;
+
+export const chatLimitSourceSchema = {
+  type: "string",
+  enum: [...CHAT_LIMIT_SOURCES],
+  description:
+    "`own`: the operator's own limit. `team`: none of their own, the team's. `default`: neither, 3.",
+} as const;
+
+/** A live chat's limit in one place, and where it comes from (#183). */
+const chatLimitSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    limit: { type: "integer", minimum: 1, description: "The most live chats served at once." },
+    limitSource: chatLimitSourceSchema,
+  },
+  required: ["limit", "limitSource"],
+} as const;
+
 const localeMap = {
   type: "object",
   additionalProperties: { type: "string" },
@@ -76,9 +97,26 @@ const agentSchema = {
           key: { type: "string" },
           name: localeMap,
           isLead: { type: "boolean" },
+          chat: {
+            ...chatLimitSchema,
+            description:
+              "Their limit for a chat of this team: their own, else the team's, else 3 (#183).",
+          },
         },
-        required: ["id", "key", "name", "isLead"],
+        required: ["id", "key", "name", "isLead", "chat"],
       },
+    },
+    chat: {
+      type: "object",
+      additionalProperties: false,
+      description:
+        "Their live chats here (#183): how many they serve now, their own limit (null: none, a team's or 3 applies, set by a lead with `helpdesk:configure`), and the limit for a chat with no team. A team's is on each of `departments`.",
+      properties: {
+        load: { type: "integer", minimum: 0 },
+        own: { type: ["integer", "null"] },
+        ...chatLimitSchema.properties,
+      },
+      required: ["load", "own", "limit", "limitSource"],
     },
   },
   required: [
@@ -92,6 +130,7 @@ const agentSchema = {
     "available",
     "heartbeat",
     "departments",
+    "chat",
   ],
 } as const;
 

@@ -1122,7 +1122,10 @@ is off: poll then. `helpdesk_tickets` silences only the requester's thread, neve
 `GET /admin/helpdesk/me`; `PUT /admin/helpdesk/me/status { status }` on a switch. While any panel tab
 is open, `POST /admin/helpdesk/me/heartbeat` every `heartbeat.intervalSeconds` (30; a beat lasts 75 s, so a hidden tab's throttled timer keeps the operator present): a 429 means a
 second tab beat first; wait `Retry-After`. Show "connecting" while `status` is `ONLINE` and
-`available` is false. Going `AWAY` keeps what the operator owns: say so beside the switch.
+`available` is false. Going `AWAY` keeps what the operator owns: say so beside the switch. Beside it, the
+operator's live chats against their limit (`chat.load` of `chat.limit`; #183): say whether the limit
+is their own, the team's (each of `departments` has its own `chat`) or the default 3. It is read
+only here: a lead sets it.
 
 ### `helpdesk-settings`
 
@@ -1131,6 +1134,16 @@ second tab beat first; wait `Retry-After`. Show "connecting" while `status` is `
 `PUT …/settings { routingStrategy }`. Explain each: `manual` (agents claim), `round_robin` (the
 available member assigned longest ago), `least_loaded` (the one with the fewest open conversations).
 A 422 `helpdesk.routing_strategy_unknown` means the picker is stale: reload it.
+
+**An operator's own chat limit** (#183), beside the team's "chats per operator": list the team's
+operators from `GET /admin/helpdesk/operators?departmentId={id}` (it asks `helpdesk:work`), each with
+`chat.limit` and where it comes from (`chat.limitSource`: "their own", "the team's", "the default
+3"), and set one with `PUT /admin/helpdesk/operators/{userId}/chat-limit { maxConcurrentChats }`
+(1 to 100; empty sends null, which falls back to the team's for routing and a claim; a transfer
+then counts no limit). It is the operator's limit in the
+whole organisation, whatever team a chat comes from: say so. Only `helpdesk:configure` sets it, so
+a lead with `helpdesk:assign` alone sees it read only. A 404 `helpdesk.operator_not_found` means
+they can no longer work the helpdesk here: reload the list.
 
 ### `helpdesk-canned-replies`
 

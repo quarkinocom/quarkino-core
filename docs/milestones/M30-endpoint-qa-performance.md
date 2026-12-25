@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**180 bundles · 1077 endpoints · 7 lanes.**
+**181 bundles · 1078 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 149       |
-| L6 commerce-back-office | 3        | 52      | 333       |
+| L6 commerce-back-office | 3        | 53      | 334       |
 | L7 platform-back-office | 3        | 65      | 377       |
 
 ---
@@ -1998,7 +1998,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 159 bundles, 915 endpoints
+## Phase 3 bundles — 160 bundles, 916 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -9540,6 +9540,46 @@ repeated here. On top of it, this bundle must show:
 2. `takesChatNow` equals the transfer's answer, at and under a limit; `team.takesChatNow` the team transfer's.
 3. Another organisation's operator is never listed, even with a row on this organisation's team.
 4. Names only: no address and no phone.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.260 — An operator's own chat limit `effort:S` · deps: T30.6
+
+**Goal / why:** How many live chats one operator serves at once in an organisation (#183), which routing has read since D5 and nothing set. The scenario class is THE LIMIT IS WHAT IS COUNTED: a value set here is what a claim's 409 counts against, null falls back to the team's, and a lead of one organisation reaches no operator of another.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/helpdesk/admin-operators.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `PUT /admin/helpdesk/operators/{userId}/chat-limit`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. At the limit a claim is 409 `helpdesk.over_capacity`; raised, the claim is taken.
+2. Null falls back to the team's limit, and `GET /admin/helpdesk/me` says which applies.
+3. A lead of one organisation setting it for another's operator is 404, and B's is untouched.
 
 **Definition of Done (DoD):**
 

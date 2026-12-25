@@ -7,19 +7,9 @@
  * assignment decide with, so the dialog offers what the action accepts.
  */
 import { paginationMetaProperties, paginationQueryProperties } from "../common.schemas.js";
-import { AGENT_STATUSES } from "./admin-agent.schemas.js";
+import { AGENT_STATUSES, chatLimitSourceSchema } from "./admin-agent.schemas.js";
 
 const ID_PATTERN = "^[A-Za-z0-9_-]{1,64}$";
-
-/** Where a chat limit comes from (`capacity.ts`). */
-export const CHAT_LIMIT_SOURCES = ["own", "team", "default"] as const;
-
-export const chatLimitSourceSchema = {
-  type: "string",
-  enum: [...CHAT_LIMIT_SOURCES],
-  description:
-    "`own`: the operator's own limit. `team`: none of their own, the team's. `default`: neither, 3.",
-} as const;
 
 export const operatorListQuerySchema = {
   type: "object",
@@ -119,4 +109,48 @@ export const operatorListResponseSchema = {
     ...paginationMetaProperties,
   },
   required: ["operators", "departmentId", "team", "total", "page", "pageSize"],
+} as const;
+
+/** `PUT /admin/helpdesk/operators/{userId}/chat-limit` (#183): an operator's own chat limit. */
+export const operatorParamsSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["userId"],
+  properties: { userId: { type: "string", pattern: ID_PATTERN } },
+} as const;
+
+export const chatLimitBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["maxConcurrentChats"],
+  properties: {
+    maxConcurrentChats: {
+      type: ["integer", "null"],
+      minimum: 1,
+      maximum: 100,
+      description:
+        "How many live chats they serve at once in this organisation, whatever team a chat comes from. Null: none of their own; routing and a claim take the team's limit, else 3, and a transfer counts none.",
+    },
+  },
+} as const;
+
+export const chatLimitResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    chatLimit: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        userId: { type: "string" },
+        maxConcurrentChats: {
+          type: ["integer", "null"],
+          description: "Their own limit as now stored; null: the team's, else 3.",
+        },
+        updatedAt: { type: "string", format: "date-time" },
+      },
+      required: ["userId", "maxConcurrentChats", "updatedAt"],
+    },
+  },
+  required: ["chatLimit"],
 } as const;

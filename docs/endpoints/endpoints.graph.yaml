@@ -6088,6 +6088,17 @@ endpoints:
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}
     settings: []
+  - id: PUT /admin/helpdesk/operators/{userId}/chat-limit
+    method: PUT
+    path: /admin/helpdesk/operators/{userId}/chat-limit
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/operators
+      - GET /admin/helpdesk/me
+    settings: []
   - id: POST /admin/helpdesk/tickets
     method: POST
     path: /admin/helpdesk/tickets
