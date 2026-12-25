@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
+import { Ajv } from "ajv";
 import { composeFirstParty } from "../helpers/composition.js";
 import { useLocalMedia } from "../helpers/local-media.js";
 
@@ -44,6 +45,7 @@ const { seedDemoInstance, DEMO_ADMIN_EMAIL, measureOccupancy } =
   await import("../../scripts/dummy/demo.js");
 const { isReservedEmail } = await import("../../scripts/dummy/plan.js");
 const { TYPE_KEY_PATTERN } = await import("../../src/models/content/type-key.js");
+const { widgetConfigSchema } = await import("../../src/models/helpdesk/widget-config.schemas.js");
 const { verifyPassword } = await import("../../src/utils/password.js");
 
 // The features are the units' (M76 D76.4): this file reads them with no app.
@@ -244,6 +246,14 @@ const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
   "/admin/helpdesk/canned-replies":
     "an organisation's canned replies (#182 C11). The same `helpdesk` module, which a demo does " +
     "not run: with no desk there is no route, and no reply could be seeded that anybody could open.",
+  "/admin/helpdesk/widgets":
+    "an organisation's chat widgets (#183 D2). The same `helpdesk` module, which this demo app " +
+    "does not run, so the route is not here. The demo still seeds one widget (`seedChatWidget`, " +
+    "asserted below), so an instance that runs the module on the demo's data lists it.",
+  "/admin/helpdesk/bans":
+    "the visitors and addresses an organisation banned (#183 D9). The same `helpdesk` module, " +
+    "not run here; and with it run the list would still be empty, on purpose: a ban answers a " +
+    "real visitor's misconduct, and a demo that showed one would teach operators to ban by default.",
 
   // --- the feature is off -------------------------------------------------
   "/admin/wallet/top-up-products/":
@@ -464,8 +474,10 @@ describe("the demo instance (T62.6)", () => {
     // Every other surface was asked.
     expect(notServed).toEqual([
       "/admin/chat-bots/updates",
+      "/admin/helpdesk/bans",
       "/admin/helpdesk/canned-replies",
       "/admin/helpdesk/conversations",
+      "/admin/helpdesk/widgets",
     ]);
     expect(
       empty,
@@ -479,6 +491,30 @@ describe("the demo instance (T62.6)", () => {
         unexpectedlyFull.join("\n  "),
     ).toEqual([]);
   }, 120_000);
+
+  it("seeds one chat widget a desk can show: the shop's site, its teams, a pre-chat form", async () => {
+    const widgets = await prisma.helpdeskWidget.findMany();
+    expect(widgets).toHaveLength(1);
+    const [w] = widgets;
+    expect(w!.isActive && w!.revokedAt === null, "the demo widget must be usable").toBe(true);
+    // The two teams the demo seeds, by id, in their order.
+    const teams = await prisma.department.findMany({
+      where: { organizationId: w!.organizationId, key: { in: ["sales", "support"] } },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true },
+    });
+    expect(teams).toHaveLength(2);
+    expect(w!.departmentIds).toEqual(teams.map((t) => t.id));
+    // On a reserved domain only (AC4): a demo embeds on no real site.
+    expect(w!.allowedOrigins.length).toBeGreaterThan(0);
+    for (const origin of w!.allowedOrigins) expect(new URL(origin).hostname).toMatch(/\.example$/);
+    // The config the admin route would have admitted, closed schema and all.
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(widgetConfigSchema);
+    expect(validate(w!.config), JSON.stringify(validate.errors)).toBe(true);
+    const fields = (w!.config as { preChat?: { fields?: { type: string }[] } }).preChat?.fields;
+    expect(fields?.map((f) => f.type)).toContain("department");
+    expect(await prisma.helpdeskBan.count(), "a demo seeds no ban").toBe(0);
+  });
 
   // Last in the file, because it empties the database the tests above describe.
   it("reproduces itself exactly from the same seed, and differs from another (AC3)", async () => {
