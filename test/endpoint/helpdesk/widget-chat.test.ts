@@ -1029,7 +1029,10 @@ describe("one recipient's daily count (#183 D3 review)", () => {
     try {
       const keys = await redis.keys("*helpdesk:mail:r:*");
       expect(keys.length, "a transcript must be counted for its recipient").toBeGreaterThan(0);
-      expect(keys.join(" ").toLowerCase()).not.toContain("digest.me");
+      expect(
+        keys.join(" ").toLowerCase(),
+        "a counter key must never hold the recipient's address",
+      ).not.toContain("digest.me");
       const digest = await recipientDigest("digest.me@example.test");
       expect(keys.some((key) => key.includes(digest))).toBe(true);
     } finally {

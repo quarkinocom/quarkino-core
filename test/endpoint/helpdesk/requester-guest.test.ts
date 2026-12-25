@@ -135,6 +135,20 @@ describe("POST /helpdesk/tickets — a guest opens a ticket", () => {
     expect(carried).not.toContain("evil.example");
   });
 
+  it("🔒 202 — past five helpdesk emails a day to one address the ticket still opens, with no email and no link (#183 D3 review)", async () => {
+    const email = `busy.${unique()}@example.test`;
+    for (let i = 0; i < 6; i += 1) {
+      const res = await openAsGuest({ email });
+      expect(res.statusCode, res.body).toBe(202);
+    }
+    expect(await prisma.helpdeskTicket.count(), "every request still opens its ticket").toBe(6);
+    expect(
+      mail.notify.mock.calls.filter(([event]) => event === "helpdesk.ticket_received"),
+      "one address must not receive more than five acknowledgements a day",
+    ).toHaveLength(5);
+    expect(await prisma.helpdeskGuestLink.count()).toBe(5);
+  });
+
   it("202 — the same answer whether or not the address has an account, and no account is linked", async () => {
     const account = await prisma.user.create({ data: { email: `known.${unique()}@example.test` } });
     const known = await openAsGuest({ email: account.email });
