@@ -155,7 +155,7 @@ describe("a chat notice's push, as sent (#183 D8)", () => {
     const [push] = pushes();
     const words = JSON.stringify(push!.rendered);
     expect(words, "the Persian copy was not used").toContain("پیام‌های خوانده‌نشدهٔ گفتگو: 1");
-    expect(words).not.toContain("پایان");
+    expect(words, "the Persian push carried the message past its bound").not.toContain("پایان");
     for (const m of Object.values(push!.rendered)) {
       expect([...(m.body ?? m.text ?? "")].length).toBeLessThanOrEqual(PUSH_PREVIEW_CHARS);
     }

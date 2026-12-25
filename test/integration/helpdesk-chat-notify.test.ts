@@ -231,7 +231,10 @@ describe("the agent serving a chat, of the visitor's messages (D-011 §7.3)", ()
     // A sixth, inside the window: not told now, and not lost.
     await visitorWrites(c, user.id, "line 6");
     const t1 = t0 + 5_000;
-    expect(await runChatJobs(t1)).toEqual([{ sent: [], reason: "deferred" }]);
+    expect(
+      await runChatJobs(t1),
+      "a second notice to one person on one chat inside its 30 s window",
+    ).toEqual([{ sent: [], reason: "deferred" }]);
     expect(sent(VISITOR_MESSAGE), "a second notice inside the window").toHaveLength(1);
     const [later] = await jobsOf();
     const until = t0 + CHAT_NOTICE_WINDOW_MS;
@@ -314,9 +317,10 @@ describe("a chat assigned (D-011 §7.3)", () => {
 
     // The assignment opened the agent's window: a message a moment later waits.
     await visitorWrites(c, user.id);
-    expect(await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS)).toEqual([
-      { sent: [], reason: "deferred" },
-    ]);
+    expect(
+      await runChatJobs(Date.now() + CHAT_NOTICE_DELAY_MS),
+      "a message right after the assignment buzzed the agent again inside the window",
+    ).toEqual([{ sent: [], reason: "deferred" }]);
 
     const other = await world({ served: false });
     notifyCalls.length = 0;
