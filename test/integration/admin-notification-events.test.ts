@@ -249,8 +249,9 @@ describe("admin notification events (M11 T11.2)", () => {
       payload: { audience: "USER", channelId: channel.id, isEnabled: true },
     });
     expect(ok.statusCode).toBe(200);
+    // The event has a route per channel, so the row read back names the one that was bound.
     const row = await prisma.notificationEventChannel.findFirst({
-      where: { eventKey: "order.confirmation", audience: "USER" },
+      where: { eventKey: "order.confirmation", audience: "USER", channelKind: "email" },
     });
     expect(row?.channelId).toBe(channel.id);
 

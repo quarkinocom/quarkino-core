@@ -21,6 +21,7 @@ import { reportEvents } from "../../services/notifications/events/report.events.
 import { timelineEvents } from "../../services/notifications/events/timeline.events.js";
 import { HTTP_NOT_FOUND } from "./public/not-found.js";
 import { ACCOUNT_PROVISION, ADDRESS_PROVED, SIGN_IN_COMPLETE } from "./public/accounts.js";
+import { ACCOUNT_STANDING_CHANGE } from "./public/account-standing.js";
 import { MARKETING_CONSENT } from "./public/marketing-consent.js";
 import { noConsentRecord } from "../../services/notifications/consent.js";
 import { FORM_STORE } from "./public/form-store.js";
@@ -127,6 +128,9 @@ export const KERNEL_DOMAIN = {
     ACCOUNT_PROVISION,
     SIGN_IN_COMPLETE,
     ADDRESS_PROVED,
+    // #251: an account about to be deactivated, reactivated or erased, which
+    // engagement wraps to refresh the pages that showed its posts.
+    ACCOUNT_STANDING_CHANGE,
   ],
   // M76 T76.3: the facts the kernel states, for a module to react to after the commit.
   // M81 T81.12: and that two accounts became one. #182 C7: and that a form

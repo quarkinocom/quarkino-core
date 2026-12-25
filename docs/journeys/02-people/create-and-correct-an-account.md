@@ -232,7 +232,7 @@ default.
    (`src/services/user/admin-user.service.ts`). The number is still in force at once, with no code sent
    to it, and the person's activity feed does not list the change
    (`src/services/security/activity-feed.service.ts`, no label for `user.phone_change`).
-2. **Partly fixed (F-069):** `updateUserForAdmin` passes the phone to `updateUserProfile` only when it moves, and `updateUserProfile` then clears `phoneVerifiedAt`. The customer import does not: its `apply` (`src/services/import/definitions/customers.import.ts`) writes a new `phone` with `tx.user.update` and keeps the old verified mark.
+2. **Fixed (F-069, #253):** `updateUserForAdmin` passes the phone to `updateUserProfile` only when it moves, and `updateUserProfile` then clears `phoneVerifiedAt`. The customer import's `apply` (`src/services/import/definitions/customers.import.ts`) clears it too, in the same write as a number that moves.
 3. **Fixed (F-281):** `updateUserForAdmin` maps a unique violation by the index it lost at: a unique
    profile field is `409 profile_field.value_taken`, only the phone column is `account.phone_in_use`
    (`src/services/user/admin-user.service.ts`, `src/services/user/profile-fields/values.ts`).

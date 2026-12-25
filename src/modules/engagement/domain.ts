@@ -12,6 +12,7 @@ import { engagementFormStore } from "../../services/form/form-store.js";
 import { ENGAGEMENT_TRANSLATABLES } from "../../services/form/form.translatables.js";
 import { FORM_RECIPE_KINDS, FORM_RECIPE_RECORDS } from "../../services/form/recipe-kinds.js";
 import { UGC_RECIPE_KINDS, UGC_RECIPE_RECORDS } from "../../services/ugc/recipe-kinds.js";
+import { pagesFollowTheAuthor } from "../../services/ugc/author-pages.decorator.js";
 
 /** Engagement's domain registries (M72 T72.3): forms, the newsletter, cases and posts. */
 export const ENGAGEMENT_DOMAIN = {
@@ -41,6 +42,9 @@ export const ENGAGEMENT_DOMAIN = {
   accountMergeSteps: ENGAGEMENT_MERGE_STEPS,
   // Who has written to an organisation.
   personRelations: ENGAGEMENT_PERSON_RELATIONS,
+  // #251: the pages that showed an account's posts, refreshed when the
+  // account is deactivated, reactivated or erased.
+  decorators: [pagesFollowTheAuthor],
   // M76 D76.9: a recipe's form fields, forms and posts, and how a recipe's
   // rows of each are taken back.
   recipeStepKinds: [...FORM_RECIPE_KINDS, ...UGC_RECIPE_KINDS],

@@ -104,7 +104,7 @@ last is not.
 | 1. React                | handles an event after its transaction committed, and cannot change it (`eventHandlers`) | `kernel.user.registered`, `kernel.user.absorbed`, `kernel.form.submitted`, `kernel.setting.changed`, `content.entry.published`, `content.entry.unpublished`, `content.entry.deleted`, `content.entry.updated`, `content.collection.changed`, `content.taxonomy.changed`, `content.term.changed`, `content.menu.changed`, `wallet.entry.appended`, `wallet.hold.expired`, `commerce.order.placed`, `commerce.order.stateChanged`, `commerce.campaign.changed`, `commerce.price.changed`, `engagement.form.submitted`, `engagement.review.moderated` |
 | 2. Adjust a value       | contributes a pure, ordered value filter (`valueFilters`)                                | `content.entry.beforePublish`, `commerce.price.adjust`, `commerce.cartLine.validate`                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 3. Answer instead       | contributes an implementation the owner may choose (`strategies`)                        | `kernel.notifications.consent`, `kernel.references.forms`, `kernel.references.orders`, `kernel.media.privateFileDoors`, `content.search.provider`, `wallet.ledger.entryKind`, `wallet.topUp.receiptProvider`, `payments.payable.kind`, `commerce.order.lineKind`                                                                                                                                                                                                                                                                                   |
-| 4. Wrap a call          | contributes a decorator that calls what it wraps (`decorators`)                          | `kernel.http.notFound`, `kernel.settings.invalidate`, `kernel.account.provision`, `kernel.auth.signIn`, `kernel.account.addressProved`, `content.search.run`, `content.entry.afterSave`, `content.entry.readVariants`, `wallet.transfer.conversionFee`, `wallet.charge.guard`, `wallet.provision.plan`, `wallet.topUp.payment`, `wallet.deposit.payments`, `payments.gateway.unrecorded`                                                                                                                                                           |
+| 4. Wrap a call          | contributes a decorator that calls what it wraps (`decorators`)                          | `kernel.http.notFound`, `kernel.settings.invalidate`, `kernel.account.provision`, `kernel.auth.signIn`, `kernel.account.addressProved`, `kernel.account.standingChange`, `content.search.run`, `content.entry.afterSave`, `content.entry.readVariants`, `wallet.transfer.conversionFee`, `wallet.charge.guard`, `wallet.provision.plan`, `wallet.topUp.payment`, `wallet.deposit.payments`, `payments.gateway.unrecorded`                                                                                                                          |
 | 5. Intercept or replace | changes a call's arguments or answers in its place                                       | not offered: no call is declared replaceable                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 ## The catalogue
@@ -229,6 +229,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `kernel.account.provision`            | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`            |
 | `kernel.auth.signIn`                  | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`            |
 | `kernel.account.addressProved`        | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`            |
+| `kernel.account.standingChange`       | decoratable | kernel     | experimental | 1.0.0 | `test/contract/account-points.test.ts`            |
 | `content.search.run`                  | decoratable | content    | experimental | 1.0.0 | `test/contract/strategy-slots.test.ts`            |
 | `content.entry.afterSave`             | decoratable | content    | experimental | 1.0.0 | `test/contract/entry-points.test.ts`              |
 | `content.entry.readVariants`          | decoratable | content    | experimental | 1.0.0 | `test/contract/entry-points.test.ts`              |
@@ -743,6 +744,7 @@ No entries yet.
 | `kernel.account.provision`      | kernel   |
 | `kernel.auth.signIn`            | kernel   |
 | `kernel.account.addressProved`  | kernel   |
+| `kernel.account.standingChange` | kernel   |
 | `content.search.run`            | content  |
 | `content.entry.afterSave`       | content  |
 | `content.entry.readVariants`    | content  |
@@ -755,20 +757,21 @@ No entries yet.
 
 ## `decorators`
 
-| Key                                             | Owner    |
-| ----------------------------------------------- | -------- |
-| `content.redirects`                             | content  |
-| `content.sitemap-address`                       | content  |
-| `content.visit-merge`                           | content  |
-| `wallet.new-accounts`                           | wallet   |
-| `payments.wallet-top-up-payment`                | payments |
-| `payments.wallet-deposit-payments`              | payments |
-| `payments.deposit-takes-gateway-refund`         | payments |
-| `commerce.entry-availability`                   | commerce |
-| `commerce.product-variants`                     | commerce |
-| `commerce.wallet-conversion-fee`                | commerce |
-| `commerce.order-takes-unrecorded-gateway-event` | commerce |
-| `commerce.guest-orders`                         | commerce |
+| Key                                             | Owner      |
+| ----------------------------------------------- | ---------- |
+| `content.redirects`                             | content    |
+| `content.sitemap-address`                       | content    |
+| `content.visit-merge`                           | content    |
+| `wallet.new-accounts`                           | wallet     |
+| `payments.wallet-top-up-payment`                | payments   |
+| `payments.wallet-deposit-payments`              | payments   |
+| `payments.deposit-takes-gateway-refund`         | payments   |
+| `commerce.entry-availability`                   | commerce   |
+| `commerce.product-variants`                     | commerce   |
+| `commerce.wallet-conversion-fee`                | commerce   |
+| `commerce.order-takes-unrecorded-gateway-event` | commerce   |
+| `commerce.guest-orders`                         | commerce   |
+| `ugc.author-pages`                              | engagement |
 
 ## `fieldOptionSources`
 

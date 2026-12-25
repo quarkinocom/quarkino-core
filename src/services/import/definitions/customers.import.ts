@@ -512,10 +512,16 @@ export const customersImport = defineImporter(
           ) && JSON.stringify(merged) === JSON.stringify(stored);
         if (same) return { action: "skip", recordId: existing.id, model: "User" };
 
+        // #253: the verified mark said the owner proved they hold the number. A
+        // file that moves the account to another number proves nothing about it,
+        // and a verified number is a way in and a way to step up, so the mark goes
+        // in the same write as the number.
+        const movesPhone = wanted.phone !== undefined && wanted.phone !== (current.phone ?? "");
         await context.tx.user.update({
           where: { id: existing.id },
           data: {
             ...wanted,
+            ...(movesPhone ? { phoneVerifiedAt: null } : {}),
             ...(hasProfile ? { metadata: merged as Prisma.InputJsonValue } : {}),
           },
         });

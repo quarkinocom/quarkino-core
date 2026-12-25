@@ -9766,3 +9766,32 @@ The events, their payloads and when each is stated: [`docs/webhooks.md`](webhook
 | Surface                                                  | Change    | Detail                                                                                                                                                                                                                                                                                                                                                                                     |
 | -------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `DELETE /admin/users/{id}` and every erasure of a person | behaviour | A record found by an address (a guest's form lead, newsletter subscription, waitlist place, download grant, helpdesk guest link, a code or delivery sent to it) is erased with the account only when `emailVerifiedAt` is set, as the data copy already reads it (F-089). An unproved address erases nobody else's records. The account's own rows, found by its id, are erased as before. |
+
+### Behaviour: a role handed out in an organisation asks for its capabilities (#249, F-026)
+
+| Surface                                                         | Change    | Detail                                                                                                                                         |
+| --------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/organizations/{id}/members/{userId}` `{ roleId }` | behaviour | Now also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability the actor does not hold; the rank alone let it through |
+| `POST /admin/organizations/{id}/invitations` `{ roleId }`       | behaviour | The same refusal at the mint; no invitation is created                                                                                         |
+
+### Behaviour: an organisation's last administrator is counted without the dated ones (#250, F-029)
+
+| Surface                                             | Change    | Detail                                                                                                                                                   |
+| --------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/organizations/{id}/members/{userId}`  | behaviour | 409 `organization.would_leave_no_administrator` now also when the other administrators all have an end date; the count and the write are one locked step |
+| `DELETE /admin/organizations/{id}/members/{userId}` | behaviour | The same                                                                                                                                                 |
+
+### Behaviour: a phone the customers import changes is no longer verified (#253, F-069)
+
+| Surface                                                  | Change    | Detail                                                                                                      |
+| -------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
+| `POST /admin/imports/` with `people.customers`, at apply | behaviour | A row that moves an account's `phone` clears `phoneVerifiedAt` in the same write; an unchanged one keeps it |
+
+### Behaviour: an inactive author's comments and reviews are not public (#251, F-067)
+
+| Surface                                                                      | Change    | Detail                                                                                                                                               |
+| ---------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /content/{typeKey}/{slug}/reviews`                                      | behaviour | Leaves out a review whose account is deactivated or deleted, from `items`, `total` and `summary` (average, count, breakdown); a guest's review stays |
+| `GET /content/{typeKey}/{slug}/comments`                                     | behaviour | The same for comments and the replies under them, and `total`                                                                                        |
+| `GET /content/{typeKey}/{slug}/page`                                         | behaviour | `ugc.reviews` and `ugc.comments.count` count the same posts; the cached page is recomputed when an author is deactivated, reactivated or erased      |
+| `POST /admin/users/{id}/deactivate`, `/activate`, `DELETE /admin/users/{id}` | behaviour | Also refresh the cached pages that counted the account's posts                                                                                       |
