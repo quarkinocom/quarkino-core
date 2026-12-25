@@ -253,6 +253,54 @@ describe("what a desk message event says of its author (#182 T1)", () => {
   });
 });
 
+describe("what a desk message event says of its files", () => {
+  it("desk.message — the files as the desk's REST read lists them, through the layer's own schema; an infected one never", async () => {
+    const { requester, c } = await world();
+    const { message } = await fromRequester(c.id, requester.id, "see the receipt");
+    const asset = (scanStatus: "CLEAN" | "PENDING" | "INFECTED", name: string) =>
+      prisma.asset.create({
+        data: {
+          organizationId: c.organizationId,
+          kind: "RAW",
+          storageKey: `media/rt-${clientId()}.pdf`,
+          mimeType: "application/pdf",
+          sizeBytes: 8,
+          originalName: name,
+          checksum: clientId().replace(/-/g, "").padEnd(64, "0"),
+          isPrivate: true,
+          scanStatus,
+        },
+      });
+    const files = [
+      await asset("CLEAN", "receipt.pdf"),
+      await asset("PENDING", "photo.pdf"),
+      await asset("INFECTED", "bad.pdf"),
+    ];
+    await prisma.attachment.createMany({
+      data: files.map((file, sortOrder) => ({
+        ownerType: "helpdesk_message",
+        group: "files",
+        ownerId: message.id,
+        assetId: file.id,
+        sortOrder,
+      })),
+    });
+    // Said again with its files: an event the desk's schema refused would not be in the log.
+    expect(await publishMessage(message)).toBe("published");
+    const said = (await logOf(deskTopic(c.id))).filter((e) => e.name === "message").at(-1);
+    expect((said!.data as { attachments: unknown }).attachments).toEqual([
+      {
+        id: files[0]!.id,
+        name: "receipt.pdf",
+        size: 8,
+        mime: "application/pdf",
+        state: "available",
+      },
+      { id: files[1]!.id, name: "photo.pdf", size: 8, mime: "application/pdf", state: "pending" },
+    ]);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Audiences
 // ---------------------------------------------------------------------------
