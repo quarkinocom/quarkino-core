@@ -146,7 +146,7 @@ const BY_EXEMPTION: Record<string, Row> = {
     control: "access-check",
     via: ["findVisibleConversation", "insertOnBehalfConversation"],
     reason:
-      "the files of the one public message the publisher says on its conversation's thread (#182 C9): a message of the conversation the operator reached through `findVisibleConversation`, or of the one `insertOnBehalfConversation` made in the acting organisation.",
+      "the files of the one public message the publisher says on its conversation's thread (#182 C9), and of the messages the desk reads or writes back: messages of the conversation the operator reached through `findVisibleConversation`, or of the one `insertOnBehalfConversation` made in the acting organisation.",
   },
   "automation.repository.ts → spendByCurrencySince": {
     control: "instance-wide",

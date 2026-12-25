@@ -158,12 +158,17 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "or their guest link, and an attachment is keyed by its message. Joining the asset's " +
     "organisation again would narrow nothing the message has not. The realtime publisher (#182 " +
     "C9) reads the files of the one public message it is about to say on its own conversation's " +
-    "thread, found by `findPublicMessage` in that conversation.",
+    "thread, found by `findPublicMessage` in that conversation. The desk reads the files of the " +
+    "messages it has just read on a conversation reached through `findVisibleConversation` " +
+    "(the thread, a write's answer, the desk's realtime event).",
   "src/repositories/helpdesk/attachment.repository.ts → findMessagesCarryingAsset":
     "the helpdesk's door to a private file (#182 C6): every message that carries one asset, " +
     "with its conversation's requester and organisation, so the door can compare them with the " +
     "reader it was asked about. It answers yes or no to the media layer, never a row to a " +
-    "person, and `requester-attachments.test.ts` proves another requester's file is a 404.",
+    "person, and `requester-attachments.test.ts` proves another requester's file is a 404. An " +
+    "operator reader is answered by the conversation its link names, rebuilt through " +
+    "`operatorScopeIn` and `findVisibleConversation`; `conversation-attachment-link.test.ts` " +
+    "proves another conversation's and another organisation's file are 404s.",
   "src/repositories/helpdesk/message.repository.ts → findUnpublishedMessages":
     "the republish sweep (#182 C3), a worker job that acts for no organisation: it takes every " +
     "message whose realtime publish has not gone out, in every organisation, oldest first, and " +

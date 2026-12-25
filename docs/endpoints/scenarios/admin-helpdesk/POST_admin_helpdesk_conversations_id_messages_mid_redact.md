@@ -35,3 +35,5 @@ Redaction is irreversible: the update is conditional on `redactedAt IS NULL`, so
 | S10 | a signed-in customer's message                                            | 200; `author: null`, no account name in the answer (#182 T1)                             | pii        |
 
 **Not applicable.** `pii`: the answer carries no text by construction. `locale`, `list`, `ratelimit`: none.
+
+**The files stay, which is a known gap.** The answer carries `attachments`, the desk's shape. A redaction takes the body and leaves the files, listed and openable for the desk and for the requester alike. D-011's architecture says a redaction unlinks them (§4.5), and `redactMessageBody` does not. That is open, and no test here pins either behaviour.
