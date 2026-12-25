@@ -111,6 +111,16 @@ const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/r
  * products match. This instance's two pieces are in no collection, so the
  * re-capture adds `collections: []` and `total: 2` (the list's own total) to
  * that one surface; every other byte is the same.
+ *
+ * **The catalogue and content reads re-captured: key order and two tokens,
+ * nothing else.** The public reads now mark every key they always send as
+ * required (the product card, `Price`, the facets, `PublicEntry`), and a
+ * required key is serialised first, in the order the list names it. So keys
+ * change places inside those objects, and on a product's page `publishedAt` now
+ * comes before `updatedAt`: the two instants are met in the other order and
+ * swap their `<ts:n>` tokens. Compared with keys sorted and the tokens
+ * normalised, the old and new fixture are equal, and the old tokens map one to
+ * one onto the new in every surface. No value moved.
  */
 
 const FIXTURE = fileURLToPath(
