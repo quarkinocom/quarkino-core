@@ -1135,7 +1135,10 @@ Teams tab listing the organisation's teams, each opening these settings, and the
 tab of a team's page (`helpdesk:configure`). The item asks `helpdesk_settings.list`, so a configurer
 who works no queue (no `engagement.helpdesk`) still reaches it. The team list is
 `GET /admin/departments`, which asks `departments.list`: hide the Teams tab without it (no helpdesk
-route lists teams yet). The routing strategy, a picker of
+route lists teams yet). **Rights:** `helpdesk_settings.list` for the item and the widgets; listing
+the teams needs `departments.list`; choosing an operator to set a limit uses the picker
+(`GET /admin/helpdesk/operators`), which needs `helpdesk:work`. The organisation's admin holds all
+three. The routing strategy, a picker of
 `strategies` from `GET /admin/helpdesk/departments/{id}/settings`, saved with
 `PUT …/settings { routingStrategy }`. Explain each: `manual` (agents claim), `round_robin` (the
 available member assigned longest ago), `least_loaded` (the one with the fewest open conversations).
