@@ -821,8 +821,9 @@ A live chat (#183 D6), shown when the conversation's `session` is not null:
   another. The answer is `{ transfer }`, not the conversation: after a transfer to a team the
   operator is not on, close the conversation's tab (the next read would be a 404).
 - **Convert to ticket**: `POST …/convert-to-ticket { subject, priority? }` → 201, the conversation
-  with its ticket. Offer it on a chat with no ticket, ended or not; afterwards the ticket's fields
-  replace the chat controls. A 409 `helpdesk.ticket_exists` means somebody converted it first.
+  with its ticket. Offer it on a chat with no ticket, ended or not; while the chat is live, to the
+  operator serving it or a lead (`helpdesk:assign`), as the end (a 409 `helpdesk.not_assigned_to_you`
+  otherwise); afterwards the ticket's fields replace the chat controls. A 409 `helpdesk.ticket_exists` means somebody converted it first.
 
 **Live** (#182 C9, [realtime.md](../realtime.md#the-helpdesk)): subscribe on `/ws` to
 `helpdesk.desk:<conversationId>` while a conversation is open, `helpdesk.queue:<departmentId>` (or
