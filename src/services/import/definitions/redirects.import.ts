@@ -285,6 +285,7 @@ export const redirectsImport = defineImporter(
     // A WRITE permission, never the exporter's `links.export`. A redirect decides
     // where a visitor is SENT, which is the open-redirect surface.
     permission: "links.edit",
+    instanceOnly: true,
     model: "Redirect",
     // `targetKind` and `hitCount` are COMPUTED on the exporter, so `define.ts`
     // refuses this importer at module load unless they are here. `provenance` is

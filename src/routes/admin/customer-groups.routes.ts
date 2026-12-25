@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { instanceOnly } from "../../plugins/instance-guard.js";
+import { instanceOnly, instanceWrite } from "../../plugins/instance-guard.js";
 import {
   createCustomerGroupForAdmin,
   createPriceListForAdmin,
@@ -60,7 +60,7 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
   // The split the file already made, in the new vocabulary: a segment and its
   // price lists are shop configuration; putting a PERSON into one is a customer
   // record change.
-  const settings = fastify.requirePermission("customer_groups.edit", "admin/commerce/groups");
+  const settings = instanceWrite(fastify, "customer_groups.edit", "admin/commerce/groups");
   const users = [
     fastify.requirePermission("users.edit", "admin/commerce/users/:id/groups"),
     instanceOnly("users.edit", "user.instance_only"),

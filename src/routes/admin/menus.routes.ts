@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deleteItemHandler,
   deleteMenuHandler,
@@ -61,9 +62,9 @@ export default function adminMenuRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("menus.list", "menus.list");
   const can_view = fastify.requirePermission("menus.view", "menus.view");
-  const can_create = fastify.requirePermission("menus.create", "menus.create");
-  const can_edit = fastify.requirePermission("menus.edit", "menus.edit");
-  const can_destroy = fastify.requirePermission("menus.destroy", "menus.destroy");
+  const can_create = instanceWrite(fastify, "menus.create", "menus.create");
+  const can_edit = instanceWrite(fastify, "menus.edit", "menus.edit");
+  const can_destroy = instanceWrite(fastify, "menus.destroy", "menus.destroy");
 
   const tag = "admin-menus";
   const sec = [{ cookieAuth: [] }];

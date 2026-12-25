@@ -547,6 +547,7 @@ export const divisionsImport = defineImporter(
     // Creating places, which is what a file mostly does. An operator trusted to
     // add a town by hand may add a spreadsheet of them; a pack is its own right.
     permission: "divisions.create",
+    instanceOnly: true,
     readOnly: [],
     // An all-or-nothing apply keeps every place it renames or keys locked
     // until its last row, and an address save checks its place's row: past

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import {
   getFailedJobs,
   getQueues,
@@ -352,7 +353,7 @@ export default function adminSystemRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { queue: string; jobId: string } }>(
     "/queues/:queue/failed/:jobId/retry",
     {
-      onRequest: guard,
+      onRequest: [guard, instanceOnly("instance:manage", "organization.instance_only")],
       schema: {
         tags: ["admin-system"],
         "x-stability": "experimental",

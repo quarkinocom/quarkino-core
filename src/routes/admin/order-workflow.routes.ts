@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deleteOrderStateRoute,
   deleteOrderTransitionRoute,
@@ -32,7 +33,7 @@ export default function adminOrderWorkflowRoutes(fastify: FastifyInstance) {
   const tag = "admin-order-workflow";
   const sec = [{ cookieAuth: [] }];
   const editing = {
-    onRequest: fastify.requirePermission("order_workflow.config", "PUT /admin/order-workflow/*"),
+    onRequest: instanceWrite(fastify, "order_workflow.config", "PUT /admin/order-workflow/*"),
   };
 
   fastify.get(

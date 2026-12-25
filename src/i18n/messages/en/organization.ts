@@ -23,6 +23,8 @@ export const enOrganization: Readonly<Record<string, string>> = {
   "organization.invitation_organization_inactive": "That organization is not active.",
   "organization.invitation_membership_suspended":
     "Your membership of that organization is suspended. One of its administrators can reactivate it.",
+  "organization.instance_only":
+    "This is shared by every organisation. Act in the instance's own organisation to change it.",
   "organization.platform_admin_required": "Only a platform administrator may do that.",
   "organization.storefront_key_not_found": "Storefront key not found.",
   "organization.form_store_unavailable":

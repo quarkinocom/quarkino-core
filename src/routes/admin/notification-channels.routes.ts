@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deleteChannelHandler,
   deleteChannelPattern,
@@ -39,10 +40,10 @@ export default function adminNotificationChannelRoutes(fastify: FastifyInstance)
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("notifications.list", "notifications.list");
   const can_view = fastify.requirePermission("notifications.view", "notifications.view");
-  const can_create = fastify.requirePermission("notifications.create", "notifications.create");
-  const can_edit = fastify.requirePermission("notifications.edit", "notifications.edit");
-  const can_destroy = fastify.requirePermission("notifications.destroy", "notifications.destroy");
-  const can_process = fastify.requirePermission("notifications.process", "notifications.process");
+  const can_create = instanceWrite(fastify, "notifications.create", "notifications.create");
+  const can_edit = instanceWrite(fastify, "notifications.edit", "notifications.edit");
+  const can_destroy = instanceWrite(fastify, "notifications.destroy", "notifications.destroy");
+  const can_process = instanceWrite(fastify, "notifications.process", "notifications.process");
 
   const tag = "admin-notifications";
   const sec = [{ cookieAuth: [] }];

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deleteMethodHandler,
   deleteRateHandler,
@@ -139,9 +140,9 @@ type SlotId = { slotId: string };
 export default function adminShippingRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("shipping.list", "shipping.list");
-  const can_create = fastify.requirePermission("shipping.create", "shipping.create");
-  const can_edit = fastify.requirePermission("shipping.edit", "shipping.edit");
-  const can_destroy = fastify.requirePermission("shipping.destroy", "shipping.destroy");
+  const can_create = instanceWrite(fastify, "shipping.create", "shipping.create");
+  const can_edit = instanceWrite(fastify, "shipping.edit", "shipping.edit");
+  const can_destroy = instanceWrite(fastify, "shipping.destroy", "shipping.destroy");
   const can_view = fastify.requirePermission("shipping.view", "shipping.view");
 
   const tag = "admin-shipping";
