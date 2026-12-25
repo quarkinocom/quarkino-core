@@ -1,0 +1,140 @@
+name: Performance comparison
+
+# Is this commit slower than the last release? Paired, not absolute: a hosted
+# runner's milliseconds cannot be compared with the records in
+# `docs/endpoints/perf/`, so this writes no record. It builds the base (by
+# default the newest `v*` tag the head contains) and the head side by side,
+# seeds ONE performance database through the head, and measures a short list of
+# endpoints (`scripts/perf/compare/endpoints.json`) on both, one server up at a
+# time, alternating which goes first. The verdict is `npm run perf:compare`'s
+# (`scripts/perf/compare/verdict.ts`); how to read it is in
+# `docs/performance-budget.md`, "The paired comparison on GitHub".
+#
+# By hand (`workflow_dispatch`) or weekly. Never on a pull request or in the
+# merge queue, and never a required check: a red run is a question to look at,
+# not a gate. No secrets: the instance's secrets are generated in the job.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "The ref to compare against (tag, branch or commit). Empty: the newest v* tag the head contains."
+        required: false
+        default: ""
+      rounds:
+        description: "Rounds; each measures every listed endpoint on both builds."
+        required: false
+        default: "6"
+  schedule:
+    - cron: "23 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: compare
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      CI: "true"
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quarkino_core_perf
+      REDIS_URL: redis://localhost:6379
+      MEDIA_STORAGE_MODE: in_process
+      MEDIA_LOCAL_ROOT: /tmp/perf-media
+      # Blank, so `dotenv` cannot fill them from `.env` with a bucket.
+      S3_ENDPOINT: ""
+      S3_REGION: ""
+      S3_BUCKET: ""
+      S3_ACCESS_KEY_ID: ""
+      S3_SECRET_ACCESS_KEY: ""
+      S3_PUBLIC_BASE_URL: ""
+      S3_UPLOAD_URL: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: head
+          fetch-depth: 0
+      - name: The base
+        working-directory: head
+        env:
+          BASE_INPUT: ${{ inputs.base }}
+          ROUNDS_INPUT: ${{ inputs.rounds }}
+        run: |
+          base="$BASE_INPUT"
+          [ -n "$base" ] || base=$(git describe --tags --abbrev=0 --match 'v*' HEAD)
+          base_sha=$(git rev-parse --verify "$base^{commit}")
+          head_sha=$(git rev-parse HEAD)
+          rounds="${ROUNDS_INPUT:-6}"
+          case "$rounds" in ''|*[!0-9]*) echo "::error::rounds must be a number"; exit 1 ;; esac
+          if [ "$base_sha" = "$head_sha" ]; then
+            echo "::notice::The base $base is the head's own commit: this is an A/A run, the head against itself."
+          fi
+          {
+            echo "BASE_LABEL=$base (${base_sha:0:8})"
+            echo "HEAD_LABEL=${GITHUB_REF_NAME} (${head_sha:0:8})"
+            echo "ROUNDS=$rounds"
+          } >> "$GITHUB_ENV"
+          git worktree add --detach ../base "$base_sha"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: head/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            head/package-lock.json
+            base/package-lock.json
+      - name: PostgreSQL and Redis
+        run: |
+          docker run -d --name pg -p 5432:5432 \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
+            mirror.gcr.io/library/postgres:17-alpine postgres -c shared_preload_libraries=pg_stat_statements \
+            -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          docker run -d --name redis -p 6379:6379 mirror.gcr.io/library/redis:7-alpine
+          for i in $(seq 60); do docker exec pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break; sleep 2; done
+          docker exec pg pg_isready -h 127.0.0.1 -U postgres
+      - name: Build both
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          for side in head base; do
+            echo "::group::$side"
+            (cd "$side" && npm ci --no-audit --no-fund && npx --no prisma generate && npm run build)
+            echo "::endgroup::"
+          done
+      - name: The instance's secrets, generated here and shared by both
+        working-directory: head
+        run: |
+          cp .env.example .env
+          npm run -s bootstrap:secrets
+          cp .env ../base/.env
+      - name: The performance database, through the head
+        working-directory: head
+        run: |
+          docker exec pg createdb -U postgres quarkino_core_perf
+          docker exec pg psql -q -U postgres -d quarkino_core_perf -c 'CREATE EXTENSION pg_stat_statements'
+          npx --no prisma migrate deploy
+          # The install prints a credential it shows once; keep it out of the log.
+          npm run -s prisma:seed > /tmp/install.log 2>&1 || {
+            grep -viE 'secret|token|password|key|save it' /tmp/install.log | tail -n 40; exit 1; }
+          npm run -s perf:seed -- --products 2000 --orders 6000 --member --back-office
+      - name: Compare
+        working-directory: head
+        run: |
+          npm run -s perf:compare -- --base-dir ../base --head-dir . \
+            --base-label "$BASE_LABEL" --head-label "$HEAD_LABEL" \
+            --rounds "$ROUNDS" --out ../perf-compare
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f perf-compare/summary.md ]; then cat perf-compare/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-compare
+          path: perf-compare/
+          if-no-files-found: ignore
+          retention-days: 30

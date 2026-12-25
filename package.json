@@ -92,6 +92,7 @@
     "dummy": "tsx scripts/dummy.ts",
     "demo": "tsx scripts/dummy.ts --demo",
     "perf:bench:all": "tsx scripts/perf/bench-all.ts",
+    "perf:compare": "tsx scripts/perf/compare/run.ts",
     "perf:serve": "NODE_ENV=production RATE_LIMIT_MAX=1000000 PERF_TARGET=dist node dist/server.js",
     "audit:bounds": "tsx scripts/contract-audit/bounds-baseline.ts",
     "audit:coupon-rules": "tsx scripts/audit/coupon-rule-configs.ts",
