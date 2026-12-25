@@ -46,6 +46,7 @@ import {
 import type { AdminUserDetail, AdminUserListResult } from "../../models/user/admin-user.types.js";
 import type { UpdateProfileBody } from "../../models/account/profile.types.js";
 import { provisionAccount } from "../auth/account-points.js";
+import { standingChanged, standingChanging } from "../account/standing.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { userListContract } from "../../models/user/admin-user.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
@@ -722,10 +723,14 @@ export async function deactivateUserForAdmin(
     throw new ConflictError({ messageKey: "user.no_self_deactivate" });
   }
   await assertOutranksEveryRoleOf(id, actorId);
+  // Their comments and reviews leave the public pages that showed them (#251).
+  const change = { userId: id, change: "deactivated" } as const;
+  const after = await standingChanging(change);
   throwForRefusal(await deactivateUserIfAllowed(id));
 
   // Kill live sessions so a disabled account can't keep acting via its refresh cookie.
   await revokeAllRefreshTokensForUser(id);
+  await standingChanged(after, change);
   return getUserForAdmin(id);
 }
 
@@ -740,7 +745,11 @@ export async function activateUserForAdmin(id: string, actorId: string): Promise
   const user = await findUserById(id);
   if (!user || user.deletedAt) throw new NotFoundError({ messageKey: "user.not_found" });
   await assertOutranksEveryRoleOf(id, actorId);
+  // …and come back (#251).
+  const change = { userId: id, change: "reactivated" } as const;
+  const after = await standingChanging(change);
   await setUserStatus(id, "ACTIVE");
+  await standingChanged(after, change);
   return getUserForAdmin(id);
 }
 
@@ -772,7 +781,12 @@ export async function deleteUserForAdmin(id: string, actorId: string): Promise<v
   // Outside the transaction either way, because storage is a network call.
   const keys = await storedExportKeys(id);
 
+  // The erasure deletes their posts, so what showed them is read BEFORE it and
+  // refreshed after the commit (#251).
+  const change = { userId: id, change: "erased" } as const;
+  const after = await standingChanging(change);
   throwForRefusal(await softDeleteUserIfAllowed(id));
+  await standingChanged(after, change);
 
   await removeStoredExports(id, keys);
 }

@@ -352,3 +352,77 @@ describe("kernel.account.addressProved — what follows an address being proved 
     expect(guestOrdersFollowTheAddress.target).toBe("kernel.account.addressProved");
   });
 });
+
+describe("kernel.account.standingChange — an account deactivated, reactivated or erased (#251)", () => {
+  it("is the kernel's, and engagement wraps it only where engagement is composed", async () => {
+    const { ACCOUNT_STANDING_CHANGE } = await import("../../src/modules/kernel/public/accounts.js");
+    const withEngagement = compose("content", "engagement");
+    expect(withEngagement.slot("decoratables").owned).toContainEqual({
+      owner: "kernel",
+      entry: ACCOUNT_STANDING_CHANGE,
+    });
+    expect(wrappers(withEngagement, ACCOUNT_STANDING_CHANGE.id)).toEqual([
+      "engagement:ugc.author-pages",
+    ]);
+    expect(wrappers(compose("content"), ACCOUNT_STANDING_CHANGE.id)).toEqual([]);
+  });
+
+  it("engagement's decorator calls what it wraps, and its answer calls what that answered", async () => {
+    const { pagesFollowTheAuthor } =
+      await import("../../src/services/ugc/author-pages.decorator.js");
+    const innerAfter = vi.fn(async () => {});
+    await assertDecoratorCallsInner(pagesFollowTheAuthor, {
+      args: [{ userId: "no-such-account", change: "deactivated" }],
+      returns: innerAfter,
+    });
+    const after = await pagesFollowTheAuthor.decorate(async () => innerAfter)({
+      userId: "no-such-account",
+      change: "erased",
+    });
+    await after();
+    expect(innerAfter).toHaveBeenCalledTimes(1);
+  });
+
+  it("a module's failure at either moment is logged, and the change stands", async () => {
+    const { ACCOUNT_STANDING_CHANGE } = await import("../../src/modules/kernel/public/accounts.js");
+    const { standingChanging, standingChanged } =
+      await import("../../src/services/account/standing.js");
+    const throwing = defineModule({
+      id: "standing_failing",
+      label: "Failing standing reaction",
+      description: "Wraps the standing point with a preparation that throws.",
+      contributes: {
+        decorators: [
+          defineDecorator(ACCOUNT_STANDING_CHANGE, {
+            key: "standing_failing.prepare",
+            order: 200,
+            decorate: (inner) => async (change) => {
+              await inner(change);
+              throw new Error("the module's store is unreachable");
+            },
+          }),
+        ],
+      },
+    });
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => undefined);
+    try {
+      const change = { userId: "u-3", change: "deactivated" } as const;
+      await runInComposition(composeSelection(selectModules([throwing]), undefined), async () => {
+        const after = await standingChanging(change);
+        await expect(after()).resolves.toBeUndefined();
+      });
+      await expect(
+        standingChanged(async () => {
+          throw new Error("the page cache is unreachable");
+        }, change),
+      ).resolves.toBeUndefined();
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(warn.mock.calls.map((c) => c[0])).toEqual([
+        expect.objectContaining({ userId: "u-3" }),
+        expect.objectContaining({ userId: "u-3" }),
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});

@@ -42,15 +42,27 @@ trail is built for, so a member's trail is never served to a guest. The entry it
 second time for the trail: the page has already decided it, and may be serving its teaser. Proved in
 `test/endpoint/public/breadcrumb-hidden-parent.test.ts`.
 
-| #   | Given / When                                                                                 | Then                                                                          | Class        |
-| --- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------ |
-| S18 | a published entry                                                                            | 200 with the entry composed                                                   | happy        |
-| S19 | a draft                                                                                      | 404 — a visitor does not get a composed draft                                 | notfound     |
-| S20 | 🔴 `?locale=fa` with no Persian translation                                                  | 404 with `Content-Language: fa`, through this route's own refusal — AC 1      | locale       |
-| S21 | 🔒 a page under a members-only parent, as a guest, then a member, then a guest again (F-653) | the page alone; the whole trail; the page alone, not the member's cached page | feature-gate |
+| #   | Given / When                                                                                 | Then                                                                                                                       | Class        |
+| --- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S18 | a published entry                                                                            | 200 with the entry composed                                                                                                | happy        |
+| S19 | a draft                                                                                      | 404 — a visitor does not get a composed draft                                                                              | notfound     |
+| S20 | 🔴 `?locale=fa` with no Persian translation                                                  | 404 with `Content-Language: fa`, through this route's own refusal — AC 1                                                   | locale       |
+| S21 | 🔒 a page under a members-only parent, as a guest, then a member, then a guest again (F-653) | the page alone; the whole trail; the page alone, not the member's cached page                                              | feature-gate |
+| S22 | 🔴 the page is read, then one author is deactivated, reactivated or erased (#251)            | `ugc.reviews` and `ugc.comments.count` follow at once: the change refreshes the pages of the entries the account posted on |
 
 **Not applicable:** `validation` (a type key and a slug), `round-trip` (read-only), `unauth` (the
 auth is optional and its absence is an ordinary read), `forbidden` (a gated block is omitted rather
 than refused — asserted where the entitlement fixture lives), `conflict`, `ownership`, `list`,
 `pii` (the entry projection's leak assertion is on the detail route), `ratelimit`
 (app default).
+
+## 🔴 S22 — the cached aggregate follows the author's account (#251)
+
+`ugc.reviews` and `ugc.comments.count` count only posts by a live account or a guest. The page records
+nothing about its authors. Instead, the kernel's deactivation, reactivation and erasure ask the modules
+before their write (`kernel.account.standingChange`), and engagement reads the entries that carry the
+account's approved public posts, by the account's index, and busts their pages after the commit, in
+batches of 50. For an erasure the entries are read before its posts are deleted. A cached page does
+not keep a deactivated author's stars, and an entry with ten thousand reviews does not index ten
+thousand authors. A merge needs nothing: it refuses an account that is not active and moves posts
+between two active accounts. Tests: `test/endpoint/ugc/ugc-inactive-authors.test.ts`.

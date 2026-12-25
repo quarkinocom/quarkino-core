@@ -1319,6 +1319,8 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "ugc-post.repository.ts → countApprovedComments": "public comments.",
   "ugc-post.repository.ts → ratingBreakdown": "the public rating summary.",
   "ugc-post.repository.ts → ratingSummary": "the public rating summary.",
+  "ugc-post.repository.ts → listEntryIdsWithPublicPostsBy":
+    "the entries whose public pages showed one account's posts, in every organisation it posted in, to refresh them when the account is deactivated, reactivated or erased (#251).",
   "ugc-post.repository.ts → listApprovedByUser": "a public profile's posts.",
   "ugc-post.repository.ts → countApprovedByUser":
     "how many of them there are — the count beside `listApprovedByUser`, added when the public " +

@@ -183,7 +183,12 @@ none, and the label is the key.
 secret. Changing a member's status, end date or removal is 403 unless the operator outranks the member's
 role there. An organisation's `key` and `status` are changed by a platform administrator only (403
 `organization.platform_admin_required`): show them read only to an organisation's own administrator.
-`status`, `expiresAt` and `roleId` of a member are written together or not at all.
+`status`, `expiresAt` and `roleId` of a member are written together or not at all. Giving a member a role,
+or inviting into one, is also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability
+the operator does not hold (`params.capabilities` names them): offer only roles within what they hold (#249).
+Removing, suspending, demoting or dating the organisation's last **undated** administrator is 409
+`organization.would_leave_no_administrator`, even while another holds the role until a date: an administrator
+with an end date does not count (#250). Say so beside an end date set on an administrator.
 
 **Teams** (`/admin/departments`, `departments:manage`, experimental) is a tab of the acting
 organisation: its departments by order, each with its member count; create (a lower snake case key,
@@ -605,7 +610,9 @@ key needs a member (400 `spec.group_requires_subfield`); a key takes `fieldSetKe
 
 **Nav** `people.users`. List with search and export; a page per person with roles, sessions, activity,
 addresses, orders by way of the orders list, wallet and groups. Deactivate, merge (`absorb`: cannot
-be undone), change email, impersonate. Deletion erases personal data: ask twice. Privacy
+be undone), change email, impersonate. Deletion erases personal data: ask twice.
+Deactivating takes the person's comments and reviews off the storefront, out of every count and average,
+until they are reactivated (#251): say so in the confirmation. Privacy
 requests (exports, postponed erasures, due and overdue) are in `GET /admin/privacy/requests`, read only,
 experimental. Outside identities are in the user's detail; an operator unlinks one and can never link one.
 
@@ -977,7 +984,8 @@ headers stay English, and a column's `key` joins the two (#20 D14).
 
 ### `imports`
 
-**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview.
+**Nav** `data.imports`. Template, upload, preview with a result per row, then apply. Never skip the preview. A customer row
+that changes a phone leaves that number unverified (#253): say so on the preview of such a row.
 A preview once the job started is 409 `transfer.import.preview.not_previewable`. Offer "download the
 refused rows": `GET /admin/imports/jobs/{id}/failures` answers the operator's own file, only the failed
 rows, with a column saying why (XLSX for a spreadsheet, CSV otherwise), to correct and upload again; 404

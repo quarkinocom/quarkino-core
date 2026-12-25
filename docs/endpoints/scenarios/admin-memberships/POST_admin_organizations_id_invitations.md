@@ -7,7 +7,7 @@ test: test/endpoint/admin/membership-endpoints.test.ts
 dependsOn: []
 settings: []
 i18n: per-locale
-notes: "🔴 `roleId` is checked for EXISTENCE only — the invitation carries any role on the instance (#978)."
+notes: "The role an invitation names is checked at the mint: rank (#978) and every capability it carries (#249)."
 ---
 
 # POST /admin/organizations/{id}/invitations — scenarios
@@ -16,14 +16,15 @@ notes: "🔴 `roleId` is checked for EXISTENCE only — the invitation carries a
 
 ## Scenarios
 
-| #   | class                            | actor              | expectation                                                          |
-| --- | -------------------------------- | ------------------ | -------------------------------------------------------------------- |
-| S1  | happy · round-trip · pii         | platform admin     | 201; what is stored is **the hash of what was sent**                 |
-| S2  | validation                       | platform admin     | 400 on an address that is not one, **and nothing is written**        |
-| S3  | notfound                         | platform admin     | 404 on a `roleId` that is not a role, **and nothing is written**     |
-| S4  | unauth                           | guest              | 401, **and nothing is written**                                      |
-| S5  | 🔴 happy, **and the defect**     | organisation admin | 201 — the invitation carries a role the inviter does not hold (#978) |
-| S6  | 🔴 forbidden · **skipped, #978** | organisation admin | 403 — and nothing is written                                         |
+| #   | class                    | actor              | expectation                                                                                                                        |
+| --- | ------------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy · round-trip · pii | platform admin     | 201; what is stored is **the hash of what was sent**                                                                               |
+| S2  | validation               | platform admin     | 400 on an address that is not one, **and nothing is written**                                                                      |
+| S3  | notfound                 | platform admin     | 404 on a `roleId` that is not a role, **and nothing is written**                                                                   |
+| S4  | unauth                   | guest              | 401, **and nothing is written**                                                                                                    |
+| S5  | forbidden                | organisation admin | 403 — a role the inviter does not outrank, **and nothing is written** (#978)                                                       |
+| S6  | happy                    | organisation admin | 201 — a role below them, within what they hold (#978)                                                                              |
+| S7  | forbidden                | organisation admin | 403 `role.cannot_grant_capability_you_lack` — a role below them carrying a capability they lack, **and nothing is written** (#249) |
 
 ## S1 asserts the hash is of THIS token, not merely that it differs
 
@@ -36,19 +37,13 @@ Sabotage D stored the token raw and reddened S1 — along with four other scenar
 looks the row up by `hashToken(token)`, so a raw store breaks acceptance entirely. The extra failures
 are the fixture depending on the property rather than the assertion being imprecise.
 
-## 🔴 S5 and S6 — the role is checked for existence and nothing else
+## S5 to S7 — the role is checked at the mint
 
-`assertRoleExists` is `findUnique({ where: { id: roleId }, select: { id: true } })`. The role's level
-and capabilities are never loaded, so no guard can read them, and neither `assertMayGrant` nor
-`assertOutranks` is called. An organisation administrator can therefore invite somebody into any role
-on the instance, and the invitee holds it on arrival with no prior standing.
-
-S5 measures it live. The two 403 baselines are load-bearing: without them, "the invitee reaches the
-settings surface" would be true of an invitee who could reach it anyway.
-
-S6 asserts the refusal #978 asks for and is skipped. It is kept **separate** from the member-role
-scenario in the sibling document because the defect has two call sites, and guarding one of them is
-the likely shape of a first attempt — a single skipped scenario would not say which half was done.
+An invitation is a role assignment with a delay on it: `acceptInvitation` writes its `roleId` onto the
+membership. `assertRoleGrantable` (`src/services/organization/invitation.service.ts`) therefore asks,
+before the token exists, both that the inviter outranks the role (`assertOutranks`, #978) and that they
+hold every capability it carries (`assertMayHandOutRole`, F-026, #249), globally or through their own
+role in this organisation. S6 is the control: a guard refusing every invitation would satisfy S5 and S7.
 
 ## Existing coverage, referenced rather than repeated
 
