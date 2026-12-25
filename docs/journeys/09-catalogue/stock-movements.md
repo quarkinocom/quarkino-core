@@ -7,6 +7,7 @@ decides what the reasons are called.
 
 ## Who, and what must be true first
 
+- **Making, changing or removing a reason is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Actors.** An operator with `inventory.view` to look (the locations included); `inventory.config` to record stock,
   move it between locations, set thresholds and edit reasons. The system: each sale, cancelled sale, claim, stocktake and import writes its own lines.
 - **Records.** A unit ([variants and units](variants-and-units.md)); an active reason; a default stock location, which

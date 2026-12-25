@@ -37,3 +37,19 @@ Eight migrations:
   where the buyer signs in with the basket they bought from.
 - An order an operator wrote before the upgrade and its customer paid online does not tie that person: they appear at
   the next thing they do themselves.
+
+**What every organisation shares.**
+
+What every organisation shares is changed by the instance's own operators only (#222). **An instance with one
+organisation is not affected.**
+
+In an instance with several, an operator whose role is inside one organisation can no longer change these, and gets
+403 `organization.instance_only`; they still read them:
+
+- **roles and what they hold.** Giving a member of their own organisation a role that exists is unchanged;
+- tax classes and rates, shipping, currencies, places, customer groups, price lists, campaigns, wallet top-up amounts;
+- redirects, menus, terms documents, profile fields, upload policies, labels;
+- features, notification channels, events, texts and reminders, the order workflow, stock reasons, service clients.
+
+Before upgrading, find who keeps these today. They need to act in the instance's own organisation, or to hold the
+capability for every organisation (`settings:manage@all_orgs`).

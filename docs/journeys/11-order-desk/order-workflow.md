@@ -4,6 +4,7 @@ The graph that every order moves along: the states, the allowed moves, and what 
 
 ## Who, and what must be true first
 
+- **Changing a state or a move is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Reading**: `order_workflow.view`. **Changing**: `order_workflow.config`, part of `settings:manage`.
 - Switch `checkout`. One graph for the whole instance, not one per organisation, though every organisation's orders walk it.
 - A graph exists from the first boot: the nine seeded states of the [README](README.md).
@@ -147,7 +148,7 @@ stateDiagram-v2
 6. No check of the version sent by the editor: last write wins silently. The number is already in the read.
 7. A full replace with permissive defaults (`customerVisible`, `allowAdmin` true) means an API caller who forgets a flag opens something. Decide: refuse an incomplete body.
 8. An orders count per state on the read would let the screen warn before the 409.
-9. One graph for all organisations: a holding company with two shops cannot have two processes. Decide whether that is intended and say so in the screen.
+9. One graph for all organisations: a holding company with two shops cannot have two processes. That is intended, and one of the shops can no longer change it for both (#222).
 
 ## Operations told here
 

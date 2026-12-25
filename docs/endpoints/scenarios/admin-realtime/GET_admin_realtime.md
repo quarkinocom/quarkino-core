@@ -29,6 +29,7 @@ last hour's events published, dropped (by why) and connections refused; then the
   does. `settings:manage` does not open it: the answer names hosts and process ids.
 - **Feature:** none. With `realtime` off it answers `enabled: false`, which is when somebody looks.
 - **Test:** `test/endpoint/admin/realtime.test.ts`
+- **Whose:** the instance's. An operator acting for one organisation is 403 `organization.instance_only` (#222), covered by `test/endpoint/_meta/instance-writes.test.ts`.
 
 Connections live in whichever API process the balancer chose, so no process can answer alone. Each
 writes a report of itself to Redis every ten seconds; this route reads them, drops what was not

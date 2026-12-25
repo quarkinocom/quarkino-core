@@ -269,6 +269,7 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         path: "/system/service-clients",
         capability: null,
         permission: "service_clients.list",
+        instanceOnly: "service_clients.list",
         order: 42,
       },
       {
@@ -289,6 +290,7 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         icon: "archive",
         path: "/system/retention",
         capability: "settings:manage",
+        instanceOnly: "settings:manage",
         order: 46,
       },
       {
@@ -299,6 +301,7 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         path: "/system/realtime",
         capability: null,
         permission: "realtime.view",
+        instanceOnly: "realtime.view",
         order: 48,
       },
       // Developer/owner tier only (M26). Gated by `instance:manage`, so the
@@ -312,6 +315,7 @@ export const kernelNavGroups: NavGroupDefinition[] = [
         icon: "settings",
         path: "/system/instance",
         capability: "instance:manage",
+        instanceOnly: "instance:manage",
         order: 50,
       },
       // The instance's languages (D-012 D): developer tier, like the instance.

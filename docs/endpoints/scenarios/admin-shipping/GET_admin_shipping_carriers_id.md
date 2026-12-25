@@ -13,6 +13,7 @@ notes: "Credentials masked to their field NAMES. `settings` is returned verbatim
 
 - **Tier:** 4 · **Auth:** admin (`shipping.view` ← `shipping:manage`)
 - **Test:** `test/endpoint/admin/shipping-carriers-and-methods.test.ts`
+- **Whose:** the instance's. An operator acting for one organisation is 403 `organization.instance_only` (#222), covered by `test/endpoint/_meta/instance-writes.test.ts`.
 
 ## The read is the same mapper as the list
 

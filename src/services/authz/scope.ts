@@ -13,7 +13,9 @@ import {
 // before matching it, and importing scope.ts there would close a cycle —
 // scope.ts already reads DEVELOPER_ONLY_KEYS from catalog.ts.
 export { parseGrant, ALL_ORGS_SUFFIX, type ParsedGrant, type Scope, type OrgScope };
+import { isCoreCapability } from "./capabilities.js";
 import { DEVELOPER_ONLY_KEYS } from "./catalog.js";
+import { expandAlias } from "./legacy-aliases.js";
 
 /**
  * The widest ORGANISATION reach this grant set gives for the permission.
@@ -21,8 +23,17 @@ import { DEVELOPER_ONLY_KEYS } from "./catalog.js";
  * Widest wins, as with {@link scopeFor}: holding both the plain grant and its
  * `:all_orgs` form means `all_orgs`. Never by wildcard for a developer-tier
  * resource, for the same reason record scope is not.
+ *
+ * A route that asks for a capability by name (`content:manage`) has no single
+ * permission to name here: it reaches as far as every permission the capability
+ * stands for does.
  */
 export function orgScopeFor(grants: Iterable<string>, wanted: string): OrgScope {
+  if (isCoreCapability(wanted)) {
+    const held = [...grants];
+    const reaches = (permission: string) => orgScopeFor(held, permission) === "all_orgs";
+    return expandAlias(wanted).every(reaches) ? "all_orgs" : "own_org";
+  }
   const resource = wanted.slice(0, wanted.lastIndexOf("."));
   const isDeveloperTier = DEVELOPER_ONLY_KEYS.has(resource);
   for (const raw of grants) {

@@ -4,6 +4,7 @@ What a message reads like: one text per event, kind, audience and language. The 
 
 ## Who, and what must be true first
 
+- **Writing, previewing, resetting or test-sending a text is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Operator** "System > Notifications", an event's "Text": `notifications.view` to read, `.edit` to save, `.create` to preview, to reset and to test-send.
 - The language is enabled on the instance.
 - For a test send: a verified email or phone, a registered device, an inbox, or a linked chat of their own, depending on the kind.

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceWrite } from "../../plugins/instance-guard.js";
 import {
   deleteUploadPolicyById,
   getUploadPolicies,
@@ -39,7 +40,7 @@ export default function adminUploadPolicyRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
   const can_list = fastify.requirePermission("media.list", "media.list");
   const can_view = fastify.requirePermission("media.view", "media.view");
-  const can_config = fastify.requirePermission("media.config", "media.config");
+  const can_config = instanceWrite(fastify, "media.config", "media.config");
 
   fastify.get<{ Querystring: ListQueryInput }>(
     "/",

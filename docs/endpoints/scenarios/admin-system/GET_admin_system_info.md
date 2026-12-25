@@ -21,6 +21,7 @@ feature keys it brings (IDEA-70.1, #1169).
 
 - **Tier:** developer (`instance:manage`, D74.7). `super_admin` never holds it.
 - **Test:** `test/endpoint/admin/system-info.test.ts`
+- **Whose:** the instance's. An operator acting for one organisation is 403 `organization.instance_only` (#222), covered by `test/endpoint/_meta/instance-writes.test.ts`.
 
 The version comes from the image (`QUARKINO_VERSION`, `QUARKINO_COMMIT`, `QUARKINO_BUILD_DATE`, baked by
 the `Dockerfile` from `scripts/release/image.ts`'s build args), read in one place, `src/version.ts`. A

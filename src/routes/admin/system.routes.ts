@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import {
   getFailedJobs,
   getQueues,
@@ -53,7 +54,10 @@ const failedJobSchema = {
 
 export default function adminSystemRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
-  const guard = fastify.requireCapability("instance:manage");
+  const guard = [
+    fastify.requireCapability("instance:manage"),
+    instanceOnly("instance:manage", "organization.instance_only"),
+  ];
 
   fastify.get(
     "/info",

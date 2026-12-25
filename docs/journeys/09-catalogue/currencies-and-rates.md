@@ -6,6 +6,7 @@ those numbers mean.
 
 ## Who, and what must be true first
 
+- **Adding or changing a currency or a rate is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Actors.** An operator with `currencies.list`, `.view`, `.create`, `.edit`. Recording a rate is `currencies.create`.
   `settings:manage` holds all of them. The system, every six hours.
 - **Scope.** The kernel's: there even with commerce off, and one set for every organisation.

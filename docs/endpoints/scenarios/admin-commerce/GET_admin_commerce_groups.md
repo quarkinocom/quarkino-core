@@ -13,6 +13,7 @@ notes: "Guarded by `customer_groups.edit` — a WRITE permission on a read. Iner
 
 - **Auth:** admin · **Permission:** `customer_groups.edit`
 - **Test:** `test/endpoint/admin/customer-groups.test.ts`
+- **For one organisation:** `memberCount` is left out, since it counts everybody's (#222; `test/endpoint/_meta/instance-writes.test.ts`).
 
 ## The split this file gets right
 
