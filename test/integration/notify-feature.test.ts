@@ -143,6 +143,13 @@ describe("which events a switch silences", () => {
       "helpdesk.ticket_auto_solved_guest": "helpdesk_tickets",
       // #183 D3: the transcript a widget visitor asks for, off with the widget's chat.
       "helpdesk.chat_transcript": "helpdesk_chat",
+      // #183 D8: the chat's notices to the desk (assigned, waiting, the visitor
+      // wrote) and to a signed-in requester (the agent replied), off with the
+      // widget's chat. Unlike the ticket notices, the desk's are tagged too.
+      "helpdesk.chat_assigned": "helpdesk_chat",
+      "helpdesk.chat_waiting": "helpdesk_chat",
+      "helpdesk.chat_visitor_message": "helpdesk_chat",
+      "helpdesk.chat_agent_replied": "helpdesk_chat",
       "case.submitted": "cases",
       "case.status_changed": "cases",
       "case.document_reviewed": "cases",
