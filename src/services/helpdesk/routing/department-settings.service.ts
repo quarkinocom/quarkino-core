@@ -7,10 +7,7 @@ import {
 import { NotFoundError, ValidationError } from "../../../utils/app-error.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../../audit/audit.service.js";
 import { MANUAL_ROUTING, routingStrategyFor, routingStrategyKeys } from "./strategies.js";
-import {
-  chatSettingsPatch,
-  type ChatSettingsInput,
-} from "../chat/routing/chat-settings.js";
+import { chatSettingsPatch, type ChatSettingsInput } from "../chat/routing/chat-settings.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import { requestRouting } from "./triggers.js";
 

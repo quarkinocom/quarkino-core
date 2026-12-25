@@ -141,7 +141,12 @@ export async function routeChatQueue(
       assigned += 1;
       const room = { load: candidate.room.load + 1, capacity: candidate.room.capacity };
       if (hasRoom(room)) {
-        pool.set(candidate.userId, { ...candidate, load: room.load, room, lastAssignedAt: new Date() });
+        pool.set(candidate.userId, {
+          ...candidate,
+          load: room.load,
+          room,
+          lastAssignedAt: new Date(),
+        });
       } else {
         pool.delete(candidate.userId);
       }

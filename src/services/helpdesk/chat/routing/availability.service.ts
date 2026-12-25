@@ -112,7 +112,10 @@ export async function teamChatAvailability(
       } else {
         // Written through the settings' validation, so this is a row edited by hand: read as
         // always open rather than turning every visitor away, and say so.
-        log.warn({ organizationId, departmentId }, "helpdesk office hours unreadable; read as open");
+        log.warn(
+          { organizationId, departmentId },
+          "helpdesk office hours unreadable; read as open",
+        );
       }
     }
     available =
@@ -125,9 +128,10 @@ export async function teamChatAvailability(
     available.length === 0
       ? []
       : [...(await chatRoomsOf(undefined, organizationId, departmentId, available)).values()];
-  const queued = rooms.length > 0 && !rooms.some(hasRoom)
-    ? await countQueuedChats(organizationId, departmentId)
-    : 0;
+  const queued =
+    rooms.length > 0 && !rooms.some(hasRoom)
+      ? await countQueuedChats(organizationId, departmentId)
+      : 0;
   const decided = decideAvailability({ teamActive, open, rooms, queued, maxQueueLength });
   return decided.reason === "outside_hours" && opensAt !== undefined
     ? { ...decided, opensAt }

@@ -824,7 +824,11 @@ export async function scheduleHelpdeskChatOffline(everyMs: number): Promise<void
   await helpdeskQueue.upsertJobScheduler(
     "helpdesk-chat-offline",
     { every: everyMs },
-    { name: "helpdesk.chat-offline", data: {}, opts: { removeOnComplete: true, removeOnFail: 100 } },
+    {
+      name: "helpdesk.chat-offline",
+      data: {},
+      opts: { removeOnComplete: true, removeOnFail: 100 },
+    },
   );
 }
 

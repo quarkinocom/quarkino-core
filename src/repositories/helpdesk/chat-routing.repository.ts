@@ -135,7 +135,8 @@ export async function findOwnChatLimits(
     },
     select: { userId: true, maxConcurrentChats: true },
   });
-  for (const row of rows) if (row.maxConcurrentChats !== null) out.set(row.userId, row.maxConcurrentChats);
+  for (const row of rows)
+    if (row.maxConcurrentChats !== null) out.set(row.userId, row.maxConcurrentChats);
   return out;
 }
 
@@ -276,7 +277,9 @@ export async function findRecentWaits(
     orderBy: { acceptedAt: "desc" },
     take: limit,
   });
-  return rows.map((row) => Math.max(0, (row.acceptedAt!.getTime() - row.queuedAt.getTime()) / 1000));
+  return rows.map((row) =>
+    Math.max(0, (row.acceptedAt!.getTime() - row.queuedAt.getTime()) / 1000),
+  );
 }
 
 // --- chats nobody is left to take ------------------------------------------------

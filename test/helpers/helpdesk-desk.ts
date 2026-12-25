@@ -168,3 +168,69 @@ export async function eventsOf(conversationId: string, type: string) {
 export function auditOf(action: string) {
   return prisma.auditLog.findMany({ where: { action }, orderBy: { createdAt: "asc" } });
 }
+
+// ---------------------------------------------------------------------------
+// Live chats waiting for an agent (#183 D5)
+// ---------------------------------------------------------------------------
+
+/** A widget of the organisation and a visitor who came by it. */
+export async function widgetVisitor(organizationId: string, offlineMode = "ticket") {
+  const widget = await prisma.helpdeskWidget.create({
+    data: { organizationId, key: `wk_${unique()}${unique()}`, name: "Widget", offlineMode },
+  });
+  const visitor = await prisma.helpdeskVisitor.create({
+    data: { organizationId, widgetId: widget.id, tokenHash: `vt_${unique()}${unique()}` },
+  });
+  return { widget, visitor };
+}
+
+export interface QueuedChatOver {
+  departmentId?: string | null;
+  queuedAt?: Date;
+  visitorId?: string;
+}
+
+/**
+ * A chat waiting in its team's queue: a conversation nobody owns, the
+ * visitor's first message written through the real append, and its QUEUED
+ * session.
+ */
+export async function queuedChat(organizationId: string, over: QueuedChatOver = {}) {
+  const c = await prisma.helpdeskConversation.create({
+    data: {
+      organizationId,
+      channel: "chat",
+      requesterName: "Visitor",
+      requesterEmail: `v-${unique()}@x.test`,
+      ...(over.visitorId ? { requesterVisitorId: over.visitorId } : {}),
+      ...(over.departmentId ? { departmentId: over.departmentId } : {}),
+    },
+  });
+  await appendMessage({
+    conversationId: c.id,
+    kind: "TEXT",
+    visibility: "PUBLIC",
+    author: { type: "REQUESTER" },
+    body: "Where is my order?",
+    channel: "chat",
+  });
+  const session = await prisma.helpdeskChatSession.create({
+    data: {
+      conversationId: c.id,
+      organizationId,
+      departmentId: over.departmentId ?? null,
+      state: "QUEUED",
+      firstSeq: 1,
+      ...(over.queuedAt ? { queuedAt: over.queuedAt } : {}),
+    },
+  });
+  return { ...c, session };
+}
+
+/** The conversation's latest chat session as stored. */
+export function sessionOf(conversationId: string) {
+  return prisma.helpdeskChatSession.findFirstOrThrow({
+    where: { conversationId },
+    orderBy: { createdAt: "desc" },
+  });
+}
