@@ -170,7 +170,7 @@ beforeAll(async () => {
   // with a cover and an excerpt; a brand with a term and a sister in another
   // language, so the entry's arrays hold something.
   await published("product", "bare-thing", { availability: "out_of_stock" });
-  await published("product", "imaged-thing", {
+  const imaged = await published("product", "imaged-thing", {
     availability: "in_stock",
     price_cents: 99000,
     product_media: [{ role: "product", image: { url: "https://cdn.example/p.jpg", alt: "P" } }],
@@ -200,6 +200,26 @@ beforeAll(async () => {
     data: { taxonomyId: taxonomy.id, slug: "heritage", name: "Heritage" },
   });
   await prisma.entryTerm.create({ data: { entryId: logoBrand.id, termId: term.id } });
+
+  // A campaign on that one product, with no badge and no end: its price
+  // carries a `campaign` whose nullable keys are null, and the others none.
+  const onSale = await prisma.taxonomy.create({
+    data: { key: "sale_tag", name: "Sale tag", contentTypeKeys: ["product"] },
+  });
+  const saleTerm = await prisma.term.create({
+    data: { taxonomyId: onSale.id, slug: "on-sale", name: "On sale" },
+  });
+  await prisma.entryTerm.create({ data: { entryId: imaged.id, termId: saleTerm.id } });
+  await prisma.campaign.create({
+    data: {
+      key: "quiet",
+      name: "Quiet sale",
+      discountKind: "PERCENT",
+      value: 1000,
+      scope: "TERM",
+      targets: [saleTerm.id],
+    },
+  });
 
   // A shirt in two sizes, each priced through the price list, one in stock:
   // the card's and the page's variants, and the variant read, carry a Price.
@@ -386,6 +406,8 @@ describe("every field a public catalogue or content read marks required is in it
       "products.products[].brand",
       "products.products[].image",
       "products.products[].variants[].price",
+      "products.products[].price.campaign",
+      "product(imaged-thing).price.campaign",
       "product(shirt).price",
       "variant(s).variant",
       "variant(s).variant.price",
