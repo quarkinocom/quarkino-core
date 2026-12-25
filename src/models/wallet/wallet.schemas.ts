@@ -332,7 +332,15 @@ const statementEntrySchema = {
       required: ["type", "id"],
       additionalProperties: false,
       description: "The record the entry is about, as the module that wrote it names it.",
-      properties: { type: { type: "string" }, id: { type: "string" } },
+      properties: {
+        type: { type: "string" },
+        id: { type: "string" },
+        label: {
+          type: "string",
+          description:
+            "How a person names the record, where the entry's kind can say: an order's number for an order's payment, refund or cashback. Absent otherwise, and for a record that no longer exists.",
+        },
+      },
     },
     reason: { type: ["string", "null"] },
   },

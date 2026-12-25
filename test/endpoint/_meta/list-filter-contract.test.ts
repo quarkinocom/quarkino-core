@@ -80,6 +80,10 @@ function indexHandlers(): Map<string, string[]> {
  * only a reason when the list is bounded by something other than data.
  */
 const NO_FILTERS: Readonly<Record<string, string>> = {
+  "admin/people.routes.ts → /":
+    "the people of one organisation (#222), who are no table: a row is put together from what " +
+    "each module's records say of a person. It declares its own sorts, by those dates and the " +
+    "name, and a search; a field of the account is exactly what it may not filter by.",
   "helpdesk/requester.routes.ts → /tickets":
     "a person's own helpdesk tickets (#182 C6), newest activity first, with the one filter a " +
     "requester has a use for: what they are told the status is. A person has a handful of " +

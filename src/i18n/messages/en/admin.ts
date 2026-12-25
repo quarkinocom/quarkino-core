@@ -87,4 +87,23 @@ export const enAdmin: Readonly<Record<string, string>> = {
   "admin.bulk_label.users.reactivate": "Reactivate",
   "admin.bulk_label.users.remove_label": "Remove label",
   "admin.bulk_label.users.set_customer_group": "Set customer group",
+  // The system roles' names and descriptions, as an instance is seeded (#221).
+  "role.seed.developer.name": "Developer",
+  "role.seed.developer.description":
+    "The install/owner tier: everything, including the root settings a super-admin cannot reach.",
+  "role.seed.super_admin.name": "Super admin",
+  "role.seed.super_admin.description":
+    "Every administrative capability except the developer-only tier.",
+  "role.seed.editor.name": "Editor",
+  "role.seed.editor.description": "Content, media, forms, menus, taxonomy and specs.",
+  "role.seed.fulfillment.name": "Fulfillment",
+  "role.seed.fulfillment.description": "Orders, the order desk, shipping and coupons.",
+  "role.seed.support.name": "Support",
+  "role.seed.support.description": "Leads, newsletter, user cases and community moderation.",
+  "role.seed.support_agent.name": "Support agent",
+  "role.seed.support_agent.description":
+    "Works the helpdesk queues of their departments, and what is assigned to them.",
+  "role.seed.support_lead.name": "Support lead",
+  "role.seed.support_lead.description":
+    "Everything an agent does, over the whole organisation's helpdesk, with assignment, moderation and reports.",
 };

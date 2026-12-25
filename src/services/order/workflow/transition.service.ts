@@ -457,6 +457,10 @@ export async function transitionOrder(
           ...(adminId ? { adminUserId: adminId } : {}),
           ...(actor.kind === "customer" && actor.userId ? { userId: actor.userId } : {}),
           ...(actor.kind === "system" || actor.kind === "operator" ? { reason: actor.reason } : {}),
+          // The ready reason its customer is told, where the caller named one.
+          ...(input.cancellationReasonKey && toState.category === "CANCELLED"
+            ? { cancellationReasonKey: input.cancellationReasonKey }
+            : {}),
         },
       },
     });

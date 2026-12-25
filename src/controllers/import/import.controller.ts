@@ -90,9 +90,8 @@ const importerForJob = (request: FastifyRequest, job: TransferJob) =>
 
 /** What may I import? The mirror of the export catalogue. */
 export async function listImporters(request: FastifyRequest, reply: FastifyReply) {
-  const grants = request.adminUser!.grants;
   const locale = await resolveRequestLocale(request);
-  return reply.code(200).send({ importers: importerCatalog(grants, locale) });
+  return reply.code(200).send({ importers: importerCatalog(actorFrom(request), locale) });
 }
 
 /**
@@ -119,8 +118,8 @@ export async function downloadImportTemplate(
 ) {
   const format = assertExportFormat(request.query.format ?? "csv");
   const importer = getImporter(request.params.key);
-  const grants = request.adminUser!.grants;
-  if (!importer || !mayImport(grants, importer)) {
+  const { grants } = request.adminUser!;
+  if (!importer || !mayImport(actorFrom(request), importer)) {
     throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
   }
 

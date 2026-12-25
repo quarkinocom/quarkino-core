@@ -184,9 +184,7 @@ export async function returnDestination(result: GatewayReturn): Promise<string> 
   // instance's address sent a second shop's buyers to the first shop's domain.
   // Asked of the kind, not of `describe`, which answers null for a paid record.
   const organization = organizationById(
-    transaction?.relatedId && kind?.organizationOf
-      ? await kind.organizationOf(transaction.relatedId)
-      : null,
+    transaction?.relatedId && kind ? await kind.organizationOf(transaction.relatedId) : null,
   );
   const storefront = await getStorefrontUrl(organization);
   // The page the client named when it started (#281), checked again now: an

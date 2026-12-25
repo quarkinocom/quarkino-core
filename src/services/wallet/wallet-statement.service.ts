@@ -43,7 +43,8 @@ export interface StatementEntry {
   balanceAfterMinor: number | null;
   currencyCode: string;
   createdAt: string;
-  reference: { type: string; id: string } | null;
+  /** `label` is how a person names the record (an order's number), where its kind can say. */
+  reference: { type: string; id: string; label?: string } | null;
   reason: string | null;
 }
 
@@ -71,7 +72,45 @@ async function readableWallet(reader: StatementReader, walletId: string): Promis
   return wallet;
 }
 
-function toEntry(wallet: Wallet, entry: WalletLedgerEntry): StatementEntry {
+/** The label of each entry's reference, keyed `kind/type/id`, asked once per kind and type. */
+type ReferenceLabels = ReadonlyMap<string, string>;
+const labelKey = (kind: string, type: string, id: string) => `${kind}/${type}/${id}`;
+
+/**
+ * What each entry's reference is called, from the kind that wrote it (an
+ * order's number). One lookup per kind and reference type on the page; a kind
+ * that names nothing, or a record that is gone, leaves the reference as it was.
+ */
+async function referenceLabelsOf(entries: readonly WalletLedgerEntry[]): Promise<ReferenceLabels> {
+  const groups = new Map<string, { kind: string; type: string; ids: Set<string> }>();
+  for (const entry of entries) {
+    if (!entry.referenceType || !entry.referenceId) continue;
+    const kind = entryKindOf(entry);
+    const group = `${kind}/${entry.referenceType}`;
+    const found = groups.get(group) ?? { kind, type: entry.referenceType, ids: new Set() };
+    found.ids.add(entry.referenceId);
+    groups.set(group, found);
+  }
+  const labels = new Map<string, string>();
+  for (const { kind, type, ids } of groups.values()) {
+    const named = walletEntryKind(kind)?.referenceLabels;
+    if (!named) continue;
+    for (const [id, label] of await named(type, [...ids])) {
+      labels.set(labelKey(kind, type, id), label);
+    }
+  }
+  return labels;
+}
+
+function toEntry(
+  wallet: Wallet,
+  entry: WalletLedgerEntry,
+  labels: ReferenceLabels = new Map(),
+): StatementEntry {
+  const label =
+    entry.referenceType && entry.referenceId
+      ? labels.get(labelKey(entryKindOf(entry), entry.referenceType, entry.referenceId))
+      : undefined;
   return {
     id: entry.id,
     code: entry.code,
@@ -83,7 +122,11 @@ function toEntry(wallet: Wallet, entry: WalletLedgerEntry): StatementEntry {
     createdAt: entry.createdAt.toISOString(),
     reference:
       entry.referenceType && entry.referenceId
-        ? { type: entry.referenceType, id: entry.referenceId }
+        ? {
+            type: entry.referenceType,
+            id: entry.referenceId,
+            ...(label !== undefined ? { label } : {}),
+          }
         : null,
     reason: entry.reason,
   };
@@ -134,7 +177,8 @@ export async function listStatementEntries(
     key: entry.code ?? 0,
     id: entry.id,
   }));
-  return { ...page, items: page.items.map((entry) => toEntry(wallet, entry)) };
+  const labels = await referenceLabelsOf(page.items);
+  return { ...page, items: page.items.map((entry) => toEntry(wallet, entry, labels)) };
 }
 
 export async function getStatementEntry(
@@ -145,7 +189,7 @@ export async function getStatementEntry(
   const wallet = await readableWallet(reader, walletId);
   const entry = await findWalletEntry(wallet.id, entryId);
   if (!entry) throw new NotFoundError({ messageKey: "wallet.entry_not_found" });
-  return toEntry(wallet, entry);
+  return toEntry(wallet, entry, await referenceLabelsOf([entry]));
 }
 
 export async function getStatementSummary(

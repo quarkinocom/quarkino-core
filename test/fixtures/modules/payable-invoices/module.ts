@@ -108,6 +108,9 @@ export const invoicePayableKind = definePayableKind({
     };
   },
 
+  /** The fixture's invoices are the instance's. */
+  organizationOf: () => Promise.resolve(null),
+
   async mayPay(id, actor) {
     const invoice = await findInvoice(id);
     return invoice !== null && actor.userId !== null && invoice.userId === actor.userId;

@@ -554,6 +554,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.personRelations",
+      "kind": "slot",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "2.0.0"
+    },
+    {
       "id": "kernel.personSummaries",
       "kind": "slot",
       "owner": "kernel",

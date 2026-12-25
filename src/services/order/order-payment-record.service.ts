@@ -238,6 +238,7 @@ export async function recordOrderPayment(
       confirmedAt: effectiveAt,
       relatedType: "order",
       relatedId: orderId,
+      organizationId: order.organizationId,
       userId: order.userId,
       bankRef: input.bankRef ?? null,
       receiptAssetId: input.receiptAssetId ?? null,

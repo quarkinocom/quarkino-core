@@ -2,6 +2,9 @@ import { resolveMessage } from "../../i18n/message-catalog.js";
 import { knownLocales } from "../../i18n/locales.js";
 import { settingOwner } from "./reference-data.js";
 import { settingSpecs, type SettingSpec } from "./setting-specs.js";
+import { PROVISIONED_SECRETS } from "./secret-settings.js";
+import { securitySettingSpecs } from "../security/reference-data.js";
+import { opsSettingSpecs } from "../notifications/reference-data.js";
 
 /**
  * The settings' words in the reader's language (#20 D14, D-012 G).
@@ -50,10 +53,27 @@ interface SpecWords {
   options: ReadonlyMap<string, { label: string; labelKey: string }>;
 }
 
+/** What a spec's words are read from: its key, group, label and options. */
+type WordedSpec = Pick<SettingSpec, "key" | "group" | "label"> & { config?: unknown };
+
+/**
+ * Every setting the code declares, wherever it is declared (#221): the main
+ * list, the security engine's, the ops notifications', and the secrets the
+ * instance mints for itself. Each is a row an operator sees with its label.
+ */
+function declaredSpecs(): readonly WordedSpec[] {
+  return [
+    ...settingSpecs(),
+    ...securitySettingSpecs(),
+    ...opsSettingSpecs(),
+    ...PROVISIONED_SECRETS,
+  ];
+}
+
 /** Locale names are data, not words of the code: a SELECT of languages keeps them. */
 const LOCALE_SELECTS = new Set(["default_locale", "i18n_default_locale"]);
 
-function wordsOf(spec: SettingSpec): SpecWords {
+function wordsOf(spec: WordedSpec): SpecWords {
   const owner = settingOwner(spec);
   const declared = (spec.config as { options?: { value: string; label?: string }[] } | undefined)
     ?.options;
@@ -71,13 +91,17 @@ function wordsOf(spec: SettingSpec): SpecWords {
 
 /** The code's words for a key, or undefined for a setting no spec declares. */
 export function specWords(key: string): SpecWords | undefined {
-  const spec = settingSpecs().find((candidate) => candidate.key === key);
+  const spec = declaredSpecs().find((candidate) => candidate.key === key);
   return spec ? wordsOf(spec) : undefined;
 }
 
 /** Every spec's words, for the contract test and the heading list. */
 export function allSpecWords(): { key: string; group: string; words: SpecWords }[] {
-  return settingSpecs().map((spec) => ({ key: spec.key, group: spec.group, words: wordsOf(spec) }));
+  return declaredSpecs().map((spec) => ({
+    key: spec.key,
+    group: spec.group,
+    words: wordsOf(spec),
+  }));
 }
 
 /**
@@ -116,7 +140,7 @@ export function codeOptionLabel(
  */
 function codeGroups(): Map<string, string> {
   const owners = new Map<string, Set<string>>();
-  for (const spec of settingSpecs()) {
+  for (const spec of declaredSpecs()) {
     const set = owners.get(spec.group) ?? new Set<string>();
     set.add(settingOwner(spec));
     owners.set(spec.group, set);

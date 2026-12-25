@@ -24,6 +24,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => notifyMock);
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asOperatorIn, asUser } = await import("../../helpers/actors.js");
+const { invalidateUser } = await import("../../../src/services/authz/capability-resolver.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
 
 let app: FastifyInstance;
@@ -213,5 +214,50 @@ describe("POST /admin/remarks/{targetType}/{targetId} — read in the record's o
 
     expect(notified()).toEqual([]);
     expect(res.json().mentionsNotDelivered).toEqual(["marco"]);
+  });
+
+  it("names an author without a name as a colleague reads them (#222)", async () => {
+    const { other, order } = await orderInOrganization();
+    const marco = await asOperatorIn(app, other, ["orders:manage"]);
+    await named(marco.id, "marco");
+    const author = await asOperatorIn(app, other, ["orders:manage"]);
+    await prisma.user.update({
+      where: { id: author.id },
+      data: { firstName: null, lastName: null },
+    });
+
+    await postIn(author.headers, `/admin/remarks/order/${order.id}`, { body: "@marco yours" });
+
+    const told = notifyMock.notify.mock.calls[0]![1] as { author: string };
+    expect(told.author).toBe(author.email.split("@")[0]);
+  });
+
+  it("🔴 tells nobody in an organisation of the instance's own note about their customer (#222)", async () => {
+    const { other, order } = await orderInOrganization();
+    const customer = await subject();
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { userId: customer.id, customerActedAt: new Date() },
+    });
+    const marco = await asOperatorIn(app, other, ["users:manage"]);
+    await named(marco.id, "marco");
+    // Staff of that organisation only: no role in the instance, and no place in its own.
+    await prisma.roleAssignment.deleteMany({ where: { userId: marco.id } });
+    await prisma.membership.deleteMany({
+      where: { userId: marco.id, organizationId: { not: other.id } },
+    });
+    await invalidateUser(marco.id);
+    const colleague = await asOperatorIn(app, other, ["users:manage"]);
+    const path = `/admin/remarks/user/${customer.id}`;
+
+    const instances = await post((await asAdmin(app)).cookie, path, { body: "@marco see this" });
+    expect(instances.statusCode, instances.body).toBe(201);
+    expect(notified()).toEqual([]);
+    expect(instances.json().mentionsNotDelivered).toEqual(["marco"]);
+
+    // The organisation's own note about the same person does reach him.
+    const own = await postIn(colleague.headers, path, { body: "@marco see this" });
+    expect(own.statusCode, own.body).toBe(201);
+    expect(notified()).toEqual([marco.email]);
   });
 });

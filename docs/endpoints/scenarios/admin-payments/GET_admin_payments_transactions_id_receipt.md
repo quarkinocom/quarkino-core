@@ -30,3 +30,9 @@ confirm and reject.
 
 **Not applicable:** `list`, `locale`, `round-trip` (a read), `feature-gate` (the operator's ledger
 is there whether or not the payer-facing routes are switched on).
+
+## Whose it is (#222)
+
+A payment of another organisation, or of none (a wallet's top-up) for an operator of one organisation, is 404
+`payment.transaction_not_found`, as an id that never was is, and nothing is written. Tests:
+`test/endpoint/admin/payment-review.test.ts` and `test/endpoint/_meta/other-organisation-walk.test.ts`.

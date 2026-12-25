@@ -10,7 +10,9 @@ the robots do. Editors feel them: a page that should be found and is not.
 - An **editor** governs it from elsewhere: publication, visibility, slug, canonical path, "no index",
   change frequency and priority on the entry ([writing](../06-editorial/finding-and-writing-entries.md));
   the operator by [settings](../04-instance/settings.md): `storefront_url`, `robots_allow`,
-  `robots_disallow`, `term_path_pattern` (where a term's page lives, `/{key}/{slug}` by default), the name, the legal name, the tagline, logo, contact and social profiles.
+  `robots_disallow`, `term_path_pattern` (where a term's page lives, `/{key}/{slug}` by default; a
+  vocabulary's own `pathPattern` overrides it, and changing either writes no redirect: every old
+  address it gave stops working, until #304's one redirect rule per pattern, before 1.0.0), the name, the legal name, the tagline, logo, contact and social profiles.
 - A page counts when its type is routable and it is published, public and not in the trash.
 
 ## The map
@@ -96,7 +98,7 @@ flowchart TD
 4. A storefront that writes its own → `GET /seo/sitemap` → the same as data, by page.
 
 **Result.** The home page, every page that counts (at its composed address where its type composes
-addresses), every active term at the path `term_path_pattern` gives (`/{key}/{slug}` by default), without
+addresses), every active term at the path its vocabulary's `pathPattern` gives, else `term_path_pattern` (`/{key}/{slug}` by default), without
 those marked "no index", those for a role or an entitlement, and those under a closed path. `lastmod` is
 the last save. Every address in `<loc>` and in the alternates is percent-encoded.
 

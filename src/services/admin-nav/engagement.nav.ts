@@ -81,6 +81,7 @@ export const engagementNavGroup = defineNavGroup({
       path: "/engagement/newsletter",
       capability: null,
       permission: "newsletter.list",
+      instanceOnly: "newsletter.list",
       order: 30,
     },
     {

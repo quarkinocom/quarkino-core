@@ -51,7 +51,7 @@ export const faNotificationPreferences: Readonly<Record<string, string>> = {
     "پیام‌هایی که شما را دوباره دعوت می‌کنند. تا روشنش نکنید خاموش است.",
   "notification.group.ops_security": "عملیات — امنیت",
   "notification.group.ops_security_hint":
-    "ورودها، قفل‌شدن حساب‌ها، نشانی‌های مسدودشده و تغییرات ویژه روی این نمونه.",
+    "ورودها، قفل‌شدن حساب‌ها، نشانی‌های مسدودشده و تغییرات ویژه روی این سامانه.",
   "notification.group.ops_commerce": "عملیات — بازرگانی",
   "notification.group.ops_commerce_hint":
     "سفارش‌ها، نرخ ارز، قواعد مالیاتی و موجودی، از دید پشتیبانی.",

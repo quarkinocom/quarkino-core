@@ -37,6 +37,7 @@ const event = (key: string) => {
 
 async function transaction(userId: string | null) {
   return createPaymentTransaction({
+    organizationId: null,
     providerKey: "offline",
     amountMinor: 123_450,
     currencyCode: "EUR",

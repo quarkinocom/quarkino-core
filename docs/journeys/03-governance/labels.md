@@ -11,10 +11,12 @@ record may carry it.
   Otherwise 403 `admin.missing_capability_resource`.
 - **Putting one on a record** is gated on that record's resource: users, orders, entries, submissions, coupons, taxonomies, media, forms,
   specs, cases, case documents, user content, public profiles.
+- **Who may use a label is the instance's to say (#222):** the list names operators of every organisation, so an operator of one organisation gets 403 `label.operators_instance_only` for reading it and for changing it. They still put on and take off what they may.
 - A label says which kinds it may be put on (`applicableOwnerTypes`; none named means any) and who may use it (an empty list of
   operators means everyone).
 - Two levels at most: a label and its children.
 - Labels are instance-wide; the record they are put on is checked in the acting organisation.
+- A label on an account (`users`) is for an operator who speaks for the instance; to anyone else the record is 404 ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

@@ -21,17 +21,17 @@ and what expires and overtakes what ([order and time](00-whole-journeys/order-an
 | Folder                                                               | What it tells                                   | Operations |
 | -------------------------------------------------------------------- | ----------------------------------------------- | ---------- |
 | [`01-access`](01-access/README.md)                                   | Signing in and account security                 | 57         |
-| [`02-people`](02-people/README.md)                                   | People and profiles                             | 61         |
+| [`02-people`](02-people/README.md)                                   | People and profiles                             | 64         |
 | [`03-governance`](03-governance/README.md)                           | Roles, organisations and the record             | 71         |
 | [`04-instance`](04-instance/README.md)                               | The shell, settings, languages and the instance | 85         |
 | [`05-content-model`](05-content-model/README.md)                     | Content modelling                               | 62         |
 | [`06-editorial`](06-editorial/README.md)                             | Writing and publishing                          | 69         |
 | [`07-site`](07-site/README.md)                                       | Media, menus, links and SEO                     | 79         |
 | [`08-engagement`](08-engagement/README.md)                           | Community, forms, newsletter and collections    | 57         |
-| [`09-catalogue`](09-catalogue/README.md)                             | Catalogue, prices and stock                     | 64         |
-| [`10-promotions-tax-shipping`](10-promotions-tax-shipping/README.md) | Promotions, tax and shipping                    | 68         |
+| [`09-catalogue`](09-catalogue/README.md)                             | Catalogue, prices and stock                     | 65         |
+| [`10-promotions-tax-shipping`](10-promotions-tax-shipping/README.md) | Promotions, tax and shipping                    | 73         |
 | [`11-order-desk`](11-order-desk/README.md)                           | The order desk                                  | 51         |
-| [`12-buying`](12-buying/README.md)                                   | Buying, returning and documents                 | 59         |
+| [`12-buying`](12-buying/README.md)                                   | Buying, returning and documents                 | 62         |
 | [`13-money`](13-money/README.md)                                     | Payments, wallets and memberships               | 74         |
 | [`14-messaging`](14-messaging/README.md)                             | Notifications, broadcasts and webhooks          | 68         |
 | [`15-data-support`](15-data-support/README.md)                       | Exports, imports, reports and support cases     | 109        |

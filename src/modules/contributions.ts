@@ -33,6 +33,7 @@ import type { DeclaredBroadcastAudience } from "../services/notifications/broadc
 import type { IdentityProvider } from "../services/identity/define.js";
 import type { NotificationChannelProvider } from "../services/notifications/providers/types.js";
 import type { AuditActionDefinition } from "../services/audit/define.js";
+import type { PersonRelation } from "../services/user/person-reach.js";
 import type { PersonSummary } from "../services/user/person-summary.js";
 import type { AccountMergeStep } from "../services/account/merge/define.js";
 import type {
@@ -313,6 +314,13 @@ export interface KernelContributions {
    * permission it names.
    */
   readonly personSummaries?: readonly PersonSummary[];
+  /**
+   * What ties a person to an organisation in this unit's records
+   * (`definePersonRelation`), each keyed `<unit>.<name>`. An operator acting in
+   * one organisation sees the accounts one of these answers, and no other. Only
+   * what the person did themselves is one.
+   */
+  readonly personRelations?: readonly PersonRelation[];
   /**
    * What this unit takes away before a fiscal document goes, when a postponed
    * erasure of it is carried out (`defineErasureDischargeStep`, B8). Every
@@ -754,6 +762,16 @@ export const SLOT_CATALOGUE: readonly SlotInfo[] = Object.freeze([
     status: "open",
     task: "#222",
     contractTest: "test/contract/person-summaries.test.ts",
+    fromOutside: FROM_OUTSIDE,
+  },
+  {
+    slot: "personRelations",
+    since: "2.0.0",
+    definedIn: "src/services/user/person-reach.ts",
+    entry: "PersonRelation",
+    status: "open",
+    task: "#222",
+    contractTest: "test/contract/person-relations.test.ts",
     fromOutside: FROM_OUTSIDE,
   },
   {

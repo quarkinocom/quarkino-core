@@ -249,7 +249,9 @@ shippingRule({
     if ("unconvertible" in threshold) {
       return { amountMinor: 0, unavailable: notConvertible(threshold.from) };
     }
-    return { amountMinor: ctx.subtotalMinor >= threshold.amountMinor ? 0 : base };
+    // Before the codes' discount, or after it where the shop says so.
+    const basis = ctx.thresholdSubtotalMinor ?? ctx.subtotalMinor;
+    return { amountMinor: basis >= threshold.amountMinor ? 0 : base };
   },
 });
 

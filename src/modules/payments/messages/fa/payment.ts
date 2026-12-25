@@ -6,18 +6,20 @@
  */
 export const faPayment: Readonly<Record<string, string>> = {
   // Payment providers (T29.24).
+  "payment.methods_instance_only":
+    "روش‌های پرداخت برای کل سامانه‌اند. برای کار با آن‌ها، در سازمان خودِ سامانه باشید.",
   "payment.provider_not_registered": "این نصب چنین ارائه‌دهندهٔ پرداختی ندارد.",
   "payment.provider_unknown": "این روش پرداخت در دسترس نیست.",
-  "payment.transaction_not_found": "رکورد پرداخت یافت نشد.",
+  "payment.transaction_not_found": "رکورد پرداخت پیدا نشد.",
   // Payment methods / paths (T29.25).
-  "payment.method_not_found": "روش پرداخت یافت نشد.",
+  "payment.method_not_found": "روش پرداخت پیدا نشد.",
   "payment.offline_provider_mismatch":
     "نشانهٔ «آفلاین» این روش با درگاهش نمی‌خواند: فقط درگاه آفلاین آفلاین است.",
   "payment.method_key_exists": "روش پرداختی با این کلید از قبل وجود دارد.",
   // Offline / manual payments (T29.25(b)).
   "payment.method_not_offline": "این روش پرداخت یک مسیر پرداخت آفلاین نیست.",
   "payment.receipt_required": "لطفاً کد پیگیری پرداخت را وارد کنید یا رسید را بارگذاری کنید.",
-  "payment.receipt_asset_not_found": "فایل رسید یافت نشد.",
+  "payment.receipt_asset_not_found": "فایل رسید پیدا نشد.",
   "payment.not_claimable": "این پرداخت دیگر رسید نمی‌پذیرد.",
   "payment.not_confirmable": "این پرداخت دیگر قابل تأیید نیست.",
   "payment.outgoing_not_confirmable":

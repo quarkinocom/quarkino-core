@@ -39,6 +39,8 @@ const PINNED: Readonly<Record<string, string>> = {
   'services/catalog/product-kind.ts: supply: "DIGITAL",': THE_REGISTRY,
   "services/catalog/product-kind.ts: export const SERVICE_KIND = defineLineKind({": THE_REGISTRY,
   'services/catalog/product-kind.ts: supply: "SERVICE",': THE_REGISTRY,
+  // The gift packaging line's kind takes its supply from the physical kind's.
+  "services/catalog/product-kind.ts: supply: PHYSICAL_KIND.implementation.supply,": THE_REGISTRY,
   "services/catalog/product-kind.ts: export const BUILT_IN_LINE_KINDS = [PHYSICAL_KIND, DIGITAL_KIND, SERVICE_KIND] as const;":
     THE_REGISTRY,
   "services/catalog/product-kind.ts: export const DEFAULT_PRODUCT_KIND: ProductKind = storedKind(PHYSICAL_KIND.key);":

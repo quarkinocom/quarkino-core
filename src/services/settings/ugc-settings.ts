@@ -69,6 +69,28 @@ export async function getUgcAntiAbuseConfig(
   };
 }
 
+export const REVIEWS_VERIFIED_PURCHASE_KEY = "reviews_verified_purchase";
+export const REVIEWS_RATING_ONLY_KEY = "reviews_rating_only";
+
+export interface ReviewSettings {
+  /** Whether a review says its author bought the item. Off by default. */
+  verifiedPurchase: boolean;
+  /** Whether a signed-in customer may leave a rating with no text. Off by default. */
+  ratingOnly: boolean;
+}
+
+/** The reviews' two switches. Only a stored `true` turns either on: anything else is off. */
+export async function getReviewSettings(): Promise<ReviewSettings> {
+  const values = await resolveSettingValues([
+    REVIEWS_VERIFIED_PURCHASE_KEY,
+    REVIEWS_RATING_ONLY_KEY,
+  ]);
+  return {
+    verifiedPurchase: values.get(REVIEWS_VERIFIED_PURCHASE_KEY) === true,
+    ratingOnly: values.get(REVIEWS_RATING_ONLY_KEY) === true,
+  };
+}
+
 /** Proof-of-work difficulty (leading zero bits) demanded on a post; 0 disables it (clamped ≤24). */
 export async function getUgcPowBits(organization?: OrganizationContext | null): Promise<number> {
   const value = await resolveSettingValue(UGC_POW_BITS_KEY, organization);

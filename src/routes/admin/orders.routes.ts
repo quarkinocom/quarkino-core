@@ -237,6 +237,7 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       estimatedDeliveryAt?: string | null;
       note?: string | null;
       reason?: string | null;
+      cancellationReasonKey?: string;
       expectedState?: string;
     };
   }>(

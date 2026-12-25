@@ -328,6 +328,7 @@ export const KERNEL_TABLE_SCOPE: Readonly<Record<string, TableScope>> = {
       "already wrong. It holds a machine key and a foreign key and nothing else.",
   ),
   OrganizationInvitation: scoped(),
+  PersonIntroduction: scoped(), // #222 — whom this organisation's operators entered
   OrganizationSetting: scoped(),
   StorefrontKey: scoped(), // #1106 — a storefront belongs to one organisation
   Department: scoped(), // #181 — a team is one organisation's

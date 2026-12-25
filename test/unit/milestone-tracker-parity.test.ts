@@ -120,12 +120,25 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "passwordless customer. The work is tracked on the new tracker, in the storefront work's pull request.",
   },
   "T30.247": {
+    by: "T30.41",
+    reason:
+      "the gift packaging options an operator keeps sit on the shipping screen and are priced like " +
+      "its rates, which T30.41 covers; the work is tracked on GitHub with the storefront orders " +
+      "pull request, which carries its checklist.",
+  },
+  "T30.248": {
+    by: "T30.56",
+    reason:
+      "the people of an organisation (#222, D-013) are the users' list T30.56 covers, for the operators " +
+      "of one organisation; the work is tracked on the new tracker's #222.",
+  },
+  "T30.249": {
     by: "T30.39",
     reason:
       "the helpdesk's routing, status and heartbeat (#182 C8, ADR D-011) hand out an operator's " +
       "support queue, as the cases desk T30.39 does; the work is tracked on the new tracker's epic #182, which carries its checklist.",
   },
-  "T30.248": {
+  "T30.250": {
     by: "T30.39",
     reason:
       "the helpdesk's canned replies and a guest's new link (#182 C11, ADR D-011) serve an " +

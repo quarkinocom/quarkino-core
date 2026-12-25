@@ -25,6 +25,14 @@
     "notBenchable": "probes Postgres and Redis, so a load test measures them plus the PROBE_TIMEOUT_MS bound (#760) rather than this endpoint"
   },
   {
+    "id": "GET /cart/",
+    "method": "GET",
+    "path": "/cart/",
+    "tier": 1,
+    "cookie": "cart_token=perf-cart-token-0001",
+    "note": "the perf cart's five pieces, with no gift packaging chosen"
+  },
+  {
     "id": "DELETE /cart/coupon",
     "method": "DELETE",
     "path": "/cart/coupon",
@@ -150,13 +158,22 @@
     "note": "served from its cache (#1138), which is the sidebar a shopper on a category meets. A cold computation is one scan of the matching products: 29 ms of SQL, 63–74 ms p95 at ten concurrent cold requests; it was six scans and 578 ms"
   },
   {
+    "id": "GET /catalog/suggest",
+    "method": "GET",
+    "path": "/catalog/suggest",
+    "tier": 1,
+    "volume": "entry",
+    "query": "q=bag",
+    "note": "anonymous, the search box's default five, for a word every one of the 2 000 perf products holds in its title: the worst case for a keystroke. Titles only, off the folded-title trigram index, no count"
+  },
+  {
     "id": "GET /catalog/products",
     "method": "GET",
     "path": "/catalog/products",
     "tier": 1,
     "volume": "entry",
     "query": "pageSize=24",
-    "note": "anonymous, the default sort (newest), over 2 000 products. It had no manifest row until now — the record existed, so nothing looked for it, and a record with no row is one accidental deletion away from an endpoint silently losing its number. The other sorts, measured the same way after #11's sort indexes: price_asc 24 ms, price_desc 23 ms, featured 27 ms p95 — price_asc was 55 ms before them"
+    "note": "anonymous, the default sort (newest), over 2 000 products. It had no manifest row until now — the record existed, so nothing looked for it, and a record with no row is one accidental deletion away from an endpoint silently losing its number. The other sorts, measured the same way after #11's sort indexes: price_asc 24 ms, price_desc 23 ms, featured 27 ms p95 — price_asc was 55 ms before them. `search=bag&pageSize=24`, a word all 2 000 hold, measured the same way on 2026-12-24: 1 322 ms p95, over budget and owned by #297, since each match's title, reference and tagline are folded again on the trigram recheck"
   },
   {
     "id": "GET /catalog/products/{slug}",
@@ -909,6 +926,14 @@
     "id": "GET /me/orders/",
     "method": "GET",
     "path": "/me/orders/",
+    "tier": 2,
+    "actor": "user",
+    "volume": "order"
+  },
+  {
+    "id": "GET /me/orders/counts",
+    "method": "GET",
+    "path": "/me/orders/counts",
     "tier": 2,
     "actor": "user",
     "volume": "order"
@@ -2552,6 +2577,15 @@
     "actor": "admin",
     "volume": "serviceClient",
     "note": "the default page of twenty, each client with a live key and a revoked one to count (`perf:seed --back-office`)"
+  },
+  {
+    "id": "GET /admin/people/",
+    "method": "GET",
+    "path": "/admin/people/",
+    "tier": 4,
+    "actor": "admin",
+    "volume": "order",
+    "note": "the default page of twenty, of the root organisation's people by its orders"
   },
   {
     "id": "GET /admin/departments/",

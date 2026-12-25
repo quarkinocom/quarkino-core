@@ -44,6 +44,9 @@ const CHAT_BOTS =
 const SERVICE_CLIENTS =
   "shipped with M81 and no panel calls it yet; the owner has open questions on step-up for the reads, on organisation-owned clients and on the audit list's view of a client";
 
+const PEOPLE =
+  "shipped with #222 and no panel calls it yet; what a module adds to a person's page (`personRelations`, `personSummaries`) may still change its shape";
+
 const DEPARTMENTS =
   "shipped with #181 and no panel calls it yet; the helpdesk (#182) is the first module to route by teams, and what a lead may do there may change what a member row carries";
 
@@ -199,6 +202,8 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "PATCH /admin/service-clients/{id}": SERVICE_CLIENTS,
   "POST /admin/service-clients/{id}/keys": SERVICE_CLIENTS,
   "DELETE /admin/service-clients/{id}/keys/{keyId}": SERVICE_CLIENTS,
+  "GET /admin/people/": PEOPLE,
+  "GET /admin/people/{id}": PEOPLE,
   "GET /admin/departments/": DEPARTMENTS,
   "POST /admin/departments/": DEPARTMENTS,
   "GET /admin/departments/{id}": DEPARTMENTS,

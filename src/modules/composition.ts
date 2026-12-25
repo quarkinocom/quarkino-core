@@ -139,6 +139,7 @@ import {
   mergeStepUnit,
   type AccountMergeStep,
 } from "../services/account/merge/define.js";
+import { assertPersonRelation, type PersonRelation } from "../services/user/person-reach.js";
 import { assertPersonSummary, type PersonSummary } from "../services/user/person-summary.js";
 import { buildMergePlan } from "../services/account/merge/plan.js";
 import { assertChannelProvider } from "../services/notifications/providers/define.js";
@@ -974,6 +975,21 @@ export const SLOT_SPECS: { readonly [S in KernelSlotName]: SlotSpec<unknown> } =
         (contributes) => contributes.personSummaries,
         (unit, key) => key.startsWith(`${unit}.`),
         "A summary is `<unit>.<name>`, for the unit that contributes it.",
+      ),
+  }),
+  // What ties a person to an organisation in a unit's records: who an operator
+  // acting in one sees.
+  personRelations: spec<PersonRelation>({
+    slot: "personRelations",
+    keyOf: (entry) => entry.key,
+    validate: (entry) => assertPersonRelation(entry),
+    check: (_entries, units) =>
+      assertKeyedForItsUnit(
+        units,
+        "person relation",
+        (contributes) => contributes.personRelations,
+        (unit, key) => key.startsWith(`${unit}.`),
+        "A relation is `<unit>.<name>`, for the unit that contributes it.",
       ),
   }),
   // What a unit takes away before a document goes when a postponed erasure is

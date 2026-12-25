@@ -1,5 +1,5 @@
+import { mayExport } from "./registry.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
-import { permissionGranted } from "../authz/catalog.js";
 import {
   createPreset,
   deletePresetForOwner,
@@ -146,6 +146,7 @@ function assertPresetName(name: string): string {
 export interface PresetActor {
   id: string;
   grants: readonly string[];
+  organizationId: string;
 }
 
 /**
@@ -166,7 +167,7 @@ function requireVisibleExporter(key: string, actor: PresetActor): ExporterDefini
   // `permissionGranted`, never `grants.includes`: a grant may carry a scope
   // suffix (`users.export:own`), and a plain string comparison refuses a role
   // that holds exactly the permission being asked about (#551).
-  if (!permissionGranted(actor.grants, definition.permission)) {
+  if (!mayExport(actor, definition)) {
     throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
   }
   return definition;

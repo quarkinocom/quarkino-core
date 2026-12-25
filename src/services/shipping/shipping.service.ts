@@ -17,6 +17,8 @@ import { matchZones, type Destination } from "./zone-match.js";
 import { quoteShipping, type FallbackRate } from "./quote.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
 import type { ShippingQuote } from "./rules/types.js";
+import { readInt, readString } from "./rules/config.js";
+import { inOrderCurrency } from "./rules/money.js";
 import { resolveMethodWindow, type DeliveryWindowOffer } from "./delivery-window.service.js";
 import { findInstanceForm } from "../organization/instance-references.js";
 import { quoteFromCarrier } from "./carrier.service.js";
@@ -58,6 +60,12 @@ export interface ShippingOffer {
   formSlug: string | null;
   /** The bookable delivery calendar, when the method books slots (T29.22). */
   window: DeliveryWindowOffer | null;
+  /**
+   * The method's "free over X" threshold and how far this basket is from it,
+   * measured as the shop's basis says. Only on a basket's quote, and only for
+   * a method with such a rule.
+   */
+  freeShipping?: { thresholdMinor: number; remainingMinor: number };
 }
 
 export interface ShippingOffers {
@@ -100,6 +108,19 @@ export interface ResolveOffersInput {
    * HERE, on every pass, so the answer is as old as the request and no older.
    */
   userId?: string | null;
+  /**
+   * What the basket's codes take off, in order-currency minor units. Read only
+   * when the shop measures its free-shipping threshold after the discount
+   * (`shipping_free_threshold_basis`); the cart's quote and the order composer
+   * pass the same figure, so the two agree.
+   */
+  discountMinor?: number;
+  /**
+   * A code of the basket pays the delivery (a FREE_SHIPPING rule): every offer
+   * is quoted at nothing, as checkout charges it (F-136). Only the cart's quote
+   * passes it; the order composer zeroes the chosen fee itself.
+   */
+  freeShippingByCode?: boolean;
 }
 
 /**
@@ -307,13 +328,22 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
   const matchedZones = matchZones(zones, dest);
   const matched = matchedZones[0] ?? null;
 
+  // The sum a "free over X" is measured against: the basket before its codes'
+  // discount (the default, and what it always was), or after it where the shop
+  // says so. The same here for the cart's quote and for checkout.
+  const subtotalMinor = input.subtotalMinor ?? 0;
+  const thresholdSubtotalMinor =
+    sale.shipping_free_threshold_basis === "after_discount"
+      ? Math.max(0, subtotalMinor - (input.discountMinor ?? 0))
+      : subtotalMinor;
   const ctx: ShippingQuoteContext = {
     currency: orderCurrency,
     destination: { countryCode: country, regionCode: dest.regionCode, postcode: dest.postcode },
     lines: input.lines ?? [],
-    subtotalMinor: input.subtotalMinor ?? 0,
+    subtotalMinor,
     customerGroupKey: input.customerGroupKey ?? null,
     convert,
+    thresholdSubtotalMinor,
   };
 
   // The flat rates of every zone the destination falls in, best zone first. A method is priced by
@@ -352,6 +382,26 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
         : null;
 
     const rules = readMethodRules(method);
+    // How far the basket is from the method's "free over X", for a storefront's
+    // "n more for free shipping". Only where a basket was quoted: the public
+    // offers have no basket to be short of anything. The threshold is read in
+    // the order's currency, as the rule itself reads it; one with no rate to
+    // convert it says nothing, since the rule then makes the method unavailable.
+    const freeOver = rules.find((rule) => rule.type === "free_over_threshold");
+    const configured = freeOver ? readInt(freeOver.config, "thresholdMinor") : null;
+    const converted =
+      freeOver && configured !== null
+        ? inOrderCurrency(ctx, configured, readString(freeOver.config, "currency"))
+        : null;
+    const thresholdMinor =
+      converted && !("unconvertible" in converted) ? converted.amountMinor : null;
+    const freeShipping =
+      thresholdMinor !== null && input.subtotalMinor !== undefined
+        ? {
+            thresholdMinor,
+            remainingMinor: Math.max(0, thresholdMinor - thresholdSubtotalMinor),
+          }
+        : null;
     const window = method.requiresSlot ? await resolveMethodWindow(method) : null;
     // Read softly: a form that is gone is refused at the checkout, by name.
     const formSlug = method.formId ? ((await findInstanceForm(method.formId))?.slug ?? null) : null;
@@ -362,7 +412,17 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
       // Applied HERE rather than at each of the three call sites below, so a
       // fourth one cannot forget it. The pure engine stays pure: it prices the
       // method, and who is asking is not one of its inputs.
-      const quote = memberShipping(raw, memberKeys);
+      const member = memberShipping(raw, memberKeys);
+      // A code that pays the delivery, as checkout charges it (F-136): the
+      // basket's quote said the full fee while checkout charged nothing.
+      const quote =
+        input.freeShippingByCode && member.amountMinor > 0
+          ? {
+              ...member,
+              amountMinor: 0,
+              appliedRules: [...member.appliedRules, "coupon:free_shipping"],
+            }
+          : member;
       return {
         methodId: method.id,
         methodKey: over.methodKey ?? method.key,
@@ -382,6 +442,7 @@ export async function resolveShippingOffers(input: ResolveOffersInput): Promise<
         // Only a slot-booking method carries a calendar; everything else is null,
         // so the storefront shows a date picker exactly when there is one (AC6).
         window,
+        ...(freeShipping ? { freeShipping } : {}),
       };
     };
 

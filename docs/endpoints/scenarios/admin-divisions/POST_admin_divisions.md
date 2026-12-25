@@ -90,3 +90,7 @@ index is for.
 **Not applicable.** `notfound` (the missing-parent case is a 400 naming the parent, asserted above),
 `list`, `feature-gate`, `locale` (the base name is the operator's own text; other locales are the
 translations route), `ratelimit` (the global admin tier; no per-route limit is declared).
+
+## In the reader's language (#221)
+
+`geo.level_not_deeper` and `geo.sibling_name_taken` name the levels in the reader's words (`geo.level.*`: «شهر», "city"), not as the code spells them. `messageParams` keeps the levels' codes; `messageTerms` names their keys (`test/unit/division-validation.test.ts`, `test/integration/error-message-key.test.ts`).

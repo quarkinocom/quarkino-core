@@ -1,3 +1,4 @@
+import { KERNEL_PERSON_RELATIONS } from "../../services/organization/person-relations.js";
 import {
   FORM_SUBMITTED,
   MEMBERSHIP_CHANGED,
@@ -92,6 +93,8 @@ export const KERNEL_DOMAIN = {
     "users:merge",
     // F-277: removing a lost second step for somebody else.
     "second_factor_reset:manage",
+    // #252: putting a number in force for somebody who lost theirs.
+    "phone_override:manage",
     // M81 T81.13: the callers that are not people, and their keys.
     "service_clients:manage",
     // M81 T81.4: what the live connections are doing, read.
@@ -144,6 +147,8 @@ export const KERNEL_DOMAIN = {
   // is reached by, their choices and records, and the end of the absorbed
   // account's credentials.
   accountMergeSteps: KERNEL_MERGE_STEPS,
+  // Who works in an organisation, and whom its operators entered.
+  personRelations: KERNEL_PERSON_RELATIONS,
   // M76 T76.2: who keeps the record of consent to marketing, which engagement
   // answers; the kernel's own answer is that nobody has consented.
   // And who keeps the forms a record may name, which engagement answers; the

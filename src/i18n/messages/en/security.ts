@@ -67,6 +67,9 @@ export const enSecurity: Readonly<Record<string, string>> = {
   "security.second_factor_not_your_own":
     "You cannot remove your own second step here. Use your account security settings.",
   "security.activity.email_changed": "Email address changed",
+  "security.activity.phone_changed_by_support":
+    "Phone number changed by support, or a change asked for",
+  "security.activity.phone_put_in_force_by_support": "Phone number put in force by support",
   "security.activity.account_reactivated": "Account reactivated",
   "security.activity.account_deactivated": "Account deactivated",
   "security.support_visit_not_found": "No such support visit.",

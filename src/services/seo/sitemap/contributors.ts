@@ -1,4 +1,4 @@
-import { getTermPathPattern, termPathOf } from "../term-path.js";
+import { getTermPathPattern, termPathOf, vocabularyPattern } from "../term-path.js";
 import { withComposedPaths } from "../composed-address.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../../database/prisma.js";
@@ -272,12 +272,17 @@ export const taxonomyContributor: SitemapContributor = defineSitemapContributor(
         name: true,
         slug: true,
         updatedAt: true,
-        taxonomy: { select: { key: true, name: true } },
+        taxonomy: { select: { key: true, name: true, pathPattern: true } },
       },
       orderBy: { updatedAt: "desc" },
     });
     return rows.map((row): SitemapUrl => ({
-      path: termPathOf(pattern, row.taxonomy.key, row.slug),
+      // The vocabulary's own pattern, where it has one, over the instance's.
+      path: termPathOf(
+        vocabularyPattern(row.taxonomy.pathPattern, pattern),
+        row.taxonomy.key,
+        row.slug,
+      ),
       lastModified: row.updatedAt,
       // A browse page changes when its members do, which is more often than
       // an article and less often than a listing.

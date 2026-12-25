@@ -48,6 +48,14 @@ model Order {
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
   email  String
 
+  /// When the account itself acted on this order, signed in: it placed it at the
+  /// checkout, or started a payment on it. Null on a desk order nobody but the
+  /// operator has touched, and on a guest's, whoever's address was typed. It is
+  /// what ties the person to the organisation (`personRelations`), so an
+  /// operator's own act never sets it: not a payment recorded by hand, not a
+  /// payment link opened by whoever holds it.
+  customerActedAt DateTime? @map("customer_acted_at")
+
   /// The GUEST's credential for this order (#862).
   ///
   /// A guest order has no owner, and until this column existed it had no
@@ -461,6 +469,7 @@ model Order {
   @@index([organizationId])
   /// Every M43 report narrows by the acting organisation and then by the
   /// settlement window, in that order — so the composite is in that order.
+  @@index([organizationId, userId])
   @@index([organizationId, paidAt])
   /// The fulfilment queue's own order: priority first, then oldest first
   /// (M63 T63.5). Partial would be better and Prisma cannot express one.

@@ -37,3 +37,9 @@ from the stored row.
 | 2b  | 422 ✅ | a credential-shaped `settings` key | 422; the stored blob is untouched — **#906**, and a create guard says nothing about the update |
 | 3   | 404    | an id that does not exist          | 404                                                                                            |
 | 4   | 401    | no cookie                          | 401                                                                                            |
+
+## Whose it is (#222)
+
+The ways to pay are the instance's, with the gateway's account behind them. An operator of one organisation of
+several, holding the permission there, gets 403 `payment.methods_instance_only`. Test:
+`test/endpoint/admin/payment-review.test.ts`.

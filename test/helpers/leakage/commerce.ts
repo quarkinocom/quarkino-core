@@ -9,6 +9,12 @@ import { uid, type RowFactoryKit } from "./kit.js";
  * factory for it.
  */
 export const COMMERCE_ROW_FACTORIES: RowFactoryKit = {
+  // A shop's wrapping catalogue: an option read by a basket of another
+  // organisation would be offered, and charged, where it was never set up.
+  GiftPackagingOption: (organizationId) =>
+    prisma.giftPackagingOption.create({
+      data: { organizationId, key: `box-${uid()}`, name: "Box" },
+    }),
   // M48 T48.1a. The plan needs its category first, and the category must be in
   // the SAME organisation — a plan pointing at another tenant's category is
   // refused by the service, so building one here would prove nothing.

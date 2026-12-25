@@ -6,12 +6,12 @@ export const faUgc: Readonly<Record<string, string>> = {
   "ugc.avatar_must_be_your_own_or_a_public_image":
     "تصویر نمایه باید تصویری باشد که خودتان بارگذاری کرده‌اید یا تصویری که خصوصی نیست.",
   "ugc.that_handle_is_already_taken": "آن شناسه قبلاً گرفته شده است.",
-  "ugc.profile_not_found": "نمایه یافت نشد.",
+  "ugc.profile_not_found": "نمایه پیدا نشد.",
   // نمایهٔ عمومی در ویترین همهٔ سازمان‌ها دیده می‌شود، پس دربارهٔ آن در سطح کل سامانه تصمیم گرفته می‌شود (#957).
   "ugc.profiles_are_moderated_by_the_instance":
     "نمایه‌های عمومی میان همهٔ سازمان‌ها مشترک‌اند، پس فقط ناظران خودِ سامانه می‌توانند آن‌ها را بررسی کنند.",
   "ugc.this_content_type_does_not_accept": "این نوع محتوا محتوای کاربر (UGC) نمی‌پذیرد.",
-  "ugc.post_not_found": "پست یافت نشد.",
+  "ugc.post_not_found": "پست پیدا نشد.",
   "ugc.author_kept_private":
     "نویسنده این پست را خصوصی کرده است، پس از اینجا نمی‌توان آن را عمومی کرد.",
   "ugc.you_can_t_report_your_own": "نمی‌توانید پست خودتان را گزارش کنید.",
@@ -26,7 +26,7 @@ export const faUgc: Readonly<Record<string, string>> = {
   "ugc.that_attachment_isn_t_yours": "آن پیوست متعلق به شما نیست.",
   "ugc.you_have_already_reviewed_this": "شما قبلاً این را بازبینی کرده‌اید.",
   "ugc.only_comments_can_be_threaded": "فقط نظرات می‌توانند رشته‌ای شوند.",
-  "ugc.the_comment_you_re_replying_to": "نظری که به آن پاسخ می‌دهید یافت نشد.",
+  "ugc.the_comment_you_re_replying_to": "نظری که به آن پاسخ می‌دهید پیدا نشد.",
   "ugc.replies_are_disabled_here": "پاسخ‌دادن در اینجا غیرفعال است.",
   "ugc.this_post_can_no_longer_be": "این پست دیگر قابل ویرایش نیست.",
   "ugc.the_edit_window_for_this_post": "بازهٔ ویرایش این پست بسته شده است.",

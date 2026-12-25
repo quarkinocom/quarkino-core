@@ -136,11 +136,15 @@ export interface CreateOrderLineInput {
    * `PHYSICAL`, which every order placed before that task actually was.
    */
   kind?: string;
+  /** Where the line came from; omitted ⇒ `catalogue`. `gift_packaging` for the basket's wrapping. */
+  origin?: string;
 }
 
 export interface CreateOrderInput {
   /** The operator who opened it at the desk (F-515); null for every storefront order. */
   createdByAdminId?: string | null;
+  /** The account in `userId` places this order itself, signed in (`Order.customerActedAt`). */
+  placedByOwner?: boolean;
   /**
    * The guest's credential for this order (#862) — the SHA-256 of the
    * `cart_token` it was placed from. Null for a user order, which has an owner,
@@ -247,6 +251,7 @@ export async function createOrder(
             organizationId: input.organizationId,
             orderNumber,
             userId: input.userId ?? null,
+            customerActedAt: input.placedByOwner && input.userId ? new Date() : null,
             email: input.email,
             // 🔴 This whitelist is not a spread: a field added to
             // `CreateOrderInput` and not added HERE is dropped in silence and
@@ -301,6 +306,7 @@ export async function createOrder(
                 taxCents: l.taxCents ?? null,
                 taxClassKey: l.taxClassKey ?? null,
                 kind: l.kind ?? DEFAULT_PRODUCT_KIND,
+                ...(l.origin ? { origin: l.origin } : {}),
               })),
             },
             events: { create: { type: "created", message: `Order placed (${orderNumber}).` } },
@@ -360,6 +366,39 @@ export function findOrderInOrganization(
     include: orderInclude,
   });
 }
+
+/**
+ * The delivery seat each of `orderIds` holds, by order: its date and its band.
+ * A released seat (a cancelled order's) is not a delivery and is absent.
+ */
+export async function findBookedSlotsForOrders(
+  orderIds: readonly string[],
+): Promise<Map<string, { date: string; startTime: string; endTime: string }>> {
+  if (orderIds.length === 0) return new Map();
+  const rows = await prisma.slotBooking.findMany({
+    where: { orderId: { in: [...orderIds] }, status: "BOOKED" },
+    select: { orderId: true, slotDate: true, slot: { select: { startTime: true, endTime: true } } },
+  });
+  return new Map(
+    rows.map((row) => [
+      row.orderId,
+      { date: row.slotDate, startTime: row.slot.startTime, endTime: row.slot.endTime },
+    ]),
+  );
+}
+
+/** The number of each order of `ids` that exists, by id: what a wallet entry about it is called. */
+export async function orderNumbersByIds(
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.order.findMany({
+    where: { id: { in: [...ids] } },
+    select: { id: true, orderNumber: true },
+  });
+  return new Map(rows.map((row) => [row.id, row.orderNumber]));
+}
+
 export function findOrderByNumber(orderNumber: string): Promise<OrderWithDetail | null> {
   return prisma.order.findUnique({ where: { orderNumber }, include: orderInclude });
 }
@@ -395,6 +434,19 @@ export async function listOrdersForUserPage(
     prisma.order.count({ where }),
   ]);
   return { rows, total };
+}
+
+/** How many of a user's orders each state holds, within `filter`. */
+export async function countOrdersForUserByState(
+  userId: string,
+  filter: Prisma.OrderWhereInput,
+): Promise<Map<string, number>> {
+  const rows = await prisma.order.groupBy({
+    by: ["stateKey"],
+    where: { AND: [filter, { userId }] },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((row) => [row.stateKey, row._count._all]));
 }
 
 /** The keys of every state of one category; `Order` holds the key and no relation. */
@@ -609,6 +661,30 @@ export async function hasOrderEventForClaim(
 export async function hasPaidOrderForUser(userId: string): Promise<boolean> {
   return (await prisma.order.count({ where: { userId, paymentStatus: "PAID" } })) > 0;
 }
+
+/**
+ * Which of `userIds` placed a PAID order, with the product's own organisation,
+ * holding a line for the product in any of its languages (an order line names
+ * the entry in the language it was bought in, and a review is read in
+ * another). PAID and nothing else: an unpaid, failed or refunded order is not a
+ * purchase the shop vouches for.
+ */
+export async function paidBuyersOfEntry(
+  product: { translationGroupId: string; organizationId: string },
+  userIds: readonly string[],
+): Promise<Set<string>> {
+  const rows = await prisma.order.findMany({
+    where: {
+      ...whereForOrg("own_org", product.organizationId),
+      userId: { in: [...userIds] },
+      paymentStatus: "PAID",
+      lines: { some: { productEntry: { translationGroupId: product.translationGroupId } } },
+    },
+    select: { userId: true },
+    distinct: ["userId"],
+  });
+  return new Set(rows.flatMap((row) => (row.userId ? [row.userId] : [])));
+}
 /* The four coupon-redemption counts that used to live here were deleted in
  * W3.10 (#829). They counted PAID orders carrying the code, which is a count
  * that cannot be CLAIMED: there is no row to lock and no constraint that
@@ -667,4 +743,12 @@ export async function settledOrdersOfCustomer(userId: string, organizationId: st
     refundedMinor: row._sum.refundedCents ?? 0,
     lastPaidAt: row._max.paidAt!.toISOString(),
   }));
+}
+
+/** The account the order belongs to acted on it, signed in. The first time is kept. */
+export async function markActedOnByOwner(orderId: string, userId: string): Promise<void> {
+  await prisma.order.updateMany({
+    where: { id: orderId, userId, customerActedAt: null },
+    data: { customerActedAt: new Date() },
+  });
 }

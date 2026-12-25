@@ -16,7 +16,21 @@ import {
   listCartHolds,
   transferHoldToOrder,
 } from "../../repositories/cart/reservation.repository.js";
-import { buildCartView } from "../cart/cart.service.js";
+import { buildCartView, type CartView } from "../cart/cart.service.js";
+import {
+  GIFT_PACKAGING_LINE_ID,
+  GIFT_PACKAGING_LINE_KIND,
+  GIFT_PACKAGING_ORIGIN,
+  GIFT_PACKAGING_STORED_KIND,
+} from "../cart/gift-packaging.service.js";
+
+/**
+ * Whether the basket chose a gift packaging option. A free one too: the order
+ * holds it as a line at 0, so the shop can tell which wrapping to use.
+ */
+function packagingChosen(view: CartView): boolean {
+  return view.giftPackagingCharge != null;
+}
 import { hashOpaqueToken } from "../../utils/crypto.js";
 import { claimCouponRedemption } from "../coupon/redemption.service.js";
 import { bookSlotAtomic } from "../../repositories/shipping/slot.repository.js";
@@ -27,7 +41,11 @@ import {
 import { currentVersionOf, recordAcceptanceIn } from "../documents/terms.service.js";
 import { getReservationConfig } from "../commerce/commerce-settings.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
-import { composeOrder, type AddressSnapshot } from "../order/order-composition.js";
+import {
+  composeOrder,
+  type AddressSnapshot,
+  type OrderComposition,
+} from "../order/order-composition.js";
 import { assertPlaceNamed, fillFromPlace } from "../geo/address-division.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { walletApi } from "../../modules/wallet/public/index.js";
@@ -189,6 +207,61 @@ export async function createOrderFromCart(
     throw new BadRequestError({ messageKey: "checkout.email_required" });
   }
 
+  const { view, composition, superseded } = await priceCheckout(
+    cart,
+    body,
+    userId,
+    ipCountry ?? null,
+    { supersede: true },
+  );
+  const { money } = composition;
+  // The order currency, needed by the wallet below.
+  const currency = view.contexts.price.currency;
+
+  // AC7 — one re-resolution, then the customer re-confirms rather than being
+  // charged a number they never saw.
+  if (body.expectedTotalMinor !== undefined && body.expectedTotalMinor !== money.totalMinor) {
+    throw new ConflictError({
+      messageKey: "checkout.price_changed",
+      params: { expected: body.expectedTotalMinor, actual: money.totalMinor },
+    });
+  }
+  return placePricedOrder(cart, body, userId, locale, acceptance, {
+    config,
+    email,
+    view,
+    composition,
+    superseded,
+    currency,
+  });
+}
+
+/** What {@link priceCheckout} hands the order it priced. */
+interface PricedCheckout {
+  view: CartView;
+  composition: OrderComposition;
+  /** The unpaid orders from this basket that gave way to this checkout (#275). */
+  superseded: string[];
+}
+
+/**
+ * The basket priced as checkout prices it, every refusal of the order's own
+ * included: the place an address must name, a membership a guest cannot hold,
+ * a retired variant, a cap, an empty basket, the shipping, the tax and the
+ * billing country a download needs. Shared by the order and by
+ * `POST /checkout/preview`, so a preview answers exactly what the order would.
+ *
+ * `supersede` is the one write before the order: the earlier unpaid order from
+ * this basket gives way (#275). A preview does not supersede anything, so it
+ * prices the basket as it stands.
+ */
+export async function priceCheckout(
+  cart: CartWithLines,
+  body: Omit<CheckoutBody, "consentAccepted">,
+  userId: string | null,
+  ipCountry: string | null,
+  options: { supersede: boolean },
+): Promise<PricedCheckout> {
   // An address typed at checkout names its place when the shop says it must
   // (`address_division_required`), refused before any pricing. A saved
   // address's stale place never refuses an order (`fillFromPlace`); this is
@@ -237,12 +310,32 @@ export async function createOrderFromCart(
     });
   }
 
+  // A cap lowered while the line sat in the cart: the line is refused with its
+  // title and the cap, before anything is held or priced.
+  const overCap = cart.lines.find((line) => {
+    const max = line.productUnitId ? units.get(line.productUnitId)?.maxPerOrder : null;
+    return max != null && line.quantity > max;
+  });
+  if (overCap) {
+    const [row] = await findProductEntriesByIds([overCap.productEntryId]);
+    throw new ValidationError(
+      { lines: "cart.max_per_order" },
+      {
+        messageKey: "cart.max_per_order",
+        params: {
+          max: units.get(overCap.productUnitId!)!.maxPerOrder!,
+          title: row?.title ?? overCap.productEntryId,
+        },
+      },
+    );
+  }
+
   // --- the earlier unpaid order from this basket gives way (#275) ------------
   // After the refusals above, which the earlier order does not change, and
   // BEFORE the basket is priced: the earlier order is still holding its pieces
   // and its coupon uses, and a code limited to one use, priced while that use
   // is held, is dropped from the basket. `supersede.ts` says what is refused.
-  const superseded = await supersedeUnpaidOrders(cart, userId);
+  const superseded = options.supersede ? await supersedeUnpaidOrders(cart, userId) : [];
 
   const view = await buildCartView(cart);
   if (view.lines.length === 0) throw new BadRequestError({ messageKey: "cart.empty" });
@@ -254,15 +347,31 @@ export async function createOrderFromCart(
     userId,
     currency,
     priceContext: view.contexts.price,
-    lines: view.lines.map((line) => ({
-      // The line's own key: two sizes of one product are two lines.
-      id: line.lineKey,
-      productEntryId: line.productId,
-      quantity: line.quantity,
-      unitPriceMinor: line.unitPriceMinor,
-      kind: line.kind,
-      lineKind: line.lineKind,
-    })),
+    lines: [
+      ...view.lines.map((line) => ({
+        // The line's own key: two sizes of one product are two lines.
+        id: line.lineKey,
+        productEntryId: line.productId,
+        quantity: line.quantity,
+        unitPriceMinor: line.unitPriceMinor,
+        kind: line.kind,
+        lineKind: line.lineKind,
+      })),
+      // The gift packaging the basket chose, at its price (0 for a free one):
+      // priced and taxed as goods, never shipped, weighed or held.
+      ...(packagingChosen(view)
+        ? [
+            {
+              id: GIFT_PACKAGING_LINE_ID,
+              productEntryId: null,
+              quantity: 1,
+              unitPriceMinor: view.giftPackagingCharge!.priceMinor,
+              kind: GIFT_PACKAGING_STORED_KIND,
+              lineKind: GIFT_PACKAGING_LINE_KIND,
+            },
+          ]
+        : []),
+    ],
     discountMinor: view.money.discountMinor,
     couponCodes: view.coupons.map((coupon) => coupon.code),
     freeShipping: view.coupons.some((coupon) => coupon.freeShipping),
@@ -286,7 +395,6 @@ export async function createOrderFromCart(
       ipCountry: ipCountry ?? null,
     },
   });
-  const { money, shipping } = composition;
 
   // A download or a service is taxed where the customer is, and this checkout
   // was told nothing about where that is (#1324): no billing country, no
@@ -307,15 +415,25 @@ export async function createOrderFromCart(
       { messageKey: "validation.failed" },
     );
   }
+  return { view, composition, superseded };
+}
 
-  // AC7 — one re-resolution, then the customer re-confirms rather than being
-  // charged a number they never saw.
-  if (body.expectedTotalMinor !== undefined && body.expectedTotalMinor !== money.totalMinor) {
-    throw new ConflictError({
-      messageKey: "checkout.price_changed",
-      params: { expected: body.expectedTotalMinor, actual: money.totalMinor },
-    });
-  }
+/** The order from a basket {@link priceCheckout} priced: the holds, the wallet, the write. */
+async function placePricedOrder(
+  cart: CartWithLines,
+  body: CheckoutBody,
+  userId: string | null,
+  locale: string | null | undefined,
+  acceptance:
+    { ipAddress?: string | null; deviceId?: string | null; personal: boolean } | null | undefined,
+  priced: PricedCheckout & {
+    config: Awaited<ReturnType<typeof getCheckoutConfig>>;
+    email: string;
+    currency: CartView["contexts"]["price"]["currency"];
+  },
+): Promise<OrderWithDetail> {
+  const { config, email, view, composition, superseded, currency } = priced;
+  const { money, shipping } = composition;
 
   // --- hold the pieces (all-or-nothing) --------------------------------------
   // 🔴 #854, a THIRD door the issue did not name. The holds checkout places are
@@ -545,6 +663,7 @@ export async function createOrderFromCart(
         // no acting organisation to read (#707).
         organizationId: cart.organizationId,
         userId,
+        placedByOwner: userId !== null,
         email,
         // #862 — the guest's credential for this order, and the only one they
         // get. A user order has an owner; a guest order had nothing but its id,
@@ -591,22 +710,45 @@ export async function createOrderFromCart(
                 .formAnswers as unknown as Prisma.InputJsonValue,
             }
           : {}),
-        lines: view.lines.map((l) => ({
-          productEntryId: l.productId,
-          // Which unit was sold, recorded beside the snapshot rather than
-          // instead of it (M38 T38.1d AC5).
-          productUnitId: l.productUnitId,
-          quantity: l.quantity,
-          title: l.title,
-          reference: refById.get(l.productId) ?? null,
-          unitPriceCents: l.unitPriceMinor,
-          // Snapshotted, not looked up later: an entry may be re-typed, and the
-          // invoice must still say what was actually sold (AC).
-          kind: l.kind,
-          netCents: composition.lineMoney.get(l.lineKey)?.netMinor ?? null,
-          taxCents: composition.lineMoney.get(l.lineKey)?.taxMinor ?? null,
-          taxClassKey: composition.lineMoney.get(l.lineKey)?.taxClassKey ?? null,
-        })),
+        lines: [
+          ...view.lines.map((l) => ({
+            productEntryId: l.productId,
+            // Which unit was sold, recorded beside the snapshot rather than
+            // instead of it (M38 T38.1d AC5).
+            productUnitId: l.productUnitId,
+            quantity: l.quantity,
+            title: l.title,
+            reference: refById.get(l.productId) ?? null,
+            unitPriceCents: l.unitPriceMinor,
+            // Snapshotted, not looked up later: an entry may be re-typed, and the
+            // invoice must still say what was actually sold (AC).
+            kind: l.kind,
+            netCents: composition.lineMoney.get(l.lineKey)?.netMinor ?? null,
+            taxCents: composition.lineMoney.get(l.lineKey)?.taxMinor ?? null,
+            taxClassKey: composition.lineMoney.get(l.lineKey)?.taxClassKey ?? null,
+          })),
+          // The packaging, frozen by name and price: the option may change or go.
+          // Written at 0 too, so the order says which wrapping was chosen.
+          ...(packagingChosen(view)
+            ? [
+                {
+                  productEntryId: null,
+                  productUnitId: null,
+                  quantity: 1,
+                  title: view.giftPackagingCharge!.name,
+                  reference: view.giftPackagingCharge!.key,
+                  unitPriceCents: view.giftPackagingCharge!.priceMinor,
+                  // Its own kind, so the desk and an edit never weigh or ship it.
+                  kind: GIFT_PACKAGING_STORED_KIND,
+                  origin: GIFT_PACKAGING_ORIGIN,
+                  netCents: composition.lineMoney.get(GIFT_PACKAGING_LINE_ID)?.netMinor ?? null,
+                  taxCents: composition.lineMoney.get(GIFT_PACKAGING_LINE_ID)?.taxMinor ?? null,
+                  taxClassKey:
+                    composition.lineMoney.get(GIFT_PACKAGING_LINE_ID)?.taxClassKey ?? null,
+                },
+              ]
+            : []),
+        ],
         walletId,
         walletHoldId,
         walletAppliedCents,
@@ -659,4 +801,89 @@ export async function createOrderFromCart(
   }
 
   return order;
+}
+
+/** What `POST /checkout/preview` answers: the order's money, and what the wallet would cover. */
+export interface CheckoutPreview {
+  currencyCode: string;
+  money: {
+    /** The lines, the gift packaging's line included. */
+    subtotalMinor: number;
+    /** How much of the subtotal is the gift packaging (0 for none). */
+    giftPackagingMinor: number;
+    discountMinor: number;
+    shippingMinor: number;
+    taxMinor: number;
+    totalMinor: number;
+  };
+  /**
+   * The store credit `useWallet` would apply: `appliedMinor` of the total, and
+   * `shortfallMinor`, what the balance lacks to pay all of it. Null when the
+   * wallet was not asked for or cannot pay (the feature off, the shop not
+   * allowing it, a guest, no wallet in the order's currency).
+   */
+  wallet: { appliedMinor: number; shortfallMinor: number } | null;
+  /** What is left to pay by another method: the total less the wallet's part. */
+  payableMinor: number;
+  /** The figure to send back as `expectedTotalMinor` when placing the order. */
+  expectedTotalMinor: number;
+}
+
+/**
+ * The order a checkout of this basket would place, priced and not placed.
+ *
+ * The same pricing as {@link createOrderFromCart}, through {@link priceCheckout}
+ * and so {@link composeOrder}, with the same refusals for the same reasons: a
+ * storefront shows the figure the order will be charged, the shipping and the
+ * tax at the real address included, before the buyer agrees to anything.
+ *
+ * Nothing is written for the order: no order, no hold on a piece or on the
+ * wallet, no supersede of an earlier unpaid order, no redemption. The basket
+ * is read as `GET /cart/` reads it, so a code that no longer applies leaves the
+ * basket as it would on a cart read. The wallet is only asked how much it has.
+ */
+export async function previewCheckout(
+  cart: CartWithLines,
+  body: Omit<CheckoutBody, "consentAccepted">,
+  userId: string | null,
+  ipCountry?: string | null,
+): Promise<CheckoutPreview> {
+  const config = await getCheckoutConfig();
+  if (!userId && !config.guestEnabled) {
+    throw new ForbiddenError({ messageKey: "checkout.signin_required" });
+  }
+  const { view, composition } = await priceCheckout(cart, body, userId, ipCountry ?? null, {
+    supersede: false,
+  });
+  const { money } = composition;
+  const currency = view.contexts.price.currency;
+
+  let wallet: CheckoutPreview["wallet"] = null;
+  if (
+    userId &&
+    body.useWallet === true &&
+    composition.saleValues.wallet_usable_at_checkout !== false &&
+    (await isFeatureEnabled(WALLET_FEATURE))
+  ) {
+    const resolved = await resolveCheckoutWallet(userId, currency.code, body.walletId ?? null);
+    if (resolved) {
+      const appliedMinor = Math.max(0, Math.min(resolved.availableMinor, money.totalMinor));
+      wallet = { appliedMinor, shortfallMinor: money.totalMinor - appliedMinor };
+    }
+  }
+
+  return {
+    currencyCode: currency.code,
+    money: {
+      subtotalMinor: money.subtotalMinor,
+      giftPackagingMinor: view.giftPackagingCharge?.priceMinor ?? 0,
+      discountMinor: money.discountMinor,
+      shippingMinor: money.shippingMinor,
+      taxMinor: money.taxMinor,
+      totalMinor: money.totalMinor,
+    },
+    wallet,
+    payableMinor: money.totalMinor - (wallet?.appliedMinor ?? 0),
+    expectedTotalMinor: money.totalMinor,
+  };
 }

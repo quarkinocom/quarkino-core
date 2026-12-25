@@ -125,10 +125,25 @@ describe("a person's orders and wallet beside their account (#222)", () => {
     const other = await prisma.organization.create({ data: { key: "other", name: "Other" } });
     const person = await asUser(app);
     await order(person.id);
-    await order(person.id, { organizationId: other.id, totalCents: 40 });
+    await order(person.id, {
+      organizationId: other.id,
+      totalCents: 40,
+      customerActedAt: new Date(),
+    });
     const operator = await asOperatorIn(app, other, ["users:manage", "orders:manage"]);
-    const { list, page } = await read(operator.headers, person.id);
-    expect(list["commerce.orders"]).toEqual({ count: 1 });
-    expect(page["commerce.orders"]).toMatchObject({ count: 1, spend: [{ totalMinor: 40 }] });
+    // Its people have a door of their own; the accounts are the instance's.
+    const get = async (url: string) => {
+      const res = await app.inject({ method: "GET", url, headers: operator.headers });
+      expect(res.statusCode, res.body).toBe(200);
+      return res.json();
+    };
+    const { people } = await get("/admin/people/");
+    const listed = people.find((one: { id: string }) => one.id === person.id);
+    expect(listed.summaries["commerce.orders"]).toEqual({ count: 1 });
+    const { person: page } = await get(`/admin/people/${person.id}`);
+    expect(page.summaries["commerce.orders"]).toMatchObject({
+      count: 1,
+      spend: [{ totalMinor: 40 }],
+    });
   });
 });

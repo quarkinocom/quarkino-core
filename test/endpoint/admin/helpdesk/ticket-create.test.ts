@@ -28,6 +28,7 @@ const {
   team,
   wroteIn,
 } = await import("../../../helpers/helpdesk-desk.js");
+const { makePersonOf } = await import("../../../helpers/people.js");
 
 let app: FastifyInstance;
 
@@ -144,8 +145,8 @@ describe("POST /admin/helpdesk/tickets — open a ticket for somebody", () => {
     const second = await create(agent.headers, ticket({ userId: user.id }));
     expect(second.json().ticket.number).toBe(2);
     const b = await organization();
+    await makePersonOf(user.id, b.id);
     const there = await operator(app, b, ["helpdesk:work"]);
-    await acceptedMember(b.id, user.id);
     expect((await create(there.headers, ticket({ userId: user.id }))).json().ticket.number).toBe(1);
   });
 

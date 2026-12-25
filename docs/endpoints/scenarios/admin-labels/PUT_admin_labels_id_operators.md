@@ -44,18 +44,19 @@ that their assignments should go too.
 
 ## Scenarios
 
-| #   | Given / When                                                           | Then                                                                                         | Class              |
-| --- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------ |
-| S1  | one operator named on a label                                          | 200 with the ids back; the rows exist and the label is now absent from everybody else's list | happy · round-trip |
-| S2  | the same label set twice, with overlapping lists                       | 200; the second replaces rather than accumulates — the end state, not a diff                 | happy              |
-| S3  | an empty array on a restricted label                                   | 200; the label returns to everybody                                                          | happy              |
-| S4  | a list containing an id that is not an administrator                   | 422 naming `userIds`; **no** grant is written, not even for the valid ids                    | validation         |
-| S5  | a label id that never existed                                          | 404                                                                                          | notfound           |
-| S6  | an operator granted the label, then removed from it                    | 200; every mark they already applied is still there                                          | 🔒 correctness     |
-| S7  | the label is deleted, and separately the operator's account is deleted | the grants go in both cases — a grant over a label that does not exist grants nothing        | round-trip         |
-| S8  | any successful change                                                  | an audit entry carrying the key, `operation: "set_operators"` and the operator ids           | audit              |
-| S9  | an operator without `content:manage`                                   | 403 — the same gate that edits the label                                                     | forbidden          |
-| S10 | an anonymous caller                                                    | 401 from `onRequest`, ahead of the body                                                      | unauth             |
+| #   | Given / When                                                                   | Then                                                                                         | Class              |
+| --- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | one operator named on a label                                                  | 200 with the ids back; the rows exist and the label is now absent from everybody else's list | happy · round-trip |
+| S2  | the same label set twice, with overlapping lists                               | 200; the second replaces rather than accumulates — the end state, not a diff                 | happy              |
+| S3  | an empty array on a restricted label                                           | 200; the label returns to everybody                                                          | happy              |
+| S4  | a list containing an id that is not an administrator                           | 422 naming `userIds`; **no** grant is written, not even for the valid ids                    | validation         |
+| S5  | a label id that never existed                                                  | 404                                                                                          | notfound           |
+| S6  | an operator granted the label, then removed from it                            | 200; every mark they already applied is still there                                          | 🔒 correctness     |
+| S7  | the label is deleted, and separately the operator's account is deleted         | the grants go in both cases — a grant over a label that does not exist grants nothing        | round-trip         |
+| S8  | any successful change                                                          | an audit entry carrying the key, `operation: "set_operators"` and the operator ids           | audit              |
+| S9  | an operator without `content:manage`                                           | 403 — the same gate that edits the label                                                     | forbidden          |
+| S10 | an anonymous caller                                                            | 401 from `onRequest`, ahead of the body                                                      | unauth             |
+| S11 | an operator of one organisation of several, with `content:manage` there (#222) | 403 `label.operators_instance_only`, and the list stands                                     | forbidden          |
 
 **Not applicable.** `conflict` — the write is a replacement, so there is no state it can collide with;
 S2 is the assertion that says so. `ownership` — the grants are instance-wide. `list` — the response is

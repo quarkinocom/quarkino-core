@@ -17,6 +17,8 @@ import { acceptsReplyAt, ROOT_DEPTH } from "./thread-depth.js";
 import { assertUgcEnabled } from "./ugc-config.service.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { localeOrDefault } from "../i18n/locale-settings.js";
+import { findPaidBuyers } from "../organization/order-references.js";
+import { getReviewSettings } from "../settings/ugc-settings.js";
 
 /**
  * The public UGC read side (M24 T24.5): approved, non-private comments (threaded)
@@ -189,7 +191,17 @@ export interface ReviewSummary {
   breakdown: Record<number, number>;
 }
 
+/** A review as the public reads it: a post, and whether its author bought the item. */
+export interface PublicReviewItem extends PublicUgcItem {
+  /**
+   * True only where the shop marks reviews and the author has a paid order
+   * holding the product, in any of its languages. False for a guest's review.
+   */
+  verifiedPurchase: boolean;
+}
+
 export interface PublicReviewsPage extends PublicUgcPage {
+  items: PublicReviewItem[];
   summary: ReviewSummary;
 }
 
@@ -241,9 +253,16 @@ export async function getPublicReviews(
             opts.viewerId,
           )
         : {};
-      const items = reviews.map((r) =>
-        nestThread(r, descendants as RawPost[], config.maxDepth, myReactions),
-      );
+      // "Bought this item", when the shop has turned it on: asked of the order
+      // keeper for this page's authors only, and said as a yes or no. The
+      // author's id is the question and never leaves this layer.
+      const { verifiedPurchase: badge } = await getReviewSettings();
+      const authors = [...new Set(reviews.flatMap((r) => (r.userId ? [r.userId] : [])))];
+      const buyers = badge ? await findPaidBuyers(entry, authors) : new Set<string>();
+      const items = reviews.map((r) => ({
+        ...nestThread(r, descendants as RawPost[], config.maxDepth, myReactions),
+        verifiedPurchase: r.userId !== null && buyers.has(r.userId),
+      }));
       return { items, summary: { ...summaryAgg, breakdown }, total, page, pageSize };
     },
   );

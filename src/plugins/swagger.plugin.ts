@@ -344,6 +344,11 @@ export default fp(async function swaggerPlugin(
           description: "Back-office shipping: zones, methods, and per-destination rates.",
         },
         {
+          name: "admin-gift-packaging",
+          description:
+            "The gift wrapping a basket may choose: a few options per shop, each priced per currency.",
+        },
+        {
           name: "admin-coupons",
           description: "Back-office coupon management: rule-based discount codes.",
         },
@@ -369,6 +374,10 @@ export default fp(async function swaggerPlugin(
           description:
             "Back-office UGC moderation: approve/reject/spam, official replies, and " +
             "visibility toggles under the `ugc:manage` capability.",
+        },
+        {
+          name: "admin-people",
+          description: "The people of the organisation an operator is acting in",
         },
         {
           name: "admin-users",

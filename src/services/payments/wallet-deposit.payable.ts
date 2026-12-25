@@ -45,6 +45,9 @@ export const walletDepositKind = definePayableKind({
     };
   },
 
+  // A wallet is spent in every organisation, so what is added to it is the instance's.
+  organizationOf: () => Promise.resolve(null),
+
   // A wallet has one owner, and only they add to it this way.
   async mayPay(depositId, actor) {
     const open = await findOpenDeposit(depositId);

@@ -64,6 +64,7 @@ export const CUSTOMER_ORDER_LINE_FIELDS = [
   "reference",
   "unitPriceCents",
   "quantity",
+  "lineTotalCents",
   "unavailableAt",
   "origin",
   "description",

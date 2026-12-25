@@ -68,4 +68,11 @@ export const enOrder: Readonly<Record<string, string>> = {
   "order.wallet_payment": "Order payment",
   "order.wallet_refund": "Order refund",
   "order.wallet_cashback": "Cashback",
+  // Why an order was cancelled, as its customer is told: a ready reason, never
+  // an operator's note.
+  "order.cancellation_reason.customer_request": "You cancelled the order",
+  "order.cancellation_reason.out_of_stock": "An item is no longer available",
+  "order.cancellation_reason.payment_not_received": "The payment did not arrive in time",
+  "order.cancellation_reason.superseded": "Replaced by a newer order",
+  "order.cancellation_reason.shop_decision": "Cancelled by the shop",
 };

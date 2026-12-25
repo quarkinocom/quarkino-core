@@ -318,7 +318,8 @@ const methodNeedsAddress = (
  * give (#222), so a listed option cannot be one the composition refuses.
  */
 async function basketShippingOffers(
-  input: Pick<OrderCompositionInput, "lines" | "currency" | "priceContext" | "userId">,
+  input: Pick<OrderCompositionInput, "lines" | "currency" | "priceContext" | "userId"> &
+    Partial<Pick<OrderCompositionInput, "discountMinor">>,
   kinds: readonly LineKind[],
   entries: ReadonlyMap<string, ProductEntryRow>,
   to: {
@@ -361,6 +362,9 @@ async function basketShippingOffers(
     currency: input.currency,
     lines,
     subtotalMinor: lines.reduce((s, l) => s + l.unitPriceMinor * l.quantity, 0),
+    // Read only when the shop measures its free-shipping threshold after the
+    // codes' discount; the same figure the basket's quote passes.
+    ...(input.discountMinor !== undefined ? { discountMinor: input.discountMinor } : {}),
     ...(input.priceContext.group ? { customerGroupKey: input.priceContext.group.key } : {}),
     // 🔴 T63.5 AC 4 and AC 6 — the ID, so the benefit is re-evaluated at the
     // moment it is APPLIED rather than carried from the quote the storefront
@@ -388,7 +392,8 @@ export async function listOrderShippingOptions(
   input: Pick<
     OrderCompositionInput,
     "lines" | "currency" | "priceContext" | "userId" | "freeShipping"
-  >,
+  > &
+    Partial<Pick<OrderCompositionInput, "discountMinor">>,
   address: AddressSnapshot | null,
   locale: string,
 ): Promise<OrderShippingOptions> {

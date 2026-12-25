@@ -9,6 +9,8 @@ Holding a membership: it starts when an order is paid, unlocks things until its 
 - A plan ([membership plans](membership-plans.md)), and for cards a default provider that can keep them: the card gateway.
 - Settings: `membership_grace_days` (14), `membership_dunning_attempts` (4), `membership_dunning_spacing_days` ([2, 4, 7]), `membership_lapse_threshold_days` (30). A plan's own `graceDays` wins.
 - The hourly job: first charges, then grace and expiry [src/lib/queue/workers/subscription-lifecycle.worker.ts].
+- An operator of one organisation opens the memberships of its own people only: 404 `user.not_found` otherwise. Granting one does
+  not make somebody theirs ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 377 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 381 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -243,17 +243,19 @@ describe("the kernel's registry, through the slot", () => {
     // #222: + `broadcast.deleted`, appended after it. The 370 before it are held to the
     // test number's digest.
     //
-    // #182 C8: + `helpdesk.department_settings.updated`, appended after #222's. The 371
-    // before it are held to #222's digest.
+    // #252: + `user.phone_override`, appended after it; then gift packaging:
+    // + `gift_packaging_option.create`, `.update` and `.delete`. The 371 before
+    // them are held to the broadcast's digest.
     //
-    // #182 C12: + `helpdesk.conversations.backstop_purged`, appended after C8's. The 372
-    // before it are held to C8's digest.
+    // #182 C8: + `helpdesk.department_settings.updated`, appended after gift packaging's.
+    // The 375 before it are held to gift packaging's digest.
+    //
+    // #182 C12: + `helpdesk.conversations.backstop_purged`, appended after C8's.
     //
     // #182 C11: + `helpdesk.canned_reply.created`, `.updated`, `.deleted` and
-    // `helpdesk.guest_link.reissued`, appended after C12's. The 373 before them are held to
-    // C12's digest.
-    expect(values).toHaveLength(377);
-    expect(new Set(values).size).toBe(377);
+    // `helpdesk.guest_link.reissued`, appended after C12's.
+    expect(values).toHaveLength(381);
+    expect(new Set(values).size).toBe(381);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -381,13 +383,13 @@ describe("the kernel's registry, through the slot", () => {
       "d66f37439bba55f7370a54ba05c635a9147e79ab966daba788961bf9f444fe3b",
     );
     expect(createHash("sha256").update(values.slice(0, 372).join("\n")).digest("hex")).toBe(
-      "be7f7d797a298a71e6e19c61d4a261f6861c261dd443d74e38ba9038a9698866",
+      "775fdf921b0bbeeb252fa40e9f3528b21080ee8b312e2ed46009c252fb453ac0",
     );
-    expect(createHash("sha256").update(values.slice(0, 373).join("\n")).digest("hex")).toBe(
-      "97c81299b2702e0c8097a906f4191fc2580b93cc2d4bc9fb6590003e2d0d6933",
+    expect(createHash("sha256").update(values.slice(0, 375).join("\n")).digest("hex")).toBe(
+      "3660104da12d5152a7de704cbeea40b84ce2426b5775880b854e75479c628e42",
     );
     expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
-      "2627549130a0f47f9816cce1a4733a42336dba01072362c08d76a31de3734ed7",
+      "4b66ac1c4048fcf204104a72e056137293ffbc5fd8a6bf75db6340ea6391903c",
     );
   });
 

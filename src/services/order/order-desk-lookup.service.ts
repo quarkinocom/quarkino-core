@@ -10,6 +10,8 @@ import {
 } from "../catalog/variant-read.js";
 import { whereForOrg } from "../authz/scope.js";
 import { ValidationError } from "../../utils/app-error.js";
+import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
+import { peopleOf } from "../user/person-reach.js";
 
 /**
  * The operator's lookup surface (M39 T39.1d).
@@ -196,24 +198,34 @@ export interface CustomerLookupHit {
  */
 export async function lookupCustomers(
   query: string,
-  opts: { organizationId: string },
+  reach: OrgReach,
 ): Promise<CustomerLookupHit[]> {
   const q = assertQueryLongEnough(query);
 
-  const rows = await prisma.user.findMany({
-    where: {
-      deletedAt: null,
-      OR: [
-        { email: { contains: q, mode: "insensitive" } },
-        { firstName: { contains: q, mode: "insensitive" } },
-        { lastName: { contains: q, mode: "insensitive" } },
-        { phone: { contains: q, mode: "insensitive" } },
-      ],
-    },
-    orderBy: { createdAt: "desc" },
-    take: LOOKUP_PAGE_SIZE,
-    select: { id: true, email: true, firstName: true, lastName: true, phone: true },
-  });
+  // An operator of one organisation finds its own people, by the contact details
+  // its own records hold.
+  const rows = speaksForTheInstance(reach)
+    ? await prisma.user.findMany({
+        where: {
+          deletedAt: null,
+          OR: [
+            { email: { contains: q, mode: "insensitive" } },
+            { firstName: { contains: q, mode: "insensitive" } },
+            { lastName: { contains: q, mode: "insensitive" } },
+            { phone: { contains: q, mode: "insensitive" } },
+          ],
+        },
+        orderBy: { createdAt: "desc" },
+        take: LOOKUP_PAGE_SIZE,
+        select: { id: true, email: true, firstName: true, lastName: true, phone: true },
+      })
+    : (
+        await peopleOf(reach.organizationId, {
+          q,
+          sort: "-lastRelationAt",
+          take: LOOKUP_PAGE_SIZE,
+        })
+      ).rows;
   if (rows.length === 0) return [];
 
   // "How many orders, and when was the last" in two grouped queries rather than
@@ -224,7 +236,7 @@ export async function lookupCustomers(
     // "How many orders with US" — an order this organisation never took is not
     // part of the answer, and counting it would tell an operator about a
     // relationship another tenant has.
-    where: { userId: { in: ids }, ...whereForOrg("own_org", opts.organizationId) },
+    where: { userId: { in: ids }, ...whereForOrg("own_org", reach.organizationId) },
     _count: { _all: true },
     _max: { createdAt: true },
   });
@@ -263,8 +275,15 @@ export interface CustomerAddress {
  * Returns an empty list for a customer who has none and for one who does not
  * exist — the two are indistinguishable on purpose, so the endpoint is not a
  * way to ask whether an account exists.
+ *
+ * The book is the person's own. An operator of one organisation is offered the
+ * addresses on that organisation's orders for them instead.
  */
-export async function listCustomerAddresses(userId: string): Promise<CustomerAddress[]> {
+export async function listCustomerAddresses(
+  userId: string,
+  reach: OrgReach,
+): Promise<CustomerAddress[]> {
+  if (!speaksForTheInstance(reach)) return addressesOnOrders(userId, reach.organizationId);
   const rows = await prisma.address.findMany({
     where: { userId, user: { deletedAt: null } },
     orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
@@ -285,4 +304,38 @@ export async function listCustomerAddresses(userId: string): Promise<CustomerAdd
     phone: row.phone,
     isDefault: row.isDefault,
   }));
+}
+
+/** The different addresses this person's orders here went to, newest first; `id` is the order's. */
+async function addressesOnOrders(
+  userId: string,
+  organizationId: string,
+): Promise<CustomerAddress[]> {
+  const orders = await prisma.order.findMany({
+    where: { userId, ...whereForOrg("own_org", organizationId) },
+    orderBy: { createdAt: "desc" },
+    take: LOOKUP_PAGE_SIZE,
+    select: { id: true, shipTo: true },
+  });
+  const seen = new Set<string>();
+  return orders.flatMap(({ id, shipTo }) => {
+    const to = shipTo as Partial<Record<keyof CustomerAddress, string | null>> | null;
+    if (!to?.address1 || !to.city || !to.zip || !to.countryCode) return [];
+    const address = {
+      firstName: to.firstName ?? null,
+      lastName: to.lastName ?? null,
+      company: to.company ?? null,
+      address1: to.address1,
+      address2: to.address2 ?? null,
+      city: to.city,
+      province: to.province ?? null,
+      zip: to.zip,
+      countryCode: to.countryCode,
+      phone: to.phone ?? null,
+    };
+    const key = JSON.stringify(address);
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ id, label: null, ...address, isDefault: false }];
+  });
 }

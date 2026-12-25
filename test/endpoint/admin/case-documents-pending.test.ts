@@ -52,7 +52,7 @@ async function aCaseWithDocument(organizationId: string, email: string, status =
 }
 
 describe("GET /admin/cases/documents — F-246: the documents waiting for review", () => {
-  it("🔴 F-246: lists the pending documents of the acting organisation with the case's number and customer", async () => {
+  it("🔴 F-246: lists the pending documents of the acting organisation with the case's number, and no address of the account", async () => {
     const a = await prisma.organization.create({ data: { key: `org-a-${unique()}`, name: "A" } });
     const b = await prisma.organization.create({ data: { key: `org-b-${unique()}`, name: "B" } });
     const operator = await asOperatorIn(app, a, ["cases:manage"]);
@@ -74,7 +74,8 @@ describe("GET /admin/cases/documents — F-246: the documents waiting for review
         id: mine.document.id,
         caseId: mine.kase.id,
         trackingCode: mine.kase.trackingCode,
-        ownerEmail: expect.stringContaining("mine-"),
+        // The account's own address is the instance's; this organisation's records hold none (#222).
+        ownerEmail: null,
         type: "identity",
         status: "pending",
         createdAt: expect.any(String),

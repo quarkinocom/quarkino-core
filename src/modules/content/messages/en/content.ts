@@ -113,6 +113,8 @@ export const enContent: Readonly<Record<string, string>> = {
   "content.filter_surface_too_large":
     '"{key}" is not available on a list this large (over {max} items).',
   "content.filter_unknown": '"{key}" is not a filter this list offers.',
+  "content.filter_ids_take_no_sort":
+    '"ids" sets the order of the list, so "{param}" cannot be given beside it.',
   "content.surface_unknown": '"{surface}" is not a list this API describes. Available: {allowed}.',
   "content.filter_wrong_surface": '"{key}" is not available on the {surface} list.',
   "content.filter_wrong_content_type": '"{key}" does not apply to {type}.',
@@ -186,6 +188,12 @@ export const enContent: Readonly<Record<string, string>> = {
     "Sale rules are changed through the sale rules endpoint of the content type, which checks each rule and records the change.",
   "content.inherits_from_not_reference":
     'config.inheritsFrom.fieldKey "{fieldKey}" must be a REFERENCE field of this type.',
+  "content.card_field_unknown":
+    'config.card.fields names "{fieldKey}", which is no active field of this type.',
+  "content.card_field_type_not_allowed":
+    'config.card.fields: "{fieldKey}" is a picture, a group, an album, a taxonomy or rich text, which a card does not carry.',
+  "content.card_field_not_public":
+    'config.card.fields: "{fieldKey}" has a read permission or is for members only, and a card is read by everybody.',
   "content.breadcrumb_parent_not_reference":
     'config.breadcrumbParentField "{fieldKey}" must be a REFERENCE field of this type.',
   "content.spec_form_key_unknown":

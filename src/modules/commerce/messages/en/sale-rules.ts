@@ -208,6 +208,11 @@ export const enSaleRules: Readonly<Record<string, string>> = {
     "Off removes every shipping offer and refuses checkout with one.",
   "sale_rules.shipping.allowed_methods": "Allowed methods",
   "sale_rules.shipping.allowed_methods_hint": "Empty allows every enabled method.",
+  "sale_rules.shipping.free_threshold_basis": "Free shipping threshold counts",
+  "sale_rules.shipping.free_threshold_basis_hint":
+    "Whether a “free over” amount is reached by the basket before or after its discount codes.",
+  "sale_rules.shipping.free_threshold_before_discount": "The basket before discounts",
+  "sale_rules.shipping.free_threshold_after_discount": "The basket after discounts",
   // Customer (T29.16)
   "sale_rules.customer.title": "Customer",
   "sale_rules.customer.description": "Who may check out and what they must provide.",

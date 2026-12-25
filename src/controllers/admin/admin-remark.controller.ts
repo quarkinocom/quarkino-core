@@ -1,3 +1,4 @@
+import { opensAccounts } from "../../services/authz/admin-access.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   createRemark,
@@ -15,6 +16,7 @@ function actor(request: FastifyRequest) {
     id: admin.id,
     capabilities: admin.capabilities,
     organizationId: admin.organization.id,
+    opensAccounts: opensAccounts(admin),
   };
 }
 

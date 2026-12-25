@@ -8,15 +8,14 @@ import {
   inDeskTransaction,
   insertOnBehalfConversation,
   lockTicketVersion,
-  requesterTiesTo,
   writeTicketFields,
 } from "../../../repositories/helpdesk/desk-write.repository.js";
 import { lockTicket } from "../../../repositories/helpdesk/ticket.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../../utils/app-error.js";
 import { AuditAction, recordAudit } from "../../audit/audit.service.js";
+import { isPersonOf } from "../../user/person-reach.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import { speaksForInstance, type OperatorScope } from "../core/operator-scope.js";
-import { effectiveStatus } from "../../organization/membership.service.js";
 import { noticeAppended } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { publishTicketChanged } from "../realtime/state-events.js";
@@ -127,13 +126,20 @@ export interface OnBehalfResult {
   ticket: NonNullable<Awaited<ReturnType<typeof findDeskTicket>>>;
 }
 
+/** Whether the operator may open a ticket for this account: any, or their organisation's own people. */
+async function mayName(scope: OperatorScope, userId: string): Promise<boolean> {
+  // Anything else, a missing account included, is the same "not found" (#182
+  // T1): the endpoint is no oracle over the instance's accounts.
+  return speaksForInstance(scope) ? accountExists(userId) : isPersonOf(userId, scope.orgId);
+}
+
 /**
  * `POST /admin/helpdesk/tickets` (§9.1; `ticketing-technical.md` §5.3): open a
  * conversation, its ticket and its first message for a requester, in the
  * acting organisation, in one transaction.
  *
- * - The requester is an account (`userId`: for an organisation's operator,
- *   one the organisation already knows, see {@link mayOpenFor}) or a guest
+ * - The requester is an account (`userId`, somebody this operator may see,
+ *   `person-reach.ts`) or a guest
  *   address (`email`, `name`). An address is never matched to an account:
  *   that would tell the operator which addresses have one, and link a
  *   person's account to a thread they did not start.
@@ -153,9 +159,7 @@ export async function openTicketOnBehalf(
   const replay = await replayOf(scope, input.clientMessageId);
   if (replay) return replay;
 
-  if ("userId" in input.requester && !(await mayOpenFor(scope, input.requester.userId))) {
-    // One refusal for an account that does not exist and one the organisation
-    // has no tie to: the answer must not say which accounts exist.
+  if ("userId" in input.requester && !(await mayName(scope, input.requester.userId))) {
     throw new ValidationError(
       { "requester.userId": "helpdesk.requester_not_found" },
       { messageKey: "helpdesk.requester_not_found" },
@@ -239,28 +243,6 @@ export async function openTicketOnBehalf(
   // #182 C8: opened on a team, it waits in the team's queue for routing.
   if (input.departmentId) await requestRouting({ conversationId: written.conversationId });
   return { created: true, conversationId: written.conversationId, ticket };
-}
-
-/**
- * Whether this operator may open a ticket for the account `userId` (#182 T1).
- *
- * An operator of the instance: any account that exists. An organisation's
- * operator: only a person the organisation already knows, in a way its
- * operators cannot make alone: an active membership the person accepted (an
- * accepted invitation), or a conversation of the organisation in which the
- * person wrote as the requester. Anything else, a missing account included, is
- * the same "not found", so the endpoint is no oracle over the instance's
- * accounts and cannot be used to reach a stranger by notification.
- */
-async function mayOpenFor(scope: OperatorScope, userId: string): Promise<boolean> {
-  if (speaksForInstance(scope)) return accountExists(userId);
-  // When panel-gaps' kernel relation slot (organisation and person) lands on main, this asks it instead.
-  const ties = await requesterTiesTo(scope.orgId, userId);
-  if (ties.wroteHere) return true;
-  const m = ties.membership;
-  const member =
-    m !== null && effectiveStatus(m.status, m.organizationStatus, m.expiresAt) === "ACTIVE";
-  return member && ties.acceptedInvitation;
 }
 
 /** The ticket an earlier request with this key opened, if it was this operator's. */

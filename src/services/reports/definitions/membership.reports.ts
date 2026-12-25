@@ -1,3 +1,4 @@
+import { emailsShownTo } from "../../user/person-reach.js";
 import {
   loadMembershipMembers,
   loadMembershipMetrics,
@@ -311,8 +312,13 @@ const membershipMetrics: ReportDefinition = defineReport({
         skip: ctx.page.skip,
         take: ctx.page.take,
       });
+      const emails = await emailsShownTo(
+        ctx.scopeInput,
+        page.records.map((r) => ({ id: r.userId, email: r.email })),
+      );
       const records: ReportRow[] = page.records.map((r) => ({
         ...r,
+        email: emails.get(r.userId) ?? "",
         autoRenew: r.autoRenew ? "yes" : "no",
       }));
       return {

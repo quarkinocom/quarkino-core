@@ -635,13 +635,23 @@ against "rows that exist". If the second count is not organisation-narrowed too,
 organisation's row shows up as a row _you may not see_ — a 403 that confirms the id is real, where
 the honest answer is that it does not exist here.
 
-### A role on people or wallets reaches every account
+### An organisation sees its own people, and an account is the instance's
 
-🔴 **An account is a person, not a tenant's record** (`User` in `scoped-tables.ts`), and a wallet belongs to an
-account. So the users list, a person's page and the wallet pages are the same for every operator who may open
-them. A role that carries `users:manage`, `users:read` or a wallet capability, given to somebody **inside one
-organisation**, reaches every account of the instance, also of people who never dealt with that organisation.
-Give such a role inside an organisation only to somebody who may see them all.
+🔴 **An account is a person, not a tenant's record** (`User` in `scoped-tables.ts`), so it carries no
+organisation to narrow by. Who an operator of one organisation sees is decided by what the person has done
+there ([D-013](decisions/D-013-whose-people-an-operator-sees.md)):
+
+- `GET /admin/people` answers the acting organisation's people, whoever asks: their name, how and since when
+  each is related, and the contact details that organisation's own records hold.
+- `/admin/users` and everything under it answers 403 `user.instance_only` to whoever acts for one organisation,
+  whatever their role there grants. So do the wallets (`wallet.instance_only`), broadcasts, newsletter subscribers,
+  customer groups of a person and tax profiles.
+- A role that carries `users:manage` may therefore be given inside an organisation. It opens that
+  organisation's people, and no account.
+
+A relation counts only where the PERSON made it, signed in as themselves. A new kind of record that names a
+person declares it in its module's `personRelations`, and a list that shows a person's address asks
+`emailsShownTo` for it.
 
 The sign-in attempts and the address blocks are the instance's as well, and are refused there: `/admin/security`
 answers 403 `security.instance_only` to whoever acts for one organisation.
@@ -876,6 +886,14 @@ The public fallback is anonymous rather than account-derived for the mirror-imag
 reason. `isPublic: false` is the user's own recorded answer to being named, and a
 fallback that names them from the account anyway overrides the switch it is
 falling back from — publishing `jsmith` out of `jsmith@gmail.com` to a storefront.
+
+**To an operator of one organisation, a person without a name is a reference.** The local part of an email
+is part of an address that operator may not see ([D-013](decisions/D-013-whose-people-an-operator-sees.md)),
+so they read "Unnamed account 7K3QX", in their language: the same for that person each time, and different in
+another organisation. Their own organisation's staff keep the fallback above, and whoever speaks for the
+instance reads what they always did. The resolver takes the reader from the request. A caller outside an
+operator's request names one (`INSTANCE_READER`, `staffOf(organizationId)`); one that names none gets the
+reference.
 
 ### An erased account
 

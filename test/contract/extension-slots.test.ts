@@ -4,6 +4,7 @@ import { realtimeApi } from "../../src/services/realtime/api.js";
 import { declaredIdentityProvider } from "../../src/services/identity/registry.js";
 import { declaredPrincipalType } from "../../src/services/realtime/principals.js";
 import { summariesForPerson } from "../../src/services/user/person-summary.js";
+import { isPersonOf } from "../../src/services/user/person-reach.js";
 import { knownMergeSteps } from "../../src/services/account/merge/registry.js";
 import { declaredClientScope } from "../../src/services/clients/registry.js";
 import { declaredBroadcastAudience } from "../../src/services/notifications/broadcasts/registry.js";
@@ -910,6 +911,13 @@ const OBSERVE: Record<string, Observation> = {
       summariesForPerson("nobody", { organizationId: "org_root", grants: ["users.view"] }),
     );
     return samplePersonSummary.key in summaries;
+  },
+
+  // The sample's relation is among those an operator of one organisation sees
+  // people through (#222).
+  personRelations: async (side) => {
+    const { id } = await prisma.user.create({ data: { email: `tied-${side}@example.test` } });
+    return inSide(side, () => isPersonOf(id, "org_nobody"));
   },
 
   // The sample's action is written where the sample is composed. Without it

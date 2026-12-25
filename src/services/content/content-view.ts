@@ -52,6 +52,8 @@ export interface PublicEntry {
   availableLocales: PublicLocaleRef[];
   seo: ResolvedSeo;
   publishedAt: string | null;
+  /** When the entry's own row was last written, always set. */
+  updatedAt: string;
   /**
    * The resolved price (M29 T29.9). Present only for a type that sells;
    * `null` on an article, and on a shop type whose `pricing_enabled` is off.
@@ -375,4 +377,6 @@ export interface PublicVariant {
   options: Record<string, unknown>;
   price: PublicEntryPrice | null;
   availability: string;
+  /** The most one order may take of it; null is no cap. */
+  maxPerOrder: number | null;
 }

@@ -67,6 +67,9 @@ function accountsForExpiry(file: string, block: string, source: string): boolean
  * `file → function`, so a rename re-opens the question.
  */
 const DELIBERATELY_UNFILTERED: Record<string, string> = {
+  "actor.ts → colleaguesAmong":
+    "how an organisation reads the name of somebody it gave a role, on what they did while they " +
+    "held it (#222): an expired membership still names their work. It grants nothing.",
   // --- #181: departments read a membership to SAY what state it is in -------
   "department.repository.ts → findOrganizationMembership":
     "adding a person to a department reads their membership to refuse anything but an ACTIVE, " +
@@ -76,11 +79,6 @@ const DELIBERATELY_UNFILTERED: Record<string, string> = {
     "the member list shows each member's membership as `effectiveStatus` computes it, EXPIRED " +
     "included, so an operator can see why a member is not in force. It grants nothing: the reach " +
     "read is `findDepartmentIdsOf`, which filters on the expiry.",
-  // --- #182 T1: an organisation's desk opens a ticket only for its own customer
-  "desk-write.repository.ts → requesterTiesTo":
-    "opening a ticket on someone's behalf reads their membership in the acting organisation as " +
-    "stored; `desk-ticket.service.ts → mayOpenFor` applies `effectiveStatus` to it and counts only " +
-    "an ACTIVE one, so an expired membership ties nobody to the organisation.",
   // --- M81 T81.12: a merge refuses on the safe side of an expiry -------------
   // The read moved out of `absorb.ts → refuseAdministrators` with the M81
   // review's A5, which asks the same question of a session hand-off.

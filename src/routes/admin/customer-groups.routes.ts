@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import {
   createCustomerGroupForAdmin,
   createPriceListForAdmin,
@@ -60,7 +61,10 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
   // price lists are shop configuration; putting a PERSON into one is a customer
   // record change.
   const settings = fastify.requirePermission("customer_groups.edit", "admin/commerce/groups");
-  const users = fastify.requirePermission("users.edit", "admin/commerce/users/:id/groups");
+  const users = [
+    fastify.requirePermission("users.edit", "admin/commerce/users/:id/groups"),
+    instanceOnly("users.edit", "user.instance_only"),
+  ];
   // The READS, which this file did not have. It minted only the two write
   // guards above and put them on its GETs as well, so listing the segments
   // asked for the right to rewrite them and reading a customer's memberships
@@ -69,7 +73,10 @@ export default function adminCustomerGroupRoutes(fastify: FastifyInstance) {
   // behaves differently either way, and nothing would have, which is why this
   // had to be read rather than tested.
   const settings_read = fastify.requirePermission("customer_groups.list", "admin/commerce/groups");
-  const users_read = fastify.requirePermission("users.view", "admin/commerce/users/:id/groups");
+  const users_read = [
+    fastify.requirePermission("users.view", "admin/commerce/users/:id/groups"),
+    instanceOnly("users.view", "user.instance_only"),
+  ];
 
   fastify.get<{ Querystring: PageRequest }>(
     "/groups",

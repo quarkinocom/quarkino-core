@@ -133,7 +133,18 @@ export const orderWorkflowResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        properties: { code: { type: "string" }, detail: { type: "string" } },
+        properties: {
+          code: { type: "string" },
+          detail: { type: "string" },
+          messageKey: {
+            type: "string",
+            description: "The catalogue key of `message`, `order_workflow.<code>` (#221).",
+          },
+          message: {
+            type: "string",
+            description: "The problem in the reader's language, naming `detail` (#221).",
+          },
+        },
       },
     },
   },

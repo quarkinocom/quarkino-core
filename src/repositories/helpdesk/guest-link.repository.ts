@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { whereForOrg } from "../../services/authz/scope.js";
 
 /**
  * A guest's links to their conversation (#182 C6). Only the token's SHA-256 is
@@ -59,13 +60,13 @@ export async function revokeOlderGuestLinks(
   now: Date,
 ): Promise<number> {
   const kept = await prisma.helpdeskGuestLink.findFirst({
-    where: { id: keepId, organizationId, conversationId },
+    where: { id: keepId, conversationId, ...whereForOrg("own_org", organizationId) },
     select: { createdAt: true },
   });
   if (!kept) return 0;
   const { count } = await prisma.helpdeskGuestLink.updateMany({
     where: {
-      organizationId,
+      ...whereForOrg("own_org", organizationId),
       conversationId,
       revokedAt: null,
       id: { not: keepId },

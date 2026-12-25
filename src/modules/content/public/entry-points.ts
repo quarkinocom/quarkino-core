@@ -59,6 +59,11 @@ export interface EntryVariantsQuery {
 export interface EntryVariants {
   options: PublicVariantOption[];
   variants: PublicVariant[];
+  /**
+   * The most one order may take of a product without variants, where the
+   * shop set a cap. Optional: an answer without it is one.
+   */
+  maxPerOrder?: number | null;
 }
 
 export type ReadEntryVariants = (query: EntryVariantsQuery) => Promise<EntryVariants | null>;

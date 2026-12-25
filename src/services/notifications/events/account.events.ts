@@ -146,7 +146,9 @@ export const accountEvents: NotificationEventDefinition[] = [
     key: "account.phone_changed_by_support",
     label: "Your phone number was changed by support",
     description:
-      "An operator changed or removed the mobile number on this account (F-068). Sent to the " +
+      "An operator removed the mobile number on this account (F-068), or put a new one in " +
+      "force for somebody who lost theirs, with a reason (#252). A new number support asks " +
+      "for is `account.phone_change_started_by_support` instead: it waits for its code. Sent to the " +
       "account's EMAIL, which this act does not move, so the real owner is still reachable " +
       "there. Mandatory for the email change's reason: the number is a way in wherever sign-in " +
       "by phone code is on, and somebody who could silence this would learn nothing until " +
@@ -163,6 +165,39 @@ export const accountEvents: NotificationEventDefinition[] = [
         "{{siteName}} account at {{at}}. The number is now: <strong>{{newPhone}}</strong> " +
         "(empty if it was removed).</p>" +
         "<p>If you did not ask for this, contact us immediately.</p>",
+    },
+  }),
+  defineNotificationEvent({
+    key: "account.phone_change_started_by_support",
+    label: "Support asked to change your phone number",
+    description:
+      "An operator asked to move the mobile number on this account to another (#252). Nothing " +
+      "is in force yet: the new number becomes the account's only once the code sent to it is " +
+      "entered. Sent at once to the account's email AND, by text, to the old number, so the " +
+      "real owner hears of it wherever they can be reached, and can cancel it. Mandatory for " +
+      "the reason of the other support notices: somebody who could silence it would learn " +
+      "nothing until somebody else signed in as them.",
+    audience: { user: true },
+    group: "account_security",
+    transactional: true,
+    channels: ["email", "sms"],
+    variables: ["firstName", "newPhone", "expiresAt", "at"],
+    defaults: {
+      subject: "A change of the phone number on your {{siteName}} account was asked for",
+      body:
+        "<p>{{greeting}}</p><p>At {{at}} a member of our team asked to change the mobile number " +
+        "on your {{siteName}} account to <strong>{{newPhone}}</strong>. A code was sent to that " +
+        "number. The request ends at {{expiresAt}}.</p><p><strong>Nothing has changed yet.</strong> " +
+        "Your account keeps its number until the code is entered.</p><p>If you did not ask for " +
+        "this, sign in and cancel the change, or contact us.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "Phone change asked for",
+        body:
+          "{{siteName}}: support asked to move your account to the number {{newPhone}}. Nothing " +
+          "changes unless its code is entered. Not you? Contact us.",
+      },
     },
   }),
   defineNotificationEvent({

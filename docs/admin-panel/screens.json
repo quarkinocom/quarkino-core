@@ -219,7 +219,7 @@
       "phase": 4,
       "title": "Shipping",
       "navigation": "commerce.shipping",
-      "match": ["/admin/shipping"]
+      "match": ["/admin/shipping", "/admin/gift-packaging"]
     },
     {
       "id": "tax",
@@ -306,6 +306,13 @@
       "title": "Layout templates",
       "navigation": "content.layout_templates",
       "match": ["/admin/layout-templates"]
+    },
+    {
+      "id": "people",
+      "phase": 6,
+      "title": "People of the organisation",
+      "navigation": "people.people",
+      "match": ["/admin/people"]
     },
     {
       "id": "users",

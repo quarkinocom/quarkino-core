@@ -431,7 +431,7 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
 
   // --- where they belong --------------------------------------------------
 
-  const [memberships, roles, invitations, labelGrants, teams] = await Promise.all([
+  const [memberships, roles, invitations, labelGrants, teams, introductions] = await Promise.all([
     prisma.membership.findMany({ where: { userId }, include: { organization: true, role: true } }),
     prisma.roleAssignment.findMany({ where: { userId }, include: { role: true } }),
     prisma.organizationInvitation.findMany({
@@ -447,6 +447,13 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
     prisma.departmentMember.findMany({
       where: { userId },
       include: { department: { select: { organizationId: true, key: true, name: true } } },
+      orderBy: { createdAt: "asc" },
+    }),
+    // #222 — who made the account for them, where an organisation did. Which
+    // operator is that organisation's record, and another person.
+    prisma.personIntroduction.findMany({
+      where: { userId },
+      include: { organization: true },
       orderBy: { createdAt: "asc" },
     }),
   ]);
@@ -481,6 +488,12 @@ export async function buildExportBundle(userId: string): Promise<DataExportBundl
       acceptedAt: iso(row.acceptedAt),
       revokedAt: iso(row.revokedAt),
       expiresAt: iso(row.expiresAt),
+    })),
+    introductions: introductions.map((row) => ({
+      organization: { id: row.organizationId, name: row.organization.name },
+      email: row.email,
+      phone: row.phone,
+      enteredAt: iso(row.createdAt),
     })),
   };
 

@@ -17,7 +17,11 @@ const { expectValidationError } = await import("../../helpers/contract.js");
 const { seedShop, guestCartWith, makeProduct } = await import("../checkout/_fixtures.js");
 
 interface Quote {
-  offers: { methodId: string; amountMinor: number }[];
+  offers: {
+    methodId: string;
+    amountMinor: number;
+    freeShipping?: { thresholdMinor: number; remainingMinor: number };
+  }[];
   pickup: { methodId: string; amountMinor: number }[];
 }
 
@@ -73,7 +77,7 @@ describe("GET /cart/shipping-quote — F-494: the basket's own shipping price", 
     expect(price((await quote(cookie, "?country=IT")).json())).toBe(1000);
   });
 
-  it("🔴 S4 #172 — a threshold in another currency is compared at the stored rate, and refuses the method without one", async () => {
+  it("🔴 S10 #172 — a threshold in another currency is compared at the stored rate, and refuses the method without one", async () => {
     // 200.00 dollars at 0.5 is 100.00 euros: a basket of 100.00 is free, one of 99.99 pays.
     await prisma.currency.create({
       data: { code: "USD", name: "Dollar", symbol: "$", minorUnit: 2, isActive: true },
@@ -98,7 +102,13 @@ describe("GET /cart/shipping-quote — F-494: the basket's own shipping price", 
       data: { fromCode: "USD", toCode: "EUR", rate: "0.5", effectiveAt: new Date(0) },
     });
     expect(price((await quote(enough.cookie, "?country=IT")).json())).toBe(0);
-    expect(price((await quote(less.cookie, "?country=IT")).json())).toBe(700);
+    const short = (await quote(less.cookie, "?country=IT")).json() as Quote;
+    expect(price(short)).toBe(700);
+    // How far from free, in the basket's euros: the threshold converted, as the rule reads it.
+    expect(short.offers.find((o) => o.methodId === expressId)?.freeShipping).toEqual({
+      thresholdMinor: 10_000,
+      remainingMinor: 1,
+    });
   });
 
   it("S2 — never cached, and an empty basket is priced as an empty basket", async () => {

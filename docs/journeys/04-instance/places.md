@@ -80,18 +80,18 @@ provinces only ([site bootstrap](site-bootstrap.md), J4).
 
 **If, and else.**
 
-| What is different                         | Answer                                      | What they see | What next                                                       |
-| ----------------------------------------- | ------------------------------------------- | ------------- | --------------------------------------------------------------- |
-| The parent was deleted                    | 400 `geo.parent_not_found`                  | —             | Reload                                                          |
-| A province under a city                   | 400 `geo.level_not_deeper` with both levels | —             | Levels may be skipped, not turned round                         |
-| The same level and name beside it         | 409 `geo.sibling_name_taken`                | —             | Open that one                                                   |
-| A country without its code                | 400 `geo.country_code_required`             | —             | —                                                               |
-| A code that is no country                 | 400 `geo.country_unknown`                   | —             | —                                                               |
-| A code on something that is not a country | 400 `geo.country_code_not_allowed`          | —             | —                                                               |
-| `path`, `depth`, `sortOrder` in the body  | 400 `REQUEST_VALIDATION`                    | —             | They are the server's                                           |
-| Pressed twice                             | 201, then 409                               | It was added  | Except at the root, where two equal names are allowed (checked) |
-| Two people add at the same moment         | 201, 201                                    | —             | Places in the order are given one after another                 |
-| Step-up                                   | 403 `STEP_UP_REQUIRED`                      | Confirm       | —                                                               |
+| What is different                         | Answer                                      | What they see                                       | What next                                                       |
+| ----------------------------------------- | ------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------- |
+| The parent was deleted                    | 400 `geo.parent_not_found`                  | —                                                   | Reload                                                          |
+| A province under a city                   | 400 `geo.level_not_deeper` with both levels | Both named in their language («استان», «شهر»; #221) | Levels may be skipped, not turned round                         |
+| The same level and name beside it         | 409 `geo.sibling_name_taken`                | The level named in their language                   | Open that one                                                   |
+| A country without its code                | 400 `geo.country_code_required`             | —                                                   | —                                                               |
+| A code that is no country                 | 400 `geo.country_unknown`                   | —                                                   | —                                                               |
+| A code on something that is not a country | 400 `geo.country_code_not_allowed`          | —                                                   | —                                                               |
+| `path`, `depth`, `sortOrder` in the body  | 400 `REQUEST_VALIDATION`                    | —                                                   | They are the server's                                           |
+| Pressed twice                             | 201, then 409                               | It was added                                        | Except at the root, where two equal names are allowed (checked) |
+| Two people add at the same moment         | 201, 201                                    | —                                                   | Places in the order are given one after another                 |
+| Step-up                                   | 403 `STEP_UP_REQUIRED`                      | Confirm                                             | —                                                               |
 
 **What else changes.** Audit `DivisionCreate`. **Order and time.** Public lists of provinces are
 cached for a day. **Can it be taken back.** Delete (J6).

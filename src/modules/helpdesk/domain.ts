@@ -1,3 +1,4 @@
+import { wroteToTheHelpdesk } from "../../services/helpdesk/person-relation.js";
 import type { Contributions } from "../contributions.js";
 import { HELPDESK_DOMAIN_EVENTS } from "./public/events.js";
 import { capabilitiesNamed } from "../../services/authz/capability-registry.js";
@@ -55,6 +56,8 @@ export const HELPDESK_DOMAIN = {
   eventHandlers: [ticketFromFormHandler, unassignDepartedHandler],
   // #182 C11 (D-011 §9.3): what the helpdesk states, to its handlers and to webhooks.
   domainEvents: [...HELPDESK_DOMAIN_EVENTS],
+  // Who has written to an organisation's helpdesk.
+  personRelations: [wroteToTheHelpdesk],
   // #182 C6: what a guest is emailed (their link), and a message's files: the
   // policy they are accepted under, what an upload is for, and the door that
   // decides who reads one.

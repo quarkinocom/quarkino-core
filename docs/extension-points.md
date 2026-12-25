@@ -74,6 +74,7 @@ until M77, it holds the sample's model to every model-keyed guard.
 | `assetIntents`                 | kernel      | `AssetIntentDefinition`         | `src/services/media/asset-intent.ts`              | open (M81 T81.19) | `test/contract/upload-slots.test.ts`                | `test/contract/extension-slots.test.ts`             |
 | `accountMergeSteps`            | kernel      | `AccountMergeStep`              | `src/services/account/merge/define.ts`            | open (M81 T81.12) | `test/contract/account-merge-steps.test.ts`         | `test/contract/extension-slots.test.ts`             |
 | `personSummaries`              | kernel      | `PersonSummary`                 | `src/services/user/person-summary.ts`             | open (#222)       | `test/contract/person-summaries.test.ts`            | `test/contract/extension-slots.test.ts`             |
+| `personRelations`              | kernel      | `PersonRelation`                | `src/services/user/person-reach.ts`               | open (#222)       | `test/contract/person-relations.test.ts`            | `test/contract/extension-slots.test.ts`             |
 | `erasureDischargeSteps`        | kernel      | `ErasureDischargeStep`          | `src/services/privacy/discharge-steps.ts`         | open (B8)         | `test/contract/kernel-points.test.ts`               | `test/contract/extension-slots.test.ts`             |
 | `accountErasureSteps`          | kernel      | `AccountErasureStep`            | `src/services/privacy/erasure-steps.ts`           | open (#182 C12)   | `test/contract/kernel-points.test.ts`               | `test/contract/extension-slots.test.ts`             |
 | `exportSectionBuilders`        | kernel      | `ExportSectionBuilder`          | `src/services/privacy/export-section-builders.ts` | open (#182)       | `test/contract/kernel-points.test.ts`               | `test/contract/extension-slots.test.ts`             |
@@ -176,6 +177,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `kernel.assetIntents`                 | slot        | kernel     | experimental | 2.0.0 | `test/contract/upload-slots.test.ts`                |
 | `kernel.accountMergeSteps`            | slot        | kernel     | experimental | 2.0.0 | `test/contract/account-merge-steps.test.ts`         |
 | `kernel.personSummaries`              | slot        | kernel     | experimental | 2.0.0 | `test/contract/person-summaries.test.ts`            |
+| `kernel.personRelations`              | slot        | kernel     | experimental | 2.0.0 | `test/contract/person-relations.test.ts`            |
 | `kernel.erasureDischargeSteps`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`               |
 | `kernel.accountErasureSteps`          | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`               |
 | `kernel.exportSectionBuilders`        | slot        | kernel     | experimental | 2.0.0 | `test/contract/kernel-points.test.ts`               |
@@ -495,6 +497,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `account.email_changed_by_support`         | kernel     |
 | `account.second_factor_removed_by_support` | kernel     |
 | `account.phone_changed_by_support`         | kernel     |
+| `account.phone_change_started_by_support`  | kernel     |
 | `account.session_revoked`                  | kernel     |
 | `account.absorbed_another`                 | kernel     |
 | `account.email_change_requested`           | kernel     |
@@ -815,6 +818,7 @@ No entries yet.
 | `impersonation:manage`          | kernel     |
 | `users:merge`                   | kernel     |
 | `second_factor_reset:manage`    | kernel     |
+| `phone_override:manage`         | kernel     |
 | `service_clients:manage`        | kernel     |
 | `realtime:view`                 | kernel     |
 | `storage:status`                | kernel     |
@@ -967,6 +971,9 @@ No entries yet.
 | `WebhookEvent`               | payments   |
 | `Cart`                       | commerce   |
 | `CartCoupon`                 | commerce   |
+| `CartGiftPackaging`          | commerce   |
+| `GiftPackagingOption`        | commerce   |
+| `GiftPackagingPrice`         | commerce   |
 | `CartLine`                   | commerce   |
 | `Coupon`                     | commerce   |
 | `CouponRedemption`           | commerce   |
@@ -1176,6 +1183,7 @@ No entries yet.
 | `commerce.shipments`                    | commerce |
 | `commerce.stock-movements`              | commerce |
 | `commerce.inventory-items`              | commerce |
+| `commerce.gift-packaging-prices`        | commerce |
 
 ## `domainEvents`
 
@@ -1623,6 +1631,10 @@ No entries yet.
 | `helpdesk.ticket.updated`                     | kernel |
 | `auth.otp.test_number`                        | kernel |
 | `broadcast.deleted`                           | kernel |
+| `user.phone_override`                         | kernel |
+| `gift_packaging_option.create`                | kernel |
+| `gift_packaging_option.update`                | kernel |
+| `gift_packaging_option.delete`                | kernel |
 | `helpdesk.department_settings.updated`        | kernel |
 | `helpdesk.conversations.backstop_purged`      | kernel |
 | `helpdesk.canned_reply.created`               | kernel |
@@ -1730,6 +1742,20 @@ No entries yet.
 | ----------------- | -------- |
 | `wallet.balances` | wallet   |
 | `commerce.orders` | commerce |
+
+## `personRelations`
+
+| Key                      | Owner      |
+| ------------------------ | ---------- |
+| `kernel.members`         | kernel     |
+| `kernel.introductions`   | kernel     |
+| `commerce.orders`        | commerce   |
+| `commerce.reservations`  | commerce   |
+| `commerce.waitlist`      | commerce   |
+| `engagement.submissions` | engagement |
+| `engagement.cases`       | engagement |
+| `engagement.posts`       | engagement |
+| `helpdesk.messages`      | helpdesk   |
 
 ## `erasureDischargeSteps`
 

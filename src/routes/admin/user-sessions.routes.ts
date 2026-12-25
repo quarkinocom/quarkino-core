@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import {
   deleteUserSecondFactor,
   deleteUserSession,
@@ -34,7 +35,10 @@ export default function adminUserSessionRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string }; Querystring: ListQueryInput }>(
     "/users/:id/sessions",
     {
-      onRequest: fastify.requirePermission("users.view", "GET /admin/users/:id/sessions"),
+      onRequest: [
+        fastify.requirePermission("users.view", "GET /admin/users/:id/sessions"),
+        instanceOnly("users.view", "user.instance_only"),
+      ],
       schema: {
         tags: ["admin-users"],
         summary: "Where this account is signed in",
@@ -62,7 +66,10 @@ export default function adminUserSessionRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string; sessionId: string } }>(
     "/users/:id/sessions/:sessionId",
     {
-      onRequest: fastify.requirePermission("users.edit", "DELETE /admin/users/:id/sessions/:id"),
+      onRequest: [
+        fastify.requirePermission("users.edit", "DELETE /admin/users/:id/sessions/:id"),
+        instanceOnly("users.edit", "user.instance_only"),
+      ],
       schema: {
         tags: ["admin-users"],
         summary: "End one of this account's sessions",
@@ -92,10 +99,10 @@ export default function adminUserSessionRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string } }>(
     "/users/:id/sessions/revoke-all",
     {
-      onRequest: fastify.requirePermission(
-        "users.edit",
-        "POST /admin/users/:id/sessions/revoke-all",
-      ),
+      onRequest: [
+        fastify.requirePermission("users.edit", "POST /admin/users/:id/sessions/revoke-all"),
+        instanceOnly("users.edit", "user.instance_only"),
+      ],
       schema: {
         tags: ["admin-users"],
         summary: "End every session this account has",
@@ -161,7 +168,10 @@ export default function adminUserSessionRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string }; Querystring: ListQueryInput }>(
     "/users/:id/activity",
     {
-      onRequest: fastify.requirePermission("users.view", "GET /admin/users/:id/activity"),
+      onRequest: [
+        fastify.requirePermission("users.view", "GET /admin/users/:id/activity"),
+        instanceOnly("users.view", "user.instance_only"),
+      ],
       schema: {
         tags: ["admin-users"],
         summary: "What happened to this account: sign-ins, failures and security changes",

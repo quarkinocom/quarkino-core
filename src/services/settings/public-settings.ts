@@ -81,6 +81,9 @@ export const PUBLIC_SETTING_KEYS: readonly string[] = [
   "reserve_ttl_hours",
   "checkout_guest_enabled",
   "warranty_months",
+  // Whether a signed-in reader may leave a star rating with no text: the
+  // review form drops its "required" mark on the text box when it is on.
+  "reviews_rating_only",
   // SEO defaults, which end up in a <head> served to crawlers.
   "seo_default_title",
   "seo_title_template",

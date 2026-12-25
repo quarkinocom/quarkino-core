@@ -112,6 +112,7 @@ endpoints:
     featureFlag: cart
     dependsOn:
       - GET /cart/
+      - POST /admin/gift-packaging/
     settings: []
   - id: POST /cart/lines
     method: POST
@@ -169,6 +170,7 @@ endpoints:
       - POST /cart/lines
     settings:
       - shipping_active
+      - shipping_free_threshold_basis
   - id: GET /catalog/brands
     method: GET
     path: /catalog/brands
@@ -246,6 +248,16 @@ endpoints:
     featureFlag: —
     dependsOn:
       - GET /catalog/products/{slug}
+    settings: []
+  - id: GET /catalog/suggest
+    method: GET
+    path: /catalog/suggest
+    tier: 1
+    area: catalog
+    auth: public
+    featureFlag: —
+    dependsOn:
+      - GET /catalog/products
     settings: []
   - id: GET /content/{typeKey}
     method: GET
@@ -757,6 +769,7 @@ endpoints:
     settings:
       - checkout_guest_enabled
       - reserve_ttl_hours
+      - shipping_free_threshold_basis
   - id: POST /checkout/{orderId}/offline-payment
     method: POST
     path: /checkout/{orderId}/offline-payment
@@ -817,6 +830,19 @@ endpoints:
     featureFlag: checkout
     dependsOn: []
     settings: []
+  - id: POST /checkout/preview
+    method: POST
+    path: /checkout/preview
+    tier: 2
+    area: checkout
+    auth: public
+    featureFlag: checkout
+    dependsOn:
+      - POST /cart/lines
+      - GET /cart/shipping-quote
+    settings:
+      - checkout_guest_enabled
+      - shipping_free_threshold_basis
   - id: GET /checkout/return/{providerKey}
     method: GET
     path: /checkout/return/{providerKey}
@@ -869,7 +895,8 @@ endpoints:
     featureFlag: reviews
     dependsOn:
       - POST /content/{typeKey}/{slug}/reviews
-    settings: []
+    settings:
+      - reviews_verified_purchase
   - id: POST /content/{typeKey}/{slug}/reviews
     method: POST
     path: /content/{typeKey}/{slug}/reviews
@@ -883,6 +910,7 @@ endpoints:
       - ugc_banned_words
       - ugc_max_links
       - ugc_pow_bits
+      - reviews_rating_only
   - id: POST /content/{typeKey}/{slug}/ugc-attachment
     method: POST
     path: /content/{typeKey}/{slug}/ugc-attachment
@@ -1664,6 +1692,18 @@ endpoints:
       - legal_name
       - vat_number
       - legal_address
+  - id: POST /me/orders/{id}/reorder
+    method: POST
+    path: /me/orders/{id}/reorder
+    tier: 2
+    area: orders
+    auth: user
+    featureFlag: cart
+    dependsOn:
+      - POST /auth/otp/verify
+      - GET /me/orders/{id}
+    settings:
+      - pricing_enabled
   - id: GET /me/orders/{id}/tracker
     method: GET
     path: /me/orders/{id}/tracker
@@ -1686,6 +1726,17 @@ endpoints:
       - GET /me/orders/{id}
     settings:
       - ClaimReason(withdrawal).deadlineDays — the window, as data
+  - id: GET /me/orders/counts
+    method: GET
+    path: /me/orders/counts
+    tier: 2
+    area: orders
+    auth: user
+    featureFlag: —
+    dependsOn:
+      - POST /auth/otp/verify
+    settings:
+      - "rate limit: authenticated-read tier, by actor"
   - id: GET /me/organizations
     method: GET
     path: /me/organizations
@@ -5468,6 +5519,55 @@ endpoints:
       - POST /admin/forms/
       - POST /forms/{slug}/submissions
     settings: []
+  - id: GET /admin/gift-packaging/
+    method: GET
+    path: /admin/gift-packaging/
+    tier: 4
+    area: admin-gift-packaging
+    auth: admin
+    featureFlag: cart
+    dependsOn:
+      - POST /admin/gift-packaging/
+    settings: []
+  - id: POST /admin/gift-packaging/
+    method: POST
+    path: /admin/gift-packaging/
+    tier: 4
+    area: admin-gift-packaging
+    auth: admin
+    featureFlag: cart
+    dependsOn: []
+    settings: []
+  - id: GET /admin/gift-packaging/{id}
+    method: GET
+    path: /admin/gift-packaging/{id}
+    tier: 4
+    area: admin-gift-packaging
+    auth: admin
+    featureFlag: cart
+    dependsOn:
+      - POST /admin/gift-packaging/
+    settings: []
+  - id: PATCH /admin/gift-packaging/{id}
+    method: PATCH
+    path: /admin/gift-packaging/{id}
+    tier: 4
+    area: admin-gift-packaging
+    auth: admin
+    featureFlag: cart
+    dependsOn:
+      - POST /admin/gift-packaging/
+    settings: []
+  - id: DELETE /admin/gift-packaging/{id}
+    method: DELETE
+    path: /admin/gift-packaging/{id}
+    tier: 4
+    area: admin-gift-packaging
+    auth: admin
+    featureFlag: cart
+    dependsOn:
+      - POST /admin/gift-packaging/
+    settings: []
   - id: GET /admin/helpdesk/canned-replies
     method: GET
     path: /admin/helpdesk/canned-replies
@@ -8124,6 +8224,25 @@ endpoints:
     dependsOn:
       - POST /admin/payments/transactions/{id}/confirm
     settings: []
+  - id: GET /admin/people/
+    method: GET
+    path: /admin/people/
+    tier: 4
+    area: admin-people
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
+  - id: GET /admin/people/{id}
+    method: GET
+    path: /admin/people/{id}
+    tier: 4
+    area: admin-people
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/people/
+    settings: []
   - id: GET /admin/permissions
     method: GET
     path: /admin/permissions
@@ -10174,6 +10293,16 @@ endpoints:
       - POST /auth/otp/verify
     settings:
       - security.notify_on_support_access
+  - id: POST /admin/users/{id}/phone-override
+    method: POST
+    path: /admin/users/{id}/phone-override
+    tier: 4
+    area: admin-users
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/users/{id}
+    settings: []
   - id: PATCH /admin/users/{id}/role
     method: PATCH
     path: /admin/users/{id}/role

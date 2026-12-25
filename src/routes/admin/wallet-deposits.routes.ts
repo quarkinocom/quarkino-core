@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import {
   adminCountWalletDeposits,
   adminGetWalletDeposit,
@@ -36,8 +37,14 @@ import type {
  */
 export default function adminWalletDepositRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
-  const can_list = fastify.requirePermission("wallet_deposits.list", "wallet_deposits.list");
-  const can_view = fastify.requirePermission("wallet_deposits.view", "wallet_deposits.view");
+  const can_list = [
+    fastify.requirePermission("wallet_deposits.list", "wallet_deposits.list"),
+    instanceOnly("wallet_deposits.list", "wallet.instance_only"),
+  ];
+  const can_view = [
+    fastify.requirePermission("wallet_deposits.view", "wallet_deposits.view"),
+    instanceOnly("wallet_deposits.view", "wallet.instance_only"),
+  ];
 
   const secured = { cookieAuth: [] };
 

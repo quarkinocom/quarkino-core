@@ -34,6 +34,7 @@ import { pageMeta } from "../../utils/pagination.js";
 import { walletEntryListContract, walletListContract } from "../../models/wallet/wallet.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { listDateContext } from "../settings/report-settings.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
 
 /**
  * The customer-wallet service (M29 T29.17) — orchestration on top of the
@@ -77,6 +78,38 @@ export function autoWalletCode(currencyCode: string): string {
 }
 
 /**
+ * The title an automatic wallet is stored with (#243). Stored because the
+ * column needs one and every row made before this already carries it; never
+ * served as it is. {@link walletTitle} reads it in the reader's language.
+ */
+export const AUTO_WALLET_TITLE = "Store credit";
+
+/** The sentence an automatic wallet of each purpose is called by. */
+const PURPOSE_TITLE_KEYS: Readonly<Record<string, string>> = {
+  store_credit: "wallet.title.store_credit",
+};
+
+/**
+ * What a wallet is called, in the reader's language (#243).
+ *
+ * A wallet the system opened (its stored title is {@link AUTO_WALLET_TITLE}
+ * and its purpose has a sentence) is called by the message catalogue: a
+ * Persian reader reads Persian, and an operator who wants another name writes
+ * an override of `wallet.title.store_credit`, which every such wallet then
+ * reads. A wallet an operator opened and named keeps the name it was given.
+ * Rows made before this read the same way, with no migration: the title they
+ * were stored with is the marker.
+ */
+export function walletTitle(
+  wallet: { title: string; purpose: string | null },
+  locale: string,
+): string {
+  const key = wallet.purpose ? PURPOSE_TITLE_KEYS[wallet.purpose] : undefined;
+  if (!key || wallet.title !== AUTO_WALLET_TITLE) return wallet.title;
+  return resolveMessage(key, locale, { fallback: wallet.title });
+}
+
+/**
  * Resolve the auto-provisioning policy from settings, falling back to sane
  * defaults: on, in the instance's default currency. An explicit currency list
  * (comma-separated codes) overrides the default.
@@ -116,7 +149,7 @@ async function settingsProvisionPlan(): Promise<readonly WalletPlan[]> {
   return config.currencies.map((currencyCode, index) => ({
     currencyCode,
     code: autoWalletCode(currencyCode),
-    title: "Store credit",
+    title: AUTO_WALLET_TITLE,
     purpose: "store_credit",
     isDefault: index === 0,
   }));
@@ -636,7 +669,7 @@ export async function resolveOrderCreditWallet(
     ownerUserId: userId,
     currencyCode,
     code: autoWalletCode(currencyCode),
-    title: "Store credit",
+    title: AUTO_WALLET_TITLE,
     purpose: "store_credit",
     isDefault: wallets.length === 0,
   });

@@ -11,7 +11,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn(
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithout, asGuest } = await import("../../helpers/actors.js");
+const { asAdmin, asAdminWithout, asGuest, asOperatorIn } = await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { AuditAction } = await import("../../../src/services/audit/audit.service.js");
 const { labelsFor } = await import("../../../src/services/labels/label.service.js");
@@ -430,6 +430,29 @@ describe("label visibility per operator", () => {
       expectError(await read(asGuest().cookie ?? ""), 401, "UNAUTHORIZED");
       expectError(await read(outsider.cookie), 403, "FORBIDDEN");
     });
+  });
+
+  it("🔴 is the instance's list: an operator of one organisation neither reads nor replaces it (#222)", async () => {
+    const owner = await asAdmin(app, ["content:manage"]);
+    const label = await makeLabel(owner.cookie, "escalated");
+    await setOperators(owner.cookie, label.id, [owner.id]);
+    const shop = await prisma.organization.create({ data: { key: "shop", name: "Shop" } });
+    const tenant = await asOperatorIn(app, shop, ["content:manage"]);
+
+    for (const [method, payload] of [
+      ["GET", undefined],
+      ["PUT", { userIds: [] }],
+    ] as const) {
+      const res = await app.inject({
+        method,
+        url: `/admin/labels/${label.id}/operators`,
+        headers: tenant.headers,
+        payload,
+      });
+      expect(expectError(res, 403, "FORBIDDEN").key).toBe("label.operators_instance_only");
+      expect(res.body).not.toContain(owner.id);
+    }
+    expect(await prisma.labelOperator.count({ where: { labelId: label.id } })).toBe(1);
   });
 
   it("exports an operator's own grants in their data bundle", async () => {

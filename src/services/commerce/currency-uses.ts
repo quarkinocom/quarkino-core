@@ -120,6 +120,18 @@ export const entryPriceHistoryCurrencyUse = defineCurrencyUse({
   },
 });
 
+/** A gift packaging option's prices, one per currency, in that currency's minor units. */
+export const giftPackagingPriceCurrencyUse = defineCurrencyUse({
+  key: "commerce.gift-packaging-prices",
+  guards: ["minorUnit"],
+  async find({ code }, db) {
+    return counted(
+      "giftPackagingPrices",
+      await db.giftPackagingPrice.count({ where: { currencyCode: code } }),
+    );
+  },
+});
+
 /** Amount-based sales (FIXED, PRICE_OVERRIDE): a percentage carries no currency. */
 export const campaignCurrencyUse = defineCurrencyUse({
   key: "commerce.campaigns",
@@ -183,4 +195,5 @@ export const COMMERCE_CURRENCY_USES = Object.freeze([
   shipmentCurrencyUse,
   stockMovementCurrencyUse,
   inventoryItemCurrencyUse,
+  giftPackagingPriceCurrencyUse,
 ]);

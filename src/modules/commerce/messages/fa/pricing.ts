@@ -3,7 +3,7 @@
  * (M29). Mirrors `en/pricing.ts` key for key.
  */
 export const faPricing: Readonly<Record<string, string>> = {
-  "tax.class_not_found": "کلاس مالیاتی «{key}» یافت نشد.",
+  "tax.class_not_found": "کلاس مالیاتی «{key}» پیدا نشد.",
   "tax.no_default_class": "هیچ کلاس مالیاتی پیش‌فرضی تنظیم نشده است.",
   "tax.class_exists": "کلاس مالیاتی «{key}» از قبل وجود دارد.",
   "tax.default_class_required":
@@ -12,7 +12,7 @@ export const faPricing: Readonly<Record<string, string>> = {
     "زون‌های مالیاتی متعلق به کل سامانه‌اند. برای حذف، در سازمان اصلی کار کنید.",
   "tax.default_zone_changed": "هم‌زمان زون دیگری پیش‌فرض شد. زون‌ها را بررسی و دوباره تلاش کنید.",
   "tax.default_zone_required": "یک زون مالیاتی پیش‌فرض لازم است — ابتدا زون دیگری را پیش‌فرض کنید.",
-  "tax.zone_not_found": "زون مالیاتی «{key}» یافت نشد.",
+  "tax.zone_not_found": "زون مالیاتی «{key}» پیدا نشد.",
   "tax.class_filter_unknown": "کلاس مالیاتی «{key}» برای فیلتر وجود ندارد.",
   "tax.zone_filter_unknown": "زون مالیاتی «{key}» برای فیلتر وجود ندارد.",
   "tax.zone_exists": "زون مالیاتی «{key}» از قبل وجود دارد.",
@@ -21,7 +21,7 @@ export const faPricing: Readonly<Record<string, string>> = {
   "tax.class_is_untaxed": "این کلاس مالیاتی نرخ صفر یا معاف است، پس نرخ‌هایش باید ۰٪ باشند.",
   "tax.class_still_charges":
     "{count} نرخ فعال این کلاس هنوز مالیات می‌گیرد. اول آن‌ها را پایان دهید یا ۰٪ کنید.",
-  "tax.rate_not_found": "این نرخ مالیات یافت نشد.",
+  "tax.rate_not_found": "این نرخ مالیات پیدا نشد.",
   "tax.rate_overlap":
     "نرخ فعال دیگری ({name}) بخشی از این بازه را پوشش می‌دهد — هر لحظه باید دقیقاً یک نرخ داشته باشد.",
   "tax.class_in_use": "دسته مالیاتی «{key}» هنوز استفاده می‌شود: {blockers}.",
@@ -63,10 +63,11 @@ export const faPricing: Readonly<Record<string, string>> = {
   "price.compare_at_below_price": "قیمت «قبلاً» نمی‌تواند کمتر از قیمت فعلی باشد.",
   "price.invalid_date": "تاریخ معتبر نیست.",
   "price.window_inverted": "پایان بازه باید بعد از شروع آن باشد.",
-  "price.not_found": "این قیمت یافت نشد.",
+  "price.not_found": "این قیمت پیدا نشد.",
   "price.list_currency_mismatch": "این لیست قیمت برای {list} است و این قیمت به {currency} ثبت شده.",
   // گروه‌های مشتری و لیست‌های قیمت (T29.10)
-  "customer_group.not_found": "این گروه مشتری یافت نشد.",
+  "customer_group.not_found": "این گروه مشتری پیدا نشد.",
+  "customer_group.seed.default.name": "خرده‌فروشی",
   "customer_group.exists": "گروه مشتری با این کلید از قبل وجود دارد.",
   "customer_group.default_required": "یک گروه پیش‌فرض لازم است — ابتدا گروه دیگری را پیش‌فرض کنید.",
   "customer_group.in_use":
@@ -75,13 +76,13 @@ export const faPricing: Readonly<Record<string, string>> = {
     "همزمان گروه دیگری پیش‌فرض شد. گروه‌ها را دوباره ببینید و دوباره تلاش کنید.",
   "customer_group.invalid_key": "کلید فقط حروف کوچک، رقم، خط تیره و زیرخط می‌پذیرد.",
   "price_list.has_prices":
-    "این لیست قیمت هنوز {prices} قیمت دارد که همراه آن حذف می‌شوند. برای تأیید، با force حذف کنید.",
-  "price_list.not_found": "این لیست قیمت یافت نشد.",
+    "این لیست قیمت هنوز {prices} قیمت دارد که همراه آن حذف می‌شوند. برای تأیید، با `force` حذف کنید.",
+  "price_list.not_found": "این لیست قیمت پیدا نشد.",
   "price_list.exists": "لیست قیمت با این کلید از قبل وجود دارد.",
   "price_list.window_inverted": "پایان بازه باید بعد از شروع آن باشد.",
   "price_list.invalid_date": "تاریخ معتبر نیست.",
   // کمپین‌ها (T29.11)
-  "campaign.not_found": "این کمپین یافت نشد.",
+  "campaign.not_found": "این کمپین پیدا نشد.",
   "campaign.exists": "کمپینی با این کلید از قبل وجود دارد.",
   "campaign.invalid_key": "کلید فقط حروف کوچک، رقم، خط تیره و زیرخط می‌پذیرد.",
   "campaign.invalid_date": "تاریخ معتبر نیست.",

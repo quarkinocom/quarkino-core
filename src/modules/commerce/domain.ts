@@ -1,3 +1,4 @@
+import { heldHere, orderedHere, waitsHere } from "../../services/order/person-relation.js";
 import { COMMERCE_MERGE_STEPS } from "./account-merge.js";
 import {
   CAMPAIGN_CHANGED,
@@ -110,6 +111,8 @@ export const COMMERCE_DOMAIN = {
   accountMergeSteps: COMMERCE_MERGE_STEPS,
   // #222: how many orders a person has, and what they spent.
   personSummaries: [ordersOfPerson],
+  // Who is an organisation's customer.
+  personRelations: [orderedHere, heldHere, waitsHere],
   // B8: a document's rendered pages go before it when a postponed erasure of it
   // is carried out.
   erasureDischargeSteps: [documentRendersRemoved],

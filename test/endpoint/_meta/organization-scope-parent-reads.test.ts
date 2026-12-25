@@ -392,6 +392,8 @@ const DELIBERATELY_UNNARROWED: Record<string, string> = {
     "a currency blocker over entry prices: instance-wide, a count and never a row (see above).",
   "src/services/commerce/currency-uses.ts → entryPriceHistoryCurrencyUse.find":
     "a currency blocker over the price history: instance-wide, a count and never a row (see above).",
+  "src/services/commerce/currency-uses.ts → giftPackagingPriceCurrencyUse.find":
+    "a currency blocker over gift packaging prices: instance-wide, a count and never a row (see above).",
   "src/services/commerce/currency-uses.ts → shipmentCurrencyUse.find":
     "a currency blocker over shipments' declared costs: instance-wide, a count and never a row (see above).",
   "src/services/commerce/currency-uses.ts → stockMovementCurrencyUse.find":
@@ -550,9 +552,9 @@ const KNOWN_UNNARROWED: Record<string, string> = {
   // through a parent and could not be shown not to, because the declared
   // parent did not exist: the model is polymorphic (`relatedType` /
   // `relatedId`), `"order"` is one value it takes and a wallet deposit is
-  // another. Fixing them meant fixing the CLASSIFICATION, and the
-  // classification is now `global_` with its reason — the instance's money
-  // ledger, whose two subjects have no common scope to inherit from.
+  // another. Fixing them meant fixing the CLASSIFICATION: `global_` with its
+  // reason until #222, and a column of its own since, which
+  // `organization-scope-reads.test.ts` holds every read to.
   //
   // Thirteen entries and no code change is what an unenforceable declaration
   // costs: none of these reads was ever wrong, and all thirteen were logged as

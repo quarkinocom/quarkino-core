@@ -218,6 +218,12 @@ model Remark {
   /// gossip, and the point of writing it down is that somebody stands behind it.
   authorId String @map("author_id")
 
+  /// Where a note on an ACCOUNT was written: an account belongs to no
+  /// organisation, so its notes say whose they are. Null on the instance's own,
+  /// and on a note on any other record, which that record answers for.
+  organizationId String?       @map("organization_id")
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   body String
 
   /// Pinned notes sort first regardless of age — the one an operator needs to

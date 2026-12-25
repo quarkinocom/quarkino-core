@@ -334,9 +334,10 @@ describe("🔒 the upload gate, which decides what may come back in", () => {
 
 describe("AC16 — the contract carries the new values", () => {
   it("offers all four formats in the exporter catalogue", async () => {
-    const item = exporterCatalog(["users.export", "users.list"], "en").find(
-      (one) => one.key === KEY,
-    );
+    const item = exporterCatalog(
+      { grants: ["users.export", "users.list"], organizationId: "org_root" },
+      "en",
+    ).find((one) => one.key === KEY);
     expect(item?.formats).toEqual(["csv", "xlsx", "jsonl", "json"]);
   });
 

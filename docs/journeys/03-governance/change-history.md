@@ -21,6 +21,8 @@ records as a panel. Three things can be done with it: read it, search all of it 
 - A value longer than 2000 characters is cut, and marked `truncated`. A field may be recorded as changed with no values
   (`valuesRecorded: false`).
 - Changes made in one request are one batch. `actorKind` is `ADMIN`, `CUSTOMER`, `SYSTEM` or `IMPERSONATED`.
+- The history of an account (`user`, its addresses, `role_assignment`) is for an operator who speaks for the instance: 404 to anyone
+  else, and absent from their search ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
 
 ## The map
 

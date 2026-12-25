@@ -1,0 +1,20 @@
+meta {
+  name: Look up an order's status by number + email (guest)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/orders/lookup
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /orders/lookup
+  Tier: public-unauthenticated · Auth: public
+}

@@ -132,7 +132,7 @@ export const termParamsSchema = {
 
 const taxonomySummarySchema = {
   type: "object",
-  required: ["id", "key", "name", "hierarchical", "contentTypeKeys", "isActive"],
+  required: ["id", "key", "name", "hierarchical", "contentTypeKeys", "isActive", "pathPattern"],
   properties: {
     id: { type: "string" },
     key: { type: "string" },
@@ -141,6 +141,11 @@ const taxonomySummarySchema = {
     hierarchical: { type: "boolean" },
     contentTypeKeys: { type: "array", items: { type: "string" } },
     isActive: { type: "boolean" },
+    pathPattern: {
+      type: ["string", "null"],
+      description:
+        "Where this vocabulary's term pages live, over the instance's `term_path_pattern`; null keeps the instance's.",
+    },
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
   },
@@ -218,6 +223,14 @@ export const termResponseSchema = {
 
 // --- taxonomy bodies -------------------------------------------------------
 
+/** The vocabulary's own term-page pattern; its rule is the setting's, checked by the service. */
+const taxonomyPathPatternBody = {
+  type: ["string", "null"],
+  maxLength: 200,
+  description:
+    "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`. Changing it writes no redirect: every old address of the vocabulary's terms stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0).",
+} as const;
+
 export const createTaxonomyBodySchema = {
   type: "object",
   required: ["key", "name"],
@@ -228,6 +241,7 @@ export const createTaxonomyBodySchema = {
     hierarchical: { type: "boolean", default: true },
     contentTypeKeys: { type: "array", items: { type: "string" }, default: [] },
     isActive: { type: "boolean", default: true },
+    pathPattern: taxonomyPathPatternBody,
   },
   additionalProperties: false,
 } as const;
@@ -242,6 +256,7 @@ export const updateTaxonomyBodySchema = {
     hierarchical: { type: "boolean" },
     contentTypeKeys: { type: "array", items: { type: "string" } },
     isActive: { type: "boolean" },
+    pathPattern: taxonomyPathPatternBody,
   },
   additionalProperties: false,
 } as const;

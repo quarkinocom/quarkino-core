@@ -2,6 +2,10 @@
 export const enAccount: Readonly<Record<string, string>> = {
   "account.email_in_use": "That email address is already in use.",
   "account.phone_in_use": "That phone number is already in use.",
+  "account.phone_override_not_your_own":
+    "Your own number is changed from your profile, with the code sent to the new number.",
+  "account.phone_override_is_the_instances":
+    "Putting a number in force without its code is for an operator acting for the instance, not for one organisation.",
   "account.email_required": "An account here needs an email address.",
   "account.phone_required": "An account here needs a phone number.",
   "account.identifier_required": "An account needs an email address or a phone number.",

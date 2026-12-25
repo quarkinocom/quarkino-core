@@ -133,6 +133,9 @@ model Organization {
   scopedForm                  Form[]
   scopedFormSubmission        FormSubmission[]
   scopedOrder                 Order[]
+  personIntroductions         PersonIntroduction[]
+  remarks                     Remark[]
+  paymentTransactions         PaymentTransaction[]
   scopedUgcPost               UgcPost[]
   productUnits                ProductUnit[]
   productOptionMedia          ProductOptionMedia[]
@@ -166,6 +169,8 @@ model Organization {
   helpdeskVisitors      HelpdeskVisitor[] // #183
   helpdeskAgentProfiles HelpdeskAgentProfile[] // #183
   helpdeskCannedReplies HelpdeskCannedReply[] // #182 C11
+
+  giftPackagingOptions GiftPackagingOption[] // the commerce module's
 
   @@index([status])
   @@map("organizations")
