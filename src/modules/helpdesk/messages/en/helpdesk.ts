@@ -35,6 +35,7 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.bulk_params_invalid": "The {action} action needs this value.",
   // #182 C5b: the desk's sidebar entry.
   "helpdesk.nav.desk": "Helpdesk",
+  "helpdesk.nav.settings": "Helpdesk settings",
 
   // #182 C6: the requester's tickets and guest links.
   "helpdesk.guest_link_invalid": "This link no longer opens a request. Ask the team for a new one.",
@@ -126,6 +127,7 @@ export const enHelpdesk: Readonly<Record<string, string>> = {
     "Typing is told at most once every 2 seconds. Keep typing; the next one will be taken.",
   // #183 D9: visitor bans.
   "helpdesk.ban_not_found": "Ban not found.",
+  "helpdesk.operator_not_found": "Operator not found.",
   "helpdesk.visitor_not_found": "Visitor not found.",
   "helpdesk.ban_invalid": "Some of this ban's details need your attention.",
   "helpdesk.ban_expiry_past": "Choose an end in the future, or leave it empty to ban until lifted.",

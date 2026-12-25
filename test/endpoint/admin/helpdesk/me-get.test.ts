@@ -9,7 +9,7 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
-const { DESK_MODULES, operator, organization, team } =
+const { DESK_MODULES, conversation, liveChat, operator, organization, team } =
   await import("../../../helpers/helpdesk-desk.js");
 const { beat } = await import("../../../../src/services/helpdesk/routing/presence.service.js");
 
@@ -52,7 +52,16 @@ describe("GET /admin/helpdesk/me — the caller's status, presence and teams", (
       lastHeartbeatAt: null,
       available: false,
       heartbeat: { intervalSeconds: 30, ttlSeconds: 75 },
-      departments: [{ id: t.id, key: "support", name: { en: "Team" }, isLead: false }],
+      departments: [
+        {
+          id: t.id,
+          key: "support",
+          name: { en: "Team" },
+          isLead: false,
+          chat: { limit: 3, limitSource: "default" },
+        },
+      ],
+      chat: { load: 0, own: null, limit: 3, limitSource: "default" },
     });
     expect(await prisma.helpdeskAgentProfile.count()).toBe(0);
   });
@@ -109,6 +118,30 @@ describe("GET /admin/helpdesk/me — the caller's status, presence and teams", (
     const res = await get(agent.headers);
     expectNoPii(res.json());
     expect(JSON.stringify(res.json())).not.toContain("@");
+  });
+
+  it("S7 200 · happy — the effective chat limit and where it comes from: the team's, then their own over it (#183)", async () => {
+    const a = await organization();
+    const [t, other] = [await team(a.id), await team(a.id)];
+    const agent = await operator(app, a, ["helpdesk:work"], [t, other]);
+    await prisma.helpdeskDepartmentSettings.create({
+      data: { organizationId: a.id, departmentId: t.id, maxConcurrentChats: 5 },
+    });
+    const c = await conversation(a.id, { departmentId: t.id, assigneeId: agent.id });
+    await liveChat(c, agent.id);
+    const before = (await get(agent.headers)).json().agent;
+    const chatOf = (agentView: { departments: { id: string; chat: unknown }[] }, id: string) =>
+      agentView.departments.find((d) => d.id === id)!.chat;
+    expect(before.chat).toEqual({ load: 1, own: null, limit: 3, limitSource: "default" });
+    expect(chatOf(before, t.id)).toEqual({ limit: 5, limitSource: "team" });
+    expect(chatOf(before, other.id)).toEqual({ limit: 3, limitSource: "default" });
+    await prisma.helpdeskAgentProfile.create({
+      data: { organizationId: a.id, userId: agent.id, maxConcurrentChats: 2 },
+    });
+    const after = (await get(agent.headers)).json().agent;
+    expect(after.chat).toEqual({ load: 1, own: 2, limit: 2, limitSource: "own" });
+    expect(chatOf(after, t.id)).toEqual({ limit: 2, limitSource: "own" });
+    expect(chatOf(after, other.id)).toEqual({ limit: 2, limitSource: "own" });
   });
 
   it("S5 401 · unauth — no session, and a garbage one", async () => {

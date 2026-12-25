@@ -71197,11 +71197,73 @@
                           "description": "Routing may hand them a conversation: ONLINE, present, and holding `helpdesk:work` here. A team member also needs that team to route automatically.",
                           "type": "boolean"
                         },
+                        "chat": {
+                          "additionalProperties": false,
+                          "description": "Their live chats here (#183): how many they serve now, their own limit (null: none, a team's or 3 applies, set by a lead with `helpdesk:configure`), and the limit for a chat with no team. A team's is on each of `departments`.",
+                          "properties": {
+                            "limit": {
+                              "description": "The most live chats served at once.",
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "limitSource": {
+                              "description": "`own`: the operator's own limit. `team`: none of their own, the team's. `default`: neither, 3.",
+                              "enum": [
+                                "own",
+                                "team",
+                                "default"
+                              ],
+                              "type": "string"
+                            },
+                            "load": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "own": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "load",
+                            "own",
+                            "limit",
+                            "limitSource"
+                          ],
+                          "type": "object"
+                        },
                         "departments": {
                           "description": "The active teams the operator is on here, in their order (at most what one person is on).",
                           "items": {
                             "additionalProperties": false,
                             "properties": {
+                              "chat": {
+                                "additionalProperties": false,
+                                "description": "Their limit for a chat of this team: their own, else the team's, else 3 (#183).",
+                                "properties": {
+                                  "limit": {
+                                    "description": "The most live chats served at once.",
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  "limitSource": {
+                                    "description": "`own`: the operator's own limit. `team`: none of their own, the team's. `default`: neither, 3.",
+                                    "enum": [
+                                      "own",
+                                      "team",
+                                      "default"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "limit",
+                                  "limitSource"
+                                ],
+                                "type": "object"
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -71223,7 +71285,8 @@
                               "id",
                               "key",
                               "name",
-                              "isLead"
+                              "isLead",
+                              "chat"
                             ],
                             "type": "object"
                           },
@@ -71299,7 +71362,8 @@
                         "lastHeartbeatAt",
                         "available",
                         "heartbeat",
-                        "departments"
+                        "departments",
+                        "chat"
                       ],
                       "type": "object"
                     }
@@ -71463,11 +71527,73 @@
                           "description": "Routing may hand them a conversation: ONLINE, present, and holding `helpdesk:work` here. A team member also needs that team to route automatically.",
                           "type": "boolean"
                         },
+                        "chat": {
+                          "additionalProperties": false,
+                          "description": "Their live chats here (#183): how many they serve now, their own limit (null: none, a team's or 3 applies, set by a lead with `helpdesk:configure`), and the limit for a chat with no team. A team's is on each of `departments`.",
+                          "properties": {
+                            "limit": {
+                              "description": "The most live chats served at once.",
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "limitSource": {
+                              "description": "`own`: the operator's own limit. `team`: none of their own, the team's. `default`: neither, 3.",
+                              "enum": [
+                                "own",
+                                "team",
+                                "default"
+                              ],
+                              "type": "string"
+                            },
+                            "load": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "own": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "load",
+                            "own",
+                            "limit",
+                            "limitSource"
+                          ],
+                          "type": "object"
+                        },
                         "departments": {
                           "description": "The active teams the operator is on here, in their order (at most what one person is on).",
                           "items": {
                             "additionalProperties": false,
                             "properties": {
+                              "chat": {
+                                "additionalProperties": false,
+                                "description": "Their limit for a chat of this team: their own, else the team's, else 3 (#183).",
+                                "properties": {
+                                  "limit": {
+                                    "description": "The most live chats served at once.",
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  "limitSource": {
+                                    "description": "`own`: the operator's own limit. `team`: none of their own, the team's. `default`: neither, 3.",
+                                    "enum": [
+                                      "own",
+                                      "team",
+                                      "default"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "limit",
+                                  "limitSource"
+                                ],
+                                "type": "object"
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -71489,7 +71615,8 @@
                               "id",
                               "key",
                               "name",
-                              "isLead"
+                              "isLead",
+                              "chat"
                             ],
                             "type": "object"
                           },
@@ -71565,7 +71692,8 @@
                         "lastHeartbeatAt",
                         "available",
                         "heartbeat",
-                        "departments"
+                        "departments",
+                        "chat"
                       ],
                       "type": "object"
                     }
@@ -71627,6 +71755,423 @@
         ],
         "x-authorization": "permission",
         "x-permission": "helpdesk_conversations.process",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/operators": {
+      "get": {
+        "description": "The operators of the organisation `X-Organization` names who may work it in the team it would end up in (`departmentId`, else the conversation's): `helpdesk:work` there, and on that team when it has one. That is the assignment's own test: `POST …/assign` accepts whoever is listed and refuses anyone else (422 `helpdesk.assignee_not_eligible`). Each says what they declared, whether a heartbeat keeps them present, their live chats against their limit (their own, else the team's, else 3, with which), and `takesChatNow`, the transfer's own test (ONLINE, present, under their own limit): false is `POST …/transfer`'s 422 `helpdesk.transfer_target_unavailable`. For a team, `team.takesChatNow` says whether a transfer to the team is taken (somebody other than the caller can take it). Names only: no address and no phone. Ordered by name, then id; paged. A conversation the caller cannot see is 404 `helpdesk.conversation_not_found`; another organisation's team is 404 `department.not_found`. Writes nothing. Asks `helpdesk_conversations.list` and `helpdesk:work` (403 for an overseer without it).",
+        "operationId": "listHelpdeskOperators",
+        "parameters": [
+          {
+            "description": "The conversation to hand over: its team decides who may work it, unless `departmentId` names another.",
+            "in": "query",
+            "name": "conversationId",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The team it would end up in (a transfer's `toDepartmentId`, an assignment's `departmentId`). Absent: the conversation's team; with neither, a conversation with no team.",
+            "in": "query",
+            "name": "departmentId",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "departmentId": {
+                      "description": "The team they were chosen for; null: a conversation with no team.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "operators": {
+                      "description": "Whoever may work it there: everyone listed, an assignment accepts; anyone else, it refuses.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "chat": {
+                            "additionalProperties": false,
+                            "description": "The live chats they serve in the organisation, against the limit routing and a claim count: their own, else the team's, else 3.",
+                            "properties": {
+                              "limit": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "limitSource": {
+                                "description": "`own`: the operator's own limit. `team`: none of their own, the team's. `default`: neither, 3.",
+                                "enum": [
+                                  "own",
+                                  "team",
+                                  "default"
+                                ],
+                                "type": "string"
+                              },
+                              "load": {
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "load",
+                              "limit",
+                              "limitSource"
+                            ],
+                            "type": "object"
+                          },
+                          "displayName": {
+                            "description": "What visitors see them as here; null shows their first name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "firstName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "lastName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "present": {
+                            "description": "A heartbeat of theirs is live here.",
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "description": "What they declared in this organisation; OFFLINE until they first declare one.",
+                            "enum": [
+                              "ONLINE",
+                              "AWAY",
+                              "OFFLINE"
+                            ],
+                            "type": "string"
+                          },
+                          "takesChatNow": {
+                            "description": "Whether a transfer to them is taken now: ONLINE, present, able to work it there and under their own limit. False is the transfer's 422 `helpdesk.transfer_target_unavailable`.",
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "firstName",
+                          "lastName",
+                          "displayName",
+                          "status",
+                          "present",
+                          "takesChatNow",
+                          "chat"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "team": {
+                      "additionalProperties": false,
+                      "description": "For a team: whether a transfer to the team itself is taken now.",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "takesChatNow": {
+                          "description": "Somebody on it other than the caller can take a chat now. False is the transfer's 422 on `toDepartmentId`.",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "takesChatNow"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "operators",
+                    "departmentId",
+                    "team",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Who may take a conversation, or a team's work",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.list",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/operators/{userId}/chat-limit": {
+      "put": {
+        "description": "The operator's own chat limit in the organisation `X-Organization` names, whatever team a chat comes from: routing and a claim hand them no chat past it (409 `helpdesk.over_capacity` on a claim), and a transfer to them is refused at it. Null removes it: routing and a claim then take the team's limit, else 3, and a transfer counts none (it reads only an operator's own). The operator reads it, and where it comes from, on `GET /admin/helpdesk/me`, and cannot set it. Somebody who cannot work this organisation's helpdesk (no active membership here, or no `helpdesk:work`), another organisation's operator included, is 404 `helpdesk.operator_not_found`. A change is audited (`helpdesk.operator.chat_limit_updated`, before and after) and asks routing to pass over the operator's teams; the same value again changes nothing. Asks `helpdesk_settings.edit`, which `helpdesk:configure` grants.",
+        "operationId": "putHelpdeskOperatorChatLimit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "maxConcurrentChats": {
+                    "description": "How many live chats they serve at once in this organisation, whatever team a chat comes from. Null: none of their own; routing and a claim take the team's limit, else 3, and a transfer counts none.",
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "maxConcurrentChats"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "chatLimit": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "maxConcurrentChats": {
+                          "description": "Their own limit as now stored; null: the team's, else 3.",
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "updatedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "maxConcurrentChats",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "chatLimit"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set how many live chats an operator serves at once",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_settings.edit",
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
@@ -226431,6 +226976,7 @@
     "helpdesk.not_message_author",
     "helpdesk.note_not_editable",
     "helpdesk.office_hours_invalid",
+    "helpdesk.operator_not_found",
     "helpdesk.origin_not_allowed",
     "helpdesk.over_capacity",
     "helpdesk.rate_limited",

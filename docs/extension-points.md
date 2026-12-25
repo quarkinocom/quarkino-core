@@ -337,6 +337,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `commerce.payment_transactions`   | payments |
 | `commerce.payment_methods`        | payments |
 | `engagement.helpdesk`             | helpdesk |
+| `engagement.helpdesk_settings`    | helpdesk |
 
 ## `adminSearch`
 
@@ -1668,6 +1669,7 @@ No entries yet.
 | `helpdesk.conversation.converted_to_ticket`   | kernel |
 | `helpdesk.visitor.banned`                     | kernel |
 | `helpdesk.visitor.unbanned`                   | kernel |
+| `helpdesk.operator.chat_limit_updated`        | kernel |
 
 ## `clientScopes`
 

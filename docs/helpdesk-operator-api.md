@@ -96,14 +96,15 @@ open a ticket for any existing account. A shop of one organisation is always in 
 
 All under `/admin/helpdesk`. The list's filters only narrow.
 
-| Operation                                                                | Permission                    | What it answers                                                                                                                                                                                                     |
-| ------------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /admin/helpdesk/conversations`                                      | `helpdesk_conversations.list` | `{ conversations, total, page, pageSize }`. `view=mine\|unassigned\|department\|all`, `isOpen`, `departmentId`, `assigneeId`, `channel`, `tag`, `kind`, `status`, `priority`, `sessionState`, `q`, sort, dates      |
-| `GET /admin/helpdesk/conversations/counts`                               | `helpdesk_conversations.list` | `{ mine, unassigned, department, all, byDepartment, chatsWaiting }`: each the open total of its view                                                                                                                |
-| `GET /admin/helpdesk/conversations/{id}`                                 | `helpdesk_conversations.view` | `{ conversation, ticket, session, requester }`. Operators appear as `{ id, firstName, lastName }` only. `requester.identity` (`account`, `site`, `typed`) says who vouches for the name and email shown             |
-| `GET /admin/helpdesk/conversations/{id}/messages`                        | `helpdesk_conversations.view` | `{ messages, lastSeq, hasMore }`, by `seq`, notes included. `afterSeq` to catch up, `beforeSeq` to scroll back, at most 100 a page. Each message carries its files, `attachments` `{ id, name, size, mime, state }` |
-| `GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link` | `helpdesk_conversations.view` | `{ url, expiresAt, expiresInSeconds, variant }`: a signed link, good for a few minutes, to one file of the conversation, a note's included. Open `url` at once, without a session; ask again on every click         |
-| `GET /admin/helpdesk/me`                                                 | `helpdesk_conversations.view` | The operator's own desk state: `{ agent: { status, present, … }, heartbeat: { intervalSeconds } }`                                                                                                                  |
+| Operation                                                                | Permission                                        | What it answers                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/helpdesk/conversations`                                      | `helpdesk_conversations.list`                     | `{ conversations, total, page, pageSize }`. `view=mine\|unassigned\|department\|all`, `isOpen`, `departmentId`, `assigneeId`, `channel`, `tag`, `kind`, `status`, `priority`, `sessionState`, `q`, sort, dates                                                                                                                                             |
+| `GET /admin/helpdesk/conversations/counts`                               | `helpdesk_conversations.list`                     | `{ mine, unassigned, department, all, byDepartment, chatsWaiting }`: each the open total of its view                                                                                                                                                                                                                                                       |
+| `GET /admin/helpdesk/conversations/{id}`                                 | `helpdesk_conversations.view`                     | `{ conversation, ticket, session, requester }`. Operators appear as `{ id, firstName, lastName }` only. `requester.identity` (`account`, `site`, `typed`) says who vouches for the name and email shown                                                                                                                                                    |
+| `GET /admin/helpdesk/conversations/{id}/messages`                        | `helpdesk_conversations.view`                     | `{ messages, lastSeq, hasMore }`, by `seq`, notes included. `afterSeq` to catch up, `beforeSeq` to scroll back, at most 100 a page. Each message carries its files, `attachments` `{ id, name, size, mime, state }`                                                                                                                                        |
+| `GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link` | `helpdesk_conversations.view`                     | `{ url, expiresAt, expiresInSeconds, variant }`: a signed link, good for a few minutes, to one file of the conversation, a note's included. Open `url` at once, without a session; ask again on every click                                                                                                                                                |
+| `GET /admin/helpdesk/me`                                                 | `helpdesk_conversations.view`                     | The operator's own desk state: `{ agent: { status, present, …, chat: { load, own, limit, limitSource }, departments: [{ …, chat }] }, heartbeat: { intervalSeconds } }`                                                                                                                                                                                    |
+| `GET /admin/helpdesk/operators`                                          | `helpdesk_conversations.list` and `helpdesk:work` | Who may take it (#183): `?conversationId=`, `?departmentId=`, paged. `{ operators: [{ id, firstName, lastName, displayName, status, present, takesChatNow, chat: { load, limit, limitSource } }], departmentId, team, total, page, pageSize }`. Listed is the assignment's own test; `takesChatNow` and `team.takesChatNow` are the transfer's. Names only |
 
 Two small writes record the operator's own reading and attention. They ask the read permission:
 
@@ -133,6 +134,15 @@ Two small writes record the operator's own reading and attention. They ask the r
 | `POST /admin/helpdesk/conversations/{id}/end`                   | `helpdesk_conversations.process` | Ends the live chat the operator serves; with `helpdesk:assign` anybody's, even one still queued. The conversation stays open for the reopen window (`helpdesk_chat_reopen_minutes`)     |
 | `POST /admin/helpdesk/conversations/{id}/transfer`              | in the handler                   | `{ toAgentId?, toDepartmentId?, note? }`: hands the live chat to an agent who can take it now, or back to a team's queue. `helpdesk:assign`, or `helpdesk:work` for the chat one serves |
 | `POST /admin/helpdesk/conversations/{id}/convert-to-ticket`     | `helpdesk_conversations.create`  | `{ subject, … }`: the conversation gains a ticket and keeps its thread; a live chat ends `converted`                                                                                    |
+
+**Who can take it.** Fill the transfer and assignment dialogs from `GET /admin/helpdesk/operators`
+with the conversation (and the destination team, if it changes). It decides nothing of its own: a
+row is listed exactly when `POST …/assign` would accept that person, and `takesChatNow` is exactly
+what `POST …/transfer` decides for them (ONLINE, present, able to work it there, under their own
+limit), so offer what the list offers and the action takes it, unless somebody went away meanwhile
+(the 422 still names the field). The load bar (`chat.load` of `chat.limit`, `limitSource` own, team
+or default) is routing's count: an operator with no limit of their own, at the team's, shows full
+and is still taken by a transfer.
 
 **Concurrency.** A conversation's `version` and a ticket's `updatedAt` are the `If-Match` tokens. A
 409 `helpdesk.conflict` means somebody else changed it: read it again, re-apply, send again. A new
@@ -212,6 +222,14 @@ A team's strategy decides how a conversation waiting in its queue is handed out:
 | `manual`       | Nobody: agents claim. The default, for a team never set |
 | `round_robin`  | The available member who was assigned longest ago       |
 | `least_loaded` | The available member with the fewest open conversations |
+
+**An operator's own chat limit** (#183): `PUT /admin/helpdesk/operators/{userId}/chat-limit` with
+`{ maxConcurrentChats: 1..100 | null }` (`helpdesk_settings.edit`, so `helpdesk:configure`) sets how
+many live chats one operator serves at once in the organisation. Routing and a claim count it
+first, and with null the team's `maxConcurrentChats`, else 3; a transfer refuses an operator at it,
+and with null counts no limit (it reads only an operator's own). A 404 `helpdesk.operator_not_found` is somebody who cannot work this organisation's helpdesk. The
+operator reads theirs on `GET /admin/helpdesk/me` (`chat`, and each team's in `departments[].chat`,
+each with `limitSource`: `own`, `team` or `default`).
 
 `GET /admin/helpdesk/departments/{id}/settings` (`helpdesk_settings.view`) answers the team's
 `{ settings, strategies }`; `PUT /admin/helpdesk/departments/{id}/settings` with `{ routingStrategy }`

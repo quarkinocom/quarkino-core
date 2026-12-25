@@ -7,6 +7,7 @@ import {
 } from "../../../repositories/helpdesk/agent-profile.repository.js";
 import { findRoutingDepartments } from "../../../repositories/helpdesk/routing.repository.js";
 import { departmentsOf } from "../../department/department.service.js";
+import { chatRoomsOf, type ChatLimitSource } from "../chat/routing/capacity.js";
 import type { OperatorScope } from "../core/operator-scope.js";
 import {
   HEARTBEAT_INTERVAL_SECONDS,
@@ -43,7 +44,14 @@ export interface AgentView {
   lastHeartbeatAt: string | null;
   available: boolean;
   heartbeat: { intervalSeconds: number; ttlSeconds: number };
-  departments: { id: string; key: string; name: LocaleMap; isLead: boolean }[];
+  departments: {
+    id: string;
+    key: string;
+    name: LocaleMap;
+    isLead: boolean;
+    chat: { limit: number; limitSource: ChatLimitSource };
+  }[];
+  chat: { load: number; own: number | null; limit: number; limitSource: ChatLimitSource };
 }
 
 function asLocaleMap(value: unknown): LocaleMap {
@@ -65,6 +73,13 @@ async function viewOf(
     findRoutingDepartments(scope.orgId, scope.departmentIds),
     departmentsOf(scope.userId, scope.orgId, { leadOnly: true }),
   ]);
+  // #183: D5's capacity, as routing and a claim count it: for no team, and per team.
+  const roomIn = async (departmentId: string | null) =>
+    (await chatRoomsOf(undefined, scope.orgId, departmentId, [scope.userId])).get(scope.userId)!;
+  const unrouted = await roomIn(null);
+  const perTeam = new Map(
+    await Promise.all(teams.map(async (t) => [t.id, await roomIn(t.id)] as const)),
+  );
   const status = profile?.status ?? "OFFLINE";
   return {
     userId: scope.userId,
@@ -81,7 +96,14 @@ async function viewOf(
       key: t.key,
       name: asLocaleMap(t.name),
       isLead: leads.includes(t.id),
+      chat: { limit: perTeam.get(t.id)!.capacity, limitSource: perTeam.get(t.id)!.source },
     })),
+    chat: {
+      load: unrouted.load,
+      own: unrouted.source === "own" ? unrouted.capacity : null,
+      limit: unrouted.capacity,
+      limitSource: unrouted.source,
+    },
   };
 }
 

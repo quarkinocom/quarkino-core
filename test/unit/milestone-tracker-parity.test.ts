@@ -193,6 +193,18 @@ const CARRIED_ELSEWHERE: Readonly<Record<string, { by: string; reason: string }>
       "who may see the case, as the cases desk T30.39 does; the work is tracked on the new " +
       "tracker's epic #182, which carries its checklist.",
   },
+  "T30.260": {
+    by: "T30.39",
+    reason:
+      "an operator's own chat limit (#183, ADR D-011) is a setting of an operator's support desk, " +
+      "as the cases desk T30.39 is; the work is tracked on the new tracker's epic #183, which carries its checklist.",
+  },
+  "T30.259": {
+    by: "T30.39",
+    reason:
+      "who can take a conversation, the transfer's and the assignment's picker (#183, ADR D-011), " +
+      "serves an operator's support desk, as the cases desk T30.39 does; the work is tracked on the new tracker's epic #183, which carries its checklist.",
+  },
   "T30.231": {
     by: "T60.9",
     reason:
