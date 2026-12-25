@@ -1,0 +1,29 @@
+meta {
+  name: Change one's own note, within ten minutes
+  type: http
+  seq: 18
+}
+
+patch {
+  url: {{baseUrl}}/admin/helpdesk/conversations/:id/messages/:mid
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+  mid: replace-me-mid
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  PATCH /admin/helpdesk/conversations/{id}/messages/{mid}
+  Tier: authenticated-write · Auth: admin
+}

@@ -5855,6 +5855,17 @@ endpoints:
     dependsOn:
       - GET /admin/helpdesk/conversations/{id}
     settings: []
+  - id: GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link
+    method: GET
+    path: /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link
+    tier: 4
+    area: admin-helpdesk
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/helpdesk/conversations/{id}/messages
+    settings:
+      - media_private_link_ttl_seconds
   - id: POST /admin/helpdesk/conversations/{id}/claim
     method: POST
     path: /admin/helpdesk/conversations/{id}/claim

@@ -1,0 +1,28 @@
+meta {
+  name: Give a conversation back to its team's queue
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{baseUrl}}/admin/helpdesk/conversations/:id/release
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/helpdesk/conversations/{id}/release
+  Tier: authenticated-write · Auth: admin
+}

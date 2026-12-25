@@ -231,6 +231,7 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "GET /admin/helpdesk/conversations/counts": HELPDESK_DESK,
   "GET /admin/helpdesk/conversations/{id}": HELPDESK_DESK,
   "GET /admin/helpdesk/conversations/{id}/messages": HELPDESK_DESK,
+  "GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link": HELPDESK_DESK,
   "POST /admin/helpdesk/conversations/{id}/receipts": HELPDESK_DESK,
   "POST /admin/helpdesk/conversations/{id}/presence": HELPDESK_DESK,
   "POST /admin/helpdesk/conversations/{id}/typing": HELPDESK_LIVE,

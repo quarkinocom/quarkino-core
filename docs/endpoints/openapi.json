@@ -64880,6 +64880,134 @@
         "x-stability": "experimental"
       }
     },
+    "/admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link": {
+      "get": {
+        "description": "A signed link, valid for a few minutes, to one file on a message of the conversation, a note's included: the `url` opens without a session until `expiresAt`, and only while the caller may still see the conversation (a team left, an assignment taken away or a membership suspended since closes it). A file that is not on this conversation, one not yet scanned, one found infected and one that does not exist are the same 404 `media.media_not_found`. Another organisation's conversation, read by an overseer of every organisation, is audited as its thread's read is. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "operationId": "getHelpdeskConversationAttachmentLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attachmentId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "expiresAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "expiresInSeconds": {
+                      "type": "integer"
+                    },
+                    "url": {
+                      "description": "A path on this API; open it without a session before it expires.",
+                      "type": "string"
+                    },
+                    "variant": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "expiresAt",
+                    "expiresInSeconds",
+                    "variant"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get a short-lived link to a file of a conversation",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.view",
+        "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      }
+    },
     "/admin/helpdesk/conversations/{id}/claim": {
       "post": {
         "description": "The caller becomes its owner, in its team. Of two claims at once, one wins and the other is 409 `helpdesk.already_claimed`, as is a claim of one somebody owns. A claim by its owner changes nothing. Written on the thread as an internal event, and audited. A closed conversation is 409 `helpdesk.closed_read_only`. A waiting live chat is picked up: its session is served by the caller; when they already serve their chat limit (their profile's, else the team's, else 3) it is 409 `helpdesk.over_capacity`, with `details: { load, capacity }`. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
@@ -66602,6 +66730,44 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "attachments": {
+                            "description": "Its files, in the order they were sent, as the requester's thread lists them: `pending` until the scan clears one, an infected one never. A note's files are the desk's alone. Open one with `GET …/attachments/{attachmentId}/link`.",
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "mime": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "size": {
+                                  "description": "Bytes.",
+                                  "type": "integer"
+                                },
+                                "state": {
+                                  "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                                  "enum": [
+                                    "available",
+                                    "pending"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "size",
+                                "mime",
+                                "state"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "author": {
                             "additionalProperties": false,
                             "description": "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). Null for every `REQUESTER` message, a signed-in one included: the client names the requester by the conversation's `requesterName`.",
@@ -66730,6 +66896,7 @@
                           "rev",
                           "editedAt",
                           "redactedAt",
+                          "attachments",
                           "createdAt"
                         ],
                         "type": "object"
@@ -66903,6 +67070,44 @@
                     "message": {
                       "additionalProperties": false,
                       "properties": {
+                        "attachments": {
+                          "description": "Its files, in the order they were sent, as the requester's thread lists them: `pending` until the scan clears one, an infected one never. A note's files are the desk's alone. Open one with `GET …/attachments/{attachmentId}/link`.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "mime": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "size": {
+                                "description": "Bytes.",
+                                "type": "integer"
+                              },
+                              "state": {
+                                "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                                "enum": [
+                                  "available",
+                                  "pending"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "size",
+                              "mime",
+                              "state"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "author": {
                           "additionalProperties": false,
                           "description": "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). Null for every `REQUESTER` message, a signed-in one included: the client names the requester by the conversation's `requesterName`.",
@@ -67031,6 +67236,7 @@
                         "rev",
                         "editedAt",
                         "redactedAt",
+                        "attachments",
                         "createdAt"
                       ],
                       "type": "object"
@@ -67150,6 +67356,44 @@
                     "message": {
                       "additionalProperties": false,
                       "properties": {
+                        "attachments": {
+                          "description": "Its files, in the order they were sent, as the requester's thread lists them: `pending` until the scan clears one, an infected one never. A note's files are the desk's alone. Open one with `GET …/attachments/{attachmentId}/link`.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "mime": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "size": {
+                                "description": "Bytes.",
+                                "type": "integer"
+                              },
+                              "state": {
+                                "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                                "enum": [
+                                  "available",
+                                  "pending"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "size",
+                              "mime",
+                              "state"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "author": {
                           "additionalProperties": false,
                           "description": "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). Null for every `REQUESTER` message, a signed-in one included: the client names the requester by the conversation's `requesterName`.",
@@ -67278,6 +67522,7 @@
                         "rev",
                         "editedAt",
                         "redactedAt",
+                        "attachments",
                         "createdAt"
                       ],
                       "type": "object"
@@ -67534,6 +67779,44 @@
                     "message": {
                       "additionalProperties": false,
                       "properties": {
+                        "attachments": {
+                          "description": "Its files, in the order they were sent, as the requester's thread lists them: `pending` until the scan clears one, an infected one never. A note's files are the desk's alone. Open one with `GET …/attachments/{attachmentId}/link`.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "mime": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "size": {
+                                "description": "Bytes.",
+                                "type": "integer"
+                              },
+                              "state": {
+                                "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                                "enum": [
+                                  "available",
+                                  "pending"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "size",
+                              "mime",
+                              "state"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "author": {
                           "additionalProperties": false,
                           "description": "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). Null for every `REQUESTER` message, a signed-in one included: the client names the requester by the conversation's `requesterName`.",
@@ -67662,6 +67945,7 @@
                         "rev",
                         "editedAt",
                         "redactedAt",
+                        "attachments",
                         "createdAt"
                       ],
                       "type": "object"
@@ -67812,6 +68096,44 @@
                     "message": {
                       "additionalProperties": false,
                       "properties": {
+                        "attachments": {
+                          "description": "Its files, in the order they were sent, as the requester's thread lists them: `pending` until the scan clears one, an infected one never. A note's files are the desk's alone. Open one with `GET …/attachments/{attachmentId}/link`.",
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "mime": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "size": {
+                                "description": "Bytes.",
+                                "type": "integer"
+                              },
+                              "state": {
+                                "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                                "enum": [
+                                  "available",
+                                  "pending"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "size",
+                              "mime",
+                              "state"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "author": {
                           "additionalProperties": false,
                           "description": "The operator who wrote it, by name, for a staff author (`AGENT`, `SYSTEM`, `INTEGRATION`). Null for every `REQUESTER` message, a signed-in one included: the client names the requester by the conversation's `requesterName`.",
@@ -67940,6 +68262,7 @@
                         "rev",
                         "editedAt",
                         "redactedAt",
+                        "attachments",
                         "createdAt"
                       ],
                       "type": "object"
