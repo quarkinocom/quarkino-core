@@ -119,6 +119,7 @@ describe("POST /admin/helpdesk/conversations/{id}/typing — said live, kept now
       204,
     );
     const refused = await post(c.id, agent.headers, { active: true, target: "reply" });
+    expect(refused.statusCode, "a second typing within 2 s was not refused").toBe(429);
     expectError(refused, 429, "RATE_LIMITED");
     expect(refused.json().error.messageKey ?? refused.json().error.key).toBeDefined();
     expect(refused.headers["retry-after"]).toBeDefined();
@@ -149,6 +150,7 @@ describe("POST /admin/helpdesk/conversations/{id}/typing — said live, kept now
     listener = await listenLive(theirs.flatMap((t) => [t.desk, t.thread]));
     for (const id of [other.id, elsewhere.id, "cm_missing"]) {
       const res = await post(id, agent.headers, { active: true, target: "reply" });
+      expect(res.statusCode, "an operator typed on a conversation out of their scope").toBe(404);
       expectError(res, 404, "NOT_FOUND");
       expect(res.json().error.messageKey ?? res.json().error.key).toBe(
         "helpdesk.conversation_not_found",
@@ -169,11 +171,9 @@ describe("POST /admin/helpdesk/conversations/{id}/typing — said live, kept now
     const own = await operator(app, a, ["helpdesk:work@own"], [t]);
     const queued = await conversation(a.id, { departmentId: t.id });
     const assigned = await conversation(a.id, { assigneeId: own.id });
-    expectError(
-      await post(queued.id, own.headers, { active: true, target: "reply" }),
-      404,
-      "NOT_FOUND",
-    );
+    const queuedRes = await post(queued.id, own.headers, { active: true, target: "reply" });
+    expect(queuedRes.statusCode, "an @own grant typed on an unassigned conversation").toBe(404);
+    expectError(queuedRes, 404, "NOT_FOUND");
     expect(
       (await post(assigned.id, own.headers, { active: true, target: "reply" })).statusCode,
     ).toBe(204);
@@ -195,9 +195,10 @@ describe("POST /admin/helpdesk/conversations/{id}/typing — said live, kept now
     await setFeature("realtime", false);
     // The layer remembers a switch for two seconds; its losses' reset forgets it.
     resetRealtimeLossesForTests();
-    expect((await post(c.id, agent.headers, { active: true, target: "reply" })).statusCode).toBe(
-      204,
-    );
+    expect(
+      (await post(c.id, agent.headers, { active: true, target: "reply" })).statusCode,
+      "typing with realtime off failed the request",
+    ).toBe(204);
     expect(realtimeLosses().featureOff, "the no-op was not counted").toBe(2);
     for (const topic of [topics.desk, topics.thread]) {
       await listener!.sentinel(topic);

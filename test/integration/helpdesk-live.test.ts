@@ -259,7 +259,11 @@ describe("what each side is told", () => {
 
     await publishTyping(c, { side: "requester", senderId: requester.id }, { active: true });
     const typing = await first.ws.nextOf("event");
-    expect(typing).toMatchObject({ topic: deskLive(c.id), name: "typing", offset: 0 });
+    expect(typing, "typing was written to a log: it came with an offset").toMatchObject({
+      topic: deskLive(c.id),
+      name: "typing",
+      offset: 0,
+    });
     expect(typing.data).toEqual({ side: "requester", userId: null, active: true, target: "reply" });
 
     // A logged event, for a cursor; then away.
@@ -328,10 +332,12 @@ describe("what each side is told", () => {
     resetRealtimeLossesForTests();
     expect(
       (await post(`${c.id}/typing`, agent1.headers, { active: true, target: "reply" })).statusCode,
+      "typing with realtime off failed the request",
     ).toBe(204);
-    expect((await post(`${c.id}/presence`, agent1.headers, { state: "viewing" })).statusCode).toBe(
-      204,
-    );
+    expect(
+      (await post(`${c.id}/presence`, agent1.headers, { state: "viewing" })).statusCode,
+      "presence with realtime off failed the request",
+    ).toBe(204);
     await expect(
       publishTyping(c, { side: "requester", senderId: requester.id }, { active: true }),
     ).resolves.toBeUndefined();
