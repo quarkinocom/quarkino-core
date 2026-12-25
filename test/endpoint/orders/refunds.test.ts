@@ -6,7 +6,7 @@ import type { Customer } from "./_fixtures.js";
  * Endpoint QA — the customer's refunds on their order: `refunds[]` on
  * `CustomerOrder`, read by GET /me/orders/{id}, GET /me/orders/ and
  * POST /orders/lookup, and absent from POST /orders/lookup/phone.
- * Scenarios: docs/endpoints/scenarios/orders/GET_me_orders_id.md (R1–R10)
+ * Scenarios: docs/endpoints/scenarios/orders/GET_me_orders_id.md (R1–R11)
  *
  * 🔒 A refund attempt row carries the gateway's references, the idempotency
  * key, the refusal in the gateway's words, the operator who resolved it and
