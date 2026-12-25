@@ -6,9 +6,9 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 
 ## Released
 
-- **`v1.0.0-rc.1` and `v1.0.0-rc.2`**, published to `ghcr.io/quarkinocom/quarkino-core`. `main`
+- **`v1.0.0-rc.1`, `-rc.2` and `-rc.3`**, published to `ghcr.io/quarkinocom/quarkino-core`. `main`
   releases candidates until the maintainer cuts the stable `1.0.0` ([`releasing.md`](releasing.md)).
-  rc.2 (tag e1c4b1a9, 2026-12-23) passed install, upgrade and rollback from rc.1.
+  rc.3 (tag 6d25c8ed, 2026-12-25) passed install, upgrade and rollback from rc.2.
 - Before the move to GitHub, a private pre-release line reached `2.0.0-rc.6`. No instance outside it
   runs that line, and nothing upgrades from it. This repository starts from a single commit;
   `docs/milestones/`, `docs/mr/` and `docs/ISSUES.md` keep the readable record of what came before.
@@ -22,14 +22,12 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 - The admin panel's contract: [`docs/admin-panel/`](admin-panel/README.md). The panel is a separate
   application, `quarkinocom/quarkino-panel`; what it finds missing is opened as issues here.
 
-## Now: `1.0.0-rc.3` (written 2026-12-25)
-
-Everything below is merged unless it says otherwise.
+## What `1.0.0-rc.3` brought (written 2026-12-25)
 
 - **Helpdesk** (D-011, epics #181 to #183, design in [`proposals/helpdesk/`](proposals/helpdesk/README.md)):
   departments, tickets, routing, canned replies, guests' tickets by link (#185 to #313), and live chat with
-  its public widget, chat routing, transfer, bans and signed site identity (#325, the last large piece).
-  P4 to P8 stay unchecked on the epics.
+  its public widget, chat routing, transfer, bans and signed site identity (#325, #330). The demo runs it
+  (#328). The later phases are in #342.
 - **Each organisation on its own.** An operator of one organisation sees only the people who dealt with
   it (`/admin/people`, #306), its own payments, and its own answer to a shared setting; what the instance
   shares is read only there (#318), and the menu says so (`readOnly`, #323). Work done in the background
@@ -41,34 +39,22 @@ Everything below is merged unless it says otherwise.
   [`persian-glossary.md`](persian-glossary.md).
 - **The five S1 issues** (#249 to #253) are closed.
 
-**Left before the release, in order:**
-
-1. #325 lands.
-2. The performance records that are missing (`npm run perf:bench:all -- --only-missing`), with the basket,
-   the product page and the basket's suggestions, on a quiet machine.
-3. The maintainer starts the release workflow, or says to.
-
-**After it:** the hand-over to the panel (what changed since rc.2, by screen), first to its designer and
-then to its builder. It is made from `npm run changes -- --since v1.0.0-rc.2 --to <tag>`.
+The panel's designer and then its builder work from what changed: `npm run changes -- --since <tag> --to
+v1.0.0-rc.3` lists it by screen.
 
 ## Next: `1.0.0`
 
-- **Marked "before 1.0.0":** an organisation's own export, saved views and import of its customers (#296),
-  removing an organisation's last administrator by other writes (#301), handing out a role in an
-  organisation (#302).
-- **The findings left** ([`docs/journeys/FINDINGS.md`](journeys/FINDINGS.md), order of work on the pinned
-  **#22**): #254 to #271, and what the maintainer has to decide there.
-- **Release work** (#19): the performance budgets, real-world verification, the optional error-reporting
-  hook (B7), retiring `scripts/gitlab/` and the tests that pin it.
-- **Dependency updates:** the open Dependabot pull requests, together in one.
-- **Payment gateways** (#157): 14 Iranian gateways, none tried against a live terminal yet.
-- `docs/releases/1.0-surface-review.md` reviewed, and the panel's test pass.
+The pinned roadmap, **#22**, holds the order of work and every open issue: first money, privacy and access
+(#336 to #339 and the S2 findings), then what the panel and the desk meet, then speed, then the small ones,
+and last the verification with real accounts. What the maintainer has to decide is listed there too.
 
-**Do not start** the product issues #63 to #80 until the maintainer says so (roadmap #80).
+- **Findings:** the rows of [`FINDINGS.md`](journeys/FINDINGS.md) are the first reading and are not updated.
+  What is fixed or open today is marked in the journeys (`**Fixed (F-n):**`, `**Found (F-n):**`).
+- **Speed:** the product list costs about 1.5 times what it did at rc.2 (#334), measured by running both
+  releases in turn on one machine. The recorded budgets need a machine nothing else uses.
+- **Payment gateways:** fourteen Iranian gateways, none tried against a live terminal yet (#19).
 
-**After 1.0.0:** #162 (deferred findings), #295 (webhooks for a campaign and a unit), #316 (per-seller
-shipping rates, campaigns, groups and roles), #310 (rate limits by IPv6 /64), #297 (a stored search
-text), 64-bit money columns, an external security audit. The `IDEA-*` files of the backlog are parked.
+**Do not start** the product issues #64 to #80 until the maintainer says so (roadmap #80).
 
 ## Decisions that are easy to undo by mistake
 
