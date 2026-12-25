@@ -265,17 +265,18 @@ export function myOrderRoutes(fastify: FastifyInstance) {
 }
 
 /**
- * Guest order visibility: look an order up by its number + the matching email.
- * POST (never PII in a URL/query) and rate-limited to blunt enumeration.
+ * Guest order visibility: look an order up by its number and the matching email,
+ * or the phone on its delivery address. POST (never PII in a URL/query) and
+ * rate-limited to blunt enumeration: one budget per address for both.
  */
 export function orderLookupRoutes(fastify: FastifyInstance) {
-  fastify.post<{ Body: { orderNumber: string; email: string } }>(
+  fastify.post<{ Body: { orderNumber: string; email?: string; phone?: string } }>(
     "/lookup",
     {
       config: { rateLimit: { max: 10, timeWindow: "10 minutes" } },
       schema: {
         tags: ["orders"],
-        summary: "Look up an order's status by number + email (guest)",
+        summary: "Look up an order's status by number and email or phone (guest)",
         operationId: "lookupOrder",
         body: orderLookupBodySchema,
         response: { 200: orderLookupResponseSchema, 400: errorRef, 404: errorRef, 429: errorRef },

@@ -205644,7 +205644,7 @@
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "summary": "Look up an order's status by number + email (guest)",
+        "summary": "Look up an order's status by number and email or phone (guest)",
         "tags": [
           "orders"
         ],
