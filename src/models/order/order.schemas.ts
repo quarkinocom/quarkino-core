@@ -384,9 +384,11 @@ export const customerOrderLineComponentSchema = {
 
 /**
  * One refund of the order, as its customer reads it: `CUSTOMER_ORDER_REFUND_FIELDS`,
- * which the presenter reads too. Money back through the way the order was paid
- * (`original_method`) is one refund attempt that the gateway has not refused;
- * money back as store credit (`wallet`) is one credit to the buyer's wallet.
+ * which the presenter reads too. Money back to a payment method is one refund
+ * attempt the gateway has not refused, or one return an operator recorded by
+ * hand: `original_method` when it went back the way the money came in,
+ * `other_method` when a person gave it back another way. Money back as store
+ * credit (`wallet`) is one credit to the buyer's wallet.
  */
 const customerOrderRefundSchema = {
   type: "object",
@@ -404,11 +406,12 @@ const customerOrderRefundSchema = {
      * and is not listed: the shop may try again, and that try is listed.
      */
     status: { type: "string", enum: ["pending", "succeeded"] },
-    destination: { type: "string", enum: ["wallet", "original_method"] },
+    destination: { type: "string", enum: ["wallet", "original_method", "other_method"] },
     /**
-     * For `original_method`, the way the order was paid, by its key and its
-     * name, when the order has a payment on record; null otherwise, and always
-     * null for `wallet`.
+     * The way this refund went, by its key and its name (empty when the shop
+     * has no name for it): the gateway's payment method for a gateway refund,
+     * how it was given back for a return by hand. Never the order's latest
+     * payment. Null for `wallet`.
      */
     method: {
       type: ["object", "null"],

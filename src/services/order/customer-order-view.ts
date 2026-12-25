@@ -1,4 +1,8 @@
-import { latestPaymentRecordsFor } from "../../modules/payments/public/index.js";
+import {
+  incomingPaymentWaysFor,
+  latestPaymentRecordsFor,
+  paymentWayNames,
+} from "../../modules/payments/public/index.js";
 import { toCustomerOrderDTO } from "../../models/order/order.mappers.js";
 import type { CustomerOrderRefundView, CustomerOrderView } from "../../models/order/order.types.js";
 import {
@@ -53,7 +57,7 @@ export async function presentCustomerOrders(
   ];
   const unitIds = lines.flatMap((line) => (line.productUnitId ? [line.productUnitId] : []));
 
-  const [workflow, payments, slots, entries, units, refundAttempts, walletRefunds] =
+  const [workflow, payments, slots, entries, units, refundAttempts, walletRefunds, paidWays] =
     await Promise.all([
       loadOrderWorkflow(),
       latestPaymentRecordsFor("order", ids),
@@ -65,7 +69,23 @@ export async function presentCustomerOrders(
         reference: { type: "order", ids },
         kind: STORE_CREDIT_REFUND_KIND,
       }),
+      incomingPaymentWaysFor("order", ids),
     ]);
+  // Each refund names the way IT went, never the order's latest payment: a
+  // card refund stays the card's when cash came in after it, and money given
+  // back by hand is named by how it was given back.
+  const refundWays = refundAttempts.map((attempt) => {
+    const ways = paidWays.get(attempt.orderId) ?? [];
+    if (attempt.byHand) {
+      const key = attempt.providerKey;
+      const paidThatWay = ways.some((way) => way.key === key || way.providerKey === key);
+      return { key, destination: paidThatWay ? "original_method" : "other_method" } as const;
+    }
+    // A gateway refunds to what it took: the method its payment was made with.
+    const paid = ways.filter((way) => way.providerKey === attempt.providerKey).at(-1);
+    return { key: paid?.key ?? attempt.providerKey, destination: "original_method" } as const;
+  });
+  const wayNames = await paymentWayNames(refundWays.map((way) => way.key));
   const refundsByOrder = new Map<string, CustomerOrderRefundView[]>();
   const addRefund = (orderId: string, refund: CustomerOrderRefundView) => {
     const list = refundsByOrder.get(orderId) ?? [];
@@ -74,18 +94,18 @@ export async function presentCustomerOrders(
     list.push(pickFields(refund, CUSTOMER_ORDER_REFUND_FIELDS));
     refundsByOrder.set(orderId, list);
   };
-  for (const attempt of refundAttempts) {
-    const payment = payments.get(attempt.orderId);
+  refundAttempts.forEach((attempt, index) => {
+    const way = refundWays[index]!;
     addRefund(attempt.orderId, {
       amountCents: attempt.amountMinor,
       currency: attempt.currencyCode,
       at: (attempt.answeredAt ?? attempt.resolvedAt ?? attempt.claimedAt).toISOString(),
       // An ERROR is a call nobody heard back from: to the buyer it is still on its way.
       status: attempt.outcome === "SUCCEEDED" ? "succeeded" : "pending",
-      destination: "original_method",
-      method: payment ? { key: payment.method.key, label: payment.method.label } : null,
+      destination: way.destination,
+      method: { key: way.key, label: wayNames.get(way.key) ?? "" },
     });
-  }
+  });
   for (const credit of walletRefunds) {
     addRefund(credit.referenceId, {
       amountCents: credit.amountMinor,

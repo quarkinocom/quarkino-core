@@ -264,6 +264,30 @@ export async function findLatestPaymentTransactionsFor(
 }
 
 /**
+ * The ways the money of each of `relatedIds` came in: every confirmed incoming
+ * payment's gateway and method, oldest first, in one query for a page.
+ */
+export async function findConfirmedIncomingWaysFor(
+  relatedType: string,
+  relatedIds: readonly string[],
+): Promise<{ relatedId: string; providerKey: string; methodKey: string | null }[]> {
+  if (relatedIds.length === 0) return [];
+  const rows = await prisma.paymentTransaction.findMany({
+    where: {
+      relatedType,
+      relatedId: { in: [...relatedIds] },
+      direction: "IN",
+      status: "CONFIRMED",
+    },
+    select: { relatedId: true, providerKey: true, methodKey: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  return rows.flatMap((row) =>
+    row.relatedId === null ? [] : [{ ...row, relatedId: row.relatedId }],
+  );
+}
+
+/**
  * Whose payments an operator reads (#222): the acting organisation's, and every
  * one of a kind whose queue they hold across organisations. A payment of no
  * organisation is the instance's, and for whoever speaks for it.

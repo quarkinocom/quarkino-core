@@ -40,9 +40,11 @@ stateDiagram-v2
    operator's translation first); `lastPayment` (the latest attempt: id, status, tracking code,
    method, when it failed or was cancelled; null before any); `deliverySlot` (the booked date and
    band, null without one); `refunds` (the money that went back, oldest first, `[]` when none: the
-   amount, currency, date, `pending` or `succeeded`, and whether to the wallet or the way it was
-   paid, with that method's key and name when the order has a payment on record; a refund the
-   gateway refused is not listed, and nothing the gateway or an operator wrote about it is). Each line carries `lineTotalCents` (the agreed price where there is one,
+   amount, currency, date, `pending` or `succeeded`, and where it went: the wallet, the way the
+   money came in (`original_method`), or another way a person gave it back by hand
+   (`other_method`), each of the last two with the key and name of the way that refund itself went,
+   never the order's latest payment; a refund the gateway refused is not listed, and nothing the
+   gateway or an operator wrote about it is). `lastPayment` is money that came in, never a return. Each line carries `lineTotalCents` (the agreed price where there is one,
    else the unit price, times the quantity), `variant` (the unit and its option values, null for a
    product without variants), and `slug` and `image` as the product is today, null once it is gone
    or unpublished.

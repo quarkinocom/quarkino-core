@@ -6,7 +6,7 @@ import type { Customer } from "./_fixtures.js";
  * Endpoint QA — the customer's refunds on their order: `refunds[]` on
  * `CustomerOrder`, read by GET /me/orders/{id}, GET /me/orders/ and
  * POST /orders/lookup, and absent from POST /orders/lookup/phone.
- * Scenarios: docs/endpoints/scenarios/orders/GET_me_orders_id.md (R1–R8)
+ * Scenarios: docs/endpoints/scenarios/orders/GET_me_orders_id.md (R1–R10)
  *
  * 🔒 A refund attempt row carries the gateway's references, the idempotency
  * key, the refusal in the gateway's words, the operator who resolved it and
@@ -25,6 +25,8 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
+const { giveSystemRole } = await import("../../helpers/actors.js");
+const { RETURN_BY_HAND_REF } = await import("../../../src/services/order/money-by-hand.js");
 const { makeCustomer, makeOrder, nextIp } = await import("./_fixtures.js");
 const { walletApi } = await import("../../../src/modules/wallet/public/index.js");
 const { CUSTOMER_ORDER_REFUND_FIELDS } =
@@ -97,11 +99,11 @@ const attempt = (
     },
   });
 
-/** The payment the order was made with: what `original_method` names. */
+/** The card payment the order was made with: what a gateway refund names. */
 const paidWith = (orderId: string, userId: string) =>
   prisma.paymentTransaction.create({
     data: {
-      providerKey: "offline",
+      providerKey: "stripe",
       amountMinor: 12_000,
       currencyCode: "EUR",
       status: "CONFIRMED",
@@ -161,7 +163,7 @@ describe("GET /me/orders/{id} — the refunds a customer reads on their order", 
         at: row.answeredAt!.toISOString(),
         status: "succeeded",
         destination: "original_method",
-        method: { key: "offline", label: expect.any(String) },
+        method: { key: "stripe", label: expect.any(String) },
       },
     ]);
     expect(refunds[0]!.method!.label.length).toBeGreaterThan(0);
@@ -181,8 +183,8 @@ describe("GET /me/orders/{id} — the refunds a customer reads on their order", 
       [2_000, "succeeded", "original_method"],
       [1_500, "succeeded", "original_method"],
     ]);
-    // No payment on record: the method is not known, and says so.
-    expect(refunds.map((r) => r.method)).toEqual([null, null]);
+    // No payment on record: each refund still names the gateway it went through.
+    expect(refunds.map((r) => r.method?.key)).toEqual(["stripe", "stripe"]);
   });
 
   it("R4 200 — a refund to the wallet is `wallet`, succeeded, with no method", async () => {
@@ -270,6 +272,107 @@ describe("GET /me/orders/{id} — the refunds a customer reads on their order", 
     const answer = res.json() as { order: Record<string, unknown> };
     expect(answer.order).not.toHaveProperty("refunds");
     expect(res.body).not.toContain("refunds");
+  });
+
+  it("R9 200 — money given back by hand another way than it was paid is `other_method`, naming the way; the same way is `original_method`; a return is never the last payment", async () => {
+    const admin = await prisma.user.create({ data: { email: "desk@example.test", role: "ADMIN" } });
+    await giveSystemRole(admin.id, "super_admin");
+    const desk = { cookie: `access_token=${app.jwt.sign({ userId: admin.id })}` };
+    await prisma.paymentMethod.create({
+      data: {
+        key: "bank_transfer",
+        title: "Bank transfer",
+        providerKey: "offline",
+        isOffline: true,
+      },
+    });
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email });
+    const paid = await app.inject({
+      method: "POST",
+      url: `/admin/orders/${order.id}/payments`,
+      headers: desk,
+      payload: { amountCents: order.totalCents, method: "bank_transfer" },
+    });
+    expect(paid.statusCode, paid.body).toBe(201);
+    for (const [amountCents, method] of [
+      [1_000, "cash"],
+      [500, "bank_transfer"],
+    ] as const) {
+      const back = await app.inject({
+        method: "POST",
+        url: `/admin/orders/${order.id}/payments/returns`,
+        headers: desk,
+        payload: { amountCents, method, reason: "Returned at the counter." },
+      });
+      expect(back.statusCode, back.body).toBe(201);
+    }
+
+    const res = await read(customer, order.id);
+    const body = res.json() as {
+      order: {
+        refunds: Refund[];
+        lastPayment: { transactionId: string; method: { key: string } } | null;
+      };
+    };
+    const incoming = await prisma.paymentTransaction.findFirstOrThrow({
+      where: { relatedId: order.id, direction: "IN" },
+    });
+    expect(
+      body.order.refunds.map((r) => [r.amountCents, r.status, r.destination, r.method]),
+    ).toEqual([
+      [1_000, "succeeded", "other_method", { key: "cash", label: expect.any(String) }],
+      [500, "succeeded", "original_method", { key: "bank_transfer", label: "Bank transfer" }],
+    ]);
+    // The last payment is the money that came in, never what went back.
+    expect(body.order.lastPayment).toMatchObject({
+      transactionId: incoming.id,
+      method: { key: "bank_transfer" },
+    });
+  });
+
+  it("R10 200 — each refund names its own way: a card refund stays the card when a later payment came by hand", async () => {
+    const customer = await makeCustomer(app);
+    const order = await makeOrder({ userId: customer.id, email: customer.email, paid: true });
+    const pay = (providerKey: string, providerRef: string | null, minutesAgo: number) =>
+      prisma.paymentTransaction.create({
+        data: {
+          providerKey,
+          amountMinor: 6_000,
+          currencyCode: "EUR",
+          status: "CONFIRMED",
+          relatedType: "order",
+          relatedId: order.id,
+          userId: customer.id,
+          providerRef,
+          createdAt: at(minutesAgo),
+          confirmedAt: at(minutesAgo),
+        },
+      });
+    await pay("stripe", "pi_CARD", 60);
+    const cash = await pay("cash", null, 50);
+    await attempt(order.id, 2_000, "SUCCEEDED", 40, 0);
+    await prisma.orderRefundAttempt.create({
+      data: {
+        orderId: order.id,
+        outcome: "SUCCEEDED",
+        amountMinor: 1_000,
+        currencyCode: "EUR",
+        refundedBeforeMinor: 2_000,
+        providerKey: "cash",
+        providerRef: `${RETURN_BY_HAND_REF}${cash.id}`,
+        idempotencyKey: `refund:${RETURN_BY_HAND_REF}${cash.id}`,
+        claimedAt: at(30),
+        answeredAt: at(30),
+        refundRefSource: "NONE",
+      },
+    });
+
+    const refunds = await refundsOf(customer, order.id);
+    expect(refunds.map((r) => [r.amountCents, r.destination, r.method?.key])).toEqual([
+      [2_000, "original_method", "stripe"],
+      [1_000, "original_method", "cash"],
+    ]);
   });
 
   it("R8 200 — a page of orders reads its refunds in one query each, whatever the page holds", async () => {

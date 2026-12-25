@@ -221,7 +221,7 @@ export interface CustomerOrderRefundView {
   currency: string;
   at: string;
   status: "pending" | "succeeded";
-  destination: "wallet" | "original_method";
+  destination: "wallet" | "original_method" | "other_method";
   method: { key: string; label: string } | null;
 }
 

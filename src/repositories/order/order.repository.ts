@@ -11,6 +11,7 @@ import { getOrderNumberPrefix } from "../../services/settings/site-identity.js";
 import { reportsChanged } from "../../services/reports/invalidation.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { DEFAULT_PRODUCT_KIND } from "../../services/catalog/product-kind.js";
+import { RETURN_BY_HAND_REF } from "../../services/order/money-by-hand.js";
 
 export const orderInclude = {
   // Ordered explicitly (M39 T39.3b AC8). Prisma leaves an unordered relation to
@@ -399,7 +400,9 @@ export async function findBookedSlotsForOrders(
  *
  * 🔒 Only the columns a customer may read are selected: never the gateway's
  * references, the idempotency key, the refusal, the operator who resolved it
- * or what they wrote.
+ * or what they wrote. `providerKey` is the way the money went back (the
+ * gateway, or how an operator returned it by hand), and `byHand` says which of
+ * the two it is; the reference it is told from stays here.
  */
 export async function findCustomerRefundAttemptsForOrders(orderIds: readonly string[]): Promise<
   {
@@ -410,6 +413,8 @@ export async function findCustomerRefundAttemptsForOrders(orderIds: readonly str
     claimedAt: Date;
     answeredAt: Date | null;
     resolvedAt: Date | null;
+    providerKey: string;
+    byHand: boolean;
   }[]
 > {
   if (orderIds.length === 0) return [];
@@ -423,11 +428,21 @@ export async function findCustomerRefundAttemptsForOrders(orderIds: readonly str
       claimedAt: true,
       answeredAt: true,
       resolvedAt: true,
+      providerKey: true,
+      providerRef: true,
     },
     orderBy: [{ claimedAt: "asc" }, { id: "asc" }],
   });
-  return rows.flatMap((row) =>
-    row.outcome === "FAILED" ? [] : [{ ...row, outcome: row.outcome }],
+  return rows.flatMap(({ providerRef, ...row }) =>
+    row.outcome === "FAILED"
+      ? []
+      : [
+          {
+            ...row,
+            outcome: row.outcome,
+            byHand: providerRef.startsWith(RETURN_BY_HAND_REF),
+          },
+        ],
   );
 }
 
