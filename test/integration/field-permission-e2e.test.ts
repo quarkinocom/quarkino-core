@@ -34,7 +34,8 @@ vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
-const { asAdmin, asAdminWithCapability } = await import("../helpers/actors.js");
+const { asAdmin, asAdminWithCapability, asOperatorIn, giveSystemRole } =
+  await import("../helpers/actors.js");
 const { validateContentData } = await import("../../src/services/content/field-validation.js");
 const { resolveFields } = await import("../../src/services/content/entry-mappers.js");
 
@@ -151,6 +152,29 @@ describe("a field only some operators may read (T58.3)", () => {
       after.json().entry.data.margin,
       "the restricted operator's save erased a field they were never shown",
     ).toBe(4200);
+  });
+
+  it("🔴 asks what the writer holds in the organisation, not at the root (#222)", async () => {
+    const { entry } = await seedRestrictedType();
+    const shop = await prisma.organization.create({ data: { key: "shop", name: "Shop" } });
+    await prisma.entry.update({ where: { id: entry.id }, data: { organizationId: shop.id } });
+    const write = async (headers: Record<string, string>) =>
+      app.inject({
+        method: "PATCH",
+        url: `/admin/entries/${entry.id}`,
+        headers,
+        payload: { data: { headline: "Spring sale", margin: 1 } },
+      });
+
+    // Orders are theirs at the root, and not in the shop.
+    const editor = await asOperatorIn(app, shop, ["content:manage"]);
+    await giveSystemRole(editor.id, "super_admin");
+    expect((await write(editor.headers)).statusCode).toBe(422);
+    // Theirs in the shop, and nothing at the root.
+    const both = await asOperatorIn(app, shop, ["content:manage", "orders:manage"]);
+    const saved = await write(both.headers);
+    expect(saved.statusCode, saved.payload).toBe(200);
+    expect(saved.json().entry.data.margin).toBe(1);
   });
 
   it("🔒 AC 2 — a write that CONTAINS the field is refused, not silently dropped", async () => {

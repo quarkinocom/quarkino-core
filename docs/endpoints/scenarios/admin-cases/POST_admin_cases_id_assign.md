@@ -44,14 +44,14 @@ with the wrong implementation.
 
 ## Scenarios
 
-| #   | Given / When                                                    | Then                                                                              | Class                  |
-| --- | --------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------- |
-| S1  | An officer who can manage cases                                 | 200; `assignedToId` persists and the list's `assignedToId` filter finds it        | `happy` · `round-trip` |
-| S2  | `{assigneeId: null}`                                            | 200; the column clears and the filter no longer matches                           | `happy` · `round-trip` |
-| S3  | 🔴 Assign, then re-assign to a second officer (AC3)             | the column is the second officer and the timeline holds **two** `assigned` events | `round-trip`           |
-| S4  | An admin who cannot manage cases; then an id that names no user | 400 each; the case's assignment is unchanged                                      | `validation`           |
-| S5  | No `assigneeId` at all; then an undeclared property             | 400 `REQUEST_VALIDATION`; unchanged                                               | `validation`           |
-| S6  | A case id that names nothing                                    | 404 in the envelope, not 500                                                      | `notfound`             |
-| S7  | The `cases` feature disabled                                    | 404                                                                               | `feature-gate`         |
-| S8  | No cookie, then a garbage token                                 | 401 both; unchanged                                                               | `unauth`               |
-| S9  | An admin holding `content:manage` only                          | 403; unchanged                                                                    | `forbidden`            |
+| #   | Given / When                                                                                                   | Then                                                                              | Class                  |
+| --- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------- |
+| S1  | An officer who can manage cases                                                                                | 200; `assignedToId` persists and the list's `assignedToId` filter finds it        | `happy` · `round-trip` |
+| S2  | `{assigneeId: null}`                                                                                           | 200; the column clears and the filter no longer matches                           | `happy` · `round-trip` |
+| S3  | 🔴 Assign, then re-assign to a second officer (AC3)                                                            | the column is the second officer and the timeline holds **two** `assigned` events | `round-trip`           |
+| S4  | An admin who cannot manage cases, or manages those of another organisation only; then an id that names no user | 400 each; the case's assignment is unchanged                                      | `validation`           |
+| S5  | No `assigneeId` at all; then an undeclared property                                                            | 400 `REQUEST_VALIDATION`; unchanged                                               | `validation`           |
+| S6  | A case id that names nothing                                                                                   | 404 in the envelope, not 500                                                      | `notfound`             |
+| S7  | The `cases` feature disabled                                                                                   | 404                                                                               | `feature-gate`         |
+| S8  | No cookie, then a garbage token                                                                                | 401 both; unchanged                                                               | `unauth`               |
+| S9  | An admin holding `content:manage` only                                                                         | 403; unchanged                                                                    | `forbidden`            |

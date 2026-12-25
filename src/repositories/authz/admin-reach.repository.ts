@@ -39,6 +39,28 @@ export async function findReachingMemberships(
   return rows.map((row) => row.organizationId);
 }
 
+/** The active accounts whose membership of this organisation reaches the back office. */
+export function findOperatorsOfOrganization(organizationId: string, now: Date = new Date()) {
+  return prisma.user.findMany({
+    where: {
+      role: "ADMIN",
+      status: "ACTIVE",
+      deletedAt: null,
+      memberships: {
+        some: {
+          organizationId,
+          status: "ACTIVE",
+          ...liveGrantFilter(now),
+          organization: { status: "ACTIVE" },
+          role: { capabilities: { some: {} } },
+        },
+      },
+    },
+    select: { id: true, email: true, phone: true },
+    orderBy: { id: "asc" },
+  });
+}
+
 /** Whether this role grants at least one capability. */
 export async function roleGrantsAnything(
   roleId: string,

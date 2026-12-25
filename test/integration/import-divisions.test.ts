@@ -55,6 +55,7 @@ const { asAdminWithCapability } = await import("../helpers/actors.js");
 const { runExport } = await import("../../src/services/export/export.service.js");
 const { resolvePermissions } = await import("../../src/services/authz/permission-resolver.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
 const { getImporter } = await import("../../src/services/import/registry.js");
 const { assertApplyNotBlocking } = await import("../../src/services/import/run-job.js");
 const { runTransferJob } = await import("../../src/lib/queue/workers/transfer-run.worker.js");
@@ -217,6 +218,45 @@ describe("the shipped sample", () => {
     expect(applied.statusCode, applied.body.slice(0, 300)).toBe(200);
     expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
       12,
+    );
+  });
+
+  it("🔴 says a right went, in both phases of a background run, and writes nothing (#222)", async () => {
+    const boundary = "----divisions";
+    const created = await app.inject({
+      method: "POST",
+      url: `/admin/imports/${KEY}`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, cookie: who.cookie },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="places.csv"\r\n` +
+            "Content-Type: text/csv\r\n\r\n",
+        ),
+        await readFile(SAMPLE),
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    const jobId = created.json().job.id as string;
+    await prisma.roleAssignment.deleteMany({ where: { userId: who.id } });
+    await invalidateUser(who.id);
+
+    for (const [phase, status] of [
+      ["preview", "QUEUED"],
+      ["apply", "FAILED"],
+    ] as const) {
+      // As a request leaves it for the worker.
+      await prisma.transferJob.update({
+        where: { id: jobId },
+        data: { status: "RUNNING", progress: 0, errorKey: null },
+      });
+      await expect(runTransferJob({ jobId, phase })).rejects.toThrow();
+      expect(
+        await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } }),
+        phase,
+      ).toMatchObject({ status, errorKey: "transfer.import_forbidden" });
+    }
+    expect(await prisma.division.count({ where: { sourceKey: { startsWith: "custom:" } } })).toBe(
+      0,
     );
   });
 

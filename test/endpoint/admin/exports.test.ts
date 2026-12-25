@@ -63,7 +63,8 @@ vi.mock("../../../src/lib/storage/s3-storage.js", async (importOriginal) => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithCapability, asGuest, asUser } = await import("../../helpers/actors.js");
+const { asAdmin, asAdminWithCapability, asGuest, asOperatorIn, asUser } =
+  await import("../../helpers/actors.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { runExport } = await import("../../../src/services/export/export.service.js");
 const { resolvePermissions, permissionsForCapabilities } =
@@ -1028,6 +1029,56 @@ describe("GET /admin/exports/jobs/{id}/download — a file the worker built can 
     expect(row.status, "the premise: the worker built it").toBe("READY");
     return jobId;
   }
+
+  /** Asked for by an operator acting in `shop`, and handed to the worker. */
+  async function askedIn(headers: Record<string, string>) {
+    const res = await app.inject({
+      method: "POST",
+      url: "/admin/exports/",
+      headers,
+      payload: { definitionKey: "commerce.orders" },
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(202);
+    return res.json().job.id as string;
+  }
+  const jobOf = (id: string) => prisma.transferJob.findUniqueOrThrow({ where: { id } });
+
+  it("🔴 builds the file of somebody an organisation invited, who holds nothing at the root", async () => {
+    const shop = await prisma.organization.create({ data: { key: "shop", name: "Shop" } });
+    await paidOrder("O-IN", shop.id);
+    await paidOrder("O-OUT", ROOT_ORGANIZATION_ID);
+    const { headers } = await asOperatorIn(app, shop, ["orders:manage"]);
+    const jobId = await askedIn(headers);
+    await runTransferJob({ jobId });
+    expect(await jobOf(jobId)).toMatchObject({ status: "READY", rowCount: 1 });
+  });
+
+  it("🔴 builds nothing for somebody who left the organisation meanwhile, whatever they hold at the root", async () => {
+    const shop = await prisma.organization.create({ data: { key: "shop", name: "Shop" } });
+    await paidOrder("O-IN", shop.id);
+    const { headers, id } = await asOperatorIn(app, shop, ["orders:manage"], { allOrgs: true });
+    const jobId = await askedIn(headers);
+    await prisma.membership.deleteMany({ where: { userId: id, organizationId: shop.id } });
+    await expect(runTransferJob({ jobId })).rejects.toThrow();
+    expect(await jobOf(jobId)).toMatchObject({
+      status: "FAILED",
+      objectKey: null,
+      errorKey: "transfer.export_forbidden",
+    });
+  });
+
+  it("🔴 keeps the file to the organisation it was asked in, whatever its requester reaches at the root", async () => {
+    const shop = await prisma.organization.create({ data: { key: "shop", name: "Shop" } });
+    await paidOrder("O-IN", shop.id);
+    await paidOrder("O-OUT", ROOT_ORGANIZATION_ID);
+    const { headers, id } = await asOperatorIn(app, shop, ["orders:manage"]);
+    const wide = await asAdminWithCapability(app, ["orders:manage@all_orgs"]);
+    const { roleId } = await prisma.roleAssignment.findFirstOrThrow({ where: { userId: wide.id } });
+    await prisma.roleAssignment.create({ data: { userId: id, roleId } });
+    const jobId = await askedIn(headers);
+    await runTransferJob({ jobId });
+    expect(await jobOf(jobId)).toMatchObject({ status: "READY", rowCount: 1 });
+  });
 
   const collect = (cookie: string, jobId: string) =>
     app.inject({

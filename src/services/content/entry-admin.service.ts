@@ -404,7 +404,7 @@ export async function createEntryForAdmin(
   const values = await validateData(type, body.data, access.organizationId, {
     // 🔒 Nothing stored yet, so there is nothing to preserve — but a field this
     // actor may not write is still refused rather than accepted at birth.
-    unwritable: await unwritableFieldsForActor(type.id, authorId),
+    unwritable: await unwritableFieldsForActor(type.id, authorId, access.organizationId),
   });
   await assertEntryDataTermsValid(type.fields, body.data);
   await assertEntryTaxClassValid(body.data);
@@ -467,7 +467,11 @@ export async function createEntryForAdmin(
     await syncEntryTerms(created.id);
     await snapshotEntry(created, "SAVE", authorId);
     await bustContentPagesForEntry(created.id);
-    return getEntryForAdmin(created.id, access, await fieldAccessForActor(authorId));
+    return getEntryForAdmin(
+      created.id,
+      access,
+      await fieldAccessForActor(authorId, access.organizationId),
+    );
   } catch (error) {
     // A sister of this language joined the group between the check and the write (F-402).
     if (isUniqueViolationOn(error, "entries_translation_group_locale_live")) {
@@ -534,7 +538,7 @@ export async function updateEntryForAdmin(
     const type = await requireType(existing.contentTypeId);
     shared = sharedFieldsOf(resolveFields(type));
     values = await validateData(type, body.data, access.organizationId, {
-      unwritable: await unwritableFieldsForActor(type.id, actorId),
+      unwritable: await unwritableFieldsForActor(type.id, actorId, access.organizationId),
       // 🔴 AC 3. The client sent back what it was given, and what it was given
       // had every unreadable field removed — so the stored record is the only
       // thing that still knows their values.
@@ -631,7 +635,11 @@ export async function updateEntryForAdmin(
     if (updated.slug !== existing.slug || updated.title !== existing.title) {
       await bustSubtreePages(updated.id);
     }
-    return getEntryForAdmin(updated.id, access, await fieldAccessForActor(actorId));
+    return getEntryForAdmin(
+      updated.id,
+      access,
+      await fieldAccessForActor(actorId, access.organizationId),
+    );
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw new ConflictError({ messageKey: "entry.slug_exists" });
@@ -681,7 +689,7 @@ export async function publishEntryForAdmin(
   return toEntryDTO(
     published,
     await resolveAdminActors([published.authorId, published.duplicatedByUserId]),
-    await withheldFieldsForActor(published.contentTypeId, actorId),
+    await withheldFieldsForActor(published.contentTypeId, actorId, access.organizationId),
     await machineFieldsWithStaleness(published),
   );
 }
@@ -709,7 +717,7 @@ export async function unpublishEntryForAdmin(
   return toEntryDTO(
     unpublished,
     await resolveAdminActors([unpublished.authorId, unpublished.duplicatedByUserId]),
-    await withheldFieldsForActor(unpublished.contentTypeId, actorId),
+    await withheldFieldsForActor(unpublished.contentTypeId, actorId, access.organizationId),
     await machineFieldsWithStaleness(unpublished),
   );
 }
@@ -787,7 +795,7 @@ export async function setEntryScheduleForAdmin(
   return toEntryDTO(
     updated,
     await resolveAdminActors([updated.authorId, updated.duplicatedByUserId]),
-    await withheldFieldsForActor(updated.contentTypeId, actorId),
+    await withheldFieldsForActor(updated.contentTypeId, actorId, access.organizationId),
     await machineFieldsWithStaleness(updated),
   );
 }
@@ -876,7 +884,7 @@ export async function rollbackEntryForAdmin(
     await syncEntryTerms(id);
     await snapshotEntry(restored, "ROLLBACK", actorId);
     await bustContentPagesForEntry(id);
-    return getEntryForAdmin(id, access, await fieldAccessForActor(actorId));
+    return getEntryForAdmin(id, access, await fieldAccessForActor(actorId, access.organizationId));
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw new ConflictError({ messageKey: "entry.slug_exists" });

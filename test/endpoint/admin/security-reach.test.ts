@@ -79,7 +79,9 @@ describe("/admin/security — the instance's page (#222)", () => {
     const acme = await prisma.organization.create({ data: { key: "acme", name: "Acme" } });
     await anAttempt();
     const block = await aBlock();
-    const operator = await asOperatorIn(app, acme, ["settings:manage", "audit:read"]);
+    const operator = await asOperatorIn(app, acme, ["settings:manage", "audit:read"], {
+      allOrgs: true,
+    });
     for (const route of routes(block.id)) {
       const res = await ask(operator.headers, route);
       expect(expectError(res, 403).key, route[1]).toBe("security.instance_only");

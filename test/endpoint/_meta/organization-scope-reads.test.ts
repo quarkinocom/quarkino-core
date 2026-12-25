@@ -2173,8 +2173,9 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/remarks/mentions.ts",
     // F-081: a schedule's recipients, as mentions.ts does for a remark's: the
     // membership in the schedule's organisation is what chooses where their
-    // rights are read, so the caller again has no acting organisation yet.
-    "src/services/reports/schedule.service.ts",
+    // rights are read, so the caller again has no acting organisation yet. The
+    // same function answers for every job a worker runs for a person (#222).
+    "src/services/organization/organization-grants.ts",
     // #182 C5b: whether an assignee can work a conversation, as mentions.ts
     // asks whether a person can read a record: the membership in the
     // conversation's organisation chooses where their rights are read. Moved
