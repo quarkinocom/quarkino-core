@@ -199,7 +199,7 @@ export async function submitOrderPaymentReceipt(
   if (changed) {
     await appendOrderEvent(order.id, {
       type: "payment_receipt_submitted",
-      message: "Offline payment receipt submitted.",
+      messageKey: "order.event.payment_receipt_submitted",
     });
   }
   return {

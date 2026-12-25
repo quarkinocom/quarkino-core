@@ -81,7 +81,7 @@ export async function supersedeUnpaidOrders(
       await transitionOrder(order.id, cancel.transition.toKey, SYSTEM, {
         confirm: true,
         reason: SUPERSEDED_REASON,
-        note: "Superseded by a new checkout of the same cart.",
+        messageKey: "order.event.superseded_by_checkout",
         expectedState: order.stateKey,
         notifyUser: false,
       });

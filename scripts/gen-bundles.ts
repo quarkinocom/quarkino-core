@@ -9,6 +9,7 @@ import { BUNDLES } from "./endpoint-inventory/bundle-map.js";
 import { foldExistingWork, type ScannedFile } from "./endpoint-inventory/existing-work.js";
 import {
   crossLaneRouteCollisions,
+  reachOf,
   renderBundleSections,
   resolveBundles,
   sizeWarnings,
@@ -27,6 +28,7 @@ import {
  *
  *   npm run gen:bundles              # rewrite the generated block
  *   npm run gen:bundles -- --check   # fail if it is stale or the map is broken (CI)
+ *   npm run gen:bundles -- --reach   # print what the suite already reaches, per bundle
  *
  * The checks run in both modes, because a map that leaves an endpoint
  * unassigned must never be written out looking complete — that is precisely the
@@ -106,7 +108,12 @@ function fail(heading: string, lines: string[]): never {
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { check: { type: "boolean", default: false } } });
+  const { values } = parseArgs({
+    options: {
+      check: { type: "boolean", default: false },
+      reach: { type: "boolean", default: false },
+    },
+  });
 
   const structural = validateBundleDefs(BUNDLES);
   if (structural.length) fail("The bundle map is structurally invalid:", structural);
@@ -152,6 +159,13 @@ async function main(): Promise<void> {
   if (oversized.length) fail("Bundles exceed the ten-endpoint cap:", oversized);
 
   const { view, specWalkers, scanned } = await readExistingWork(rows);
+  if (values.reach) {
+    for (const assignment of assignments) {
+      console.log(`${assignment.bundle.id} ${reachOf(assignment, view)}`);
+    }
+    await app.close();
+    return;
+  }
   const block = renderBundleSections(assignments, view);
   const document = await readFile(DOC, "utf8");
   // The milestone document is prettier-managed (unlike the endpoint inventory,
@@ -165,13 +179,8 @@ async function main(): Promise<void> {
 
   if (values.check) {
     if (next !== document) {
-      // The document now derives each bundle's starting point from the suite,
-      // so ADDING A TEST can make it stale — which is surprising to a lane that
-      // never opened this file. Say so, rather than leaving them to guess.
       console.error(
-        "docs/milestones/M30-endpoint-qa-performance.md is out of date — run `npm run gen:bundles`.\n" +
-          "  Its bundle sections state what the suite already reaches, so a new or moved test under\n" +
-          "  test/endpoint/, test/integration/ or test/contract/ is enough to change them.",
+        "docs/milestones/M30-endpoint-qa-performance.md is out of date — run `npm run gen:bundles`.",
       );
       process.exit(1);
     }

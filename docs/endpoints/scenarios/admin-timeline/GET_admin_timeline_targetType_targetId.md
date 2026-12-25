@@ -17,17 +17,18 @@ notes: "🔴 No permission is declared on the route: the gate is the TARGET's ow
 
 ## Scenarios
 
-| #   | class        | actor              | expectation                                                                     |
-| --- | ------------ | ------------------ | ------------------------------------------------------------------------------- |
-| S1  | unauth       | guest              | 401 — the admin hook runs before anything else                                  |
-| S2  | forbidden    | signed-in customer | 403 — authenticated is not the same as admin                                    |
-| S3  | 🔴 forbidden | `content:manage`   | 403 for a real id AND an invented one, with the same status                     |
-| S4  | notfound     | `orders:manage`    | 404 for a record that does not exist                                            |
-| S5  | validation   | `orders:manage`    | 400 on five query shapes: both page bounds, both size bounds, an undeclared key |
-| S6  | list         | `orders:manage`    | pages a merged timeline: union whole, intersection empty, `total` = 3           |
-| S7  | 🔴 locale    | `orders:manage`    | the same row reads `Packed` and `بسته‌بندی شد`, and the two differ              |
-| S8  | 🔴 pii       | `orders:manage`    | the actor object carries exactly four keys and no address                       |
-| S9  | 🔴           | `orders:manage`    | a system node is distinguishable from an erased account (#1049)                 |
+| #   | class        | actor              | expectation                                                                                                   |
+| --- | ------------ | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| S1  | unauth       | guest              | 401 — the admin hook runs before anything else                                                                |
+| S2  | forbidden    | signed-in customer | 403 — authenticated is not the same as admin                                                                  |
+| S3  | 🔴 forbidden | `content:manage`   | 403 for a real id AND an invented one, with the same status                                                   |
+| S4  | notfound     | `orders:manage`    | 404 for a record that does not exist                                                                          |
+| S5  | validation   | `orders:manage`    | 400 on five query shapes: both page bounds, both size bounds, an undeclared key                               |
+| S6  | list         | `orders:manage`    | pages a merged timeline: union whole, intersection empty, `total` = 3                                         |
+| S7  | 🔴 locale    | `orders:manage`    | the same row reads `Packed` and `بسته‌بندی شد`, and the two differ                                            |
+| S8  | 🔴 pii       | `orders:manage`    | the actor object carries exactly four keys and no address                                                     |
+| S9  | 🔴           | `orders:manage`    | a system node is distinguishable from an erased account (#1049)                                               |
+| S10 | 🔴 locale    | `orders:manage`    | an order event's payload carries its message in fa and the operator's note (#312; `order-event-text.test.ts`) |
 
 ## 🔴 S3 — the refusal comes before the lookup
 

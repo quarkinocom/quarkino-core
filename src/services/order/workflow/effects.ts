@@ -257,7 +257,7 @@ define({
       ctx.order.id,
       {
         type: "refund_due",
-        message: "Money received by hand has to be given back.",
+        messageKey: "order.event.refund_due",
         metadata: { amountMinor: heldMinor },
       },
       ctx.tx,
@@ -290,7 +290,7 @@ define({
         ctx.order.id,
         {
           type: "stock_unavailable_at_sale",
-          message: "Some pieces were no longer available when the order was paid.",
+          messageKey: "order.event.pieces_unavailable_at_sale",
           metadata: { pieces: missing } as unknown as Prisma.InputJsonValue,
         },
         ctx.tx,
@@ -646,7 +646,7 @@ define({
         order.id,
         {
           type: "invoice_not_issued",
-          message: "The order was paid and no invoice could be issued for it.",
+          messageKey: "order.event.invoice_not_issued",
           metadata: { missing: insufficiency.missing },
         },
         ctx.tx,
@@ -737,9 +737,7 @@ define({
         ctx.order.id,
         {
           type: "membership_not_activated",
-          message:
-            "The order was paid, and the membership was not activated: the buyer already " +
-            "holds another plan of its category.",
+          messageKey: "order.event.membership_not_activated",
           metadata: { planId: plan.id, heldPlanId: outcome.heldPlanId },
         },
         ctx.tx,

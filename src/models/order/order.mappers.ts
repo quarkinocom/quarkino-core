@@ -6,6 +6,7 @@ import type {
   OrderDTO,
   PhoneProofOrderView,
 } from "./order.types.js";
+import { storedText } from "../../i18n/stored-text.js";
 import { providerSupportsRefund } from "../../modules/payments/public/index.js";
 import { chargedCents } from "../../services/order/order-recompose.js";
 import { lineKindFor } from "../../services/catalog/product-kind.js";
@@ -108,7 +109,7 @@ export function toOrderDTO(order: OrderWithDetail): OrderDTO {
     })),
     events: order.events.map((e) => ({
       type: e.type,
-      message: e.message,
+      message: storedText(e),
       createdAt: e.createdAt.toISOString(),
     })),
   };
@@ -123,8 +124,11 @@ export function toOrderDTO(order: OrderWithDetail): OrderDTO {
  * is reused.
  */
 export function toAdminOrderDTO(order: OrderWithDetail): AdminOrderDTO {
+  const base = toOrderDTO(order);
   return {
-    ...toOrderDTO(order),
+    ...base,
+    // The note only here (#312, F-065): `toOrderDTO` has no branch that emits it.
+    events: base.events.map((event, i) => ({ ...event, note: order.events[i]!.note })),
     handedOverTo: order.handedOverTo,
     handedOverByUserId: order.handedOverByUserId,
     customerUserId: order.userId,

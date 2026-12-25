@@ -230,7 +230,15 @@ describe("order workflow (T29.13)", () => {
 
       const events = await prisma.orderEvent.findMany({ where: { orderId: order.id } });
       expect(events).toHaveLength(1);
-      expect(events[0]).toMatchObject({ type: "handed_to_courier", message: "Left the atelier." });
+      // The note is the operator's and kept apart; the text is the move's label,
+      // snapshotted, and made when it is read (#312, F-065).
+      expect(events[0]).toMatchObject({
+        type: "handed_to_courier",
+        message: null,
+        note: "Left the atelier.",
+        messageKey: "order.event.transition",
+        params: { transition: "hand_to_courier", label: expect.any(String) },
+      });
       expect(events[0]?.metadata).toMatchObject({
         transition: "hand_to_courier",
         from: "paid",

@@ -59,10 +59,10 @@ import { resolveOrderState } from "./workflow/workflow.service.js";
  */
 
 /** The order's event when its payment was settled by a person at the desk. */
-const CONFIRMED_AT_THE_DESK = "Offline payment confirmed.";
-const REJECTED_AT_THE_DESK = "Offline payment rejected.";
+const CONFIRMED_AT_THE_DESK = "order.event.offline_payment_confirmed";
+const REJECTED_AT_THE_DESK = "order.event.offline_payment_rejected";
 /** And when the gateway itself cancelled the payment (review P1). */
-const CANCELLED_AT_THE_GATEWAY = "The payment was cancelled at the gateway.";
+const CANCELLED_AT_THE_GATEWAY = "order.event.payment_cancelled_at_gateway";
 
 /** Why a payment that arrived did not pay its order, as an operator reads it (review P2). */
 const NOT_APPLIED: Record<DriveToPaid, string | null> = {
@@ -176,13 +176,13 @@ export const orderPayableKind = definePayableKind({
   // or that its workflow can no longer take to paid (cancelled while the
   // payer was at the gateway).
   async afterConfirmed(orderId, payment, context) {
-    const note =
+    const messageKey =
       context.actor.kind === "operator"
         ? CONFIRMED_AT_THE_DESK
         : context.actor.reason === STRIPE_WEBHOOK_SOURCE
-          ? "Payment received."
+          ? "order.event.payment_received"
           : undefined;
-    const drove = await driveOrderToPaid(orderId, context.actor, note);
+    const drove = await driveOrderToPaid(orderId, context.actor, messageKey);
     // The order names the attempt that PAID it (F-102). Each start mirrors its
     // own provider and reference, so an order with a transfer and a card
     // started on it named whichever came last, the other was confirmed, and
@@ -213,7 +213,10 @@ export const orderPayableKind = definePayableKind({
   async onDeclined(orderId) {
     const order = await findOrderById(orderId);
     if (!order || order.paymentStatus !== "PENDING") return;
-    await appendOrderEvent(order.id, { type: "payment_failed", message: "Payment failed." });
+    await appendOrderEvent(order.id, {
+      type: "payment_failed",
+      messageKey: "order.event.payment_failed",
+    });
   },
 
   async afterClosed(orderId, closed, context) {
@@ -224,15 +227,19 @@ export const orderPayableKind = definePayableKind({
     // them. A gateway that cancelled the payment itself has a dead reference,
     // and the release is what clears it so the next start opens a new one.
     const operator = operatorOf(context.actor);
+    // The reason given, by the operator or the gateway, is the note operators
+    // read; the event's own text is the catalogue's (#312).
     await releaseRelatedOrder(
       orderId,
       closed.status,
-      closed.reason ??
-        (operator
-          ? REJECTED_AT_THE_DESK
+      {
+        ...(operator
+          ? { messageKey: REJECTED_AT_THE_DESK }
           : context.actor.reason === STRIPE_WEBHOOK_SOURCE
-            ? CANCELLED_AT_THE_GATEWAY
-            : context.actor.reason),
+            ? { messageKey: CANCELLED_AT_THE_GATEWAY }
+            : {}),
+        note: closed.reason ?? null,
+      },
       operator,
     );
   },
