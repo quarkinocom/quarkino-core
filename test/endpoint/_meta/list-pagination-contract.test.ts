@@ -62,6 +62,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
   departmentSettingsResponseSchema:
     "a team's helpdesk settings and the keys of the routing strategies this instance composes: a " +
     "handful of keys from code (three built in, and what a module adds), never rows",
+  // #183 D5: a team's office hours, inside its settings.
+  officeHoursSchema:
+    "one business calendar: at most 12 intervals a weekday and 366 dates that differ, bounded by " +
+    "the schema; a value of the settings, never rows",
 
   applyImportResponseSchema:
     "one apply's outcome; `skips` is a bounded report inside it (a number of rows per reason, the counts whole), not a list to page",

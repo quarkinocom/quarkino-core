@@ -345,9 +345,13 @@ export async function agentAnsweredSince(
 }
 
 /** The conversation's last `seq`, read in `tx` after the caller locked its row. */
-export async function lastSeqOf(tx: Tx, conversationId: string): Promise<number> {
-  const row = await tx.helpdeskConversation.findUniqueOrThrow({
-    where: { id: conversationId },
+export async function lastSeqOf(
+  tx: Tx,
+  organizationId: string,
+  conversationId: string,
+): Promise<number> {
+  const row = await tx.helpdeskConversation.findFirstOrThrow({
+    where: { id: conversationId, ...whereForOrg("own_org", organizationId) },
     select: { lastSeq: true },
   });
   return row.lastSeq;

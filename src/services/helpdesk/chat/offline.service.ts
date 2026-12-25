@@ -146,7 +146,7 @@ export async function convertWaitingChat(
       ...(outcome.t.agent === "clear" ? { agentId: null } : {}),
       endedAt: now,
       endedBy: outcome.t.endedBy!,
-      lastSeq: await lastSeqOf(tx, conversationId),
+      lastSeq: await lastSeqOf(tx, conversation.organizationId, conversationId),
       missed: !answered,
     });
     if (!moved) return null;
