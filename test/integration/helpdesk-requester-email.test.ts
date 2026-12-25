@@ -71,6 +71,7 @@ vi.mock("../../src/repositories/helpdesk/notify.repository.js", async (importOri
 });
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { resetRecipientCounts } = await import("../helpers/recipient-counts.js");
 const { syncNotificationEvents } = await import("../../src/services/notifications/events/sync.js");
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
 const { setFeature } = await import("../helpers/features.js");
@@ -84,6 +85,7 @@ const { issueGuestLink, resolveGuestToken } =
 await composeFirstParty();
 
 beforeEach(async () => {
+  await resetRecipientCounts();
   await resetDatabase();
   mockQueues.notificationDeliveryQueue.add.mockClear();
   mockQueues.helpdeskQueue.add.mockClear();

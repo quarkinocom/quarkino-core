@@ -59,6 +59,7 @@ vi.mock("../../../src/services/helpdesk/chat/typing.js", () => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { resetRecipientCounts } = await import("../../helpers/recipient-counts.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { syncReferenceData } = await import("../../../src/data/reference/sync.js");
@@ -72,6 +73,9 @@ const { asUser } = await import("../../helpers/actors.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 const { MAX_FORM_FILE_BYTES } = await import("../../../src/services/media/policy-defaults.js");
 const { buildExportBundle } = await import("../../../src/services/privacy/export-bundle.js");
+const { RECIPIENT_DAILY, recipientDigest } =
+  await import("../../../src/services/helpdesk/notify/recipient-limit.js");
+const { createRedisConnection } = await import("../../../src/lib/queue/connection.js");
 const { softDeleteUserIfAllowed } =
   await import("../../../src/repositories/user/user.repository.js");
 
@@ -90,6 +94,7 @@ beforeAll(async () => {
 });
 afterAll(async () => app?.close());
 beforeEach(async () => {
+  await resetRecipientCounts();
   await resetDatabase();
   await syncReferenceData(prisma, { modules: "all", only: ["media.upload-policies"] });
   await setFeature("helpdesk_chat", true);
@@ -910,5 +915,79 @@ describe("an address nobody proved (#183 D3 review)", () => {
     );
     expect(carried).not.toContain("Dear winner");
     expect(variables.subject).toBeUndefined();
+  });
+});
+
+describe("one recipient's daily count (#183 D3 review)", () => {
+  /** An offline ticket in a fresh organisation, acknowledged to `email`. */
+  async function offlineTicketTo(email: string) {
+    const w = await widget((await organization()).id, { offlineMode: "ticket" });
+    const v = await visitorOf(app, w);
+    return widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations`,
+      { token: v.token },
+      {
+        body: "Hello",
+        clientMessageId: randomUUID(),
+        preChat: { email },
+      },
+    );
+  }
+  /** An answered chat in a fresh organisation, and its transcript to `email`. */
+  async function transcriptTo(email: string) {
+    const { w, v, id } = await aChat();
+    await agentSays(id);
+    return widgetCall(
+      app,
+      "POST",
+      `${base(w)}/conversations/${id}/transcript`,
+      { token: v.token },
+      {
+        email,
+      },
+    );
+  }
+  const acknowledgements = () =>
+    mail.notify.mock.calls.filter(([event]) => event === "helpdesk.ticket_received").length;
+
+  it(`🔒 the acknowledgement stops after ${RECIPIENT_DAILY.limit} a day to one address, across organisations; the ticket still opens`, async () => {
+    for (let i = 0; i <= RECIPIENT_DAILY.limit; i += 1) {
+      const res = await offlineTicketTo("flood@example.test");
+      expect(res.statusCode, res.body).toBe(201);
+      expect(res.json().conversation.kind).toBe("ticket");
+    }
+    expect(
+      acknowledgements(),
+      "one address must not receive more than its daily count of acknowledgements",
+    ).toBe(RECIPIENT_DAILY.limit);
+    expect(await prisma.helpdeskTicket.count()).toBe(RECIPIENT_DAILY.limit + 1);
+  });
+
+  it("🔒 transcripts and acknowledgements share the count: a transcript past it is 429", async () => {
+    for (let i = 0; i < RECIPIENT_DAILY.limit; i += 1) await offlineTicketTo("shared@example.test");
+    const res = await transcriptTo("shared@example.test");
+    expect(res.statusCode, "a transcript past the recipient's daily count must be refused").toBe(
+      429,
+    );
+    expect(expectError(res, 429, "RATE_LIMITED").key).toBe("helpdesk.rate_limited");
+    expect(mail.notify.mock.calls.some(([event]) => event === CHAT_TRANSCRIPT_EVENT)).toBe(false);
+    // Another address is untouched.
+    expect((await transcriptTo("other@example.test")).statusCode).toBe(202);
+  });
+
+  it("🔒 the counter is keyed by a digest of the address, never the address", async () => {
+    await transcriptTo("Digest.Me@Example.test");
+    const redis = createRedisConnection();
+    try {
+      const keys = await redis.keys("*helpdesk:mail:r:*");
+      expect(keys.length, "a transcript must be counted for its recipient").toBeGreaterThan(0);
+      expect(keys.join(" ").toLowerCase()).not.toContain("digest.me");
+      const digest = await recipientDigest("digest.me@example.test");
+      expect(keys.some((key) => key.includes(digest))).toBe(true);
+    } finally {
+      redis.disconnect();
+    }
   });
 });

@@ -17,10 +17,12 @@ import type { WidgetConfig } from "../../../models/helpdesk/widget-config.schema
 import {
   ConflictError,
   ForbiddenError,
+  LimitReachedError,
   NotFoundError,
   ValidationError,
 } from "../../../utils/app-error.js";
 import { notify } from "../../notifications/notify.js";
+import { spendRecipient } from "../notify/recipient-limit.js";
 import { threadTopic } from "../realtime/events.js";
 import {
   mintAttachmentLink,
@@ -196,6 +198,11 @@ export async function emailWidgetTranscript(
   // Counted before the address is kept, so a refused request keeps none.
   await spendVisitorLimit("transcript", call.visitor.id, call.ip);
   await spendTranscriptOf(conversationId);
+  // The recipient's own daily count, across visitors, widgets and organisations.
+  const mail = await spendRecipient(recipient.address);
+  if (!mail.allowed) {
+    throw new LimitReachedError(mail.retryAfterSeconds, { messageKey: "helpdesk.rate_limited" });
+  }
   if (recipient.keep) await keepVisitorAddress(call, recipient.address);
   const address = recipient.address;
 

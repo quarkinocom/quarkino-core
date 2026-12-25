@@ -13,6 +13,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => ({
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { resetRecipientCounts } = await import("../../helpers/recipient-counts.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { expectError, expectNoPii } = await import("../../helpers/contract.js");
 const { appendMessage } = await import("../../../src/modules/helpdesk/public/index.js");
@@ -37,6 +38,7 @@ beforeAll(async () => {
 });
 afterAll(async () => app?.close());
 beforeEach(async () => {
+  await resetRecipientCounts();
   await resetDatabase();
   await setFeature("helpdesk_tickets", true);
   mail.notify.mockClear();

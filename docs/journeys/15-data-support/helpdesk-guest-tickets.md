@@ -33,6 +33,9 @@ flowchart LR
    guest typed: not the subject, not the message, not their name (#183 D3 review: the address is
    unproved, so an acknowledgement carrying the guest's words would make the shop's mail server a
    relay for whatever a stranger writes to whoever they name).
+   One address gets at most five such emails a day (acknowledgements and widget transcripts
+   together, by a keyed digest of the address, across organisations); past that the ticket still
+   opens and no email or link goes out.
 
 **Result.** A conversation naming the address and no account, its first message, a ticket NEW, and
 one live link stored as the token's sha256.

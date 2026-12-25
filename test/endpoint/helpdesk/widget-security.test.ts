@@ -9,6 +9,7 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { resetRecipientCounts } = await import("../../helpers/recipient-counts.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { setFeature } = await import("../../helpers/features.js");
 const { expectError } = await import("../../helpers/contract.js");
@@ -64,6 +65,7 @@ beforeAll(async () => {
 });
 afterAll(async () => app?.close());
 beforeEach(async () => {
+  await resetRecipientCounts();
   await resetDatabase();
   await setFeature("helpdesk_chat", true);
   resetWidgetCachesForTests();
