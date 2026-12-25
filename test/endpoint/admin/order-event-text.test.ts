@@ -88,7 +88,7 @@ const eventsIn = async (id: string, language: string): Promise<EventBody[]> => {
   return (res.json() as { order: { events: EventBody[] } }).order.events;
 };
 
-describe("an order event's text, in the reader's language (#312)", () => {
+describe("GET /admin/orders/{id} — an order event's text, in the reader's language, and the note apart (#312)", () => {
   it("🔴 a move is named by its label in the reader's language, and the operator's note beside it", async () => {
     const order = await paidOrder();
     await transitionOrder(order.id, "handed_to_courier", SYSTEM, { note: NOTE });
