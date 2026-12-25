@@ -25,6 +25,7 @@ import {
 } from "../../repositories/user/user.repository.js";
 import { toCsvDocument } from "../../lib/spreadsheet/index.js";
 import { revokeAllRefreshTokensForUser } from "../../repositories/auth/refresh-token.repository.js";
+import { revokeAllTrustedDevices } from "../security/trusted-device.service.js";
 import { issueEmailVerification } from "../auth/email-verification.service.js";
 import { removeStoredExports, storedExportKeys } from "../privacy/data-export.service.js";
 import { notify } from "../notifications/notify.js";
@@ -400,8 +401,10 @@ export async function updateUserForAdmin(
  *
  * The number is written unproved (`phoneVerifiedAt` cleared): it is a way to
  * sign in with a code sent to it, which proves it, and counts for no step-up
- * until then. The person is told at the address that is theirs; the audit row
- * keeps the reason, and the activity feed lists the change and who made it.
+ * until then. Every session and trusted device on the account ends: the lost
+ * phone may be signed in. The person is told at the address that is theirs and
+ * at the number it lost; the audit row keeps the reason, and the activity feed
+ * lists the change and who made it.
  */
 export async function overridePhoneForAdmin(
   id: string,
@@ -450,18 +453,32 @@ export async function overridePhoneForAdmin(
     if (isUniqueViolation(error)) throw new ConflictError({ messageKey: "account.phone_in_use" });
     throw error;
   }
+  // The lost phone may be in somebody's hands with a live session on it, or on a
+  // device the second step remembers: neither may outlive the override.
+  const { count: sessionsEnded } = await revokeAllRefreshTokensForUser(id);
+  const devicesForgotten = await revokeAllTrustedDevices(id);
   await recordAudit({
     actorId,
     action: AuditAction.UserPhoneOverride,
     targetType: AuditTargetType.User,
     targetId: id,
-    metadata: { from: user.phone, to: phone, reason: body.reason },
+    metadata: { from: user.phone, to: phone, reason: body.reason, sessionsEnded, devicesForgotten },
   });
-  await notify(
-    "account.phone_changed_by_support",
-    { firstName: firstNameOf(user), newPhone: phone, at: new Date().toISOString() },
-    { user: contactAddressOf(user), dedupeKey: `phone-override-${id}-${Date.now()}` },
-  );
+  // Told at the address that is theirs AND at the number it lost: if somebody
+  // talked support into this, those are where the real owner still reads.
+  const context = { firstName: firstNameOf(user), newPhone: phone, at: new Date().toISOString() };
+  const dedupe = `phone-override-${id}-${Date.now()}`;
+  const address = contactAddressOf(user);
+  await notify("account.phone_put_in_force_by_support", context, {
+    user: address,
+    dedupeKey: `${dedupe}-contact`,
+  });
+  if (user.phone && user.phone !== address) {
+    await notify("account.phone_put_in_force_by_support", context, {
+      user: user.phone,
+      dedupeKey: `${dedupe}-old-phone`,
+    });
+  }
   return getUserForAdmin(id);
 }
 

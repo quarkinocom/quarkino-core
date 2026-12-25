@@ -40,7 +40,7 @@ commit.
 | Job | Runs | When | Required |
 |---|---|---|---|
 | `checks` | the static group (typecheck, lint, build, licences, neutrality, dependencies, format) and the API contract; about ten minutes, no database | every push to a pull request that is **not a draft** | yes |
-| `tests` | only the tests the change can reach (`scripts/test-impacted.ts`), in three shards, and the generated files | every push to a ready pull request | no, but **read it**: it spends GitHub's runners, not your machine |
+| `tests` | only the tests the change can reach (`scripts/test-impacted.ts`), in six shards, and the generated files | every push to a ready pull request | no, but **read it**: it spends GitHub's runners, not your machine |
 | `gate` | the migrations, the whole suite in six shards, the generated files; about eighteen minutes | **in the merge queue**, on exactly what will land | yes (one job standing for the six shards) |
 
 A draft runs no CI: open it ready when you want the checks. A stale generated file fails the queue

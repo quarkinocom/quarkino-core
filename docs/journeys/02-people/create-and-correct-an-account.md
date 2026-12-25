@@ -147,7 +147,8 @@ it), acting for the instance.
 
 **Result.** The number is the account's at once, unproved: `phoneVerifiedAt` is cleared and set again
 the first time a code sent to it signs the person in, so it counts for no step-up until then. Any
-pending change is dropped.
+pending change is dropped. Every session and every trusted device on the account ends: the lost phone
+may be signed in, and the person signs in again.
 
 **If, and else.**
 
@@ -163,8 +164,11 @@ pending change is dropped.
 | The number the account already has                    | 422 `account.phone_unchanged`                              |
 | Six changes of this account's number in the last hour | 429 `account.phone_changed_too_often`                      |
 
-**What else changes.** Audit `user.phone_override` with `{ from, to, reason }`; the person's activity
-feed lists the change and who made it, without the reason; `account.phone_changed_by_support` to their contact address. Sessions stay.
+**What else changes.** Audit `user.phone_override` with `{ from, to, reason, sessionsEnded,
+devicesForgotten }`; the person's activity feed lists the change and who made it, without the reason.
+`account.phone_put_in_force_by_support` goes to their email and, by text, to the number the account
+lost, which is where the real owner still reads if somebody talked support into this; an account with
+no email is told once, at that number. Every session and trusted device ends.
 
 **Can it be taken back.** By another override, or by the person changing the number themself.
 

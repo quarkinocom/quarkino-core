@@ -498,6 +498,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `account.second_factor_removed_by_support` | kernel     |
 | `account.phone_changed_by_support`         | kernel     |
 | `account.phone_change_started_by_support`  | kernel     |
+| `account.phone_put_in_force_by_support`    | kernel     |
 | `account.session_revoked`                  | kernel     |
 | `account.absorbed_another`                 | kernel     |
 | `account.email_change_requested`           | kernel     |

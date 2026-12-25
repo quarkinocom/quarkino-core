@@ -8,6 +8,9 @@ const { seedShop } = await import("../cart/_fixtures.js");
 const { asUser } = await import("../../helpers/actors.js");
 const { expectValidationError, expectNoPii } = await import("../../helpers/contract.js");
 const { attemptRenewal } = await import("../../../src/services/membership/renewal.service.js");
+const { resolveMessage } = await import("../../../src/i18n/message-catalog.js");
+const { runInComposition } = await import("../../../src/modules/composed.js");
+const { firstPartyComposition } = await import("../../../src/modules/first-party-units.js");
 
 /**
  * The customer's own membership: state, renewal and the stored card
@@ -600,7 +603,12 @@ describe("POST /me/memberships/{id}/auto-renew — turning automatic renewal on 
       autoRenew: "yes",
     });
     expectValidationError(res, "autoRenew");
-    expect(res.json().error.details.fields.autoRenew).toContain("boolean");
+    // The type is named in the reader's words, as the catalogue spells it (#221), not as the
+    // schema does (`boolean`).
+    const typeWord = runInComposition(firstPartyComposition(), () =>
+      resolveMessage("validation.type_name.boolean", "en"),
+    );
+    expect(res.json().error.details.fields.autoRenew).toContain(typeWord);
   });
 
   it("S7 400 — the flag missing entirely", async () => {

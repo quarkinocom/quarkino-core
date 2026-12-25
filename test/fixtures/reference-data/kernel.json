@@ -167,10 +167,19 @@
     "account.phone_changed_by_support": {
       "audienceAdmin": false,
       "audienceUser": true,
-      "description": "An operator removed the mobile number on this account (F-068), or put a new one in force for somebody who lost theirs, with a reason (#252). A new number support asks for is `account.phone_change_started_by_support` instead: it waits for its code. Sent to the account's EMAIL, which this act does not move, so the real owner is still reachable there. Mandatory for the email change's reason: the number is a way in wherever sign-in by phone code is on, and somebody who could silence this would learn nothing until somebody else signed in as them.",
+      "description": "An operator removed the mobile number on this account (F-068). A new number support asks for is `account.phone_change_started_by_support` instead, since it waits for its code, and a number put in force for a lost phone is `account.phone_put_in_force_by_support`. Sent to the account's EMAIL, which this act does not move, so the real owner is still reachable there. Mandatory for the email change's reason: the number is a way in wherever sign-in by phone code is on, and somebody who could silence this would learn nothing until somebody else signed in as them.",
       "isEnabled": true,
       "key": "account.phone_changed_by_support",
       "label": "Your phone number was changed by support",
+      "smsForm": "either"
+    },
+    "account.phone_put_in_force_by_support": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An operator put a new mobile number in force for somebody who lost theirs (#252), without the code a change otherwise waits for, and ended every session and trusted device on the account. Sent to the account's email AND, by text, to the number it lost: if somebody talked support into it, those are where the real owner still reads. Mandatory for the reason of the other support notices.",
+      "isEnabled": true,
+      "key": "account.phone_put_in_force_by_support",
+      "label": "Support put a new phone number on your account",
       "smsForm": "either"
     },
     "account.second_factor_removed_by_support": {
@@ -1633,6 +1642,22 @@
       "channel": null,
       "channelKind": "email",
       "eventKey": "account.phone_changed_by_support",
+      "isEnabled": true,
+      "position": 0
+    },
+    "account.phone_put_in_force_by_support:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_put_in_force_by_support",
+      "isEnabled": true,
+      "position": 0
+    },
+    "account.phone_put_in_force_by_support:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_put_in_force_by_support",
       "isEnabled": true,
       "position": 0
     },
@@ -3501,6 +3526,54 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "شمارهٔ تلفن حساب {{siteName}} شما تغییر کرد"
+    },
+    "account.phone_put_in_force_by_support:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>At {{at}} a member of our team put the mobile number <strong>{{newPhone}}</strong> on your {{siteName}} account, for a lost phone. Every session on the account was ended, and every device it remembered forgotten: sign in again.</p><p>If you did not ask for this, contact us immediately.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_put_in_force_by_support",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "A new phone number was put on your {{siteName}} account"
+    },
+    "account.phone_put_in_force_by_support:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>{{greeting}}</p><p>در {{at}} یکی از اعضای تیم ما، به‌خاطر گم‌شدن تلفن، شمارهٔ موبایل <strong>{{newPhone}}</strong> را روی حساب {{siteName}} شما ثبت کرد. همهٔ نشست‌های حساب پایان یافت و هیچ دستگاهی دیگر به خاطر سپرده نیست؛ دوباره وارد شوید.</p><p>اگر شما این را نخواسته‌اید، همین حالا با ما تماس بگیرید.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "account.phone_put_in_force_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "شمارهٔ تلفن تازه‌ای روی حساب {{siteName}} شما ثبت شد"
+    },
+    "account.phone_put_in_force_by_support:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: support put the number {{newPhone}} on your account and signed it out everywhere. Not you? Contact us now.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_put_in_force_by_support",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "New phone number on your account"
+    },
+    "account.phone_put_in_force_by_support:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: پشتیبانی شمارهٔ {{newPhone}} را روی حساب شما ثبت کرد و حساب را از همه‌جا خارج کرد. شما نبودید؟ همین حالا با ما تماس بگیرید.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "account.phone_put_in_force_by_support",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "شمارهٔ تازه روی حساب"
     },
     "account.second_factor_removed_by_support:email:USER:en": {
       "audience": "USER",
