@@ -80,7 +80,10 @@ describe("the helpdesk's dashboard tiles", () => {
     const first = await figures(one.headers);
     const second = await figures(two.headers);
     expect(first).toEqual({ open: 3, unassigned: 2, mine: 1 });
-    expect(second).toEqual({ open: 2, unassigned: 2, mine: 0 });
+    expect(
+      second,
+      "the second operator read the first one's figures: the tile is cached per organisation, not per operator",
+    ).toEqual({ open: 2, unassigned: 2, mine: 0 });
     expect(first).toEqual(await badges(one.headers));
     expect(second).toEqual(await badges(two.headers));
   });
