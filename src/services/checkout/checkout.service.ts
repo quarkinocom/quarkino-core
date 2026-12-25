@@ -663,6 +663,7 @@ async function placePricedOrder(
         // no acting organisation to read (#707).
         organizationId: cart.organizationId,
         userId,
+        placedByOwner: userId !== null,
         email,
         // #862 — the guest's credential for this order, and the only one they
         // get. A user order has an owner; a guest order had nothing but its id,

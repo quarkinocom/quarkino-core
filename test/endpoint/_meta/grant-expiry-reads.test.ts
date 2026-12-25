@@ -67,6 +67,9 @@ function accountsForExpiry(file: string, block: string, source: string): boolean
  * `file → function`, so a rename re-opens the question.
  */
 const DELIBERATELY_UNFILTERED: Record<string, string> = {
+  "actor.ts → colleaguesAmong":
+    "how an organisation reads the name of somebody it gave a role, on what they did while they " +
+    "held it (#222): an expired membership still names their work. It grants nothing.",
   // --- #181: departments read a membership to SAY what state it is in -------
   "department.repository.ts → findOrganizationMembership":
     "adding a person to a department reads their membership to refuse anything but an ACTIVE, " +

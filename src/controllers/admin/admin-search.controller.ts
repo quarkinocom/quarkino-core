@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { adminSearch } from "../../services/admin-search/admin-search.service.js";
+import { opensAccounts } from "../../services/authz/admin-access.js";
 import { viewerForAdmin } from "../../services/authz/visibility.js";
 
 /**
@@ -18,6 +19,7 @@ export async function getAdminSearch(
     admin.capabilities,
     viewerForAdmin(admin),
     admin.organization.id,
+    opensAccounts(admin),
   );
   return reply.header("cache-control", "private, no-store").code(200).send(result);
 }

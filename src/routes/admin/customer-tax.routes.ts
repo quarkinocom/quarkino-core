@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import {
   getCustomerTaxProfileForAdmin,
   postCustomerVatIdConfirmation,
@@ -45,13 +46,19 @@ export default function adminCustomerTaxRoutes(fastify: FastifyInstance) {
   // `users.view`: validating a number is a format check that discloses nothing
   // about a customer and creates nothing (#964, and the #865 family).
   const can_validate = fastify.requirePermission("users.view", "users.view");
-  const can_view = fastify.requirePermission("users.view", "users.view");
-  const can_edit = fastify.requirePermission("users.edit", "users.edit");
+  const can_view = [
+    fastify.requirePermission("users.view", "users.view"),
+    instanceOnly("users.view", "user.instance_only"),
+  ];
+  const can_edit = [
+    fastify.requirePermission("users.edit", "users.edit"),
+    instanceOnly("users.edit", "user.instance_only"),
+  ];
   // The money act on this surface, and the only one (#964).
-  const can_confirm = fastify.requirePermission(
-    "users.tax_confirm.create",
-    "users.tax_confirm.create",
-  );
+  const can_confirm = [
+    fastify.requirePermission("users.tax_confirm.create", "users.tax_confirm.create"),
+    instanceOnly("users.tax_confirm.create", "user.instance_only"),
+  ];
 
   const tag = "admin-tax";
   const sec = [{ cookieAuth: [] }];

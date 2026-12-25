@@ -120,6 +120,7 @@ async function unpaidOrder(number: string) {
  */
 async function claimFor(orderId: string, key: string, providerRef?: string) {
   const tx = await createPaymentTransaction({
+    organizationId: "org_root",
     providerKey: providerRef ? "stripe" : "offline",
     amountMinor: 10000,
     currencyCode: "EUR",

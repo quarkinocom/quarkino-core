@@ -14,6 +14,8 @@ for people who share a role with them, or for everybody, and one of them may be 
 - The query is the panel's own JSON, 8192 bytes at most. The server checks its size and, for reports, the report in it. A query in the
   named shape `{ filters, sort, columns }` is checked against the list it is saved for: each filter must be one the list takes, with a
   value the list would accept. A query with none of the three keys is stored unread.
+- Views of the list `users` are for an operator who speaks for the instance, as the list is: 403 `user.instance_only` ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)). An
+  organisation has none of its people yet (quarkinocom/quarkino-core#296).
 
 ## The map
 

@@ -231,6 +231,7 @@ export const customersExport = defineExporter({
     "a person need the additional personal-data permission.",
   descriptionKey: "commerce_transfer.export.people_customers.description",
   permission: "users.export",
+  instanceOnly: true,
   personalColumnPermission: "users.personal.export",
   fileStem: "customers",
   // The grid this exporter is the file version of (T57.8): a saved view may

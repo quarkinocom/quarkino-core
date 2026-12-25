@@ -793,247 +793,249 @@ graph LR
   n791["POST /admin/payments/transactions/{id}/confirm"]
   n792["GET /admin/payments/transactions/{id}/receipt"]
   n793["POST /admin/payments/transactions/{id}/reject"]
-  n794["GET /admin/permissions"]
-  n795["GET /admin/permissions/explain"]
-  n796["GET /admin/privacy/requests"]
-  n797["GET /admin/profile-fields/"]
-  n798["POST /admin/profile-fields/"]
-  n799["GET /admin/profile-fields/{id}"]
-  n800["PATCH /admin/profile-fields/{id}"]
-  n801["DELETE /admin/profile-fields/{id}"]
-  n802["POST /admin/profile-fields/{id}/deactivate"]
-  n803["GET /admin/realtime/"]
-  n804["GET /admin/refund-attempts/"]
-  n805["POST /admin/refund-attempts/{id}/resolve"]
-  n806["PATCH /admin/remarks/{id}"]
-  n807["DELETE /admin/remarks/{id}"]
-  n808["GET /admin/remarks/{targetType}/{targetId}"]
-  n809["POST /admin/remarks/{targetType}/{targetId}"]
-  n810["GET /admin/remarks/threads/{id}"]
-  n811["GET /admin/report-schedules/"]
-  n812["POST /admin/report-schedules/"]
-  n813["GET /admin/report-schedules/{id}"]
-  n814["PUT /admin/report-schedules/{id}"]
-  n815["DELETE /admin/report-schedules/{id}"]
-  n816["PATCH /admin/report-schedules/{id}/enabled"]
-  n817["GET /admin/report-schedules/{id}/runs"]
-  n818["GET /admin/reports/"]
-  n819["GET /admin/reports/{key}"]
-  n820["POST /admin/reports/{key}/annotations"]
-  n821["GET /admin/reports/{key}/drill-through"]
-  n822["POST /admin/reports/{key}/export"]
-  n823["PATCH /admin/reports/annotations/{id}"]
-  n824["DELETE /admin/reports/annotations/{id}"]
-  n825["GET /admin/reports/runs/{id}"]
-  n826["GET /admin/reservations/"]
-  n827["POST /admin/reservations/{id}/convert"]
-  n828["POST /admin/reservations/{id}/extend"]
-  n829["POST /admin/reservations/{id}/release"]
-  n830["GET /admin/retention/"]
-  n831["GET /admin/retention/dry-run"]
-  n832["POST /admin/retention/purge"]
-  n833["GET /admin/roles"]
-  n834["POST /admin/roles"]
-  n835["GET /admin/roles/{id}"]
-  n836["PATCH /admin/roles/{id}"]
-  n837["DELETE /admin/roles/{id}"]
-  n838["PUT /admin/roles/{id}/capabilities"]
-  n839["GET /admin/roles/capabilities"]
-  n840["GET /admin/saved-views/"]
-  n841["POST /admin/saved-views/"]
-  n842["PATCH /admin/saved-views/{id}"]
-  n843["DELETE /admin/saved-views/{id}"]
-  n844["POST /admin/saved-views/{id}/default"]
-  n845["GET /admin/search/"]
-  n846["GET /admin/security/ip-blocks"]
-  n847["POST /admin/security/ip-blocks"]
-  n848["POST /admin/security/ip-blocks/{id}/lift"]
-  n849["GET /admin/security/ip-blocks/overview"]
-  n850["GET /admin/security/login-attempts"]
-  n851["GET /admin/security/sensitive-actions"]
-  n852["GET /admin/service-clients/"]
-  n853["POST /admin/service-clients/"]
-  n854["GET /admin/service-clients/{id}"]
-  n855["PATCH /admin/service-clients/{id}"]
-  n856["POST /admin/service-clients/{id}/keys"]
-  n857["DELETE /admin/service-clients/{id}/keys/{keyId}"]
-  n858["GET /admin/settings/"]
-  n859["POST /admin/settings/"]
-  n860["GET /admin/settings/{key}"]
-  n861["PATCH /admin/settings/{key}"]
-  n862["DELETE /admin/settings/{key}"]
-  n863["DELETE /admin/settings/{key}/override"]
-  n864["GET /admin/shipping/carriers"]
-  n865["POST /admin/shipping/carriers"]
-  n866["GET /admin/shipping/carriers/{id}"]
-  n867["PATCH /admin/shipping/carriers/{id}"]
-  n868["DELETE /admin/shipping/carriers/{id}"]
-  n869["GET /admin/shipping/descriptors"]
-  n870["GET /admin/shipping/methods"]
-  n871["POST /admin/shipping/methods"]
-  n872["GET /admin/shipping/methods/{id}"]
-  n873["PATCH /admin/shipping/methods/{id}"]
-  n874["DELETE /admin/shipping/methods/{id}"]
-  n875["GET /admin/shipping/methods/{methodId}/availability"]
-  n876["GET /admin/shipping/methods/{methodId}/slots"]
-  n877["POST /admin/shipping/methods/{methodId}/slots"]
-  n878["GET /admin/shipping/methods/{methodId}/window"]
-  n879["PUT /admin/shipping/methods/{methodId}/window"]
-  n880["DELETE /admin/shipping/methods/{methodId}/window"]
-  n881["GET /admin/shipping/rates"]
-  n882["POST /admin/shipping/rates"]
-  n883["GET /admin/shipping/rates/{id}"]
-  n884["PATCH /admin/shipping/rates/{id}"]
-  n885["DELETE /admin/shipping/rates/{id}"]
-  n886["PATCH /admin/shipping/slots/{slotId}"]
-  n887["DELETE /admin/shipping/slots/{slotId}"]
-  n888["GET /admin/shipping/zones"]
-  n889["POST /admin/shipping/zones"]
-  n890["GET /admin/shipping/zones/{id}"]
-  n891["PATCH /admin/shipping/zones/{id}"]
-  n892["DELETE /admin/shipping/zones/{id}"]
-  n893["GET /admin/spec-forms/"]
-  n894["POST /admin/spec-forms/"]
-  n895["GET /admin/spec-forms/{id}"]
-  n896["PATCH /admin/spec-forms/{id}"]
-  n897["DELETE /admin/spec-forms/{id}"]
-  n898["POST /admin/spec-forms/{id}/groups"]
-  n899["PATCH /admin/spec-forms/{id}/groups/{groupId}"]
-  n900["DELETE /admin/spec-forms/{id}/groups/{groupId}"]
-  n901["POST /admin/spec-forms/{id}/groups/{groupId}/keys"]
-  n902["PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}"]
-  n903["DELETE /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}"]
-  n904["PUT /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}/translations/{locale}"]
-  n905["PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/reorder"]
-  n906["PUT /admin/spec-forms/{id}/groups/{groupId}/translations/{locale}"]
-  n907["PATCH /admin/spec-forms/{id}/groups/reorder"]
-  n908["PUT /admin/spec-forms/{id}/translations/{locale}"]
-  n909["PUT /admin/storage/fallback"]
-  n910["GET /admin/storage/locations"]
-  n911["POST /admin/storage/locations"]
-  n912["PATCH /admin/storage/locations/{name}"]
-  n913["DELETE /admin/storage/locations/{name}"]
-  n914["POST /admin/storage/locations/{name}/test"]
-  n915["GET /admin/storage/migrations"]
-  n916["POST /admin/storage/migrations"]
-  n917["GET /admin/storage/migrations/{id}"]
-  n918["POST /admin/storage/migrations/{id}/cancel"]
-  n919["POST /admin/storage/migrations/{id}/delete-source"]
-  n920["PUT /admin/storage/mirror"]
-  n921["PUT /admin/storage/private-location"]
-  n922["GET /admin/storage/status"]
-  n923["GET /admin/submissions/"]
-  n924["GET /admin/submissions/{id}"]
-  n925["PATCH /admin/submissions/{id}"]
-  n926["GET /admin/submissions/{id}/files/{assetId}"]
-  n927["POST /admin/submissions/{id}/replies"]
-  n928["PATCH /admin/submissions/{id}/status"]
-  n929["GET /admin/support-visits/"]
-  n930["GET /admin/support-visits/{visitId}"]
-  n931["GET /admin/system/extension-points"]
-  n932["GET /admin/system/info"]
-  n933["GET /admin/system/queues"]
-  n934["GET /admin/system/queues/{queue}/failed"]
-  n935["POST /admin/system/queues/{queue}/failed/{jobId}/retry"]
-  n936["GET /admin/tax/classes"]
-  n937["POST /admin/tax/classes"]
-  n938["GET /admin/tax/classes/{id}"]
-  n939["PATCH /admin/tax/classes/{id}"]
-  n940["DELETE /admin/tax/classes/{id}"]
-  n941["GET /admin/tax/customers/{userId}/tax-profile"]
-  n942["PUT /admin/tax/customers/{userId}/tax-profile"]
-  n943["POST /admin/tax/customers/{userId}/vat-id/confirm"]
-  n944["GET /admin/tax/rates"]
-  n945["POST /admin/tax/rates"]
-  n946["GET /admin/tax/rates/{id}"]
-  n947["PATCH /admin/tax/rates/{id}"]
-  n948["DELETE /admin/tax/rates/{id}"]
-  n949["GET /admin/tax/resolve"]
-  n950["POST /admin/tax/vat-id/validate"]
-  n951["GET /admin/tax/zones"]
-  n952["POST /admin/tax/zones"]
-  n953["GET /admin/tax/zones/{id}"]
-  n954["PATCH /admin/tax/zones/{id}"]
-  n955["DELETE /admin/tax/zones/{id}"]
-  n956["GET /admin/taxonomies/"]
-  n957["POST /admin/taxonomies/"]
-  n958["GET /admin/taxonomies/{id}"]
-  n959["PATCH /admin/taxonomies/{id}"]
-  n960["DELETE /admin/taxonomies/{id}"]
-  n961["POST /admin/taxonomies/{id}/terms"]
-  n962["PATCH /admin/taxonomies/{id}/terms/{termId}"]
-  n963["DELETE /admin/taxonomies/{id}/terms/{termId}"]
-  n964["PUT /admin/taxonomies/{id}/terms/{termId}/translations/{locale}"]
-  n965["PATCH /admin/taxonomies/{id}/terms/reorder"]
-  n966["GET /admin/terms/"]
-  n967["GET /admin/timeline/{targetType}/{targetId}"]
-  n968["POST /admin/timeline/{targetType}/{targetId}/nodes"]
-  n969["POST /admin/timeline/nodes/{nodeId}/confirm"]
-  n970["GET /admin/ugc/"]
-  n971["GET /admin/ugc/{id}"]
-  n972["PATCH /admin/ugc/{id}/moderate"]
-  n973["PATCH /admin/ugc/{id}/private"]
-  n974["POST /admin/ugc/{id}/reply"]
-  n975["GET /admin/ugc/profiles"]
-  n976["PATCH /admin/ugc/profiles/{userId}/moderate"]
-  n977["GET /admin/upload-policies/"]
-  n978["POST /admin/upload-policies/"]
-  n979["GET /admin/upload-policies/{id}"]
-  n980["PATCH /admin/upload-policies/{id}"]
-  n981["DELETE /admin/upload-policies/{id}"]
-  n982["POST /admin/upload-policies/{id}/regenerate"]
-  n983["POST /admin/upload-policies/{id}/simulate"]
-  n984["GET /admin/users/"]
-  n985["POST /admin/users/"]
-  n986["GET /admin/users/{id}"]
-  n987["PATCH /admin/users/{id}"]
-  n988["DELETE /admin/users/{id}"]
-  n989["POST /admin/users/{id}/absorb"]
-  n990["POST /admin/users/{id}/activate"]
-  n991["GET /admin/users/{id}/activity"]
-  n992["GET /admin/users/{id}/addresses"]
-  n993["DELETE /admin/users/{id}/addresses/{addressId}"]
-  n994["POST /admin/users/{id}/deactivate"]
-  n995["PATCH /admin/users/{id}/email"]
-  n996["DELETE /admin/users/{id}/identities/{provider}"]
-  n997["POST /admin/users/{id}/impersonate"]
-  n998["POST /admin/users/{id}/impersonate/readonly"]
-  n999["POST /admin/users/{id}/phone-override"]
-  n1000["PATCH /admin/users/{id}/role"]
-  n1001["GET /admin/users/{id}/roles"]
-  n1002["PUT /admin/users/{id}/roles"]
-  n1003["PATCH /admin/users/{id}/roles/{roleId}"]
-  n1004["DELETE /admin/users/{id}/second-factor"]
-  n1005["GET /admin/users/{id}/sessions"]
-  n1006["DELETE /admin/users/{id}/sessions/{sessionId}"]
-  n1007["POST /admin/users/{id}/sessions/revoke-all"]
-  n1008["GET /admin/users/export"]
-  n1009["GET /admin/wallet/deposits/"]
-  n1010["GET /admin/wallet/deposits/{id}"]
-  n1011["GET /admin/wallet/deposits/count"]
-  n1012["GET /admin/wallet/top-up-products/"]
-  n1013["POST /admin/wallet/top-up-products/"]
-  n1014["GET /admin/wallet/top-up-products/{key}"]
-  n1015["PATCH /admin/wallet/top-up-products/{key}"]
-  n1016["GET /admin/wallets/"]
-  n1017["POST /admin/wallets/"]
-  n1018["GET /admin/wallets/{id}"]
-  n1019["POST /admin/wallets/{id}/adjust"]
-  n1020["GET /admin/wallets/{id}/entries"]
-  n1021["GET /admin/wallets/{id}/entries/{entryId}"]
-  n1022["POST /admin/wallets/{id}/status"]
-  n1023["GET /admin/wallets/{id}/summary"]
-  n1024["POST /admin/wallets/backfill"]
-  n1025["GET /admin/webhooks/"]
-  n1026["POST /admin/webhooks/"]
-  n1027["GET /admin/webhooks/{id}"]
-  n1028["PATCH /admin/webhooks/{id}"]
-  n1029["DELETE /admin/webhooks/{id}"]
-  n1030["GET /admin/webhooks/{id}/deliveries"]
-  n1031["POST /admin/webhooks/{id}/deliveries/{deliveryId}/resend"]
-  n1032["POST /admin/webhooks/{id}/rotate-secret"]
-  n1033["POST /admin/webhooks/{id}/test"]
-  n1034["GET /admin/webhooks/events"]
+  n794["GET /admin/people/"]
+  n795["GET /admin/people/{id}"]
+  n796["GET /admin/permissions"]
+  n797["GET /admin/permissions/explain"]
+  n798["GET /admin/privacy/requests"]
+  n799["GET /admin/profile-fields/"]
+  n800["POST /admin/profile-fields/"]
+  n801["GET /admin/profile-fields/{id}"]
+  n802["PATCH /admin/profile-fields/{id}"]
+  n803["DELETE /admin/profile-fields/{id}"]
+  n804["POST /admin/profile-fields/{id}/deactivate"]
+  n805["GET /admin/realtime/"]
+  n806["GET /admin/refund-attempts/"]
+  n807["POST /admin/refund-attempts/{id}/resolve"]
+  n808["PATCH /admin/remarks/{id}"]
+  n809["DELETE /admin/remarks/{id}"]
+  n810["GET /admin/remarks/{targetType}/{targetId}"]
+  n811["POST /admin/remarks/{targetType}/{targetId}"]
+  n812["GET /admin/remarks/threads/{id}"]
+  n813["GET /admin/report-schedules/"]
+  n814["POST /admin/report-schedules/"]
+  n815["GET /admin/report-schedules/{id}"]
+  n816["PUT /admin/report-schedules/{id}"]
+  n817["DELETE /admin/report-schedules/{id}"]
+  n818["PATCH /admin/report-schedules/{id}/enabled"]
+  n819["GET /admin/report-schedules/{id}/runs"]
+  n820["GET /admin/reports/"]
+  n821["GET /admin/reports/{key}"]
+  n822["POST /admin/reports/{key}/annotations"]
+  n823["GET /admin/reports/{key}/drill-through"]
+  n824["POST /admin/reports/{key}/export"]
+  n825["PATCH /admin/reports/annotations/{id}"]
+  n826["DELETE /admin/reports/annotations/{id}"]
+  n827["GET /admin/reports/runs/{id}"]
+  n828["GET /admin/reservations/"]
+  n829["POST /admin/reservations/{id}/convert"]
+  n830["POST /admin/reservations/{id}/extend"]
+  n831["POST /admin/reservations/{id}/release"]
+  n832["GET /admin/retention/"]
+  n833["GET /admin/retention/dry-run"]
+  n834["POST /admin/retention/purge"]
+  n835["GET /admin/roles"]
+  n836["POST /admin/roles"]
+  n837["GET /admin/roles/{id}"]
+  n838["PATCH /admin/roles/{id}"]
+  n839["DELETE /admin/roles/{id}"]
+  n840["PUT /admin/roles/{id}/capabilities"]
+  n841["GET /admin/roles/capabilities"]
+  n842["GET /admin/saved-views/"]
+  n843["POST /admin/saved-views/"]
+  n844["PATCH /admin/saved-views/{id}"]
+  n845["DELETE /admin/saved-views/{id}"]
+  n846["POST /admin/saved-views/{id}/default"]
+  n847["GET /admin/search/"]
+  n848["GET /admin/security/ip-blocks"]
+  n849["POST /admin/security/ip-blocks"]
+  n850["POST /admin/security/ip-blocks/{id}/lift"]
+  n851["GET /admin/security/ip-blocks/overview"]
+  n852["GET /admin/security/login-attempts"]
+  n853["GET /admin/security/sensitive-actions"]
+  n854["GET /admin/service-clients/"]
+  n855["POST /admin/service-clients/"]
+  n856["GET /admin/service-clients/{id}"]
+  n857["PATCH /admin/service-clients/{id}"]
+  n858["POST /admin/service-clients/{id}/keys"]
+  n859["DELETE /admin/service-clients/{id}/keys/{keyId}"]
+  n860["GET /admin/settings/"]
+  n861["POST /admin/settings/"]
+  n862["GET /admin/settings/{key}"]
+  n863["PATCH /admin/settings/{key}"]
+  n864["DELETE /admin/settings/{key}"]
+  n865["DELETE /admin/settings/{key}/override"]
+  n866["GET /admin/shipping/carriers"]
+  n867["POST /admin/shipping/carriers"]
+  n868["GET /admin/shipping/carriers/{id}"]
+  n869["PATCH /admin/shipping/carriers/{id}"]
+  n870["DELETE /admin/shipping/carriers/{id}"]
+  n871["GET /admin/shipping/descriptors"]
+  n872["GET /admin/shipping/methods"]
+  n873["POST /admin/shipping/methods"]
+  n874["GET /admin/shipping/methods/{id}"]
+  n875["PATCH /admin/shipping/methods/{id}"]
+  n876["DELETE /admin/shipping/methods/{id}"]
+  n877["GET /admin/shipping/methods/{methodId}/availability"]
+  n878["GET /admin/shipping/methods/{methodId}/slots"]
+  n879["POST /admin/shipping/methods/{methodId}/slots"]
+  n880["GET /admin/shipping/methods/{methodId}/window"]
+  n881["PUT /admin/shipping/methods/{methodId}/window"]
+  n882["DELETE /admin/shipping/methods/{methodId}/window"]
+  n883["GET /admin/shipping/rates"]
+  n884["POST /admin/shipping/rates"]
+  n885["GET /admin/shipping/rates/{id}"]
+  n886["PATCH /admin/shipping/rates/{id}"]
+  n887["DELETE /admin/shipping/rates/{id}"]
+  n888["PATCH /admin/shipping/slots/{slotId}"]
+  n889["DELETE /admin/shipping/slots/{slotId}"]
+  n890["GET /admin/shipping/zones"]
+  n891["POST /admin/shipping/zones"]
+  n892["GET /admin/shipping/zones/{id}"]
+  n893["PATCH /admin/shipping/zones/{id}"]
+  n894["DELETE /admin/shipping/zones/{id}"]
+  n895["GET /admin/spec-forms/"]
+  n896["POST /admin/spec-forms/"]
+  n897["GET /admin/spec-forms/{id}"]
+  n898["PATCH /admin/spec-forms/{id}"]
+  n899["DELETE /admin/spec-forms/{id}"]
+  n900["POST /admin/spec-forms/{id}/groups"]
+  n901["PATCH /admin/spec-forms/{id}/groups/{groupId}"]
+  n902["DELETE /admin/spec-forms/{id}/groups/{groupId}"]
+  n903["POST /admin/spec-forms/{id}/groups/{groupId}/keys"]
+  n904["PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}"]
+  n905["DELETE /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}"]
+  n906["PUT /admin/spec-forms/{id}/groups/{groupId}/keys/{keyId}/translations/{locale}"]
+  n907["PATCH /admin/spec-forms/{id}/groups/{groupId}/keys/reorder"]
+  n908["PUT /admin/spec-forms/{id}/groups/{groupId}/translations/{locale}"]
+  n909["PATCH /admin/spec-forms/{id}/groups/reorder"]
+  n910["PUT /admin/spec-forms/{id}/translations/{locale}"]
+  n911["PUT /admin/storage/fallback"]
+  n912["GET /admin/storage/locations"]
+  n913["POST /admin/storage/locations"]
+  n914["PATCH /admin/storage/locations/{name}"]
+  n915["DELETE /admin/storage/locations/{name}"]
+  n916["POST /admin/storage/locations/{name}/test"]
+  n917["GET /admin/storage/migrations"]
+  n918["POST /admin/storage/migrations"]
+  n919["GET /admin/storage/migrations/{id}"]
+  n920["POST /admin/storage/migrations/{id}/cancel"]
+  n921["POST /admin/storage/migrations/{id}/delete-source"]
+  n922["PUT /admin/storage/mirror"]
+  n923["PUT /admin/storage/private-location"]
+  n924["GET /admin/storage/status"]
+  n925["GET /admin/submissions/"]
+  n926["GET /admin/submissions/{id}"]
+  n927["PATCH /admin/submissions/{id}"]
+  n928["GET /admin/submissions/{id}/files/{assetId}"]
+  n929["POST /admin/submissions/{id}/replies"]
+  n930["PATCH /admin/submissions/{id}/status"]
+  n931["GET /admin/support-visits/"]
+  n932["GET /admin/support-visits/{visitId}"]
+  n933["GET /admin/system/extension-points"]
+  n934["GET /admin/system/info"]
+  n935["GET /admin/system/queues"]
+  n936["GET /admin/system/queues/{queue}/failed"]
+  n937["POST /admin/system/queues/{queue}/failed/{jobId}/retry"]
+  n938["GET /admin/tax/classes"]
+  n939["POST /admin/tax/classes"]
+  n940["GET /admin/tax/classes/{id}"]
+  n941["PATCH /admin/tax/classes/{id}"]
+  n942["DELETE /admin/tax/classes/{id}"]
+  n943["GET /admin/tax/customers/{userId}/tax-profile"]
+  n944["PUT /admin/tax/customers/{userId}/tax-profile"]
+  n945["POST /admin/tax/customers/{userId}/vat-id/confirm"]
+  n946["GET /admin/tax/rates"]
+  n947["POST /admin/tax/rates"]
+  n948["GET /admin/tax/rates/{id}"]
+  n949["PATCH /admin/tax/rates/{id}"]
+  n950["DELETE /admin/tax/rates/{id}"]
+  n951["GET /admin/tax/resolve"]
+  n952["POST /admin/tax/vat-id/validate"]
+  n953["GET /admin/tax/zones"]
+  n954["POST /admin/tax/zones"]
+  n955["GET /admin/tax/zones/{id}"]
+  n956["PATCH /admin/tax/zones/{id}"]
+  n957["DELETE /admin/tax/zones/{id}"]
+  n958["GET /admin/taxonomies/"]
+  n959["POST /admin/taxonomies/"]
+  n960["GET /admin/taxonomies/{id}"]
+  n961["PATCH /admin/taxonomies/{id}"]
+  n962["DELETE /admin/taxonomies/{id}"]
+  n963["POST /admin/taxonomies/{id}/terms"]
+  n964["PATCH /admin/taxonomies/{id}/terms/{termId}"]
+  n965["DELETE /admin/taxonomies/{id}/terms/{termId}"]
+  n966["PUT /admin/taxonomies/{id}/terms/{termId}/translations/{locale}"]
+  n967["PATCH /admin/taxonomies/{id}/terms/reorder"]
+  n968["GET /admin/terms/"]
+  n969["GET /admin/timeline/{targetType}/{targetId}"]
+  n970["POST /admin/timeline/{targetType}/{targetId}/nodes"]
+  n971["POST /admin/timeline/nodes/{nodeId}/confirm"]
+  n972["GET /admin/ugc/"]
+  n973["GET /admin/ugc/{id}"]
+  n974["PATCH /admin/ugc/{id}/moderate"]
+  n975["PATCH /admin/ugc/{id}/private"]
+  n976["POST /admin/ugc/{id}/reply"]
+  n977["GET /admin/ugc/profiles"]
+  n978["PATCH /admin/ugc/profiles/{userId}/moderate"]
+  n979["GET /admin/upload-policies/"]
+  n980["POST /admin/upload-policies/"]
+  n981["GET /admin/upload-policies/{id}"]
+  n982["PATCH /admin/upload-policies/{id}"]
+  n983["DELETE /admin/upload-policies/{id}"]
+  n984["POST /admin/upload-policies/{id}/regenerate"]
+  n985["POST /admin/upload-policies/{id}/simulate"]
+  n986["GET /admin/users/"]
+  n987["POST /admin/users/"]
+  n988["GET /admin/users/{id}"]
+  n989["PATCH /admin/users/{id}"]
+  n990["DELETE /admin/users/{id}"]
+  n991["POST /admin/users/{id}/absorb"]
+  n992["POST /admin/users/{id}/activate"]
+  n993["GET /admin/users/{id}/activity"]
+  n994["GET /admin/users/{id}/addresses"]
+  n995["DELETE /admin/users/{id}/addresses/{addressId}"]
+  n996["POST /admin/users/{id}/deactivate"]
+  n997["PATCH /admin/users/{id}/email"]
+  n998["DELETE /admin/users/{id}/identities/{provider}"]
+  n999["POST /admin/users/{id}/impersonate"]
+  n1000["POST /admin/users/{id}/impersonate/readonly"]
+  n1001["POST /admin/users/{id}/phone-override"]
+  n1002["PATCH /admin/users/{id}/role"]
+  n1003["GET /admin/users/{id}/roles"]
+  n1004["PUT /admin/users/{id}/roles"]
+  n1005["PATCH /admin/users/{id}/roles/{roleId}"]
+  n1006["DELETE /admin/users/{id}/second-factor"]
+  n1007["GET /admin/users/{id}/sessions"]
+  n1008["DELETE /admin/users/{id}/sessions/{sessionId}"]
+  n1009["POST /admin/users/{id}/sessions/revoke-all"]
+  n1010["GET /admin/users/export"]
+  n1011["GET /admin/wallet/deposits/"]
+  n1012["GET /admin/wallet/deposits/{id}"]
+  n1013["GET /admin/wallet/deposits/count"]
+  n1014["GET /admin/wallet/top-up-products/"]
+  n1015["POST /admin/wallet/top-up-products/"]
+  n1016["GET /admin/wallet/top-up-products/{key}"]
+  n1017["PATCH /admin/wallet/top-up-products/{key}"]
+  n1018["GET /admin/wallets/"]
+  n1019["POST /admin/wallets/"]
+  n1020["GET /admin/wallets/{id}"]
+  n1021["POST /admin/wallets/{id}/adjust"]
+  n1022["GET /admin/wallets/{id}/entries"]
+  n1023["GET /admin/wallets/{id}/entries/{entryId}"]
+  n1024["POST /admin/wallets/{id}/status"]
+  n1025["GET /admin/wallets/{id}/summary"]
+  n1026["POST /admin/wallets/backfill"]
+  n1027["GET /admin/webhooks/"]
+  n1028["POST /admin/webhooks/"]
+  n1029["GET /admin/webhooks/{id}"]
+  n1030["PATCH /admin/webhooks/{id}"]
+  n1031["DELETE /admin/webhooks/{id}"]
+  n1032["GET /admin/webhooks/{id}/deliveries"]
+  n1033["POST /admin/webhooks/{id}/deliveries/{deliveryId}/resend"]
+  n1034["POST /admin/webhooks/{id}/rotate-secret"]
+  n1035["POST /admin/webhooks/{id}/test"]
+  n1036["GET /admin/webhooks/events"]
   n507 --> n1
   n10 --> n6
   n6 --> n7
@@ -1087,7 +1089,7 @@ graph LR
   n292 --> n56
   n66 --> n57
   n67 --> n57
-  n997 --> n61
+  n999 --> n61
   n66 --> n62
   n66 --> n63
   n66 --> n64
@@ -1212,7 +1214,7 @@ graph LR
   n184 --> n185
   n191 --> n185
   n184 --> n186
-  n798 --> n187
+  n800 --> n187
   n66 --> n188
   n188 --> n189
   n185 --> n190
@@ -1536,10 +1538,10 @@ graph LR
   n505 --> n507
   n374 --> n508
   n368 --> n508
-  n798 --> n511
-  n894 --> n513
-  n898 --> n513
-  n901 --> n513
+  n800 --> n511
+  n896 --> n513
+  n900 --> n513
+  n903 --> n513
   n515 --> n514
   n292 --> n515
   n515 --> n516
@@ -1550,7 +1552,7 @@ graph LR
   n520 --> n521
   n520 --> n522
   n524 --> n523
-  n978 --> n524
+  n980 --> n524
   n524 --> n525
   n524 --> n526
   n87 --> n526
@@ -1799,206 +1801,207 @@ graph LR
   n790 --> n791
   n175 --> n792
   n791 --> n793
-  n798 --> n797
-  n798 --> n799
-  n798 --> n800
-  n798 --> n801
-  n798 --> n802
-  n292 --> n803
-  n804 --> n805
-  n809 --> n806
-  n809 --> n807
-  n809 --> n808
-  n292 --> n809
-  n809 --> n810
-  n812 --> n811
-  n812 --> n813
-  n812 --> n814
-  n812 --> n815
-  n812 --> n816
-  n812 --> n817
-  n818 --> n819
-  n819 --> n821
-  n819 --> n822
-  n820 --> n823
-  n820 --> n824
-  n819 --> n825
-  n748 --> n827
-  n826 --> n828
-  n826 --> n829
-  n292 --> n830
-  n830 --> n831
-  n292 --> n831
-  n831 --> n832
+  n794 --> n795
+  n800 --> n799
+  n800 --> n801
+  n800 --> n802
+  n800 --> n803
+  n800 --> n804
+  n292 --> n805
+  n806 --> n807
+  n811 --> n808
+  n811 --> n809
+  n811 --> n810
+  n292 --> n811
+  n811 --> n812
+  n814 --> n813
+  n814 --> n815
+  n814 --> n816
+  n814 --> n817
+  n814 --> n818
+  n814 --> n819
+  n820 --> n821
+  n821 --> n823
+  n821 --> n824
+  n822 --> n825
+  n822 --> n826
+  n821 --> n827
+  n748 --> n829
+  n828 --> n830
+  n828 --> n831
   n292 --> n832
-  n834 --> n833
-  n834 --> n835
-  n834 --> n836
-  n834 --> n837
-  n1002 --> n837
-  n834 --> n838
-  n841 --> n840
-  n841 --> n842
-  n841 --> n843
-  n841 --> n844
-  n847 --> n846
-  n847 --> n848
-  n847 --> n849
-  n848 --> n849
-  n852 --> n853
-  n853 --> n854
+  n832 --> n833
+  n292 --> n833
+  n833 --> n834
+  n292 --> n834
+  n836 --> n835
+  n836 --> n837
+  n836 --> n838
+  n836 --> n839
+  n1004 --> n839
+  n836 --> n840
+  n843 --> n842
+  n843 --> n844
+  n843 --> n845
+  n843 --> n846
+  n849 --> n848
+  n849 --> n850
+  n849 --> n851
+  n850 --> n851
   n854 --> n855
-  n852 --> n855
-  n853 --> n856
-  n857 --> n856
+  n855 --> n856
   n856 --> n857
   n854 --> n857
+  n855 --> n858
   n859 --> n858
-  n859 --> n860
-  n859 --> n861
-  n859 --> n862
+  n858 --> n859
+  n856 --> n859
+  n861 --> n860
+  n861 --> n862
   n861 --> n863
-  n865 --> n864
-  n865 --> n866
-  n865 --> n867
-  n865 --> n868
-  n871 --> n870
-  n871 --> n872
-  n871 --> n873
-  n871 --> n874
-  n879 --> n875
-  n877 --> n875
-  n871 --> n876
-  n871 --> n877
-  n876 --> n877
-  n871 --> n878
-  n871 --> n879
+  n861 --> n864
+  n863 --> n865
+  n867 --> n866
+  n867 --> n868
+  n867 --> n869
+  n867 --> n870
+  n873 --> n872
+  n873 --> n874
+  n873 --> n875
+  n873 --> n876
+  n881 --> n877
+  n879 --> n877
+  n873 --> n878
+  n873 --> n879
   n878 --> n879
-  n879 --> n880
-  n882 --> n881
-  n889 --> n882
-  n882 --> n883
-  n882 --> n884
-  n882 --> n885
-  n877 --> n886
-  n877 --> n887
-  n889 --> n888
-  n889 --> n890
-  n889 --> n891
-  n889 --> n892
-  n882 --> n892
-  n894 --> n893
-  n894 --> n895
-  n894 --> n896
-  n894 --> n897
-  n894 --> n898
-  n898 --> n899
-  n898 --> n900
-  n898 --> n901
-  n901 --> n902
-  n901 --> n903
-  n901 --> n904
-  n901 --> n905
-  n898 --> n906
-  n898 --> n907
-  n894 --> n908
-  n911 --> n909
-  n911 --> n910
-  n911 --> n912
-  n911 --> n913
-  n916 --> n915
-  n916 --> n917
-  n916 --> n918
-  n916 --> n919
-  n911 --> n920
-  n911 --> n921
-  n88 --> n923
-  n923 --> n924
-  n924 --> n925
-  n924 --> n926
-  n924 --> n927
-  n924 --> n928
-  n292 --> n929
-  n929 --> n930
+  n873 --> n880
+  n873 --> n881
+  n880 --> n881
+  n881 --> n882
+  n884 --> n883
+  n891 --> n884
+  n884 --> n885
+  n884 --> n886
+  n884 --> n887
+  n879 --> n888
+  n879 --> n889
+  n891 --> n890
+  n891 --> n892
+  n891 --> n893
+  n891 --> n894
+  n884 --> n894
+  n896 --> n895
+  n896 --> n897
+  n896 --> n898
+  n896 --> n899
+  n896 --> n900
+  n900 --> n901
+  n900 --> n902
+  n900 --> n903
+  n903 --> n904
+  n903 --> n905
+  n903 --> n906
+  n903 --> n907
+  n900 --> n908
+  n900 --> n909
+  n896 --> n910
+  n913 --> n911
+  n913 --> n912
+  n913 --> n914
+  n913 --> n915
+  n918 --> n917
+  n918 --> n919
+  n918 --> n920
+  n918 --> n921
+  n913 --> n922
+  n913 --> n923
+  n88 --> n925
+  n925 --> n926
+  n926 --> n927
+  n926 --> n928
+  n926 --> n929
+  n926 --> n930
   n292 --> n931
-  n292 --> n932
+  n931 --> n932
   n292 --> n933
-  n933 --> n934
-  n934 --> n935
-  n936 --> n938
-  n937 --> n939
-  n937 --> n940
-  n941 --> n942
-  n942 --> n943
-  n937 --> n945
-  n952 --> n945
-  n944 --> n946
-  n945 --> n947
-  n945 --> n948
-  n945 --> n949
-  n951 --> n953
-  n952 --> n954
-  n952 --> n955
-  n957 --> n956
-  n961 --> n958
-  n957 --> n959
-  n961 --> n960
-  n957 --> n961
-  n961 --> n962
-  n961 --> n963
-  n961 --> n964
-  n961 --> n965
-  n961 --> n966
-  n967 --> n968
-  n967 --> n969
-  n970 --> n971
-  n971 --> n972
-  n971 --> n973
-  n971 --> n974
-  n975 --> n976
-  n978 --> n979
-  n978 --> n980
-  n978 --> n981
-  n978 --> n982
-  n978 --> n983
-  n985 --> n984
-  n985 --> n986
-  n985 --> n987
-  n985 --> n988
-  n986 --> n989
-  n994 --> n990
-  n986 --> n991
-  n986 --> n992
-  n992 --> n993
-  n986 --> n994
-  n986 --> n995
-  n986 --> n996
-  n66 --> n997
-  n66 --> n998
-  n986 --> n999
-  n986 --> n1000
-  n1002 --> n1001
-  n1002 --> n1003
-  n986 --> n1004
-  n986 --> n1005
-  n1005 --> n1006
-  n1005 --> n1007
-  n984 --> n1008
-  n240 --> n1009
-  n1009 --> n1010
+  n292 --> n934
+  n292 --> n935
+  n935 --> n936
+  n936 --> n937
+  n938 --> n940
+  n939 --> n941
+  n939 --> n942
+  n943 --> n944
+  n944 --> n945
+  n939 --> n947
+  n954 --> n947
+  n946 --> n948
+  n947 --> n949
+  n947 --> n950
+  n947 --> n951
+  n953 --> n955
+  n954 --> n956
+  n954 --> n957
+  n959 --> n958
+  n963 --> n960
+  n959 --> n961
+  n963 --> n962
+  n959 --> n963
+  n963 --> n964
+  n963 --> n965
+  n963 --> n966
+  n963 --> n967
+  n963 --> n968
+  n969 --> n970
+  n969 --> n971
+  n972 --> n973
+  n973 --> n974
+  n973 --> n975
+  n973 --> n976
+  n977 --> n978
+  n980 --> n981
+  n980 --> n982
+  n980 --> n983
+  n980 --> n984
+  n980 --> n985
+  n987 --> n986
+  n987 --> n988
+  n987 --> n989
+  n987 --> n990
+  n988 --> n991
+  n996 --> n992
+  n988 --> n993
+  n988 --> n994
+  n994 --> n995
+  n988 --> n996
+  n988 --> n997
+  n988 --> n998
+  n66 --> n999
+  n66 --> n1000
+  n988 --> n1001
+  n988 --> n1002
+  n1004 --> n1003
+  n1004 --> n1005
+  n988 --> n1006
+  n988 --> n1007
+  n1007 --> n1008
+  n1007 --> n1009
+  n986 --> n1010
   n240 --> n1011
-  n1013 --> n1014
-  n1013 --> n1015
-  n1017 --> n1018
-  n1017 --> n1019
-  n1017 --> n1020
-  n1020 --> n1021
-  n1017 --> n1022
-  n1020 --> n1023
-  n1026 --> n1027
-  n1026 --> n1028
-  n1026 --> n1029
-  n1026 --> n1030
-  n1030 --> n1031
-  n1026 --> n1032
-  n1026 --> n1033
+  n1011 --> n1012
+  n240 --> n1013
+  n1015 --> n1016
+  n1015 --> n1017
+  n1019 --> n1020
+  n1019 --> n1021
+  n1019 --> n1022
+  n1022 --> n1023
+  n1019 --> n1024
+  n1022 --> n1025
+  n1028 --> n1029
+  n1028 --> n1030
+  n1028 --> n1031
+  n1028 --> n1032
+  n1032 --> n1033
+  n1028 --> n1034
+  n1028 --> n1035

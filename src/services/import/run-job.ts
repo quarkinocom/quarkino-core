@@ -53,7 +53,7 @@ export interface ImportPhaseJob {
  */
 export function runnableImporter(actor: ExportActor, job: TransferJob) {
   const importer = getImporter(job.definitionKey);
-  if (!importer || !mayImport(actor.grants, importer)) {
+  if (!importer || !mayImport(actor, importer)) {
     throw new NotFoundError({ messageKey: "transfer.unknown_definition" });
   }
   return importer;

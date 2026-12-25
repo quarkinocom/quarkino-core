@@ -21,6 +21,8 @@ and do it. Each row succeeds or fails by itself.
 | `ugc`            | `approve`, `reject`, `spam`                                                                                   |
 | `media`          | `delete` (never forced: one that is in use fails)                                                             |
 
+`users` is for an operator who speaks for the instance: 403 `user.instance_only` to anyone else ([D-013](../../decisions/D-013-whose-people-an-operator-sees.md)).
+
 ## The map
 
 ```mermaid

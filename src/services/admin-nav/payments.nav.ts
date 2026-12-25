@@ -32,6 +32,7 @@ export const paymentMethodsNavItem = defineNavItem({
     path: "/commerce/payment-methods",
     capability: null,
     permission: "payment_methods.list",
+    instanceOnly: "payment_methods.list",
     order: 65,
   },
 });

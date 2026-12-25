@@ -13,6 +13,7 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
+const { makePersonOf } = await import("../../../helpers/people.js");
 const { DESK, DESK_MODULES, TICKETS, auditOf, clientId, operator, organization, stored, team } =
   await import("../../../helpers/helpdesk-desk.js");
 
@@ -50,6 +51,7 @@ async function world() {
   const t = await team(a.id);
   const agent = await operator(app, a, ["helpdesk:work"], [t]);
   const user = await prisma.user.create({ data: { email: `u-${clientId()}@x.test` } });
+  await makePersonOf(user.id, a.id);
   return { a, t, agent, user };
 }
 
@@ -130,6 +132,7 @@ describe("POST /admin/helpdesk/tickets — open a ticket for somebody", () => {
     const second = await create(agent.headers, ticket({ userId: user.id }));
     expect(second.json().ticket.number).toBe(2);
     const b = await organization();
+    await makePersonOf(user.id, b.id);
     const there = await operator(app, b, ["helpdesk:work"]);
     expect((await create(there.headers, ticket({ userId: user.id }))).json().ticket.number).toBe(1);
   });

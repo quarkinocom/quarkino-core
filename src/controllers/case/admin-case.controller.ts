@@ -49,6 +49,7 @@ export async function getAdminCases(
   const { where, orderBy, page } = caseListContract.resolve(narrowed, dateContext);
   const result = await listCasesForAdminView({
     organizationId: request.adminUser!.organization.id,
+    reach: adminAccess(request.adminUser!, "cases.list"),
     ...(q.status ? { status: q.status } : {}),
     ...(q.contentTypeId ? { contentTypeId: q.contentTypeId } : {}),
     ...(q.assignedToId ? { assignedToId: q.assignedToId } : {}),
@@ -216,7 +217,7 @@ export async function getPendingCaseDocuments(
     request.adminUser!.id,
   );
   const result = await listPendingDocumentsForAdminView(
-    request.adminUser!.organization.id,
+    adminAccess(request.adminUser!, "cases.list"),
     page,
     labelledIds,
     request.query.status,

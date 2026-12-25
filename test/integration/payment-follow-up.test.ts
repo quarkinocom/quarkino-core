@@ -92,6 +92,7 @@ async function owing(number: string, providerRef: string) {
     lines: [{ productEntryId: null, title: "Bag", reference: number, unitPriceCents: 10000 }],
   });
   const created = await createPaymentTransaction({
+    organizationId: "org_root",
     providerKey: "stripe",
     amountMinor: 10000,
     currencyCode: "EUR",

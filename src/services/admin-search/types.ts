@@ -40,6 +40,11 @@ export interface AdminSearchContext {
   viewer: Viewer;
   /** The organisation the search is being run for. */
   organizationId: string;
+  /**
+   * Whether the reader may open an account (`/admin/users/{id}`): whoever speaks
+   * for the instance. Anyone else is led to the organisation's own people.
+   */
+  opensAccounts: boolean;
 }
 
 /** A code-owned search provider for one resource. */

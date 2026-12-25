@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../../../plugins/instance-guard.js";
 import {
   getSubscriberById,
   getSubscribers,
@@ -20,10 +21,16 @@ import type { ListSubscribersQuery } from "../services/newsletter-admin.service.
  */
 export default function adminNewsletterRoutes(fastify: FastifyInstance) {
   fastify.addHook("onRequest", fastify.authenticateAdmin);
-  const can_list = fastify.requirePermission("newsletter.list", "newsletter.list");
+  const can_list = [
+    fastify.requirePermission("newsletter.list", "newsletter.list"),
+    instanceOnly("newsletter.list", "newsletter.instance_only"),
+  ];
   // The CSV is the whole consent record in one file, so it is a grant of its
   // own: a role that may browse the list may not carry it away (F-061).
-  const can_export = fastify.requirePermission("newsletter.export", "newsletter.export");
+  const can_export = [
+    fastify.requirePermission("newsletter.export", "newsletter.export"),
+    instanceOnly("newsletter.export", "newsletter.instance_only"),
+  ];
 
   const tag = "admin-newsletter";
   const sec = [{ cookieAuth: [] }];

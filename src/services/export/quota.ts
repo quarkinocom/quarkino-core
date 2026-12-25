@@ -16,7 +16,7 @@ import {
   EXPORT_QUOTA_ROWS_KEY,
   getResolvedPositiveInt,
 } from "../settings/notification-settings.js";
-import { actorFromUser } from "../actor/actor.js";
+import { actorFromUser, INSTANCE_READER } from "../actor/actor.js";
 
 /**
  * How much one operator has taken out of the system lately (M56 T56.5, #379).
@@ -225,7 +225,7 @@ export async function recordExportAgainstQuota(
   await notify(
     "ops.export_quota.exceeded",
     {
-      operator: operator ? actorFromUser(operator).displayName : window.operatorId,
+      operator: operator ? actorFromUser(operator, INSTANCE_READER).displayName : window.operatorId,
       operatorId: window.operatorId,
       rows: String(status.rows),
       threshold: String(status.threshold),

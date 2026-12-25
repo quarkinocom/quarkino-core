@@ -55,3 +55,10 @@ one who holds `orders.list` reads all of it, as before. `kind` and `opsFlag` fil
 | 3   | 200    | a holder of `payments:review`, filtering by kind and by status | the matching rows              | `test/endpoint/payments/queue.test.ts`       |
 | 4   | 200 🔴 | AC16: `payments:review` alone, in an instance with a shop      | no order's payment in the list | `test/endpoint/admin/payment-review.test.ts` |
 | 5   | 403    | an operator who holds neither right                            | 403                            | both                                         |
+
+## Whose it is (#222)
+
+An operator of one organisation of several is listed that organisation's payments, with `total` and `counts` of
+those; a wallet's top-up has no organisation and is the instance's. Another organisation's order named in
+`orderId` lists nothing, as an order that never was does. `organizationId` on a row says whose it is.
+`orders.list@all_orgs` lists the payments of every order. Test: `test/integration/payment-organization.test.ts`.

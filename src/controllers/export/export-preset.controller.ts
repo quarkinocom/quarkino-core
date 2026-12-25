@@ -27,7 +27,7 @@ import {
 /** The acting admin, in the shape the preset service takes. */
 function actorFrom(request: FastifyRequest): PresetActor {
   const admin = request.adminUser!;
-  return { id: admin.id, grants: admin.grants };
+  return { id: admin.id, grants: admin.grants, organizationId: admin.organization.id };
 }
 
 export async function listExportPresets(

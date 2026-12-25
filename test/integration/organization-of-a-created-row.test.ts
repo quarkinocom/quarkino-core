@@ -14,6 +14,7 @@ vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { asAdminWithCapability } = await import("../helpers/actors.js");
+const { makePersonOf } = await import("../helpers/people.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { generateStorefrontKey } =
   await import("../../src/services/organization/storefront-key.service.js");
@@ -297,6 +298,7 @@ describe("an org-scoped row is created where it belongs (#707)", () => {
       },
     });
     const customer = await prisma.user.create({ data: { email: `c-${uid()}@x.com` } });
+    await makePersonOf(customer.id, org.id);
 
     // A member of `org` holding the desk capability THERE — not a root
     // super-admin, whose acting organisation would be root and would make the

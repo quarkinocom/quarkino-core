@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import { deleteUserIdentity } from "../../controllers/account/identity.controller.js";
 import {
   myIdentitiesResponseSchema,
@@ -13,10 +14,10 @@ export default function adminUserIdentityRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string; provider: string } }>(
     "/users/:id/identities/:provider",
     {
-      onRequest: fastify.requirePermission(
-        "users.edit",
-        "DELETE /admin/users/:id/identities/:provider",
-      ),
+      onRequest: [
+        fastify.requirePermission("users.edit", "DELETE /admin/users/:id/identities/:provider"),
+        instanceOnly("users.edit", "user.instance_only"),
+      ],
       schema: {
         tags: ["admin-users"],
         summary: "Unlink one of this account's outside identities",

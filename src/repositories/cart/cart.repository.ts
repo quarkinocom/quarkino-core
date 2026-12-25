@@ -390,6 +390,12 @@ export async function takeOrderOutOfCart(
  * checkout finds it and supersedes it under #275's rules. Before this the
  * order stayed the deleted basket's and nobody's, holding its pieces against
  * its own buyer. A paid order is not claimed: it is not a basket's to replace.
+ *
+ * The token also says who placed the order, which an email match cannot, so it
+ * makes the person the organisation's customer (`Order.customerActedAt`, #222):
+ * for the orders claimed here, and for a paid one that is this account's by
+ * now. Never for one that is nobody's yet: the address on it may be somebody
+ * else's, whose next sign-in would join it to them already marked.
  */
 export function mergeGuestIntoUser(
   guestToken: string,
@@ -502,7 +508,11 @@ export function mergeGuestIntoUser(
       for (const before of claimed) {
         const after = await tx.order.update({
           where: { id: before.id },
-          data: { userId, cartId: userCart.id },
+          data: {
+            userId,
+            cartId: userCart.id,
+            customerActedAt: before.customerActedAt ?? new Date(),
+          },
         });
         changes.push({ before, after });
       }
@@ -519,6 +529,17 @@ export function mergeGuestIntoUser(
         );
       }
     }
+
+    await tx.order.updateMany({
+      where: {
+        cartId: guest.id,
+        organizationId,
+        userId,
+        guestTokenHash: hashOpaqueToken(guestToken),
+        customerActedAt: null,
+      },
+      data: { customerActedAt: new Date() },
+    });
 
     await tx.cart.delete({ where: { id: guest.id } });
 

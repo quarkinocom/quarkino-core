@@ -1,3 +1,4 @@
+import { opensAccounts } from "../../services/authz/admin-access.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { readChangeHistory } from "../../services/history/history.service.js";
 import { AuditAction, recordAudit } from "../../services/audit/audit.service.js";
@@ -19,7 +20,11 @@ export async function getChangeHistory(
   const result = await readChangeHistory(
     request.params.targetType,
     request.params.targetId,
-    { capabilities: admin.capabilities, organizationId: admin.organization.id },
+    {
+      capabilities: admin.capabilities,
+      organizationId: admin.organization.id,
+      opensAccounts: opensAccounts(admin),
+    },
     locale,
     request.query,
   );
@@ -53,6 +58,7 @@ export async function postRestoreChange(
     {
       capabilities: admin.capabilities,
       organizationId: admin.organization.id,
+      opensAccounts: opensAccounts(admin),
       organization: admin.organization,
     },
   );
@@ -99,6 +105,7 @@ export async function postHistorySearch(
       actorId: admin.id,
       capabilities: admin.capabilities,
       organizationId: admin.organization.id,
+      opensAccounts: opensAccounts(admin),
     },
     locale,
   );

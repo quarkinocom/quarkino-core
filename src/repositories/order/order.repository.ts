@@ -143,6 +143,8 @@ export interface CreateOrderLineInput {
 export interface CreateOrderInput {
   /** The operator who opened it at the desk (F-515); null for every storefront order. */
   createdByAdminId?: string | null;
+  /** The account in `userId` places this order itself, signed in (`Order.customerActedAt`). */
+  placedByOwner?: boolean;
   /**
    * The guest's credential for this order (#862) — the SHA-256 of the
    * `cart_token` it was placed from. Null for a user order, which has an owner,
@@ -249,6 +251,7 @@ export async function createOrder(
             organizationId: input.organizationId,
             orderNumber,
             userId: input.userId ?? null,
+            customerActedAt: input.placedByOwner && input.userId ? new Date() : null,
             email: input.email,
             // 🔴 This whitelist is not a spread: a field added to
             // `CreateOrderInput` and not added HERE is dropped in silence and
@@ -740,4 +743,12 @@ export async function settledOrdersOfCustomer(userId: string, organizationId: st
     refundedMinor: row._sum.refundedCents ?? 0,
     lastPaidAt: row._max.paidAt!.toISOString(),
   }));
+}
+
+/** The account the order belongs to acted on it, signed in. The first time is kept. */
+export async function markActedOnByOwner(orderId: string, userId: string): Promise<void> {
+  await prisma.order.updateMany({
+    where: { id: orderId, userId, customerActedAt: null },
+    data: { customerActedAt: new Date() },
+  });
 }

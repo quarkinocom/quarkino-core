@@ -190,6 +190,7 @@ export async function startPayment(input: StartPaymentInput): Promise<PaymentSes
     currencyCode: payable.currencyCode,
     relatedType: kind.key,
     relatedId: input.payable.id,
+    organizationId: await kind.organizationOf(input.payable.id),
     // Whose record it is; a guest's has no account, and the actor's is then
     // nobody's either.
     userId: payable.userId ?? input.actor.userId,
@@ -233,6 +234,8 @@ export async function startPayment(input: StartPaymentInput): Promise<PaymentSes
     providerKey: provider.key,
     providerRef: started.providerRef,
     methodKey: method?.key ?? provider.key,
+    // A payment link's bearer is whoever holds the link, not the account.
+    payerUserId: input.authorised ? null : (input.actor.userId ?? null),
   });
 
   return {

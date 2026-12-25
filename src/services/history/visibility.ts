@@ -1,5 +1,8 @@
 import { prisma } from "../../database/prisma.js";
+import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { trackedModels, type TrackedType } from "./registry.js";
+
+const ACCOUNT_TYPES: ReadonlySet<string> = new Set(["user", "address", "role_assignment"]);
 
 /**
  * Which of these target ids may a caller acting in this organisation see?
@@ -19,8 +22,12 @@ import { trackedModels, type TrackedType } from "./registry.js";
 export async function visibleTargetIds(
   targetType: TrackedType,
   ids: readonly string[],
-  organizationId: string,
+  reader: { organizationId: string; opensAccounts?: boolean },
 ): Promise<string[]> {
+  const { organizationId, opensAccounts = organizationId === ROOT_ORGANIZATION_ID } = reader;
+  // What was changed of an account, its address book and its roles is the
+  // instance's to read, as the account is (#222).
+  if (ACCOUNT_TYPES.has(targetType) && !opensAccounts) return [];
   if (ids.length === 0) return [];
   switch (targetType) {
     case "user": {

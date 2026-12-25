@@ -308,6 +308,13 @@
       "match": ["/admin/layout-templates"]
     },
     {
+      "id": "people",
+      "phase": 6,
+      "title": "People of the organisation",
+      "navigation": "people.people",
+      "match": ["/admin/people"]
+    },
+    {
       "id": "users",
       "phase": 6,
       "title": "Users",

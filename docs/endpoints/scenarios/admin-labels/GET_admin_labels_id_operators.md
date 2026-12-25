@@ -34,13 +34,14 @@ bearing and a reordering would look harmless in a diff.
 
 ## Scenarios
 
-| #   | Given / When                                                         | Then                                                              | Class              |
-| --- | -------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------ |
-| S1  | a label restricted to one operator                                   | 200 `{ userIds: [id] }` — and the body contains no `@`            | happy · pii        |
-| S2  | a label nobody has touched                                           | 200 with an empty array, meaning every operator holding the gate  | happy              |
-| S3  | the restricted operator has a first name, a last name and an address | 200; none of the three appears anywhere in the response **bytes** | pii                |
-| S4  | a label id that never existed                                        | 404 in the standard envelope                                      | notfound           |
-| S5  | a guest, then an operator without `content:manage`                   | 401, then 403                                                     | unauth · forbidden |
+| #   | Given / When                                                                   | Then                                                                                          | Class              |
+| --- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | ------------------ |
+| S1  | a label restricted to one operator                                             | 200 `{ userIds: [id] }` — and the body contains no `@`                                        | happy · pii        |
+| S2  | a label nobody has touched                                                     | 200 with an empty array, meaning every operator holding the gate                              | happy              |
+| S3  | the restricted operator has a first name, a last name and an address           | 200; none of the three appears anywhere in the response **bytes**                             | pii                |
+| S4  | a label id that never existed                                                  | 404 in the standard envelope                                                                  | notfound           |
+| S5  | a guest, then an operator without `content:manage`                             | 401, then 403                                                                                 | unauth · forbidden |
+| S6  | an operator of one organisation of several, with `content:manage` there (#222) | 403 `label.operators_instance_only`, and no id: the list names every organisation's operators | forbidden          |
 
 **Not applicable.** `validation` — the only input is a path id, and an unknown one is S4. `round-trip`,
 `conflict` — it is a read. `ownership` — the grants are instance-wide, and who may read them is the

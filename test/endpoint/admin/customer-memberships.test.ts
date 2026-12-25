@@ -294,8 +294,9 @@ describe("🔒 a plan is granted only from its own organisation", () => {
       data: { key: "other-tenant", name: "Another tenant" },
     });
     const outsider = await asOperatorIn(app, other, ["subscriptions:manage"]);
+    // The person did nothing there, so there is nobody to list for (#222).
     const listed = await app.inject({ method: "GET", url: base(), headers: outsider.headers });
-    expect(listed.json()).toEqual({ subscriptions: [] });
+    expect(expectError(listed, 404, "NOT_FOUND").key).toBe("user.not_found");
     const revoked = await app.inject({
       method: "POST",
       url: `${base()}/${granted}/revoke`,

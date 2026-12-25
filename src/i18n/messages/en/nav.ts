@@ -3,6 +3,7 @@ export const enNav: Readonly<Record<string, string>> = {
   "nav.group.overview": "Overview",
   "nav.item.overview_dashboard": "Dashboard",
   "nav.group.people": "People",
+  "nav.item.people_people": "People",
   "nav.item.people_users": "Users",
   "nav.item.people_roles": "Roles",
   "nav.item.people_organizations": "Organisations",

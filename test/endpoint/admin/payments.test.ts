@@ -132,6 +132,7 @@ const claimFor = async (orderId: string, key: string) => {
     data: { paymentIntentId: `pi_${key}`, paymentProviderKey: "offline" },
   });
   const tx = await createPaymentTransaction({
+    organizationId: (await orderRow(orderId)).organizationId,
     providerKey: "offline",
     amountMinor: 10000,
     currencyCode: "EUR",

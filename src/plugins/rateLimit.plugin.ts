@@ -119,6 +119,11 @@ export default fp(async function rateLimitPlugin(fastify: FastifyInstance) {
    * hide inside a busy address.
    */
   fastify.addHook("onRoute", function (routeOptions) {
+    // The library adds its limiter to the array a route names. Routes that share
+    // one (a guard of two steps, kept in a const) would each run the limiters of
+    // all the others, so every route gets a list of its own.
+    if (Array.isArray(routeOptions.onRequest)) routeOptions.onRequest = [...routeOptions.onRequest];
+
     const schema = routeOptions.schema as Record<string, unknown> | undefined;
     // A route may register several methods at once; each is its own endpoint in
     // the spec, and they can land in different tiers — GET and POST on one url

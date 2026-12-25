@@ -137,6 +137,8 @@ export const enHistory: Readonly<Record<string, string>> = {
   "label.not_yours_to_use":
     "The label “{key}” is restricted to particular operators, and you are not one of them.",
   "label.unknown_operator": "One of those accounts is not an administrator.",
+  "label.operators_instance_only":
+    "Who may use a label is decided for the whole instance. Act in the instance's own organisation to see or change it.",
   "label.not_found": "That label does not exist.",
   "label.owner_not_found": "That record does not exist.",
   "label.parent_not_found": "The parent label does not exist.",

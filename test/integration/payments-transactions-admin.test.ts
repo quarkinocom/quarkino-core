@@ -45,12 +45,14 @@ describe("admin transactions grid (T29.25d)", () => {
   /** Three transactions: a PENDING stripe one, a CONFIRMED and a FAILED offline. */
   async function seedLedger() {
     const stripe = await repo.createPaymentTransaction({
+      organizationId: null,
       providerKey: "stripe",
       amountMinor: 10000,
       currencyCode: "EUR",
       idempotencyKey: "t-stripe",
     });
     const confirmed = await repo.createPaymentTransaction({
+      organizationId: null,
       providerKey: "offline",
       amountMinor: 50000,
       currencyCode: "EUR",
@@ -58,6 +60,7 @@ describe("admin transactions grid (T29.25d)", () => {
     });
     await repo.settlePaymentTransaction(confirmed.id, "CONFIRMED");
     const failed = await repo.createPaymentTransaction({
+      organizationId: null,
       providerKey: "offline",
       amountMinor: 30000,
       currencyCode: "EUR",

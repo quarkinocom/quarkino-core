@@ -227,6 +227,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/orders": 40,
   // M81 T81.8: + the read of a receipt, for the operator who may review the payment.
   "/admin/payments": 10,
+  // #222: the people of the acting organisation, and one of them.
+  "/admin/people": 2,
   "/admin/profile-fields": 6,
   // M81 T81.4: the operator's view of the live connections.
   "/admin/realtime": 1,
@@ -392,7 +394,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #20 D14: + the system's messages (four).
   // #222: + the two of a broadcast, and the kinds a caller may translate.
   // + the step-up's phone code.
-  kernel: 411,
+  kernel: 413,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

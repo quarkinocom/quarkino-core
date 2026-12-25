@@ -64,6 +64,8 @@
   "02-people": {
     "title": "People and profiles",
     "operations": [
+      "GET /admin/people/",
+      "GET /admin/people/{id}",
       "GET /admin/privacy/requests",
       "GET /admin/profile-fields/",
       "POST /admin/profile-fields/",

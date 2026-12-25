@@ -376,6 +376,10 @@ export default fp(async function swaggerPlugin(
             "visibility toggles under the `ugc:manage` capability.",
         },
         {
+          name: "admin-people",
+          description: "The people of the organisation an operator is acting in",
+        },
+        {
           name: "admin-users",
           description:
             "Back-office user management: list, view, edit, activate/deactivate, delete.",

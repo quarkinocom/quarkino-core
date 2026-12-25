@@ -145,6 +145,7 @@ describe("returning from a redirect gateway (T62.4)", () => {
     });
     const order = checkout.json().order as { id: string; totalCents: number };
     const txn = await createPaymentTransaction({
+      organizationId: "org_root",
       providerKey: "zarinpal",
       amountMinor: order.totalCents,
       currencyCode: "EUR",

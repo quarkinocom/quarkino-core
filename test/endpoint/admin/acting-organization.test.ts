@@ -53,7 +53,8 @@ beforeEach(async () => {
 /** A gated read: `content:manage` grants it, and nothing else does. */
 const ENTRIES = "/admin/entries?page=1&pageSize=1";
 /** A gated read behind a DIFFERENT capability, so the two contexts are told apart. */
-const USERS = "/admin/users?page=1&pageSize=1";
+/** The people of the acting organisation; the accounts behind them are the instance's (#222). */
+const PEOPLE = "/admin/people?page=1&pageSize=1";
 
 interface Me {
   capabilities: string[];
@@ -130,13 +131,13 @@ describe("acting-organisation resolution (M33 T33.4b)", () => {
       await join(actor.id, a.id, { capabilities: ["content:manage"] });
       await join(actor.id, b.id, { capabilities: ["users:manage"] });
 
-      // Editor in alpha: may list entries, may not list users.
+      // Editor in alpha: may list entries, may not list people.
       expect((await get(ENTRIES, actor.cookie, "alpha")).statusCode).toBe(200);
-      expect((await get(USERS, actor.cookie, "alpha")).statusCode).toBe(403);
+      expect((await get(PEOPLE, actor.cookie, "alpha")).statusCode).toBe(403);
 
       // People-admin in beta: exactly the other way round, with no re-login in
       // between — the same signed cookie was used for all four requests.
-      expect((await get(USERS, actor.cookie, "beta")).statusCode).toBe(200);
+      expect((await get(PEOPLE, actor.cookie, "beta")).statusCode).toBe(200);
       expect((await get(ENTRIES, actor.cookie, "beta")).statusCode).toBe(403);
     });
 

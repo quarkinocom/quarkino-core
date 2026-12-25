@@ -8,6 +8,9 @@ Somebody calls or stands at the counter and wants to buy. The operator finds the
 - Switch `checkout`. For a buyer with no account, the guest checkout setting must be on.
 - Setting `order_draft_ttl_hours`: 72 by default, 1 to 720.
 - Look-ups are limited: pieces 60, customers 30, addresses 60 a minute.
+- **An operator of one organisation** works with its own people: `userId` of anybody else is 404 `order_desk.customer_not_found`.
+  A draft for one of them takes the email that organisation's records hold, or the one typed, never the account's own. A tax
+  profile is refused with 403 `user.instance_only`. A draft makes nobody theirs.
 
 ## The map
 
@@ -36,8 +39,8 @@ flowchart TD
 
 **Where they are.** "New order" on the desk. Two empty search boxes.
 
-1. They type the beginning of an email → `GET /admin/orders/drafts/lookup/customers?q=…` → at most 20 people, found across the **whole instance**, with their order count and total counted in the operator's own organisation. The text of the search is written to the audit log.
-2. They pick one → `GET /admin/orders/drafts/lookup/customers/{userId}/addresses` → that person's address book. The page keeps one for later; the draft is not given an address yet.
+1. They type the beginning of an email → `GET /admin/orders/drafts/lookup/customers?q=…` → at most 20 people, with their order count and total counted in the operator's own organisation. The text of the search is written to the audit log. An operator who speaks for the instance finds every account; one of an organisation finds [its own people](../02-people/people-of-an-organisation.md), by the contact details its own records hold.
+2. They pick one → `GET /admin/orders/drafts/lookup/customers/{userId}/addresses` → that person's address book; to an operator of one organisation, the addresses on its own orders for them. The page keeps one for later; the draft is not given an address yet.
 3. They type a reference → `GET /admin/orders/drafts/lookup/pieces?q=…` → up to 20 products of the organisation, with price, availability and, where it is held, one hold with what kind of holder has it.
 4. "Open" → `POST /admin/orders/drafts` `{userId, lines: [{productEntryId, productUnitId?, quantity}]}`, with an optional `Idempotency-Key` → 201 with the draft, its version and its `expiresAt`. The prices are the customer's own (a price group's, if they are in one), as at every later read.
 
@@ -84,13 +87,14 @@ flowchart TD
 
 **If, and else.**
 
-| What is different  | Answer                                                           | What the person sees                           | What next                             |
-| ------------------ | ---------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------- |
-| Email already used | 409 `order_desk.customer_exists` with that person's id and email | "Already a customer" with a button to use them | One click                             |
-| Phone already used | 409 `account.phone_in_use`                                       | —                                              | Leave it out                          |
-| VAT id wrong       | The tax profile's own refusal, **after** the account was made    | An error, yet the customer exists              | Use the same email: 409 gives the id  |
-| Second click       | 409 `order_desk.customer_exists`                                 | —                                              | Treat as success                      |
-| Email typed wrong  | 201                                                              | The stranger at that address gets the mail     | Correct the account; the mail is sent |
+| What is different                                              | Answer                                                                                 | What the person sees                       | What next                                                                                                      |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Email already used                                             | 409 `order_desk.customer_exists`, naming the email; no id                              | "Already a customer"                       | Search for them (J1)                                                                                           |
+| Email already used, and the operator acts for one organisation | 409 `order_desk.address_has_account`. Audited; the 31st new customer in an hour is 429 | "This address has an account", and no more | Make the draft out to the email: `{email}` and no `userId`. The first sale joins the account by the usual ways |
+| Phone already used                                             | 409 `account.phone_in_use`                                                             | —                                          | Leave it out                                                                                                   |
+| VAT id wrong                                                   | The tax profile's own refusal, **after** the account was made                          | An error, yet the customer exists          | Search for them, then correct the profile                                                                      |
+| Second click                                                   | 409 `order_desk.customer_exists`                                                       | —                                          | Treat as success                                                                                               |
+| Email typed wrong                                              | 201                                                                                    | The stranger at that address gets the mail | Correct the account; the mail is sent                                                                          |
 
 **What else changes.** Audit `UserCreate`, source `order_desk`; two mails. **Order and time.** Two desks with one email: the unique column decides, one 201. **Can it be taken back.** Not here; a customer is erased in 02-people.
 

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { instanceOnly } from "../../plugins/instance-guard.js";
 import {
   deleteBroadcastById,
   getBroadcastById,
@@ -61,7 +62,10 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
   fastify.get<{ Querystring: ListQueryInput & { status?: string } }>(
     "/",
     {
-      onRequest: fastify.requirePermission("broadcasts.list", "GET /admin/broadcasts"),
+      onRequest: [
+        fastify.requirePermission("broadcasts.list", "GET /admin/broadcasts"),
+        instanceOnly("broadcasts.list", "broadcast.instance_only"),
+      ],
       config: {
         listCounts: {
           drafts: { status: "DRAFT" },
@@ -96,7 +100,10 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
   fastify.post<{ Body: BroadcastInput }>(
     "/",
     {
-      onRequest: fastify.requirePermission("broadcasts.create", "POST /admin/broadcasts"),
+      onRequest: [
+        fastify.requirePermission("broadcasts.create", "POST /admin/broadcasts"),
+        instanceOnly("broadcasts.create", "broadcast.instance_only"),
+      ],
       schema: {
         tags: [tag],
         summary: "Create a draft broadcast",
@@ -125,7 +132,10 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string } }>(
     "/:id",
     {
-      onRequest: fastify.requirePermission("broadcasts.view", "GET /admin/broadcasts/:id"),
+      onRequest: [
+        fastify.requirePermission("broadcasts.view", "GET /admin/broadcasts/:id"),
+        instanceOnly("broadcasts.view", "broadcast.instance_only"),
+      ],
       schema: {
         tags: [tag],
         summary: "Read a broadcast and its counts",
@@ -152,7 +162,10 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string }; Querystring: { locale?: string } }>(
     "/:id/message",
     {
-      onRequest: fastify.requirePermission("broadcasts.view", "GET /admin/broadcasts/:id/message"),
+      onRequest: [
+        fastify.requirePermission("broadcasts.view", "GET /admin/broadcasts/:id/message"),
+        instanceOnly("broadcasts.view", "broadcast.instance_only"),
+      ],
       schema: {
         tags: [tag],
         summary: "Read a broadcast's message as a recipient would get it",
@@ -184,7 +197,10 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
   fastify.patch<{ Params: { id: string }; Body: BroadcastPatch }>(
     "/:id",
     {
-      onRequest: fastify.requirePermission("broadcasts.edit", "PATCH /admin/broadcasts/:id"),
+      onRequest: [
+        fastify.requirePermission("broadcasts.edit", "PATCH /admin/broadcasts/:id"),
+        instanceOnly("broadcasts.edit", "broadcast.instance_only"),
+      ],
       schema: {
         tags: [tag],
         summary: "Change a draft broadcast",
@@ -214,7 +230,10 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
   fastify.delete<{ Params: { id: string } }>(
     "/:id",
     {
-      onRequest: fastify.requirePermission("broadcasts.edit", "DELETE /admin/broadcasts/:id"),
+      onRequest: [
+        fastify.requirePermission("broadcasts.edit", "DELETE /admin/broadcasts/:id"),
+        instanceOnly("broadcasts.edit", "broadcast.instance_only"),
+      ],
       schema: {
         tags: [tag],
         summary: "Delete a draft",
@@ -242,7 +261,10 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string }; Body: { locale?: string } | undefined }>(
     "/:id/preview",
     {
-      onRequest: fastify.requirePermission("broadcasts.edit", "POST /admin/broadcasts/:id/preview"),
+      onRequest: [
+        fastify.requirePermission("broadcasts.edit", "POST /admin/broadcasts/:id/preview"),
+        instanceOnly("broadcasts.edit", "broadcast.instance_only"),
+      ],
       schema: {
         tags: [tag],
         summary: "Send a draft to yourself, and read what sending it would cost",
@@ -316,10 +338,10 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
   fastify.post<{ Params: { id: string } }>(
     "/:id/cancel",
     {
-      onRequest: fastify.requirePermission(
-        "broadcasts.process",
-        "POST /admin/broadcasts/:id/cancel",
-      ),
+      onRequest: [
+        fastify.requirePermission("broadcasts.process", "POST /admin/broadcasts/:id/cancel"),
+        instanceOnly("broadcasts.process", "broadcast.instance_only"),
+      ],
       schema: {
         tags: [tag],
         summary: "Stop a broadcast that has not finished",
@@ -348,10 +370,10 @@ export default function adminBroadcastRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string }; Querystring: BroadcastDeliveriesQuery }>(
     "/:id/deliveries",
     {
-      onRequest: fastify.requirePermission(
-        "broadcasts.view",
-        "GET /admin/broadcasts/:id/deliveries",
-      ),
+      onRequest: [
+        fastify.requirePermission("broadcasts.view", "GET /admin/broadcasts/:id/deliveries"),
+        instanceOnly("broadcasts.view", "broadcast.instance_only"),
+      ],
       schema: {
         tags: [tag],
         summary: "List a broadcast's failures (by cursor)",

@@ -32,3 +32,9 @@ render "configured" beside a field without a reveal path existing at all.
 | 2   | 200 🔴 | no credential reaches the detail | asserted by the shared walk       |
 | 3   | 404    | an id that does not exist        | 404                               |
 | 4   | 401    | no cookie                        | 401                               |
+
+## Whose it is (#222)
+
+The ways to pay are the instance's, with the gateway's account behind them. An operator of one organisation of
+several, holding the permission there, gets 403 `payment.methods_instance_only`. Test:
+`test/endpoint/admin/payment-review.test.ts`.

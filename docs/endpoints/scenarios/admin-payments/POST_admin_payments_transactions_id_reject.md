@@ -95,3 +95,9 @@ The same per-payment decision as the confirm. Two things differ by kind:
 | 10  | 422    | no reason, or one longer than 300 characters            | 422; nothing refused                                         | `test/endpoint/payments/queue.test.ts`       |
 | 11  | 409    | a confirmed payment                                     | 409                                                          | `test/endpoint/payments/queue.test.ts`       |
 | 12  | 403 🔴 | AC16: each desk on the other's payment, both directions | 403; both stay `CLAIMED`                                     | `test/endpoint/admin/payment-review.test.ts` |
+
+## Whose it is (#222)
+
+A payment of another organisation, or of none (a wallet's top-up) for an operator of one organisation, is 404
+`payment.transaction_not_found`, as an id that never was is, and nothing is written. Tests:
+`test/endpoint/admin/payment-review.test.ts` and `test/endpoint/_meta/other-organisation-walk.test.ts`.

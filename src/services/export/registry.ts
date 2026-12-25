@@ -1,3 +1,4 @@
+import { grantsSpeakForTheInstance } from "../authz/admin-access.js";
 import { composedMap } from "../../modules/composed.js";
 import { permissionGranted } from "../authz/catalog.js";
 import { columnIsPersonal } from "./personal-columns.js";
@@ -62,15 +63,32 @@ export function allExporters(): ExporterDefinition[] {
   return [...REGISTRY.values()];
 }
 
+/** Who asks for a file, as far as offering it goes. */
+export interface TransferCaller {
+  grants: readonly string[];
+  organizationId: string;
+}
+
+/** Whether a caller may run an exporter or an importer: the one answer both registries give. */
+export function mayTransfer(
+  { grants, organizationId }: TransferCaller,
+  def: { permission: string; instanceOnly?: true },
+): boolean {
+  return (
+    permissionGranted(grants, def.permission) &&
+    (!def.instanceOnly || grantsSpeakForTheInstance({ grants, organizationId }, def.permission))
+  );
+}
+
 /**
- * May this grant set run this exporter at all?
+ * May this caller run this exporter at all?
  *
  * The list endpoint and the run path ask this same question, so an exporter
  * visible in the catalog is one the caller can actually run — a list that
  * showed more than that would be a menu of refusals.
  */
-export function mayExport(grants: Iterable<string>, def: ExporterDefinition): boolean {
-  return permissionGranted(grants, def.permission);
+export function mayExport(caller: TransferCaller, def: ExporterDefinition): boolean {
+  return mayTransfer(caller, def);
 }
 
 /**
@@ -86,10 +104,10 @@ export function mayExportPersonal(grants: Iterable<string>, def: ExporterDefinit
 }
 
 /** The exporters this grant set may run, as the panel needs them. */
-export function exporterCatalog(grants: Iterable<string>, locale: string): ExporterCatalogItem[] {
-  const held = [...grants];
+export function exporterCatalog(caller: TransferCaller, locale: string): ExporterCatalogItem[] {
+  const held = [...caller.grants];
   return allExporters()
-    .filter((def) => mayExport(held, def))
+    .filter((def) => mayExport(caller, def))
     .map((def) => ({
       key: def.key,
       ...transferText(def, locale),
