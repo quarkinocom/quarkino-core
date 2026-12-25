@@ -194,9 +194,12 @@ export async function deleteCaseDocumentForUser(actor: DocActor, caseId: string,
    * audit entry carries the reason, so "the bytes are still there" is a fact
    * somebody can find rather than one they have to discover.
    */
+  // `owner`: the customer took their own file back, so the media layer's
+  // entry does not name it ("passport-front.jpg" is the document they meant
+  // to remove).
   let assetRetained = false;
   try {
-    await deleteMedia(doc.assetId);
+    await deleteMedia(doc.assetId, undefined, { cause: "owner" });
   } catch (error) {
     if (!(error instanceof ConflictError)) throw error;
     assetRetained = true;

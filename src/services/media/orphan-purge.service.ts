@@ -119,7 +119,11 @@ export async function runOrphanPurge(now: Date = new Date()): Promise<OrphanPurg
 
   for (const asset of doomed) {
     try {
-      await deleteMedia(asset.id, undefined, { actorId: null, reason: ORPHAN_PURGE_REASON });
+      await deleteMedia(asset.id, undefined, {
+        actorId: null,
+        reason: ORPHAN_PURGE_REASON,
+        cause: "purge",
+      });
       report.purged += 1;
     } catch (err) {
       if (err instanceof ConflictError) {

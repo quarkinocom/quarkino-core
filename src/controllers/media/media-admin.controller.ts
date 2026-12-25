@@ -215,6 +215,7 @@ export async function deleteMediaById(
   await deleteMedia(request.params.id, undefined, {
     force: request.query.force === true,
     actorId: request.user?.userId,
+    cause: "operator",
   });
   return reply.code(204).send();
 }

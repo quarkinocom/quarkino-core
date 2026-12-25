@@ -55,7 +55,7 @@ async function purgeBatches(
     if (ids.length === 0) break;
     const batch = await deleteConversationsWithFiles(ids, rule);
     deleted.push(...batch.deleted);
-    await removeHelpdeskFiles(batch.assetIds, reason);
+    await removeHelpdeskFiles(batch.assetIds, reason, "purge");
     // A batch the transaction spared entirely is not read again: the rule
     // that spared it is the one the next read applies.
     if (ids.length < BATCH || batch.deleted.length === 0) break;

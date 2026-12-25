@@ -130,7 +130,11 @@ and does not keep these.
 
 **What else changes.** Pages and menus with it are dropped from the cache, at once. Every deletion is
 audited: `media.deleted`, or `media.force_deleted` when it was forced over usages, with `forced`, the
-number of usages and the file's name (and `reason: orphan_purge` when the daily purge did it). A video
+number of usages and `cause`. An operator's delete, here or in a batch, is `cause: "operator"` and
+keeps the file's name. A deletion the system makes (`purge` for the daily orphan purge, with
+`reason: orphan_purge`, and for a retention purge; `redaction`, `erasure`, or `owner` when a
+person takes their own file back) keeps the file's type and size and never its name, so the name
+does not outlive an erasure in the log. Entries written before this kept the name. A video
 whose poster it was loses the poster.
 
 **Order and time.** Attaching it at the same moment may slip through between the check and the deletion
@@ -166,7 +170,8 @@ through the ordinary deletion, each with its audit row (`reason: orphan_purge`)
 
 1. Works well: deletion asks the same relations as the report, the report says how sure it is. Checked.
 2. **Fixed (F-406):** every deletion writes an audit row, `media.deleted`, or `media.force_deleted` when
-   forced over usages, with `forced` and the file's name (`src/services/media/media.service.ts`
+   forced over usages, with `forced` and `cause`; the file's name only when an operator deleted it
+   (`cause: "operator"`), its type and size otherwise (`src/services/media/media.service.ts`
    `deleteMedia`).
 3. **Fixed (F-407):** the text references are one more source of the usages, read in the file's own
    organisation and outside the trash, so the one refusal (`attachment.asset_still_attached`) counts what

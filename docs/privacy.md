@@ -152,6 +152,15 @@ uploaded for it; an erasure takes the files the person sent; an organisation's d
 its helpdesk files, keeping an object another organisation's asset holds the same bytes of. With
 the rows gone, the orphan report counts none of them.
 
+The audit log is retained, so a deletion must not leave the file's name in it. The media layer's
+`media.deleted` entry says why it was written (`cause`): only an operator's own delete from the
+media library (`operator`) keeps the file's name. A redaction (`redaction`), a purge (`purge`, the
+helpdesk's retention and backstop and the media orphan purge alike), an erasure (`erasure`) and a
+person taking their own file back (`owner`, a pending case document) keep the asset's id, its type
+and its size, never its name; so does a deletion that names no cause. Entries written before this
+change are not rewritten. An organisation's delete removes its helpdesk files' rows directly and
+writes no `media.deleted` entry.
+
 The live chat's tables (#183) follow the conversation. A **chat session** is kept with it and loses
 the page the chat started on; who served it is an operator who acted, and stays. A **widget
 visitor** linked to an account is that account's: in its copy (`supportVisitors`, never its token
