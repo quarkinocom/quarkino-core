@@ -5,6 +5,7 @@ import type { FastifyInstance } from "fastify";
 import { Ajv } from "ajv";
 import { composeFirstParty } from "../helpers/composition.js";
 import { useLocalMedia } from "../helpers/local-media.js";
+import { makeQueueMocks } from "../helpers/queue-mocks.js";
 
 /**
  * A demo instance somebody can open (M62b T62.6, #28).
@@ -22,27 +23,61 @@ import { useLocalMedia } from "../helpers/local-media.js";
  * a stale exemption is a screen nobody is checking that everybody believes is
  * checked.
  */
-const mockQueues = vi.hoisted(() => ({
-  transactionalEmailQueue: { add: vi.fn() },
-  revalidationQueue: { add: vi.fn() },
-}));
+// Every queue, since the helpdesk's services enqueue routing, notices and
+// scans. Redis itself is the worker's real one: the helpdesk keeps presence,
+// limits and its live events there, and the sweeps below read them.
+const mockQueues = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("../../src/lib/queue/queues.js", () => mockQueues);
+Object.assign(mockQueues, makeQueueMocks());
 
 const mockNotify = vi.hoisted(() => ({ notify: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 
-const fakeRedis = await vi.hoisted(async () =>
-  (await import("../helpers/redis-double.js")).makeRedisDouble(),
-);
-vi.mock("../../src/lib/queue/connection.js", () => ({
-  createRedisConnection: () => fakeRedis.client,
-}));
-
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { asAdmin } = await import("../helpers/actors.js");
-const { seedDemoInstance, DEMO_ADMIN_EMAIL, measureOccupancy } =
+const { seedDemoInstance, DEMO_ADMIN_EMAIL, DEMO_MODULES, DEMO_RECIPES, measureOccupancy } =
   await import("../../scripts/dummy/demo.js");
+const { seedDemoContent } = await import("../../scripts/dummy/demo-content.js");
+const { seedDemoHelpdesk, DEMO_ACCOUNT_WIDGET_NAME } =
+  await import("../../scripts/dummy/demo-helpdesk.js");
+const { presenceStore } = await import("../../src/services/helpdesk/routing/presence.service.js");
+const { runChatOfflineSweep } = await import("../../src/services/helpdesk/chat/offline.service.js");
+const { runChatIdleSweep } =
+  await import("../../src/services/helpdesk/chat/lifecycle/idle.service.js");
+const { runAutoClose, runPendingAutoSolve } =
+  await import("../../src/services/helpdesk/ticket/auto-status.service.js");
+const { runHelpdeskRetention } = await import("../../src/services/helpdesk/lifecycle/retention.js");
+const { runRouteJob } = await import("../../src/services/helpdesk/routing/routing.service.js");
+const { runDepartedSweep } =
+  await import("../../src/services/helpdesk/routing/departed.service.js");
+const { purgeJobs, runPurgeJob } = await import("../../src/services/retention/registry.js");
+const { HELPDESK_MESSAGE_OWNER_TYPE } =
+  await import("../../src/services/media/attachments/groups.js");
+const { defaultModuleIds, resolveModuleSelection } = await import("../../src/modules/selection.js");
+const { helpdeskFeatures } = await import("../../src/services/helpdesk/features.js");
+const { PROFILES } = await import("../../src/cli/install.js");
+const { loadFirstPartyRecipe } = await import("../../src/recipes/first-party.js");
+const { installInstance } = await import("../../src/data/install.js");
+const { isFeatureEnabled } = await import("../../src/services/features/feature-state.js");
+const { operatorScopeIn } = await import("../../src/services/helpdesk/core/operator-scope.js");
+const { countConversations } =
+  await import("../../src/services/helpdesk/core/conversation.service.js");
+const { listCannedRepliesFor } =
+  await import("../../src/services/helpdesk/canned/canned-reply.service.js");
+const { resolveScopedCapabilities } =
+  await import("../../src/services/authz/capability-resolver.js");
+const { scopedPermissionsFor } = await import("../../src/services/authz/permission-resolver.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
+
+/**
+ * The worker's own Redis database, emptied before each seed: the seed starts
+ * visitors and opens chats from fixed addresses, and their limits (twenty
+ * chats an hour from one address) count across runs of this file.
+ */
+async function freshRedis(): Promise<void> {
+  await presenceStore()!.flushdb();
+}
 const { isReservedEmail } = await import("../../scripts/dummy/plan.js");
 const { TYPE_KEY_PATTERN } = await import("../../src/models/content/type-key.js");
 const { widgetConfigSchema } = await import("../../src/models/helpdesk/widget-config.schemas.js");
@@ -240,24 +275,6 @@ const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
     "what a messenger posted. The `chat_bots` module runs only where an instance names it, and a " +
     "demo does not: a bot is a token, and a demo that shipped one would hand it to everybody.",
 
-  "/admin/helpdesk/conversations":
-    "an organisation's support conversations. The `helpdesk` module runs only where an instance " +
-    "names it, and a demo does not: its desk is opt-in, and a conversation is a person's message.",
-  "/admin/helpdesk/canned-replies":
-    "an organisation's canned replies (#182 C11). The same `helpdesk` module, which a demo does " +
-    "not run: with no desk there is no route, and no reply could be seeded that anybody could open.",
-  "/admin/helpdesk/widgets":
-    "an organisation's chat widgets (#183 D2). The same `helpdesk` module, which this demo app " +
-    "does not run, so the route is not here. The demo still seeds one widget (`seedChatWidget`, " +
-    "asserted below), so an instance that runs the module on the demo's data lists it.",
-  "/admin/helpdesk/bans":
-    "the visitors and addresses an organisation banned (#183 D9). The same `helpdesk` module, " +
-    "not run here; and with it run the list would still be empty, on purpose: a ban answers a " +
-    "real visitor's misconduct, and a demo that showed one would teach operators to ban by default.",
-  "/admin/helpdesk/operators":
-    "who may take a conversation (#183). The same `helpdesk` module, not run here; with it run, " +
-    "the list is the organisation's operators who hold `helpdesk:work` there.",
-
   // --- the feature is off -------------------------------------------------
   "/admin/wallet/top-up-products/":
     "404, because the `wallet` feature is off by default and a disabled feature hides its own " +
@@ -338,10 +355,11 @@ describe("the demo instance (T62.6)", () => {
 
   beforeAll(async () => {
     await resetDatabase();
-    fakeRedis.store.clear();
+    await freshRedis();
     const result = await seedDemoInstance(prisma, { seed: 42, locale: "en" });
     adminPassword = result.adminPassword;
-    app = await buildApp();
+    // The modules the demo runs, the helpdesk with them (`DEMO_MODULES`).
+    app = await buildApp({ modules: DEMO_MODULES });
     await app.ready();
     cookie = (await asAdmin(app)).cookie;
   }, 180_000);
@@ -475,14 +493,7 @@ describe("the demo instance (T62.6)", () => {
     }
 
     // Every other surface was asked.
-    expect(notServed).toEqual([
-      "/admin/chat-bots/updates",
-      "/admin/helpdesk/bans",
-      "/admin/helpdesk/canned-replies",
-      "/admin/helpdesk/conversations",
-      "/admin/helpdesk/operators",
-      "/admin/helpdesk/widgets",
-    ]);
+    expect(notServed).toEqual(["/admin/chat-bots/updates"]);
     expect(
       empty,
       `these admin surfaces have nothing to show in a demo. Seed them, or add them to\n` +
@@ -496,29 +507,282 @@ describe("the demo instance (T62.6)", () => {
     ).toEqual([]);
   }, 120_000);
 
-  it("seeds one chat widget a desk can show: the shop's site, its teams, a pre-chat form", async () => {
-    const widgets = await prisma.helpdeskWidget.findMany();
-    expect(widgets).toHaveLength(1);
-    const [w] = widgets;
-    expect(w!.isActive && w!.revokedAt === null, "the demo widget must be usable").toBe(true);
-    // The two teams the demo seeds, by id, in their order.
+  it("seeds two chat widgets a desk can show: the shop's site and its signed-in area", async () => {
+    const widgets = await prisma.helpdeskWidget.findMany({ orderBy: { createdAt: "asc" } });
+    expect(widgets.map((w) => [w.name, w.identityMode, w.offlineMode])).toEqual([
+      ["Shop site", "anonymous", "ticket"],
+      [DEMO_ACCOUNT_WIDGET_NAME, "jwt", "queued_chat"],
+    ]);
     const teams = await prisma.department.findMany({
-      where: { organizationId: w!.organizationId, key: { in: ["sales", "support"] } },
+      where: { organizationId: widgets[0]!.organizationId, key: { in: ["sales", "support"] } },
       orderBy: { sortOrder: "asc" },
       select: { id: true },
     });
     expect(teams).toHaveLength(2);
-    expect(w!.departmentIds).toEqual(teams.map((t) => t.id));
-    // On a reserved domain only (AC4): a demo embeds on no real site.
-    expect(w!.allowedOrigins.length).toBeGreaterThan(0);
-    for (const origin of w!.allowedOrigins) expect(new URL(origin).hostname).toMatch(/\.example$/);
-    // The config the admin route would have admitted, closed schema and all.
+    // The shop's widget offers both teams, in their order; the account area sells.
+    expect(widgets[0]!.departmentIds).toEqual(teams.map((t) => t.id));
+    expect(widgets[1]!.departmentIds).toEqual([teams[0]!.id]);
     const validate = new Ajv({ allErrors: true, strict: false }).compile(widgetConfigSchema);
-    expect(validate(w!.config), JSON.stringify(validate.errors)).toBe(true);
-    const fields = (w!.config as { preChat?: { fields?: { type: string }[] } }).preChat?.fields;
+    for (const w of widgets) {
+      expect(w.isActive && w.revokedAt === null, `${w.name} must be usable`).toBe(true);
+      // On a reserved domain only (AC4): a demo embeds on no real site.
+      expect(w.allowedOrigins.length).toBeGreaterThan(0);
+      for (const origin of w.allowedOrigins) expect(new URL(origin).hostname).toMatch(/\.example$/);
+      // The config the admin route would have admitted, closed schema and all.
+      expect(validate(w.config), JSON.stringify(validate.errors)).toBe(true);
+    }
+    const fields = (widgets[0]!.config as { preChat?: { fields?: { type: string }[] } }).preChat
+      ?.fields;
     expect(fields?.map((f) => f.type)).toContain("department");
-    expect(await prisma.helpdeskBan.count(), "a demo seeds no ban").toBe(0);
+    // The `jwt` widget has a signing secret, sealed; the seed kept no copy.
+    expect(widgets[1]!.jwtSecret).not.toBeNull();
   });
+
+  /** Every row the helpdesk seed writes, in a form two moments can be compared by. */
+  async function helpdeskState(): Promise<string> {
+    const [conversations, tickets, sessions, visitors, bans, links, canned, members, profiles] =
+      await Promise.all([
+        prisma.helpdeskConversation.findMany({
+          select: {
+            id: true,
+            isOpen: true,
+            assigneeId: true,
+            departmentId: true,
+            lastSeq: true,
+            tags: true,
+          },
+          orderBy: { id: "asc" },
+        }),
+        prisma.helpdeskTicket.findMany({
+          select: { conversationId: true, status: true, solvedAt: true, closedAt: true },
+          orderBy: { conversationId: "asc" },
+        }),
+        prisma.helpdeskChatSession.findMany({
+          select: { id: true, state: true, agentId: true, endedAt: true, idleWarnedAt: true },
+          orderBy: { id: "asc" },
+        }),
+        prisma.helpdeskVisitor.findMany({ select: { id: true }, orderBy: { id: "asc" } }),
+        prisma.helpdeskBan.findMany({ select: { id: true, expiresAt: true } }),
+        prisma.helpdeskGuestLink.findMany({ select: { id: true, revokedAt: true } }),
+        prisma.helpdeskCannedReply.findMany({ select: { id: true }, orderBy: { id: "asc" } }),
+        prisma.departmentMember.findMany({
+          select: { departmentId: true, userId: true, isLead: true },
+          orderBy: [{ departmentId: "asc" }, { userId: "asc" }],
+        }),
+        prisma.helpdeskAgentProfile.findMany({
+          select: { userId: true, status: true },
+          orderBy: { userId: "asc" },
+        }),
+      ]);
+    const [messages, assets, files, widgets, settings] = await Promise.all([
+      prisma.helpdeskMessage.count(),
+      prisma.asset.count(),
+      prisma.attachment.count({ where: { ownerType: HELPDESK_MESSAGE_OWNER_TYPE } }),
+      prisma.helpdeskWidget.count(),
+      prisma.helpdeskDepartmentSettings.count(),
+    ]);
+    return JSON.stringify({
+      conversations,
+      tickets,
+      sessions,
+      visitors,
+      bans,
+      links,
+      canned,
+      members,
+      profiles,
+      messages,
+      assets,
+      files,
+      widgets,
+      settings,
+    });
+  }
+
+  it("draws every helpdesk screen: teams, tickets in each status, chats, every kind of requester", async () => {
+    const tickets = await prisma.helpdeskTicket.findMany({
+      include: { conversation: { include: { chatSessions: true } } },
+    });
+    // At least one ticket in each status, CLOSED included.
+    expect(new Set(tickets.map((t) => t.status))).toEqual(
+      new Set(["NEW", "OPEN", "PENDING", "ON_HOLD", "SOLVED", "CLOSED"]),
+    );
+    // One from a guest: no account, an address, a link to read it by.
+    const guest = tickets.find(
+      (t) => !t.conversation.requesterUserId && t.conversation.requesterEmail,
+    );
+    expect(guest?.conversation.requesterEmail).toBe("taylor.brooks@guest.example");
+    expect(
+      await prisma.helpdeskGuestLink.count({ where: { conversationId: guest!.conversationId } }),
+    ).toBe(1);
+    // One converted from a chat: its ticket names the chat, its session ended converted.
+    const converted = tickets.find((t) => t.sourceType === "chat");
+    expect(converted, "no ticket was converted from a chat").toBeDefined();
+    expect(converted!.conversation.chatSessions.map((c) => c.state)).toEqual(["ENDED"]);
+    // One with an internal note and a requester's file.
+    const noted = await prisma.helpdeskMessage.findMany({
+      where: { visibility: "INTERNAL", kind: "TEXT" },
+      select: { conversationId: true },
+    });
+    const files = await prisma.attachment.findMany({
+      where: { ownerType: HELPDESK_MESSAGE_OWNER_TYPE },
+      select: { ownerId: true },
+    });
+    const filed = (
+      await prisma.helpdeskMessage.findMany({
+        where: { id: { in: files.map((f) => f.ownerId) } },
+        select: { conversationId: true, authorType: true },
+      })
+    ).map((message) => ({ message }));
+    expect(filed).toHaveLength(2);
+    expect(filed.every((f) => f.message.authorType === "REQUESTER")).toBe(true);
+    const ticketWithBoth = tickets.find(
+      (t) =>
+        noted.some((n) => n.conversationId === t.conversationId) &&
+        filed.some((f) => f.message.conversationId === t.conversationId),
+    );
+    expect(ticketWithBoth?.status, "no ticket has both a note and a file").toBe("OPEN");
+
+    // The chats: one waiting in the queue, one going with an agent, the latter with a file.
+    const live = await prisma.helpdeskChatSession.findMany({ where: { state: { not: "ENDED" } } });
+    expect(live.map((c) => [c.state, c.agentId !== null]).sort()).toEqual([
+      ["ACTIVE", true],
+      ["QUEUED", false],
+    ]);
+    const active = live.find((c) => c.state === "ACTIVE")!;
+    expect(filed.some((f) => f.message.conversationId === active.conversationId)).toBe(true);
+
+    // Each kind of requester, as the desk names them (`requester.identity`).
+    const identities = new Map<string, string>();
+    for (const c of await prisma.helpdeskConversation.findMany({ select: { id: true } })) {
+      const res = await app.inject({
+        method: "GET",
+        url: `/admin/helpdesk/conversations/${c.id}`,
+        headers: { cookie },
+      });
+      expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+      const body = res.json() as { requester: { identity: string; name: string | null } };
+      identities.set(c.id, body.requester.identity);
+    }
+    expect(new Set(identities.values())).toEqual(new Set(["account", "site", "typed"]));
+    expect(identities.get(guest!.conversationId)).toBe("typed");
+    expect(identities.get(active.conversationId)).toBe("typed");
+    const waiting = live.find((c) => c.state === "QUEUED")!;
+    expect(identities.get(waiting.conversationId)).toBe("site");
+
+    // Two teams with office hours from a calendar, a lead, and agents on duty.
+    const settings = await prisma.helpdeskDepartmentSettings.findMany();
+    expect(settings).toHaveLength(2);
+    for (const row of settings) {
+      expect((row.officeHours as { timeZone?: string } | null)?.timeZone).toBeTruthy();
+    }
+    expect(await prisma.departmentMember.count({ where: { isLead: true } })).toBeGreaterThan(0);
+    const duty = await prisma.helpdeskAgentProfile.findMany({ select: { status: true } });
+    expect(new Set(duty.map((d) => d.status))).toEqual(new Set(["ONLINE", "AWAY"]));
+
+    // Canned replies, personal and shared; one ban, on a visitor alone.
+    const canned = await prisma.helpdeskCannedReply.findMany();
+    expect(canned.some((c) => c.ownerUserId !== null)).toBe(true);
+    expect(canned.some((c) => c.ownerUserId === null && c.departmentId === null)).toBe(true);
+    expect(canned.some((c) => c.ownerUserId === null && c.departmentId !== null)).toBe(true);
+    const bans = await prisma.helpdeskBan.findMany();
+    expect(bans.map((b) => b.covers)).toEqual(["visitor"]);
+
+    // 🔒 Names in both languages, and every address on a reserved domain (AC4).
+    const conversations = await prisma.helpdeskConversation.findMany({
+      select: { requesterName: true, requesterEmail: true, requesterLocale: true },
+    });
+    const locales = new Set(conversations.map((c) => c.requesterLocale));
+    expect(locales.has("en") && locales.has("fa"), [...locales].join(", ")).toBe(true);
+    expect(conversations.some((c) => /[\u0600-\u06FF]/.test(c.requesterName ?? ""))).toBe(true);
+    expect(conversations.some((c) => /^[A-Za-z ]+$/.test(c.requesterName ?? ""))).toBe(true);
+    const visitors = await prisma.helpdeskVisitor.findMany({ select: { email: true } });
+    const addresses = [
+      ...conversations.map((c) => c.requesterEmail),
+      ...visitors.map((v) => v.email),
+    ].filter((e): e is string => e !== null);
+    expect(addresses.length).toBeGreaterThan(0);
+    for (const email of addresses) expect(email).toMatch(/\.example$/);
+  });
+
+  it("opens a seeded file on the desk by the operator's link, as the panel's thread will", async () => {
+    const files = await prisma.attachment.findMany({
+      where: { ownerType: HELPDESK_MESSAGE_OWNER_TYPE },
+      select: { assetId: true, ownerId: true },
+    });
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const message = await prisma.helpdeskMessage.findUniqueOrThrow({
+        where: { id: file.ownerId },
+        select: { conversationId: true },
+      });
+      const thread = await app.inject({
+        method: "GET",
+        url: `/admin/helpdesk/conversations/${message.conversationId}/messages`,
+        headers: { cookie },
+      });
+      expect(thread.statusCode, thread.body.slice(0, 200)).toBe(200);
+      const listed = (
+        thread.json() as { messages: { attachments?: { id: string; state: string }[] }[] }
+      ).messages.flatMap((m) => m.attachments ?? []);
+      expect(
+        listed.find((a) => a.id === file.assetId)?.state,
+        "the desk does not list the file",
+      ).toBe("available");
+      const link = await app.inject({
+        method: "GET",
+        url: `/admin/helpdesk/conversations/${message.conversationId}/attachments/${file.assetId}/link`,
+        headers: { cookie },
+      });
+      expect(link.statusCode, link.body.slice(0, 200)).toBe(200);
+      expect((link.json() as { url: string }).url).toMatch(/^\/media\/private\//);
+    }
+  });
+
+  it("gives the login the runner prints a desk of its own: a queue, a ticket, a reply", async () => {
+    const admin = await prisma.user.findUniqueOrThrow({ where: { email: DEMO_ADMIN_EMAIL } });
+    const scope = (await operatorScopeIn(admin.id, ROOT_ORGANIZATION_ID))!;
+    expect(scope.departmentIds.length).toBeGreaterThan(0);
+    const counts = await countConversations(scope);
+    expect(counts.mine, "nothing is assigned to the demo's operator").toBeGreaterThan(0);
+    expect(counts.department, "the demo's operator's team has no open work").toBeGreaterThan(0);
+    const grants = scopedPermissionsFor(await resolveScopedCapabilities(admin.id));
+    const personal = await listCannedRepliesFor({ scope, grants }, { kind: "personal" });
+    expect(personal.cannedReplies.length).toBeGreaterThan(0);
+  });
+
+  it("keeps every screen filled through an hour of the helpdesk's sweeps", async () => {
+    // Nobody is present an hour later: a heartbeat lasts 75 s, and moving the
+    // clock does not expire a Redis key, so the seed's own beat goes by hand.
+    const redis = presenceStore()!;
+    const present = await redis.keys("hd:presence:*");
+    if (present.length > 0) await redis.del(...present);
+
+    const before = await helpdeskState();
+    const later = new Date(Date.now() + 60 * 60 * 1000);
+    const offline = await runChatOfflineSweep(later);
+    expect(offline, "the offline sweep stood down rather than decided").not.toHaveProperty(
+      "skipped",
+    );
+    expect(offline.converted).toBe(0);
+    expect(await runChatIdleSweep(later)).toEqual({ warned: 0, ended: 0, closed: 0 });
+    expect((await runAutoClose(later)).moved).toEqual([]);
+    expect((await runPendingAutoSolve(later)).moved).toEqual([]);
+    await runHelpdeskRetention(later);
+    for (const job of purgeJobs().filter((j) => j.key.startsWith("helpdesk"))) {
+      await runPurgeJob(job, later);
+    }
+    await runRouteJob({});
+    await runDepartedSweep({});
+    expect(await helpdeskState()).toBe(before);
+  });
+
+  it("finds on a second run everything the first one made", async () => {
+    const before = await helpdeskState();
+    await seedDemoContent(prisma);
+    await seedDemoHelpdesk(prisma, DEMO_ADMIN_EMAIL);
+    expect(await helpdeskState()).toBe(before);
+  }, 60_000);
 
   // Last in the file, because it empties the database the tests above describe.
   it("reproduces itself exactly from the same seed, and differs from another (AC3)", async () => {
@@ -526,10 +790,12 @@ describe("the demo instance (T62.6)", () => {
     expect(first.length).toBeGreaterThan(0);
 
     await resetDatabase();
+    await freshRedis();
     await seedDemoInstance(prisma, { seed: 42, locale: "en" });
     expect(await fingerprint()).toBe(first);
 
     await resetDatabase();
+    await freshRedis();
     await seedDemoInstance(prisma, { seed: 43, locale: "en" });
     const other = await fingerprint();
     // A different seed must actually change the invented content — otherwise
@@ -537,4 +803,52 @@ describe("the demo instance (T62.6)", () => {
     // entirely, which is the failure it exists to exclude.
     expect(other).not.toBe(first);
   }, 180_000);
+});
+
+/**
+ * The demo runs the helpdesk; nothing else does by that. What a real instance
+ * runs and has switched on when it names nothing must be what it was: the
+ * helpdesk is opt-in (D-011), and its two features start off.
+ */
+describe("the demo's helpdesk is the demo's alone", () => {
+  // The dev profile's recipes store placeholder images (#192).
+  useLocalMedia();
+
+  it("leaves the default modules, the features' defaults and the dev profile as they were", async () => {
+    expect(defaultModuleIds()).not.toContain("helpdesk");
+    expect(resolveModuleSelection(undefined).ids).not.toContain("helpdesk");
+    expect(DEMO_MODULES).toEqual([...defaultModuleIds(), "helpdesk"]);
+    expect(helpdeskFeatures.map((f) => [f.key, f.defaultEnabled])).toEqual([
+      ["helpdesk_tickets", false],
+      ["helpdesk_chat", false],
+    ]);
+    // The demo's recipe is not a first-party one, and no profile names it.
+    expect(loadFirstPartyRecipe("demo-helpdesk")).toBeNull();
+    for (const recipes of Object.values(PROFILES)) expect(recipes).not.toContain("demo-helpdesk");
+    // A bare app, as `QUARKINO_MODULES` unset builds it, has no desk.
+    const plain = await buildApp();
+    await plain.ready();
+    try {
+      expect(plain.hasRoute({ method: "GET", url: "/admin/helpdesk/widgets" })).toBe(false);
+    } finally {
+      await plain.close();
+    }
+  });
+
+  it("installs an instance with the dev profile with the helpdesk's features off", async () => {
+    await resetDatabase();
+    await freshRedis();
+    await installInstance(prisma, {
+      bootstrap: { owner: { email: DEMO_ADMIN_EMAIL } },
+      recipes: DEMO_RECIPES,
+      allowDemo: true,
+    });
+    // Read as the routes read them: a stored row, else the feature's default.
+    expect(await isFeatureEnabled("helpdesk_tickets")).toBe(false);
+    expect(await isFeatureEnabled("helpdesk_chat")).toBe(false);
+    const idle = await prisma.setting.findUnique({ where: { key: "helpdesk_chat_idle_minutes" } });
+    expect(idle?.value ?? null).not.toBe(1440);
+    expect(await prisma.user.count({ where: { email: { endsWith: "@support.example" } } })).toBe(0);
+    expect(await prisma.helpdeskConversation.count()).toBe(0);
+  }, 120_000);
 });

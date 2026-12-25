@@ -12,6 +12,8 @@ import { installInstance } from "../../src/data/install.js";
 import { TOUR_TYPE_KEY } from "../../src/services/content/onboarding/onboarding.service.js";
 import { PROFILES } from "../../src/cli/install.js";
 import { seedDemoContent } from "./demo-content.js";
+import { DEMO_HELPDESK_RECIPE, seedDemoHelpdesk } from "./demo-helpdesk.js";
+import { defaultModuleIds } from "../../src/modules/selection.js";
 
 /**
  * A demo instance somebody can open (M62b T62.6, #28).
@@ -78,6 +80,25 @@ export async function measureOccupancy(prisma: PrismaClient): Promise<InstanceOc
 export const DEMO_RECIPES = PROFILES.dev!;
 
 /**
+ * The modules a demo runs: what an instance runs when it names none, and the
+ * opt-in `helpdesk` (#182, #183), so the panel's desk screens have a desk to
+ * draw from. The demo's own choice, made here and nowhere else: what a real
+ * instance runs by default (`defaultModuleIds`, `QUARKINO_MODULES` unset) is
+ * unchanged, and a real install names the helpdesk or goes without it.
+ *
+ * The seeder installs with it and composes with it; the API and the worker that
+ * serve the demo read only `QUARKINO_MODULES`, so the runner prints the value
+ * to start them with ({@link demoModulesVariable}).
+ */
+export const DEMO_MODULES: readonly string[] = Object.freeze([
+  ...defaultModuleIds().filter((id) => id !== "helpdesk"),
+  "helpdesk",
+]);
+
+/** `QUARKINO_MODULES=…` for the API and the worker that serve a demo. */
+export const demoModulesVariable = (): string => `QUARKINO_MODULES=${DEMO_MODULES.join(",")}`;
+
+/**
  * Fill an empty instance so that a demo of it is worth opening.
  *
  * The install is `installInstance` (M71 T71.10) with the dev profile's
@@ -96,9 +117,12 @@ export async function seedDemoInstance(
 
   // 1. The install, and the demo's own operator with it. A demo is a demo
   //    wherever it runs, so its demo recipes are allowed in production too.
+  //    The helpdesk's recipe comes last: its accounts, its two features on and
+  //    the timings that keep its chats alive between two looks (#183).
   const installed = await installInstance(prisma, {
     bootstrap: { owner: { email: DEMO_ADMIN_EMAIL } },
-    recipes: DEMO_RECIPES,
+    recipes: [...DEMO_RECIPES, DEMO_HELPDESK_RECIPE],
+    modules: DEMO_MODULES,
     allowDemo: true,
   });
   if (installed.bootstrap.alreadyBootstrapped || !installed.bootstrap.owner.generatedPassword) {
@@ -113,6 +137,8 @@ export async function seedDemoInstance(
   // 3. The records that make the volume a SHOP rather than a table.
   await seedDemoTour(prisma);
   await seedDemoContent(prisma);
+  // 4. The helpdesk at work: on the teams and the widget the content seeded.
+  await seedDemoHelpdesk(prisma, DEMO_ADMIN_EMAIL);
 
   return { adminEmail: DEMO_ADMIN_EMAIL, adminPassword, counts };
 }

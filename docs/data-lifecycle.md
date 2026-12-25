@@ -21,6 +21,12 @@ Two things are not layers:
 - **Volume data** (`npm run dummy`) is generated rows for performance work. Every row it writes is
   tagged, and `--clean` deletes exactly those: orders numbered `ORD-DUMMY-…`, users at
   `@dummy.test`, entries slugged `dummy-entry-…`.
+- **A demo instance** (`ALLOW_DEMO_SEED=1 npm run demo`, `scripts/dummy/demo.ts`) is the install
+  with the dev profile plus invented records for every admin screen. It runs its own modules,
+  `DEMO_MODULES`: the default ones and the opt-in `helpdesk`, whose desk it fills
+  (`scripts/dummy/demo-helpdesk.ts`). The API and the worker that serve it read only
+  `QUARKINO_MODULES`, so start them with the value the command prints. A real instance runs the
+  helpdesk only where its own `QUARKINO_MODULES` names it, as before.
 
 Where does a row go? Ask in this order:
 

@@ -20,9 +20,13 @@ import {
   dummyEntryWhere,
   type DummyOptions,
 } from "./dummy/plan.js";
-import { seedDemoInstance } from "./dummy/demo.js";
+import { DEMO_MODULES, demoModulesVariable, seedDemoInstance } from "./dummy/demo.js";
 import { installProcessComposition } from "../src/modules/composed.js";
 import { instanceComposition } from "../src/cli/instance-composition.js";
+import { composeSelection } from "../src/modules/locales-unit.js";
+import { selectModules } from "../src/modules/selection.js";
+import { LOCALES_DIR_VARIABLE } from "../src/i18n/locales-directory.js";
+import { closeOpenConnections } from "../src/lib/open-connections.js";
 
 /**
  * Generate realistic volume data (M30 T30.4) — the Quark-style dummy generator.
@@ -41,9 +45,6 @@ import { instanceComposition } from "../src/cli/instance-composition.js";
  * can prove it created.
  */
 async function main(): Promise<void> {
-  // What this instance runs, composed as the app composes it: the registries
-  // the services read are the modules' (M76 D76.4).
-  installProcessComposition(instanceComposition().composition);
   const { values } = parseArgs({
     options: {
       model: { type: "string" },
@@ -56,6 +57,18 @@ async function main(): Promise<void> {
       demo: { type: "boolean", default: false },
     },
   });
+
+  // What this instance runs, composed as the app composes it: the registries
+  // the services read are the modules' (M76 D76.4). A demo runs its own set,
+  // the helpdesk included (`DEMO_MODULES`), whatever `QUARKINO_MODULES` says.
+  installProcessComposition(
+    values.demo
+      ? composeSelection(
+          selectModules(DEMO_MODULES),
+          process.env[LOCALES_DIR_VARIABLE] || undefined,
+        )
+      : instanceComposition().composition,
+  );
 
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is not set.");
@@ -107,6 +120,8 @@ async function main(): Promise<void> {
       console.log(`Demo instance ready. Sign in at /admin as:`);
       console.log(`  ${result.adminEmail}`);
       console.log(`  ${result.adminPassword}`);
+      console.log(`Serve it with the API and the worker started with:`);
+      console.log(`  ${demoModulesVariable()}`);
       console.log(
         `Generated: ${Object.entries(result.counts)
           .map(([m, n]) => `${m}×${n}`)
@@ -118,6 +133,8 @@ async function main(): Promise<void> {
     await generate(prisma, options);
   } finally {
     await prisma.$disconnect();
+    // The helpdesk's services publish and enqueue through Redis.
+    await closeOpenConnections();
   }
 }
 
