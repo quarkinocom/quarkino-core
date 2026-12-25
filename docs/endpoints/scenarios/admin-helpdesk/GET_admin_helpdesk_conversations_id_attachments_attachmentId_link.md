@@ -56,6 +56,6 @@ The same test file holds the files on the messages the desk reads: `GET …/mess
 
 Reading a file of another organisation's conversation (`helpdesk:oversee@all_orgs`, acting at the root) writes one audit entry per minted link, as the thread's read does: `read: attachment`, naming the conversation and its organisation (S11). A read in the acting organisation writes nothing (S12). The redemption itself is not audited. A door's link never is (`mintDoorLink`), and a desk link is minted by the request that was audited.
 
-## Known gap, not this route's
+## A redacted message's files
 
-D-011's architecture says a redaction unlinks a message's files. `redactMessageBody` takes the body and keeps the files, so a redacted message's files are still listed and still open, on the requester's side as on the desk's. That is the redaction's to fix, not this route's.
+A redaction takes the message's files with it (D-011 §4.5), so this route answers a redacted message's file with the 404 of a file that does not exist, and a link minted before the redaction is the 404 of a dead link (`media.private_link_invalid`). This closes the gap this document used to record. It is proved with the redaction, in `test/endpoint/admin/helpdesk/conversation-message-redact.test.ts` (S11, and S16 for a file another conversation still holds, which still opens there).

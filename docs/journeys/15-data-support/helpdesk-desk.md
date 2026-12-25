@@ -107,7 +107,8 @@ realtime reset.
    `expiresInSeconds`, `variant`), good for a few minutes (`media_private_link_ttl_seconds`), which
    opens without a session. A note's file opens here; the requester never reaches it. The link
    is asked again when it is opened: an operator who has left the team, lost the assignment or
-   had their membership suspended since gets the 404 of a dead link.
+   had their membership suspended since gets the 404 of a dead link, and so does anyone once the
+   message is redacted, whose files go with its text ([desk writes](helpdesk-desk-writes.md), J5).
 3. As the thread is shown → `POST …/receipts { readSeq: <last shown> }` → 204.
 4. While it is open, it stays current by itself → subscribe `helpdesk.desk:<id>`, beside their
    `helpdesk.agent:<org id>_<their id>` and one `helpdesk.queue:<team id>` per team

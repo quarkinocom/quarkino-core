@@ -1062,7 +1062,10 @@ The writes (#182 C5b):
   requester wrote meanwhile; show the new messages and offer "send anyway" (`force: true`). A new
   `clientMessageId` per composed message, kept across retries: a retry answers 200 with the same
   message. A note's own author may change it for ten minutes (`PATCH …/messages/{mid}`); a public
-  reply never. `helpdesk:moderate` redacts (`…/redact { reason }`), which cannot be undone: confirm it.
+  reply never. `helpdesk:moderate` redacts (`…/redact { reason }`), which cannot be undone: confirm it,
+  and say in the confirmation that the message's files go with its text (a photo of a card or of an
+  identity document is the usual reason). The answer has no body and no files; a file link the
+  panel still holds for it stops opening (404 `media.private_link_invalid`), so drop it.
 - **Ownership**: `…/claim` (a 409 `helpdesk.already_claimed` means somebody was quicker: refresh the
   row; on a waiting chat it is the pickup, and a 409 `helpdesk.over_capacity` with
   `details: { load, capacity }` means the operator serves their chat limit: say "finish a chat
@@ -1116,7 +1119,7 @@ for "mine". Each topic answers to the same predicate as the REST reads, so a ref
 conversation the panel could not open either. Every write above is said there after it commits, the
 operator's own included: apply an event by `seq`, and keep the REST answer for the row being edited.
 A `message` event with `truncated: true` is read again by REST; `message_updated` replaces a message
-already shown (a note's edit, a redaction, which then has no body). Nothing is live where `realtime`
+already shown (a note's edit, a redaction, which then has no body and no files). Nothing is live where `realtime`
 is off: poll then. `helpdesk_tickets` silences only the requester's thread, never the desk.
 
 ### `helpdesk-agent`

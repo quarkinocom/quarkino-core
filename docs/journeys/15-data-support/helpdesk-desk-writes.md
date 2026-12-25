@@ -91,9 +91,9 @@ the thread reaches the desk at least once. A claim notifies nobody: the claimer 
 
 **Result.** The message at the next `seq`. A public reply is the requester's to read, with the
 operator named by first and last name only; a note never reaches the requester. Every message
-these writes answer (the post, the note's correction, the redaction) carries its files as the
-thread lists them (`attachments`); the operator cannot attach a file of their own yet, so a new
-reply answers `attachments: []`.
+these writes answer (the post, the note's correction) carries its files as the thread lists them
+(`attachments`); the operator cannot attach a file of their own yet, so a new reply answers
+`attachments: []`, and a redaction answers none, since its files go with it (J5).
 
 **If, and else.**
 
@@ -197,14 +197,23 @@ priority or ON_HOLD).
 
 ### J5. Redact what should not be there
 
-1. `POST …/messages/{mid}/redact { reason }` (`moderate`) → the message with no body.
+1. `POST …/messages/{mid}/redact { reason }` (`moderate`) → the message with no body and no files
+   (`attachments: []`). A message with files and no text is redacted the same way.
 
 **Result.** The text is gone for good; the row, its place in the thread and who redacted it stay.
-Its files stay too, listed and openable: D-011 says a redaction unlinks them, and it does not yet.
-The audit entry has the reason, not the text. Redacting again is 409. After the commit the
-message's earlier events are taken out of its `desk` and `thread` logs, so no reconnecting client,
-from any cursor, is handed the text again; then both are told `message_updated` with no body (the
-thread only for a public message). A screen that already showed the text replaces it; a client that
+Its files go with the text, in the same transaction (D-011 §4.5): the photo of a card or of an
+identity document is what a redaction is most often for. No thread lists them again, the desk's,
+the account's, the guest's or the visitor's, and no link opens them: a new one is the 404 of a file
+that does not exist, and one minted before the redaction, by anyone, is the 404 of a dead link
+(`media.private_link_invalid`), since the kernel asks the helpdesk again when a link is opened. A
+file still waiting for its scan goes too. After the commit each file is deleted with its stored
+bytes, unless another message still holds the same file: that message keeps it, and it opens there
+as before. (This closes the gap the desk-files lane recorded: until now the files stayed, listed
+and openable.) The audit entry has the reason and how many files went, never the text or a file's
+name. Redacting again is 409. After the commit the message's earlier events are taken out of its
+`desk` and `thread` logs, so no reconnecting client, from any cursor, is handed the text again;
+then both are told `message_updated` with no body and no files (the thread only for a public
+message). A screen that already showed the text replaces it; a client that
 received it before the redaction still has it, which nothing can undo.
 
 **Can it be taken back.** No: confirm before sending.
