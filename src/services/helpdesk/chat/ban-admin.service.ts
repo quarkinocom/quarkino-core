@@ -21,7 +21,7 @@ import { listDateContext } from "../../settings/report-settings.js";
 
 /**
  * An organisation's visitor bans, at the desk (#183 D9): `/admin/helpdesk/bans*`,
- * guarded by `helpdesk:moderate` (`helpdesk_moderation.block`).
+ * guarded by `helpdesk:moderate` (`helpdesk_moderation.list` to read, `.block` to ban and lift).
  *
  * ## Whose bans
  *

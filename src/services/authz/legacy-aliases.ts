@@ -343,7 +343,10 @@ export const LEGACY_ALIASES: Readonly<Record<Capability, LegacyAlias>> = {
     resources: ["helpdesk_settings"],
     actions: ["view", "list", "create", "edit", "destroy", "config"],
   },
-  "helpdesk:moderate": { resources: ["helpdesk_moderation"], actions: ["edit", "block"] },
+  "helpdesk:moderate": {
+    resources: ["helpdesk_moderation"],
+    actions: ["list", "edit", "block"],
+  },
   "helpdesk:reports": { resources: ["helpdesk_reports"], actions: ["report", "export"] },
   "ugc:manage": { resources: ["ugc"], actions: MANAGE },
   // BOTH resources, and that is D64.2a rather than convenience. An operator who

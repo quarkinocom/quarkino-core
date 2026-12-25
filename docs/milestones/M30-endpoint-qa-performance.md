@@ -9432,7 +9432,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-### T30.257 — The helpdesk's visitor bans `effort:S` · deps: T30.6
+### T30.256 — The helpdesk's visitor bans `effort:S` · deps: T30.6
 
 **Goal / why:** An organisation bans a widget visitor, and perhaps its address or the address's /64 (#183 D9). The scenario class is NO ORACLE: a banned party is answered exactly as an unknown token or a busy address is, no address is ever stored, and another organisation's ban or visitor is the 404 of a missing one. Three endpoints, under the floor of five, because a ban has nothing else beside it: the widget routes it changes are T30.253's and T30.254's.
 

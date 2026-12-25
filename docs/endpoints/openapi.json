@@ -60711,7 +60711,7 @@
           "admin-helpdesk"
         ],
         "x-authorization": "permission",
-        "x-permission": "helpdesk_moderation.block",
+        "x-permission": "helpdesk_moderation.list",
         "x-rate-limit-tier": "authenticated-read",
         "x-stability": "experimental"
       },

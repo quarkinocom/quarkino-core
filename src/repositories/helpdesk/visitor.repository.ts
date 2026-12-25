@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { whereForOrg } from "../../services/authz/scope.js";
 
 /**
  * A widget's visitors (#183 D2, livechat-technical §2.4): minting one, finding
@@ -96,8 +97,10 @@ export function findSiteUserVisitor(
   widgetId: string,
   externalId: string,
 ): Promise<SiteUserVisitorRow | null> {
-  return prisma.helpdeskVisitor.findUnique({
-    where: { organizationId_widgetId_externalId: { organizationId, widgetId, externalId } },
+  // The unique (organisation, widget, site user) index answers it, as the
+  // compound key would; the organisation is the one the widget names.
+  return prisma.helpdeskVisitor.findFirst({
+    where: { widgetId, externalId, ...whereForOrg("own_org", organizationId) },
     select: SITE_USER_SELECT,
   });
 }

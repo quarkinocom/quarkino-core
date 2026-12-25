@@ -115,6 +115,18 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the realtime layer asking whether a visitor principal still stands (#183 D2, K3): by the id " +
     "its own ticket carries, at spend and at each recheck, with no request and no acting " +
     "organisation; it answers a yes or a no, never a row to a reader.",
+  // --- #183 D9: a site's signed token, and a ban an open connection is held to ---
+  "src/repositories/helpdesk/chat.repository.ts → findSealedWidgetJwtSecret":
+    "#183 D9: the signing secret of the widget `widgetForPage` resolved from the key a page holds " +
+    "(`findWidgetByKey`'s reason), read to verify the site's token for that page: the " +
+    "organisation is what the widget's row says, so a filter by organisation would be circular. " +
+    "It answers the sealed envelope to the verifier only, never a select a reader sees.",
+  "src/repositories/helpdesk/ban.repository.ts → visitorHasStandingBan":
+    "the realtime layer asking whether a ban now names an open connection's visitor (#183 D9), " +
+    "beside `findVisitorStanding` and for its reason: by the id the connection's own ticket " +
+    "carries, at each recheck, with no request and no acting organisation. A ban names a visitor " +
+    "only through `findOrganizationVisitorDigests`, in the visitor's own organisation, and the " +
+    "answer is a yes or a no, never a row.",
   // --- #182 C6: a requester's own tickets, and a guest's link ----------------
   "src/repositories/helpdesk/requester.repository.ts → findTicketOfUser":
     "one of a person's own tickets, by their own id (#182 C6, D-011 §8.4): a requester's ticket " +

@@ -63,6 +63,7 @@ export const SLOTS: Readonly<Record<string, string>> = {
   "form-fields {id}": "FormFieldDefinition",
   "forms {id}": "Form",
   "gift-packaging {id}": "GiftPackagingOption",
+  "helpdesk/bans {id}": "HelpdeskBan",
   "helpdesk/canned-replies {id}": "HelpdeskCannedReply",
   "helpdesk/conversations {id}": "HelpdeskConversation",
   "helpdesk/conversations/messages {mid}": "HelpdeskMessage",

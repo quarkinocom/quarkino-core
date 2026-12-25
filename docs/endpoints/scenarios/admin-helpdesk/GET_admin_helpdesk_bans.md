@@ -11,7 +11,7 @@ notes: "The acting organisation's visitor bans, newest first; expired ones marke
 
 # GET /admin/helpdesk/bans — scenarios
 
-- **Auth:** admin; `helpdesk_moderation.block` (`helpdesk:moderate`), in the organisation `X-Organization` names
+- **Auth:** admin; `helpdesk_moderation.list` (`helpdesk:moderate`), in the organisation `X-Organization` names
 - **Test:** `test/endpoint/admin/helpdesk/bans-list.test.ts`
 
 → 200 `{ bans, total, page, pageSize }` (#183 D9). Each ban names its visitor (`id`, `widgetId`, `name`, `externalId`, `userId`, and `identified`: true when the visitor's site vouched for it with a signed token, so `name` is the site's word rather than something typed), what it `covers` (`visitor`, `address`, `bucket`), its `reason`, `expiresAt` (null: until lifted) and `active` (false once expired). `state=active|expired` and `visitorId` narrow it; `sort` takes `createdAt` and `expiresAt`. No address is stored, and no digest is answered.

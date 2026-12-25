@@ -1227,7 +1227,7 @@ Screen `helpdesk-bans`.
 
 | Operation                          | `operationId`       | What it does                                  | Access                      | Stability    | Details                                                                             |
 | ---------------------------------- | ------------------- | --------------------------------------------- | --------------------------- | ------------ | ----------------------------------------------------------------------------------- |
-| `GET /admin/helpdesk/bans`         | `listHelpdeskBans`  | The organisation's visitor bans               | `helpdesk_moderation.block` | experimental | [scenarios](../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_bans.md)       |
+| `GET /admin/helpdesk/bans`         | `listHelpdeskBans`  | The organisation's visitor bans               | `helpdesk_moderation.list`  | experimental | [scenarios](../endpoints/scenarios/admin-helpdesk/GET_admin_helpdesk_bans.md)       |
 | `POST /admin/helpdesk/bans`        | `createHelpdeskBan` | Ban a widget visitor, and perhaps its address | `helpdesk_moderation.block` | experimental | [scenarios](../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_bans.md)      |
 | `DELETE /admin/helpdesk/bans/{id}` | `liftHelpdeskBan`   | Lift a visitor's ban                          | `helpdesk_moderation.block` | experimental | [scenarios](../endpoints/scenarios/admin-helpdesk/DELETE_admin_helpdesk_bans_id.md) |
 
