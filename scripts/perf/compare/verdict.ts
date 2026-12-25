@@ -31,7 +31,12 @@
  *   answered: it cannot run on the head's schema. That is a message, not a
  *   red comparison.
  * - **untrusted**: the head itself answered fewer than nine in ten requests
- *   with a success, so its latency describes an error path.
+ *   with a success, so its latency describes an error path; or the base was
+ *   refused (401, 403) in a round. The endpoint was not measured, so the check
+ *   itself is broken: the run fails, and its headline names the endpoint.
+ *
+ * The headline names every problem the run has, a red beside a base that
+ * cannot run included; it says nothing is slower only when there is none.
  */
 
 export type Side = "base" | "head";
@@ -87,6 +92,8 @@ export interface Comparison {
   red: boolean;
   inconclusive: boolean;
   baseCannotRun: string[];
+  /** Endpoints not measured: the head erred, or the base was refused. */
+  untrusted: string[];
 }
 
 export const MIN_SUCCESS_SHARE = 0.9;
@@ -241,6 +248,7 @@ export function compare(
     red: rows.some((row) => row.verdict === "red"),
     inconclusive,
     baseCannotRun,
+    untrusted: rows.filter((row) => row.verdict === "untrusted").map((row) => row.id),
   };
 }
 
@@ -271,16 +279,34 @@ export interface RunMeta {
 
 /** The job summary: a headline, the table, and how to read it. */
 export function summaryMarkdown(result: Comparison, meta: RunMeta): string {
-  const headline = result.baseCannotRun.length
-    ? `⚠️ The base (${meta.base}) cannot run on the head's schema for ${result.baseCannotRun.length} endpoint(s); they are not compared.`
-    : result.inconclusive
-      ? `⚠️ Inconclusive: the control ${result.control.id} moved too (${fmtSpread(result.control.ratio)}), so no endpoint is blamed.`
-      : result.red
-        ? `🔴 Slower than ${meta.base}: ${result.rows
-            .filter((row) => row.verdict === "red")
-            .map((row) => `\`${row.id}\``)
-            .join(", ")}.`
-        : `✅ Nothing is slower than ${meta.base} beyond the threshold.`;
+  // Every problem the run has is named, each in its own sentence; "nothing is
+  // slower" is said only when there is none, so no row can hide another.
+  const named = (verdict: Verdict) =>
+    result.rows
+      .filter((row) => row.verdict === verdict)
+      .map((row) => `\`${row.id}\``)
+      .join(", ");
+  const problems = [
+    ...(result.red ? [`🔴 Slower than ${meta.base}: ${named("red")}.`] : []),
+    ...(result.untrusted.length
+      ? [
+          `❌ The check itself failed: ${named("untrusted")} not measured (the head erred, or a session was refused).`,
+        ]
+      : []),
+    ...(result.baseCannotRun.length
+      ? [
+          `⚠️ The base (${meta.base}) cannot run on the head's schema for ${named("base-cannot-run")}; not compared.`,
+        ]
+      : []),
+    ...(result.inconclusive
+      ? [
+          `⚠️ Inconclusive: the control ${result.control.id} moved too (${fmtSpread(result.control.ratio)}), so no endpoint is blamed.`,
+        ]
+      : []),
+  ];
+  const headline = problems.length
+    ? problems.join(" ")
+    : `✅ Nothing is slower than ${meta.base} beyond the threshold.`;
   const lines = [
     `## Performance: ${meta.head} against ${meta.base}`,
     "",
@@ -305,7 +331,11 @@ export function summaryMarkdown(result: Comparison, meta: RunMeta): string {
   return lines.join("\n");
 }
 
-/** 1 for a red run, 0 otherwise: inconclusive and a base that cannot run are messages. */
+/**
+ * 1 for a red run, and for one with an endpoint not measured (the check itself
+ * is broken then); 0 otherwise: inconclusive and a base that cannot run are
+ * messages.
+ */
 export function exitCodeOf(result: Comparison): number {
-  return result.red ? 1 : 0;
+  return result.red || result.untrusted.length > 0 ? 1 : 0;
 }

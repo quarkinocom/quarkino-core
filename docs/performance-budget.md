@@ -287,7 +287,10 @@ The query counts per request, base against head, are not touched by noise at all
 - **Inconclusive:** the control, `GET /health`, moved too. The table shows it beside the median
   ratio over all endpoints. Neither is divided out, because dividing would hide a slowdown that
   touched everything.
-- **Untrusted:** the head answered with errors. The run also fails before measuring if an endpoint
+- **Untrusted:** the head answered with errors, or the base was refused (401, 403), as a session
+  that expired mid-run is. The endpoint was not measured, so the check itself is broken: the job
+  fails, and the headline names the endpoint. The headline names every problem a run has, a red
+  beside a base that cannot run included, and says nothing is slower only when there is none. The run also fails before measuring if an endpoint
   marked `nonEmpty` answers an empty list, so a seed that gives a read nothing cannot pass as fast.
 
 **Reading a red one.**

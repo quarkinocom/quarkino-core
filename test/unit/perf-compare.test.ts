@@ -218,4 +218,64 @@ describe("perf:compare verdict", () => {
     expect(markdown).toContain("15 → 18");
     expect(markdown).toContain("✅ Nothing is slower");
   });
+
+  const meta = { base: "v1", head: "abc", seconds: 5, connections: 10 };
+  /** The summary's headline: the line under its title, which a reader sees first. */
+  const headlineOf = (markdown: string) => markdown.split("\n")[2]!;
+
+  it("fails a run with an untrusted row, and never says nothing is slower", () => {
+    // The admin session expired in the last round: that endpoint was not measured.
+    const result = compare(
+      [
+        ...control,
+        ...pairs("GET /cart/", [20, 20, 20, 20], [20, 20, 20, 20]),
+        ...pairs("GET /admin/entries/", [70, 70, 70, 70], [70, 70, 70, 70]).map((s) =>
+          s.side === "base" && s.round === 4 ? { ...s, ok: 0, statuses: { "401": 500 } } : s,
+        ),
+      ],
+      { threshold: 1.1, controlId: CONTROL },
+    );
+    const headline = headlineOf(summaryMarkdown(result, meta));
+    expect(headline).not.toContain("✅");
+    expect(headline).toContain("`GET /admin/entries/`");
+    expect(headline).toContain("not measured");
+    expect(exitCodeOf(result)).toBe(1);
+  });
+
+  it("names a red row beside a base that cannot run, and fails", () => {
+    const result = compare(
+      [
+        ...control,
+        ...pairs("GET /cart/", [20, 20, 20, 20], [30, 30, 30, 30]),
+        ...[1, 2, 3, 4].map((r) =>
+          sample("GET /admin/orders/", "base", r, 3, { statuses: { "500": 50 }, ok: 0 }),
+        ),
+        ...[1, 2, 3, 4].map((r) => sample("GET /admin/orders/", "head", r, 30)),
+      ],
+      { threshold: 1.1, controlId: CONTROL },
+    );
+    const headline = headlineOf(summaryMarkdown(result, meta));
+    expect(headline).toContain("cannot run on the head's schema");
+    expect(headline).toContain("🔴");
+    expect(headline).toContain("`GET /cart/`");
+    expect(exitCodeOf(result)).toBe(1);
+  });
+
+  it("keeps a base that cannot run, with nothing else wrong, a message that passes", () => {
+    const result = compare(
+      [
+        ...control,
+        ...pairs("GET /cart/", [20, 20, 20, 20], [20, 20, 20, 20]),
+        ...[1, 2, 3, 4].map((r) =>
+          sample("GET /admin/orders/", "base", r, 3, { statuses: { "500": 50 }, ok: 0 }),
+        ),
+        ...[1, 2, 3, 4].map((r) => sample("GET /admin/orders/", "head", r, 30)),
+      ],
+      { threshold: 1.1, controlId: CONTROL },
+    );
+    const headline = headlineOf(summaryMarkdown(result, meta));
+    expect(headline).toContain("cannot run on the head's schema");
+    expect(headline).not.toContain("✅");
+    expect(exitCodeOf(result)).toBe(0);
+  });
 });
