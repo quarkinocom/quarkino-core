@@ -44,8 +44,9 @@ model PaymentTransaction {
   /// gateway names one apart from the attempt's reference (review P3): a
   /// messenger's `telegram_payment_charge_id`, which Bale is asked about before
   /// anything is settled. Written with the confirmation and unique per provider,
-  /// so one charge pays one attempt. Not `bankRef`, which also holds what a
-  /// payer typed on a receipt and an operator's reason for refusing one.
+  /// so one charge pays one attempt. Not `bankRef`, which also holds the
+  /// reference a payer typed on a receipt. An operator's reason for refusing a
+  /// payment is `reason`, never `bankRef`.
   providerChargeId String?                  @map("provider_charge_id")
   /// What a redirect gateway's return named that a later re-check needs to ask
   /// the bank again (#174): only the fields the gateway declares (Mellat's
