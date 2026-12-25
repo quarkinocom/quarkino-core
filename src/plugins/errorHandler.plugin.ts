@@ -63,13 +63,40 @@ function ajvFieldPath(err: AjvError): string {
   return field;
 }
 
+/**
+ * A message's params with its terms resolved in the reader's language (#221):
+ * each term names a catalogue key, and a key the catalogue lacks is inserted
+ * as it is.
+ */
+function withTerms(
+  params: Record<string, string | number> | undefined,
+  terms: Readonly<Record<string, string>> | undefined,
+  locale: string,
+): Record<string, string | number> | undefined {
+  if (!terms) return params;
+  const named: Record<string, string> = {};
+  for (const [name, key] of Object.entries(terms)) {
+    named[name] = resolveMessage(key, locale, { fallback: key.slice(key.lastIndexOf(".") + 1) });
+  }
+  return { ...params, ...named };
+}
+
+/** A JSON-schema type or format named in the reader's language (#221), or as it is spelled. */
+function schemaWord(kind: "type_name" | "format_name", word: string, locale: string): string {
+  const key = `validation.${kind}.${word.replace(/-/g, "_")}`;
+  return resolveMessage(key, locale, { fallback: word });
+}
+
 /** The interpolation params a `validation.*` message may need ({limit}/{type}/…). */
-function ajvParams(err: AjvError): Record<string, string | number> {
+function ajvParams(err: AjvError, locale: string): Record<string, string | number> {
   const p = err.params ?? {};
   const out: Record<string, string | number> = {};
-  if (p.type !== undefined) out.type = Array.isArray(p.type) ? p.type.join(", ") : String(p.type);
+  if (p.type !== undefined) {
+    const types = Array.isArray(p.type) ? p.type.map(String) : [String(p.type)];
+    out.type = types.map((type) => schemaWord("type_name", type, locale)).join(", ");
+  }
   if (typeof p.limit === "number") out.limit = p.limit;
-  if (p.format !== undefined) out.format = String(p.format);
+  if (p.format !== undefined) out.format = schemaWord("format_name", String(p.format), locale);
   if (Array.isArray(p.allowedValues)) out.allowed = p.allowedValues.map(String).join(", ");
   return out;
 }
@@ -89,7 +116,7 @@ function mapAjvErrors(errors: AjvError[], locale: string): FieldDetails {
     const key = err.keyword ? AJV_KEYWORD_KEY[err.keyword] : undefined;
     const fallback = err.message ?? "Invalid value.";
     fields[field] = key
-      ? resolveMessage(key, locale, { params: ajvParams(err), fallback })
+      ? resolveMessage(key, locale, { params: ajvParams(err, locale), fallback })
       : resolveMessage(INVALID_FIELD_KEY, locale, { fallback });
     fieldKeys[field] = key ?? INVALID_FIELD_KEY;
   }
@@ -456,7 +483,7 @@ export default fp(function errorHandlerPlugin(fastify: FastifyInstance) {
       // used as the key with the throw's English string as fallback.
       const message = error.messageKey
         ? resolveMessage(error.messageKey, locale, {
-            params: error.messageParams,
+            params: withTerms(error.messageParams, error.messageTerms, locale),
             fallback: error.message,
           })
         : resolveErrorMessage(error.code, locale, error.message);

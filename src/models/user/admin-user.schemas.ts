@@ -43,6 +43,22 @@ export const changeEmailBodySchema = {
   additionalProperties: false,
 } as const;
 
+/** A number put in force for a person who lost theirs (#252), with the reason kept. */
+export const overridePhoneBodySchema = {
+  type: "object",
+  required: ["phone", "reason"],
+  properties: {
+    phone: { type: "string", minLength: 1, maxLength: 32, examples: ["+989121234567"] },
+    reason: {
+      type: "string",
+      minLength: 3,
+      maxLength: 500,
+      description: "Why, in the operator's words: how the caller was verified. Kept in the log.",
+    },
+  },
+  additionalProperties: false,
+} as const;
+
 /** Promote/demote a user. `password` is required (min 8) only when promoting to ADMIN. */
 export const changeRoleBodySchema = {
   type: "object",
@@ -124,6 +140,18 @@ const adminUserDetailSchema = {
   properties: {
     ...adminUserListItemSchema.properties,
     phoneVerifiedAt: nullableString,
+    pendingPhone: {
+      description:
+        "A new number support asked for, waiting for the code sent to it (#252); null when " +
+        "there is none. Not the account's number, and no way in, until the code is entered.",
+      type: ["object", "null"],
+      required: ["phone", "expiresAt"],
+      additionalProperties: false,
+      properties: {
+        phone: { type: "string" },
+        expiresAt: { type: "string", format: "date-time" },
+      },
+    },
     locale: { type: "string" },
     marketingConsent: { type: "boolean" },
     updatedAt: { type: "string", format: "date-time" },

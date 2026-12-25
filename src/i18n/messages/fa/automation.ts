@@ -10,7 +10,7 @@ export const faAutomation: Readonly<Record<string, string>> = {
   "automation.provider_cannot_translate":
     "\u0627\u0631\u0627\u0626\u0647\u200c\u062f\u0647\u0646\u062f\u0647\u0654 \u067e\u06cc\u06a9\u0631\u0628\u0646\u062f\u06cc\u200c\u0634\u062f\u0647 \u0646\u0645\u06cc\u200c\u062a\u0648\u0627\u0646\u062f \u062a\u0631\u062c\u0645\u0647 \u06a9\u0646\u062f. \u0627\u06cc\u0646 \u0645\u0633\u06cc\u0631 \u0631\u0627 \u0628\u0647 \u06cc\u06a9 \u0627\u0631\u0627\u0626\u0647\u200c\u062f\u0647\u0646\u062f\u0647\u0654 \u062a\u0631\u062c\u0645\u0647 \u0648\u0635\u0644 \u06a9\u0646\u06cc\u062f.",
   "automation.provider_unknown": "هیچ ارائه‌دهندهٔ مدلی با نام «{provider}» ثبت نشده است.",
-  "automation.provider_not_found": "پیکربندی آن ارائه‌دهندهٔ مدل یافت نشد.",
+  "automation.provider_not_found": "پیکربندی آن ارائه‌دهندهٔ مدل پیدا نشد.",
   "automation.provider_key_exists": "پیکربندی ارائه‌دهنده‌ای با کلید «{key}» از پیش وجود دارد.",
   "automation.provider_incomplete": "پیکربندی ارائه‌دهنده به کلید، نام، آداپتور و هدف نیاز دارد.",
   "automation.provider_credentials_missing":
@@ -22,7 +22,7 @@ export const faAutomation: Readonly<Record<string, string>> = {
   "automation.run_exceeds_hourly_limit":
     "این اجرا به {needed} فراخوانی مدل نیاز دارد و فقط {remaining} فراخوانی از سقف ساعتی باقی مانده است. اجرای کوچک‌تری شروع کنید یا تا گذشت یک ساعت صبر کنید.",
   "automation.disabled":
-    "خودکارسازی محتوا در این نمونه خاموش است. تا وقتی خاموش باشد چیزی به ارائه‌دهندهٔ مدل فرستاده نمی‌شود.",
+    "خودکارسازی محتوا در این سامانه خاموش است. تا وقتی خاموش باشد چیزی به ارائه‌دهندهٔ مدل فرستاده نمی‌شود.",
   "automation.rate_limited":
     "در یک ساعت گذشته درخواست‌های بیش از حد به مدل ارسال شده است. صبر کنید یا از مدیر بخواهید سقف را بالا ببرد.",
   // --- the translation job (T45.2c) -----------------------------------------
@@ -32,7 +32,7 @@ export const faAutomation: Readonly<Record<string, string>> = {
     "یک ترجمه به {locales} برای این صفحه از پیش در صف یا در حال اجراست. تا پایان آن صبر کنید.",
   "translation_job.no_targets":
     "زبانی برای ترجمه وجود ندارد — یا همهٔ زبان‌های فعال نسخه دارند یا هیچ زبانی فعال نیست.",
-  "translation_job.not_found": "آن کار ترجمه یافت نشد.",
+  "translation_job.not_found": "آن کار ترجمه پیدا نشد.",
   "translation_job.nothing_translated_yet":
     "هنوز چیزی ترجمه نشده است، پس چیزی نمی‌تواند کهنه باشد. برای ساختن نخستین نسخه، درخواست را بدون `staleOnly` بفرستید.",
   "translation_job.nothing_stale":

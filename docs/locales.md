@@ -94,3 +94,22 @@ incomplete translation.
   is how one sentence is reworded.
 - The install's `site.defaultLocale` input, and a recipe's `locale` input, know the core's
   languages only for now. The `quarkino` CLI (M74) composes the directory before it validates them.
+
+## What the install writes in the instance's language
+
+The install names a few rows the code seeds: the system roles (their names and descriptions) and the
+default customer group. Their words are messages (`role.seed.*`, `customer_group.seed.*`), written in
+the instance's default language, and in English for a language that has no words for them (#221).
+
+- An instance installed in Persian is seeded in Persian.
+- A row an operator has edited is theirs: no sync rewrites it.
+- A row nobody has edited follows the default language. Change `i18n_default_locale` later, and the
+  next sync (`quarkino upgrade`, or the boot's) writes those rows in the new language. The sync tells
+  an untouched row by the hash of what it last wrote, as for every `default` field.
+
+The recipes are not covered: a recipe writes its own words once, and the shop and corporate-site
+recipes write English (#305 is what a recipe should write in the default language).
+`install --site-name` is passed on to a recipe that declares a `siteName` input, unless `--input`
+gives it one.
+
+The words Persian uses for each thing are in [the Persian glossary](persian-glossary.md).

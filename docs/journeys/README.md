@@ -21,7 +21,7 @@ and what expires and overtakes what ([order and time](00-whole-journeys/order-an
 | Folder                                                               | What it tells                                   | Operations |
 | -------------------------------------------------------------------- | ----------------------------------------------- | ---------- |
 | [`01-access`](01-access/README.md)                                   | Signing in and account security                 | 57         |
-| [`02-people`](02-people/README.md)                                   | People and profiles                             | 61         |
+| [`02-people`](02-people/README.md)                                   | People and profiles                             | 62         |
 | [`03-governance`](03-governance/README.md)                           | Roles, organisations and the record             | 71         |
 | [`04-instance`](04-instance/README.md)                               | The shell, settings, languages and the instance | 85         |
 | [`05-content-model`](05-content-model/README.md)                     | Content modelling                               | 62         |

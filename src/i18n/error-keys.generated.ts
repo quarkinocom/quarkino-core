@@ -20,6 +20,8 @@ export const ERROR_KEYS: readonly string[] = [
   "account.phone_code_invalid",
   "account.phone_in_use",
   "account.phone_invalid",
+  "account.phone_override_is_the_instances",
+  "account.phone_override_not_your_own",
   "account.phone_required",
   "account.phone_unchanged",
   "account.phone_verification_unavailable",

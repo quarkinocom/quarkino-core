@@ -271,7 +271,25 @@ describe("order workflow (T29.13)", () => {
       // yet — refusing it would make a new state impossible to create at all.
       const res = await put("states", { key: "orphan", name: "Orphan", category: "PROCESSING" });
       expect(res.statusCode).toBe(200);
-      expect(res.json().problems).toContainEqual({ code: "unreachable_state", detail: "orphan" });
+      expect(res.json().problems).toContainEqual({
+        code: "unreachable_state",
+        detail: "orphan",
+        messageKey: "order_workflow.unreachable_state",
+        message: expect.stringContaining("orphan"),
+      });
+      // …told in the reader's language, with `detail` kept as the data (#221).
+      const fa = await app.inject({
+        method: "GET",
+        url: "/admin/order-workflow/",
+        headers: { ...H(), "accept-language": "fa" },
+      });
+      expect(fa.json().problems).toContainEqual(
+        expect.objectContaining({
+          code: "unreachable_state",
+          detail: "orphan",
+          message: "هیچ مسیری به «orphan» نمی‌رسد — سفارش هرگز به آن نمی‌رسد.",
+        }),
+      );
     });
 
     it("AC8 — refuses an EDGE change that strands a state", async () => {
@@ -428,10 +446,9 @@ describe("order workflow (T29.13)", () => {
       });
       expect(state.statusCode).toBe(200);
       // It has no route in yet, and the screen is told exactly that.
-      expect(state.json().problems).toContainEqual({
-        code: "unreachable_state",
-        detail: "in_atelier",
-      });
+      expect(state.json().problems).toContainEqual(
+        expect.objectContaining({ code: "unreachable_state", detail: "in_atelier" }),
+      );
 
       // 2. The move into it — after which the graph is coherent again.
       const edgeIn = await app.inject({

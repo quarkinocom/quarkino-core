@@ -1,6 +1,6 @@
 /** Persian catalog — admin user management (M27 T27.6 batch A). */
 export const faUser: Readonly<Record<string, string>> = {
-  "user.not_found": "کاربر یافت نشد.",
+  "user.not_found": "کاربر پیدا نشد.",
   "user.merged": "این حساب با حساب دیگری ادغام شده است.",
   "user.password_required_promote": "برای ارتقای کاربر به مدیر، رمز عبور لازم است.",
   "user.no_self_demote": "نمی‌توانید حساب خود را تنزل دهید.",

@@ -997,41 +997,42 @@ graph LR
   n995["DELETE /admin/users/{id}/identities/{provider}"]
   n996["POST /admin/users/{id}/impersonate"]
   n997["POST /admin/users/{id}/impersonate/readonly"]
-  n998["PATCH /admin/users/{id}/role"]
-  n999["GET /admin/users/{id}/roles"]
-  n1000["PUT /admin/users/{id}/roles"]
-  n1001["PATCH /admin/users/{id}/roles/{roleId}"]
-  n1002["DELETE /admin/users/{id}/second-factor"]
-  n1003["GET /admin/users/{id}/sessions"]
-  n1004["DELETE /admin/users/{id}/sessions/{sessionId}"]
-  n1005["POST /admin/users/{id}/sessions/revoke-all"]
-  n1006["GET /admin/users/export"]
-  n1007["GET /admin/wallet/deposits/"]
-  n1008["GET /admin/wallet/deposits/{id}"]
-  n1009["GET /admin/wallet/deposits/count"]
-  n1010["GET /admin/wallet/top-up-products/"]
-  n1011["POST /admin/wallet/top-up-products/"]
-  n1012["GET /admin/wallet/top-up-products/{key}"]
-  n1013["PATCH /admin/wallet/top-up-products/{key}"]
-  n1014["GET /admin/wallets/"]
-  n1015["POST /admin/wallets/"]
-  n1016["GET /admin/wallets/{id}"]
-  n1017["POST /admin/wallets/{id}/adjust"]
-  n1018["GET /admin/wallets/{id}/entries"]
-  n1019["GET /admin/wallets/{id}/entries/{entryId}"]
-  n1020["POST /admin/wallets/{id}/status"]
-  n1021["GET /admin/wallets/{id}/summary"]
-  n1022["POST /admin/wallets/backfill"]
-  n1023["GET /admin/webhooks/"]
-  n1024["POST /admin/webhooks/"]
-  n1025["GET /admin/webhooks/{id}"]
-  n1026["PATCH /admin/webhooks/{id}"]
-  n1027["DELETE /admin/webhooks/{id}"]
-  n1028["GET /admin/webhooks/{id}/deliveries"]
-  n1029["POST /admin/webhooks/{id}/deliveries/{deliveryId}/resend"]
-  n1030["POST /admin/webhooks/{id}/rotate-secret"]
-  n1031["POST /admin/webhooks/{id}/test"]
-  n1032["GET /admin/webhooks/events"]
+  n998["POST /admin/users/{id}/phone-override"]
+  n999["PATCH /admin/users/{id}/role"]
+  n1000["GET /admin/users/{id}/roles"]
+  n1001["PUT /admin/users/{id}/roles"]
+  n1002["PATCH /admin/users/{id}/roles/{roleId}"]
+  n1003["DELETE /admin/users/{id}/second-factor"]
+  n1004["GET /admin/users/{id}/sessions"]
+  n1005["DELETE /admin/users/{id}/sessions/{sessionId}"]
+  n1006["POST /admin/users/{id}/sessions/revoke-all"]
+  n1007["GET /admin/users/export"]
+  n1008["GET /admin/wallet/deposits/"]
+  n1009["GET /admin/wallet/deposits/{id}"]
+  n1010["GET /admin/wallet/deposits/count"]
+  n1011["GET /admin/wallet/top-up-products/"]
+  n1012["POST /admin/wallet/top-up-products/"]
+  n1013["GET /admin/wallet/top-up-products/{key}"]
+  n1014["PATCH /admin/wallet/top-up-products/{key}"]
+  n1015["GET /admin/wallets/"]
+  n1016["POST /admin/wallets/"]
+  n1017["GET /admin/wallets/{id}"]
+  n1018["POST /admin/wallets/{id}/adjust"]
+  n1019["GET /admin/wallets/{id}/entries"]
+  n1020["GET /admin/wallets/{id}/entries/{entryId}"]
+  n1021["POST /admin/wallets/{id}/status"]
+  n1022["GET /admin/wallets/{id}/summary"]
+  n1023["POST /admin/wallets/backfill"]
+  n1024["GET /admin/webhooks/"]
+  n1025["POST /admin/webhooks/"]
+  n1026["GET /admin/webhooks/{id}"]
+  n1027["PATCH /admin/webhooks/{id}"]
+  n1028["DELETE /admin/webhooks/{id}"]
+  n1029["GET /admin/webhooks/{id}/deliveries"]
+  n1030["POST /admin/webhooks/{id}/deliveries/{deliveryId}/resend"]
+  n1031["POST /admin/webhooks/{id}/rotate-secret"]
+  n1032["POST /admin/webhooks/{id}/test"]
+  n1033["GET /admin/webhooks/events"]
   n506 --> n1
   n10 --> n6
   n6 --> n7
@@ -1831,7 +1832,7 @@ graph LR
   n833 --> n834
   n833 --> n835
   n833 --> n836
-  n1000 --> n836
+  n1001 --> n836
   n833 --> n837
   n840 --> n839
   n840 --> n841
@@ -1972,28 +1973,29 @@ graph LR
   n65 --> n996
   n65 --> n997
   n985 --> n998
-  n1000 --> n999
-  n1000 --> n1001
-  n985 --> n1002
+  n985 --> n999
+  n1001 --> n1000
+  n1001 --> n1002
   n985 --> n1003
-  n1003 --> n1004
-  n1003 --> n1005
-  n983 --> n1006
-  n239 --> n1007
-  n1007 --> n1008
-  n239 --> n1009
-  n1011 --> n1012
-  n1011 --> n1013
-  n1015 --> n1016
-  n1015 --> n1017
-  n1015 --> n1018
-  n1018 --> n1019
-  n1015 --> n1020
-  n1018 --> n1021
-  n1024 --> n1025
-  n1024 --> n1026
-  n1024 --> n1027
-  n1024 --> n1028
-  n1028 --> n1029
-  n1024 --> n1030
-  n1024 --> n1031
+  n985 --> n1004
+  n1004 --> n1005
+  n1004 --> n1006
+  n983 --> n1007
+  n239 --> n1008
+  n1008 --> n1009
+  n239 --> n1010
+  n1012 --> n1013
+  n1012 --> n1014
+  n1016 --> n1017
+  n1016 --> n1018
+  n1016 --> n1019
+  n1019 --> n1020
+  n1016 --> n1021
+  n1019 --> n1022
+  n1025 --> n1026
+  n1025 --> n1027
+  n1025 --> n1028
+  n1025 --> n1029
+  n1029 --> n1030
+  n1025 --> n1031
+  n1025 --> n1032

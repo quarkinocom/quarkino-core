@@ -111,6 +111,13 @@ export function pendingPhoneChangeOf(
 export async function requestPhoneChange(params: {
   userId: string;
   phone: string;
+  /**
+   * Who asked (#252). `self`, the default: the person, who is told at their
+   * email that a change is open. `support`: an operator, whose caller tells the
+   * person in its own words, at the email AND the old number, and has already
+   * refused a number another account holds.
+   */
+  by?: "self" | "support";
 }): Promise<PendingPhoneChange> {
   const user = await findUserById(params.userId);
   if (!user || user.deletedAt) throw new UnauthorizedError({ messageKey: "auth.user_gone" });
@@ -154,11 +161,13 @@ export async function requestPhoneChange(params: {
   // onto one send while a genuine second request is a different message.
   const handle = `phone-change-${user.id}-${codeHash.slice(0, 12)}`;
 
-  await notify(
-    "account.phone_change_requested",
-    { firstName, newPhone: phone, expiresAt: expiresAt.toISOString() },
-    { user: contactAddressOf(user), dedupeKey: `${handle}-notice` },
-  );
+  if (params.by !== "support") {
+    await notify(
+      "account.phone_change_requested",
+      { firstName, newPhone: phone, expiresAt: expiresAt.toISOString() },
+      { user: contactAddressOf(user), dedupeKey: `${handle}-notice` },
+    );
+  }
 
   // Only if nobody else holds it. Everything above and below is identical
   // either way; what differs is whether a code exists at all.

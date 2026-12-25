@@ -351,7 +351,8 @@ A migration that failed on a row did not activate. One that activated and then f
 in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** stops between rows (409
 `storage.migration_not_running` once it ended). **Remove the source's copies** (`storage.destroy`)
 appears on a migration that ended (`COMPLETED`, `FAILED` or `CANCELLED`), was not a dry run and has no
-`sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` or
+`sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` (whose message names the
+status in the viewer's language, #221) or
 `…source_deletion_requested` (and `…migration_unrecorded` while rows name no location). It removes only what this migration moved and the target still holds.
 Confirm it by typing the source's name. A 409 `storage.source_in_use` names what still points at the
 source (the active, private, fallback or mirror location, or an upload rule).
@@ -371,7 +372,8 @@ is 409 `currency.already_exists`. A rate is a plain positive decimal (422 on `ra
 `displayName`, edit `name`, and open a row only when `childCount` is above zero. A place a
 shipping zone lists is not deleted (409 `geo.named_by_shipping_zone`, naming the zones); a move onto a
 name taken at the new parent is 409 `geo.sibling_name_taken`. A reorder may list some siblings: the rest
-follow.
+follow. A refusal that names a level (`geo.level_not_deeper`, `geo.sibling_name_taken`) names it in the
+viewer's language: show `error.message` as it is (#221).
 
 - **Search** (`GET /admin/divisions/search`) matches any part of any name in any language, and folds
   how a name is written (Arabic or Persian letters, a space or a ZWNJ, digits, accents). Show each hit
@@ -504,13 +506,14 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 
 **Nav** `commerce.order_workflow`. States and transitions of an order. Behaviour follows a state's flags, not its key: show the flags.
 Offer a transition only the `effects` the read returns: one the instance does not know is 422
-`order_workflow.unknown_event` on that column.
+`order_workflow.unknown_event` on that column. Each of `problems` carries `message`, the problem in the
+viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).
 See [order-workflow.md](../order-workflow.md).
 
 ### `service-clients`
 
-**Nav** `system.service_clients`. Machine accounts and keys. A key is shown once. Experimental. A client is retired by `status: DISABLED` and a key by revoking it; there is no hard delete. See
-[service-clients.md](../service-clients.md).
+**Nav** `system.service_clients`. Machine accounts and keys. A key is shown once. Experimental. A client is retired by `status: DISABLED` and a key by revoking it; there is no hard delete. Each of `availableScopes` is named and described in the viewer's language (`label`,
+`description`; #221). See [service-clients.md](../service-clients.md).
 
 ### `webhooks`
 
@@ -658,8 +661,17 @@ experimental. Outside identities are in the user's detail; an operator unlinks o
 - Impersonating a disabled account is 409 `impersonation.subject_disabled`.
 - `GET /admin/users/export` takes every filter the list takes, `label` and the date ranges included:
   pass the grid's filters.
-- Changing a person's phone clears its verification, mails the person and is 429 past six changes of one
-  account's number in an hour.
+- Changing a person's phone does not change it (#252): the new number waits for the code sent to it,
+  which the person enters signed in. Show `pendingPhone` (the number and when it lapses) beside the
+  phone, and say in the save's confirmation that the person must enter the code. The email and the old
+  number are told at once. 422 `account.phone_verification_unavailable` means no gateway reaches the
+  number. Clearing the phone is written at once. 429 past six changes of one account's number in an hour.
+- **Put a number in force for a lost phone**: `POST /admin/users/{id}/phone-override` with `phone` and
+  a `reason` (ask how the caller was verified). It needs `phone_override:manage` and a fresh step-up;
+  the caller's own account, an operator acting for one organisation and a person of equal or higher
+  rank are 403. The number is in force at once but unverified: it counts for no step-up until a code
+  sent to it signs the person in. The reason is kept in the audit log; the person's activity feed
+  lists the change and who made it.
 - A unique profile field holding somebody else's value is 409 `profile_field.value_taken`; a language
   the instance has not enabled is 422 `locale.not_enabled`.
 

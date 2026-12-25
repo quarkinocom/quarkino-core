@@ -819,6 +819,11 @@ export const AuditAction = {
   AuthOtpTestNumber: "auth.otp.test_number",
   /** #222 — a draft broadcast removed. One that was sent is never removed. */
   BroadcastDeleted: "broadcast.deleted",
+  /**
+   * #252 — a new number put in force by an operator for a person who lost
+   * theirs, with the reason, and without the code a change otherwise waits for.
+   */
+  UserPhoneOverride: "user.phone_override",
   /// The gift wrapping a shop offers, and its prices: a price written here is
   /// what every basket that chooses the option is then charged.
   GiftPackagingOptionCreated: "gift_packaging_option.create",

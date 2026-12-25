@@ -630,6 +630,8 @@ describe("POST /admin/storage/migrations/{id}/delete-source — M10", () => {
     );
     expectError(refusedDry, 409);
     expect(refusedDry.json().error.key).toBe("storage.migration_not_completed");
+    // It says why, in the reader's words, not as the code spells the status (#221).
+    expect(refusedDry.json().error.message).toMatch(/This one is a dry run\.$/);
 
     // alpha is still the active location.
     const run = await migrate(admin.cookie, { source: "alpha", target: "beta" });

@@ -35,7 +35,7 @@ stateDiagram-v2
 
 **Where they are.** "Settings, order workflow". Empty until the read returns.
 
-1. `GET /admin/order-workflow/` → `version`, every state with its flags and in how many places it is the start or the end, every move with its guards and its three lists of effects, the **registry** of effects with their descriptions, and `problems`, a list of what is wrong with the graph as stored.
+1. `GET /admin/order-workflow/` → `version`, every state with its flags and in how many places it is the start or the end, every move with its guards and its three lists of effects, the **registry** of effects with their descriptions, and `problems`, a list of what is wrong with the graph as stored: each a `code`, its `detail` (the state or move it is about), and the problem told in the viewer's language (`message`, its key `messageKey`), which the screen shows as it is (#221). Every write answers the same `problems`.
 2. The screen draws the graph, names seeded states in the viewer's language through `nameKey`, and custom ones with the typed `name`.
 3. The registry fills the pickers of the move editor: four kinds, guard, pre, effect, post. A guard reads and may refuse. A pre effect talks to the outside (the gateway) before anything is written. An effect runs in the same transaction as the move. A post effect runs afterwards.
 

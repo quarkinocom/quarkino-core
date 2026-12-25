@@ -1,6 +1,6 @@
 /** Persian catalog — curated collections (M52). */
 export const faCollections: Readonly<Record<string, string>> = {
-  "collection.not_found": "مجموعه یافت نشد.",
+  "collection.not_found": "مجموعه پیدا نشد.",
   "collection.key_exists": "مجموعه‌ای با این کلید از قبل وجود دارد.",
   "collection.item_not_found": "این مورد در این مجموعه نیست.",
   "collection.member_not_found": "چنین {memberType} وجود ندارد.",

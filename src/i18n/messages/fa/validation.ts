@@ -1,7 +1,7 @@
 /** Persian catalog — AJV request-validation field messages (M27 T27.5). */
 export const faValidation: Readonly<Record<string, string>> = {
   "validation.required": "این فیلد الزامی است.",
-  "validation.type": "باید از نوع {type} باشد.",
+  "validation.type": "باید {type} باشد.",
   "validation.minLength": "باید حداقل {limit} کاراکتر باشد.",
   "validation.maxLength": "باید حداکثر {limit} کاراکتر باشد.",
   "validation.minItems": "باید حداقل {limit} مورد داشته باشد.",
@@ -13,9 +13,25 @@ export const faValidation: Readonly<Record<string, string>> = {
   "validation.format": "باید یک {format} معتبر باشد.",
   "validation.additionalProperties": "فیلد ناشناخته.",
   "validation.invalid": "مقدار نامعتبر.",
+  // The JSON-schema types and formats `validation.type` and `validation.format`
+  // name, in the reader's words (#221).
+  "validation.type_name.string": "متن",
+  "validation.type_name.number": "عدد",
+  "validation.type_name.integer": "عدد صحیح",
+  "validation.type_name.boolean": "درست یا نادرست",
+  "validation.type_name.object": "شیء",
+  "validation.type_name.array": "فهرست",
+  "validation.type_name.null": "خالی",
+  "validation.format_name.date": "تاریخ",
+  "validation.format_name.date_time": "تاریخ و ساعت",
+  "validation.format_name.time": "ساعت",
+  "validation.format_name.email": "نشانی ایمیل",
+  "validation.format_name.uri": "نشانی وب",
+  "validation.format_name.uuid": "شناسه",
+  "validation.format_name.binary": "فایل",
   "validation.failed": "برخی فیلدها نیاز به بررسی دارند.",
   "validation.credential_in_plaintext_settings":
-    "تنظیمات به‌صورت متن ساده ذخیره و نمایش داده می‌شود، بنابراین اطلاعات محرمانه جای آن نیست. {fields} را به فیلد credentials منتقل کنید که رمزنگاری می‌شود و هرگز بازخوانده نمی‌شود.",
+    "تنظیمات به‌صورت متن ساده ذخیره و نمایش داده می‌شود، بنابراین اطلاعات محرمانه جای آن نیست. {fields} را به فیلد `credentials` منتقل کنید که رمزنگاری می‌شود و هرگز بازخوانده نمی‌شود.",
   // A config field the instance writes for itself (M81 review A2): a bot's
   // webhook secret, made by `chat:webhook:set`.
   "validation.system_owned": "این مقدار را سامانه می‌نویسد و از اینجا قابل تغییر نیست.",

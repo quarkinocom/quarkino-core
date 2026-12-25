@@ -610,6 +610,18 @@ describe("PATCH /admin/users/{id} — the phone of somebody who outranks you (M8
   });
 
   it("A1-P2 200 — an operator who outranks the target moves the number; a customer's is anybody's; an operator's own is their own", async () => {
+    // A new number waits for the code sent to it (#252), which needs a way to send it.
+    const { setFeature } = await import("../../helpers/features.js");
+    await setFeature("sms_notifications", true);
+    await prisma.notificationChannel.create({
+      data: {
+        name: "sms-a1",
+        type: "SMS_TWILIO",
+        isActive: true,
+        destinationMatch: [],
+        config: {},
+      },
+    });
     const senior = await asAdmin(app, ["users:manage"]);
     const junior = await asAdminWithCapability(app, ["users:manage"]);
     const person = await asUser(app);
@@ -618,19 +630,19 @@ describe("PATCH /admin/users/{id} — the phone of somebody who outranks you (M8
       phone: "+989121110003",
     });
     expect(down.statusCode).toBe(200);
-    await expectPersisted("user", { id: junior.id }, { phone: "+989121110003" });
+    await expectPersisted("user", { id: junior.id }, { pendingPhone: "+989121110003" });
 
     const customer = await call("PATCH", `/admin/users/${person.id}`, junior.cookie, {
       phone: "+989121110004",
     });
     expect(customer.statusCode).toBe(200);
-    await expectPersisted("user", { id: person.id }, { phone: "+989121110004" });
+    await expectPersisted("user", { id: person.id }, { pendingPhone: "+989121110004" });
 
     const own = await call("PATCH", `/admin/users/${junior.id}`, junior.cookie, {
       phone: "+989121110005",
     });
     expect(own.statusCode).toBe(200);
-    await expectPersisted("user", { id: junior.id }, { phone: "+989121110005" });
+    await expectPersisted("user", { id: junior.id }, { pendingPhone: "+989121110005" });
   });
 });
 

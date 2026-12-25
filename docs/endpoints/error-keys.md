@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1625 keys.
+1627 keys.
 
-## kernel (748)
+## kernel (750)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -31,6 +31,8 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `account.phone_code_invalid`                         | 422      | `VALIDATION_FAILED`                       |
 | `account.phone_in_use`                               | 409      | `CONFLICT`                                |
 | `account.phone_invalid`                              | 400, 422 | `BAD_REQUEST`, `VALIDATION_FAILED`        |
+| `account.phone_override_is_the_instances`            | 403      | `FORBIDDEN`                               |
+| `account.phone_override_not_your_own`                | 403      | `FORBIDDEN`                               |
 | `account.phone_required`                             | 422      | `VALIDATION_FAILED`                       |
 | `account.phone_unchanged`                            | 422      | `VALIDATION_FAILED`                       |
 | `account.phone_verification_unavailable`             | 422      | `VALIDATION_FAILED`                       |

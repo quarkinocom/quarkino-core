@@ -43,8 +43,15 @@ export const enMedia: Readonly<Record<string, string>> = {
     "Files are recorded in tables the migration does not know how to move ({tables}). Nothing was started.",
   "storage.migration_not_found": "No storage migration with that id.",
   "storage.migration_not_running": "This migration is not queued or running (it is {status}).",
+  // A migration's status as a refusal names it (#221).
+  "storage.migration_status.QUEUED": "waiting to start",
+  "storage.migration_status.RUNNING": "still running",
+  "storage.migration_status.COMPLETED": "completed",
+  "storage.migration_status.FAILED": "failed",
+  "storage.migration_status.CANCELLED": "cancelled",
+  "storage.migration_status.DRY_RUN": "a dry run",
   "storage.migration_not_completed":
-    "Only a completed migration that moved files can have its source cleared (this one is {status}).",
+    "Only a migration that has ended, completed, failed or cancelled, and was not a dry run, can have its source cleared. This one is {status}.",
   "storage.source_deletion_requested":
     "Removing this migration's source copies has already been asked for.",
   "storage.source_in_use":

@@ -13,33 +13,34 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
     "پیش‌شمارهٔ کشور برای شماره‌ای که به شکل داخلی نوشته شود (رقم، مانند 98)",
   "kernel_setting.auth_google_enabled.label": "پیشنهاد ورود با گوگل",
   "kernel_setting.auth_identifiers.label":
-    "آنچه یک نفر برای ورود می‌تواند بنویسد (email، phone، username؛ با ویرگول)",
+    "آنچه یک نفر برای ورود می‌تواند بنویسد (`email`، `phone`، `username`؛ با ویرگول)",
   "kernel_setting.auth_identity_providers_creating_accounts.label":
     "ارائه‌دهندگان هویتی که نخستین ورودشان می‌تواند حساب بسازد (کلیدها با ویرگول)",
-  "kernel_setting.auth_methods.label": "روش‌های ورود پیشنهادی (otp، google، password؛ با ویرگول)",
+  "kernel_setting.auth_methods.label":
+    "روش‌های ورود پیشنهادی (`otp`، `google`، `password`؛ با ویرگول)",
   "kernel_setting.auth_otp_code_length.label": "طول کد یک‌بارمصرف (۴ تا ۸ رقم)",
   "kernel_setting.auth_otp_code_ttl_seconds.label": "مدت اعتبار کد یک‌بارمصرف (۶۰ تا ۹۰۰ ثانیه)",
   "kernel_setting.auth_otp_identifiers.label":
-    "جایی که کد یک‌بارمصرف می‌تواند فرستاده شود (email، phone؛ با ویرگول)",
+    "جایی که کد یک‌بارمصرف می‌تواند فرستاده شود (`email`، `phone`؛ با ویرگول)",
   "kernel_setting.auth_otp_max_attempts.label": "شمار تلاش‌های مجاز برای کد یک‌بارمصرف (۳ تا ۱۰)",
   "kernel_setting.auth_otp_resend_after_seconds.label":
     "انتظار پیش از درخواست کدی دیگر (۰، یا ۳۰ تا ۳۰۰ ثانیه)",
-  "kernel_setting.auth_password_breach_check.label": "رد گذرواژه‌ای که لو رفتنش دانسته است",
+  "kernel_setting.auth_password_breach_check.label": "رد رمز عبوری که لو رفتنش دانسته است",
   "kernel_setting.auth_password_expiry_days.label":
-    "روزها تا گذرواژه باید عوض شود (۰ تا ۳۶۵۰؛ ۰ یعنی هرگز)",
+    "روزها تا رمز عبور باید عوض شود (۰ تا ۳۶۵۰؛ ۰ یعنی هرگز)",
   "kernel_setting.auth_password_max_length.label":
-    "بلندترین گذرواژه (۸ تا ۱۰۲۴، و نه کمتر از کوتاه‌ترین)",
+    "بلندترین رمز عبور (۸ تا ۱۰۲۴، و نه کمتر از کوتاه‌ترین)",
   "kernel_setting.auth_password_min_length.label":
-    "کوتاه‌ترین گذرواژه (۸ تا ۲۵۶؛ بالا می‌رود، هرگز کمتر از ۸ نمی‌شود)",
+    "کوتاه‌ترین رمز عبور (۸ تا ۲۵۶؛ بالا می‌رود، هرگز کمتر از ۸ نمی‌شود)",
   "kernel_setting.auth_password_require_classes.label":
-    "گذرواژه به یک حرف کوچک، یک حرف بزرگ، یک رقم و یک نماد نیاز دارد",
+    "رمز عبور به یک حرف کوچک، یک حرف بزرگ، یک رقم و یک نماد نیاز دارد",
   "kernel_setting.auth_password_reuse_window.label":
-    "گذرواژه‌های پیشین که دوباره به کار نمی‌روند (۰ تا ۲۴؛ ۰ یعنی بی‌بررسی)",
+    "رمزهای عبور پیشین که دوباره به کار نمی‌روند (۰ تا ۲۴؛ ۰ یعنی بی‌بررسی)",
   "kernel_setting.auth_refresh_reuse_seconds.label":
     "ثانیه‌هایی که توکن تازه‌سازیِ چرخیده می‌تواند برای همان جانشین دوباره به کار رود (۰ تا ۶۰؛ ۰ یعنی خاموش)",
   "kernel_setting.auth_registration_open.label": "نخستین ورود می‌تواند حساب بسازد",
   "kernel_setting.auth_required_identifiers.label":
-    "آنچه هر حساب باید داشته باشد (email، phone؛ با ویرگول)",
+    "آنچه هر حساب باید داشته باشد (`email`، `phone`؛ با ویرگول)",
   "kernel_setting.auth_session_idle_days.label":
     "روزهایی که نشست بی‌استفاده معتبر می‌ماند (۱ تا ۳۶۵؛ خالی یعنی مقدار محیط)",
   "kernel_setting.auth_session_max_days.label":
@@ -71,7 +72,7 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
   "kernel_setting.group.commerce": "فروشگاه",
   "kernel_setting.group.contact": "تماس",
   "kernel_setting.group.general": "عمومی",
-  "kernel_setting.group.instance": "نمونه",
+  "kernel_setting.group.instance": "سامانه",
   "kernel_setting.group.legal": "حقوقی",
   "kernel_setting.group.locales": "زبان‌ها",
   "kernel_setting.group.media": "رسانه",
@@ -84,11 +85,11 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
   "kernel_setting.impersonation_notify_customer.label":
     "آگاه‌کردن مشتری از این‌که پشتیبانی به جای او وارد شده",
   "kernel_setting.instagram_url.label": "اینستاگرام",
-  "kernel_setting.instance_calendar.label": "تقویم نمونه",
+  "kernel_setting.instance_calendar.label": "تقویم سامانه",
   "kernel_setting.instance_calendar.option.gregory": "میلادی",
   "kernel_setting.instance_calendar.option.persian": "خورشیدی (جلالی)",
-  "kernel_setting.instance_display_name.label": "نام نمایشی نمونه (فقط توسعه‌دهنده یا مالک)",
-  "kernel_setting.legal_address.label": "نشانی ثبت‌شده (برای صورت‌حساب‌ها)",
+  "kernel_setting.instance_display_name.label": "نام نمایشی سامانه (فقط توسعه‌دهنده یا مالک)",
+  "kernel_setting.legal_address.label": "نشانی ثبت‌شده (برای فاکتورها)",
   "kernel_setting.legal_city.label": "شهر",
   "kernel_setting.legal_country_code.label": "کد کشور",
   "kernel_setting.legal_document_retention_years.label": "نگه‌داری سندهای مالی به مدت (سال)",
@@ -104,8 +105,8 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
     "مدت اعتبار پیوند یک فایل خصوصی (۳۰ تا ۶۰۰ ثانیه)",
   "kernel_setting.media_scan_enabled.label":
     "بررسی فایل‌های بارگذاری‌شده برای بدافزار پیش از ارائه",
-  "kernel_setting.media_scan_host.label": "میزبان ویروس‌یاب (clamd)",
-  "kernel_setting.media_scan_port.label": "درگاه ویروس‌یاب (clamd)",
+  "kernel_setting.media_scan_host.label": "میزبان ویروس‌یاب (`clamd`)",
+  "kernel_setting.media_scan_port.label": "درگاه ویروس‌یاب (`clamd`)",
   "kernel_setting.notifications_breaker_cooldown_seconds.label":
     "ثانیه‌ها پیش از آزمودن دوبارهٔ قطع‌کنندهٔ باز (۱ یا بیشتر)",
   "kernel_setting.notifications_breaker_threshold.label":
@@ -171,7 +172,7 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
   "kernel_setting.orphan_asset_grace_days.label":
     "روزهایی که فایل باید بی‌استفاده مانده باشد تا بی‌صاحب شمرده شود (۱ یا بیشتر)",
   "kernel_setting.pinterest_url.label": "پینترست",
-  "kernel_setting.primary_color.label": "رنگ اصلی برند (hex)",
+  "kernel_setting.primary_color.label": "رنگ اصلی برند (کد رنگ، مثل #1A2B3C)",
   "kernel_setting.realtime_heartbeat_seconds.label":
     "فرستادن پیام زنده‌بودن روی اتصال زندهٔ بیکار هر (ثانیه، ۱ تا ۱۲۰)",
   "kernel_setting.realtime_max_connection_minutes.label":
@@ -186,7 +187,7 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
     "بررسی دوبارهٔ این‌که چه کسی اتصال زنده را می‌خواند هر (ثانیه، ۱ تا ۳۶۰۰)",
   "kernel_setting.registration_number.label": "شمارهٔ ثبت شرکت",
   "kernel_setting.reports_timezone.label": "منطقهٔ زمانی گزارش‌ها (IANA، مثلاً Asia/Tehran)",
-  "kernel_setting.secondary_color.label": "رنگ دوم برند (hex)",
+  "kernel_setting.secondary_color.label": "رنگ دوم برند (کد رنگ، مثل #1A2B3C)",
   "kernel_setting.site_title.label": "عنوان سایت",
   "kernel_setting.support_read_retention_days.label":
     "روزهایی که سابقهٔ دیدن دادهٔ کسی به دست اپراتور نگه داشته می‌شود (۱ یا بیشتر)",
@@ -202,4 +203,51 @@ export const faKernelSettingLabels: Readonly<Record<string, string>> = {
   "kernel_setting.upload_grant_sweep_grace_hours.label":
     "ساعت‌ها پس از انقضا تا شیء بارگذاریِ تأییدنشده حذف شود",
   "kernel_setting.vat_number.label": "شمارهٔ مالیات بر ارزش افزوده",
+  // The settings declared beside the main list: the security engine's, the ops
+  // notifications' and the secrets the instance mints (#221).
+  "kernel_setting.two_factor_policy.label":
+    "ورود دومرحله‌ای برای هر نقش (JSON: `off` | `optional` | `required`)",
+  "kernel_setting.two_factor_issuer.label":
+    "نامی که برنامهٔ تأیید هویت برای ورود دومرحله‌ای نشان می‌دهد",
+  "kernel_setting.security_max_failures.label": "قفل حساب: چند تلاش ناموفق پیش از قفل",
+  "kernel_setting.security_lockout_minutes.label": "قفل حساب: بازهٔ زمانی (دقیقه)",
+  "kernel_setting.security_log_retention_days.label": "نگه‌داری سابقهٔ تلاش‌های ورود (روز، GDPR)",
+  "kernel_setting.security_data_export_ttl_hours.label":
+    "خروجی داده‌ها: چه مدت فایل قابل دریافت می‌ماند (ساعت)",
+  "kernel_setting.security_trusted_device_days.label": "اعتبار دستگاه مورد اعتماد (روز)",
+  "kernel_setting.security_step_up_max_age_minutes.label": "اعتبار تأیید دوبارهٔ هویت (دقیقه)",
+  "kernel_setting.security_step_up_phone_cooldown_hours.label":
+    "تأیید دوباره با کد به تلفن: چند ساعت پس از تأیید شماره، یا آخرین تغییرش اگر دیرتر باشد، به حساب می‌آید",
+  "kernel_setting.sign_in_risk_admin.label": "ورود مشکوک: اپراتورها",
+  "kernel_setting.sign_in_risk_admin.option.OFF": "خاموش — نشانه‌ها بررسی نمی‌شوند",
+  "kernel_setting.sign_in_risk_admin.option.NOTIFY":
+    "خبر دادن — به صاحب حساب خبر می‌دهد و هرگز جلوی ورود را نمی‌گیرد",
+  "kernel_setting.sign_in_risk_admin.option.CHALLENGE":
+    "پرسش — وقتی کسی رمز را حدس می‌زد، مرحلهٔ دوم خواسته می‌شود",
+  "kernel_setting.sign_in_risk_customer.label": "ورود مشکوک: مشتری‌ها",
+  "kernel_setting.sign_in_risk_customer.option.OFF": "خاموش — نشانه‌ها بررسی نمی‌شوند",
+  "kernel_setting.sign_in_risk_customer.option.NOTIFY":
+    "خبر دادن — به صاحب حساب خبر می‌دهد و هرگز جلوی ورود را نمی‌گیرد",
+  "kernel_setting.sign_in_risk_customer.option.CHALLENGE":
+    "پرسش — وقتی کسی رمز را حدس می‌زد، مرحلهٔ دوم خواسته می‌شود",
+  "kernel_setting.security_pow_after_failures.label":
+    "مقابله با ربات: چند تلاش ناموفق پیش از آزمون اثبات کار (PoW)",
+  "kernel_setting.security_pow_difficulty.label":
+    "مقابله با ربات: سختی آزمون اثبات کار (تعداد بیت‌های صفر آغازین)",
+  "kernel_setting.security_captcha_provider.label": "سرویس CAPTCHA (خالی یعنی آزمون اثبات کار)",
+  "kernel_setting.security_captcha_secret.label": "کلید محرمانهٔ سرویس CAPTCHA",
+  "kernel_setting.security_webauthn_rp_id.label": "شناسهٔ WebAuthn (دامنهٔ این فروشگاه)",
+  "kernel_setting.security_webauthn_origin.label": "مبدأ WebAuthn (https://دامنهٔ-شما)",
+  "kernel_setting.security_idempotency_retention_days.label":
+    "Idempotency-Key: چه مدت یک کلید و پاسخ آن به یاد می‌ماند (روز)",
+  "kernel_setting.ops_notification_emails.label": "ایمیل‌های اعلان فنی",
+  "kernel_setting.i18n_ops_locale.label": "زبان اعلان‌های فنی",
+  "kernel_setting.i18n_missing_default_locale_alert.label":
+    "وقتی چیزی بدون نسخهٔ زبان پیش‌فرض منتشر شد، به تیم فنی خبر بده",
+  "kernel_setting.export_quota_rows.label":
+    "وقتی اپراتوری در این بازه بیش از این تعداد ردیف خروجی گرفت، به تیم فنی خبر بده",
+  "kernel_setting.export_quota_period_days.label":
+    "بازهٔ گردانی که سقف خروجی در آن سنجیده می‌شود (روز)",
+  "kernel_setting.address_hash_key.label": "کلید درهم‌سازی نشانی IP (خودکار ساخته می‌شود)",
+  "kernel_setting.media_link_key.label": "کلید امضای پیوند فایل‌های خصوصی (خودکار ساخته می‌شود)",
 };

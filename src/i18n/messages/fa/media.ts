@@ -2,14 +2,14 @@
 export const faMedia: Readonly<Record<string, string>> = {
   "media.file_is_not_a_valid_svg": "فایل یک SVG معتبر نیست.",
   "media.svg_with_a_doctype_or_entity": "SVG با اعلان DOCTYPE یا ENTITY مجاز نیست.",
-  "media.asset_not_found": "فایل یافت نشد.",
+  "media.asset_not_found": "فایل پیدا نشد.",
   "media.could_not_read_image_dimensions": "ابعاد تصویر خوانده نشد.",
   "media.file_required": "یک فایل الزامی است.",
-  "media.media_not_found": "رسانه یافت نشد.",
+  "media.media_not_found": "رسانه پیدا نشد.",
   // Storage locations (#158).
   // The storage surface of the panel (#158).
   "storage.instance_only":
-    "ذخیره‌سازی برای کل نمونه پیکربندی می‌شود؛ فقط کارگزاری که از طرف کل نمونه اقدام می‌کند می‌تواند آن را ببیند یا تغییر دهد.",
+    "ذخیره‌سازی برای کل سامانه تنظیم می‌شود؛ فقط اپراتوری که از طرف کل سامانه کار می‌کند می‌تواند آن را ببیند یا تغییر دهد.",
   "storage.endpoint_invalid":
     "{field} باید نشانی http یا https باشد، بدون اطلاعات ورود، پرسش یا بخش، و نه نشانی محلیِ پیوند.",
   "storage.location_name_invalid":
@@ -25,7 +25,7 @@ export const faMedia: Readonly<Record<string, string>> = {
     "«{name}» هنوز در حال استفاده است ({by}). ابتدا آن‌ها را به محل دیگری بفرستید.",
   "storage.credentials_pair": "شناسهٔ کلید دسترسی و کلید مخفی را با هم بفرستید.",
   "storage.not_initialised":
-    "وضعیت ذخیره‌سازی هنوز نوشته نشده است. یک بار ارتقا (quarkino upgrade) را اجرا کنید.",
+    "وضعیت ذخیره‌سازی هنوز نوشته نشده است. یک بار `quarkino upgrade` را اجرا کنید.",
   "storage.migration_same_store":
     "مبدأ و مقصد یک فضای ذخیره‌سازی‌اند (یک پوشه، یا یک نشانی و یک باکت). چیزی جابه‌جا نمی‌شود و پاک‌کردن مبدأ پس از آن تنها نسخه را پاک می‌کند.",
   "storage.migration_private_to_public":
@@ -36,8 +36,14 @@ export const faMedia: Readonly<Record<string, string>> = {
     "فایل‌ها در جدول‌هایی ثبت شده‌اند که جابه‌جایی راه جابه‌جا کردنشان را نمی‌داند ({tables}). چیزی آغاز نشد.",
   "storage.migration_not_found": "جابه‌جایی ذخیره‌سازی با این شناسه وجود ندارد.",
   "storage.migration_not_running": "این جابه‌جایی در صف یا در حال اجرا نیست (وضعیتش {status} است).",
+  "storage.migration_status.QUEUED": "در صف شروع",
+  "storage.migration_status.RUNNING": "هنوز در حال اجرا",
+  "storage.migration_status.COMPLETED": "کامل",
+  "storage.migration_status.FAILED": "ناموفق",
+  "storage.migration_status.CANCELLED": "لغوشده",
+  "storage.migration_status.DRY_RUN": "آزمایشی",
   "storage.migration_not_completed":
-    "تنها مبدأ جابه‌جایی‌ای که کامل شده و فایل جابه‌جا کرده پاک می‌شود (وضعیت این یکی {status} است).",
+    "مبدأ یک جابه‌جایی فقط وقتی پاک می‌شود که آن جابه‌جایی تمام شده باشد، چه کامل، چه ناموفق و چه لغوشده، و آزمایشی نبوده باشد. این یکی {status} است.",
   "storage.source_deletion_requested":
     "پاک‌کردن نسخه‌های مبدأ این جابه‌جایی پیش‌تر درخواست شده است.",
   "storage.source_in_use":
@@ -46,7 +52,7 @@ export const faMedia: Readonly<Record<string, string>> = {
   "storage.mirror_public":
     "«{name}» برای همه خواندنی است و نمی‌تواند نسخهٔ دوم فایل‌های خصوصی باشد.",
   "storage.migration_unrecorded":
-    "برخی فایل‌های ذخیره‌شده هنوز محل خود را ثبت نکرده‌اند. یک بار به‌روزرسانی (quarkino upgrade) را اجرا کنید و دوباره تلاش کنید.",
+    "برخی فایل‌های ذخیره‌شده هنوز محل خود را ثبت نکرده‌اند. یک بار `quarkino upgrade` را اجرا کنید و دوباره تلاش کنید.",
   "storage.migration_activate_not_active":
     "تنها از محل فعال می‌توان به محل دیگری رفت: محل فعال «{active}» است، نه «{name}». فایل‌ها را بدون جابه‌جایی محل فعال منتقل کنید یا از محل فعال جابه‌جا کنید.",
   "storage.migration_activate_public":
@@ -57,7 +63,7 @@ export const faMedia: Readonly<Record<string, string>> = {
     "«{name}» به‌صورت عمومی خواندنی است؛ پس نمی‌تواند فایل‌های خصوصی و اسناد تولیدشده را نگه دارد.",
   "media.private_on_public_location":
     "این فایل خصوصی است و محل ذخیره‌سازی «{location}» به‌صورت عمومی خواندنی است: هر کسی که نشانی فایل را داشته باشد، بدون ورود به حساب آن را می‌خواند. این قاعدهٔ بارگذاری را به محلی خصوصی بفرستید یا باکت را خصوصی اعلام کنید.",
-  "media.media_variant_not_found": "نسخهٔ رسانه یافت نشد.",
+  "media.media_variant_not_found": "نسخهٔ رسانه پیدا نشد.",
   "media.private_link_invalid": "این پیوند معتبر نیست یا منقضی شده است. پیوند تازه‌ای بخواهید.",
   "media.private_link_case_document": "سند پرونده از خود پرونده و با پیوند یک‌بارمصرف باز می‌شود.",
   "media.private_link_opened_elsewhere": "این فایل از رکوردی که به آن تعلق دارد باز می‌شود.",

@@ -25,7 +25,7 @@ export const faOrganization: Readonly<Record<string, string>> = {
   "organization.platform_admin_required": "فقط مدیر پلتفرم می‌تواند این کار را انجام دهد.",
   "organization.storefront_key_not_found": "کلید فروشگاه پیدا نشد.",
   "organization.form_store_unavailable":
-    "این کار به یک فرم نیاز دارد و این نمونه اکنون نمی‌تواند فرم‌ها را بخواند: ماژولی که آن‌ها را نگه می‌دارد فعال نیست. گزینهٔ دیگری را انتخاب کنید.",
+    "این کار به یک فرم نیاز دارد و این سامانه اکنون نمی‌تواند فرم‌ها را بخواند: ماژولی که آن‌ها را نگه می‌دارد فعال نیست. گزینهٔ دیگری را انتخاب کنید.",
   "storefront.unknown_key":
     "این کلید فروشگاه شناخته‌شده نیست. کلیدی را که فروشگاه در x-storefront-key می‌فرستد بررسی کنید.",
 };

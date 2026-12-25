@@ -28,7 +28,9 @@ flowchart TD
   ACC --> I["DELETE /admin/users/{id}/identities/{provider}"]
   ACC --> A["DELETE /admin/users/{id}/addresses/{addressId}"]
   P -->|"required field unanswered"| RF["422: nothing can be saved until it is answered"]
-  P -->|"phone set"| LIVE["The number is a way in at once; the person is mailed"]
+  P -->|"phone set"| PEND["Pending: a code goes to the new number; the email and the old number are told"]
+  PEND -->|"the person enters the code"| LIVE["The number and its proof, together"]
+  ACC --> OV["POST /admin/users/{id}/phone-override: a lost phone, with a reason"]
   E --> MOVED["The new address is the account's at once"] --> OLD["Notice to the old address"]
   OLD -->|"not vouched"| LINK["Verification link to the new address"]
   I -->|"only way in"| STOP["409 identity.last_identifier"]
@@ -94,8 +96,12 @@ decides, the loser reads 409.
 3. Answers inside `metadata` are merged into the stored ones, one level deep, and validated as the
    person's own edit would be, on the operator's surface and with the **person's** roles.
 
-**Result.** The record says what was typed. A changed phone is in force from this moment: it is what
-sign-in by phone compares with, no code was sent to it, and its verified mark is cleared.
+**Result.** The record says what was typed, except a new phone (#252). A new number is held pending
+(`pendingPhone` on the answer, with when it lapses): a code goes to it, and it becomes the account's
+number, verified, only when the person enters that code signed in (`POST /me/profile/phone/confirm`).
+Until then the old number stays, with its verified mark, and the pending one counts for no sign-in, no
+step-up and no message. A phone cleared (`null`) is written at once. A person who lost their phone and
+cannot sign in to enter a code is J2b.
 
 **If, and else.**
 
@@ -108,6 +114,7 @@ sign-in by phone compares with, no code was sent to it, and its verified mark is
 | The number is somebody else's                                    | 409 `account.phone_in_use`                                                                                                         | By the phone                                        | Find the holder                                                                               |
 | A unique answer (a national id) is somebody else's               | 409 `profile_field.value_taken`, also when the field was deactivated and when two requests race                                    | By the answer                                       | Find the holder                                                                               |
 | The phone moved more than six times in an hour on this account   | 429 `account.phone_changed_too_often`, nothing written                                                                             | Refused                                             | Wait                                                                                          |
+| No gateway reaches the new number                                | 422 `account.phone_verification_unavailable`, nothing written, the name included                                                   | The whole save refused                              | Turn SMS on, or J2b                                                                           |
 | The person never answered a required field                       | 422 `validation.failed`, `details.fields` names it, whatever was edited                                                            | A spelling correction refused over another question | Answer for them in the same save; where the operator does not know the answer, a **dead end** |
 | An answer to a field not asked of this person                    | 422 `profile_field.not_asked` on it                                                                                                | —                                                   | The panel showed a field it should not have                                                   |
 | A field whose type's module is off                               | 422 `field.type_unavailable`                                                                                                       | —                                                   | Leave it alone: an untouched one is skipped                                                   |
@@ -116,11 +123,47 @@ sign-in by phone compares with, no code was sent to it, and its verified mark is
 | A language nobody enabled                                        | 422 `locale.not_enabled` on `preferredLocale`, nothing written                                                                     | By the language                                     | Choose an enabled one                                                                         |
 
 **What else changes.** Audit `user.update` with the person and the operator, and without what changed;
-the field history beside the record has it, as far as it records values. When the phone moved, also
-audit `user.phone_change` with `{ from, to }`, and the person is told by
-`account.phone_changed_by_support` (the new number and the time) at their contact address, after the
-write; the activity feed they can read does not list it. Sessions stay. A pending phone change of their own stays pending and, confirmed later, overwrites the
-operator's number.
+the field history beside the record has it, as far as it records values. When a new phone was asked
+for, also audit `user.phone_change` with `{ from, to, pending: true }`, the code goes to the new
+number (`account.phone_change_confirm`), and the person is told at once by
+`account.phone_change_started_by_support` (the new number, when it lapses, and to write back if they
+did not ask) at their contact address and at the old number. When the phone was cleared, audit
+`user.phone_change` with `{ from, to: null }` and `account.phone_changed_by_support`. Both rows are in
+the activity feed the person reads, in their language. Sessions stay. A pending change of the person's
+own is replaced by support's: one number waits at a time.
+
+### J2b. A person who lost their phone (#252)
+
+**Where they are.** The person's page, "Put a number in force". Only for an operator holding
+`phone_override:manage` (the super-admin and the developer, and nobody else unless the instance grants
+it), acting for the instance.
+
+1. They check who is calling, then step up (`POST /me/security/step-up`).
+2. `POST /admin/users/{id}/phone-override` with `phone` and `reason` (how the caller was verified) →
+   200 and the detail.
+
+**Result.** The number is the account's at once, unproved: `phoneVerifiedAt` is cleared and set again
+the first time a code sent to it signs the person in, so it counts for no step-up until then. Any
+pending change is dropped.
+
+**If, and else.**
+
+| What is different                                     | The answer                                                 |
+| ----------------------------------------------------- | ---------------------------------------------------------- |
+| No `phone_override:manage`                            | 403, nothing written                                       |
+| No fresh step-up                                      | 401/403 asking for one                                     |
+| No `reason`                                           | 400                                                        |
+| The caller's own account                              | 403 `account.phone_override_not_your_own`: J2 and the code |
+| An operator acting for one organisation               | 403 `account.phone_override_is_the_instances`              |
+| The account holds a role at or above the caller's     | 403 `role.cannot_act_on_role_at_or_above_your_level`       |
+| The number is somebody else's                         | 409 `account.phone_in_use`                                 |
+| The number the account already has                    | 422 `account.phone_unchanged`                              |
+| Six changes of this account's number in the last hour | 429 `account.phone_changed_too_often`                      |
+
+**What else changes.** Audit `user.phone_override` with `{ from, to, reason }`; the person's activity
+feed lists the change and who made it, without the reason; `account.phone_changed_by_support` to their contact address. Sessions stay.
+
+**Can it be taken back.** By another override, or by the person changing the number themself.
 
 **Order and time.** Read-then-write on the whole answers bag: an operator and the person saving
 different answers in the same moment lose one of the two. The fixed columns are written one by one, so
@@ -223,12 +266,13 @@ default.
 
 ## Seen as a product
 
-1. **Partly fixed (F-068):** `updateUserForAdmin` now mails the person
-   (`account.phone_changed_by_support`), writes audit `user.phone_change` with `{ from, to }`, and
-   refuses a seventh move of one account's number in an hour with 429
-   (`src/services/user/admin-user.service.ts`). The number is still in force at once, with no code sent
-   to it, and the person's activity feed does not list the change
-   (`src/services/security/activity-feed.service.ts`, no label for `user.phone_change`).
+1. **Fixed (F-068, #252):** `updateUserForAdmin` no longer writes a new number. It opens the same
+   pending change the person's own does (`requestPhoneChange`, `src/services/auth/phone-change.service.ts`),
+   tells the email and the old number at once (`account.phone_change_started_by_support`), audits
+   `user.phone_change` with `{ from, to, pending: true }`, and keeps the seventh move in an hour at 429.
+   The number and its proof are written together when the code is entered. A lost phone is the separate
+   override (J2b), with its own capability, a fresh step-up and a kept reason. Both rows are in the
+   activity feed (`src/services/security/activity-feed.service.ts`).
 2. **Fixed (F-069, #253):** `updateUserForAdmin` passes the phone to `updateUserProfile` only when it moves, and `updateUserProfile` then clears `phoneVerifiedAt`. The customer import's `apply` (`src/services/import/definitions/customers.import.ts`) clears it too, in the same write as a number that moves.
 3. **Fixed (F-281):** `updateUserForAdmin` maps a unique violation by the index it lost at: a unique
    profile field is `409 profile_field.value_taken`, only the phone column is `account.phone_in_use`
@@ -259,6 +303,7 @@ default.
 | ------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------- |
 | `POST /admin/users/`                             | J1      | [scenario](../../endpoints/scenarios/admin-users/POST_admin_users.md)                          |
 | `PATCH /admin/users/{id}`                        | J2      | [scenario](../../endpoints/scenarios/admin-users/PATCH_admin_users_id.md)                      |
+| `POST /admin/users/{id}/phone-override`          | J2b     | [scenario](../../endpoints/scenarios/admin-users/POST_admin_users_id_phone-override.md)        |
 | `PATCH /admin/users/{id}/email`                  | J3      | [scenario](../../endpoints/scenarios/admin-users/PATCH_admin_users_id_email.md)                |
 | `DELETE /admin/users/{id}/identities/{provider}` | J4      | [scenario](../../endpoints/scenarios/admin-users/DELETE_admin_users_id_identities_provider.md) |
 | `DELETE /admin/users/{id}/addresses/{addressId}` | J5      | [scenario](../../endpoints/scenarios/admin-users/DELETE_admin_users_id_addresses_addressId.md) |

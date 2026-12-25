@@ -47,7 +47,8 @@ for a secret or a private key: a receiver reads the value back from the public r
 1. → `GET /admin/settings/?group=general&page=1` → the headings of the groups they may open (`groups`,
    in their language), then rows in order: key, group, label in their
    language, type, value, options, whether it is public, whether an organisation may override it,
-   whether theirs does, and the instance's value beside it.
+   whether theirs does, and the instance's value beside it. The security engine's settings, the operations
+   settings and the provisioned secrets are labelled in their language too, as every other setting (#221).
 2. They type "session" → `?q=session`. They open one → `GET /admin/settings/{key}`.
 3. They read the value **with** its type: a number, a yes/no, a choice with labels, an image id, a
    secret shown as an unreadable envelope.

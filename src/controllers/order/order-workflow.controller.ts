@@ -1,3 +1,4 @@
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   getWorkflowForAdmin,
@@ -34,8 +35,8 @@ function audit(request: FastifyRequest, action: AuditActionValue, targetId: stri
   );
 }
 
-export async function getOrderWorkflow(_request: FastifyRequest, reply: FastifyReply) {
-  return reply.code(200).send(await getWorkflowForAdmin());
+export async function getOrderWorkflow(request: FastifyRequest, reply: FastifyReply) {
+  return reply.code(200).send(await getWorkflowForAdmin(await resolveRequestLocale(request)));
 }
 
 export async function putOrderState(
@@ -44,7 +45,7 @@ export async function putOrderState(
 ) {
   const state = await saveOrderState(request.body);
   await audit(request, AuditAction.OrderWorkflowChange, `order-state:${state.key}`);
-  return reply.code(200).send(await getWorkflowForAdmin());
+  return reply.code(200).send(await getWorkflowForAdmin(await resolveRequestLocale(request)));
 }
 
 export async function deleteOrderStateRoute(
@@ -53,7 +54,7 @@ export async function deleteOrderStateRoute(
 ) {
   await removeOrderState(request.params.key);
   await audit(request, AuditAction.OrderWorkflowChange, `order-state:${request.params.key}`);
-  return reply.code(200).send(await getWorkflowForAdmin());
+  return reply.code(200).send(await getWorkflowForAdmin(await resolveRequestLocale(request)));
 }
 
 export async function putOrderTransition(
@@ -62,7 +63,7 @@ export async function putOrderTransition(
 ) {
   const transition = await saveOrderTransition(request.body);
   await audit(request, AuditAction.OrderWorkflowChange, `order-transition:${transition.key}`);
-  return reply.code(200).send(await getWorkflowForAdmin());
+  return reply.code(200).send(await getWorkflowForAdmin(await resolveRequestLocale(request)));
 }
 
 export async function deleteOrderTransitionRoute(
@@ -71,5 +72,5 @@ export async function deleteOrderTransitionRoute(
 ) {
   await removeOrderTransition(request.params.key);
   await audit(request, AuditAction.OrderWorkflowChange, `order-transition:${request.params.key}`);
-  return reply.code(200).send(await getWorkflowForAdmin());
+  return reply.code(200).send(await getWorkflowForAdmin(await resolveRequestLocale(request)));
 }

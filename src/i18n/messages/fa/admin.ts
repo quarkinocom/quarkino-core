@@ -7,7 +7,7 @@ export const faAdmin: Readonly<Record<string, string>> = {
   "saved_view.filters_invalid": "‏`filters` نمای ذخیره‌شده باید یک شیء باشد.",
   "saved_view.filter_unknown": "فهرست فیلتری به نام `{filter}` ندارد.",
   "saved_view.filter_invalid": "فهرست این مقدار را برای فیلتر `{filter}` نمی‌پذیرد.",
-  "admin.saved_view_not_found": "نمای ذخیره‌شده یافت نشد.",
+  "admin.saved_view_not_found": "نمای ذخیره‌شده پیدا نشد.",
   // A report favourite names a report the caller may run (#406).
   "admin.saved_view_report_unknown": "گزارشی با این کلید که شما بتوانید اجرا کنید وجود ندارد.",
   "admin.only_the_owner_may_modify_a": "فقط مالک می‌تواند یک نمای ذخیره‌شده را تغییر دهد.",
@@ -43,7 +43,7 @@ export const faAdmin: Readonly<Record<string, string>> = {
   "role.cannot_act_on_role_at_or_above_your_level":
     "روی نقش «{role}» نمی‌توانید عمل کنید — رتبه‌اش برابر یا بالاتر از شماست.",
   "role.system_role_cannot_be_rekeyed":
-    "کلید نقش سیستمی تغییرپذیر نیست — کد و seedها با همان کلید به آن ارجاع می‌دهند.",
+    "کلید نقش سیستمی تغییرپذیر نیست — کد و داده‌های اولیه با همین کلید به آن اشاره می‌کنند.",
   "role.would_lock_the_instance_out":
     "رد شد: با این تغییر هیچ حسابی برای مدیریت اینستنس باقی نمی‌ماند.",
   "impersonation.not_permitted_against_this_account": "اجازه ورود به این حساب را ندارید.",
@@ -52,7 +52,7 @@ export const faAdmin: Readonly<Record<string, string>> = {
   "role.assignment_not_found": "این حساب چنین نقشی ندارد.",
   "audit.log_not_found": "چنین ردی در گزارش ممیزی وجود ندارد.",
   "privacy.requests_instance_only":
-    "درخواست‌های حریم خصوصی متعلق به کل نمونه است. برای دیدن آن‌ها در سازمان اصلی خودِ نمونه فعالیت کنید.",
+    "درخواست‌های حریم خصوصی از آنِ کل سامانه‌اند. برای خواندن آن‌ها به سازمان اصلی سامانه بروید.",
   // F-588: the labels of the bulk menu, by resource and action.
   "admin.bulk_label.case_documents.approve": "تأیید مدارک",
   "admin.bulk_label.case_documents.reject": "رد مدارک",
@@ -84,4 +84,22 @@ export const faAdmin: Readonly<Record<string, string>> = {
   "admin.bulk_label.users.reactivate": "فعال‌سازی مجدد",
   "admin.bulk_label.users.remove_label": "برداشتن برچسب",
   "admin.bulk_label.users.set_customer_group": "تعیین گروه مشتری",
+  // نام و توضیح نقش‌های سیستمی، آن‌طور که سامانه با آن‌ها راه‌اندازی می‌شود (#221).
+  "role.seed.developer.name": "توسعه‌دهنده",
+  "role.seed.developer.description":
+    "سطح نصب و مالک: همه‌چیز، حتی تنظیمات پایه‌ای که مدیر ارشد به آن‌ها دسترسی ندارد.",
+  "role.seed.super_admin.name": "مدیر ارشد",
+  "role.seed.super_admin.description": "همهٔ دسترسی‌های مدیریتی، جز سطح ویژهٔ توسعه‌دهنده.",
+  "role.seed.editor.name": "ویراستار",
+  "role.seed.editor.description": "محتوا، رسانه، فرم‌ها، منوها، دسته‌بندی‌ها و مشخصات.",
+  "role.seed.fulfillment.name": "پردازش سفارش",
+  "role.seed.fulfillment.description": "سفارش‌ها، ثبت سفارش در پنل، ارسال و کدهای تخفیف.",
+  "role.seed.support.name": "پشتیبانی",
+  "role.seed.support.description": "سرنخ‌ها، خبرنامه، پرونده‌های کاربران و بررسی نظرها.",
+  "role.seed.support_agent.name": "کارشناس پشتیبانی",
+  "role.seed.support_agent.description":
+    "تیکت‌های صف‌های دپارتمان‌های خودش و آنچه به او سپرده شده را پیگیری می‌کند.",
+  "role.seed.support_lead.name": "سرپرست پشتیبانی",
+  "role.seed.support_lead.description":
+    "هر کاری که کارشناس می‌کند، روی کل پشتیبانی سازمان، به‌همراه سپردن تیکت، بررسی و گزارش‌ها.",
 };

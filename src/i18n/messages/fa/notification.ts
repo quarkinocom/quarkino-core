@@ -2,7 +2,7 @@
 export const faNotification: Readonly<Record<string, string>> = {
   "notification.channel_rebind_needs_secret":
     "تغییر {fields} این کانال را به مقصد دیگری می‌برد؛ بنابراین {secrets} ذخیره‌شده باید همراه همین تغییر دوباره وارد شود.",
-  "notification.notification_channel_not_found": "کانال اعلان یافت نشد.",
+  "notification.notification_channel_not_found": "کانال اعلان پیدا نشد.",
   "notification.a_notification_channel_with_this_name": "کانال اعلانی با این نام از قبل وجود دارد.",
   "notification.provider_failed_auth":
     "ارائه‌دهنده اعتبارنامهٔ ما را نپذیرفت. نام کاربری و کلید این کانال را بررسی کنید و دوباره راستی‌آزمایی کنید.",
@@ -46,8 +46,8 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.test_send_no_push_device":
     "پیش از ارسال آزمایشی، این مرورگر را برای اعلان‌های فوری ثبت کنید.",
   "notification.smtp_channel_config_must_be_an": "پیکربندی کانال SMTP باید یک شیء باشد.",
-  "notification.notification_event_not_found": "رویداد اعلان یافت نشد.",
-  "notification.reminder_not_found": "یادآور یافت نشد.",
+  "notification.notification_event_not_found": "رویداد اعلان پیدا نشد.",
+  "notification.reminder_not_found": "یادآور پیدا نشد.",
   "notification.reminder_offsets_repeat": "هر فاصله‌ی زمانی فقط یک بار پذیرفته می‌شود.",
   "notification.reminder_offsets_not_used":
     "این یادآور زمان‌بندی خودش را دارد و فاصله‌ی زمانی نمی‌پذیرد.",
@@ -56,11 +56,12 @@ export const faNotification: Readonly<Record<string, string>> = {
     "هیچ قالبی برای این رویداد، کانال و مخاطب وجود ندارد.",
   "notification.the_chosen_channel_does_not_exist":
     "کانال انتخاب‌شده وجود ندارد یا نوع نادرستی دارد.",
-  "notification.smtp_config_incomplete": "پیکربندی کانال SMTP فاقد host، port یا fromEmail است.",
+  "notification.smtp_config_incomplete":
+    "پیکربندی کانال SMTP فاقد `host`، `port` یا `fromEmail` است.",
   "notification.smtp_user_empty":
-    "نام کاربری کانال SMTP خالی است. SMTP_USER (یا user کانال) را تنظیم کنید: رله باید ورود با نام کاربری را بپذیرد.",
+    "نام کاربری کانال SMTP خالی است. SMTP_USER (یا `user` کانال) را تنظیم کنید: رله باید ورود با نام کاربری را بپذیرد.",
   "notification.smtp_password_empty":
-    "گذرواژه‌ی کانال SMTP خالی است. SMTP_PASS (یا password کانال) را تنظیم کنید: رله باید ورود با گذرواژه را بپذیرد.",
+    "رمز عبور کانال SMTP خالی است. SMTP_PASS (یا `password` کانال) را تنظیم کنید: رله باید ورود با رمز عبور را بپذیرد.",
   "notification.smtp_starttls_required":
     "رله‌ی SMTP باید روی درگاه خود STARTTLS ارائه دهد، یا از همان آغاز روی درگاه ۴۶۵ با TLS کار کند. رله‌ی بدون آن قابل استفاده نیست.",
   "notification.event_channel_unsupported": 'رویداد "{event}" از کانال {channel} پشتیبانی نمی‌کند.',
@@ -100,13 +101,13 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.route_order_must_list_every_step":
     "بازچینش باید همهٔ گام‌های مسیر را دقیقاً یک‌بار فهرست کند.",
   "notification.push_subscription_invalid":
-    "اشتراک اعلان مرورگر به نشانی endpoint و هر دو کلید مرورگر نیاز دارد.",
-  "notification.push_subscription_not_found": "اشتراک اعلان مرورگر یافت نشد.",
+    "اشتراک اعلان مرورگر به نشانی `endpoint` و هر دو کلید مرورگر نیاز دارد.",
+  "notification.push_subscription_not_found": "اشتراک اعلان مرورگر پیدا نشد.",
   // برچسب فیلدهای پیکربندی کانال — فرم مدیریت از شمای اعلام‌شدهٔ افزونه ساخته می‌شود.
   "notification.config.smtp_host": "میزبان SMTP",
   "notification.config.smtp_port": "درگاه SMTP",
   "notification.config.smtp_user": "نام کاربری SMTP",
-  "notification.config.smtp_password": "گذرواژهٔ SMTP",
+  "notification.config.smtp_password": "رمز عبور SMTP",
   "notification.config.smtp_from_email": "نشانی فرستنده",
   "notification.config.smtp_from_name": "نام فرستنده",
   "notification.config.smtp_reply_to": "نشانی پاسخ",
@@ -118,7 +119,7 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.config.sms_price_per_message_minor": "بهای هر بخش (واحد خرد)",
   "notification.config.sms_currency": "واحد پول صورت‌حساب",
   "notification.push_config_incomplete":
-    "پیکربندی کانال اعلان مرورگر فاقد subject، کلید عمومی یا کلید خصوصی VAPID است.",
+    "پیکربندی کانال اعلان مرورگر فاقد `subject`، کلید عمومی یا کلید خصوصی VAPID است.",
   "notification.config.fcm_project_id": "شناسهٔ پروژهٔ Firebase",
   "notification.config.fcm_client_email": "ایمیل حساب سرویس",
   "notification.config.fcm_private_key": "کلید خصوصی حساب سرویس (PEM از فایل کلید JSON)",
@@ -138,7 +139,7 @@ export const faNotification: Readonly<Record<string, string>> = {
     "یک شماره با قالب E.164: علامت مثبت، کد کشور و شماره، در مجموع ۷ تا ۱۵ رقم.",
   "notification.inbox_group_invalid":
     "فیلتر گروه صندوق پیام یک پیشوند کلید رویداد مانند «order» یا «case» است.",
-  "notification.inbox_item_not_found": "اعلان یافت نشد.",
+  "notification.inbox_item_not_found": "اعلان پیدا نشد.",
   "notification.push_subscription_not_yours":
     "این مرورگر به حساب دیگری ثبت شده است. ابتدا آن را از همان‌جا حذف کنید.",
   // The digest wrapper's subject (M51 T51.5b, #346 AC6). Two keys chosen by
@@ -150,7 +151,7 @@ export const faNotification: Readonly<Record<string, string>> = {
   // گزارش ارسال (#1470 D2).
   "notification.delivery_not_found": "چنین ارسالی وجود ندارد.",
   "notification.delivery_instance_only":
-    "گزارش ارسال متعلق به کل نمونه است. برای خواندن آن در سازمان اصلی خودِ نمونه فعالیت کنید.",
+    "گزارش ارسال از آنِ کل سامانه است. برای خواندن آن به سازمان اصلی سامانه بروید.",
   "notification.digest.subject_many": "{count} به‌روزرسانی از {siteName}",
   "notification.event_mandatory_cannot_switch_off":
     "این رویداد اجباری است: خاموش‌کردنش پیامی را که مردم باید دریافت کنند ساکت می‌کند ({event}).",

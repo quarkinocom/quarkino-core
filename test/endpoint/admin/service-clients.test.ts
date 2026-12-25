@@ -431,6 +431,29 @@ describe("GET /admin/service-clients/ — the list", () => {
     expect(res.body).not.toContain(first.prefix);
   });
 
+  it("each scope is named and described in the reader's language, with its keys (#221)", async () => {
+    const admin = await operator();
+    const res = await app.inject({
+      method: "GET",
+      url: BASE,
+      headers: { cookie: admin.stale, "accept-language": "fa" },
+    });
+    expect(res.statusCode).toBe(200);
+    const scopes = res.json<{ availableScopes: Record<string, unknown>[] }>().availableScopes;
+    expect(scopes.find((scope) => scope.key === "kernel:public_read")).toEqual({
+      key: "kernel:public_read",
+      label: "خواندن عمومی، به حساب همین سرویس",
+      labelKey: "kernel_client_scope.public_read.label",
+      description: expect.stringMatching(/^درخواست‌های GET و HEAD/),
+      descriptionKey: "kernel_client_scope.public_read.description",
+    });
+    // A module's scope its catalogue names nothing for keeps its own words.
+    expect(scopes.find((scope) => scope.key === probeRead.key)).toMatchObject({
+      label: probeRead.label,
+      labelKey: null,
+    });
+  });
+
   it("the list of no clients is empty and still says which scopes can be given; a page past the end is empty with the same total", async () => {
     const admin = await operator();
 

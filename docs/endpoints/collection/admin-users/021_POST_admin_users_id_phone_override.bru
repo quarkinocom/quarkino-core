@@ -1,11 +1,11 @@
 meta {
-  name: End every session this account has
+  name: Put a new phone number in force for a person who lost theirs
   type: http
   seq: 21
 }
 
 post {
-  url: {{baseUrl}}/admin/users/:id/sessions/revoke-all
+  url: {{baseUrl}}/admin/users/:id/phone-override
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/users/{id}/sessions/revoke-all
+  POST /admin/users/{id}/phone-override
   Tier: authenticated-write · Auth: admin
 }
