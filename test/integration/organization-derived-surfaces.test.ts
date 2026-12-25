@@ -258,8 +258,14 @@ describe("the helpdesk's search and tiles disclose neither rows nor counts acros
     const viewer = { kind: "admin", roleIds: [], capabilities: CAPS } as never;
     const types = "helpdesk_conversations";
 
-    const a = await adminSearch({ q: token, types }, CAPS, viewer, orgA, { userId: opA, locale: "en" });
-    const b = await adminSearch({ q: token, types }, CAPS, viewer, orgB, { userId: opB, locale: "en" });
+    const a = await adminSearch({ q: token, types }, CAPS, viewer, orgA, {
+      userId: opA,
+      locale: "en",
+    });
+    const b = await adminSearch({ q: token, types }, CAPS, viewer, orgB, {
+      userId: opB,
+      locale: "en",
+    });
     expect(a.total, "the helpdesk's search counted another organisation's conversations").toBe(1);
     expect(b.total).toBe(2);
     expect(

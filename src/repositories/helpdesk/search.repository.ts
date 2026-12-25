@@ -63,7 +63,11 @@ export function searchVisibleConversations(
   }
   return prisma.helpdeskConversation.findMany({
     where: { AND: [conversationWhere(scope), { OR: any }] },
-    orderBy: [{ lastMessageAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }, { id: "asc" }],
+    orderBy: [
+      { lastMessageAt: { sort: "desc", nulls: "last" } },
+      { createdAt: "desc" },
+      { id: "asc" },
+    ],
     take,
     select: {
       id: true,

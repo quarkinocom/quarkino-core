@@ -7,7 +7,8 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_capability.helpdesk.reports": "خواندن گزارش‌های میز پشتیبانی",
   "helpdesk_capability.helpdesk.work": "کار در صف‌های میز پشتیبانی",
   "helpdesk_event.helpdesk.assigned.label": "گفتگوی پشتیبانی به شما واگذار شد",
-  "helpdesk_event.helpdesk.guest_purge_notice.label": "گفتگوهای باز مهمان که پاک خواهند شد (عملیات)",
+  "helpdesk_event.helpdesk.guest_purge_notice.label":
+    "گفتگوهای باز مهمان که پاک خواهند شد (عملیات)",
   "helpdesk_event.helpdesk.reply_waiting.label": "پاسخ پشتیبانی در انتظار شماست",
   "helpdesk_event.helpdesk.reply_waiting_guest.label": "پاسخ پشتیبانی در انتظار شماست (مهمان)",
   "helpdesk_event.helpdesk.requester_replied.label": "درخواست‌کننده پاسخ داد",

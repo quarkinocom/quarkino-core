@@ -8,11 +8,18 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../../helpers/db.js");
-const { DESK_MODULES, conversation, operator, organization, rootOperator, team, ticketOn, unroutedToLeads } =
-  await import("../../../helpers/helpdesk-desk.js");
-const { helpdeskSearchProvider } = await import(
-  "../../../../src/services/admin-search/helpdesk.search.js"
-);
+const {
+  DESK_MODULES,
+  conversation,
+  operator,
+  organization,
+  rootOperator,
+  team,
+  ticketOn,
+  unroutedToLeads,
+} = await import("../../../helpers/helpdesk-desk.js");
+const { helpdeskSearchProvider } =
+  await import("../../../../src/services/admin-search/helpdesk.search.js");
 
 /**
  * `GET /admin/search` over the helpdesk (#182 C13): the `helpdesk_conversations`
