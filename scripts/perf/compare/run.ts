@@ -182,7 +182,7 @@ async function main(): Promise<void> {
       rounds: { type: "string", default: "4" },
       seconds: { type: "string", default: "5" },
       warmup: { type: "string", default: "2" },
-      threshold: { type: "string", default: "1.25" },
+      threshold: { type: "string", default: "1.10" },
       out: { type: "string", default: "perf-compare" },
       port: { type: "string", default: "4710" },
     },

@@ -279,7 +279,7 @@ The query counts per request, base against head, are not touched by noise at all
 
 **The verdict.**
 
-- **Red:** an endpoint's smallest p50 ratio over the rounds is above the threshold (1.25 by
+- **Red:** an endpoint's smallest p50 ratio over the rounds is above the threshold (1.10 by
   default). p95 is shown and not judged, because on a shared machine its spread is several times
   wider.
 - **Inconclusive:** the control, `GET /health`, moved too. The table shows it beside the median
@@ -300,7 +300,21 @@ The query counts per request, base against head, are not touched by noise at all
    it.
 
 **The threshold.** It comes from A/A runs, the head against itself, where any ratio away from 1 is
-noise.
+noise. The evidence, from hosted runners on 2026-12-25, four rounds of 5 s per endpoint:
+
+| run         | what it compares                                              | widest single-round p50 ratio | largest smallest-over-rounds | at 1.10          |
+| ----------- | ------------------------------------------------------------- | ----------------------------- | ---------------------------- | ---------------- |
+| A/A 1 and 2 | the head against itself, twice                                | 0.92–1.06                     | 1.00                         | green            |
+| rc.3        | the head against `v1.0.0-rc.3`, whose server code is the same | 0.81–1.23                     | 1.03                         | green            |
+| rc.2        | the head against `v1.0.0-rc.2`                                | —                             | 1.12 (product list, cart)    | red on those two |
+| slowdown    | a 15 ms sleep added to `GET /cart/`                           | —                             | 1.22 (cart)                  | red on the cart  |
+
+One round can reach 1.23 with nothing changed, so one round never decides. Over four rounds the
+smallest ratio of an unchanged endpoint stayed at or below 1.03, so 1.10 leaves room for the noise
+seen and still catches a change of about a tenth. The two endpoints the rc.2 run flags are the two
+whose query counts grew since rc.2 (10 → 13 and 15 → 18), the cost #334 describes. Raise it with
+`--threshold` if a runner turns out noisier. A red at 1.10 that the query counts do not explain is
+worth a second run before an issue.
 
 ## Install, upgrade and rollback in CI (M74 T74.10)
 
