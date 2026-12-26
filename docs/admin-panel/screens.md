@@ -347,7 +347,8 @@ fingerprint). Send `revision` with a change. A location that holds objects keeps
 bucket and cannot be removed: say so before the operator types. A key id and its secret are sent
 together (400 `storage.credentials_pair`); a location that receives private files cannot be declared
 publicly readable (409 `storage.location_receives_private_files`); removing one that is the active,
-private, fallback or mirror location or a rule's target is 409 `storage.location_in_use` (`by` names
+private, fallback or mirror location or a rule's target, or one a migration that is not over names (its
+bucket, endpoint and public flag are held then too), is 409 `storage.location_in_use` (`by` names
 which), and one rows still name 409 `storage.location_holds_objects`. **Test** answers which of write,
 look up and delete failed; show `put.error` etc. as the store said it. **Private location** takes a
 private location or null (follow the active one); a public one, or null while the active one is public,
@@ -373,7 +374,7 @@ history, newest first, by cursor. Poll `GET /admin/storage/migrations/{id}` whil
 - objects and bytes copied (`bytesCopied` is a decimal string).
 
 A migration that failed on a row did not activate. One that activated and then failed or was cancelled
-in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** stops between rows (409
+in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** ends a queued one at once and stops a running one between rows (409
 `storage.migration_not_running` once it ended). **Remove the source's copies** (`storage.destroy`)
 appears on a migration that ended (`COMPLETED`, `FAILED` or `CANCELLED`), was not a dry run and has no
 `sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` (whose message names the

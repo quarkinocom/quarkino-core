@@ -530,7 +530,15 @@ describe("POST /admin/storage/migrations/{id}/cancel — M9", () => {
 
     const cancel = await send(admin.cookie, "POST", `${BASE}/migrations/${id}/cancel`);
     expect(cancel.statusCode).toBe(200);
-    expect(cancel.json().migration.cancelRequested).toBe(true);
+    // At once, with no worker to see it (#339): nothing had started.
+    expect(cancel.json().migration).toMatchObject({ cancelRequested: true, status: "CANCELLED" });
+    expect(cancel.json().migration.finishedAt).not.toBeNull();
+    expect(
+      await prisma.auditLog.count({
+        where: { action: "storage_migration.finished", targetId: id },
+      }),
+    ).toBe(1);
+    // The job it had queued finds nothing to do.
     await migration.runMigration(id);
     expect((await prisma.storageMigration.findUniqueOrThrow({ where: { id } })).status).toBe(
       "CANCELLED",
@@ -571,6 +579,42 @@ describe("POST /admin/storage/migrations/{id}/cancel — M9", () => {
     expect((await prisma.asset.findUniqueOrThrow({ where: { id: second.id } })).storageTarget).toBe(
       "alpha",
     );
+  });
+
+  it("🔴 a queued one that was cancelled does not block the next, with no worker (#339)", async () => {
+    const admin = await asAdmin(app);
+    await anImage("alpha");
+    const start = () =>
+      send(admin.cookie, "POST", `${BASE}/migrations`, { source: "alpha", target: "beta" });
+    const id = (await start()).json().migration.id as string;
+    expectError(await start(), 409);
+    await send(admin.cookie, "POST", `${BASE}/migrations/${id}/cancel`);
+    expect((await start()).statusCode).toBe(202);
+  });
+
+  it("🔴 the rows its last batch moved are counted (#339)", async () => {
+    const admin = await asAdmin(app);
+    const first = await anImage("alpha");
+    await anImage("alpha");
+    const res = await send(admin.cookie, "POST", `${BASE}/migrations`, {
+      source: "alpha",
+      target: "beta",
+    });
+    const id = res.json().migration.id as string;
+    migration.setBetweenCopyAndFlipForTests(async (_table, row) => {
+      if (row.id !== first.id) return;
+      const asked = await send(admin.cookie, "POST", `${BASE}/migrations/${id}/cancel`);
+      // Running: it stops at the next row, and says so.
+      expect(asked.json().migration).toMatchObject({ cancelRequested: true, status: "RUNNING" });
+    });
+    await migration.runMigration(id);
+    const ended = await prisma.storageMigration.findUniqueOrThrow({ where: { id } });
+    expect(ended).toMatchObject({ status: "CANCELLED", rowsMoved: 1, objectsCopied: 3 });
+    expect(ended.bytesCopied).toBeGreaterThan(0n);
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "storage_migration.finished", targetId: id },
+    });
+    expect(audit.metadata).toMatchObject({ rowsMoved: 1, objectsCopied: 3 });
   });
 
   it("is 409 once finished, and 404 for an unknown migration", async () => {
