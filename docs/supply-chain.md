@@ -167,10 +167,27 @@ cosign verify-attestation --key cosign.pub --insecure-ignore-tlog=true --type cy
 (below); the check is that the holder of the private key signed this digest. The predicate has the
 same content as the release's `sbom.cdx.json` asset.
 
+## Overrides
+
+`package.json` → `overrides` lifts a transitive package only where its parent pins an exact version
+with a published advisory and has no release that moves it. Each entry names that parent, and
+`test/unit/dependency-overrides.test.ts` fails when the parent changes its pin, so the entry is read
+again then. A package the parent takes as a range needs no override: move it in the lockfile.
+
+| Parent (version)                        | Package                 | From, to                     | Ships                                                                                                                              |
+| --------------------------------------- | ----------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `prisma` 7.10.1                         | `mysql2`                | 3.24.4 → 3.27.0              | yes, with the CLI; only Prisma Studio loads it, for a MySQL URL                                                                    |
+| `@prisma/config` 7.10.1                 | `effect`                | 3.20.0 → 3.22.6              | yes; the CLI validates `prisma.config.ts` with its `Schema`                                                                        |
+| `@hey-api/shared` 0.5.0                 | `cross-spawn`, `semver` | 7.0.6 → 7.1.2, 7.8.4 → 7.8.6 | the parent does not, but its exact pins held back the one hoisted copy that `fastify`, `argon2` and the Prisma CLI's tree also use |
+| `@hey-api/json-schema-ref-parser` 1.4.4 | `js-yaml`               | 4.2.0 → 4.3.3                | no; the client generator                                                                                                           |
+
+The Prisma entries go away with Prisma 8, which is a migration of its own: the CLI, the client and
+the adapter move together (`test/unit/prisma-pin.test.ts`).
+
 ## Decisions, and what they rest on
 
-**The generator is CycloneDX's own `@cyclonedx/cyclonedx-npm`**, version 6.0.1 (published
-2026-08-11), Apache-2.0, pinned with its whole tree in `scripts/sbom/tool/package-lock.json`.
+**The generator is CycloneDX's own `@cyclonedx/cyclonedx-npm`**, version 7.0.1 (published
+2026-11-13), Apache-2.0, pinned with its whole tree in `scripts/sbom/tool/package-lock.json`.
 
 - **`npm sbom` was measured and refused.** npm ships it since v10 and it writes CycloneDX
   ([docs](https://docs.npmjs.com/cli/v11/commands/npm-sbom)). On this lockfile, with
@@ -178,24 +195,28 @@ same content as the release's `sbom.cdx.json` asset.
   dependency and a development one both reach. `dotenv`, a direct dependency that `prisma`'s
   configuration loader also uses, was missing; so were `ajv`, `yaml` and `semver`. An SBOM that
   omits shipped packages is worse than none.
-- **The CycloneDX generator lists every shipped package** (302 of 302 when this was measured, 457
+- **The CycloneDX generator lists every shipped package** (302 of 302 when this was measured, 454
   since the Prisma CLI and tsx became production dependencies). Asked for the tree without `dev` from the
   lockfile, it also lists development packages that npm installs as peers (the Prisma CLI was one
   until #1447), and it marks each of those
   `cdx:npm:package:development`. `npm run sbom` takes the marked ones out, which leaves exactly the
   `licences:check` tree. It validates the document against the CycloneDX schema itself, and
-  `npm run sbom` refuses a run whose output does not say it did (the tool skips the validation
-  silently when its validator is missing)
+  `npm run sbom` refuses a run whose output does not say it did (before 7.0 the tool skipped the
+  validation silently when its validator was missing; now it fails)
   ([README](https://github.com/CycloneDX/cyclonedx-node-npm)).
-- **Not a dependency of the project.** Added to `devDependencies`, it brings 103 packages into the
-  root lockfile, among them an optional native XML validator whose install script builds or
-  downloads a binary in every `npm ci` of every test job. In a lockfile of its own it costs nothing
-  until `npm run sbom` runs, and it is installed with `--ignore-scripts` (the JSON validator needs
-  none). Its 176 packages are permissive by the rules `licences:check` holds a shipped package to
-  (`test/unit/sbom.test.ts`).
+- **Not a dependency of the project.** Added to `devDependencies`, version 6 brought 103 packages
+  into the root lockfile. In a lockfile of its own it costs nothing until `npm run sbom` runs, and it
+  is installed with `--ignore-scripts`. Its 34 packages are permissive by the rules `licences:check`
+  holds a shipped package to (`test/unit/sbom.test.ts`).
+- **The tool's manifest names the JSON validator** (`ajv`, `ajv-formats`, `ajv-formats-draft2019`).
+  From 7.0 the generator installs none
+  ([release notes](https://github.com/CycloneDX/cyclonedx-node-npm/releases/tag/v7.0.0)), so a bump
+  of the generator alone stops the release at its SBOM. The XML validator, `libxmljs2`, is left out:
+  the document is JSON, and that native module brought `node-gyp`, `tar`, `glob` and `cross-spawn`.
 - **The file name** follows the CycloneDX convention for JSON documents, `*.cdx.json`
-  ([specification overview](https://cyclonedx.org/specification/overview/)). CycloneDX 1.6 is the
-  newest version the pinned generator writes.
+  ([specification overview](https://cyclonedx.org/specification/overview/)). The document
+  stays at CycloneDX 1.6, asked for by name: the generator also writes 1.7, its default since 7.0,
+  and moving the release's asset to it is a decision about who reads it.
 
 **The release asset is the SBOM of the package tree, and the image has an SBOM of its own.** The
 GitLab pipeline could not make an image SBOM: it needs a scanner that reads the image (syft is the

@@ -4,6 +4,9 @@
   "description": "The SBOM generator, pinned with its whole tree by the lockfile beside this file (#1224). Installed by `npm run sbom`, never by the root `npm ci`.",
   "license": "UNLICENSED",
   "dependencies": {
-    "@cyclonedx/cyclonedx-npm": "6.0.1"
+    "@cyclonedx/cyclonedx-npm": "7.0.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "ajv-formats-draft2019": "1.6.1"
   }
 }

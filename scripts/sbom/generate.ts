@@ -31,8 +31,8 @@ import {
 const ROOT = join(import.meta.dirname, "../..");
 const TOOL = join(ROOT, "scripts/sbom/tool");
 
-/** The generator, as `scripts/sbom/tool/package.json` pins it. */
-export const GENERATOR = { name: "@cyclonedx/cyclonedx-npm", version: "6.0.1" } as const;
+/** The generator, as `scripts/sbom/tool/package.json` pins it, beside the JSON validator it needs. */
+export const GENERATOR = { name: "@cyclonedx/cyclonedx-npm", version: "7.0.1" } as const;
 
 const installedVersion = (): string | null => {
   const manifest = join(TOOL, "node_modules", GENERATOR.name, "package.json");
@@ -72,9 +72,8 @@ function main(argv: readonly string[]): void {
   const out = at("--out") ?? SBOM_FILE;
 
   if (installedVersion() !== GENERATOR.version) {
-    // `--ignore-scripts`: the tool's optional XML validator is a native module
-    // whose install script builds or downloads a binary. The JSON validator is
-    // plain JavaScript and needs no script.
+    // `--ignore-scripts`: nothing in the tool's tree needs one. The JSON validator
+    // is plain JavaScript, and the manifest leaves out the XML one, a native module.
     const install = spawnSync(
       "npm",
       ["ci", "--prefix", TOOL, "--ignore-scripts", "--no-audit", "--no-fund"],
@@ -95,8 +94,9 @@ function main(argv: readonly string[]): void {
       { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
     if (run.status !== 0) fail(`${GENERATOR.name} failed:\n${run.stderr}`);
-    // The tool skips its validation, with a warning and a zero exit, when its
-    // validator is not installed. A document nobody validated is not passed on.
+    // 6.x skipped its validation, with a warning and a zero exit, when its
+    // validator was not installed; 7.x fails above. A document nobody validated is
+    // not passed on, whichever the tool does.
     if (!run.stderr.includes("BOM result appears valid")) {
       fail(`${GENERATOR.name} did not validate the document:\n${run.stderr}`);
     }

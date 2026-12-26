@@ -58,11 +58,11 @@ jobs:
       prerelease: ${{ steps.next.outputs.prerelease }}
       image: ${{ steps.repo.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -92,11 +92,11 @@ jobs:
     outputs:
       digest: ${{ steps.build.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -111,7 +111,7 @@ jobs:
       # pull, the tags name and cosign signs; provenance is attested in `sign`.
       - name: Build and push by digest
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64
@@ -157,14 +157,14 @@ jobs:
       PREVIOUS_RELEASE_STAND_IN: "false"
     steps:
       # The whole history and its tags: the previous release is read from them.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -174,7 +174,7 @@ jobs:
       - name: Clean up
         if: always()
         run: node --disable-warning=ExperimentalWarning scripts/ci/bundle-test.ts clean
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: bundle-test-${{ matrix.test }}
@@ -201,11 +201,11 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       HAVE_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -236,18 +236,18 @@ jobs:
             fi
           fi
           test -s sbom.cdx.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: sbom.cdx.json
           overwrite: true
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         if: env.HAVE_DOCKERHUB == 'true'
         with:
           registry: docker.io
@@ -311,18 +311,18 @@ jobs:
       - uses: sigstore/cosign-installer@v3
         with:
           cosign-release: v2.6.5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sbom
       - name: The SBOM is this release's
         run: |
           jq -e --arg v "$VERSION" '.bomFormat == "CycloneDX" and .metadata.component.version == $v' sbom.cdx.json
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         if: needs.publish.outputs.dockerhub == 'true'
         with:
           registry: docker.io
@@ -359,8 +359,11 @@ jobs:
               --certificate-oidc-issuer "$ISSUER" "$ref" > /dev/null
             echo "- signed, both SBOMs attested (package tree, image), verified: \`$ref\`" >> "$GITHUB_STEP_SUMMARY"
           done
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ needs.version.outputs.image }}
           subject-digest: ${{ needs.image.outputs.digest }}
           push-to-registry: true
+          # From v3.1 a push also writes a storage record in the organisation's
+          # artifact metadata, which wants `artifact-metadata: write`. Not used here.
+          create-storage-record: false
