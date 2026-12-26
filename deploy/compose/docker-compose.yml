@@ -200,7 +200,8 @@ services:
   # `docker compose --profile backups up -d`: the same archive on a schedule,
   # into BACKUP_KEEP files written in turn, so the oldest is the one replaced and
   # nothing is ever deleted. On this host only: copying it off the host, and
-  # trying a restore, is docs/runbooks/backups.md.
+  # trying a restore, is docs/runbooks/backups.md. The first waits for Postgres to
+  # answer, five minutes at most.
   backups:
     image: postgres:17-alpine
     profiles: [backups]
@@ -217,6 +218,10 @@ services:
       - -c
       - >-
         umask 077;
+        tries=0;
+        until pg_isready -q || [ $$tries -ge 60 ]; do
+        [ $$tries -gt 0 ] || echo "waiting for Postgres";
+        tries=$$(( tries + 1 )); sleep 5; done;
         while true; do
         slot=$$(( $$(date -u +%s) / (BACKUP_EVERY_HOURS * 3600) % BACKUP_KEEP ));
         file=/backups/scheduled-$$slot.dump;

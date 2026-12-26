@@ -48,6 +48,9 @@ compose services), `GOOGLE_CLIENT_ID`, `SMTP_*`, `EMAIL_FROM`,
 - [ ] Let's Encrypt cert issued; HTTP→HTTPS redirect; security headers verified.
 - [ ] Backups on a schedule, copied off the host, and one restore tried
       ([`runbooks/backups.md`](runbooks/backups.md)).
+- [ ] `vm.overcommit_memory = 1` on the host, for Redis: without it a background save can fail when memory
+      is short, and Redis then refuses writes. `echo 'vm.overcommit_memory = 1' | sudo tee
+  /etc/sysctl.d/99-quarkino-redis.conf && sudo sysctl --system`, then restart Redis.
 - [ ] Consider: firewall (ufw: 22/80/443). Container logs rotate already (10 MB × 5 per container).
 - [ ] SMTP deliverability confirmed from the prod domain (SPF/DKIM/DMARC).
 - [ ] Retention windows reviewed against [`retention.md`](retention.md) — the purgeable tables,

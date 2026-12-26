@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { DATABASE_PASSWORD_KEY, ENV_SECRET_KEYS } from "../../src/lib/secrets/env-provision.js";
+import { runBackupScript } from "../helpers/backup-script.js";
 
 /**
  * The compose bundle (M74 T74.9), read as the file it is: what it publishes,
@@ -84,6 +85,19 @@ describe("what the bundle publishes (AC4)", () => {
     // An archive is complete before it takes a kept one's name.
     expect(script).toMatch(/pg_dump [^&]+scheduled\.part && mv \/backups\/scheduled\.part/);
     expect(script).not.toMatch(/\brm\b|-delete|dropdb/);
+  });
+
+  it("🔴 waits for Postgres before the first dump, so a cold start logs no failure (#190)", () => {
+    const { out, err } = runBackupScript(services.backups!.command as string[], 3);
+    expect(err).not.toContain("FAILED");
+    expect(out.trim().split("\n")).toEqual([
+      "waiting for Postgres",
+      expect.stringMatching(/^backup written: /),
+    ]);
+    // Postgres that never answers is still said, rather than waited for in silence.
+    expect(runBackupScript(services.backups!.command as string[], 1000).err).toContain(
+      "backup FAILED",
+    );
   });
 });
 
