@@ -108,16 +108,16 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                 | Answer                                                                                | What the person sees                        | What next                                    |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------- |
-| Unknown currency                                  | 422 `currency.not_found` (field `currencyCode`)                                       | —                                           | —                                            |
-| The owner already has that code, same currency    | 200 with the existing wallet, no creation audited; title and the rest ignored (F-534) | "Already there"                             | —                                            |
-| The owner already has that code, another currency | 409 `wallet.code_taken_other_currency` (F-534)                                        | Refused                                     | Another code                                 |
-| Unknown owner                                     | 404 `user.not_found` (F-535)                                                          | —                                           | —                                            |
-| A second "default" in one currency                | 201                                                                                   | Two defaults                                | Which one a checkout uses is the first found |
-| Backfill on many users                            | One long request; a proxy may cut it                                                  | An error while it goes on or stops half way | Press again: it is repeatable                |
-| Some users fail in a backfill                     | Counted as processed                                                                  | A number that looks complete                | The log                                      |
-| Second click on backfill                          | Both run; unique codes prevent doubles                                                | —                                           | —                                            |
+| What is different                                 | Answer                                                                                | What the person sees                        | What next                                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
+| Unknown currency                                  | 422 `currency.not_found` (field `currencyCode`)                                       | —                                           | —                                                                              |
+| The owner already has that code, same currency    | 200 with the existing wallet, no creation audited; title and the rest ignored (F-534) | "Already there"                             | —                                                                              |
+| The owner already has that code, another currency | 409 `wallet.code_taken_other_currency` (F-534)                                        | Refused                                     | Another code                                                                   |
+| Unknown owner                                     | 404 `user.not_found` (F-535)                                                          | —                                           | —                                                                              |
+| A second "default" in one currency                | 201; the old default is no longer (#348)                                              | One default                                 | Checkout, refunds and cashback use the new one. A backfill never takes it away |
+| Backfill on many users                            | One long request; a proxy may cut it                                                  | An error while it goes on or stops half way | Press again: it is repeatable                                                  |
+| Some users fail in a backfill                     | Counted as processed                                                                  | A number that looks complete                | The log                                                                        |
+| Second click on backfill                          | Both run; unique codes prevent doubles                                                | —                                           | —                                                                              |
 
 **What else changes.** Audit `WalletCreate`, only for a wallet the call made (F-534). No message to customers. **Order and time.** — **Can it be taken back.** No: wallets are not closed.
 

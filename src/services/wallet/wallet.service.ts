@@ -489,6 +489,7 @@ export async function adminCreateWallet(
     title: input.title,
     purpose: input.purpose ?? null,
     isDefault: input.isDefault ?? false,
+    replacesDefault: true,
   });
   // The code was taken, in another currency (F-534): the wallet that is there is
   // not the one asked for, and answering it as a success hid that.

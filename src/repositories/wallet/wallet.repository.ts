@@ -978,7 +978,13 @@ export interface CreateWalletInput {
   code: string;
   title: string;
   purpose?: string | null;
+  /** The owner's default in this currency, where they have none yet. */
   isDefault?: boolean;
+  /**
+   * With `isDefault`: takes the place of the default they have. For a person's
+   * choice; an automatic wallet never takes the default from a chosen one.
+   */
+  replacesDefault?: boolean;
 }
 
 /**
@@ -1003,16 +1009,35 @@ export async function ensureWalletReporting(
   });
   if (existing) return { wallet: existing, created: false };
   try {
-    const wallet = await prisma.wallet.create({
-      data: {
-        ownerType: "USER",
+    const wallet = await prisma.$transaction(async (tx) => {
+      // One default per owner and currency (#348): checkout, refunds and
+      // cashback take the first they find, so a second one was never used.
+      const defaults = {
         ownerUserId: input.ownerUserId,
         currencyCode: input.currencyCode,
-        code: input.code,
-        title: input.title,
-        purpose: input.purpose ?? null,
-        isDefault: input.isDefault ?? false,
-      },
+        isDefault: true,
+      };
+      let isDefault = input.isDefault ?? false;
+      if (isDefault) {
+        // Two made at once wait here, and the second sees the first.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`wallet-default:${input.ownerUserId}:${input.currencyCode}`}))`;
+        if (input.replacesDefault) {
+          await tx.wallet.updateMany({ where: defaults, data: { isDefault: false } });
+        } else {
+          isDefault = (await tx.wallet.count({ where: defaults })) === 0;
+        }
+      }
+      return tx.wallet.create({
+        data: {
+          ownerType: "USER",
+          ownerUserId: input.ownerUserId,
+          currencyCode: input.currencyCode,
+          code: input.code,
+          title: input.title,
+          purpose: input.purpose ?? null,
+          isDefault,
+        },
+      });
     });
     return { wallet, created: true };
   } catch (error) {

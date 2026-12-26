@@ -10887,3 +10887,9 @@ New key: `currency.default_changed` (409).
 | Operation                                                   | Change  | Detail                                                                                                                                                                                                  |
 | ----------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/currencies/`, `PATCH /admin/currencies/{code}` | meaning | Two currencies made the default at the same moment: one is written, the other is 409 `currency.default_changed` (was: both 200, and two defaults). An instance that has two keeps the one it priced in. |
+
+### Money: one default wallet per currency (#348)
+
+| Operation              | Change  | Detail                                                                                                                        |
+| ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/wallets/` | meaning | With `isDefault: true`, the owner's old default in that currency stops being it (was: both stayed, and the old one was used). |

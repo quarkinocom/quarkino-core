@@ -903,6 +903,41 @@ describe("POST /admin/wallets/backfill — provisioning the wallets that predate
     expect(await prisma.wallet.count(), "the second run must create nothing").toBe(afterFirst);
   });
 
+  it("🔴 S2b a new default replaces the old one in its currency, and a backfill takes none away (#348)", async () => {
+    const user = await asUser(app);
+    const open = async (code: string, isDefault: boolean, currencyCode = "EUR") => {
+      const res = await post("/admin/wallets/", {
+        ownerUserId: user.id,
+        currencyCode,
+        code,
+        title: code,
+        isDefault,
+      });
+      expect(res.statusCode, res.body).toBe(201);
+    };
+    const defaults = async () =>
+      (
+        await prisma.wallet.findMany({
+          where: { ownerUserId: user.id, isDefault: true },
+          orderBy: { code: "asc" },
+        })
+      ).map((wallet) => wallet.code);
+
+    await prisma.currency.create({ data: { code: "USD", name: "Dollar", symbol: "$" } });
+    await open("first", true);
+    await open("dollars", true, "USD");
+    await open("second", true);
+    // The dollar one is another currency's default, and stays.
+    expect(await defaults()).toEqual(["dollars", "second"]);
+    await open("third", false);
+    expect(await defaults()).toEqual(["dollars", "second"]);
+
+    // The automatic one is made beside the operator's choice, not over it.
+    await post("/admin/wallets/backfill", {});
+    expect(await prisma.wallet.count({ where: { ownerUserId: user.id } })).toBe(5);
+    expect(await defaults()).toEqual(["dollars", "second"]);
+  });
+
   it("S2 gives every user exactly one default wallet, and no user two", async () => {
     const one = await asUser(app);
     const two = await asUser(app);
