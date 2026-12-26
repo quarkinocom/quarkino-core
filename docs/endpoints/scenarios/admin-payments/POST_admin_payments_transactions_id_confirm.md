@@ -141,3 +141,17 @@ An open attempt of a gateway, with no receipt to judge, is 409 `payment.gateway_
 record would be paid with no money. The desk still confirms a receipt method's attempt, and one the
 gateway spoke of and nothing settled (`payments.amount_mismatch`, `payments.apply_refused`). Held in
 `test/endpoint/payments/gateways/before-live.test.ts`.
+
+## An attempt the re-check closed with no answer
+
+It is `FAILED` and marked `payments.recheck_unresolved`, and nothing could take it out of the queue:
+confirming was 409 and rejecting did nothing. An operator's word still does not pay it (#338): what
+they saw in the gateway's panel may be another payment. Confirming asks the gateway once more, and its
+answer settles by the return's own rule. Held by `test/integration/payment-recheck.test.ts`.
+
+| #   | Given / When                   | Then                                                                              | Class    |
+| --- | ------------------------------ | --------------------------------------------------------------------------------- | -------- |
+| U1  | 🔴 the gateway now says paid   | 200 `CONFIRMED`, the mark off, one credit, one audit row; again: 200, nothing new | happy    |
+| U2  | 🔒 the gateway is still silent | 502 `payment_gateway.gateway_unavailable`; nothing changed                        | conflict |
+| U3  | 🔴 the gateway says not paid   | 409 `payment.gateway_not_confirmed`; the mark off, the attempt still failed       | conflict |
+| U4  | 🔴 `reject` instead, twice     | 200 twice; the mark off, one audit row                                            | happy    |

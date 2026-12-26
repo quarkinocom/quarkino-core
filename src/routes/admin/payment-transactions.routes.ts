@@ -91,7 +91,10 @@ export default function adminPaymentTransactionRoutes(fastify: FastifyInstance) 
           "uses, a top-up is credited). Idempotent — confirming twice settles once. A terminal " +
           "(failed/cancelled) attempt → 409, and so is an outgoing one " +
           "(`payment.outgoing_not_confirmable`) and an open online one its gateway has not " +
-          "confirmed (`payment.gateway_not_confirmed`); unknown → 404. An order's payment needs " +
+          "confirmed (`payment.gateway_not_confirmed`); unknown → 404. For an attempt the " +
+          "re-check closed with no answer (`opsFlag: payments.recheck_unresolved`) it asks the " +
+          "gateway once more: paid settles it, not paid is that 409 and takes the mark off, still " +
+          "no answer is 502 and changes nothing. An order's payment needs " +
           "`orders.create`, any other `payments:review`: the other's is 403.",
         security: [secured],
         params: transactionIdParamsSchema,
@@ -102,6 +105,7 @@ export default function adminPaymentTransactionRoutes(fastify: FastifyInstance) 
           401: errorRef,
           403: errorRef,
           422: errorRef,
+          502: errorRef,
         },
       },
     },
@@ -118,7 +122,8 @@ export default function adminPaymentTransactionRoutes(fastify: FastifyInstance) 
         operationId: "rejectPaymentTransaction",
         description:
           "Rejects a submitted offline receipt; what it was for is told (an order still " +
-          "awaiting money goes back to payable). Idempotent. A terminal attempt → 409; unknown " +
+          "awaiting money goes back to payable). On an attempt marked " +
+          "`payments.recheck_unresolved` it only takes the mark off. Idempotent. A terminal attempt → 409; unknown " +
           "→ 404. For a payment that is not an order's the `reason` is required, 1 to 300 " +
           "characters, and the payer is told it: without one → 422. An order's payment needs " +
           "`orders.create`, any other `payments:review`: the other's is 403.",

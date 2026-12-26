@@ -124264,7 +124264,7 @@
     },
     "/admin/payments/transactions/{id}/confirm": {
       "post": {
-        "description": "Confirms a submitted offline receipt; what it paid for is told in the same transaction (an order moves to paid through the same workflow the Stripe webhook uses, a top-up is credited). Idempotent — confirming twice settles once. A terminal (failed/cancelled) attempt → 409, and so is an outgoing one (`payment.outgoing_not_confirmable`) and an open online one its gateway has not confirmed (`payment.gateway_not_confirmed`); unknown → 404. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
+        "description": "Confirms a submitted offline receipt; what it paid for is told in the same transaction (an order moves to paid through the same workflow the Stripe webhook uses, a top-up is credited). Idempotent — confirming twice settles once. A terminal (failed/cancelled) attempt → 409, and so is an outgoing one (`payment.outgoing_not_confirmable`) and an open online one its gateway has not confirmed (`payment.gateway_not_confirmed`); unknown → 404. For an attempt the re-check closed with no answer (`opsFlag: payments.recheck_unresolved`) it asks the gateway once more: paid settles it, not paid is that 409 and takes the mark off, still no answer is 502 and changes nothing. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
         "operationId": "confirmPaymentTransaction",
         "parameters": [
           {
@@ -124366,6 +124366,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -124469,7 +124479,7 @@
     },
     "/admin/payments/transactions/{id}/reject": {
       "post": {
-        "description": "Rejects a submitted offline receipt; what it was for is told (an order still awaiting money goes back to payable). Idempotent. A terminal attempt → 409; unknown → 404. For a payment that is not an order's the `reason` is required, 1 to 300 characters, and the payer is told it: without one → 422. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
+        "description": "Rejects a submitted offline receipt; what it was for is told (an order still awaiting money goes back to payable). On an attempt marked `payments.recheck_unresolved` it only takes the mark off. Idempotent. A terminal attempt → 409; unknown → 404. For a payment that is not an order's the `reason` is required, 1 to 300 characters, and the payer is told it: without one → 422. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
         "operationId": "rejectPaymentTransaction",
         "parameters": [
           {

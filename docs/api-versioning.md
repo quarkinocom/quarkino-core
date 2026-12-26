@@ -10842,3 +10842,10 @@ nobody, and the sweep cancelled it after 48 hours.
 | ----------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
 | `POST /checkout/`                         | meaning | 201 with `paymentStatus: PAID` where the total is 0 (was: `PENDING` for ever). The storefront skips the payment step. |
 | `POST /admin/orders/drafts/{id}/finalise` | meaning | 200 with the order paid, the same (was: `pending_payment`, and 409 to every payment).                                 |
+
+### Money: a way out for a payment the gateway never answered for
+
+| Operation                                        | Change  | Detail                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/payments/transactions/{id}/confirm` | meaning | For an attempt marked `payments.recheck_unresolved`: asks the gateway once more. 200 where it says paid; 409 `payment.gateway_not_confirmed` where it says not, and the mark comes off; 502 `payment_gateway.gateway_unavailable` where it is still silent (was: 409 `payment.not_confirmable` always). |
+| `POST /admin/payments/transactions/{id}/reject`  | meaning | For the same: takes the mark off, and is audited (was: 200 and nothing changed).                                                                                                                                                                                                                        |
