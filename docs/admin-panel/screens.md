@@ -81,7 +81,7 @@ for a report favourite): show it as a badge, and nothing where it is null.
 
 ### `bulk`
 
-`GET /admin/bulk/{resource}/actions` lists the actions, each `label` in the request's language (`labelKey`, #20 D14) and with its `params`: draw the form from them (`orders:advance` offers no refunded state, #348: a refund is made on the order's own page; send a
+`GET /admin/bulk/{resource}/actions` lists the actions, each `label` in the request's language (`labelKey`, #20 D14) and with its `params`: draw the form from them (`orders:advance` offers the states an operator may set by hand in the workflow, #349, and no refunded one, #348: a refund is made on the order's own page; send a
 value of `values` exactly as given). Then `POST` with `dryRun` first: it answers, per id, whether it would succeed and the refusal key, and writes nothing. Resources today include users,
 entries, orders, coupons, media (delete, never forced), submissions, cases and case documents, UGC,
 labels and customer groups. Stock is counted in bulk by a stocktake, and a balance is adjusted one
@@ -356,7 +356,8 @@ takes `config.pattern` (at most 200 characters); one that does not compile is 42
 ### `upload-policies`
 
 **Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use; each row says how many files it accepted (`assetCount`). `simulate` tries a description of a file;
-`regenerate` rebuilds renditions. A rendition takes `fit` (`cover`, the default, or `contain`) and
+`regenerate` rebuilds renditions; the single read's `regeneration` says how the last rebuild stands (`queued`, `running`,
+`done` with `counts`, `failed`; null when none is remembered): show it beside the button and read again while it runs. A rendition takes `fit` (`cover`, the default, or `contain`) and
 `format` (`webp`, the default, `avif`, `jpeg`, `png`; not with `fromVideoAtSec`). A private policy whose
 files would land on a public location, the default one included, is refused
 (`upload_policy.private_on_public_target`): see [storage](#storage).
@@ -960,7 +961,8 @@ A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an ope
 
 **Nav** `commerce.reservations`. Extend, release, convert to a draft order (the draft's version in `If-Match`;
 missing is 422 `order_desk.version_required`). Extend and convert take an optional `Idempotency-Key`. A
-hold carries its `quantity`. Extending a released hold is 409 `order_desk.hold_not_active`, and a
+hold carries its `quantity`, `heldSince` and `extensionCount`, and its `holder` a `name` and a `phone` where they are
+known (none for a guest's basket). Extending a released hold is 409 `order_desk.hold_not_active`, and a
 finalised order's hold 409 `order_desk.hold_ends_with_order`; a draft's own expiry moves with its hold.
 Converting a hold a draft or an order keeps is 409 `order_desk.hold_belongs_to_order`: offer convert only for a
 basket's hold, and show the message, which names the piece and the order. `holder.kind` is `order` for a placed,
@@ -972,7 +974,7 @@ ends with the order. Draw no countdown, and link the order.
 **Nav** `commerce.claims`. Returns: list, inspect, decide, transition. An operator opens one for a customer, and
 the reasons are edited. Gap D6, what is left: the flow's states and moves are the code's, with no
 route to read or edit them; a claim says only its `stateKey` and `stateName`, so the panel cannot list the
-moves a claim may make. A claim carries `currency` and `customerUserId` (null for a guest). `GET /admin/claims/{id}`
+moves a claim may make. A claim carries `currency`, `customerUserId` (null for a guest) and the `customer` (`name`, `email`, `phone`): show the name, else the email, else the phone. `GET /admin/claims/{id}`
 also has `refundIfAccepted`: show it beside the decision (pieces, delivery, payment, store credit); it is null once the
 claim is over, when `refundedMinor` says what moved. A move to `rejected` needs a reason, the move's `note` or a rejected item's (422
 `claim.move_rejection_reason_required`): ask for it in the dialog. Decide and transition take an
@@ -1376,7 +1378,9 @@ or `descriptionKey` of null marks a literal.
 
 **A destination in use** (400 `transfer.destination.in_use`) names in `details.schedules` the schedules this operator may
 open and delete, by id; `installed: false` marks one whose module is off, which the list leaves out and only its link
-opens. `details.hidden` counts those a colleague must delete (#349). Switching a schedule on, of an export or a report,
+opens. `details.hidden` counts those a colleague must change (#349). Offer "Move to another destination" on each:
+`PATCH /admin/export-schedules/{id}` `{ destinationId }`. Show `disabledReason` and a run's `reason` as they come: they
+are in the operator's language, and `…ReasonKey` says which one it is. Switching a schedule on, of an export or a report,
 is 409 `transfer.schedule.creator_lacks_right` / `report_schedule.creator_lacks_right` while the person who made it no
 longer holds the right: offer to make a new one.
 
