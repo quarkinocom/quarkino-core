@@ -5274,7 +5274,7 @@
     },
     "media.scan.infected:email:ADMIN:en": {
       "audience": "ADMIN",
-      "body": "<p>A virus scanner found <strong>{{detail}}</strong> in an uploaded file.</p><p>File: {{originalName}} ({{mimeType}}, {{sizeBytes}} bytes) · Asset {{assetId}}</p><p>It is not being served on any path. Its record has been kept deliberately, so there is something to investigate; removing the stored bytes is a separate, explicit step.</p>",
+      "body": "<p>A virus scanner found <strong>{{detail}}</strong> in an uploaded file.</p><p>Asset {{assetId}} ({{mimeType}}, {{sizeBytes}} bytes)</p><p>It is not being served on any path. Its record has been kept deliberately, so there is something to investigate; removing the stored bytes is a separate, explicit step.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "media.scan.infected",
