@@ -205,6 +205,7 @@ const bestSellers: ReportDefinition = defineReport({
         records: page.records.map((r) => ({
           orderNumber: r.orderNumber,
           email: r.email,
+          phone: r.phone,
           paidAt: r.paidAt ? r.paidAt.toISOString() : null,
           currency: r.currency,
           units: r.units,

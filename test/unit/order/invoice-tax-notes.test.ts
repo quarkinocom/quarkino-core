@@ -68,6 +68,7 @@ describe("the notes the invoice page prints", () => {
     sellerAddress: null,
     buyerName: "Buyer",
     buyerEmail: null,
+    buyerPhone: null,
     buyerVatNumber: null,
     buyerAddress: null,
     buyerPostalCode: null,

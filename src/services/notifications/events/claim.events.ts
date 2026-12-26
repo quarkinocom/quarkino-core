@@ -21,6 +21,10 @@ import { defineNotificationEvent, type NotificationEventDefinition } from "./def
  * buyer on net-30 is owed the reminder for the same reason; and the ops copy
  * goes to staff about their own queue. None of these is a marketing call.
  * Whoever merges M41 should set `transactional: true` on all six.
+ *
+ * What the customer is told of a return may go as a text too, seeded off as the
+ * order's notices are (#69): a buyer with a phone and no email had no other way
+ * to hear of it.
  */
 export const claimEvents: NotificationEventDefinition[] = [
   defineNotificationEvent({
@@ -74,7 +78,9 @@ export const claimEvents: NotificationEventDefinition[] = [
     description: "Confirms to the customer that their return has been received as a request.",
     audience: { user: true },
     group: "claim_progress",
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["claimNumber", "orderNumber", "reasonName"],
     defaults: {
       subject: "We have your return request {{claimNumber}}",
@@ -82,6 +88,12 @@ export const claimEvents: NotificationEventDefinition[] = [
         "<p>We have your return request <strong>{{claimNumber}}</strong> for order " +
         "{{orderNumber}} ({{reasonName}}).</p><p>We will write again as soon as the pieces " +
         "reach us.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "Return {{claimNumber}} received",
+        body: "{{siteName}}: we have your return request {{claimNumber}} for order {{orderNumber}}.",
+      },
     },
   }),
   defineNotificationEvent({
@@ -125,13 +137,21 @@ export const claimEvents: NotificationEventDefinition[] = [
     description: "Tells the customer the pieces arrived and an inspection follows.",
     audience: { user: true },
     group: "claim_progress",
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["claimNumber", "orderNumber"],
     defaults: {
       subject: "Your return {{claimNumber}} has reached us",
       body:
         "<p>The pieces for return <strong>{{claimNumber}}</strong> have reached us. We will " +
         "inspect them and write again with the outcome.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "Return {{claimNumber}} reached us",
+        body: "{{siteName}}: the pieces of your return {{claimNumber}} reached us. We will inspect them.",
+      },
     },
   }),
   defineNotificationEvent({
@@ -141,7 +161,9 @@ export const claimEvents: NotificationEventDefinition[] = [
     description: "Tells the customer what was refunded, and when to expect it.",
     audience: { user: true },
     group: "money",
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["claimNumber", "orderNumber", "formattedRefund"],
     defaults: {
       subject: "Your return {{claimNumber}} is complete",
@@ -149,6 +171,12 @@ export const claimEvents: NotificationEventDefinition[] = [
         "<p>Return <strong>{{claimNumber}}</strong> is complete. We have refunded " +
         "{{formattedRefund}} to the method you paid with; your bank usually shows it within a " +
         "few working days.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "Return {{claimNumber}} is complete",
+        body: "{{siteName}}: your return {{claimNumber}} is complete. Refunded: {{formattedRefund}}.",
+      },
     },
   }),
   defineNotificationEvent({
@@ -158,7 +186,9 @@ export const claimEvents: NotificationEventDefinition[] = [
     description: "Tells the customer a return was declined, with the recorded reason.",
     audience: { user: true },
     group: "claim_progress",
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     // The operator's recorded reason travels to the customer. It is what the
     // person is owed on a refusal — a rejection without one is the worst
     // possible message to receive.
@@ -169,6 +199,12 @@ export const claimEvents: NotificationEventDefinition[] = [
         "<p>We are not able to accept return <strong>{{claimNumber}}</strong>.</p>" +
         "<p>{{rejectionReason}}</p><p>Reply to this message if that is not what you expected " +
         "and we will look again.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "Return {{claimNumber}} not accepted",
+        body: "{{siteName}}: we could not accept your return {{claimNumber}}: {{rejectionReason}}",
+      },
     },
   }),
 ];

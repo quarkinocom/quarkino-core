@@ -14,6 +14,7 @@ import {
   advanceOrderStatus,
   describeOrderForAdmin,
   getOrderForAdmin,
+  getOrderPageForAdmin,
   listOrdersForAdmin,
   refundOrder,
 } from "../../services/order/order-admin.service.js";
@@ -56,6 +57,7 @@ import {
   type ReturnPaymentInput,
 } from "../../services/order/order-payment-return.service.js";
 import { notifyDiscretionaryDiscount } from "../../services/order/order-pricing-notify.js";
+import { listDeliveries } from "../../services/order/admin-order-view.js";
 import {
   addLineToOrder,
   loadEditableOrder,
@@ -95,11 +97,21 @@ export async function getAdminOrders(
   return reply.code(200).send(result);
 }
 
+/** GET /admin/orders/deliveries — the seats booked in a range of days (#348). */
+export async function getAdminDeliveries(
+  request: FastifyRequest<{
+    Querystring: { from: string; to: string; methodId?: string; page?: number; pageSize?: number };
+  }>,
+  reply: FastifyReply,
+) {
+  return reply.code(200).send(await listDeliveries(request.query, reach(request, "orders.list")));
+}
+
 export async function getAdminOrderById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const order = await getOrderForAdmin(request.params.id, reach(request, "orders.view"));
+  const order = await getOrderPageForAdmin(request.params.id, reach(request, "orders.view"));
   const labels = await labelsVisibleOn(request.adminUser!.id, "orders", request.params.id);
   const refunds = await operatorRefundsOf(order.id);
   // The moves this operator may make now and the customer's payment, so the
@@ -349,6 +361,7 @@ export async function postAdminDraftOrder(
     Body: {
       userId?: string | null;
       email?: string | null;
+      phone?: string | null;
       locale?: string | null;
       lines: DraftLineInput[];
     };
@@ -360,6 +373,7 @@ export async function postAdminDraftOrder(
     reach: reach(request, "order_desk.create"),
     userId: request.body.userId ?? null,
     email: request.body.email ?? null,
+    phone: request.body.phone ?? null,
     locale: request.body.locale ?? null,
     lines: request.body.lines,
     seller: deskSeller(request),
@@ -955,6 +969,7 @@ export async function postAdminPaymentLink(
       link: {
         id: link.id,
         token: link.token,
+        url: link.url,
         expiresAt: link.expiresAt.toISOString(),
         amountCents: link.amountCents,
       },
@@ -1076,10 +1091,11 @@ export async function postAdminOrderLine(
 ) {
   const admin = request.adminUser!;
   const before = await getOrderForAdmin(request.params.id, reach(request, "orders.view"));
-  const { order, settlement } = await addLineToOrder(
+  const { order, settlement, cataloguePriceCents } = await addLineToOrder(
     request.params.id,
     request.body,
     reach(request, "orders.edit"),
+    { capabilities: admin.capabilities },
   );
   await recordAudit(
     {
@@ -1092,6 +1108,9 @@ export async function postAdminOrderLine(
       metadata: {
         change: "line_added",
         title: request.body.title,
+        // What was asked for the piece and what it was put on for (#348).
+        unitPriceCents: request.body.unitPriceCents,
+        cataloguePriceCents,
         totalBeforeCents: before.totalCents,
         totalAfterCents: order.totalCents,
         owedCents: settlement.owedCents,

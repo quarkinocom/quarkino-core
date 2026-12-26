@@ -57,3 +57,12 @@ is used (`POST /checkout/pay-link`).
 **Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `ratelimit`.
 `pii` — the 201 is the one place the token is allowed to be, and the existing AC8 scenario is what
 holds that line.
+
+## The address, and the orders that take none (#348)
+
+| #   | Given / When                                            | Then                                                                             | Class    |
+| --- | ------------------------------------------------------- | -------------------------------------------------------------------------------- | -------- |
+| L1  | `payment_link_path` empty (the default)                 | 201, `url: null`                                                                 | happy    |
+| L2  | 🔴 `/pay/{token}`                                       | 201, `url` is `storefront_url` with that path and this token; no list repeats it | happy    |
+| L3  | 🔴 a paid order, with `replaceExisting` and a live link | 409 `checkout.order_not_payable`; the live link is not revoked                   | conflict |
+| L4  | 🔴 a cancelled order                                    | 409 `order_payment.order_ended`                                                  | conflict |

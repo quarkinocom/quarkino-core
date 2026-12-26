@@ -1,6 +1,7 @@
 import { prisma } from "../../../database/prisma.js";
 import { logger } from "../../../lib/logger.js";
 import { notify } from "../../notifications/notify.js";
+import { contactLabel } from "../../notifications/record-contact.js";
 import { isUniqueViolation } from "../../../database/unique-violation.js";
 
 /**
@@ -90,7 +91,7 @@ export async function sweepClaimSla(now: Date = new Date()): Promise<ClaimSlaRep
         claimNumber: claim.claimNumber,
         stateName: state.name,
         ageHours: String(Math.floor(ageMinutes / 60)),
-        customer: claim.email,
+        customer: contactLabel(claim),
         reasonName: claim.reason.key,
       });
       report.alerted += 1;

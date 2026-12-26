@@ -54,6 +54,7 @@ const DOCUMENT_SELECT = {
   sellerGoverningLaw: true,
   buyerName: true,
   buyerEmail: true,
+  buyerPhone: true,
   buyerVatNumber: true,
   buyerAddress: true,
   buyerPostalCode: true,

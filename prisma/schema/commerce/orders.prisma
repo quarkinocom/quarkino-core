@@ -43,10 +43,18 @@ model Order {
   id          String @id @default(cuid())
   orderNumber String @unique @map("order_number") // <prefix>-<year>-<seq>, prefix from the `order_number_prefix` setting
 
-  // Owner: a signed-in user (nullable — guests order too) + the email snapshot.
+  // Owner: a signed-in user (nullable — guests order too) + the contact snapshot.
   userId String? @map("user_id")
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
-  email  String
+
+  /// Whom this order's notices go to, as it was when the order was placed (#68):
+  /// the email, or the phone in E.164 where there is no email, or both. The
+  /// account's later changes do not move it. At least one is there
+  /// (`orders_contact_present`). `phone` is null on every order placed before
+  /// it existed: the number on the delivery address is the courier's, not a
+  /// contact somebody proved, so it was not copied here.
+  email String?
+  phone String?
 
   /// When the account itself acted on this order, signed in: it placed it at the
   /// checkout, or started a payment on it. Null on a desk order nobody but the

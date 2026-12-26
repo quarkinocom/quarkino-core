@@ -23,6 +23,7 @@ import { timelineEvents } from "../../services/notifications/events/timeline.eve
 import { HTTP_NOT_FOUND } from "./public/not-found.js";
 import { ACCOUNT_PROVISION, ADDRESS_PROVED, SIGN_IN_COMPLETE } from "./public/accounts.js";
 import { ACCOUNT_STANDING_CHANGE } from "./public/account-standing.js";
+import { ORGANIZATION_PROVISION } from "./public/organizations.js";
 import { MARKETING_CONSENT } from "./public/marketing-consent.js";
 import { noConsentRecord } from "../../services/notifications/consent.js";
 import { FORM_STORE } from "./public/form-store.js";
@@ -136,6 +137,9 @@ export const KERNEL_DOMAIN = {
     // #251: an account about to be deactivated, reactivated or erased, which
     // engagement wraps to refresh the pages that showed its posts.
     ACCOUNT_STANDING_CHANGE,
+    // #348: what a new organisation is given, which commerce wraps for its
+    // default stock location.
+    ORGANIZATION_PROVISION,
   ],
   // M76 T76.3: the facts the kernel states, for a module to react to after the commit.
   // M81 T81.12: and that two accounts became one. #182 C7: and that a form

@@ -1286,6 +1286,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "directly above: the read must be the locked one. The caller is a verified webhook with no " +
     "organisation to narrow by, and found the order by the gateway's own payment reference.",
 
+  "order.repository.ts → findCouponCodesForOrders":
+    "the codes of orders the caller already holds (#348), by those orders' ids and the coupon ids on " +
+    "them: `listOrders` and `findOrderInOrganization` narrowed the orders. By the organisation as well " +
+    "it would leave out a code whose coupon is another's, which the order carries all the same.",
   "redemption.repository.ts → listLiveRedemptionsForOrder":
     "the codes one order still holds, by its id: for the release, which read the order under its " +
     "lock, and for the paid effect, inside the transition that settles it (F-113).",
@@ -2062,7 +2066,6 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/order/claim/effects.ts",
   ],
   "transition.service.ts → transitionOrder": [
-    "src/services/checkout/checkout.service.ts",
     "src/services/checkout/supersede.ts",
     "src/services/checkout/stripe-webhook.service.ts",
     "src/services/order/order-admin.service.ts",

@@ -24,6 +24,7 @@ import { entryKindOf, type WalletSummary } from "../../repositories/wallet/walle
 import type { WalletDirection } from "../../generated/prisma/client.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import { ValidationError } from "../../utils/app-error.js";
+import { resolveAdminActors, unknownActor } from "../../services/actor/actor.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import { assertSpeaksForTheInstance } from "../../services/authz/org-reach.js";
 
@@ -53,6 +54,33 @@ function toDto(summary: WalletSummary, locale: string) {
     driftMinor: summary.driftMinor,
   };
 }
+
+/**
+ * The same wallets as staff read them: with why each is frozen (#348). A
+ * customer's own page does not say; what an operator wrote is for colleagues.
+ */
+async function toStaffDtos(summaries: readonly WalletSummary[], locale: string) {
+  const actors = await resolveAdminActors(summaries.map(({ wallet }) => wallet.frozenById));
+  return summaries.map((summary) => {
+    const { wallet } = summary;
+    return {
+      ...toDto(summary, locale),
+      freeze: wallet.frozenAt
+        ? {
+            at: wallet.frozenAt.toISOString(),
+            reason: wallet.frozenReason,
+            by: wallet.frozenById
+              ? (actors.get(wallet.frozenById) ?? unknownActor(wallet.frozenById))
+              : null,
+            depositId: wallet.frozenDepositId,
+          }
+        : null,
+    };
+  });
+}
+
+const toStaffDto = async (summary: WalletSummary, locale: string) =>
+  (await toStaffDtos([summary], locale))[0]!;
 
 function detailToDto(detail: WalletDetail, locale: string) {
   return {
@@ -158,10 +186,10 @@ export async function adminGetUserWallets(
   const locale = await resolveRequestLocale(request);
   return reply.send({
     ...page,
-    wallets: page.wallets.map((one) => ({
-      ...toDto(one, locale),
-      userId: one.wallet.ownerUserId,
-      user: one.user,
+    wallets: (await toStaffDtos(page.wallets, locale)).map((wallet, index) => ({
+      ...wallet,
+      userId: page.wallets[index]!.wallet.ownerUserId,
+      user: page.wallets[index]!.user,
     })),
   });
 }
@@ -195,7 +223,7 @@ export async function adminPostCreateWallet(
   // 201 for the wallet this call made, 200 for the one that was already there.
   return reply
     .code(created ? 201 : 200)
-    .send({ wallet: toDto(summary, await resolveRequestLocale(request)) });
+    .send({ wallet: await toStaffDto(summary, await resolveRequestLocale(request)) });
 }
 
 /** GET /admin/wallets/:id — one wallet with its recent history (admin view). */
@@ -203,17 +231,17 @@ export async function adminGetWallet(
   request: FastifyRequest<{ Params: { id: string }; Querystring: PageRequest }>,
   reply: FastifyReply,
 ) {
-  return reply.send(
-    detailToDto(
-      await getWalletDetailForAdmin(request.params.id, request.query, request.log),
-      await resolveRequestLocale(request),
-    ),
-  );
+  const locale = await resolveRequestLocale(request);
+  const detail = await getWalletDetailForAdmin(request.params.id, request.query, request.log);
+  return reply.send({ ...detailToDto(detail, locale), wallet: await toStaffDto(detail, locale) });
 }
 
 /** POST /admin/wallets/:id/status — freeze or reactivate a wallet. */
 export async function adminPostWalletStatus(
-  request: FastifyRequest<{ Params: { id: string }; Body: { status: "ACTIVE" | "FROZEN" } }>,
+  request: FastifyRequest<{
+    Params: { id: string };
+    Body: { status: "ACTIVE" | "FROZEN"; reason?: string };
+  }>,
   reply: FastifyReply,
 ) {
   const summary = await adminSetWalletStatus(
@@ -221,8 +249,9 @@ export async function adminPostWalletStatus(
     request.body.status,
     request.user.userId,
     request.log,
+    request.body.reason,
   );
-  return reply.send({ wallet: toDto(summary, await resolveRequestLocale(request)) });
+  return reply.send({ wallet: await toStaffDto(summary, await resolveRequestLocale(request)) });
 }
 
 /** POST /admin/wallets/backfill — provision auto-wallets for all existing users. */
@@ -267,7 +296,7 @@ export async function adminPostWalletAdjust(
     },
     request.log,
   );
-  return reply.send({ wallet: toDto(summary, await resolveRequestLocale(request)) });
+  return reply.send({ wallet: await toStaffDto(summary, await resolveRequestLocale(request)) });
 }
 
 /* ── The statement (M80 T80.4): the same three reads at both doors ─────────── */

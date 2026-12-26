@@ -10,6 +10,7 @@ vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
+const { bustWorkflowCache } = await import("../../src/services/order/workflow/workflow.service.js");
 const { hashPassword } = await import("../../src/utils/password.js");
 const { encryptSecret } = await import("../../src/lib/crypto/secret-box.js");
 const { generateTotpSecret } = await import("../../src/lib/security/totp.js");
@@ -249,6 +250,85 @@ describe("bulk actions (M21 T21.5)", () => {
     expect((res.json() as BulkResult).succeeded).toBe(2);
     // No per-order stage email, and (small all-success batch) no ops summary either.
     expect(mockNotify.notify).not.toHaveBeenCalled();
+  });
+
+  describe("🔴 a selection of orders is never refunded in one press (#348)", () => {
+    const paid = (n: string) =>
+      prisma.order.create({
+        data: {
+          orderNumber: n,
+          email: `${n}@x.com`,
+          subtotalCents: 100,
+          totalCents: 100,
+          netCents: 82,
+          vatCents: 18,
+          stateKey: "paid",
+          paymentStatus: "PAID",
+          paidCents: 100,
+        },
+      });
+    const states = async () =>
+      (await prisma.order.findMany({ select: { stateKey: true, paymentStatus: true } })).map(
+        (order) => `${order.stateKey}:${order.paymentStatus}`,
+      );
+
+    it("the refunded state is not offered, and sent anyway it is refused before any order is read", async () => {
+      const cookie = await admin(null);
+      const listed = await app.inject({
+        method: "GET",
+        url: "/admin/bulk/orders/actions",
+        headers: { cookie },
+      });
+      const advance = (
+        listed.json().actions as { action: string; params: { values: string[] }[] }[]
+      ).find((action) => action.action === "advance")!;
+      expect(advance.params[0]!.values).toContain("shipped");
+      expect(advance.params[0]!.values).not.toContain("refunded");
+
+      const ids = [(await paid("ORD-R1")).id, (await paid("ORD-R2")).id];
+      for (const dryRun of [true, false]) {
+        const res = await bulk(cookie, "orders", {
+          action: "advance",
+          ids,
+          params: { status: "refunded" },
+          dryRun,
+        });
+        expect(res.statusCode, res.body).toBe(400);
+        expect(res.json().error.key).toBe("order.refund_one_at_a_time");
+      }
+      expect(await states()).toEqual(["paid:PAID", "paid:PAID"]);
+    });
+
+    it("nor by a move of the shop's own that gives the money back", async () => {
+      const cookie = await admin(null);
+      await prisma.orderState.create({
+        data: { key: "goodwill", name: "Goodwill", category: "COMPLETED", sortOrder: 90 },
+      });
+      await prisma.orderTransition.create({
+        data: {
+          key: "goodwill",
+          label: "Goodwill",
+          fromKey: "paid",
+          toKey: "goodwill",
+          preEffectKeys: ["pre.refund_payment"],
+          effectKeys: ["effect.mark_refunded"],
+          sortOrder: 90,
+        },
+      });
+      await bustWorkflowCache();
+      const { id } = await paid("ORD-R3");
+      for (const dryRun of [true, false]) {
+        const res = await bulk(cookie, "orders", {
+          action: "advance",
+          ids: [id],
+          params: { status: "goodwill" },
+          dryRun,
+        });
+        expect(res.json() as BulkResult, res.body).toMatchObject({ succeeded: 0, failed: 1 });
+        expect(res.body).toContain("order.refund_one_at_a_time");
+      }
+      expect(await states()).toEqual(["paid:PAID"]);
+    });
   });
 
   it("400 when a bulk order advance is given an invalid status param", async () => {

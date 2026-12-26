@@ -396,6 +396,7 @@ export const ORDER_TRANSITIONS: TransitionSeed[] = [
     // it keeps today's behaviour — the use stays spent — and an operator who
     // wants it back has `DELETE /admin/orders/{id}/coupons/{code}` (#284),
     // which is explicit and leaves a change record.
+    postEffectKeys: ["post.notify:order.refunded"],
     sortOrder: 80,
   },
 ];

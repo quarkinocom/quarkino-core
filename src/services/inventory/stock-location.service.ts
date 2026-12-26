@@ -49,7 +49,7 @@ export async function listStockLocationsForAdmin(
 /**
  * A second place to keep stock (#341), in the organisation the operator acts in.
  *
- * Never the default one: an organisation has its default from the install, and
+ * Never the default one: an organisation has its default from the start, and
  * a movement that names no location lands there.
  */
 export async function createStockLocation(

@@ -265,6 +265,10 @@ describe("GET /admin/inventory/stocktakes/{id} — #97 (3): the supervisor reads
     const reviewer = (await asAdminWithCapability(app, ["stocktake_review:manage"])).cookie!;
     const one = await ask("GET", `${BASE}/${id}`, reviewer);
     expect(one.statusCode, "closing a count without being able to look at it").toBe(200);
+    // 🔴 And finds it (#348): the list was 403, so a count to close came as a link.
+    const listed = await ask("GET", BASE, reviewer);
+    expect(listed.statusCode, listed.body).toBe(200);
+    expect(listed.json().stocktakes.map((row: { id: string }) => row.id)).toEqual([id]);
     expect((await complete(id, reviewer)).statusCode).toBe(200);
   });
 });

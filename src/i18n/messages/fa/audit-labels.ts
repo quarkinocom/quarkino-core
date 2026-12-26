@@ -355,6 +355,7 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.wallet.adjust_self_refused": "رد اصلاح کیف پول خود",
   "kernel_audit.wallet.backfill": "تکمیل سابقهٔ کیف پول",
   "kernel_audit.wallet.create": "ساخت کیف پول",
+  "kernel_audit.wallet.balance_corrected": "اصلاح موجودی کیف پول",
   "kernel_audit.wallet.status_change": "تغییر وضعیت کیف پول",
   "kernel_audit.wallet_top_up_product.create": "ساخت محصول شارژ کیف پول",
   "kernel_audit.wallet_top_up_product.update": "ویرایش محصول شارژ کیف پول",

@@ -18,6 +18,7 @@ const { asAdminWithCapability, asOperatorIn, giveSystemRole } =
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 const { makeCoupon } = await import("../../helpers/coupons.js");
+const { seedSellerIdentity } = await import("../../helpers/fiscal.js");
 const { bustCurrencyCache } = await import("../../../src/services/currency/currency.service.js");
 const { bustSaleRules } = await import("../../../src/services/commerce/sale-rules/resolve.js");
 const { DRAFT_ORDER_NUMBER_PREFIX } =
@@ -304,6 +305,45 @@ describe("POST /admin/orders/drafts — opening an order at the desk", () => {
       H(),
     );
     expectError(res, 400, "REQUEST_VALIDATION");
+  });
+
+  it("🔴 a customer with a confirmed phone and no email needs nothing typed (#68)", async () => {
+    const customer = await prisma.user.create({
+      data: { email: null, phone: "+15550100001", phoneVerifiedAt: new Date() },
+    });
+    const res = await request(
+      "POST",
+      "/admin/orders/drafts",
+      { userId: customer.id, lines: [{ productEntryId: await makePiece() }] },
+      H(),
+    );
+    expect([res.statusCode, res.body]).toEqual([201, res.body]);
+    expect(await orderRow(res.json().order.id)).toMatchObject({
+      email: null,
+      phone: "+15550100001",
+    });
+  });
+
+  it("🔒 an unconfirmed phone is not taken from the account; one typed for the draft is, in E.164 (#68)", async () => {
+    const customer = await prisma.user.create({ data: { email: null, phone: "+15550100002" } });
+    const open = async (over: Record<string, unknown>) =>
+      request(
+        "POST",
+        "/admin/orders/drafts",
+        { userId: customer.id, lines: [{ productEntryId: await makePiece() }], ...over },
+        H(),
+      );
+    expect((await open({})).json().error.key).toBe("order_desk.email_required");
+    const malformed = await open({ phone: "not a number" });
+    expect(malformed.statusCode).toBe(422);
+    expect(malformed.json().error.details.fieldKeys).toEqual({ phone: "contact.phone_malformed" });
+    expect(await prisma.order.count()).toBe(0);
+    const res = await open({ phone: "+1 555 010 0003" });
+    expect([res.statusCode, res.body]).toEqual([201, res.body]);
+    expect(await orderRow(res.json().order.id)).toMatchObject({
+      email: null,
+      phone: "+15550100003",
+    });
   });
 
   it("400s a malformed email", async () => {
@@ -946,6 +986,49 @@ describe("POST /admin/orders/drafts/{id}/finalise — committing the order", () 
     expect(after.stateKey).not.toBe(before.stateKey);
   });
 
+  it("🔴 an order with nothing to pay is paid as it is finalised, its piece sold and its invoice issued", async () => {
+    await seedSellerIdentity();
+    await makeCoupon({
+      data: {
+        code: "GIFT",
+        isActive: true,
+        rules: [
+          { type: "FREE_SHIPPING", config: {} },
+          { type: "PERCENTAGE", config: { percent: 100 } },
+        ],
+      },
+    });
+    const draft = await ready();
+    const applied = await request(
+      "POST",
+      `/admin/orders/drafts/${draft.id}/coupons`,
+      { code: "GIFT" },
+      await M(draft.id),
+    );
+    expect([applied.statusCode, applied.body]).toEqual([200, applied.body]);
+    const res = await request(
+      "POST",
+      `/admin/orders/drafts/${draft.id}/finalise`,
+      CONSENT,
+      await M(draft.id),
+    );
+    expect([res.statusCode, res.body]).toEqual([200, res.body]);
+    expect(res.json().order).toMatchObject({ totalCents: 0, paymentStatus: "PAID" });
+
+    const row = await prisma.order.findUniqueOrThrow({
+      where: { id: draft.id },
+      include: { lines: true, events: true },
+    });
+    expect(row).toMatchObject({ stateKey: "paid", paymentStatus: "PAID", paidCents: 0 });
+    expect(row.events.map((event) => event.messageKey)).toContain("order.event.nothing_to_pay");
+    expect(await stateOf(row.lines[0]!.productEntryId!)).toMatchObject({ availability: "sold" });
+    expect(
+      await prisma.legalDocument.findFirstOrThrow({ where: { orderId: draft.id } }),
+    ).toMatchObject({ kind: "INVOICE", grossMinor: 0 });
+    // No money moved, so none is written.
+    expect(await prisma.paymentTransaction.count({ where: { relatedId: draft.id } })).toBe(0);
+  });
+
   it("400s a finalise with no consent — consent is never inferred", async () => {
     const draft = await ready();
     expectValidationError(
@@ -1326,6 +1409,40 @@ async function stateOf(entryId: string) {
 }
 
 describe("POST /admin/orders/drafts — another organisation's product (#1115)", () => {
+  it("🔒 an operator of one organisation gets the phone it holds, never the account's own (#68)", async () => {
+    const { H: HA, ours } = await deskInTwoOrganizations();
+    await prisma.user.update({
+      where: { id: customerId },
+      data: { email: null, phone: "+15550100001", phoneVerifiedAt: new Date() },
+    });
+    const open = (over: Record<string, unknown> = {}) =>
+      request(
+        "POST",
+        "/admin/orders/drafts",
+        { userId: customerId, lines: [{ productEntryId: ours }], ...over },
+        HA,
+      );
+    // Entered there with a phone and no address: that phone is the contact.
+    await prisma.personIntroduction.updateMany({
+      where: { userId: customerId },
+      data: { email: null, phone: null },
+    });
+    const refused = await open();
+    expect(refused.json().error.key, refused.body).toBe("order_desk.email_required");
+    expect(refused.body).not.toContain("+15550100001");
+
+    await prisma.personIntroduction.updateMany({
+      where: { userId: customerId },
+      data: { phone: "+15550100009" },
+    });
+    const res = await open();
+    expect([res.statusCode, res.body]).toEqual([201, res.body]);
+    expect(await orderRow(res.json().order.id)).toMatchObject({
+      email: null,
+      phone: "+15550100009",
+    });
+  });
+
   it("🔴 refuses B's piece as it refuses an unknown one, and B's piece stays on sale", async () => {
     const { H: HA, ours, theirs } = await deskInTwoOrganizations();
     const before = await stateOf(theirs);

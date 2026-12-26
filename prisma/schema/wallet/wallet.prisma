@@ -86,6 +86,13 @@ model Wallet {
   // ledger only when the two disagree. A plain reference: the ledger is
   // append-only, so the row it names is never removed.
   lastEntryId  String?         @map("last_entry_id")
+  /// While it is FROZEN (#348): since when, the operator's reason, and who did it:
+  /// an operator, or the refund of a top-up whose credit was already spent. All
+  /// null once it is active again, and on a wallet frozen before this was kept.
+  frozenAt        DateTime? @map("frozen_at")
+  frozenReason    String?   @map("frozen_reason")
+  frozenById      String?   @map("frozen_by_id")
+  frozenDepositId String?   @map("frozen_deposit_id")
 
   ledger   WalletLedgerEntry[]
   holds    WalletHold[]

@@ -45,6 +45,8 @@ export const enCommerceEventLabels: Readonly<Record<string, string>> = {
   "commerce_event.order.invoice_not_issued.ops.label": "A paid order has no invoice (ops)",
   "commerce_event.order.out_for_delivery.label": "Order out for delivery",
   "commerce_event.order.paid.ops.label": "New paid order (ops)",
+  "commerce_event.order.placed.label": "Order placed",
+  "commerce_event.order.refunded.label": "Order refunded",
   "commerce_event.order.shipped.label": "Order shipped",
   "commerce_event.order.state_changed.label": "Order state changed (generic)",
   "commerce_event.order.unpaid_reminder.label": "An order is waiting to be paid",

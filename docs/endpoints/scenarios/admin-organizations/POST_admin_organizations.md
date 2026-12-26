@@ -54,3 +54,12 @@ organisation behind. S6 counts the rows after the 409. Test:
 Asserted in the round-trip here and proved from the other side next door: `organizations.test.ts`
 shows a create body naming `isRoot` never mints a second root, and a partial unique index in the
 migration refuses one underneath. Not repeated.
+
+## What it is given (#348)
+
+| #   | Given / When                       | Then                                                                  | Class |
+| --- | ---------------------------------- | --------------------------------------------------------------------- | ----- |
+| P1  | 🔴 commerce is composed            | 201, and its default stock location is there, in the same transaction | happy |
+| P2  | a module's own provisioning throws | 500; no organisation, and its key is free                             | fault |
+
+Held by `test/contract/organization-points.test.ts`.

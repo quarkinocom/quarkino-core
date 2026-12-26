@@ -4,8 +4,10 @@ import { composeFirstParty } from "../helpers/composition.js";
 import {
   appendEntry,
   ensureWallet,
+  findWalletMismatches,
   placeHold,
 } from "../../src/repositories/wallet/wallet.repository.js";
+import { correctWallets } from "../../src/services/wallet/reconciliation.service.js";
 
 // An entry states a fact for other modules (`wallet.entry.appended`), and the
 // events a process may state are the composed modules'.
@@ -152,4 +154,35 @@ describe("the balance a write trusts", () => {
     const median = took.sort((a, b) => a - b)[4]!;
     expect(median, `medians of ${took.map((ms) => ms.toFixed(1)).join(", ")} ms`).toBeLessThan(100);
   }, 120_000);
+
+  it("🔴 a drifted wallet is set to what its ledger says, and takes writes again (#348)", async () => {
+    await credit(walletId, 500);
+    await debit(walletId, 120);
+    await prisma.wallet.update({ where: { id: walletId }, data: { balanceMinor: 9999 } });
+    await expect(credit(walletId, 1)).rejects.toMatchObject({ messageKey: "wallet.balance_drift" });
+
+    expect(await correctWallets()).toEqual([{ walletId, fromMinor: 9999, toMinor: 380 }]);
+    expect(await findWalletMismatches(10)).toEqual([]);
+    expect(await prisma.walletLedgerEntry.count({ where: { walletId } })).toBe(2);
+    await credit(walletId, 1);
+    expect((await wallet()).balanceMinor).toBe(381);
+    expect(
+      await prisma.auditLog.findMany({
+        where: { action: "wallet.balance_corrected" },
+        select: { targetId: true, metadata: true },
+      }),
+    ).toMatchObject([{ targetId: walletId, metadata: { fromMinor: 9999, toMinor: 380 } }]);
+    // Nothing left to correct, and nothing is written about it.
+    expect(await correctWallets()).toEqual([]);
+  });
+
+  it("a last entry that says another number than the ledger's sum is not believed", async () => {
+    const { entry } = await credit(walletId, 500);
+    await prisma.$executeRaw`UPDATE "wallet_ledger_entries" SET "balance_after_minor" = 700 WHERE "id" = ${entry.id}`;
+    await prisma.wallet.update({ where: { id: walletId }, data: { balanceMinor: 700 } });
+    expect(await correctWallets()).toEqual([{ walletId, fromMinor: 700, toMinor: 500 }]);
+    expect(await findWalletMismatches(10)).toEqual([]);
+    await debit(walletId, 500);
+    expect((await wallet()).balanceMinor).toBe(0);
+  });
 });

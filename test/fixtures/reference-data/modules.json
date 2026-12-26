@@ -757,7 +757,9 @@
       ],
       "key": "refund",
       "label": "Order refunded",
-      "postEffectKeys": [],
+      "postEffectKeys": [
+        "post.notify:order.refunded"
+      ],
       "preEffectKeys": [
         "pre.refund_payment"
       ],
@@ -1147,6 +1149,31 @@
       "sortOrder": 32,
       "type": "BOOLEAN",
       "value": true
+    },
+    "checkout_guest_contact": {
+      "config": {
+        "options": [
+          {
+            "label": "An email",
+            "value": "email"
+          },
+          {
+            "label": "A phone number",
+            "value": "phone"
+          },
+          {
+            "label": "An email or a phone number",
+            "value": "either"
+          }
+        ]
+      },
+      "group": "commerce",
+      "isPublic": true,
+      "key": "checkout_guest_contact",
+      "label": "What a guest checkout asks for",
+      "sortOrder": 206,
+      "type": "SELECT",
+      "value": "email"
     },
     "checkout_guest_enabled": {
       "config": null,
@@ -1590,6 +1617,16 @@
       "sortOrder": 186,
       "type": "TEXT",
       "value": "ORD"
+    },
+    "payment_link_path": {
+      "config": null,
+      "group": "seo",
+      "isPublic": false,
+      "key": "payment_link_path",
+      "label": "Page of the shop's site that takes a payment link (e.g. /pay/{token})",
+      "sortOrder": 207,
+      "type": "TEXT",
+      "value": ""
     },
     "payment_term_days": {
       "config": null,

@@ -193,7 +193,7 @@ describe("POST /checkout/ — turn a cart into an order", () => {
     expect(holds[0]!.orderId, "and belongs to the order that won it").not.toBeNull();
   });
 
-  it("S4b — eight simultaneous checkouts of one cart make exactly one order (#863)", async () => {
+  it("S4b — eight simultaneous checkouts of one cart leave exactly one live order (#863, #275)", async () => {
     // 🔴 The reported shape is SEQUENTIAL and the sequential case was never the
     // hard one: before the repair it produced two orders every time. This is
     // the case a claim is for, and the one a check-then-act would still lose.
@@ -204,17 +204,26 @@ describe("POST /checkout/ — turn a cart into an order", () => {
     const answers = await Promise.all(
       Array.from({ length: 8 }, () => checkout(cookie, guestPayload(), from)),
     );
-    const codes = answers.map((res) => res.statusCode);
-
-    expect(
-      codes.filter((code) => code === 201),
-      JSON.stringify(codes),
-    ).toHaveLength(1);
+    const placed = answers.filter((res) => res.statusCode === 201);
+    expect(placed.length).toBeGreaterThan(0);
     for (const loser of answers.filter((res) => res.statusCode !== 201)) {
       expect(loser.statusCode, loser.body.slice(0, 200)).toBe(409);
     }
-    expect(await ordersForProduct(productId)).toBe(1);
-    expect(await prisma.reservation.count({ where: { status: "ACTIVE" } })).toBe(1);
+    // One that arrives after the winner has committed is a new checkout of the
+    // basket, and replaces the unpaid order (#275): it is answered 201 as well.
+    // Whatever the timing, one order stands and one hold is its.
+    const orders = await prisma.order.findMany({
+      where: { lines: { some: { productEntryId: productId } } },
+      select: { id: true, stateKey: true, cancelReason: true },
+    });
+    expect(orders).toHaveLength(placed.length);
+    const standing = orders.filter((order) => order.stateKey !== "cancelled");
+    expect(standing).toHaveLength(1);
+    for (const order of orders.filter((o) => o.id !== standing[0]!.id)) {
+      expect(order.cancelReason).toBe("superseded");
+    }
+    const holds = await prisma.reservation.findMany({ where: { status: "ACTIVE" } });
+    expect(holds.map((hold) => hold.orderId)).toEqual([standing[0]!.id]);
   });
 
   it("S5 — an empty cart is refused and creates nothing", async () => {
@@ -305,6 +314,29 @@ describe("POST /checkout/ — turn a cart into an order", () => {
     // 🔴 The refusal made no order. A one-of-one piece cannot be sold twice, and
     // a 409 that still wrote an order would be exactly that.
     expect(await ordersForProduct(productId)).toBe(0);
+  });
+
+  it("🔴 201 — an order with nothing to pay is paid as it is placed, and its piece is sold", async () => {
+    await setSetting("checkout_guest_enabled", true);
+    const { cookie, productId } = await guestCartWith(app, "gift", 0);
+    const res = await app.inject({
+      method: "POST",
+      url: "/checkout",
+      headers: { cookie },
+      remoteAddress: anIp(),
+      payload: {
+        shippingMethodId: shop.pickupMethodId,
+        email: "gift@example.com",
+        consentAccepted: true,
+      },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    expect((res.json() as { order: unknown }).order).toMatchObject({
+      totalCents: 0,
+      paymentStatus: "PAID",
+    });
+    const entry = await prisma.entry.findUniqueOrThrow({ where: { id: productId } });
+    expect((entry.data as { availability: string }).availability).toBe("sold");
   });
 
   describe("a download is taxed where the customer is (#1324)", () => {
@@ -416,6 +448,28 @@ describe("POST /checkout/ — turn a cart into an order", () => {
         expect(snapshot.place).toMatchObject({ countryCode: "FR" });
         expect(snapshot.evidence.items).toEqual([{ source: "billingCountry", countryCode: "FR" }]);
       }
+    });
+
+    it("🔴 a guest with only a phone cannot buy a file, which is sent by email alone (#68)", async () => {
+      const { cookie, productId } = await downloadCart();
+      await setSetting("checkout_guest_contact", "either");
+      const buy = (contact: Record<string, unknown>) =>
+        app.inject({
+          method: "POST",
+          url: "/checkout",
+          headers: { cookie },
+          remoteAddress: anIp(),
+          payload: { consentAccepted: true, billingCountry: "FR", ...contact },
+        });
+      const refused = await buy({ phone: "+15550100001" });
+      expect(refused.statusCode, refused.body).toBe(422);
+      expect(refused.json().error.details.fieldKeys).toEqual({
+        email: "checkout.email_required_for_download",
+      });
+      expect(await ordersForProduct(productId)).toBe(0);
+
+      const res = await buy({ phone: "+15550100001", email: "guest@example.com" });
+      expect(res.statusCode, res.body).toBe(201);
     });
 
     it("S13 201 — the country the shop's edge reports is evidence; a header it did not name is not", async () => {

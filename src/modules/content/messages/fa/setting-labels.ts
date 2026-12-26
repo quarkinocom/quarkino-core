@@ -50,6 +50,8 @@ export const faContentSettingLabels: Readonly<Record<string, string>> = {
     "برگردان به لاتین (CJK به پین‌یین، خط عربی به همخوان‌ها)",
   "content_setting.slug_transliteration.option.strip":
     "حذف (نویسه‌های غیرلاتین کنار گذاشته می‌شوند)",
+  "content_setting.payment_link_path.label":
+    "صفحه‌ای از سایت فروشگاه که لینک پرداخت در آن باز می‌شود (مثلاً ‎/pay/{token}‎)",
   "content_setting.storefront_url.label": "نشانی عمومی ویترین (مثلاً https://example.com)",
   "content_setting.storefront_return_origins.label":
     "نشانی‌های دیگری که پرداخت‌کننده پس از پرداخت می‌تواند به آن‌ها برگردد (در هر سطر یک مبدأ)",

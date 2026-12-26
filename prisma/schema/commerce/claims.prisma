@@ -187,7 +187,11 @@ model Claim {
   /// it — the address is then how the person is reached and identified.
   userId String? @map("user_id")
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
-  email  String
+
+  /// The order's contact when the claim was raised (#68): at least one of the
+  /// two is there (`claims_contact_present`).
+  email String?
+  phone String?
 
   reasonKey String      @map("reason_key")
   reason    ClaimReason @relation(fields: [reasonKey], references: [key], onUpdate: Cascade)

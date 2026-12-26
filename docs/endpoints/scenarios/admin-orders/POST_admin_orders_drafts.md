@@ -47,17 +47,19 @@ route gate is `order_desk.create`, and `order_desk:manage` is deliberately not p
 inventing one at a price nobody published. Pointing the gate at `orders.create` turns S8 red, and
 `POST /admin/orders/drafts/customers` with it, which is how the two are shown to share one gate.
 
-| #   | Given / When                                     | Then                                                      | Class              |
-| --- | ------------------------------------------------ | --------------------------------------------------------- | ------------------ |
-| S1  | a customer and one published piece               | 201; the row, its line and its hold all agree to the cent | happy + round-trip |
-| S2  | 🔴 two drafts abandoned, a third finalised       | the first real order is `…000001`, not `…000003`          | round-trip         |
-| S3  | no `lines` key                                   | 400 `REQUEST_VALIDATION`, `details.fields` naming `lines` | validation         |
-| S4  | `lines: []`                                      | 400 — an order of nothing is not a draft                  | validation         |
-| S5  | `quantity: 0`                                    | 400                                                       | validation         |
-| S6  | an undeclared `discountCents` on the body        | 400 rather than a silently ignored discount               | validation         |
-| S7  | a malformed email                                | 400                                                       | validation         |
-| S8  | a piece id that is not an entry                  | refused, and `order.count()` is unchanged                 | notfound           |
-| S9  | no cookie; a garbage token; `orders:manage` only | 401, 401, 403                                             | unauth + forbidden |
+| #   | Given / When                                            | Then                                                              | Class              |
+| --- | ------------------------------------------------------- | ----------------------------------------------------------------- | ------------------ |
+| S1  | a customer and one published piece                      | 201; the row, its line and its hold all agree to the cent         | happy + round-trip |
+| S2  | 🔴 two drafts abandoned, a third finalised              | the first real order is `…000001`, not `…000003`                  | round-trip         |
+| S3  | no `lines` key                                          | 400 `REQUEST_VALIDATION`, `details.fields` naming `lines`         | validation         |
+| S4  | `lines: []`                                             | 400 — an order of nothing is not a draft                          | validation         |
+| S5  | `quantity: 0`                                           | 400                                                               | validation         |
+| S6  | an undeclared `discountCents` on the body               | 400 rather than a silently ignored discount                       | validation         |
+| S7  | a malformed email                                       | 400                                                               | validation         |
+| S8  | a piece id that is not an entry                         | refused, and `order.count()` is unchanged                         | notfound           |
+| P1  | 🔴 a customer with a confirmed phone and no email (#68) | 201; the draft has the phone, no email                            | happy + round-trip |
+| P2  | 🔒 an unconfirmed phone; a typed word; a typed phone    | 422 `order_desk.email_required`; 422 naming `phone`; 201 in E.164 | validation         |
+| S9  | no cookie; a garbage token; `orders:manage` only        | 401, 401, 403                                                     | unauth + forbidden |
 
 **Not applicable:** `list`, `ownership` (the desk is not owner-scoped), `feature-gate`, `locale`,
 `ratelimit` (the three lookups are rate-limited; this is not), `conflict` (a draft has no unique

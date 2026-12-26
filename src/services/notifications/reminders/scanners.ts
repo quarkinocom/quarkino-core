@@ -32,7 +32,10 @@ import {
  */
 async function hasPurchased(address: string): Promise<boolean> {
   const count = await prisma.order.count({
-    where: { email: address, paymentStatus: { in: ["PAID", "PARTIALLY_PAID"] } },
+    where: {
+      OR: [{ email: address }, { phone: address }],
+      paymentStatus: { in: ["PAID", "PARTIALLY_PAID"] },
+    },
   });
   return count > 0;
 }
@@ -155,6 +158,7 @@ export const orderUnpaidScanner = defineReminderScanner({
       where: {
         OR: [
           { email: { equals: recipient.address, mode: "insensitive" } },
+          { phone: recipient.address },
           ...(recipient.userId ? [{ userId: recipient.userId }] : []),
         ],
       },
@@ -166,9 +170,11 @@ export const orderUnpaidScanner = defineReminderScanner({
   async recipient(subjectId) {
     const order = await prisma.order.findUnique({
       where: { id: subjectId },
-      select: { email: true, userId: true, locale: true },
+      select: { email: true, phone: true, userId: true, locale: true },
     });
-    return order ? recipientForAddress(order.email, order.userId, order.locale) : null;
+    return order
+      ? recipientForAddress(order.email ?? order.phone, order.userId, order.locale)
+      : null;
   },
   async stillDue(subjectId) {
     const order = await prisma.order.findUnique({

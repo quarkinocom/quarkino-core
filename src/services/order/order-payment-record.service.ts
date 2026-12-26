@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../database/prisma.js";
 import {
   findOrderInOrganization,
@@ -63,8 +64,11 @@ export async function recomputePaidCents(orderId: string): Promise<number> {
 }
 
 /** What the ledger says an order has received and still holds. */
-async function receivedCentsOf(orderId: string): Promise<number> {
-  const rows = await prisma.paymentTransaction.groupBy({
+async function receivedCentsOf(
+  orderId: string,
+  client: Prisma.TransactionClient = prisma,
+): Promise<number> {
+  const rows = await client.paymentTransaction.groupBy({
     by: ["direction"],
     where: {
       relatedType: "order",
@@ -264,8 +268,9 @@ export async function recordOrderPayment(
 
   const effectiveAt = await parsePaymentDate(input.effectiveAt);
 
-  // The unique index on `idempotencyKey` is the other half of the guard above:
-  // two genuinely simultaneous requests both miss the read and one loses here.
+  // 🔒 Everything above was decided from a read. Two requests at the same moment
+  // each found the whole amount owed, and both recorded it. So the order is
+  // locked, and what is owed is asked again with nobody else recording.
   //
   // 🔒 The one terminal write outside `settle` (M81 T81.8, D81.6), and pinned
   // as that in `test/unit/payment-terminal-writer.test.ts`. An operator
@@ -273,27 +278,58 @@ export async function recordOrderPayment(
   // that was open, no gateway's word to compare with an amount, and the
   // amount is the one the operator states, under a capability of its own
   // (`order_payments:manage`). A second writer beside this one is a defect.
-  const transaction = await prisma.paymentTransaction.create({
-    data: {
-      providerKey: input.method,
-      direction: "IN",
-      amountMinor: input.amountCents,
-      currencyCode: order.currency,
-      // CONFIRMED on creation: an operator saying the money arrived IS the
-      // confirmation here, which is exactly why the capability is separate
-      // from the one that builds the order.
-      status: "CONFIRMED",
-      confirmedAt: effectiveAt,
-      relatedType: "order",
-      relatedId: orderId,
-      organizationId: order.organizationId,
-      userId: order.userId,
-      bankRef: input.bankRef ?? null,
-      receiptAssetId: input.receiptAssetId ?? null,
-      reason: `Recorded by an operator (${actor.adminUserId}).`,
-      idempotencyKey,
-    },
+  const recorded = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
+    const earlier = await tx.paymentTransaction.findUnique({ where: { idempotencyKey } });
+    if (earlier) return { id: earlier.id, replayed: true };
+    const now = await tx.order.findUniqueOrThrow({
+      where: { id: orderId },
+      select: { totalCents: true, walletAppliedCents: true, paidCents: true, paymentStatus: true },
+    });
+    const owedNow = payableCentsOf({
+      ...now,
+      paidCents: Math.max(now.paidCents, await receivedCentsOf(orderId, tx)),
+    });
+    if (owedNow === 0 || now.paymentStatus === "PAID") {
+      throw new ConflictError({ messageKey: "checkout.order_not_payable" });
+    }
+    if (input.amountCents > owedNow) {
+      throw new ValidationError(
+        { amountCents: "order_desk.payment_exceeds_owed" },
+        { messageKey: "order_desk.payment_exceeds_owed", params: { owed: owedNow } },
+      );
+    }
+    // A part payment that a colleague's has just made the last one.
+    if (input.amountCents === owedNow && owedNow !== owed) {
+      await assertMayDriveOrderToPaid(orderId, operatorActor);
+    }
+    const row = await tx.paymentTransaction.create({
+      data: {
+        providerKey: input.method,
+        direction: "IN",
+        amountMinor: input.amountCents,
+        currencyCode: order.currency,
+        // CONFIRMED on creation: an operator saying the money arrived IS the
+        // confirmation here, which is exactly why the capability is separate
+        // from the one that builds the order.
+        status: "CONFIRMED",
+        confirmedAt: effectiveAt,
+        relatedType: "order",
+        relatedId: orderId,
+        organizationId: order.organizationId,
+        userId: order.userId,
+        bankRef: input.bankRef ?? null,
+        receiptAssetId: input.receiptAssetId ?? null,
+        reason: `Recorded by an operator (${actor.adminUserId}).`,
+        idempotencyKey,
+      },
+      select: { id: true },
+    });
+    return { id: row.id, replayed: false };
   });
+  if (recorded.replayed) {
+    return { transactionId: recorded.id, ...(await finishRecordedPayment(order, operatorActor)) };
+  }
 
   const paidNow = await recomputePaidCents(orderId);
   const status = paymentStatusFor(paidNow, order.totalCents - order.walletAppliedCents);
@@ -319,7 +355,7 @@ export async function recordOrderPayment(
     await updateOrder(orderId, { paymentStatus: status });
   }
 
-  return { transactionId: transaction.id, paidCents: paidNow, status };
+  return { transactionId: recorded.id, paidCents: paidNow, status };
 }
 
 /**

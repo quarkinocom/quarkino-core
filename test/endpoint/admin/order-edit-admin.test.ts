@@ -10,6 +10,7 @@ vi.mock("../../../src/services/notifications/notify.js", () => notifyMock);
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
+const { bustCurrencyConfigCache } = await import("../../../src/lib/cache/currency-cache.js");
 const { asAdminWithCapability, asOperatorIn, giveSystemRole } =
   await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
@@ -63,6 +64,11 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetDatabase();
   await seedOrderWorkflowForTest();
+  // The orders here are in euro, and so is the catalogue.
+  await prisma.currency.create({
+    data: { code: "EUR", name: "Euro", symbol: "€", minorUnit: 2, isDefault: true },
+  });
+  await bustCurrencyConfigCache();
   vi.clearAllMocks();
   const admin = await prisma.user.create({ data: { email: "desk@example.test", role: "ADMIN" } });
   await giveSystemRole(admin.id, "super_admin");
@@ -328,6 +334,35 @@ describe("POST /admin/orders/{id}/lines — adding a line to a placed order", ()
     expect(await prisma.orderLine.count({ where: { orderId: order.id } })).toBe(2);
   });
 
+  it("🔴 a price of the operator's own takes the desk's pricing right; the catalogue's does not (#348)", async () => {
+    // The catalogue asks 5000 for every piece here.
+    const editor = await asAdminWithCapability(app, ["orders:manage"]);
+    const order = await makeOrder();
+    const lines = () => prisma.orderLine.count({ where: { orderId: order.id } });
+    for (const unitPriceCents of [1, 4999, 5001]) {
+      const refused = await addLine(order.id, { unitPriceCents }, { cookie: editor.cookie });
+      expect(expectError(refused, 403).key).toBe("order_desk.pricing_not_permitted");
+    }
+    expect(await lines()).toBe(2);
+
+    const asked = await addLine(order.id, { unitPriceCents: 5000 }, { cookie: editor.cookie });
+    expect(asked.statusCode, asked.body).toBe(201);
+
+    const pricer = await asAdminWithCapability(app, ["orders:manage", "order_discounts:manage"]);
+    const agreed = await addLine(order.id, { unitPriceCents: 1 }, { cookie: pricer.cookie });
+    expect(agreed.statusCode, agreed.body).toBe(201);
+    expect(await lines()).toBe(4);
+    // Both prices are on record, so "what was given away" can be answered.
+    const rows = await prisma.auditLog.findMany({
+      where: { targetId: order.id, action: "order.edited" },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(rows.map((row) => row.metadata)).toMatchObject([
+      { unitPriceCents: 5000, cataloguePriceCents: 5000 },
+      { unitPriceCents: 1, cataloguePriceCents: 5000 },
+    ]);
+  });
+
   it("404s an unknown order; 401 with no cookie and with a garbage token", async () => {
     expectError(await addLine("no-such-order"), 404);
     const order = await makeOrder();
@@ -552,7 +587,11 @@ describe("POST /admin/orders/{id}/lines — another organisation's product (#111
     const theirRow = await prisma.entry.findUniqueOrThrow({ where: { id: theirs } });
     expect((theirRow.data as { availability?: string }).availability).toBe("in_stock");
 
-    const mine = await addLine(order.id, { productEntryId: ours }, operator.headers);
+    const mine = await addLine(
+      order.id,
+      { productEntryId: ours, unitPriceCents: 5000 },
+      operator.headers,
+    );
     expect([mine.statusCode, mine.body]).toEqual([201, mine.body]);
   });
 });

@@ -762,6 +762,45 @@ describe("GET /admin/tax/resolve — which rate applies, and the half it does no
     expect(preview.json().place.countryCode).toBe("US");
   });
 
+  it("🔒 S6e an operator of one organisation is told of its own people only (#348)", async () => {
+    await seedShop();
+    const { asOperatorIn } = await import("../../helpers/actors.js");
+    const { makePersonOf } = await import("../../helpers/people.js");
+    setVatIdProvider({ key: "fake", check: () => Promise.resolve({ valid: true, name: "Acme" }) });
+    const customer = await prisma.user.create({ data: { email: `biz${unique()}@de.example` } });
+    await saveCustomerTaxProfile(
+      customer.id,
+      { isBusiness: true, vatId: "DE136695976" },
+      { at: AT },
+    );
+    const org = await prisma.organization.create({
+      data: { key: `o${unique()}`, name: "Another" },
+    });
+    const operator = await asOperatorIn(app, org, ["settings:manage"]);
+    const ask = (userId: string) =>
+      app.inject({
+        method: "GET",
+        url: `/admin/tax/resolve?country=DE&classKey=standard&typeKey=products&userId=${userId}`,
+        headers: operator.headers,
+      });
+
+    // Another's customer is answered as nobody is: no standing, and no "exists".
+    const theirs = await ask(customer.id);
+    const nobody = await ask("no-such-user");
+    expect([theirs.statusCode, theirs.body]).toEqual([404, nobody.body]);
+    expect(theirs.json().error.key).toBe("user.not_found");
+
+    await makePersonOf(customer.id, org.id);
+    const ours = await ask(customer.id);
+    expect(ours.statusCode, ours.body).toBe(200);
+    expect(ours.json().buyer).toMatchObject({ isBusiness: true, vatIdCountry: "DE" });
+    // Whoever speaks for the instance asks about anybody, as before.
+    expect(
+      (await get(`/admin/tax/resolve?country=DE&classKey=standard&userId=${customer.id}`))
+        .statusCode,
+    ).toBe(200);
+  });
+
   it("S6c says the shop's name for a certificate-exempt buyer, and masks the VAT id", async () => {
     await seedShop();
     setVatIdProvider({

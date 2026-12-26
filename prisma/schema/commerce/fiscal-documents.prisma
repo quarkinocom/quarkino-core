@@ -218,6 +218,9 @@ model LegalDocument {
 
   buyerName        String? @map("buyer_name")
   buyerEmail       String? @map("buyer_email")
+  /// Said where there is no email to say (#68), and null where there is one.
+  /// Covered by the document's hash from version 2.
+  buyerPhone       String? @map("buyer_phone")
   /// Mandatory on a reverse-charge supply (Art. 226(4)), optional otherwise.
   buyerVatNumber   String? @map("buyer_vat_number")
   buyerAddress     String? @map("buyer_address")

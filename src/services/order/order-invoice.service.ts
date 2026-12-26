@@ -37,7 +37,7 @@ export interface InvoiceDTO {
     address: string | null;
     governingLaw: string | null;
   };
-  customer: { name: string | null; email: string };
+  customer: { name: string | null; email: string | null; phone: string | null };
   lines: {
     title: string;
     reference: string | null;
@@ -129,7 +129,11 @@ function fromStoredDocument(document: StoredDocument, order: OrderWithDetail): I
       address: document.sellerAddress,
       governingLaw: document.sellerGoverningLaw,
     },
-    customer: { name: document.buyerName, email: document.buyerEmail ?? order.email },
+    customer: {
+      name: document.buyerName,
+      email: document.buyerEmail ?? order.email,
+      phone: document.buyerPhone,
+    },
     lines: document.lines.map((line) => ({
       title: line.title,
       reference: line.reference,
@@ -220,7 +224,11 @@ export async function getMyInvoice(userId: string, orderId: string): Promise<Inv
     issuedAt: (withNumber.paidAt ?? withNumber.createdAt).toISOString(),
     currency: currencyFromSnapshot(snapshot, withNumber.currency).code,
     seller,
-    customer: { name: customerName(withNumber), email: withNumber.email },
+    customer: {
+      name: customerName(withNumber),
+      email: withNumber.email,
+      phone: withNumber.email ? null : withNumber.phone,
+    },
     lines: withNumber.lines.map((l) => ({
       title: l.title,
       reference: l.reference,

@@ -62,7 +62,7 @@ flowchart TD
 
 **Where they are.** An order in `pending_payment`.
 
-1. "Add line" → `POST /admin/orders/{id}/lines` `{productEntryId, productUnitId?, title, reference?, unitPriceCents, quantity?, kind}` → 201 `{order, settlement}`. **Title, price and kind are typed**, by anybody with `orders.edit`.
+1. "Add line" → `POST /admin/orders/{id}/lines` `{productEntryId, productUnitId?, title, reference?, unitPriceCents, quantity?, kind}` → 201 `{order, settlement}`. **Title and kind are typed**, by anybody with `orders.edit`. So is the price where it is the catalogue's for this customer today; any other takes the desk's pricing right (`order_desk.discounts.create`), else 403 `order_desk.pricing_not_permitted` and nothing is written (#348). The audit keeps both prices.
 2. The whole order is computed again: subtotal, total, net and VAT, and every line's share of them. Discount and fee stay.
 3. The page shows "owed", which is what is not paid yet. Any live payment link now reads `amount_changed`; mint another ([taking the money](taking-the-money.md)).
 4. The seeded `pending_payment` counts as stock-committed, so the piece is **held for this order** with the line, in one transaction: the payment sells it, a cancellation lets it go. On a paid order it is sold at once. A piece the order cannot have refuses the edit and nothing is written.
@@ -88,7 +88,7 @@ flowchart TD
 
 ### J3. One piece fewer
 
-1. `DELETE /admin/orders/{id}/lines/{lineId}` → 200 `{order, settlement}`. The order is computed again without it, so what was agreed for the line comes off, with its VAT. A sold piece goes back on the shelf, a held one is released.
+1. `DELETE /admin/orders/{id}/lines/{lineId}` → 200 `{order, settlement}`. The order is computed again without it, so what was agreed for the line comes off, with its VAT. A sold piece goes back on the shelf, a held one is released, in the same transaction as the line: where the piece cannot be returned the answer is an error, nothing has changed, and the same press works again.
 
 **Where they are.** The same order. **Result.** One line fewer; "refundable" if more was paid than is now owed. No money moves.
 

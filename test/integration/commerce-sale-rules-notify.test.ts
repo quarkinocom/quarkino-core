@@ -86,6 +86,7 @@ describe("generic order.state_changed via post.notify (T29.18c)", () => {
         id: "o1",
         orderNumber: "ORD-1",
         email: "buyer@x.com",
+        phone: null,
         currency: "EUR",
         totalCents: 12000,
         paymentStatus: "PAID",
@@ -116,7 +117,7 @@ describe("generic order.state_changed via post.notify (T29.18c)", () => {
     // A guest order is an ANONYMOUS recipient (M41 T41.4a) — the address still
     // read from the order, never from a request.
     expect(opts).toMatchObject({
-      anonymous: { address: "buyer@x.com", originType: "order" },
+      anonymous: [{ address: "buyer@x.com", originType: "order" }],
       dedupeKey: "order.state_changed-o1",
     });
   });
@@ -138,6 +139,7 @@ describe("🔴 the state name reaches the customer in the order's language (#110
     id: `o-${locale}`,
     orderNumber: "ORD-2",
     email: "buyer@x.com",
+    phone: null,
     currency: "EUR",
     totalCents: 12000,
     paymentStatus: "PAID",

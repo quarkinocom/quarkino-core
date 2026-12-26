@@ -293,6 +293,7 @@ describe("a counted unit (#8: F-092)", () => {
         kind: "PHYSICAL",
       },
       rootReach(),
+      { capabilities: new Set(["order_discounts:manage"]) },
     );
     expect((await unit(u.id)).quantity).toBe(2);
 

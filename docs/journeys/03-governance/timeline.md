@@ -71,21 +71,21 @@ flowchart TD
 1. "Documents received: you confirm this in your name. The customer will be told." →
    `POST /admin/timeline/nodes/{nodeId}/confirm` → 200 with the node.
 
-**Result.** `confirmedAt` and who. For an order with an email, the customer gets `timeline.node_confirmed`: the step in **their** language (a
+**Result.** `confirmedAt` and who. The customer gets `timeline.node_confirmed`, by email, and by text where an operator switched its text route on (seeded off, #69): the step in **their** language (a
 guest's: the instance's default) and the order's number.
 
 **If, and else.**
 
-| What is different                    | Answer                                        | What they see                                           | What next                                            |
-| ------------------------------------ | --------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------- |
-| No such node                         | 404 `timeline.node_not_found`                 | —                                                       | Told before the right is asked, accepted in the code |
-| May not read / record gone           | 403 / 404 `timeline.target_not_found`         | —                                                       | —                                                    |
-| May read, may not confirm            | 403 `auth.you_do_not_have_permission_to`      | No button                                               | Somebody with the right                              |
-| A note, a request                    | 409 `timeline.kind_not_confirmable`           | No button                                               | —                                                    |
-| Confirmed already, or a second click | 409 `timeline.already_confirmed`              | Reload: it shows whose                                  | —                                                    |
-| Two people in the same instant       | One 200, one 409 `timeline.already_confirmed` | The first name stands                                   | Reload: it shows whose                               |
-| A guest's order                      | 200                                           | The letter's step is in the instance's default language | —                                                    |
-| No email on the order                | 200                                           | Nobody is told, nothing says so                         | —                                                    |
+| What is different                                | Answer                                        | What they see                                           | What next                                            |
+| ------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------- |
+| No such node                                     | 404 `timeline.node_not_found`                 | —                                                       | Told before the right is asked, accepted in the code |
+| May not read / record gone                       | 403 / 404 `timeline.target_not_found`         | —                                                       | —                                                    |
+| May read, may not confirm                        | 403 `auth.you_do_not_have_permission_to`      | No button                                               | Somebody with the right                              |
+| A note, a request                                | 409 `timeline.kind_not_confirmable`           | No button                                               | —                                                    |
+| Confirmed already, or a second click             | 409 `timeline.already_confirmed`              | Reload: it shows whose                                  | —                                                    |
+| Two people in the same instant                   | One 200, one 409 `timeline.already_confirmed` | The first name stands                                   | Reload: it shows whose                               |
+| A guest's order                                  | 200                                           | The letter's step is in the instance's default language | —                                                    |
+| No email on the order, and the text route is off | 200                                           | Nobody is told, nothing says so                         | —                                                    |
 
 **What else changes.** Audit `timeline node confirm` with record and kind. One letter per node: the dedupe key names the node, so a second
 "packed" node of the same order (two parcels) is its own letter, and a retry of one confirmation sends none.

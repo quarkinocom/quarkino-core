@@ -203,6 +203,7 @@ describe("the override classification (#153)", () => {
       "og_image",
       "ops_notification_emails",
       "organization_members_reach_admin",
+      "payment_link_path",
       "pinterest_url",
       "primary_color",
       "registration_number",

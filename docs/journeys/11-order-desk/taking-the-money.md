@@ -33,27 +33,28 @@ flowchart TD
 **Where they are.** The order in `pending_payment`, "Payment link".
 
 1. `GET /admin/orders/{id}/payment-links` → earlier links, newest first, each with its status and how often it was opened.
-2. `POST /admin/orders/{id}/payment-links` `{ttlHours: 72, replaceExisting: true}` → 201 with the id, the **token**, the expiry and the amount. The token is in no later answer.
-3. The page makes an address of it for the shop's own site, shows it once with a copy button, and the operator sends it. **The system sends nothing.**
+2. `POST /admin/orders/{id}/payment-links` `{ttlHours: 72, replaceExisting: true}` → 201 with the id, the **token**, the whole address in `url` (#348), the expiry and the amount. Neither the token nor the address is in a later answer.
+3. The page shows `url` once with a copy button, and the operator sends it. It is the setting `payment_link_path` (a path with `{token}`, per organisation) under `storefront_url`; until the shop sets it, `url` is null and the page can offer only the token. **The system sends nothing.**
 4. The customer pays; the order turns to `paid` by the gateway's notice.
 
 **Result.** A link bound to one amount.
 
 **If, and else.**
 
-| What is different                                       | Answer                                                                 | What the person sees                                                                              | What next                                |
-| ------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| The page was closed before copying                      | —                                                                      | The token is gone                                                                                 | A new one with `replaceExisting`         |
-| `replaceExisting` false                                 | 201, two live links                                                    | —                                                                                                 | Revoke the old one                       |
-| TTL 0 or over 8 760                                     | 400                                                                    | —                                                                                                 | —                                        |
-| The order is edited afterwards                          | The link reads `amount_changed`                                        | The payer is told only that it does not work                                                      | Mint again                               |
-| A deposit is recorded                                   | Same                                                                   | —                                                                                                 | Mint again: for the balance              |
-| Still a draft                                           | 409 `order_payment.order_draft`, nothing revoked                       | —                                                                                                 | Finalise first                           |
-| Already paid, or ended (cancelled, refunded, delivered) | 201, amount 0 for a paid one                                           | A link that cannot be paid: the payer's `POST /checkout/pay-link` is the 404 of any unusable link | Seen as a product 4                      |
-| Second click                                            | 201 again, another link                                                | —                                                                                                 | With `replaceExisting` the first is dead |
-| Two operators both replacing                            | Both 201; a link minted between the two steps of the other may survive | —                                                                                                 | Look at the list                         |
-| Not in reach                                            | 404 `order.not_found`                                                  | —                                                                                                 | —                                        |
-| Session expired                                         | 401                                                                    | —                                                                                                 | —                                        |
+| What is different                      | Answer                                                                 | What the person sees                         | What next                                |
+| -------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------- |
+| The page was closed before copying     | —                                                                      | The token is gone                            | A new one with `replaceExisting`         |
+| `replaceExisting` false                | 201, two live links                                                    | —                                            | Revoke the old one                       |
+| TTL 0 or over 8 760                    | 400                                                                    | —                                            | —                                        |
+| The order is edited afterwards         | The link reads `amount_changed`                                        | The payer is told only that it does not work | Mint again                               |
+| A deposit is recorded                  | Same                                                                   | —                                            | Mint again: for the balance              |
+| Still a draft                          | 409 `order_payment.order_draft`, nothing revoked                       | —                                            | Finalise first                           |
+| Already paid, or nothing left to pay   | 409 `checkout.order_not_payable`, nothing revoked (#348)               | —                                            | —                                        |
+| Ended (cancelled, refunded, delivered) | 409 `order_payment.order_ended`, nothing revoked (#348)                | —                                            | —                                        |
+| Second click                           | 201 again, another link                                                | —                                            | With `replaceExisting` the first is dead |
+| Two operators both replacing           | Both 201; a link minted between the two steps of the other may survive | —                                            | Look at the list                         |
+| Not in reach                           | 404 `order.not_found`                                                  | —                                            | —                                        |
+| Session expired                        | 401                                                                    | —                                            | —                                        |
 
 **What else changes.** Audit `PaymentLinkMinted`; revokes by replacement are not audited one by one (_unverified_). The order itself: nothing.
 
@@ -113,10 +114,10 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Fixed (F-107):** Without a client key each request gets its own random key, and a replayed key spent on another order answers 409 `order_payment.key_reused` (src/services/order/order-payment-record.service.ts:132-140).
+1. **Fixed (F-107):** Without a client key each request gets its own random key, and a replayed key spent on another order answers 409 `order_payment.key_reused` (src/services/order/order-payment-record.service.ts:132-140). Two requests at the same moment, each with no key, are decided one after the other under the order's lock: together they never record more than is owed, and the second is told so (409 `checkout.order_not_payable`, or 422 `order_desk.payment_exceeds_owed` with what is left).
 2. **Fixed (F-108):** `recordOrderPayment` refuses a closed order, a draft and an order in a terminal state before writing any money (src/services/order/order-payment-record.service.ts:169-185).
 3. **Fixed (F-109, #255):** a settling payment asks the permission before the ledger row is written, and a request that comes again finishes an order whose move failed: by its key, or, with no key, when nothing is owed any more and it names the amount and the method of a payment recorded on the order (`finishRecordedPayment`, src/services/order/order-payment-record.service.ts). No second payment row is written.
-4. **Fixed (F-110):** minting a link on a draft is 409 `order_payment.order_draft`, before any live link is revoked, and a link whose order went back to a draft is refused at use as not payable (`mintPaymentLink`, `resolvePaymentLink`, src/services/checkout/payment-link.service.ts:106-111, 239-241). A paid or ended order still gets a 201 link that cannot be paid; an ended order's link is refused at use with `reason: order_ended` in the audit (F-519).
+4. **Fixed (F-110):** minting a link on a draft is 409 `order_payment.order_draft`, before any live link is revoked, and a link whose order went back to a draft is refused at use as not payable (`mintPaymentLink`, `resolvePaymentLink`, src/services/checkout/payment-link.service.ts:106-111, 239-241). **Fixed (#348):** a paid or ended order gets no link (409); a link whose order ended after it was made is refused at use with `reason: order_ended` in the audit (F-519).
 5. **Fixed (F-111):** `parsePaymentDate` bounds `effectiveAt` to the desk's backdating window and refuses a future date (`assertPaymentDateInWindow`, src/services/order/order-payment-record.service.ts:310-350).
 6. **Fixed (F-639):** nothing owed is asked before "more than owed": an order with nothing owed is 409 `checkout.order_not_payable`, and 422 `order_desk.payment_exceeds_owed` is for an amount over a positive balance (src/services/order/order-payment-record.service.ts:197-206).
 7. `method` is free text: "cash", "Cash" and "نقد" are three methods in a report. Offer the list of [payment methods](../13-money/payment-methods.md).

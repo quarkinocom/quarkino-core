@@ -2,6 +2,10 @@
 export const faCommerceSettingLabels: Readonly<Record<string, string>> = {
   "commerce_setting.checkout_auto_reserve.label":
     "(منسوخ، قاعده‌های فروش را ببینید) رزرو خودکار قطعه‌ها هنگام پرداخت",
+  "commerce_setting.checkout_guest_contact.label": "خرید مهمان چه راه تماسی می‌خواهد",
+  "commerce_setting.checkout_guest_contact.option.email": "ایمیل",
+  "commerce_setting.checkout_guest_contact.option.either": "ایمیل یا شمارهٔ تلفن",
+  "commerce_setting.checkout_guest_contact.option.phone": "شمارهٔ تلفن",
   "commerce_setting.checkout_guest_enabled.label":
     "(منسوخ، قاعده‌های فروش را ببینید) اجازهٔ خرید مهمان (بی‌حساب)",
   "commerce_setting.commerce_discretionary_discount_alert.label":

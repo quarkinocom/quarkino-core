@@ -865,6 +865,8 @@ export const AuditAction = {
   /// window, which ended the session, and inside it, which was answered.
   SessionReuseEnded: "account.session.reuse_ended",
   SessionReuseAnswered: "account.session.reuse_answered",
+  /** #348 — a wallet's balance was set to its ledger's sum: from what, to what. */
+  WalletBalanceCorrected: "wallet.balance_corrected",
   /** #341: a layout template was made, captured from a page, changed or deleted. */
   LayoutTemplateWrite: "layout_template.write",
   /** #341: a stock location was added, renamed, retired or brought back. */

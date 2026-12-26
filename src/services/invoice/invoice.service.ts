@@ -247,6 +247,7 @@ export async function issueInvoiceForOrder(
     buyer: {
       name: buyer.name,
       email: order.email,
+      phone: order.email ? null : order.phone,
       vatNumber: buyerVatNumber(order),
       address: buyer.address,
       postalCode: buyer.postalCode,
@@ -292,6 +293,8 @@ export interface InvoiceFacts {
   buyer: {
     name: string | null;
     email: string | null;
+    /** Named where there is no email to name (#68). */
+    phone: string | null;
     vatNumber: string | null;
     address: string | null;
     postalCode: string | null;
@@ -387,6 +390,7 @@ export async function createInvoiceDocument(
     sellerGoverningLaw: seller.governingLaw,
     buyerName: facts.buyer.name,
     buyerEmail: facts.buyer.email,
+    buyerPhone: facts.buyer.phone,
     buyerVatNumber: facts.buyer.vatNumber,
     buyerAddress: facts.buyer.address,
     buyerPostalCode: facts.buyer.postalCode,

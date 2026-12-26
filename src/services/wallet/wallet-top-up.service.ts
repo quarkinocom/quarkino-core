@@ -1,3 +1,4 @@
+import { AuditAction, recordAudit } from "../audit/audit.service.js";
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
@@ -924,7 +925,7 @@ export async function reportTopUpRefund(report: TopUpRefundReport): Promise<TopU
       data: { refundReportedAt: new Date() },
     });
     if (first.count === 0) return "already";
-    await setWalletStatus(deposit.walletId, "FROZEN");
+    await freezeForUncoveredRefund(deposit.walletId, deposit.id, wallet.ownerUserId);
     logger.error(context, "a refunded top-up was already spent; the wallet is frozen");
     await notify("wallet.top_up_refund_uncovered", context, {
       dedupeKey: `wallet-top-up-refund:${deposit.id}`,
@@ -1076,7 +1077,7 @@ export async function reportDepositGatewayRefund(
       data: { refundReportedAt: new Date() },
     });
     if (claimed.count === 0) return "already";
-    await setWalletStatus(first.walletId, "FROZEN");
+    await freezeForUncoveredRefund(first.walletId, first.id, wallet.ownerUserId);
     logger.error(context, "a refunded top-up was already spent; the wallet is frozen");
     await notify("wallet.top_up_refund_uncovered", context, {
       dedupeKey: `wallet-top-up-refund:${first.id}`,
@@ -1108,4 +1109,27 @@ export async function reportDepositGatewayRefund(
     { dedupeKey: `wallet-top-up-reversed:${first.id}:${done.entry.id}` },
   );
   return "reversed";
+}
+
+/**
+ * The system's own freeze: a refunded top-up whose credit was already spent. On
+ * record as an operator's is (#348), with no actor and the deposit named, so
+ * whoever unfreezes the wallet can see what is still owed.
+ */
+async function freezeForUncoveredRefund(
+  walletId: string,
+  depositId: string,
+  ownerUserId: string | null,
+): Promise<void> {
+  await setWalletStatus(walletId, "FROZEN", { depositId });
+  await recordAudit(
+    {
+      actorId: null,
+      action: AuditAction.WalletStatusChange,
+      targetType: "wallet",
+      targetId: walletId,
+      metadata: { status: "FROZEN", ownerUserId, depositId, cause: "top_up_refund_uncovered" },
+    },
+    logger,
+  );
 }

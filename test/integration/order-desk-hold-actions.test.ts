@@ -439,7 +439,7 @@ describe("holds: extend, release, convert (M39 T39.4)", () => {
     const [event, vars, opts] = mockNotify.notify.mock.calls[0]!;
     expect(event).toBe("reservation.expiring");
     expect(vars).toMatchObject({ hoursLeft: "3" });
-    expect(opts).toMatchObject({ user: "holder@x.com", locale: "it" });
+    expect(opts).toMatchObject({ user: ["holder@x.com"], locale: "it" });
 
     // Idempotent: the dedupe key is in the job id, so a second sweep adds
     // nothing further.
@@ -499,7 +499,23 @@ describe("holds: extend, release, convert (M39 T39.4)", () => {
     mockNotify.notify.mockClear();
     expect(await notifyExpiringHolds()).toBe(1);
     const [, , opts] = mockNotify.notify.mock.calls[0]!;
-    expect((opts as { user: string }).user).toBe("buyer@x.com");
+    expect((opts as { user: string[] }).user).toEqual(["buyer@x.com"]);
+  });
+
+  it("a draft with a phone and no email is told at the phone, and an account's own number is not (#68)", async () => {
+    const draft = await openDraft();
+    await prisma.order.update({
+      where: { id: draft.id },
+      data: { email: null, phone: "+15550100001" },
+    });
+    await reserveManyForOrder([await makePiece()], draft.id, new Date(Date.now() + 2 * 3_600_000));
+    mockNotify.notify.mockClear();
+    expect(await notifyExpiringHolds()).toBe(1);
+    expect(mockNotify.notify.mock.calls[0]![2]).toMatchObject({
+      user: ["+15550100001"],
+      addressesByKind: true,
+      accountKinds: ["inbox", "push"],
+    });
   });
 
   it("a hold beyond the lead time is left alone", async () => {

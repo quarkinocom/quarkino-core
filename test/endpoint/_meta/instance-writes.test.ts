@@ -187,6 +187,7 @@ const READS: Readonly<Record<string, string>> = {
   "/admin/notifications/reminders/": "which messages its customers are sent.",
   "/admin/notifications/reminders/{key}": "which messages its customers are sent.",
   "/admin/order-workflow/": "to move an order on.",
+  "/admin/orders/deliveries": "seats of the organisation's own orders (400 without a range).",
   "/admin/orders/drafts/lookup/customers": "a person and pieces of the organisation.",
   "/admin/orders/drafts/lookup/customers/{userId}/addresses":
     "a person and pieces of the organisation.",

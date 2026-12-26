@@ -33,6 +33,9 @@ describe("notification event registry (M10 T10.4)", () => {
         "order.delivered",
         "order.cancelled",
         "order.withdrawal",
+        // #69
+        "order.placed",
+        "order.refunded",
         // M11 T11.4 — admin/ops events
         "admin.login.succeeded",
         "admin.login.failed",

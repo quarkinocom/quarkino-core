@@ -3,6 +3,7 @@ import { logger } from "../../lib/logger.js";
 import { createRedisConnection } from "../../lib/queue/connection.js";
 import type { Redis } from "ioredis";
 import {
+  clearPaymentTransactionFlag,
   findPaymentTransactionById,
   flagPaymentTransaction,
   listPaymentsToRecheck,
@@ -10,7 +11,15 @@ import {
 import { resolveSettingValues } from "../settings/setting-resolution.js";
 import { notifyOpsOfReview } from "./payment-notify.js";
 import { settleGatewayOutcome } from "./payment-return.service.js";
-import { settle } from "./payment-settlement.service.js";
+import {
+  confirmAtTheDesk,
+  RECHECK_UNRESOLVED_FLAG,
+  settle,
+  unresolvedAtTheDesk,
+  type DeskReviewer,
+  type DeskSettlement,
+} from "./payment-settlement.service.js";
+import { BadGatewayError, ConflictError } from "../../utils/app-error.js";
 import { listPaymentProviders } from "./providers/registry.js";
 import type { PaymentProvider, PaymentReturnOutcome } from "./providers/types.js";
 
@@ -66,14 +75,14 @@ export const PAYMENT_RECHECK_MIN_AGE_MS = 2 * 60_000;
 /** The most attempts one tick asks about. */
 const BATCH = 200;
 
-/** `PaymentTransaction.opsFlag` of an attempt the bank never answered for, within its window. */
-export const RECHECK_UNRESOLVED_FLAG = "payments.recheck_unresolved";
-
 /** What a failed attempt's `reason` says, as catalogue keys a reader resolves. */
 export const RECHECK_REASON = {
   windowEnded: "payment.recheck.window_ended",
   unresolved: "payment.recheck.unresolved",
 } as const;
+
+/** What a failed attempt's mark is, for a reader of this job alone. */
+export { RECHECK_UNRESOLVED_FLAG };
 
 export interface PaymentRecheckReport {
   asked: number;
@@ -208,6 +217,53 @@ async function act(
     await notifyOpsOfReview(marked, { flag: RECHECK_UNRESOLVED_FLAG, reason, source });
   }
   return changed ? "failed" : "skipped";
+}
+
+/**
+ * The desk confirms a payment, and for an attempt this job closed with no
+ * answer, asks the gateway once more.
+ *
+ * 🔒 The operator's word does not confirm it (#338): what they saw in the
+ * gateway's panel may be another payment, and an order would be paid with no
+ * money behind it. Confirming means "ask again now", and the gateway's own
+ * answer settles it by the return's rule, the amount compared. Paid: confirmed.
+ * Not paid: the mark comes off, since that WAS the answer, and the attempt
+ * stays failed. Still silent: nothing changes, 502.
+ *
+ * Every other payment is confirmed as it was.
+ */
+export async function confirmOrAskAgain(
+  id: string,
+  reviewer: DeskReviewer,
+): Promise<DeskSettlement> {
+  const attempt = await unresolvedAtTheDesk(id, reviewer);
+  if (!attempt) return confirmAtTheDesk(id, reviewer);
+  const provider = listPaymentProviders().find(({ key }) => key === attempt.providerKey);
+  if (!provider?.recheck) throw new ConflictError({ messageKey: "payment.not_confirmable" });
+
+  // Asked as the open attempt it was: a gateway is not asked about a closed one.
+  const answer = await ask(provider, { ...attempt, status: "PENDING" });
+  // Nothing to ask with (the payer never came back, and this gateway finds no
+  // payment by our reference): only a person can look it up.
+  if (answer.kind === "nothing") {
+    throw new ConflictError({ messageKey: "payment.not_confirmable" });
+  }
+  if (answer.kind === "outcome" && answer.outcome.kind === "confirmed") {
+    const source = `payment-recheck:${provider.key}`;
+    const settled = await settleGatewayOutcome(provider.key, answer.outcome, source);
+    const transaction = settled.transaction ?? attempt;
+    if (transaction.status === "CONFIRMED") return { transaction, changed: true };
+    throw new ConflictError({ messageKey: "payment.gateway_not_confirmed" });
+  }
+  if (answer.kind === "unreachable" || answer.outcome.kind === "pending") {
+    throw new BadGatewayError(undefined, { messageKey: "payment_gateway.gateway_unavailable" });
+  }
+  if (answer.outcome.kind === "failed" && answer.outcome.reason === "amount_mismatch") {
+    await settleGatewayOutcome(provider.key, answer.outcome, `payment-recheck:${provider.key}`);
+  } else {
+    await clearPaymentTransactionFlag(id, RECHECK_UNRESOLVED_FLAG);
+  }
+  throw new ConflictError({ messageKey: "payment.gateway_not_confirmed" });
 }
 
 /**

@@ -66,6 +66,7 @@ const boundaryDoc: RenderableDocument = {
   sellerAddress: "تهران، خیابان ولیعصر، پلاک ۱۲",
   buyerName: "سارا محمدی",
   buyerEmail: "sara@example.com",
+  buyerPhone: null,
   buyerVatNumber: null,
   buyerAddress: "اصفهان، میدان نقش جهان",
   buyerPostalCode: "81456",

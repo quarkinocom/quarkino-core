@@ -2,6 +2,7 @@ import type { ReturnPaymentInput } from "../../services/order/order-payment-retu
 import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import type { FastifyInstance } from "fastify";
 import {
+  getAdminDeliveries,
   getAdminOrderById,
   getAdminOrders,
   patchAdminOrderStatus,
@@ -86,6 +87,8 @@ import {
   deskLookupQuerySchema,
   deskPieceLookupResponseSchema,
   orderAdminListQuerySchema,
+  deliveryListQuerySchema,
+  deliveryListResponseSchema,
   orderAdminListResponseSchema,
   adminOrderDetailResponseSchema,
   adminOrderResponseSchema,
@@ -203,6 +206,34 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       },
     },
     getAdminOrders,
+  );
+
+  fastify.get<{
+    Querystring: { from: string; to: string; methodId?: string; page?: number; pageSize?: number };
+  }>(
+    "/deliveries",
+    {
+      onRequest: list,
+      schema: {
+        tags: [tag],
+        summary: "The deliveries booked in a range of days",
+        operationId: "listOrderDeliveries",
+        description:
+          "The delivery seats orders hold from one day to another, by day and hour, with the " +
+          "order that holds each. By the seat and not by the method's calendar: a day since " +
+          "closed still shows whoever is waiting. A cancelled order's seat is not listed.",
+        security: sec,
+        querystring: deliveryListQuerySchema,
+        response: {
+          200: deliveryListResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    getAdminDeliveries,
   );
 
   fastify.get<{ Params: { id: string } }>(
@@ -977,7 +1008,10 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "also empties the order book. Bound to the order's payable amount at mint — an " +
           "operator who edits the order afterwards would otherwise collect the wrong sum and " +
           "never know. A draft is refused with 409 `order_payment.order_draft`: it has no move " +
-          "to paid, so its money would have nowhere to go.",
+          "to paid, so its money would have nowhere to go. So is a paid order, or one with " +
+          "nothing left to pay (`checkout.order_not_payable`), and one that has ended " +
+          "(`order_payment.order_ended`). `url` is the whole address, where the shop has set " +
+          "`payment_link_path`.",
         security: sec,
         params: orderIdParamsSchema,
         body: paymentLinkMintBodySchema,
@@ -1153,7 +1187,9 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "committed, the piece is taken with the line: sold through the same movement path a " +
           "settled order uses where the order is paid, held for the order where it is not. A " +
           "piece somebody else holds or bought is 409 `order_desk.piece_taken` and no line is " +
-          "written. The response carries what the change leaves OWED or REFUNDABLE; neither is " +
+          "written. A price other than the catalogue's for this customer takes the desk's pricing " +
+          "right (`order_desk.discounts.create`), else 403 `order_desk.pricing_not_permitted`. " +
+          "The response carries what the change leaves OWED or REFUNDABLE; neither is " +
           "collected or paid out here.",
         security: sec,
         params: orderIdParamsSchema,

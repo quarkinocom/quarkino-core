@@ -136,6 +136,35 @@ describe("GET /admin/settings/{key} — an organisation answers a setting differ
     expect((await prisma.setting.findUniqueOrThrow({ where: { key } })).value).toBe("Instance Ltd");
   });
 
+  it("🔴 the page of a payment link is checked on both, and is each shop's own (#348)", async () => {
+    const key = "payment_link_path";
+    await seedSetting(key, "seo", "");
+    await seedSetting("storefront_url", "seo", "https://shop.example");
+    const { actor, organization } = await operatorIn(`acme-${unique()}`);
+    const write = (value: string, organizationKey?: string) =>
+      request("PATCH", `/admin/settings/${key}`, actor.cookie, {
+        payload: { value },
+        ...(organizationKey ? { organizationKey } : {}),
+      });
+    for (const at of [undefined, organization.key]) {
+      for (const bad of ["pay/{token}", "/pay", "//evil.example/{token}", "/{token}/{order}"]) {
+        const res = await write(bad, at);
+        expect(res.statusCode, `${bad} at ${at ?? "the instance"}: ${res.body}`).toBe(422);
+        expect(res.json().error.key).toBe("settings.payment_link_path_invalid");
+      }
+    }
+    expect((await write("/pay/{token}")).statusCode).toBe(200);
+    expect((await write("/checkout?link={token}", organization.key)).statusCode).toBe(200);
+
+    const { paymentLinkUrl } = await import("../../../src/services/settings/payment-link-path.js");
+    const { organizationById } =
+      await import("../../../src/services/settings/setting-resolution.js");
+    expect(await paymentLinkUrl("T0k-en_", null)).toBe("https://shop.example/pay/T0k-en_");
+    expect(await paymentLinkUrl("T0k-en_", organizationById(organization.id))).toBe(
+      "https://shop.example/checkout?link=T0k-en_",
+    );
+  });
+
   it("clears an override so the key follows the instance again", async () => {
     const key = "tagline";
     await seedSetting(key, "general", "First");

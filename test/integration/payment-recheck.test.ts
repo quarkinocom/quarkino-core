@@ -15,6 +15,7 @@ vi.mock("../../src/lib/queue/connection.js", () => ({
 
 const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { asAdmin } = await import("../helpers/actors.js");
 const gw = await import("../helpers/iran-gateways.js");
 const { recheckPendingPayments, RECHECK_REASON, RECHECK_UNRESOLVED_FLAG } =
   await import("../../src/services/payments/payment-recheck.service.js");
@@ -226,6 +227,85 @@ describe("the scheduled re-check of pending gateway payments (#174)", () => {
       status: "FAILED",
       reason: RECHECK_REASON.unresolved,
       opsFlag: RECHECK_UNRESOLVED_FLAG,
+    });
+  });
+
+  describe("an attempt the bank never answered for, at the desk", () => {
+    const press = async (action: "confirm" | "reject", id: string, cookie: string) =>
+      app.inject({
+        method: "POST",
+        url: `/admin/payments/transactions/${id}/${action}`,
+        headers: { cookie },
+        payload: action === "reject" ? { reason: "Not in the bank's panel" } : undefined,
+      } as never);
+    const attempt = (id: string) => prisma.paymentTransaction.findUniqueOrThrow({ where: { id } });
+    async function closedUnanswered() {
+      const deposit = await zibalStarted();
+      banksSay(() => ({ timeout: true }));
+      await recheckPendingPayments(later(31));
+      expect((await attempt(deposit.transactionId)).opsFlag).toBe(RECHECK_UNRESOLVED_FLAG);
+      return { deposit, cookie: (await asAdmin(app)).cookie };
+    }
+
+    it("🔴 confirming asks the bank again, and its answer pays it once", async () => {
+      const { deposit, cookie } = await closedUnanswered();
+      banksSay(() => zibalPaid(250_000));
+      const res = await press("confirm", deposit.transactionId, cookie);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json()).toMatchObject({ transaction: { status: "CONFIRMED" } });
+      expect(await attempt(deposit.transactionId)).toMatchObject({
+        status: "CONFIRMED",
+        opsFlag: null,
+      });
+      expect(
+        await prisma.auditLog.count({
+          where: { action: "payment_transaction.confirmed", targetId: deposit.transactionId },
+        }),
+      ).toBe(1);
+      expect((await press("confirm", deposit.transactionId, cookie)).statusCode).toBe(200);
+      expect(await prisma.walletLedgerEntry.count()).toBe(1);
+    });
+
+    it("🔒 the operator's word pays nothing: still silent is a 502, and it stays in the queue", async () => {
+      const { deposit, cookie } = await closedUnanswered();
+      const res = await press("confirm", deposit.transactionId, cookie);
+      expect(res.statusCode, res.body).toBe(502);
+      expect(res.json().error.key).toBe("payment_gateway.gateway_unavailable");
+      expect(await attempt(deposit.transactionId)).toMatchObject({
+        status: "FAILED",
+        opsFlag: RECHECK_UNRESOLVED_FLAG,
+      });
+    });
+
+    it("🔴 a bank that says no is the answer it was waiting for: 409, and it leaves the queue", async () => {
+      const { deposit, cookie } = await closedUnanswered();
+      banksSay(() => zibalNotPaid);
+      const res = await press("confirm", deposit.transactionId, cookie);
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json().error.key).toBe("payment.gateway_not_confirmed");
+      expect(await attempt(deposit.transactionId)).toMatchObject({
+        status: "FAILED",
+        opsFlag: null,
+      });
+      expect((await press("confirm", deposit.transactionId, cookie)).json().error.key).toBe(
+        "payment.not_confirmable",
+      );
+    });
+
+    it("🔴 rejecting it says it was looked up: the mark comes off, once and on record", async () => {
+      const { deposit, cookie } = await closedUnanswered();
+      for (let i = 0; i < 2; i += 1) {
+        expect((await press("reject", deposit.transactionId, cookie)).statusCode).toBe(200);
+      }
+      expect(await attempt(deposit.transactionId)).toMatchObject({
+        status: "FAILED",
+        opsFlag: null,
+      });
+      expect(
+        await prisma.auditLog.count({
+          where: { action: "payment_transaction.rejected", targetId: deposit.transactionId },
+        }),
+      ).toBe(1);
     });
   });
 

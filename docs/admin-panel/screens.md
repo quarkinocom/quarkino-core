@@ -81,7 +81,7 @@ for a report favourite): show it as a badge, and nothing where it is null.
 
 ### `bulk`
 
-`GET /admin/bulk/{resource}/actions` lists the actions, each `label` in the request's language (`labelKey`, #20 D14) and with its `params`: draw the form from them (send a
+`GET /admin/bulk/{resource}/actions` lists the actions, each `label` in the request's language (`labelKey`, #20 D14) and with its `params`: draw the form from them (`orders:advance` offers no refunded state, #348: a refund is made on the order's own page; send a
 value of `values` exactly as given). Then `POST` with `dryRun` first: it answers, per id, whether it would succeed and the refusal key, and writes nothing. Resources today include users,
 entries, orders, coupons, media (delete, never forced), submissions, cases and case documents, UGC,
 labels and customer groups. Stock is counted in bulk by a stocktake, and a balance is adjusted one
@@ -283,8 +283,18 @@ declares); every response that returns an event does so, the PATCH and route ech
   | `order.cancelled`         | `orderNumber`, `refundNote`                                   |
   | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                        |
   | `order.withdrawal`        | `orderNumber`                                                 |
+  | `order.placed`            | `orderNumber`, `formattedTotal`                               |
+  | `order.refunded`          | `orderNumber`                                                 |
+  | `claim.raised`            | `claimNumber`, `orderNumber`, `reasonName`                    |
+  | `claim.received`          | `claimNumber`, `orderNumber`                                  |
+  | `claim.finalised`         | `claimNumber`, `orderNumber`, `formattedRefund`               |
+  | `claim.rejected`          | `claimNumber`, `orderNumber`, `rejectionReason`               |
+  | `timeline.node_confirmed` | `reference`, `stepLabel`                                      |
   | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                |
   | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`          |
+
+  `order.placed` and `order.refunded` are seeded with every route off, the email's and the inbox's
+  too (#69): show them as events the shop has not switched on yet.
 
   A gateway without patterns sends the written text. An operator who wants free text on a pattern
   gateway sets the event's form to `either` or `text` (`PATCH /admin/notifications/events/{key}`).
@@ -405,7 +415,8 @@ job then settles. Show "removing" until `sourceDeletedAt` is set, with `sourceOb
 
 **Nav** `system.currencies`. Currencies and rates. A minor unit does not change while amounts depend on it.
 The default must be active (422 on `isDefault`, `currency.default_must_be_active`); a code that exists
-is 409 `currency.already_exists`. A rate is a plain positive decimal (422 on `rate` otherwise).
+is 409 `currency.already_exists`. There is one default: of two made at the same moment the second is 409
+`currency.default_changed`, so read the list again (#348). A rate is a plain positive decimal (422 on `rate` otherwise).
 
 ### `divisions`
 
@@ -524,7 +535,8 @@ link answers 403 `payment.methods_instance_only`. Say that it is worked from the
 ### `tax`
 
 **Nav** `commerce.tax`. Classes, zones, rates, a customer's tax profile, VAT id check; `resolve` shows which rate applies and
-is worth a small calculator. A class, a zone and a rate are each read by id; a rate is retired by `isActive` or an end date;
+is worth a small calculator; its `userId` takes the acting organisation's people, and another is 404 `user.not_found`
+(#348): choose from the customers' list. A class, a zone and a rate are each read by id; a rate is retired by `isActive` or an end date;
 a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 
 - **A class is retired** with `PATCH` and `isActive: false` (the default class cannot be: 409
@@ -553,6 +565,8 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 Offer a transition only the `effects` the read returns: one the instance does not know is 422
 `order_workflow.unknown_event` on that column. Each of `problems` carries `message`, the problem in the
 viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).
+Two moves every draft needs cannot be removed or pointed elsewhere (#348): the one to the initial state, and
+`abandon_draft` to a cancelled one. That is 409 `order_workflow.draft_move_required`, naming the `move`.
 See [order-workflow.md](../order-workflow.md).
 
 ### `service-clients`
@@ -841,10 +855,23 @@ state to ask again on; there is no URL to the file). `POST .../render` retries a
 They are guarded by the orders' own permissions. Experimental.
 
 Each order line has `lineTotalCents`: the agreed price where there is one, else the unit price,
-times the quantity. The `Order` component also declares `statusCategory`, `statusLabel`,
-`lastPayment`, `deliverySlot` and, on a line, `variant`, `slug` and `image`, as optional: the
-customer's reads fill them and the admin's do not, so the panel does not rely on them.
+times the quantity, and `netCents` and `taxCents` (null where never worked out). The `Order` component
+also declares `statusCategory`, `statusLabel`, `lastPayment` and, on a line, `variant`, `slug` and
+`image`, as optional: the customer's reads fill them and the admin's do not, so the panel does not rely
+on them.
 
+**When it is due (#348).** The list, the order page and every draft answer fill `deliverySlot` (the booked
+day and hours, null without a seat) and `couponCodes` (every code; `couponCode` is the first). A draft
+also has what was chosen, to redraw the form: `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`,
+`deliveryDate`; a storefront order has its method as a title and courier only. `deliveryFormAnswers` is on
+the page and the draft, not the list. `GET /admin/orders/deliveries?from=&to=` (at most 92 days,
+`methodId`) is the day's round. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
+until it is 0, and prefill the return with it.
+
+- **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
+  two always is (#68). Show whichever there is, in the list, the page, a claim, an invoice's buyer and the
+  recent orders of the dashboard; offer "email the customer" only where `email` is set. The list's search
+  finds an order by that phone. `checkout_guest_contact` (settings, commerce) says what a guest is asked for.
 - **The order page.** `availableMoves` (`status`, `label`, `key`) are the moves the reader may make
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
@@ -881,6 +908,15 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   (`recordedByActorId`, `resolvedByActorId`). A `failed` one shows `failureReason`, and says that the customer is not
   shown it. `outcome: ERROR` is unanswered: link it to its decision by `id` ([transactions](#transactions)). A return
   by hand links to its payment by `transactionId`.
+- **A line put on a placed order.** Its price is the catalogue's. Another price takes
+  `order_desk.discounts.create`, else 403 `order_desk.pricing_not_permitted` (#348): without that right show the
+  price as text and not as a field.
+- **A payment link.** `link.url` is the address to send, made from the organisation's `payment_link_path`
+  (settings, a path with `{token}` once) under `storefront_url`; null while the path is empty: say where to set it,
+  and offer no copy button. An order paid, or with nothing left to pay, is 409 `checkout.order_not_payable`, an
+  ended one 409 `order_payment.order_ended` (#348): offer no link there.
+- **A selection of orders** is never refunded together: a refunded state is not among the bulk move's values, and
+  an order whose move would give money back fails alone with `order.refund_one_at_a_time` (#348). Link to its page.
 - **Refunds.** While a refund attempt is left unanswered, a move that refunds is 409
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
   it. While one may still be answered (15 minutes from its claim) it is 409
@@ -888,7 +924,8 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
 - **Lines.** Show `lineTotalCents` in the total column, on an order and on a draft: a line with an agreed price is not
   `unitPriceCents` times `quantity`. A line with `origin: "gift_packaging"` is the wrapping the
   customer chose, by its name (`title`) and key (`reference`); at 0 it is a free one, still to be wrapped.
-- **The desk.** A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
+- **The desk.** A draft for a customer with an email or a confirmed phone needs neither typed; else send
+  `email` or `phone` (422 `order_desk.email_required`). A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
   Its `problems` (`key`, `fields`, `message`) say why it could not be priced again; the draft is still
   answered 200 so that shipping can be changed: show them above the totals. Every draft answer carries
   `couponsDropped`, the codes the change took off: say which. A status move on a draft is 409
@@ -916,7 +953,7 @@ confirmed is 409 `payment.gateway_not_confirmed`: offer Confirm for a receipt (`
 for a row flagged `payments.amount_mismatch` or `payments.apply_refused` that is still open. A rejection's
 reason is in `reason`; `bankRef` is what the payer gave. Every read of a receipt is audited (`payment_receipt.opened`). An attempt a reused
 gateway receipt tried to confirm carries `opsFlag: "payments.charge_reused"`: show `opsFlag` for review.
-A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an operator's own words, or, for a gateway attempt the scheduled re-check closed (#174), a sentence already in the operator's language. A filter on `opsFlag=payments.recheck_unresolved` is the list to work: attempts the bank never answered for, to look up in the gateway's panel and return there, or to record by hand (they are `FAILED`, which Confirm refuses). `payments.disputed` is a card payment its payer disputes, to answer at the gateway, and `payments.dispute_lost` one the payer's bank took back.
+A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an operator's own words, or, for a gateway attempt the scheduled re-check closed (#174), a sentence already in the operator's language. A filter on `opsFlag=payments.recheck_unresolved` is the list to work: attempts the bank never answered for, for which offer both buttons though they are `FAILED`: Confirm asks the gateway once more (200 paid; 409 `payment.gateway_not_confirmed`, it said no and the row leaves the list; 502 `payment_gateway.gateway_unavailable`, still silent; 409 `payment.not_confirmable`, nothing to ask with), and Reject, once it was looked up in the gateway's panel, takes the mark off. `payments.disputed` is a card payment its payer disputes, to answer at the gateway, and `payments.dispute_lost` one the payer's bank took back.
 
 ### `reservations`
 
@@ -925,7 +962,9 @@ missing is 422 `order_desk.version_required`). Extend and convert take an option
 hold carries its `quantity`. Extending a released hold is 409 `order_desk.hold_not_active`, and a
 finalised order's hold 409 `order_desk.hold_ends_with_order`; a draft's own expiry moves with its hold.
 Converting a hold a draft or an order keeps is 409 `order_desk.hold_belongs_to_order`: offer convert only for a
-basket's hold, and show the message, which names the piece and the order.
+basket's hold, and show the message, which names the piece and the order. `holder.kind` is `order` for a placed,
+unpaid order's hold (#348): it is listed under `active`, never `expiring`, and its `remainingSeconds` is null, as it
+ends with the order. Draw no countdown, and link the order.
 
 ### `claims`
 
@@ -967,7 +1006,7 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 - The reason `transfer`, and `stocktake`, `opening_balance`, `reconciliation` and `cost_correction`, are
   written by documents: leave them out of the hand-written movement's picker (422
   `inventory.reason_written_by_documents` on `reasonKey`).
-- **A piece by serial** shows `acquisitionCostMinor` only with `inventory_cost.view`; a serial held in
+- **A piece by serial** shows `acquisitionCostMinor`, in `acquisitionCurrencyCode` (null: the instance's own), only with `inventory_cost.view`; a serial held in
   several organisations is 409 `inventory.serial_in_several_organizations` (act in one).
 - **A piece's warranty**: `GET /admin/inventory/items/{serial}/warranty`, 404
   `inventory.warranty_not_found` when none is registered.
@@ -1009,12 +1048,16 @@ number). Use of an allowance is recorded from the customer's page ([customer-gro
 balance is its own capability and is audited. Deposits (experimental) and top-up products. See
 [wallet.md](../wallet.md). An adjustment takes an `Idempotency-Key` header or the body's
 `idempotencyKey`; both, differing, are 422 `wallet.idempotency_key_mismatch`. Creating a wallet that
-exists answers 200 with it (201 is a new one), or 409 `wallet.code_taken_other_currency`. A customer's
+exists answers 200 with it (201 is a new one). `isDefault: true` takes the place of the owner's default in that
+currency (#348): say so before it is sent. A code of another currency is 409 `wallet.code_taken_other_currency`. A customer's
 wallets list is empty until one is made. A ledger entry about an order has `reference.label`, the
 order's number, beside its `type` and `id`: show the number and link it to the order.
 `GET /admin/wallets/` without `userId` browses every wallet, each
 with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
-(experimental). Every wallet and deposit page is for an operator who speaks for the instance (the root organisation, or a grant
+(experimental). A deposit's `reversedMinor` is what was taken back of it; `refundReportedAt` on one still `PAID` means the
+credit was spent before the refund, the wallet was frozen and `amountMinor` less `reversedMinor` is owed: show it before
+offering to unfreeze. Freezing takes an optional `reason`; a wallet's `freeze` is `{ at, reason, by, depositId }`, `by` null for the
+system's own, and null on a wallet frozen before it was kept. Every wallet and deposit page is for an operator who speaks for the instance (the root organisation, or a grant
 with `:all_orgs`): anyone else is 403 `wallet.instance_only` and has no menu item. Offer a top-up product's `providerKey` from `receiptProviders` in the products list, with
 `ready` false shown as "not connected".
 
