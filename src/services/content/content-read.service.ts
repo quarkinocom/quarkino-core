@@ -77,7 +77,7 @@ import {
   usesTrending,
 } from "../../models/content/content-public.schemas.js";
 import { getVisitConfig } from "../settings/engagement-settings.js";
-import { saleWindowForEntry } from "../inventory/sale-window.js";
+import { saleWindowForEntry, toPublicSaleWindow } from "../inventory/sale-window.js";
 import { CONTENT_ENGAGEMENT_INTERVAL_MS } from "../../config/constants.js";
 import { resolveEngagement, type PublicEngagement } from "./engagement-read.service.js";
 import { engagementConfigFor } from "../../models/content/content-relations.config.js";
@@ -464,14 +464,7 @@ async function buildPublicEntry(
     // absent key and a resolved `{ open: false }` are different answers, and a
     // storefront that could not tell them apart would grey out a buy button on
     // every card it had not asked about.
-    ...(saleWindow
-      ? {
-          saleWindow: {
-            open: saleWindow.open,
-            ...(saleWindow.open ? {} : { reason: saleWindow.reason, on: saleWindow.on }),
-          },
-        }
-      : {}),
+    ...(saleWindow ? { saleWindow: toPublicSaleWindow(saleWindow) } : {}),
     // ABSENT for a product without variants, for the same reason.
     ...(variants && variants.variants.length > 0
       ? { options: variants.options, variants: variants.variants }

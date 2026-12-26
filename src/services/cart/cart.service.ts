@@ -47,7 +47,12 @@ import type { PriceContext } from "../catalog/price-resolver.js";
 import { loadOneEntityTranslations } from "../i18n/translation-store.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { resolveField } from "../../i18n/translatable.js";
-import { saleWindowForEntry } from "../inventory/sale-window.js";
+import {
+  resolveSaleWindow,
+  saleWindowForEntry,
+  saleWindowToday,
+  type SaleWindowUnit,
+} from "../inventory/sale-window.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { buildPriceContext, resolvePricesFor } from "../catalog/price.service.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
@@ -119,7 +124,7 @@ export async function addLineToCart(
   // The sale window (M55 T55.8). Unlike availability this applies to EVERY
   // kind: a season is about selling, not about stock, and a downloadable guide
   // sold only in December is exactly the case the feature is for.
-  await assertOnSale(productEntryId);
+  await assertOnSale(productEntryId, variant);
   // A membership that cannot be sold to this buyer is refused here, where they
   // can still choose another, and not after they have paid (F-153, F-161).
   await assertMembershipsPurchasable({
@@ -430,8 +435,14 @@ export async function setLineSaved(
  * Shared by the two doors that take a single piece, so the cart and the
  * reservation cannot come to disagree about what is on sale.
  */
-export async function assertOnSale(productEntryId: string): Promise<void> {
-  const window = await saleWindowForEntry(productEntryId);
+export async function assertOnSale(
+  productEntryId: string,
+  /** The variant chosen, asked about its own dates and not the product's best (#266). */
+  variant: SaleWindowUnit | null = null,
+): Promise<void> {
+  const window = variant
+    ? resolveSaleWindow([variant], await saleWindowToday())
+    : await saleWindowForEntry(productEntryId);
   if (window.open) return;
   throw new ConflictError({
     messageKey: window.reason === "not_yet" ? "cart.sale_not_started" : "cart.sale_ended",

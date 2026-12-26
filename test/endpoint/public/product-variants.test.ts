@@ -157,6 +157,7 @@ describe("GET /catalog/products/{slug} — a product's options and variants", ()
         price: expect.objectContaining({ amountMinor: 1000 }),
         availability: "in_stock",
         maxPerOrder: null,
+        saleWindow: { open: true },
       },
       {
         id: l,
@@ -165,6 +166,7 @@ describe("GET /catalog/products/{slug} — a product's options and variants", ()
         price: expect.objectContaining({ amountMinor: 1200 }),
         availability: "in_stock",
         maxPerOrder: null,
+        saleWindow: { open: true },
       },
     ]);
     expect(body.options).toEqual([
@@ -758,5 +760,81 @@ describe("GET /catalog/products and /catalog/facets — a variant option as a fa
     expect(await slugs("attribute=grape:syrah&attribute=size:l")).toEqual(["shirt"]);
     expect(await slugs("attribute=grape:merlot&attribute=size:l")).toEqual([]);
     expect(await counts("grape")).toEqual({ syrah: 1 });
+  });
+});
+
+describe("#266: a variant's own sale window", () => {
+  const day = (offset: number) =>
+    new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+  /** Small is on sale now, large not until `opens`; both are in stock. */
+  async function seasonal() {
+    const made = await shirt();
+    await stock(made.s, 2);
+    // Two days away, so that no time zone makes it today.
+    const opens = day(2);
+    await prisma.productUnit.update({
+      where: { id: made.l },
+      data: { saleFrom: new Date(`${opens}T00:00:00.000Z`) },
+    });
+    return { ...made, opens };
+  }
+
+  it("🔴 the product is open and the size that is not says so, with its day, wherever variants are listed", async () => {
+    const { s, l, opens } = await seasonal();
+    const closed = { open: false, reason: "not_yet", on: opens };
+
+    const page = (await get("/catalog/products/shirt")).json() as {
+      saleWindow: { open: boolean };
+      options: { values: { value: string; available: boolean }[] }[];
+      variants: { id: string; saleWindow: object }[];
+    };
+    expect(page.saleWindow).toEqual({ open: true });
+    const windowOf = (variants: { id: string; saleWindow: object }[], id: string) =>
+      variants.find((v) => v.id === id)!.saleWindow;
+    expect(windowOf(page.variants, s)).toEqual({ open: true });
+    expect(windowOf(page.variants, l)).toEqual(closed);
+    // In stock and out of season: it cannot be bought now.
+    expect(Object.fromEntries(page.options[0]!.values.map((v) => [v.value, v.available]))).toEqual({
+      s: true,
+      m: false,
+      l: false,
+    });
+
+    const chosen = await get("/catalog/products/shirt/variant?option=size:l");
+    expect(chosen.json().variant.saleWindow).toEqual(closed);
+
+    const list = (await get("/catalog/products")).json() as {
+      products: { slug: string; variants: { id: string; saleWindow: object }[] }[];
+    };
+    const card = list.products.find((product) => product.slug === "shirt")!;
+    expect(windowOf(card.variants, l)).toEqual(closed);
+  });
+
+  it("🔴 and the basket refuses that size, and drops one whose season ended while it lay there", async () => {
+    const { productId, s, l, opens } = await seasonal();
+    const add = (productUnitId: string, cookie?: string) =>
+      app.inject({
+        method: "POST",
+        url: "/cart/lines",
+        ...(cookie ? { headers: { cookie } } : {}),
+        payload: { productId, productUnitId },
+      });
+    const refused = await add(l);
+    expect(expectError(refused, 409).key).toBe("cart.sale_not_started");
+    expect(refused.json().error.message).toContain(opens);
+
+    const taken = await add(s);
+    expect(taken.statusCode, taken.body).toBeLessThan(300);
+    const cookie = taken.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+    await prisma.productUnit.updateMany({ where: { id: l }, data: { saleFrom: null } });
+    await prisma.productUnit.update({
+      where: { id: s },
+      data: { saleTo: new Date(`${day(-2)}T00:00:00.000Z`) },
+    });
+    const read = await get("/cart", { cookie });
+    expect(read.statusCode, read.body).toBe(200);
+    expect(read.json().lines ?? read.json().cart?.lines).toEqual([]);
+    expect(read.body).toContain("out_of_season");
   });
 });

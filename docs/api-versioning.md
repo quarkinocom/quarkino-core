@@ -10795,3 +10795,15 @@ and saying nothing; deactivating a channel with the same effect was already refu
 | ---------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PATCH /admin/notifications/events/{key}/channels/{channelKind}` | meaning | `isEnabled: false` on the last enabled route of an event that is on is 409 `notification.event_last_route_cannot_switch_off`, whatever its group (was: only a mandatory one). An event that is off may lose every route. The key's message no longer says "mandatory". |
 | `DELETE /admin/notifications/events/{key}/route-steps/{stepId}`  | meaning | The same 409 when the step is the last enabled one (was: removed).                                                                                                                                                                                                     |
+
+### Access: a variant has a sale window of its own (#266, F-458)
+
+A product is open for sale when any one of its variants is, and nothing said which. The issue expected the basket to
+refuse a size outside its own dates; it did not, it asked the product. Both now ask the variant.
+
+| Surface                                                                                                                          | Change   | Detail                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /catalog/products/{slug}`, `GET /catalog/products/{slug}/variant`, `GET /catalog/products`, `GET /content/{typeKey}/{slug}` | additive | Each variant carries `saleWindow`: `{ open }`, with `reason` (`not_yet`, `ended`) and `on` where it is closed. The product's own is as before.   |
+| `GET /catalog/products/{slug}`                                                                                                   | meaning  | An option value's `available` is false where the only variants in stock with it are out of season (was: true).                                   |
+| `POST /cart/lines`                                                                                                               | meaning  | A variant outside its own window is 409 `cart.sale_not_started` or `cart.sale_ended`, with its date (was: taken while another variant was open). |
+| `GET /cart`, checkout                                                                                                            | meaning  | A line whose variant's window has closed leaves the basket as `out_of_season` (was: only when the whole product's had).                          |

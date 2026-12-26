@@ -379,4 +379,6 @@ export interface PublicVariant {
   availability: string;
   /** The most one order may take of it; null is no cap. */
   maxPerOrder: number | null;
+  /** This variant's own season (#266): the product's `saleWindow` is open when any one variant's is. */
+  saleWindow: PublicSaleWindow;
 }
