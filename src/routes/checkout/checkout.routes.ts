@@ -332,8 +332,8 @@ export default function checkoutRoutes(fastify: FastifyInstance) {
           "NOT trusted: the provider makes its own server-to-server verify call and only the " +
           "gateway's answer settles the attempt. Idempotent — a double-click or a browser Back " +
           "settles nothing a second time. An unknown or forged authority is indistinguishable " +
-          "from a cancelled payment. `pending`: the gateway did not answer, and nothing is " +
-          "settled yet.",
+          "from a cancelled payment. A gateway that did not answer is 502: nothing is settled, " +
+          "and the payment is asked about again on a schedule.",
         params: paymentReturnParamsSchema,
         querystring: paymentReturnQuerySchema,
         response: {
@@ -342,6 +342,7 @@ export default function checkoutRoutes(fastify: FastifyInstance) {
           404: errorRef,
           409: errorRef,
           422: errorRef,
+          502: errorRef,
         },
       },
     },

@@ -15,7 +15,9 @@ import type { FastifyInstance } from "fastify";
 const mockNotify = vi.hoisted(() => ({ notify: vi.fn() }));
 vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 
-const gatewayReturn = vi.hoisted(() => ({ status: "failed" as "failed" | "confirmed" | "pending" }));
+const gatewayReturn = vi.hoisted(() => ({
+  status: "failed" as "failed" | "confirmed" | "pending",
+}));
 vi.mock("../../src/services/payments/payment-return.service.js", async (importOriginal) => {
   const original =
     await importOriginal<typeof import("../../src/services/payments/payment-return.service.js")>();

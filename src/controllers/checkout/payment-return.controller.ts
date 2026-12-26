@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { completeGatewayReturn } from "../../modules/payments/public/index.js";
+import { BadGatewayError } from "../../utils/app-error.js";
 import { noteAbuseFailure } from "../../services/security/ip-block.service.js";
 
 /**
@@ -31,6 +32,11 @@ export async function getPaymentReturn(
   // bespoke body: a hand-rolled `{ error }` here would not match the route's
   // declared `errorRef` and Fastify would serialise it into a 500.
   const { status } = await completeGatewayReturn(request.params.providerKey, request.query);
+  // The gateway did not answer: this route's body has three words, and none of
+  // them is true yet (#338). `/payments/return` has a fourth, `pending`.
+  if (status === "pending") {
+    throw new BadGatewayError(undefined, { messageKey: "payment_gateway.gateway_unavailable" });
+  }
   // Counted, never refused: this route records a payment already made (F-260).
   if (status === "failed")
     await noteAbuseFailure(request.ip, "commerce.payment_attempt", request.log);
