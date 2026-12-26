@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**182 bundles · 1082 endpoints · 7 lanes.**
+**182 bundles · 1085 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -971,7 +971,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 151       |
 | L6 commerce-back-office | 3        | 54      | 335       |
-| L7 platform-back-office | 3        | 65      | 378       |
+| L7 platform-back-office | 3        | 65      | 381       |
 
 ---
 
@@ -1998,7 +1998,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 161 bundles, 920 endpoints
+## Phase 3 bundles — 161 bundles, 923 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -5464,7 +5464,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 7 endpoints. Every one already has a scenario document.
+**Current state:** Phase 3 · lane L7 platform-back-office · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -5476,6 +5476,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `POST /admin/imports/{key}`
 - [ ] `GET /admin/imports/{key}/template`
 - [ ] `POST /admin/imports/jobs/{id}/apply`
+- [ ] `POST /admin/imports/jobs/{id}/cancel`
 - [ ] `GET /admin/imports/jobs/{id}/failures`
 - [ ] `POST /admin/imports/jobs/{id}/preview`
 - [ ] `GET /admin/imports/jobs/{id}/records`
@@ -8434,7 +8435,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 2 endpoints. Every one already has a scenario document.
+**Current state:** Phase 3 · lane L7 platform-back-office · 4 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -8443,6 +8444,8 @@ passes because a fixture happens to be present is worse than no scenario.
 **Sub-tasks:**
 
 - [ ] `GET /admin/inventory/locations`
+- [ ] `POST /admin/inventory/locations`
+- [ ] `PATCH /admin/inventory/locations/{id}`
 - [ ] `GET /admin/inventory/units/{id}/locations`
 
 **Acceptance Criteria (AC):**
@@ -8452,7 +8455,8 @@ repeated here. On top of it, this bundle must show:
 
 1. The default location is first, and every location of the operator's organisations is listed.
 2. A company's operator is shown that company's locations only.
-3. What a location holds of a unit is the figure a transfer checks its source against.
+3. A location that holds stock, is counted or is the default one is not retired, and a retired one takes no stock (#341).
+4. What a location holds of a unit is the figure a transfer checks its source against.
 
 **Definition of Done (DoD):**
 

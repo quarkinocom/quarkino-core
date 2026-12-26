@@ -119,6 +119,8 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "DELETE /admin/tax/classes/{id}": PANEL_GAPS,
   "GET /admin/newsletter/subscribers/{id}": PANEL_GAPS,
   "GET /admin/inventory/locations": PANEL_GAPS,
+  "POST /admin/inventory/locations": PANEL_GAPS,
+  "PATCH /admin/inventory/locations/{id}": PANEL_GAPS,
   "GET /admin/inventory/units/{id}/locations": PANEL_GAPS,
   "GET /admin/orders/drafts/{id}/shipping-options": PANEL_GAPS,
   "GET /admin/fiscal-documents/": PANEL_GAPS,
@@ -400,6 +402,7 @@ export const CLI: Readonly<Record<string, Mark>> = {
   "secrets:bootstrap": stable("generates the instance's secrets"),
   doctor: experimental("new in M75: the checks and their wording will follow the rc rehearsal"),
   events: experimental("new in M75: the listing's columns will follow the rc rehearsal"),
+  account: experimental("new for #190: its words will follow the first operators who need it"),
   "division-pack": experimental(
     "new with the division packs: its lines will follow the panel's Packs tab as it settles",
   ),

@@ -15108,7 +15108,7 @@
     },
     "/admin/chat-bots/channels/{channelId}/webhook": {
       "post": {
-        "description": "What `quarkino chat:webhook:set` does: a new secret is made, the messenger is told, and the channel keeps it boxed. The address is the instance's own (`PUBLIC_APP_URL`) and the secret is never in the answer. Done again, it rotates the secret. 404 where the channel is not a bot's, 409 where it has no token or the messenger refused; the channel is then as it was.",
+        "description": "What `quarkino chat:webhook:set` does: a new secret is made, the messenger is told, and the channel keeps it boxed. The address is the instance's own (`PUBLIC_APP_URL`) and the secret is never in the answer. Done again, it rotates the secret. 404 where the channel is not a bot's, 409 where it has no token, 502 `chat_bots.webhook.refused` where the messenger refused; the channel is then as it was. 502 `chat_bots.webhook.unanswered` where its answer was lost: the old secret and the new are both accepted until this is done again and answered.",
         "operationId": "registerChatBotWebhook",
         "parameters": [
           {
@@ -28450,7 +28450,7 @@
     },
     "/admin/content-types/{key}/sale-rules/preview": {
       "post": {
-        "description": "Applies the candidate values in memory and returns the before/after rule set plus the changed keys. Validated exactly like a real write, so a preview can never suggest a change the save would reject. Writes nothing.",
+        "description": "Applies the candidate values in memory and returns the before/after rule set plus the changed keys. Validated exactly like a real write, so a preview can never suggest a change the save would reject: `enabled` included, which is one of `changes` and is 403 without `settings:manage`. Writes nothing.",
         "operationId": "previewContentTypeSaleRules",
         "parameters": [
           {
@@ -28507,6 +28507,9 @@
                   "properties": {
                     "after": {
                       "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
                         "source": {
                           "additionalProperties": {
                             "enum": [
@@ -28545,6 +28548,7 @@
                         }
                       },
                       "required": [
+                        "enabled",
                         "values",
                         "source"
                       ],
@@ -28552,6 +28556,9 @@
                     },
                     "before": {
                       "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
                         "source": {
                           "additionalProperties": {
                             "enum": [
@@ -28590,6 +28597,7 @@
                         }
                       },
                       "required": [
+                        "enabled",
                         "values",
                         "source"
                       ],
@@ -52160,6 +52168,10 @@
                           "additionalProperties": false,
                           "properties": {
                             "abortedWithoutWriting": {
+                              "type": "boolean"
+                            },
+                            "cancelled": {
+                              "description": "Present, and true, only on a best-effort apply that was stopped: the counted rows stay, the rest of the file was not tried.",
                               "type": "boolean"
                             },
                             "counts": {
@@ -82467,6 +82479,10 @@
                     "abortedWithoutWriting": {
                       "type": "boolean"
                     },
+                    "cancelled": {
+                      "description": "Present, and true, only on a best-effort apply that was stopped: the counted rows stay, the rest of the file was not tried.",
+                      "type": "boolean"
+                    },
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
@@ -82618,6 +82634,96 @@
         ],
         "x-authorization": "target",
         "x-rate-limit-route-managed": true,
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/imports/jobs/{id}/cancel": {
+      "post": {
+        "description": "The run looks for this every 200 rows. A preview goes back to QUEUED, to be previewed again. An all-or-nothing apply rolls back: nothing is written, the job is FAILED with `errorKey` `transfer.import.cancelled`, and its token stays spent. A best-effort apply keeps the rows it had applied: the job is READY and its `importResult` has `cancelled: true`. The answer says `cancelled: true` when the run was asked to stop, which one past its last look no longer does, so read the job; and `cancelled: false`, with 200, when nothing of it is running.",
+        "operationId": "cancelImportJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cancelled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "cancelled"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stop a running import",
+        "tags": [
+          "admin-imports"
+        ],
+        "x-authorization": "target",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -84229,9 +84335,17 @@
     },
     "/admin/inventory/locations": {
       "get": {
-        "description": "The locations of the operator's organisations, the default first: what `POST /admin/inventory/transfers` takes as `fromLocationId` and `toLocationId`. A location of another organisation is not listed, as a transfer refuses it.",
+        "description": "The locations of the operator's organisations, the default first: what `POST /admin/inventory/transfers` takes as `fromLocationId` and `toLocationId`. A location of another organisation is not listed, as a transfer refuses it, and neither is a retired one unless `includeRetired` asks.",
         "operationId": "listStockLocations",
         "parameters": [
+          {
+            "in": "query",
+            "name": "includeRetired",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
           {
             "$ref": "#/components/parameters/AcceptLanguage"
           },
@@ -84263,6 +84377,14 @@
                           },
                           "organizationId": {
                             "type": "string"
+                          },
+                          "retiredAt": {
+                            "description": "Since when it is no longer used: nothing is moved into it. Null while it is.",
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -84270,7 +84392,8 @@
                           "organizationId",
                           "key",
                           "name",
-                          "isDefault"
+                          "isDefault",
+                          "retiredAt"
                         ],
                         "type": "object"
                       },
@@ -84285,6 +84408,16 @@
               }
             },
             "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           },
           "401": {
             "content": {
@@ -84325,6 +84458,329 @@
         "x-authorization": "permission",
         "x-permission": "inventory.view",
         "x-rate-limit-tier": "authenticated-read",
+        "x-stability": "experimental"
+      },
+      "post": {
+        "description": "A place to keep stock, in the organisation the operator acts in: what a transfer moves into and an import names by `key`, which is chosen once. It is never the default one, which the install gives. 409 `inventory.location_key_taken` for a key the organisation has, a retired location's included.",
+        "operationId": "createStockLocation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "key": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "location": {
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "isDefault": {
+                          "description": "The location a movement lands in when nothing names one.",
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "organizationId": {
+                          "type": "string"
+                        },
+                        "retiredAt": {
+                          "description": "Since when it is no longer used: nothing is moved into it. Null while it is.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "organizationId",
+                        "key",
+                        "name",
+                        "isDefault",
+                        "retiredAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "location"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Add a stock location",
+        "tags": [
+          "admin-inventory"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "inventory.config",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/inventory/locations/{id}": {
+      "patch": {
+        "description": "`retired: true` takes it out of the list, and nothing is moved into it; the movements that name it keep saying where stock was, so it is not deleted. 409 for the default one (`inventory.location_is_the_default`), one that still holds stock (`inventory.location_holds_stock`, with how many units in `details.units`) and one being counted (`inventory.location_being_counted`). `retired: false` brings it back.",
+        "operationId": "updateStockLocation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "type": "string"
+                  },
+                  "retired": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "location": {
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "isDefault": {
+                          "description": "The location a movement lands in when nothing names one.",
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "organizationId": {
+                          "type": "string"
+                        },
+                        "retiredAt": {
+                          "description": "Since when it is no longer used: nothing is moved into it. Null while it is.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "organizationId",
+                        "key",
+                        "name",
+                        "isDefault",
+                        "retiredAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "location"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rename a stock location, retire it or bring it back",
+        "tags": [
+          "admin-inventory"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "inventory.config",
+        "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
     },
@@ -88019,6 +88475,13 @@
                           "quantity": {
                             "description": "What the location holds, in the unit of measure's smallest increment.",
                             "type": "integer"
+                          },
+                          "retiredAt": {
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -88026,6 +88489,7 @@
                           "key",
                           "name",
                           "isDefault",
+                          "retiredAt",
                           "quantity"
                         ],
                         "type": "object"
@@ -97855,7 +98319,7 @@
     },
     "/admin/media/{id}/private-link": {
       "post": {
-        "description": "#158 E. Asks for `private_links.create` and for the permission of the content the file belongs to (a claim's evidence, `claims.list`; a comment's attachment, `ugc.view`; anything else, `media.view`), in the file's organisation. A file the operator may not open is 404, as on the public route. A case document, a submission's file and a payment receipt are 409: each is opened from its own record.",
+        "description": "#158 E. Asks for `private_links.create` and for the permission of the content the file belongs to (a claim's evidence, `claims.list`; a comment's attachment, `ugc.view`; anything else, `media.view`), in the file's organisation. A file the operator may not open is 404, as on the public route. A case document, a submission's file and a payment receipt are 409: each is opened from its own record. So is a file whose malware check is not done (`media.private_link_being_checked`) or did not pass (`media.private_link_withheld`).",
         "operationId": "mintMediaPrivateLink",
         "parameters": [
           {
@@ -202640,7 +203104,7 @@
     },
     "/me/media/{id}/private-link": {
       "post": {
-        "description": "#178. The same signed link `POST /admin/media/{id}/private-link` mints, for a file the caller owns: they uploaded it through an upload door (a form field, a comment's attachment, a claim's evidence, a module's own field), and every record that uses it is theirs. Any other file, including one attached to somebody else's record, is 404. A submission's file, a payment receipt and a case document are 409: each is opened from its own record. Neither the mint nor the download is audited.",
+        "description": "#178. The same signed link `POST /admin/media/{id}/private-link` mints, for a file the caller owns: they uploaded it through an upload door (a form field, a comment's attachment, a claim's evidence, a module's own field), and every record that uses it is theirs. Any other file, including one attached to somebody else's record, is 404. A submission's file, a payment receipt and a case document are 409: each is opened from its own record. So is a file whose malware check is not done (`media.private_link_being_checked`) or did not pass (`media.private_link_withheld`). Neither the mint nor the download is audited.",
         "operationId": "mintMyPrivateFileLink",
         "parameters": [
           {
@@ -227822,6 +228286,7 @@
     "chat_bots.webhook.busy",
     "chat_bots.webhook.not_configured",
     "chat_bots.webhook.refused",
+    "chat_bots.webhook.unanswered",
     "checkout.account_email_required",
     "checkout.delivery_date_unavailable",
     "checkout.delivery_fields_invalid",
@@ -228193,6 +228658,7 @@
     "entry.unpublish_after_publish",
     "entry.version_not_found",
     "error.bad_request",
+    "error.conflict",
     "error.internal",
     "error.not_found",
     "error.otp_invalid",
@@ -228375,7 +228841,12 @@
     "inventory.item_not_found",
     "inventory.item_not_holdable",
     "inventory.item_state_unchanged",
+    "inventory.location_being_counted",
+    "inventory.location_holds_stock",
+    "inventory.location_is_the_default",
+    "inventory.location_key_taken",
     "inventory.location_not_found",
+    "inventory.location_retired",
     "inventory.movement_not_found",
     "inventory.no_default_location",
     "inventory.option_image_invalid",
@@ -228483,10 +228954,12 @@
     "media.poster_not_image",
     "media.poster_not_video",
     "media.poster_visibility",
+    "media.private_link_being_checked",
     "media.private_link_case_document",
     "media.private_link_invalid",
     "media.private_link_opened_elsewhere",
     "media.private_link_public_file",
+    "media.private_link_withheld",
     "media.private_on_public_location",
     "media.svg_too_large",
     "media.svg_with_a_doctype_or_entity",
@@ -229090,6 +229563,7 @@
     "transfer.export_forbidden",
     "transfer.export_scope_unsupported",
     "transfer.filters_and_saved_view",
+    "transfer.import.cancelled",
     "transfer.import.division.blocking_apply",
     "transfer.import.expected_multipart",
     "transfer.import.file.purged",

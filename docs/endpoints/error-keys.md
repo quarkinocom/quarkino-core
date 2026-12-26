@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1688 keys.
+1698 keys.
 
-## kernel (764)
+## kernel (768)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -205,6 +205,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `documents.version_not_found`                        | 404      | `NOT_FOUND`                               |
 | `documents.version_published`                        | 409      | `CONFLICT`                                |
 | `error.bad_request`                                  | 400      | `BAD_REQUEST`                             |
+| `error.conflict`                                     | 409      | `CONFLICT`                                |
 | `error.internal`                                     | 500      | `INTERNAL_SERVER_ERROR`                   |
 | `error.not_found`                                    | 404      | `NOT_FOUND`                               |
 | `error.otp_invalid`                                  | 400      | `OTP_INVALID`                             |
@@ -343,10 +344,12 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `media.poster_not_image`                             | 400      | `BAD_REQUEST`                             |
 | `media.poster_not_video`                             | 400      | `BAD_REQUEST`                             |
 | `media.poster_visibility`                            | 400      | `BAD_REQUEST`                             |
+| `media.private_link_being_checked`                   | 409      | `CONFLICT`                                |
 | `media.private_link_case_document`                   | 409      | `CONFLICT`                                |
 | `media.private_link_invalid`                         | 404      | `NOT_FOUND`                               |
 | `media.private_link_opened_elsewhere`                | 409      | `CONFLICT`                                |
 | `media.private_link_public_file`                     | 409      | `CONFLICT`                                |
+| `media.private_link_withheld`                        | 409      | `CONFLICT`                                |
 | `media.private_on_public_location`                   | 409      | `CONFLICT`                                |
 | `media.svg_too_large`                                | 422      | `MEDIA_TOO_LARGE`                         |
 | `media.svg_with_a_doctype_or_entity`                 | 400      | `BAD_REQUEST`                             |
@@ -646,6 +649,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `transfer.export_forbidden`                          | 403      | `FORBIDDEN`                               |
 | `transfer.export_scope_unsupported`                  | 403      | `FORBIDDEN`                               |
 | `transfer.filters_and_saved_view`                    | 400      | `BAD_REQUEST`                             |
+| `transfer.import.cancelled`                          | 409      | `CONFLICT`                                |
 | `transfer.import.division.blocking_apply`            | 409      | `CONFLICT`                                |
 | `transfer.import.expected_multipart`                 | 400      | `BAD_REQUEST`                             |
 | `transfer.import.file.purged`                        | 400      | `BAD_REQUEST`                             |
@@ -778,7 +782,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `webhook.url_not_https`                              | 422      | `VALIDATION_FAILED`                       |
 | `webhook.url_private`                                | 422      | `VALIDATION_FAILED`                       |
 
-## chat_bots (8)
+## chat_bots (9)
 
 | Key                                    | Status | Code          |
 | -------------------------------------- | ------ | ------------- |
@@ -790,8 +794,9 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.busy`               | 409    | `CONFLICT`    |
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
+| `chat_bots.webhook.unanswered`         | 502    | `BAD_GATEWAY` |
 
-## commerce (355)
+## commerce (360)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -927,7 +932,12 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `inventory.item_not_found`                  | 404           | `NOT_FOUND`                                              |
 | `inventory.item_not_holdable`               | 409           | `CONFLICT`                                               |
 | `inventory.item_state_unchanged`            | 409           | `CONFLICT`                                               |
+| `inventory.location_being_counted`          | 409           | `CONFLICT`                                               |
+| `inventory.location_holds_stock`            | 409           | `CONFLICT`                                               |
+| `inventory.location_is_the_default`         | 409           | `CONFLICT`                                               |
+| `inventory.location_key_taken`              | 409           | `CONFLICT`                                               |
 | `inventory.location_not_found`              | 404           | `NOT_FOUND`                                              |
+| `inventory.location_retired`                | 409           | `CONFLICT`                                               |
 | `inventory.movement_not_found`              | 404           | `NOT_FOUND`                                              |
 | `inventory.no_default_location`             | 409           | `CONFLICT`                                               |
 | `inventory.option_image_invalid`            | 422           | `VALIDATION_FAILED`                                      |
