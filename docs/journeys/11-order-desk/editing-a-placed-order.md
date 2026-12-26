@@ -88,7 +88,7 @@ flowchart TD
 
 ### J3. One piece fewer
 
-1. `DELETE /admin/orders/{id}/lines/{lineId}` → 200 `{order, settlement}`. The order is computed again without it, so what was agreed for the line comes off, with its VAT. A sold piece goes back on the shelf, a held one is released.
+1. `DELETE /admin/orders/{id}/lines/{lineId}` → 200 `{order, settlement}`. The order is computed again without it, so what was agreed for the line comes off, with its VAT. A sold piece goes back on the shelf, a held one is released, in the same transaction as the line: where the piece cannot be returned the answer is an error, nothing has changed, and the same press works again.
 
 **Where they are.** The same order. **Result.** One line fewer; "refundable" if more was paid than is now owed. No money moves.
 

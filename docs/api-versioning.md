@@ -10826,3 +10826,9 @@ sends nothing new until an operator turns one on.
 | Operation                          | Change  | Detail                                                                                                                                                                                                           |
 | ---------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/orders/{id}/payments` | meaning | Two requests at the same moment with no `idempotencyKey`: the second is 409 `checkout.order_not_payable`, or 422 `order_desk.payment_exceeds_owed` with what is left (was: 201 twice, the money recorded twice). |
+
+### Money: a removed line and its piece go together
+
+| Operation                                  | Change  | Detail                                                                                                                                                                                                           |
+| ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/orders/{id}/lines/{lineId}` | meaning | The piece goes back on sale in the same transaction as the line. One that cannot be returned refuses the whole edit, which can be tried again (was: 200, the line gone and its piece sold for ever, in silence). |

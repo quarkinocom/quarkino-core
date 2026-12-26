@@ -461,15 +461,15 @@ export async function removeLineFromOrder(
   lineId: string,
   access: OrgReach,
 ): Promise<{ order: OrderWithDetail; settlement: OrderSettlement }> {
-  const { order, policy } = await loadEditableOrder(orderId, access);
-  assertPolicyAllows(policy, "mayEditLines");
+  const { order, policy: before } = await loadEditableOrder(orderId, access);
+  assertPolicyAllows(before, "mayEditLines");
   assertInvoiceAllowsAmountChange(order);
 
   const line = order.lines.find((candidate) => candidate.id === lineId);
   if (!line) throw new NotFoundError({ messageKey: "order_desk.line_not_found" });
 
   await prisma.$transaction(async (tx) => {
-    const { locked } = await lockForLineEdit(tx, orderId);
+    const { locked, policy } = await lockForLineEdit(tx, orderId);
     // Asked under the lock: two operators taking one of two lines each saw two
     // and left the order with none.
     if (!locked.lines.some((candidate) => candidate.id === lineId)) {
@@ -480,23 +480,25 @@ export async function removeLineFromOrder(
     }
     await tx.orderLine.delete({ where: { id: lineId } });
     await rewriteOrderMoney(tx, locked);
-  });
-
-  if (policy.stockFollows && line.productEntryId) {
-    const piece = {
-      productEntryId: line.productEntryId,
-      productUnitId: line.productUnitId,
-      quantity: line.quantity,
-    };
     // 🔴 A committed piece is SOLD, and a release moves only a held one: the
     // line went and its piece stayed sold for ever. A line of a kind that holds
     // stock gives back what THIS order sold or holds of it (F-090), with its
     // movement; a service line never took one, and must not return one another
-    // order sold.
-    if (lineKindFor(line.kind)?.holdsStock === true) {
-      await returnOrderPiece(orderId, piece).catch(() => undefined);
+    // order sold. In the line's own transaction, and not caught: a piece that
+    // could not be returned used to be lost in silence, off the order and off
+    // the shelf. Now the edit is refused whole and can be tried again.
+    if (policy.stockFollows && line.productEntryId && lineKindFor(line.kind)?.holdsStock === true) {
+      await returnOrderPiece(
+        orderId,
+        {
+          productEntryId: line.productEntryId,
+          productUnitId: line.productUnitId,
+          quantity: line.quantity,
+        },
+        tx,
+      );
     }
-  }
+  });
 
   const updated = await findOrderById(orderId);
   if (!updated) throw new NotFoundError({ messageKey: "order.not_found" });
