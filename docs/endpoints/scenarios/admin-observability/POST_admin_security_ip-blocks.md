@@ -6,7 +6,7 @@ test: test/endpoint/admin/security-observability.test.ts
 dependsOn: []
 settings: []
 i18n: n/a
-notes: "An address is stored HASHED and a range is stored in the CLEAR — a deliberate asymmetry, asserted so it reads as a decision in the next audit. An explicit `/0` is accepted; the parser guards the accidental empty prefix and not this."
+notes: "An address is stored HASHED and a range is stored in the CLEAR — a deliberate asymmetry, asserted so it reads as a decision in the next audit. An explicit `/0` is accepted once confirmed; the parser guards the accidental empty prefix and not this."
 ---
 
 # POST /admin/security/ip-blocks — blocking by hand
@@ -38,7 +38,7 @@ in a log line; without the normalisation they get a block that matches nothing, 
 looking for a block they believe is in place. Asserted through the parser rather than the stored
 string, so the scenario measures the property and not the storage detail.
 
-## 🔴 An explicit `/0` is accepted
+## 🔴 An explicit `/0` is accepted once it is confirmed (#349)
 
 Measured, and recorded rather than filed. The parser guards the _neighbouring_ case with unusual
 care — its comment calls an **empty** prefix "the most dangerous typo this parser can meet", because
@@ -57,15 +57,15 @@ text that matches nobody (F-266). Both IPv4 and IPv6 are accepted.
 
 ## Scenarios
 
-| #   | Class                    | Expect                                                                                                                |
-| --- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| S1  | happy · round-trip · pii | 201 — the address is stored hashed, and absent from the body                                                          |
-| S2  | happy                    | 201 — a CIDR is stored in the clear, deliberately                                                                     |
-| S3  | happy                    | 201 — a host address in a range is normalised to its network                                                          |
-| S4  | validation               | 422 — both targets, or neither                                                                                        |
-| S5  | validation               | 4xx — a malformed range, refused rather than stored                                                                   |
-| S6  | validation 🔴            | 201 — an explicit `/0` is accepted                                                                                    |
-| S7  | validation               | 422/400 — an expiry in the past, and none at all                                                                      |
-| S8  | forbidden                | 403 — nothing written                                                                                                 |
-| S9  | unauth                   | 401 — nothing written                                                                                                 |
-| S10 | ownership 🔴             | 403 `security.instance_only` — an operator acting for one organisation (`test/endpoint/admin/security-reach.test.ts`) |
+| #   | Class                    | Expect                                                                                                                                                                      |
+| --- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy · round-trip · pii | 201 — the address is stored hashed, and absent from the body                                                                                                                |
+| S2  | happy                    | 201 — a CIDR is stored in the clear, deliberately                                                                                                                           |
+| S3  | happy                    | 201 — a host address in a range is normalised to its network                                                                                                                |
+| S4  | validation               | 422 — both targets, or neither                                                                                                                                              |
+| S5  | validation               | 4xx — a malformed range, refused rather than stored                                                                                                                         |
+| S6  | conflict 🔴              | their own address, a range holding it, one wider than /16 or /32: 409 `ip_block.must_confirm` with `details.reasons`; 201 with `confirm: true`, an explicit `/0` too (#349) |
+| S7  | validation               | 422/400 — an expiry in the past, and none at all                                                                                                                            |
+| S8  | forbidden                | 403 — nothing written                                                                                                                                                       |
+| S9  | unauth                   | 401 — nothing written                                                                                                                                                       |
+| S10 | ownership 🔴             | 403 `security.instance_only` — an operator acting for one organisation (`test/endpoint/admin/security-reach.test.ts`)                                                       |

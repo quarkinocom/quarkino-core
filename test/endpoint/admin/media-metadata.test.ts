@@ -13,6 +13,7 @@ const { anAssetIn } = await import("../../helpers/assets.js");
 const { expectError, expectValidationError, expectFieldValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 const { expectPersisted } = await import("../../helpers/round-trip.js");
+const { toAssetDto } = await import("../../../src/models/media/media-view.js");
 
 /**
  * The words an operator writes about a file (#1470 D3): `PATCH /admin/media/{id}`
@@ -88,6 +89,27 @@ describe("PATCH /admin/media/{id} — what a person writes about a file", () => 
       title: { fa: "درِ ورودی" },
       folder: "Brand/Doors",
     });
+  });
+
+  it("🔴 #349: an operator reads what the scanner said of a file, and the public does not", async () => {
+    const H = await operator();
+    const id = await anAssetIn(ROOT);
+    await prisma.asset.update({
+      where: { id },
+      data: {
+        scanStatus: "INFECTED",
+        scannedAt: new Date("2026-05-01T10:00:00Z"),
+        scanDetail: "Eicar-Test-Signature",
+      },
+    });
+    const scan = {
+      status: "INFECTED",
+      scannedAt: "2026-05-01T10:00:00.000Z",
+      detail: "Eicar-Test-Signature",
+    };
+    const list = await get(H, "/admin/media");
+    expect(list.json().assets.find((row: { id: string }) => row.id === id)).toMatchObject({ scan });
+    expect(toAssetDto({ ...(await asset(id)), poster: null }, "")).not.toHaveProperty("scan");
   });
 
   it("S3 a map replaces the stored one, a blank text removes its locale, and a blank or null folder returns to the root", async () => {

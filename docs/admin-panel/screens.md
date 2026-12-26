@@ -179,6 +179,8 @@ group with another guard 422 `settings.key_belongs_to_its_group`; `i18n_active_l
 The list answers `groups`, the headings to show, in the request's language; a label, an option's label
 and a heading carry `labelKey`, null for the operator's own words (#20 D14). Send `label` only when the
 operator edits it: a label sent back as read is not written.
+A setting with `isSecret` has no value to show: draw "set" or "not set" from `isSet`, an empty box to
+type a new one, and "clear" only where `clearable`; leave `value` out of the change to keep it (#349).
 
 ### `features`
 
@@ -189,7 +191,8 @@ Labels, descriptions and `groups` (the headings, in order) come in the request's
 
 ### `roles`
 
-**Nav** `people.roles`. Roles, their capabilities, which accounts hold them and until when (a grant may end). `level` ranks
+**Nav** `people.roles`. Roles, their capabilities, and how many accounts hold each (`userCount`); which accounts is not
+answered, and an account's own page shows its roles and until when (a grant may end). `level` ranks
 them; a system role is marked. `permissions/explain` is a good "why can't they?" tool here. A system
 role's name and description are editable, its `level`, `sortOrder` and grants are not (409
 `role.system_role_edit_would_be_undone`): disable those controls. A role still held is deleted with
@@ -316,7 +319,8 @@ never be sent again. Experimental.
 operator acting for one organisation, and every operation here is 403 `security.instance_only` to them. Show the
 page only when the menu has the item, and read the menu again after a switch of organisation.
 Sign-in attempts, sensitive actions, address blocks (a chart of `daily` from the overview). A block
-needs an expiry; show the address before confirming. An address that is not IPv4 or IPv6 is 422 on
+needs an expiry; show the address before confirming. 409 `ip_block.must_confirm` is a second question:
+ask it in the words of `details.reasons` (`own_address`, `very_wide`) and repeat with `confirm: true` (#349). An address that is not IPv4 or IPv6 is 422 on
 `address`; a block lifted twice at once is 200 and 409.
 
 ### `documents`
@@ -687,7 +691,8 @@ page per person. There is nothing to edit.
 - `email` and `phone` are what this organisation's own records hold, and are null where none holds one: say "no address here", not
   "no address". They may differ from the account's, which is never answered here.
 - `relations` says how each is related, by key, with the first and last time. Words for a key are the panel's; show the key where you have none.
-- A person without a name reads "Unnamed account" and a short reference in every list of an organisation's operator: it is not an id and opens nothing.
+- A person without a name reads "Unnamed account" and a short reference wherever an answer carries `displayName` to an organisation's
+  operator: it is not an id and opens nothing. `/admin/people` answers `firstName` and `lastName` null instead: write "Unnamed account" yourself.
 - **Not yet for one organisation:** taking its people out as a file, bringing some in, saved views of them
   (quarkinocom/quarkino-core#296), and writing to them together.
 
@@ -784,7 +789,7 @@ content), with an optional `variant` (`original` by default, or one of the file'
 201 `{ url, expiresAt, expiresInSeconds, variant }`, good for a few minutes (the setting
 `media_private_link_ttl_seconds`, 120 by default). Open `url` (a path on the API: see [the desk's files](#helpdesk-desk)) in a new tab without the session cookie,
 or copy it with its countdown. A file still being scanned, or quarantined, gets a link that answers 404
-when opened; the asset read does not say why. A file the operator may not open is 404. A
+when opened: read `scan.status` of the asset first (`CLEAN` and `SKIPPED` are served) and say which it is (#349). A file the operator may not open is 404. A
 public file is 409 `media.private_link_public_file` (use its URL); a case document
 (`media.private_link_case_document`), a submission's file and a payment receipt
 (`media.private_link_opened_elsewhere`) are 409 and open from their own record. Setting a focal point while the asset
@@ -1239,7 +1244,8 @@ that a widget with none answers no page); the teams it offers (active teams only
 (`anonymous`, `instance_session`, `jwt`); the offline mode; the look, the texts per locale, the
 pre-chat form and the feature switches of `config`. A 422 `helpdesk.widget_config_invalid` names
 each refused entry by index (`allowedOrigins.2`, `departmentIds.0`, `config.preChat.fields.1.key`):
-mark that line. Show the `key` with the embed snippet to copy. **Switch off** is `PATCH { isActive:
+mark that line. Show the `key` to copy, for whoever sets up the client on the site; the core serves no embed
+snippet (`docs/helpdesk/widget-example/README.md` shows the calls a client makes). **Switch off** is `PATCH { isActive:
 false }`, reversible. **Revoke** is `DELETE …/{id}`, final: confirm it, and show a revoked widget read
 only (a write is 409 `helpdesk.widget_revoked`). **Signing secret** (for `jwt`): `POST
 …/{id}/rotate-secret` behind a fresh step-up answers `secret` once; show it in a copy-once dialog and

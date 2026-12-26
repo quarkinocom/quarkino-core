@@ -74,6 +74,27 @@ export const assetComponentSchema = {
       type: ["string", "null"],
       description: "The folder an operator filed it under. Admin answers only; null is the root.",
     },
+    scan: {
+      type: "object",
+      required: ["status", "scannedAt", "detail"],
+      additionalProperties: false,
+      properties: {
+        status: {
+          type: "string",
+          enum: ["PENDING", "CLEAN", "INFECTED", "SKIPPED", "FAILED"],
+          description:
+            "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. " +
+            "PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those " +
+            "three answer 404 at their address and through a signed link.",
+        },
+        scannedAt: { type: ["string", "null"], format: "date-time" },
+        detail: {
+          type: ["string", "null"],
+          description: "What was found, or why the scan could not be completed.",
+        },
+      },
+      description: "What the virus scanner said of the file. Admin answers only.",
+    },
     isPrivate: {
       type: "boolean",
       description:

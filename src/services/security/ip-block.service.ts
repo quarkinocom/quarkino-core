@@ -11,7 +11,13 @@ import { ipBlockListContract } from "../../models/security/ip-block.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
 import { notify } from "../notifications/notify.js";
 import { resolveAdminActors } from "../actor/actor.js";
-import { addressInCidr, hashAddress, isValidCidr, normaliseAddress } from "./ip-address.js";
+import {
+  addressInCidr,
+  hashAddress,
+  isValidCidr,
+  normaliseAddress,
+  parseCidr,
+} from "./ip-address.js";
 import { addressHashKey } from "./address-key.js";
 import {
   ALL_ACTIONS,
@@ -458,9 +464,44 @@ export interface ManualBlockInput {
   /** REQUIRED. A manual block with no expiry is refused (T47.3d AC3). */
   expiresAt: string | Date;
   note?: string | null;
+  /** The second answer, to a block that needs one ({@link reasonsToAskAgain}). */
+  confirm?: boolean;
 }
 
-export async function createManualBlock(actor: IpBlockActor, input: ManualBlockInput) {
+/** Why a block is asked about once more before it is made. */
+type AskAgain = "own_address" | "very_wide";
+
+/**
+ * A block that is asked about twice (#349): one that holds the address its
+ * operator is speaking from, and one of a range so wide that it is a mistyped
+ * prefix more often than a decision. The widest range Cloudflare's IP Access
+ * rules document is a /16 of IPv4 and a /32 of IPv6
+ * (https://developers.cloudflare.com/waf/tools/ip-access-rules/parameters/):
+ * wider is not refused here, it is confirmed.
+ */
+const WIDEST_UNASKED = { 4: 16, 6: 32 } as const;
+
+function reasonsToAskAgain(input: ManualBlockInput, ownAddress: string | undefined): AskAgain[] {
+  const reasons: AskAgain[] = [];
+  const cidr = input.cidr?.trim();
+  const holdsOwn =
+    ownAddress !== undefined &&
+    (cidr
+      ? addressInCidr(ownAddress, cidr)
+      : normaliseAddress(input.address!.trim()) === normaliseAddress(ownAddress));
+  if (holdsOwn) reasons.push("own_address");
+  if (cidr && Number(cidr.split("/")[1]) < WIDEST_UNASKED[parseCidr(cidr)!.version]) {
+    reasons.push("very_wide");
+  }
+  return reasons;
+}
+
+export async function createManualBlock(
+  actor: IpBlockActor,
+  input: ManualBlockInput,
+  /** Where the operator is speaking from, as the gate sees them. */
+  ownAddress?: string,
+) {
   const hasAddress = Boolean(input.address?.trim());
   const hasCidr = Boolean(input.cidr?.trim());
   if (hasAddress === hasCidr) {
@@ -491,6 +532,12 @@ export async function createManualBlock(actor: IpBlockActor, input: ManualBlockI
   }
   if (expiresAt.getTime() <= Date.now()) {
     throw new ValidationError({ expiresAt: "ip_block.expiry_in_past" });
+  }
+
+  // Last of the checks, so what is confirmed is a block that would be made.
+  const reasons = input.confirm === true ? [] : reasonsToAskAgain(input, ownAddress);
+  if (reasons.length > 0) {
+    throw new ConflictError({ messageKey: "ip_block.must_confirm", details: { reasons } });
   }
 
   const addressHash = hasAddress ? hashAddress(input.address!, await addressHashKey()) : null;

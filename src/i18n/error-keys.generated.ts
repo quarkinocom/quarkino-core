@@ -807,6 +807,7 @@ export const ERROR_KEYS: readonly string[] = [
   "invoice.nothing_left_to_credit",
   "invoice.snapshot_insufficient",
   "ip_block.already_lifted",
+  "ip_block.must_confirm",
   "ip_block.not_found",
   "label.bulk_requires_label",
   "label.key_exists",

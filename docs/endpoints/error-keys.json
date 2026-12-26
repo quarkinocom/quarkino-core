@@ -4831,6 +4831,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "ip_block.must_confirm",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "ip_block.not_found",
       "unit": "kernel",
       "statuses": [404],

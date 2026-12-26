@@ -11044,3 +11044,22 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | Operation                                          | Change | Detail                                                                                                                                                                |
 | -------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PATCH /admin/content-types/{id}/fields/{fieldId}` | new    | `required`, `labelOverride`, `group`, `visibleWhen`, `readPermission`, `writePermission`; what is left out stays, `null` clears. `content_types.edit`, from the root. |
+
+### Panel: a secret setting says so and is not answered (#349)
+
+| Operation                                                | Change   | Detail                                                                                                                                                                       |
+| -------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/settings/`, `GET`, `POST` and `PATCH` of one | additive | `isSecret` on every setting; on a secret also `isSet` and `clearable`.                                                                                                       |
+| the same                                                 | meaning  | A secret has no `value` and no `instanceValue` (was: the stored envelope, or a bare key written before it was encrypted). A change that leaves `value` out keeps the secret. |
+
+### Panel: a block that would lock out its operator is asked about twice (#349)
+
+| Operation                        | Change  | Detail                                                                                                                                                                                                                                          |
+| -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/security/ip-blocks` | meaning | 409 `ip_block.must_confirm` with `details.reasons` for the caller's own address or a range holding it (`own_address`), and for a range wider than /16 of IPv4 or /32 of IPv6 (`very_wide`); made when repeated with `confirm: true` (was: 201). |
+
+### Panel: an asset says what the virus scanner found (#349)
+
+| Operation                                                                                 | Change   | Detail                                                                     |
+| ----------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
+| the admin answers of an `Asset` (`GET /admin/media/` and of one, upload, confirm, change) | additive | `scan: { status, scannedAt, detail }`; the public answers do not carry it. |
