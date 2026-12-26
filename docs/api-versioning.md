@@ -10916,3 +10916,9 @@ silently ended the alert.
 | ------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Every read and write of `/admin/report-schedules` | additive | `anomalyRule` is answered: the rule, or null.                                                                              |
 | `PUT /admin/report-schedules/{id}`                | meaning  | `anomalyRule` left out keeps the stored rule (was: removed it); null removes it. Every other field is still written whole. |
+
+### Panel: the mail of a scheduled report links to the panel (#349)
+
+| Surface                               | Change  | Detail                                                                                                                                                                                                                                                          |
+| ------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The email `report_schedule.delivered` | meaning | With `ADMIN_APP_URL` set, `downloadUrl` is the panel's page `{ADMIN_APP_URL}/data/exports/download/{token}` (was: the API's own address, a JSON 401 for whoever's session had lapsed). The panel must serve that page. Without `ADMIN_APP_URL` nothing changes. |

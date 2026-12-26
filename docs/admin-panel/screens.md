@@ -1310,6 +1310,11 @@ or `descriptionKey` of null marks a literal.
 
 ### `exports`
 
+**The page `/data/exports/download/{token}`** (#349): the mail of a scheduled report links here when the instance sets
+`ADMIN_APP_URL`. Sign the person in or refresh their session, keeping the address, then fetch
+`GET /admin/exports/download/{token}` and hand over the file. 403 `transfer.download_refused`: the file was made for
+another account; 404 `transfer.download_expired`: it is gone.
+
 **Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). Personal columns are marked: ask for
 the reason where the API does. Collect a finished file with
 `GET /admin/exports/jobs/{id}/download`: only the requester may, an unfinished job is 403
