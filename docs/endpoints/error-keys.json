@@ -6157,6 +6157,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "order.refund_one_at_a_time",
+      "unit": "commerce",
+      "statuses": [400, 409],
+      "codes": ["BAD_REQUEST", "CONFLICT"]
+    },
+    {
       "key": "order.refund_return_by_hand_first",
       "unit": "commerce",
       "statuses": [422],

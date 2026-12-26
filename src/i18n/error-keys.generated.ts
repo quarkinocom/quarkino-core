@@ -1028,6 +1028,7 @@ export const ERROR_KEYS: readonly string[] = [
   "order.line_kind_unknown",
   "order.not_found",
   "order.only_paid_refundable",
+  "order.refund_one_at_a_time",
   "order.refund_return_by_hand_first",
   "order.state_moved",
   "order.state_retired",

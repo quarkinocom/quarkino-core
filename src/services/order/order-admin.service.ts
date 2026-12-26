@@ -195,6 +195,37 @@ function transitionInputOf(input: AdvanceOrderInput, notifyUser?: boolean): Tran
 }
 
 /**
+ * Whether a move gives the order's money back, by its effects and not by its
+ * name: a shop may add one of its own.
+ */
+const GIVES_MONEY_BACK: ReadonlySet<string> = new Set([
+  "pre.refund_payment",
+  "effect.refund_to_wallet",
+]);
+
+/**
+ * 🔒 A selection of orders is never refunded in one press (#348). The cancel
+ * moves were guarded by a confirmation a batch cannot give; the refund had
+ * nothing, so one wrong choice in a list sent the money of every order picked
+ * back at its gateway, which nothing undoes. A move that asks for a
+ * confirmation is left to refuse in its own words.
+ */
+export async function assertBatchGivesNoMoneyBack(
+  orderId: string,
+  status: string,
+  reach: OrgReach,
+): Promise<void> {
+  const order = await findOrderInOrganization(orderId, reach);
+  if (!order) return;
+  const { transitions } = await loadOrderWorkflow();
+  const move = transitions.find((edge) => edge.fromKey === order.stateKey && edge.toKey === status);
+  if (!move || move.guardKeys.includes("guard.customer_confirmed")) return;
+  if ([...move.preEffectKeys, ...move.effectKeys].some((key) => GIVES_MONEY_BACK.has(key))) {
+    throw new ConflictError({ messageKey: "order.refund_one_at_a_time" });
+  }
+}
+
+/**
  * Every refusal of an advance, without the move (F-296): the checks above, then
  * the workflow's own read-only question (`assertTransitionAllowed`: the edge,
  * who may take it, its guards).

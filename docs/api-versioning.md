@@ -10849,3 +10849,12 @@ nobody, and the sweep cancelled it after 48 hours.
 | ------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/payments/transactions/{id}/confirm` | meaning | For an attempt marked `payments.recheck_unresolved`: asks the gateway once more. 200 where it says paid; 409 `payment.gateway_not_confirmed` where it says not, and the mark comes off; 502 `payment_gateway.gateway_unavailable` where it is still silent (was: 409 `payment.not_confirmable` always). |
 | `POST /admin/payments/transactions/{id}/reject`  | meaning | For the same: takes the mark off, and is audited (was: 200 and nothing changed).                                                                                                                                                                                                                        |
+
+### Money: a selection of orders is not refunded in one press (#348)
+
+New key: `order.refund_one_at_a_time`.
+
+| Operation                        | Change  | Detail                                                                                                                                                                                    |
+| -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/bulk/orders/actions` | meaning | The values of `advance`'s `status` leave out states of the `REFUNDED` group.                                                                                                              |
+| `POST /admin/bulk/orders`        | meaning | `advance` to such a state is 400 `order.refund_one_at_a_time` (was: every selected paid order refunded at its gateway). An order whose own move gives the money back fails with that key. |

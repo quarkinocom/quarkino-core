@@ -6,6 +6,7 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order.line_kind_unavailable":
     "اقلام از نوع «{kind}» فعلاً قابل فروش یا رسیدگی نیستند: قابلیتی که آن‌ها را ارائه می‌کند خاموش است.",
   "order.cancel_must_confirm": "لغو باید صراحتاً تأیید شود (`confirm: true`).",
+  "order.refund_one_at_a_time": "سفارش‌ها را یکی‌یکی و از صفحهٔ خود هر سفارش بازپرداخت کنید.",
   "order.invoice_after_paid": "فاکتور پس از پرداخت سفارش در دسترس خواهد بود.",
   "order.invalid_eta": "تاریخ تخمینی تحویل نامعتبر است.",
   "order.already_refunded": "این سفارش قبلاً بازپرداخت شده است.",
