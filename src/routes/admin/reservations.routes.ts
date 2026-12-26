@@ -135,7 +135,8 @@ export default function adminReservationRoutes(fastify: FastifyInstance) {
           "implementation puts the unit back to `in_stock` for the length of a transaction, and " +
           "a concurrent buyer racing that window takes the piece the operator was holding for " +
           "somebody on the phone. The price is resolved at conversion time by the normal " +
-          "pipeline, not carried from the cart.",
+          "pipeline, not carried from the cart. A hold that another draft or an unpaid order " +
+          "keeps is 409 `order_desk.hold_belongs_to_order`, naming the piece and the order.",
         security: [{ cookieAuth: [] }],
         params: holdIdParamsSchema,
         body: holdConvertBodySchema,

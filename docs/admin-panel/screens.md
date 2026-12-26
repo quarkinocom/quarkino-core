@@ -866,7 +866,9 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   address routes refuse a draft (409 `order_desk.edit_draft`): edit a draft with the draft routes. A
   stale `If-Match` is 409 `order_desk.version_stale`. Fill the courier picker from
   `GET /admin/orders/drafts/{id}/shipping-options` (experimental), asked again after the address or a line changes, and
-  send the option's `methodId` and `methodKey`: any other method is refused.
+  send the option's `methodId` and `methodKey`: any other method is refused. Finalising, and adding a
+  line to a placed order, are 409 `order_desk.piece_taken` when somebody else has the piece (the message
+  names it; nothing was written), and finalising a draft whose time is over is 409 `order_desk.draft_expired`.
 - **Retries.** Opening a draft, adding a line or a free line, setting a line's price, adding a line to
   a placed order, a refund and a status move take an optional `Idempotency-Key`: send one per attempt
   and repeat with it after a timeout (`Idempotent-Replayed: true` on the replay).
@@ -890,6 +892,8 @@ A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an ope
 missing is 422 `order_desk.version_required`). Extend and convert take an optional `Idempotency-Key`. A
 hold carries its `quantity`. Extending a released hold is 409 `order_desk.hold_not_active`, and a
 finalised order's hold 409 `order_desk.hold_ends_with_order`; a draft's own expiry moves with its hold.
+Converting a hold a draft or an order keeps is 409 `order_desk.hold_belongs_to_order`: offer convert only for a
+basket's hold, and show the message, which names the piece and the order.
 
 ### `claims`
 

@@ -6253,6 +6253,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "order_desk.draft_expired",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "order_desk.draft_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -6379,6 +6385,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "order_desk.hold_belongs_to_order",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "order_desk.hold_ends_with_order",
       "unit": "commerce",
       "statuses": [409],
@@ -6461,6 +6473,12 @@
       "unit": "commerce",
       "statuses": [404, 422],
       "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+    },
+    {
+      "key": "order_desk.piece_taken",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "order_desk.piece_unavailable",

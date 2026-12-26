@@ -913,7 +913,10 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "transaction, takes its number from the same sequence a storefront order draws from, " +
           "and enters the workflow at the same state through the graph's own edge. Consent is " +
           "required and never inferred, and it is recorded as OPERATOR-RECORDED — a distinct " +
-          "value from consent the customer gave themselves (M39 D39.4).",
+          "value from consent the customer gave themselves (M39 D39.4). A piece whose hold was " +
+          "let go is held again where it is free; where somebody else has it, 409 " +
+          "`order_desk.piece_taken` names it and nothing is written. A draft whose time is over " +
+          "is 409 `order_desk.draft_expired`.",
         security: sec,
         params: orderIdParamsSchema,
         headers: draftMutationHeadersSchema,
@@ -1147,8 +1150,10 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "Refused once the goods have left us, and refused once an invoice has been issued — " +
           "the credit-note path is M40's, and until it exists a blocked operator is better than " +
           "an invoice that no longer matches its order. When the state says the stock is " +
-          "committed, the piece is marked sold through the same movement path a settled order " +
-          "uses. The response carries what the change leaves OWED or REFUNDABLE; neither is " +
+          "committed, the piece is taken with the line: sold through the same movement path a " +
+          "settled order uses where the order is paid, held for the order where it is not. A " +
+          "piece somebody else holds or bought is 409 `order_desk.piece_taken` and no line is " +
+          "written. The response carries what the change leaves OWED or REFUNDABLE; neither is " +
           "collected or paid out here.",
         security: sec,
         params: orderIdParamsSchema,

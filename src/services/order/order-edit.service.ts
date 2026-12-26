@@ -1,7 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "../../generated/prisma/client.js";
 import {
-  appendOrderEvent,
   findOrderInOrganization,
   type OrgReach,
 } from "../../repositories/order/order.repository.js";
@@ -17,11 +16,14 @@ import { lockPlacedOrder, rewriteOrderMoney } from "./order-recompose.js";
 import { resolveOrderState } from "./workflow/workflow.service.js";
 import type { OrderStateShape } from "./workflow/types.js";
 import {
+  reserveManyForOrder,
   returnOrderPiece,
   sellPieceToOrder,
 } from "../../repositories/cart/reservation.repository.js";
 import { unitForAdd } from "../../repositories/catalog/product-unit.repository.js";
 import { lineKindFor, namedLineKind, type ProductKind } from "../catalog/product-kind.js";
+import { getReservationConfig } from "../commerce/commerce-settings.js";
+import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
 import { notify } from "../notifications/notify.js";
 import { logger } from "../../lib/logger.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -233,7 +235,7 @@ async function lockForLineEdit(tx: Prisma.TransactionClient, orderId: string) {
   const policy = orderEditPolicy(await resolveOrderState(locked.stateKey), locked);
   assertPolicyAllows(policy, "mayEditLines");
   assertInvoiceAllowsAmountChange(locked);
-  return locked;
+  return { locked, policy };
 }
 
 /**
@@ -342,17 +344,21 @@ export interface EditOrderLineInput {
 /**
  * Puts another line on an order that already exists.
  *
- * When the state says the stock is committed, the piece is marked SOLD through
- * the same movement path a settled order uses — not held, because the order it
- * is joining is past the point where holding means anything.
+ * When the state says the stock is committed, the piece is taken in the same
+ * transaction as the line (#337): SOLD, through the movement path a settled
+ * order uses, where the order is paid; HELD for the order where it is not, as
+ * its other pieces are, so the payment sells it and a cancellation lets it go.
+ * A piece somebody else holds or bought refuses the edit, and nothing is
+ * written.
  */
 export async function addLineToOrder(
   orderId: string,
   input: EditOrderLineInput,
   access: OrgReach,
 ): Promise<{ order: OrderWithDetail; settlement: OrderSettlement }> {
-  const { order, policy } = await loadEditableOrder(orderId, access);
-  assertPolicyAllows(policy, "mayEditLines");
+  const loaded = await loadEditableOrder(orderId, access);
+  const { order } = loaded;
+  assertPolicyAllows(loaded.policy, "mayEditLines");
   assertInvoiceAllowsAmountChange(order);
 
   // The product must be the ORDER's organisation's, and must exist (#1115).
@@ -395,9 +401,11 @@ export async function addLineToOrder(
   }
   const productUnitId = chosen.unit?.id ?? null;
   const quantity = Math.max(1, input.quantity ?? 1);
+  // Read before the transaction opens, not inside it (#126).
+  const { ttlHours } = await getReservationConfig(PRODUCT_TYPE_KEY);
 
   const lineId = await prisma.$transaction(async (tx) => {
-    const locked = await lockForLineEdit(tx, orderId);
+    const { locked, policy } = await lockForLineEdit(tx, orderId);
     const line = await tx.orderLine.create({
       data: {
         orderId,
@@ -416,26 +424,28 @@ export async function addLineToOrder(
     // are built on. Arithmetic on the totals is not enough (F-114): it raised
     // the net by the gross and left the VAT where it was.
     await rewriteOrderMoney(tx, locked);
+    // AFTER the line, because a serial-tracked sale names the piece on it; in
+    // the same transaction, so a piece that cannot be had takes the line back
+    // with it (#337). Decided from the state under the lock.
+    if (policy.stockFollows && lineKind.holdsStock) {
+      const piece = { productEntryId: input.productEntryId, productUnitId, quantity };
+      const taken = policy.amountChangesNeedSettlement
+        ? await sellPieceToOrder(orderId, piece, tx)
+        : (await reserveManyForOrder(
+            [piece],
+            orderId,
+            new Date(Date.now() + ttlHours * 60 * 60 * 1000),
+            tx,
+          )) === null;
+      if (!taken) {
+        throw new ConflictError({
+          messageKey: "order_desk.piece_taken",
+          params: { reference: input.reference ?? product.title },
+        });
+      }
+    }
     return line.id;
   });
-
-  if (policy.stockFollows && lineKind.holdsStock) {
-    // Sold to THIS order (F-090): a piece somebody else holds is not taken.
-    // The line is already written, so a piece that cannot be had is said on
-    // the order rather than left for nobody to notice.
-    const sold = await sellPieceToOrder(orderId, {
-      productEntryId: input.productEntryId,
-      productUnitId,
-      quantity,
-    });
-    if (!sold) {
-      await appendOrderEvent(orderId, {
-        type: "stock_unavailable_at_sale",
-        messageKey: "order.event.added_piece_unavailable",
-        metadata: { pieces: [{ productEntryId: input.productEntryId, productUnitId }] },
-      });
-    }
-  }
 
   const updated = await findOrderById(orderId);
   if (!updated) throw new NotFoundError({ messageKey: "order.not_found" });
@@ -461,7 +471,7 @@ export async function removeLineFromOrder(
   if (!line) throw new NotFoundError({ messageKey: "order_desk.line_not_found" });
 
   await prisma.$transaction(async (tx) => {
-    const locked = await lockForLineEdit(tx, orderId);
+    const { locked } = await lockForLineEdit(tx, orderId);
     // Asked under the lock: two operators taking one of two lines each saw two
     // and left the order with none.
     if (!locked.lines.some((candidate) => candidate.id === lineId)) {
