@@ -169,7 +169,7 @@ stateDiagram-v2
 
 ## Seen as a product
 
-1. **Found (F-165, part left):** the gateway notice that names no `bankRef` and the desk's refusal no longer overwrite the payer's reference (fixed, see [notices](notices-from-outside.md) and [review](payment-review.md)), but the payer's own second proof still writes null over the half it does not carry: send a file after a reference and the reference is lost, and the desk's receipt link can become 404 (src/services/payments/payment-receipt.service.ts:172 with src/repositories/payments/payment-transaction.repository.ts:185).
+1. **Fixed (F-165, #257):** nothing overwrites what the payer gave: not a gateway notice that names no `bankRef`, not the desk's refusal (see [notices](notices-from-outside.md) and [review](payment-review.md)), and not their own second proof, which replaces the half it carries and leaves the other (src/services/payments/payment-receipt.service.ts).
 2. **Fixed (F-167):** src/repositories/payments/payment-transaction.repository.ts — the number in the code comes from a database sequence (`payment_transactions_tracking_seq`), started above every code already issued. Attempts started together each get their own; the code keeps its form `PAY-<year>-<six digits>`, and the number no longer starts again each year.
 3. **Partly fixed (#174):** a redirect gateway's abandoned `PENDING` is closed by the re-check after its window, and a late notice still reopens it. Card (Stripe), ZarinPal, offline and relay attempts are still never closed: a person with ten abandoned card attempts has ten open ones.
 4. Cancel does not tell the gateway (checked). A double payment is found by an operator, not prevented.
