@@ -10776,3 +10776,9 @@ already written are not rewritten. No shape changes.
 | ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /me/saved-articles` | meaning | An article outside its dates for this reader (early access, a lapsed membership's grace) is left out before the page is cut (was: after). A page has `pageSize` rows while there are any, and `total` counts only what the list can show. |
 | `GET /me/dashboard`      | meaning | `savedCount` counts the same rows.                                                                                                                                                                                                        |
+
+### Privacy and content: guests stay outside the one-review rule, by decision (#262)
+
+| Surface                                  | Change | Detail                                                                                                                                                                              |
+| ---------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /content/{typeKey}/{slug}/reviews` | none   | A guest may review one entry more than once, as before. Why, and what a shop does instead (`requireLogin`), is [D-015](decisions/D-015-guest-reviews-are-not-counted-by-person.md). |

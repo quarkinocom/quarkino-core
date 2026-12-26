@@ -19,3 +19,4 @@ the task that implements it.
 | [D-011](D-011-helpdesk.md)                                    | The helpdesk: tickets and live chat on one conversation, departments in the kernel                              | helpdesk  |
 | [D-012](D-012-locales-and-message-overrides.md)               | Locales and messages: base catalogues in files, overrides in the database, language management, registry labels | #20 D14   |
 | [D-013](D-013-whose-people-an-operator-sees.md)               | Whose people an operator sees: what ties a person to an organisation, and what stays the instance's             | #222      |
+| [D-015](D-015-guest-reviews-are-not-counted-by-person.md)     | A guest's review is not held to one per entry                                                                   | #262      |

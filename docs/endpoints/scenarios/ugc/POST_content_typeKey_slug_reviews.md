@@ -40,7 +40,9 @@ review is not counted, and cannot be: there is no identity to count. On a type c
 `allowGuests: true` the same person can therefore leave any number of reviews, each of which lands in
 the rating aggregate once approved.
 
-This is recorded rather than filed, because the alternatives are worse and were considered: keying on
+This is a decision, with its sources, in
+[D-015](../../../decisions/D-015-guest-reviews-are-not-counted-by-person.md) (#262): the alternatives are
+worse and were considered. Keying on
 email invites a typo to lock a legitimate reviewer out and an attacker to enumerate who has reviewed;
 keying on IP punishes a household. The scenario **pins** the current behaviour — a guest posting
 twice is two 201s — so that if someone later adds a guest-side rule, this row is the one that says a
