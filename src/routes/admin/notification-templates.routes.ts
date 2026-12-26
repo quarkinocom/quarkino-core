@@ -1,3 +1,4 @@
+import { rateLimitAddress } from "../../services/security/rate-limit-address.js";
 import type { FastifyInstance } from "fastify";
 import { instanceWrite } from "../../plugins/instance-guard.js";
 import type { NotificationAudience } from "../../generated/prisma/enums.js";
@@ -177,5 +178,5 @@ export default function adminNotificationTemplateRoutes(fastify: FastifyInstance
  * spend another's allowance.
  */
 function perOperator(request: { adminUser?: { id: string } | null; ip: string }): string {
-  return request.adminUser?.id ?? request.ip;
+  return request.adminUser?.id ?? rateLimitAddress(request.ip);
 }

@@ -10764,3 +10764,18 @@ Auth0 do, is [D-014](decisions/D-014-refresh-token-reuse.md). No shape changes a
 | Audit log                                                                            | additive | `account.session.reuse_ended` and `account.session.reuse_answered` on the account, with `sessionId`, `ipAddress`, `userAgent`, `rotatedAt`. No token material.                                                                                                             |
 | `GET /me/security/activity`, `GET /admin/users/{id}/activity`                        | additive | An item of type `account.session.reuse_ended`.                                                                                                                                                                                                                             |
 | `DELETE /me/security/sessions/{id}`, `DELETE /admin/users/{id}/sessions/{sessionId}` | meaning  | A session being refreshed at that moment is ended too (was: it could go on under its new token).                                                                                                                                                                           |
+
+### Access: a per-address limit counts an IPv6 client by its /64 (#310)
+
+Every limit by address counted an IPv6 client by its whole address. One person usually holds a /64, so each new
+address was a fresh budget and the limit stopped nobody. The key is now the /64; an IPv4 address counts by itself, and
+an IPv4-mapped one (`::ffff:203.0.113.4`) as the IPv4 address it carries, where it used to be a second budget. It is
+the default of the limiter this uses, [`@fastify/rate-limit`](https://github.com/fastify/fastify-rate-limit#options)
+(`ipv6Subnet: 64`), which our own keys had replaced; [express-rate-limit](https://express-rate-limit.mintlify.app/reference/configuration)
+does the same with a /56. A provider may hand out more than a /64 ([RFC 6177](https://www.rfc-editor.org/rfc/rfc6177.html)),
+and whoever holds more still has more budgets: a wider bucket would count strangers together. No shape changes.
+
+| Surface                                                                                                                                   | Change  | Detail                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every operation, wherever it is limited by address (an anonymous caller, a route with its own number, `POST /orders/lookup` and `/phone`) | meaning | 429 `RATE_LIMITED` after the limit is spent from anywhere in one IPv6 /64 (was: from one IPv6 address). People behind one /64 (a home, a small office) share a budget, as they do behind one IPv4 address. |
+| Stored addresses, address blocks, abuse counters, the sign-in lockout                                                                     | none    | Still the whole address.                                                                                                                                                                                   |
