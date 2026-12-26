@@ -10,6 +10,7 @@ import {
   scheduleStaleScanSweep,
   STALE_SCAN_SWEEP_JOB,
 } from "../../src/lib/queue/queues.js";
+import { processMediaRegeneration } from "../../src/lib/queue/workers/media-regeneration.worker.js";
 import { regenerationStatus } from "../../src/services/media/regeneration-status.js";
 import { postUploadPolicyRegeneration } from "../../src/controllers/media/upload-policy.controller.js";
 import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.js";
@@ -191,7 +192,12 @@ describe("#349: how a policy's rebuild stands is read off the queue", () => {
       expect(running).toMatchObject({ status: "running", finishedAt: null, counts: null });
       expect(running!.startedAt).not.toBeNull();
 
-      const counts = { processed: 3, skipped: 1, failed: 0 };
+      // What the worker answers is what the queue keeps: a policy with no file yet.
+      const { id: policyId } = await prisma.uploadPolicy.create({
+        data: { key: `policy_${Date.now()}`, name: "Passports", maxBytes: 5_242_880 },
+      });
+      const counts = await processMediaRegeneration({ data: { policyId } } as never);
+      expect(counts).toEqual({ processed: 0, skipped: 0, failed: 0 });
       await first.moveToCompleted(counts, "token", false);
       const done = await regenerationStatus("p1");
       expect(done).toMatchObject({ status: "done", counts });
