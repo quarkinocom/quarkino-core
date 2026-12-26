@@ -10858,3 +10858,9 @@ New key: `order.refund_one_at_a_time`.
 | -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/bulk/orders/actions` | meaning | The values of `advance`'s `status` leave out states of the `REFUNDED` group.                                                                                                              |
 | `POST /admin/bulk/orders`        | meaning | `advance` to such a state is 400 `order.refund_one_at_a_time` (was: every selected paid order refunded at its gateway). An order whose own move gives the money back fails with that key. |
+
+### The tax preview names only an operator's own people (#348)
+
+| Operation                | Change  | Detail                                                                                                                                                                                                                                                           |
+| ------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/tax/resolve` | meaning | `userId` of a customer who has done nothing in the operator's organisation is 404 `user.not_found` (was: 200 with whether they are a business, their VAT id's country and validity, and an exemption). Whoever speaks for the instance names anybody, as before. |
