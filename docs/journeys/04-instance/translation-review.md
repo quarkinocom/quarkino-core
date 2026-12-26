@@ -33,7 +33,7 @@ stateDiagram-v2
 
 ### J1. A reviewer takes the next page
 
-**Where they are.** Translation, Review: a list, the oldest change first.
+**Where they are.** Translation, Review: a list: what nobody has rejected, then what was, each the oldest change first.
 
 1. → `GET /admin/i18n/review/?page=1` → drafts with at least one machine field that the reviewer may
    see (an entry restricted to other roles is not listed): title, language, how many fields, who wrote
@@ -101,20 +101,20 @@ is harmless. **Can it be taken back.** No: marks do not come back, units stay. U
    `{rejected: 7}`.
 
 **Result.** The paid call's verdict is "discarded", an audit row `TranslationReviewRejected` is
-written with the reason, and the machine marks carry who rejected, when and why. The draft, its marks
-and its place in the queue stay; the queue row and the sheet now show `rejectedAt` and
-`rejectionReason`, until a fresh machine write clears them.
+written with the reason, and the machine marks carry who rejected, when and why. The draft and its marks
+stay; it goes behind every page nobody has rejected (#261), and the queue row and the sheet show
+`rejectedAt` and `rejectionReason`, until a fresh machine write clears them.
 
 **If, and else.**
 
-| What is different             | Answer                                     | What they see                                             | What next                                                              |
-| ----------------------------- | ------------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Nothing marked                | 400 `translation_review.nothing_to_review` | —                                                         | —                                                                      |
-| No permission                 | 403                                        | —                                                         | —                                                                      |
-| Rejected again                | 200                                        | A second audit row; the latest date and reason            | —                                                                      |
-| Over 500 characters of reason | 400 `REQUEST_VALIDATION`                   | —                                                         | Shorten it                                                             |
-| The next reviewer             | —                                          | The same page at the top, marked rejected with the reason | Rewrite it by hand, translate again with `force`, or delete it (F-336) |
-| Approved afterwards           | 200                                        | —                                                         | The last verdict counts                                                |
+| What is different             | Answer                                     | What they see                                                                           | What next                                        |
+| ----------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Nothing marked                | 400 `translation_review.nothing_to_review` | —                                                                                       | —                                                |
+| No permission                 | 403                                        | —                                                                                       | —                                                |
+| Rejected again                | 200                                        | A second audit row; the latest date and reason                                          | —                                                |
+| Over 500 characters of reason | 400 `REQUEST_VALIDATION`                   | —                                                                                       | Shorten it                                       |
+| The next reviewer             | —                                          | The pages nobody has rejected first; this one after them, marked with the reason (#261) | Rewrite it by hand, translate again, or leave it |
+| Approved afterwards           | 200                                        | —                                                                                       | The last verdict counts                          |
 
 **What else changes.** As above; the person who asked for the translation is not told. **Order and
 time.** At once. **Can it be taken back.** Approve.
@@ -147,7 +147,7 @@ time.** At once. **Can it be taken back.** Approve.
    draft, so it reaches this queue. An accepted assist suggestion still writes to a published entry
    ([assist](assist.md), Found 3).
 2. **Fixed (F-335):** the sheet carries `version` (the draft's `updatedAt`), and an approval that sends it is claimed in one conditional write: a draft changed since answers 409 `common.changed_since_read` and releases nothing (`approveTranslation`, `src/services/content/translation-review.service.ts`). Without `version` the last approval wins.
-3. **Partly fixed (F-336):** a rejection takes an optional `reason` and is recorded on the machine marks (`rejected_at`, `rejected_by_id`, `rejection_reason`), shown as `rejectedAt` / `rejectionReason` on the queue and the sheet; a fresh machine write clears it (`rejectTranslation`, `src/services/content/translation-review.service.ts`). Still open: the queue's order does not change, so a rejected page keeps its place at the top for the next reviewer.
+3. **Fixed (F-336, #261):** a rejection takes an optional `reason` and is recorded on the machine marks (`rejected_at`, `rejected_by_id`, `rejection_reason`), shown as `rejectedAt` and `rejectionReason` on the queue and the sheet; the queue puts rejected pages after the others, each group oldest first (`src/services/content/translation-review.service.ts` `reviewQueue`).
 4. **Fixed (F-337):** a person's change of the search strings clears the `seo` mark (`src/services/content/entry-admin.service.ts`), and a change of the term assignment clears the `terms` mark (`src/services/taxonomy/entry-term.service.ts`); a write that changes nothing leaves the mark.
 5. **Fixed (F-046):** the queue and the sheet narrow by the viewer as well as the organisation (`whereFor(viewer)` in `reviewQueue` and `reviewableEntry`, `src/services/content/translation-review.service.ts`), so an entry restricted to other roles is not listed or opened.
 6. No filter by language, type or who wrote it; no "mine"; no claim, so two reviewers read one page.

@@ -11001,3 +11001,9 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/i18n/bulk-translate/`    | meaning  | 409 `translation_bulk.already_running` when every entry is being translated by another run, and no run is recorded (was: 202 with `jobs: 0`, and an empty run). |
 | `GET /admin/i18n/bulk-translate/{id}` | additive | A skip's `reason` declares `already_running`, which rows already carried.                                                                                       |
+
+### Panel: a rejected translation goes behind the ones that wait (#261, F-336)
+
+| Operation                 | Change  | Detail                                                                                                                |
+| ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/i18n/review/` | meaning | Pages nobody has rejected come first, then the rejected ones, each oldest first (was: oldest first, rejected or not). |
