@@ -86,8 +86,8 @@ reports: they stay as history with `resolvedAt`, and `reportCount` goes back to 
 | Looks for one text or one name                    | —                        | There is no search in the queue; the panel's global search finds posts | [Panel shell](../04-instance/panel-shell.md) |
 
 **What else changes.** Audit `UgcModerated` with from and to. `note` replaces the earlier note, and
-leaving it out erases it. The mails: `ugc.approved`, or `ugc.rejected` with the note for both a
-rejection and a spam verdict. Each decision that changes the status is told once: the key carries the
+leaving it out erases it. The mails: `ugc.approved`, or `ugc.rejected` with the note for a rejection. A spam
+verdict sends none (#349): the author's own list shows the post as waiting. Each decision that changes the status is told once: the key carries the
 moment it was recorded, so approve, reject, approve is three mails; a repeat of the status already held
 sends none. The preference "replies to me" of the person silences all of
 them ([my home](../02-people/my-home.md)). An author without an email is told nothing.
@@ -234,7 +234,7 @@ and the press is approved unread.
    [src/services/ugc/ugc-post.service.ts, `ugc.submitted.ops`].
 7. The screen does not get what it needs to judge: no note, no "who decided and when", no reason of the
    spam screen, no guest phone, company, website or address, no title or link of the entry.
-8. A spam verdict and a rejection write the same mail: a spammer is told with a note.
+8. **Fixed (#349):** a spam verdict writes no mail (`src/services/ugc/ugc-admin.service.ts` `moderateUgc`).
 9. The catalogue has `ugc.block`, `ugc.trash`, `ugc.destroy`, and there is no such operation. A moderator
    cannot delete an illegal post, only hide it.
 10. Nobody can open an attached file, and the visitor's page never shows one: what is it for?

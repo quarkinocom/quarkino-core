@@ -10982,3 +10982,9 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | Surface                                                                       | Change  | Detail                                                                                                                                  |
 | ----------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Every `Actor` of a back-office answer (`GET /admin/audit-logs/` and the rest) | meaning | An act of a service client answers `displayName` with the client's name and `deleted: false` (was: "Deleted account", `deleted: true`). |
+
+### Panel: a spam verdict sends no mail (#349)
+
+| Operation                                              | Change  | Detail                                                                                                    |
+| ------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/ugc/{id}/moderate` with `status: "SPAM"` | meaning | Sends the author nothing (was: `ugc.rejected`, with the moderator's note). A rejection is told as before. |
