@@ -510,7 +510,7 @@ describe("order workflow (T29.13)", () => {
         // And the account kinds are named for a guest as well, so the guest,
         // who has no account, is given nothing on the text and the inbox.
         expect.objectContaining({
-          anonymous: expect.objectContaining({ address: "buyer@x.com", originType: "order" }),
+          anonymous: [expect.objectContaining({ address: "buyer@x.com", originType: "order" })],
           accountKinds: ["sms", "inbox", "push"],
         }),
       );
