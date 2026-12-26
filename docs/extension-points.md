@@ -1513,6 +1513,7 @@ No entries yet.
 | `ugc.privacy_changed`                         | kernel |
 | `ugc.profile_moderated`                       | kernel |
 | `ugc.attachment_uploaded`                     | kernel |
+| `export_schedule.retarget`                    | kernel |
 | `export_schedule.enable`                      | kernel |
 | `export_schedule.disable`                     | kernel |
 | `feature.enabled`                             | kernel |
