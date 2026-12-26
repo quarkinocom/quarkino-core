@@ -198,9 +198,7 @@ order was is lost.
    held the rest on the site. It passes over the ones it has tried, as publishing does (F-388), in the
    same sweep (`runDueContentSchedules` in src/services/content/content-schedule.service.ts). **Found:** a
    failure is still only logged; nobody is told that a page is up past its time.
-10. **Found:** docs/api-versioning.md (section "entries, blocks, layouts, albums, user posts, prices and
-    reads, round 2") names `PUT /admin/entries/{id}/schedule`; the route is `PATCH`
-    (src/routes/admin/content-entries.routes.ts:736). Checked.
+10. **Fixed (#341):** docs/api-versioning.md names the route as it is, `PATCH /admin/entries/{id}/schedule`.
 11. To decide: asking before taking off something others show.
 12. To decide: a way to publish two pages that refer to each other together.
 13. Missing: the audit of a schedule without its dates does not say what was planned.

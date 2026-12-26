@@ -39,22 +39,23 @@ stops has asserted the thing that does not decide the tax.
 
 ## Scenarios
 
-| #   | Class  | Scenario                                                 | Expect                                                                          |
-| --- | ------ | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | 200    | write business details and a VAT id                      | 200, and the row reads back with them                                           |
-| 2   | 200    | write an exemption with a reference and an expiry        | 200, round-tripped through the read endpoint                                    |
-| 3   | 422    | `taxExempt: true` with no `exemptionReference`           | 422 — an exemption without a certificate is not an exemption                    |
-| 3b  | 422 🔴 | `taxExempt: true` with `exemptionReference: null`        | 422 — the stored certificate is what the same request was clearing (#831)       |
-| 3c  | 422 🔴 | `exemptionReference: null` alone, on an exempt profile   | 422 — the guard reads the profile the request leaves behind, not its flag       |
-| 3d  | 200    | `taxExempt: false` **and** `exemptionReference: null`    | 200 — the same null is honoured once nothing claims the exemption               |
-| 4   | 422    | an unparseable `exemptionValidUntil`                     | 422 naming the field                                                            |
-| 5   | 200 🔴 | a certificate whose `exemptionValidUntil` is in the past | the row keeps `taxExempt: true` **and** the sale is taxed normally              |
-| 6   | 200    | the write is audited                                     | one `customer_tax_profile.write` entry whose metadata carries the **masked** id |
-| 7   | 200 🔴 | the audit never carries the full id                      | the unmasked number appears nowhere in the entry                                |
-| 8   | 404    | a user id that does not exist                            | 404, and nothing written                                                        |
-| 9   | 403 🔴 | an admin holding `orders:manage` only                    | 403                                                                             |
-| 10  | 401    | no cookie                                                | 401                                                                             |
-| 11  | 400    | an undeclared property in the body                       | 400 `REQUEST_VALIDATION` — the body schema is strict                            |
+| #   | Class       | Scenario                                                                                               | Expect                                                                          |
+| --- | ----------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| 1   | 200         | write business details and a VAT id                                                                    | 200, and the row reads back with them                                           |
+| 2   | 200         | write an exemption with a reference and an expiry                                                      | 200, round-tripped through the read endpoint                                    |
+| 3   | 422         | `taxExempt: true` with no `exemptionReference`                                                         | 422 — an exemption without a certificate is not an exemption                    |
+| 3b  | 422 🔴      | `taxExempt: true` with `exemptionReference: null`                                                      | 422 — the stored certificate is what the same request was clearing (#831)       |
+| 3c  | 422 🔴      | `exemptionReference: null` alone, on an exempt profile                                                 | 422 — the guard reads the profile the request leaves behind, not its flag       |
+| 3d  | 200         | `taxExempt: false` **and** `exemptionReference: null`                                                  | 200 — the same null is honoured once nothing claims the exemption               |
+| 4   | 422         | an unparseable `exemptionValidUntil`                                                                   | 422 naming the field                                                            |
+| 5   | 200 🔴      | a certificate whose `exemptionValidUntil` is in the past                                               | the row keeps `taxExempt: true` **and** the sale is taxed normally              |
+| 6   | 200         | the write is audited                                                                                   | one `customer_tax_profile.write` entry whose metadata carries the **masked** id |
+| 7   | 200 🔴      | the audit never carries the full id                                                                    | the unmasked number appears nowhere in the entry                                |
+| 8   | 404         | a user id that does not exist                                                                          | 404, and nothing written                                                        |
+| 9   | 403 🔴      | an admin holding `orders:manage` only                                                                  | 403                                                                             |
+| 10  | 401         | no cookie                                                                                              | 401                                                                             |
+| 11  | 400         | an undeclared property in the body                                                                     | 400 `REQUEST_VALIDATION` — the body schema is strict                            |
+| 12  | 200, 403 🔴 | `users.edit` alone, the whole form with the exemption unchanged; then with one exemption field changed | 200; 403 `tax.exemption_needs_confirm_capability`                               |
 
 ## 🔴 On scenario 5
 

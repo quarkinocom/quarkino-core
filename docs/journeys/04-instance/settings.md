@@ -256,15 +256,11 @@ back.** Setting and clearing undo each other; the previous override value is not
 
 1. **Fixed (F-330):** a key the kernel declares keeps the group it was declared in: `assertKeepsDeclaredGroup` in `src/services/settings/settings.service.ts` refuses a re-group of such a key on update, so moving `site_title` out of `general` is a 422.
 2. **Fixed (F-044):** creating a setting is held to the group the key is declared in, and the capability of that group is asked too (`createSettingForAdmin` in `src/services/settings/settings.service.ts`), so `i18n_active_locales` cannot be created under `general`.
-3. **Found:** changing `type` or `config` without `value` leaves the stored value unchecked, and the
-   write does not repeat the check of allowed types that creation makes
-   (`settings.service.ts:536-572` against `:342`).
+3. **Fixed (F-331):** a new `type` or `config` without `value` checks the stored value against the pair the write leaves, and a new type is held to the types creation allows (`updateSettingForAdmin`, src/services/settings/settings.service.ts).
 4. **Fixed (F-332):** `i18n_active_locales` is refused unless it is a non-empty JSON list of known
    codes holding the default (`assertLocalesRule` in `src/services/settings/settings.service.ts`), and
    since D-012 the default is refused unless it is enabled (`src/services/i18n/locale-rules.ts`).
-5. **Found:** the scenario documents of these addresses still say there is no list of keys that may
-   be public and that a secret can be wedged; both are fixed in the code
-   (`settings.service.ts:459` and `:416` against `docs/endpoints/scenarios/admin-settings/PATCH_admin_settings_key.md:25` and `:50`). Stale.
+5. **Fixed:** the scenario documents say what the code does: a list of keys that may be public (`PUBLIC_SETTING_KEYS`), and a secret stored as one.
 6. **Fixed (F-045):** the `setting` translatable asks the group of each row (`allows: canAccessGroup(...)` in `src/services/i18n/kernel.translatables.ts`), so labels of gated groups are not read or written with `settings:manage` alone.
 7. A version travels with a save only if the panel sends it back (#95): without it two people editing one setting still lose one edit silently.
 8. No save of several at once. A screen of twelve fields is twelve calls, twelve audit rows, and may

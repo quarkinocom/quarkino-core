@@ -39,7 +39,7 @@ import { findProvider, kindForType, resolveProvider, typesOfKind } from "./provi
 import { isChannelKind, type ChannelKind } from "./channels/kinds.js";
 import { renderForContract, RenderContractError } from "./render/for-contract.js";
 import { getEmailBrand } from "./email-brand.js";
-import { providerFailure, testRecipientFor, type TestResult } from "./channel-admin.service.js";
+import { providerFailure, testDestinationFor, type TestResult } from "./channel-admin.service.js";
 import { KIND_STOP_MESSAGE, kindStoppedBecause } from "./limits.js";
 import { eventFeatureOff } from "./event-feature.js";
 import { pageMeta, resolvePage } from "../../utils/pagination.js";
@@ -451,17 +451,12 @@ export async function reorderRouteForAdmin(
 /** Sends a test of this event to the acting admin via its routed/default config. */
 export async function testEventForAdmin(
   key: string,
-  recipient: string,
-  operatorId?: string,
+  operator: { id: string; email: string | null },
 ): Promise<TestResult> {
   const def = getEventDefinition(key);
   const event = await findEventWithRoutes(key);
   if (!def || !event)
     throw new NotFoundError({ messageKey: "notification.notification_event_not_found" });
-  // The test is written to the operator who asked for it, and one whose
-  // account has no email (M80 T80.16) has nowhere for it to go.
-  if (!recipient)
-    throw new BadRequestError({ messageKey: "notification.the_acting_admin_has_no_email" });
 
   // 🔴 The switches, in the order `notify()` reads them (#931).
   //
@@ -531,9 +526,9 @@ export async function testEventForAdmin(
     };
   }
 
-  // A chat goes to the operator's own subject at the channel's identity
-  // provider (M81 T81.15), as the channel's own test does.
-  const to = await testRecipientFor(provider, channel.config, recipient, operatorId);
+  // To the operator, where this kind reaches them, as the channel's own test
+  // goes; refused where it does not reach them.
+  const to = await testDestinationFor(provider, channel.config, operator);
 
   // Sample context: fill each declared variable with a visible placeholder.
   const context = contextForReader(

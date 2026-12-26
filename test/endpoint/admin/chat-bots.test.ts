@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { Queue } from "bullmq";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { ChatBotUpdateStatus } from "../../../src/generated/prisma/client.js";
 
@@ -274,6 +275,23 @@ describe("POST /admin/chat-bots/updates/{id}/retry and /settle — F-545", () =>
     // Asked again: it is waiting now, and is not queued twice.
     expectError(await act("retry", row.id), 409);
     expect(await auditOf(AuditAction.ChatBotUpdateRetried)).toHaveLength(1);
+  });
+
+  it("🔴 a retry whose turn cannot be queued leaves the update as it was, to be tried again", async () => {
+    const id = await bot();
+    const row = await update(id, { status: "FAILED", reason: "HandlerTimeoutError" });
+    await prisma.chatBotUpdate.update({ where: { id: row.id }, data: { attempts: 5 } });
+    const down = vi.spyOn(Queue.prototype, "add").mockRejectedValueOnce(new Error("no queue"));
+
+    expect((await act("retry", row.id)).statusCode).toBe(500);
+    expect(down).toHaveBeenCalledOnce();
+    expect(await prisma.chatBotUpdate.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({
+      status: "FAILED",
+      attempts: 5,
+      reason: "HandlerTimeoutError",
+    });
+    down.mockRestore();
+    expect((await act("retry", row.id)).statusCode).toBe(200);
   });
 
   it("🔴 F-545: a KEPT update is settled, once, audited, and then is not looked at again", async () => {

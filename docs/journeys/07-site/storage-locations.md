@@ -195,15 +195,8 @@ mirror received stays there, and no row names it.
 
 1. Works well: no credential ever comes back, a test says which step failed in the store's own words, and a
    location that rows name cannot be pointed at another bucket. Checked.
-2. **Found:** the connection test is described as "each step runs only if the one before succeeded"
-   (src/routes/admin/storage.routes.ts:193), but the delete runs even when the lookup failed
-   (src/services/storage/storage-admin.service.ts:438). That is sensible cleanup, but the text is wrong. Checked.
-3. **Found:** "receives private files" asks only private **assets** at the location
-   (src/services/storage/storage-admin.service.ts:211–217). Invoices, exports, personal-data bundles and
-   private staging objects are always private for a migration, but they are not asked. A former private
-   location that holds only invoices can be declared public by `PATCH`. It also never asks whether the
-   location is the mirror, so the mirror can be declared public, and from then on it silently stops taking
-   copies (src/lib/storage/s3-storage.ts:594). _Unverified_ by a run.
+2. **Fixed (#341):** the connection test's description says that the delete runs whatever the lookup found.
+3. **Fixed (#341):** "receives private files" asks every table of stored objects (invoices, exports and imports, personal-data bundles, private staging objects), not only the media library, and whether the location is the mirror (`receivesPrivateFiles`, src/services/storage/storage-admin.service.ts). Either is 409 `storage.location_receives_private_files`.
 4. **Fixed (#339):** a location that a queued or running migration names, or whose copies are being
    cleared, cannot be removed, given another endpoint or bucket, or declared public: 409
    `storage.location_in_use` with `migration` in `by` (`migrationInFlightNames`, asked in

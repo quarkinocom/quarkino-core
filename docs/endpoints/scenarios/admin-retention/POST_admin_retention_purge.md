@@ -42,6 +42,7 @@ one `retention.purge_now` row that says who asked and what the whole run took.
 | S6  | 🔴 the lock held by another purge                             | 409 `retention.purge_running`; the row is still there; free again, the same call is 200                             |
 | S7  | the schedule's sweep while an operator's purge holds the lock | the sweep returns without deleting                                                                                  |
 | S8  | an operator acting in a company                               | 403 `retention.purge_is_the_instances`, nothing deleted                                                             |
+| S9  | 🔴 a job of the run fails                                     | 500; `retention.purge_now` is written with `failed: true` and who asked                                             | side-effect |
 
 **Not applicable.** `validation` — no body, query or path parameter. `notfound` — no identifier.
 `ownership` — instance-wide. `feature-gate` — the capability gates it.

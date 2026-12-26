@@ -168,15 +168,6 @@ export function listPoliciesWithTarget() {
   });
 }
 
-/** Whether a private asset's row names this location. */
-export async function privateAssetAt(name: string): Promise<boolean> {
-  const row = await prisma.asset.findFirst({
-    where: { isPrivate: true, storageTarget: name },
-    select: { id: true },
-  });
-  return row !== null;
-}
-
 const TABLE_NAME = /^[a-z][a-z0-9_]*$/;
 
 /** The tables of this schema with a `storage_target` column, by their SQL names. */

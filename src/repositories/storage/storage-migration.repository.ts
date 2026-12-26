@@ -56,6 +56,20 @@ export const STORED_OBJECT_TABLES: Readonly<Record<string, StoredObjectTable>> =
   legal_document_renders: { keyColumns: ["storage_key"], variants: false, isPrivate: "true" },
 };
 
+/** Whether a private object of any kind is at a location: a file, an invoice, an export, a bundle. */
+export async function privateObjectAt(location: string): Promise<boolean> {
+  for (const [table, { keyColumns, isPrivate }] of Object.entries(STORED_OBJECT_TABLES)) {
+    const holds = keyColumns.map((column) => `t."${column}" IS NOT NULL`).join(" OR ");
+    const rows = await prisma.$queryRawUnsafe<{ one: number }[]>(
+      `SELECT 1 AS one FROM "${table}" t
+        WHERE t.storage_target = $1 AND (${isPrivate}) AND (${holds}) LIMIT 1`,
+      location,
+    );
+    if (rows.length > 0) return true;
+  }
+  return false;
+}
+
 /** A row at the source, as the migration reads it. */
 export interface SourceRow {
   id: string;

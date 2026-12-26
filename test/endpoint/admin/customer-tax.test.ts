@@ -282,6 +282,32 @@ describe("PUT /admin/tax/customers/{userId}/tax-profile — writing a buyer's ta
     expect(allowed.statusCode).toBe(200);
   });
 
+  it("🔴 a whole form with the exemption unchanged is the clerk's to save; one change of it is not", async () => {
+    const exemption = {
+      taxExempt: true,
+      exemptionReference: "EX-9",
+      exemptionValidUntil: "2027-01-01T00:00:00.000Z",
+      exemptionNote: null,
+    };
+    expect((await request("PUT", profileUrl(), exemption)).statusCode).toBe(200);
+    const clerk = await asAdminWithCapability(app, ["users:manage"]);
+    const form = { ...exemption, isBusiness: true, businessName: "Example GmbH" };
+    const saved = await request("PUT", profileUrl(), form, clerk.cookie);
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(saved.json().profile).toMatchObject({ businessName: "Example GmbH", taxExempt: true });
+
+    for (const change of [
+      { taxExempt: false },
+      { exemptionReference: "EX-10" },
+      { exemptionValidUntil: "2028-01-01T00:00:00.000Z" },
+      { exemptionValidUntil: null },
+      { exemptionNote: "seen" },
+    ]) {
+      const res = await request("PUT", profileUrl(), { ...form, ...change }, clerk.cookie);
+      expect(expectError(res, 403).key).toBe("tax.exemption_needs_confirm_capability");
+    }
+  });
+
   it("writes business details and reads them back", async () => {
     const res = await request("PUT", profileUrl(), {
       isBusiness: true,

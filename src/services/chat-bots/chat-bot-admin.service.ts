@@ -6,6 +6,7 @@ import type { ListQueryInput } from "../../utils/list-query.js";
 import { pageMeta } from "../../utils/pagination.js";
 import {
   findUpdateById,
+  closeReopened,
   reopenUpdate,
   settleUpdate,
 } from "../../repositories/chat-bots/chat-bot-update.repository.js";
@@ -170,7 +171,13 @@ export async function retryChatBotUpdate(id: string, reach: OrgReach) {
       params: { status: before.status },
     });
   }
-  await enqueueChatTurn({ channelId: reopened.channelId, chatId: reopened.chatId });
+  try {
+    await enqueueChatTurn({ channelId: reopened.channelId, chatId: reopened.chatId });
+  } catch (error) {
+    // Left as it was, so that the operator can ask again.
+    await closeReopened(before);
+    throw error;
+  }
   return { update: await updateView(id), from: before.status };
 }
 

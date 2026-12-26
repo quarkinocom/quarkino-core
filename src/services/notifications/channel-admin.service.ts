@@ -799,7 +799,7 @@ export async function verifyChannelForAdmin(id: string): Promise<TestResult> {
  * id somebody typed (M81 T81.15). An operator the messenger does not know has
  * nowhere to be sent a test, which is refused as one with no email address is.
  */
-export async function testRecipientFor(
+async function testRecipientFor(
   provider: Pick<NotificationChannelProvider, "kind" | "reaches" | "addressedIdentity">,
   config: unknown,
   recipient: string,
@@ -823,7 +823,7 @@ export async function testRecipientFor(
  * the operator cannot be reached on is refused as a 400 with a message of its
  * own.
  */
-async function testDestinationFor(
+export async function testDestinationFor(
   provider: Pick<NotificationChannelProvider, "kind" | "reaches" | "addressedIdentity">,
   config: unknown,
   operator: { id: string; email: string | null },

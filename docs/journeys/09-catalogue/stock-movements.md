@@ -325,10 +325,7 @@ locations then, and may be moved out.
     written off the default: its balance goes below nought while the total is right, and a transfer out of it is
     refused. Whether sales and returns name a location was not traced to the end (_unverified_; a serial piece's
     movement carries one where its caller gives it, src/services/inventory/items.ts:179-182).
-13. **Found:** the transfer's audit row is written with no logger
-    [src/services/inventory/stock-transfer.service.ts:121-133], and `recordAudit` warns only through the logger it is
-    given [src/services/audit/audit.service.ts:1042-1044]: a failed write of `stock.transfer` is lost without a
-    trace.
+13. **Fixed (#341):** the transfer's audit row is written with the process's logger, so a failed write of `stock.transfer` is logged (src/services/inventory/stock-transfer.service.ts).
 14. To decide: a location screen (make, rename, retire), before transfers are offered.
 
 ## Operations told here

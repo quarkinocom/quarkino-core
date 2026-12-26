@@ -173,11 +173,7 @@ be taken back.** Make it again with the same key; the files do not come back und
 5. **Fixed (F-413):** sizes live under `media/<checksum>/<organisation>/<policy>/<name>`, so two
    organisations or two policies with the same picture have their own cuts (`src/lib/storage/keys.ts`
    `variantKey`, `scopeOf` in `src/services/media/regeneration.service.ts`).
-6. **Found:** a picture whose cuts were made before item 5 still names the old shared key
-   (`media/<checksum>/<name>`). Rebuilding it writes the new scoped key and then deletes the object of
-   every size whose key changed, the old shared one included, although a twin in another organisation or
-   under another policy may still name it: the twin's size then has no bytes
-   (src/services/media/regeneration.service.ts:222-230). Read, not run.
+6. **Fixed (#341):** rebuilding a picture whose cuts were made before item 5 deleted the old shared object of each size (`media/<checksum>/<name>`), although a twin under another organisation or policy might still name it. A size another asset names is kept, and goes with the last one that names it (`variantKeysOfTwins`, src/services/media/regeneration.service.ts).
 7. Missing: progress of a rebuild, and a run started by hand for one picture.
 8. **Done:** the list of places to store is `GET /admin/storage/status` and `GET /admin/storage/locations` ([storage locations](storage-locations.md)).
 9. **Done (#222):** one organisation's holder of `media.config` no longer changes the rules of all.

@@ -290,9 +290,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "a private link (#158 E) reads the asset by id and then compares its organisation with the " +
     "operator's reach for the permission the file's own content asks, which is only known once " +
     "the row is read; a refusal is the same 404 as a missing file.",
-  "src/repositories/storage/storage-location.repository.ts → privateAssetAt":
-    "a storage location is the instance's (#158): whether ANY organisation keeps a private file " +
-    "there decides whether it may be declared public, so the read sees every organisation.",
+  // --- #341: the sizes of one picture that two organisations may share ------
+  "src/services/media/regeneration.service.ts → variantKeysOfTwins":
+    "it asks which objects of the store another asset still names, so as not to delete one from " +
+    "under it. The twin is often another organisation's: narrowed, it would delete theirs.",
   // --- #158: the opt-in orphan purge is the instance's, with no actor -------
   "src/services/media/orphan-purge.service.ts → runOrphanPurge":
     "the scheduled purge runs with no actor and no organisation: it reads every organisation's " +

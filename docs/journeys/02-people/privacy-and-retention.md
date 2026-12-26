@@ -219,19 +219,14 @@ a database backup taken before holds them. The audit rows say what was taken by 
    (`src/services/privacy/data-export.service.ts:148`).
 10. The link lets one file out once. A broken download costs a new request and one of three a day.
 11. A settings screen could show the dry run's number beside each window. Both calls are there.
-12. **Found:** a purge started by an operator that fails part way leaves the deletions of the jobs
-    before the failure with their `retention.purge` rows but no `retention.purge_now` row, so the audit
-    does not say who started it. [src/services/retention/purge-now.service.ts:29-32] Read, not run.
+12. **Fixed (#341):** a purge an operator started that fails part way writes its `retention.purge_now` row with `failed: true`, so the audit says who asked (src/services/retention/purge-now.service.ts).
 13. **Found:** purging now decides "the instance's operator" by the acting organisation being the root
     (`isRoot`), not by `speaksForTheInstance` with the operator's grants; an operator holding
     `settings:manage` for all organisations, acting in a company, is refused, where other instance
     rows let them through. [src/controllers/retention/retention-purge.controller.ts:10-11] Read.
 14. The step-up is asked before the organisation is checked, so a company's operator proves themselves
     and is then refused (`src/routes/admin/retention.routes.ts:236`, `purge-now.service.ts:27`).
-15. **Found:** [docs/retention.md:126](../../retention.md) still says the purge is scheduled and not
-    operator-invoked, so it has no second step; `POST /admin/retention/purge` is that second step,
-    without a token tying it to the dry run's count. Its table of what is purgeable today
-    (docs/retention.md:64-77) lists fewer jobs than the registry has. Read.
+15. **Fixed (#341):** docs/retention.md names `POST /admin/retention/purge` beside the schedule. Still so: nothing ties a purge to the dry run's count, as there is no token between the two.
 16. Purging runs in the request: a long backlog holds a connection for minutes. A queued run whose
     progress the report shows would not.
 

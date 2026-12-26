@@ -25,13 +25,15 @@ import {
   listPoliciesWithTarget,
   listStorageLocations,
   locationHoldsObjects,
-  privateAssetAt,
   setPrivateLocation,
   updateStorageLocation,
   type SafeStorageLocation,
   type StorageLocationWrite,
 } from "../../repositories/storage/storage-location.repository.js";
-import { migrationInFlightNames } from "../../repositories/storage/storage-migration.repository.js";
+import {
+  migrationInFlightNames,
+  privateObjectAt,
+} from "../../repositories/storage/storage-migration.repository.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { LOCATION_RULE_TABLES, tablesRecordingLocation } from "./storage-backfill.service.js";
@@ -214,11 +216,12 @@ async function pointersAt(name: string): Promise<string[]> {
 /** Whether a private object, or a rule that sends private objects, is at this location. */
 async function receivesPrivateFiles(name: string): Promise<boolean> {
   const pointers = await pointersAt(name);
-  if (pointers.includes("private")) return true;
+  // A public mirror would be passed over in silence, and the copies stop.
+  if (pointers.includes("private") || pointers.includes("mirror")) return true;
   const config = await findStorageConfig();
   if (!config?.privateLocation && pointers.includes("active")) return true;
   if ((await countPoliciesTargeting(name, true)) > 0) return true;
-  return privateAssetAt(name);
+  return privateObjectAt(name);
 }
 
 export async function listLocations(): Promise<LocationView[]> {

@@ -44,6 +44,22 @@ function toInput(body: TaxProfileBody): CustomerTaxProfileInput {
   return { ...rest, exemptionValidUntil: parsed };
 }
 
+/** Whether this body leaves the exemption other than the profile has it. */
+function changesExemption(
+  input: CustomerTaxProfileInput,
+  stored: Awaited<ReturnType<typeof getCustomerTaxProfile>>,
+) {
+  const { taxExempt, exemptionReference, exemptionValidUntil, exemptionNote } = input;
+  return (
+    (taxExempt !== undefined && taxExempt !== (stored?.taxExempt ?? false)) ||
+    (exemptionReference !== undefined &&
+      exemptionReference !== (stored?.exemptionReference ?? null)) ||
+    (exemptionValidUntil !== undefined &&
+      exemptionValidUntil?.getTime() !== stored?.exemptionValidUntil?.getTime()) ||
+    (exemptionNote !== undefined && exemptionNote !== (stored?.exemptionNote ?? null))
+  );
+}
+
 /** Confirm a VAT id on demand — the "check this number" button. */
 export async function postVatIdValidation(
   request: FastifyRequest<{ Body: { vatId: string; force?: boolean } }>,
@@ -129,16 +145,13 @@ export async function putCustomerTaxProfileForAdmin(
   await assertCustomer(userId);
   const { revalidate, ...body } = request.body;
   // An exemption decides money, so it is vouched for like a VAT id is: `users.edit` opens the
-  // profile, `users.tax_confirm.create` opens the exemption on it (F-490).
-  const touchesExemption =
-    body.taxExempt !== undefined ||
-    body.exemptionReference !== undefined ||
-    body.exemptionValidUntil !== undefined ||
-    body.exemptionNote !== undefined;
-  if (touchesExemption && !mayRevealVatId(request)) {
+  // profile, `users.tax_confirm.create` opens the exemption on it (F-490). A form
+  // that sends the exemption back as it read it touches nothing.
+  const input = toInput(body);
+  if (!mayRevealVatId(request) && changesExemption(input, await getCustomerTaxProfile(userId))) {
     throw new ForbiddenError({ messageKey: "tax.exemption_needs_confirm_capability" });
   }
-  const saved = await saveCustomerTaxProfile(userId, toInput(body), {
+  const saved = await saveCustomerTaxProfile(userId, input, {
     ...(revalidate === undefined ? {} : { revalidate }),
   });
   await recordAudit(
