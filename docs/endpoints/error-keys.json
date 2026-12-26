@@ -2215,6 +2215,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "content.field_checksum_invalid",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "content.field_controls_another",
       "unit": "content",
       "statuses": [409],

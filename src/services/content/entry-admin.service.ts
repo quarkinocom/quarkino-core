@@ -582,11 +582,14 @@ export async function updateEntryForAdmin(
 
   // Claim BEFORE the write: a code another product holds must be refused
   // without having half-saved this one (#533).
+  // As stored, not as typed: a value in Persian digits is kept in ASCII ones, and
+  // the claim and the sisters must hold the same.
+  const stored = (values ?? {}) as Record<string, unknown>;
   if (body.data !== undefined) {
     await claimSharedValues(prisma, {
       organizationId: access.organizationId,
       fields: shared,
-      data: body.data,
+      data: stored,
       translationGroupId: existing.translationGroupId,
     });
   }
@@ -619,12 +622,12 @@ export async function updateEntryForAdmin(
       await releaseStaleClaims(prisma, {
         organizationId: access.organizationId,
         fields: shared,
-        data: body.data,
+        data: stored,
         translationGroupId: existing.translationGroupId,
       });
       await mirrorSharedValues(prisma, {
         fields: shared,
-        data: body.data,
+        data: stored,
         translationGroupId: existing.translationGroupId,
         exceptEntryId: updated.id,
         organizationId: access.organizationId,

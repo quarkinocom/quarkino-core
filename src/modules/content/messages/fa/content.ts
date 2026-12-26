@@ -78,6 +78,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.field_option_value_duplicate":
     "دو گزینه مقدار «{value}» را مشترک دارند. دومی هرگز قابل انتخاب نیست و مقدار ذخیره‌شده نمی‌تواند " +
     "بگوید کدام‌یک منظور بوده است.",
+  "content.field_checksum_invalid":
+    "رقم کنترل یکی از {algorithms} است و فقط روی فیلد متنی می‌نشیند.",
   "content.field_range_impossible":
     "کمینه ({min}) از بیشینه ({max}) بزرگ‌تر است، پس هیچ مقداری نمی‌تواند این فیلد را برآورده کند.",
   "content.field_length_range_impossible":

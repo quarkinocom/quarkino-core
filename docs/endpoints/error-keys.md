@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1687 keys.
+1688 keys.
 
 ## kernel (764)
 
@@ -1151,7 +1151,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
-## content (354)
+## content (355)
 
 | Key                                                    | Status   | Code                               |
 | ------------------------------------------------------ | -------- | ---------------------------------- |
@@ -1274,6 +1274,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `content.field_album_access`                           | 422      | `VALIDATION_FAILED`                |
 | `content.field_album_asset_kind`                       | 422      | `VALIDATION_FAILED`                |
 | `content.field_already_attached`                       | 409      | `CONFLICT`                         |
+| `content.field_checksum_invalid`                       | 422      | `VALIDATION_FAILED`                |
 | `content.field_controls_another`                       | 409      | `CONFLICT`                         |
 | `content.field_definitions_are_the_instances`          | 403      | `FORBIDDEN`                        |
 | `content.field_facet_needs_own_options`                | 422      | `VALIDATION_FAILED`                |

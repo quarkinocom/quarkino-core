@@ -371,6 +371,7 @@ export const ERROR_KEYS: readonly string[] = [
   "content.field_album_access",
   "content.field_album_asset_kind",
   "content.field_already_attached",
+  "content.field_checksum_invalid",
   "content.field_controls_another",
   "content.field_definitions_are_the_instances",
   "content.field_facet_needs_own_options",

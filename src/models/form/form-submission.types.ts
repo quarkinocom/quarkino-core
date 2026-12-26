@@ -1,5 +1,6 @@
 import type { FormFieldType, FormSubmissionStatus } from "../../generated/prisma/enums.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
+import type { AssetScanDto } from "../media/media-view.js";
 import type { ActorRef } from "../../services/actor/actor.js";
 
 export interface SubmitFormBody {
@@ -14,6 +15,8 @@ export interface SubmissionFileDTO {
   sizeBytes: number;
   /** Relative to the API; answered to the operator's own session, never a public address. */
   downloadUrl: string;
+  /** What the virus scanner said: the download is a 404 unless it is `CLEAN` or `SKIPPED`. */
+  scan: AssetScanDto;
 }
 
 export interface SubmissionValueDTO {

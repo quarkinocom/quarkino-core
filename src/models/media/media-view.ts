@@ -35,6 +35,21 @@ export interface AssetPosterDto {
 /** An asset with its poster loaded, which is what {@link toAssetDto} needs (#1129). */
 export type AssetWithPoster = Asset & { poster: Asset | null };
 
+export interface AssetScanDto {
+  status: AssetScanStatus;
+  scannedAt: string | null;
+  detail: string | null;
+}
+
+/** What the scanner said of a file, for an operator. */
+export function scanOf(asset: Asset): AssetScanDto {
+  return {
+    status: asset.scanStatus,
+    scannedAt: asset.scannedAt?.toISOString() ?? null,
+    detail: asset.scanDetail,
+  };
+}
+
 export interface AssetDto {
   id: string;
   kind: AssetKind;
@@ -58,7 +73,7 @@ export interface AssetDto {
    * What the virus scanner said of the file (#349), on the admin API only. It is
    * served when `CLEAN` or `SKIPPED` (`services/media/scan/resolution.ts`).
    */
-  scan?: { status: AssetScanStatus; scannedAt: string | null; detail: string | null };
+  scan?: AssetScanDto;
   /**
    * Whether the file is private (#178). A private file is never served at an
    * address: `GET /media/{id}` refuses it, so its `url` and every variant's are
@@ -157,11 +172,7 @@ export function toAssetDto(
     ...(options.admin
       ? {
           folder: asset.folder,
-          scan: {
-            status: asset.scanStatus,
-            scannedAt: asset.scannedAt?.toISOString() ?? null,
-            detail: asset.scanDetail,
-          },
+          scan: scanOf(asset),
         }
       : {}),
     isPrivate,

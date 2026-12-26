@@ -2046,3 +2046,69 @@ describe("a definition's cross-type keys reach storage (#877)", () => {
     expect(await prisma.contentFieldDefinition.count()).toBe(0);
   });
 });
+
+describe("config.checksum of a content text field (#349)", () => {
+  const GOOD = "79927398713";
+  const persian = (digits: string) =>
+    digits.replace(/\d/g, (digit) => String.fromCharCode(0x06f0 + Number(digit)));
+
+  it("🔴 is kept, and asked of an entry's value; it was dropped with a 201", async () => {
+    const { cookie } = await asAdmin(app);
+    const field = await makeField(cookie, {
+      key: "serial",
+      label: "Serial",
+      type: "TEXT",
+      config: { checksum: "luhn", shared: true, unique: true },
+    });
+    const read = await app.inject({
+      method: "GET",
+      url: `/admin/content-fields/${field.id}`,
+      headers: { cookie },
+    });
+    expect(read.json().field.config).toMatchObject({ checksum: "luhn" });
+
+    const { contentType } = await typeWithEntry(field.id, {});
+    const save = (method: "POST" | "PATCH", url: string, serial: string, title: string) =>
+      app.inject({
+        method,
+        url,
+        headers: { cookie },
+        payload: {
+          ...(method === "POST" ? { contentTypeId: contentType.id, title, slug: title } : {}),
+          data: { serial },
+        },
+      });
+    const wrong = await save("POST", "/admin/entries", "79927398710", "wrong");
+    expect(wrong.statusCode, wrong.body).toBe(422);
+    expect(wrong.body).toContain("serial");
+
+    const made = await save("POST", "/admin/entries", "4111111111111111", "one");
+    expect(made.statusCode, made.body).toBe(201);
+    const id = made.json().entry.id as string;
+    // Typed on a Persian keyboard: stored, and claimed, as the same number.
+    const changed = await save("PATCH", `/admin/entries/${id}`, persian(GOOD), "one");
+    expect(changed.statusCode, changed.body).toBe(200);
+    expect((await prisma.entry.findUniqueOrThrow({ where: { id } })).data).toMatchObject({
+      serial: GOOD,
+    });
+    expect((await prisma.entryFieldClaim.findMany()).map((claim) => claim.value)).toEqual([GOOD]);
+    expect((await save("POST", "/admin/entries", GOOD, "two")).statusCode).toBe(409);
+  });
+
+  it("is refused where the type has no such setting, and when it is no algorithm", async () => {
+    const { cookie } = await asAdmin(app);
+    for (const [type, checksum] of [
+      ["RICHTEXT", "luhn"],
+      ["NUMBER", "luhn"],
+      ["TEXT", "crc32"],
+    ] as const) {
+      const res = await post(
+        { cookie },
+        { key: `f_${unique()}`, label: "F", type, config: { checksum } },
+      );
+      expect(res.statusCode, `${type} ${checksum}: ${res.body}`).toBe(422);
+      expectFieldValidationError(res, "config.checksum");
+    }
+    expect(await prisma.contentFieldDefinition.count()).toBe(0);
+  });
+});

@@ -1,5 +1,6 @@
 import type { AssetKind, ContentFieldType } from "../../generated/prisma/enums.js";
 import type { FieldCondition } from "../../services/fields/types.js";
+import type { ChecksumAlgorithm } from "../../utils/check-digit.js";
 import type { FieldComputation } from "../../services/fields/compute.js";
 
 /** A choice for a SELECT/MULTISELECT field. */
@@ -30,6 +31,8 @@ export interface ContentFieldConfig {
   accept?: string[];
   min?: number;
   max?: number;
+  /** TEXT/TEXTAREA only: the check digit the value ends in (`utils/check-digit.ts`). */
+  checksum?: ChecksumAlgorithm;
   /** GALLERY/ALBUM only: which kind of asset it holds (IMAGE|VIDEO|RAW; default IMAGE). */
   assetKind?: AssetKind;
   /** TAXONOMY only: the vocabulary `key` whose terms this field selects. */

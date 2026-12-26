@@ -1,4 +1,7 @@
 import type { ContentFieldType } from "../../generated/prisma/enums.js";
+import { CHECKSUM_ALGORITHMS, isChecksumAlgorithm } from "../../utils/check-digit.js";
+import { toRegistryKey } from "../fields/legacy.js";
+import { getFieldType } from "../fields/registry.js";
 import { isDefinedOptionSource } from "../fields/option-sources.js";
 import type { ContentFieldConfig, SubFieldSpec } from "../../models/content/field.types.js";
 import { ValidationError } from "../../utils/app-error.js";
@@ -15,6 +18,7 @@ import { MAX_ITEM_DEPTH, itemDepthExceeded } from "../fields/capabilities/repeat
  *   REFERENCE          → a refContentTypeKey
  *   GROUP              → at least one sub-field, nesting ≤ 2 levels
  *   IMAGE/NUMBER       → optional accept / min·max
+ *   TEXT/TEXTAREA      → optional checksum
  *   everything else    → no config
  */
 
@@ -267,6 +271,28 @@ function variantOptionFlag(
   return true;
 }
 
+/**
+ * The check digit a value must end in (#349), kept where the registry's type
+ * declares the setting and refused anywhere else, as a profile field's is. It was
+ * dropped with a 201: the author read a rule that nothing asked.
+ */
+function checksumSetting(
+  type: ContentFieldType,
+  config: ContentFieldConfig | null | undefined,
+  path: string,
+): ContentFieldConfig {
+  const checksum: unknown = config?.checksum;
+  if (checksum === undefined || checksum === null) return {};
+  const settings = getFieldType(toRegistryKey(type))?.configSchema?.properties as
+    Record<string, unknown> | undefined;
+  if (!settings || !("checksum" in settings) || !isChecksumAlgorithm(checksum)) {
+    refuse(`${path}.checksum`, "content.field_checksum_invalid", {
+      algorithms: CHECKSUM_ALGORITHMS.join(", "),
+    });
+  }
+  return { checksum };
+}
+
 export function validateFieldConfig(
   type: ContentFieldType,
   config: ContentFieldConfig | null | undefined,
@@ -274,7 +300,10 @@ export function validateFieldConfig(
   /** Where this config sits in the request body, for `details.fields` (#833). */
   path = "config",
 ): ContentFieldConfig | null {
-  const cross = crossTypeKeys(config, depth, path);
+  const cross = {
+    ...crossTypeKeys(config, depth, path),
+    ...checksumSetting(type, config, path),
+  };
   const typed = validateTypeConfig(type, config, depth, path);
   if (Object.keys(cross).length === 0) return typed;
   return { ...(typed ?? {}), ...cross };
@@ -470,7 +499,7 @@ function validateTypeConfig(
       return Object.keys(out).length ? out : null;
     }
     default:
-      // TEXT / TEXTAREA / RICHTEXT / URL / BOOLEAN / DATE — no config.
+      // TEXT / TEXTAREA (but `checksumSetting`) / RICHTEXT / URL / BOOLEAN / DATE — no config.
       return null;
   }
 }
