@@ -156,10 +156,6 @@ const SITES: Record<string, { rule: Rule; why: string }> = {
     rule: "total",
     why: "a page of versions, which ends on `versionNumber` for the same reason the prune does. It was keyed on `listVersions` until #900 moved the bounded read into the helper that also counts it — the pin follows the `take:`, not the exported name",
   },
-  "src/repositories/content/entry-reference.repository.ts::listPublishedReferrers": {
-    rule: "total",
-    why: "already ends on `id`, and a paginated read needs it as much as a prune does — a tie shows one row twice and another never",
-  },
   "src/repositories/geo/division.repository.ts::listDivisionsPage": {
     rule: "not-a-selection",
     why: "F-325 put a translation delete beside it. A page of the place tree for the panel; the order only arranges the page, and the file's delete removes one place by id",

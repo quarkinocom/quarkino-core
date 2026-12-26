@@ -145,7 +145,13 @@ describe("the translation job", () => {
   afterAll(async () => resetDatabase());
 
   const run = async (input: Parameters<typeof job.createTranslationJob>[1] = {}) => {
-    const created = await job.createTranslationJob(sourceId, input, authorId, rootAccess());
+    const created = await job.createTranslationJob(
+      sourceId,
+      input,
+      authorId,
+      rootAccess(),
+      rootAccess(),
+    );
     return job.runTranslationJob(created.id);
   };
 
@@ -196,6 +202,7 @@ describe("the translation job", () => {
         sourceId,
         { targetLocales: ["fa"], force: true },
         userId,
+        rootAccess({ organizationId: shop.id }),
         rootAccess({ organizationId: shop.id }),
       );
       return (await job.runTranslationJob(created.id)).status;
@@ -288,6 +295,7 @@ describe("the translation job", () => {
       { targetLocales: ["fa"] },
       authorId,
       rootAccess(),
+      rootAccess(),
     );
     await job.runTranslationJob(created.id);
 
@@ -314,7 +322,13 @@ describe("the translation job", () => {
     // Naming a locale that already has a sister, without force, is refused
     // before the job is even created — there is nothing to translate into.
     await expect(
-      job.createTranslationJob(sourceId, { targetLocales: ["fa"] }, authorId, rootAccess()),
+      job.createTranslationJob(
+        sourceId,
+        { targetLocales: ["fa"] },
+        authorId,
+        rootAccess(),
+        rootAccess(),
+      ),
     ).rejects.toMatchObject({ messageKey: "translation_job.no_targets" });
     expect(
       (
@@ -383,7 +397,7 @@ describe("the translation job", () => {
   it("refuses a job with nothing to translate into", async () => {
     await run({ targetLocales: ["fa"] });
     await expect(
-      job.createTranslationJob(sourceId, {}, authorId, rootAccess()),
+      job.createTranslationJob(sourceId, {}, authorId, rootAccess(), rootAccess()),
     ).rejects.toMatchObject({
       messageKey: "translation_job.no_targets",
     });
@@ -406,6 +420,7 @@ describe("the translation job", () => {
       { targetLocales: ["fa"] },
       authorId,
       rootAccess(),
+      rootAccess(),
     );
     await setFeature("content_automation", false, { id: "system" });
     const outcome = await job.runTranslationJob(created.id);
@@ -419,6 +434,7 @@ describe("the translation job", () => {
       sourceId,
       { targetLocales: ["fa"] },
       authorId,
+      rootAccess(),
       rootAccess(),
     );
     expect(mockQueues.contentTranslationQueue.add).toHaveBeenCalledWith("translate", {

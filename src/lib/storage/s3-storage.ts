@@ -527,8 +527,18 @@ export function setStorageWriteJournal(journal: StorageWriteJournal | null): voi
   writeJournal = journal;
 }
 
+/** Removes what a migration left of an object deleted at a location (#339); the storage service's. */
+export type StorageCopyRemover = (location: string, key: string) => Promise<void>;
+let copyRemover: StorageCopyRemover | null = null;
+
+/** Register the remover of left copies (the runtime service does, in the API and the worker). */
+export function setStorageCopyRemover(remover: StorageCopyRemover | null): void {
+  copyRemover = remover;
+}
+
 /**
- * A location's storage whose every write is journaled first (#178).
+ * A location's storage whose every write is journaled first (#178), and whose
+ * every delete reaches the copies a migration left elsewhere (#339).
  *
  * The key is decided here, before the bytes move: `put` derives the same
  * content-addressed key the drivers do, and passes it down explicitly. Then the
@@ -551,7 +561,10 @@ export function journaled(location: string, storage: MediaStorage): MediaStorage
     },
     getObject: (key) => storage.getObject(key),
     headObject: (key) => storage.headObject(key),
-    delete: (key) => storage.delete(key),
+    async delete(key) {
+      await storage.delete(key);
+      await copyRemover?.(location, key);
+    },
     publicUrl: (key) => storage.publicUrl(key),
     createUploadGrant: (input) => storage.createUploadGrant(input),
   };

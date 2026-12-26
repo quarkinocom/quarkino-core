@@ -78,7 +78,7 @@ provider in the request. **Can it be taken back.** What was sent was sent.
 
 1. They choose the second, change a word, "Use" → `POST /admin/assist/actions/{action}/accept`
    `{entryId, value, usageId, suggestion}` (`suggestion` is the untouched original) → 200
-   `{entryId, fieldPath}`.
+   `{entryId, fieldPath, unpublished}`.
 2. The editor's field shows the new value with a mark "machine-assisted".
 
 **Result.** Written through the same validation as typing; for `propose_seo` into the two search
@@ -88,20 +88,21 @@ digest of what was produced; audit `AssistAccepted`.
 
 **If, and else.**
 
-| What is different                              | Answer                                                       | What they see                    | What next                                                               |
-| ---------------------------------------------- | ------------------------------------------------------------ | -------------------------------- | ----------------------------------------------------------------------- |
-| The type has no such field                     | 422 `validation.failed`, `field.unknown_key`                 | It cannot be used                | **Dead end** after a paid call: the action list is not filtered by type |
-| Too long, or against a rule                    | 422 `validation.failed`                                      | On the field                     | Shorten it                                                              |
-| Another required field of the entry is invalid | 422 for that field                                           | An unrelated error               | Repair the entry first                                                  |
-| The editor had unsaved changes                 | 200 on the saved entry                                       | Their next save may overwrite it | Save before                                                             |
-| A term that does not exist                     | 400 `assist.suggested_term_unknown` naming it                | Nothing assigned                 | Remove it from the text                                                 |
-| A term of a taxonomy not for this type         | 400 `term.taxonomy_not_applicable`                           | —                                | —                                                                       |
-| "No alt text needed" (an empty answer)         | 200 for the two alt-text actions, the field is written empty | "Decorative" is kept             | Fixed (F-314)                                                           |
-| An empty `value` for any other action          | 422 on `value`, `assist.value_required`                      | Nothing written                  | —                                                                       |
-| A `suggestion` that was never produced         | 200                                                          | —                                | The verdict stays unknown                                               |
-| Another organisation's entry                   | 404 `entry.not_found`                                        | —                                | —                                                                       |
-| Pressed twice                                  | 200, 200                                                     | —                                | —                                                                       |
-| The entry is published                         | 200, and the site shows it                                   | Public at once                   | Found 3 (F-187)                                                         |
+| What is different                                | Answer                                                                    | What they see                      | What next                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------- |
+| The type has no such field                       | 422 `validation.failed`, `field.unknown_key`                              | It cannot be used                  | **Dead end** after a paid call: the action list is not filtered by type |
+| Too long, or against a rule                      | 422 `validation.failed`                                                   | On the field                       | Shorten it                                                              |
+| Another required field of the entry is invalid   | 422 for that field                                                        | An unrelated error                 | Repair the entry first                                                  |
+| The editor had unsaved changes                   | 200 on the saved entry                                                    | Their next save may overwrite it   | Save before                                                             |
+| A term that does not exist                       | 400 `assist.suggested_term_unknown` naming it                             | Nothing assigned                   | Remove it from the text                                                 |
+| A term of a taxonomy not for this type           | 400 `term.taxonomy_not_applicable`                                        | —                                  | —                                                                       |
+| "No alt text needed" (an empty answer)           | 200 for the two alt-text actions, the field is written empty              | "Decorative" is kept               | Fixed (F-314)                                                           |
+| An empty `value` for any other action            | 422 on `value`, `assist.value_required`                                   | Nothing written                    | —                                                                       |
+| A `suggestion` that was never produced           | 200                                                                       | —                                  | The verdict stays unknown                                               |
+| Another organisation's entry                     | 404 `entry.not_found`                                                     | —                                  | —                                                                       |
+| The entry is published, and they may not publish | 403 `assist.published_needs_publish`                                      | Nothing written; the page stays up | Ask somebody who may publish, or type it by hand                        |
+| Pressed twice                                    | 200, 200                                                                  | —                                  | —                                                                       |
+| The entry is published                           | 200, `unpublished: true`: it is a draft now, with the answer in it (#258) | The page is off the site           | [Review](translation-review.md) it, then publish it                     |
 
 **What else changes.** Everything an entry's save changes (06-editorial): history, pages, references;
 the mark that keeps a draft from being published until
@@ -166,7 +167,14 @@ The operator lists the vendors (`GET /admin/automation/providers`): each row nam
 
 1. **Fixed (F-226):** providers are configured through `GET/POST/PATCH/DELETE` in `src/routes/admin/automation-providers.routes.ts`, which call `provider-config.service.ts`.
 2. **Fixed (F-313):** the error handler turns a `ProviderError` into 502 `BAD_GATEWAY` with the key `automation.provider_failed` and `details.errorClass`, never the vendor's words (`src/plugins/errorHandler.plugin.ts`).
-3. **Found (F-187), partly fixed:** a forced translation now demotes a published sister ([translating records](translating-records.md)), but accepting an assist answer still writes to a published entry and the text is public, unreviewed (`applyAccepted`, `src/services/assist/assist.service.ts:412-488`; the public read serves the same row, `src/repositories/content/entry.repository.ts:188`, and the save rebuilds its pages); "Nothing here publishes" holds for drafts.
+3. **Fixed (F-187, #258):** accepting an answer on a published entry takes it back to a draft in the same
+   write (`offline` of `updateEntryForAdmin`, src/services/content/entry-admin.service.ts), as a forced
+   translation does ([translating records](translating-records.md)). The page is offline from then until a
+   person approves it in the review queue and publishes it: the answer's `unpublished` says so, and a panel should say it before the press. It asks for `content.*.publish`, as
+   unpublishing does, so nobody who only describes pictures can take a page down. To
+   decide later: a pending version beside the live one, as
+   [Drupal's content moderation](https://classic.drupal.org/docs/8/core/modules/content-moderation/overview)
+   keeps: the page would stay up while the answer waits. This product has no such version, so the page goes.
 4. **Fixed (F-190):** `suggest_terms` is given `candidateTerms`, the names of the terms of every active
    taxonomy that applies to the entry's type (at most 200), beside the `terms` it already has, and
    accepting ADDS the named terms to the assignment instead of replacing it. Still true: names are

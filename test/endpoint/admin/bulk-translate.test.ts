@@ -1247,6 +1247,56 @@ describe("POST /admin/i18n/bulk-translate/ and /admin/entries/{id}/translate —
     expect(await sideEffectCounts()).toMatchObject({ runs: 0, jobs: 0, queued: 0 });
   });
 
+  it("🔒 a published sister is rewritten only by somebody who may take a page down (#258)", async () => {
+    const admin = await asAdmin(app);
+    await seedLocales();
+    await seedProvider();
+    const content = await seedContent(admin.id);
+    await giveSister(content, content.groupA, "coat");
+    const live = await prisma.entry.updateManyAndReturn({
+      where: { translationGroupId: content.groupA, locale: "fa" },
+      data: { status: "PUBLISHED", publishedAt: new Date() },
+    });
+    // The author tier: may make and edit, may not publish.
+    const translator = await asAdminWithCapability(app, ["content:author"]);
+    const force = { targetLocales: ["fa"], force: true };
+
+    const single = await post(
+      `/admin/entries/${content.entryA}/translate`,
+      translator.cookie,
+      force,
+    );
+    expect(expectError(single, 403, "FORBIDDEN").key).toBe(
+      "translation_job.published_needs_publish",
+    );
+    expect(await prisma.translationJob.count()).toBe(0);
+
+    // In a selection that page is left out, with its reason, and the rest goes on.
+    const both = { entryIds: [content.entryA, content.entryB], ...force };
+    const skipped = [{ entryId: content.entryA, reason: "published_needs_publish" }];
+    const quote = await post(ESTIMATE_URL, translator.cookie, both);
+    expect(quote.json()).toMatchObject({ translatable: 1, skipped });
+    const started = await post(START_URL, translator.cookie, both);
+    expect(started.statusCode, started.body).toBe(202);
+    expect(started.json()).toMatchObject({ jobs: 1, estimate: { skipped } });
+    expect((await prisma.entry.findUniqueOrThrow({ where: { id: live[0]!.id } })).status).toBe(
+      "PUBLISHED",
+    );
+
+    // A draft sister is theirs to rewrite, and a publisher may rewrite the live one.
+    await prisma.entry.update({ where: { id: live[0]!.id }, data: { status: "DRAFT" } });
+    const draft = await post(
+      `/admin/entries/${content.entryA}/translate`,
+      translator.cookie,
+      force,
+    );
+    expect(draft.statusCode, draft.body).toBe(202);
+    await prisma.translationJob.deleteMany();
+    await prisma.entry.update({ where: { id: live[0]!.id }, data: { status: "PUBLISHED" } });
+    const publisher = await post(`/admin/entries/${content.entryA}/translate`, admin.cookie, force);
+    expect(publisher.statusCode, publisher.body).toBe(202);
+  });
+
   it("🔴 F-334: a run needing more calls than the operator has left is refused 422, naming both numbers, and creates nothing", async () => {
     const admin = await asAdmin(app);
     await seedLocales();

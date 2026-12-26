@@ -125,7 +125,12 @@ export const assistAcceptResponseSchema = {
   properties: {
     accepted: {
       type: "object",
-      properties: { entryId: { type: "string" }, fieldPath: { type: "string" } },
+      properties: {
+        entryId: { type: "string" },
+        fieldPath: { type: "string" },
+        // The entry was on the site and is a draft now (#258), until a person publishes it.
+        unpublished: { type: "boolean" },
+      },
     },
   },
 } as const;

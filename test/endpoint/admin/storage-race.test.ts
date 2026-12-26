@@ -36,7 +36,7 @@ const { resetMediaStorage, journaled } = await import("../../../src/lib/storage/
 const { seedStorageConfig } =
   await import("../../../src/repositories/storage/storage-config.repository.js");
 const migration = await import("../../../src/services/storage/storage-migration.service.js");
-const { setBetweenStoreAndRecordForTests } =
+const { deleteMedia, setBetweenStoreAndRecordForTests } =
   await import("../../../src/services/media/media.service.js");
 const sharp = (await import("sharp")).default;
 
@@ -59,6 +59,8 @@ const sharp = (await import("sharp")).default;
  *       row has left; a write still in its grace is not touched.
  *   W4. 🔴 the source copy of a file deleted after its row moved is removed by
  *       the source clearing; it was kept for ever.
+ *   W6. 🔴 a file erased after its row moved leaves no copy at the source,
+ *       whether or not anybody ever clears it (#339).
  *   W5. 🔴 an upload that reuses an object a deleter removed writes it again.
  */
 
@@ -169,6 +171,11 @@ async function askToClearTheSource(cookie: string, id: string) {
   });
   expect(res.statusCode, res.body).toBe(202);
 }
+
+const itemStatuses = async (migrationId: string, key: string) =>
+  (await prisma.storageMigrationItem.findMany({ where: { migrationId, key } })).map(
+    (item) => item.status,
+  );
 
 let sequence = 0;
 /** An image row at a location, its objects stored there. */
@@ -402,6 +409,88 @@ describe("POST /admin/storage/migrations/{id}/delete-source — W4, a file delet
     await askToClearTheSource(admin.cookie, run.id);
     await migration.runSourceDeletion(run.id);
     expect(store("alpha").objects.has(image.storageKey)).toBe(true);
+  });
+});
+
+describe("DELETE /admin/media/{id} — W6, a file erased while its library is between two locations (#339)", () => {
+  const gone = (asset: Parameters<typeof keysOf>[0]) =>
+    ["alpha", "beta"].flatMap((name) =>
+      keysOf(asset)
+        .filter((key) => store(name).objects.has(key))
+        .map((key) => `${name}: ${key}`),
+    );
+
+  it("🔴 is at neither location, with nobody asking for the source to be cleared", async () => {
+    const admin = await asAdmin(app);
+    const image = await anImage("alpha");
+    const twin = await anImage("alpha");
+    const run = await migrateAlphaToBeta(admin.cookie);
+    expect(gone(image), "a move leaves the source's copy").toHaveLength(2);
+
+    await deleteMedia(image.id, undefined, { cause: "erasure" });
+    expect(gone(image)).toEqual([]);
+    // Its manifest says so, and the other file's source copy is not touched.
+    expect(await itemStatuses(run.id, image.storageKey)).toEqual(["SOURCE_DELETED"]);
+    expect(gone(twin)).toHaveLength(2);
+
+    await askToClearTheSource(admin.cookie, run.id);
+    await migration.runSourceDeletion(run.id);
+    expect(gone(twin)).toEqual([`beta: ${twin.storageKey}`]);
+  });
+
+  it("🔴 nor at the first location of two moves in a row", async () => {
+    const admin = await asAdmin(app);
+    target("gamma");
+    const image = await anImage("alpha");
+    await migrateAlphaToBeta(admin.cookie);
+    const second = await app.inject({
+      method: "POST",
+      url: `${BASE}/migrations`,
+      headers: { cookie: admin.cookie },
+      payload: { source: "beta", target: "gamma" },
+    });
+    await migration.runMigration(second.json().migration.id);
+    await deleteMedia(image.id, undefined, { cause: "erasure" });
+    for (const name of ["alpha", "beta", "gamma"]) {
+      expect(store(name).objects.has(image.storageKey), name).toBe(false);
+    }
+  });
+
+  it("keeps the source's copy while a row there still names it", async () => {
+    const admin = await asAdmin(app);
+    const image = await anImage("alpha");
+    await migrateAlphaToBeta(admin.cookie);
+    // The same bytes uploaded to the source again: a row of its own, one object.
+    await prisma.asset.create({
+      data: {
+        kind: "IMAGE",
+        storageKey: image.storageKey,
+        mimeType: "image/png",
+        sizeBytes: 10,
+        originalName: "b.png",
+        checksum: image.checksum,
+        storageTarget: "alpha",
+        variants: {},
+      },
+    });
+    await deleteMedia(image.id, undefined, { cause: "erasure" });
+    expect(gone(image)).toEqual([`alpha: ${image.storageKey}`]);
+  });
+
+  it("a source that cannot be reached does not fail the erasure, and its clearing still takes the copy", async () => {
+    const admin = await asAdmin(app);
+    const image = await anImage("alpha");
+    const run = await migrateAlphaToBeta(admin.cookie);
+    const alpha = store("alpha");
+    const remove = alpha.delete;
+    alpha.delete = () => Promise.reject(new Error("unreachable"));
+    await deleteMedia(image.id, undefined, { cause: "erasure" });
+    alpha.delete = remove;
+    expect(gone(image)).toEqual([`alpha: ${image.storageKey}`]);
+    expect(await itemStatuses(run.id, image.storageKey)).toEqual(["COPIED"]);
+    await askToClearTheSource(admin.cookie, run.id);
+    await migration.runSourceDeletion(run.id);
+    expect(gone(image)).toEqual([]);
   });
 });
 

@@ -9,9 +9,11 @@ import {
 import { whereForOrg } from "../authz/scope.js";
 import { systemAccessFor } from "../authz/admin-access.js";
 import type { AdminAccess } from "../authz/admin-access.js";
+import { permissionGranted } from "../authz/catalog.js";
+import { permissionsOverOrganization } from "../organization/organization-grants.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import { resolveFields } from "./entry-mappers.js";
-import { unpublishEntryForAdmin, updateEntryForAdmin } from "./entry-admin.service.js";
+import { updateEntryForAdmin } from "./entry-admin.service.js";
 import { createTranslation } from "./entry-translation.service.js";
 import { assertEnabledLocale, getEnabledLocales } from "../i18n/locale-settings.js";
 import {
@@ -29,7 +31,12 @@ import {
   type ProviderErrorClass,
   type TranslateBatchResult,
 } from "../automation/providers/types.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from "../../utils/app-error.js";
 import { getTranslationProvider } from "../automation/providers/registry.js";
 import { logger } from "../../lib/logger.js";
 import { notify } from "../notifications/notify.js";
@@ -158,6 +165,38 @@ export async function resolveTargets(
 }
 
 /**
+ * 🔒 Whether rewriting these sisters would take a page off the site that the caller
+ * may not unpublish (#258). A forced run sends a published sister back to a draft,
+ * so it asks what unpublishing asks; the route's own right, `content.*.create`,
+ * does not put the page back.
+ */
+export async function takesDownBeyond(
+  translationGroupId: string,
+  locales: readonly string[],
+  publish: AdminAccess | null,
+): Promise<boolean> {
+  for (const locale of locales) {
+    const sister = await findSisterInLocale(translationGroupId, locale);
+    if (sister?.status !== "PUBLISHED") continue;
+    if (!publish || !(await findEntryInOrganization(sister.id, publish))) return true;
+  }
+  return false;
+}
+
+/**
+ * The same question when the job runs: the sister may have been published, or the
+ * right taken away, since it was asked for. A run nobody asked for is the
+ * instance's own. Asked before the provider is, so a refusal costs nothing.
+ */
+async function mayTakeDown(actorId: string | null, organizationId: string): Promise<boolean> {
+  if (!actorId) return true;
+  return permissionGranted(
+    await permissionsOverOrganization(actorId, organizationId),
+    "content.*.publish",
+  );
+}
+
+/**
  * Ask for a translation: record the run, then queue it.
  *
  * The ROW is written before the queue entry, so a crash between the two leaves
@@ -169,8 +208,10 @@ export async function requestTranslation(
   input: TranslateEntryInput,
   actorId: string | null,
   access: AdminAccess,
+  /** The caller's reach for `content.*.publish`, or null when they do not hold it. */
+  publish: AdminAccess | null,
 ): Promise<{ id: string }> {
-  const job = await createTranslationJob(entryId, input, actorId, access);
+  const job = await createTranslationJob(entryId, input, actorId, access, publish);
   await contentTranslationQueue.add("translate", { jobId: job.id });
   return job;
 }
@@ -189,6 +230,8 @@ export async function createTranslationJob(
    * counting THEIR characters.
    */
   access: AdminAccess,
+  /** The caller's reach for `content.*.publish`, or null when they do not hold it. */
+  publish: AdminAccess | null,
   /** The bulk run this job belongs to (M61 T61.6), if any. */
   bulkRunId?: string,
 ): Promise<{ id: string }> {
@@ -231,6 +274,10 @@ export async function createTranslationJob(
     onlyFields = [...stale].sort();
   } else if (locales.length === 0) {
     throw new BadRequestError({ messageKey: "translation_job.no_targets" });
+  }
+
+  if (await takesDownBeyond(entry.translationGroupId, targets, publish)) {
+    throw new ForbiddenError({ messageKey: "translation_job.published_needs_publish" });
   }
 
   // F-334: one call per target language. A bulk run was checked as a whole
@@ -625,6 +672,16 @@ async function translateOneSister(args: {
       usageUnits: 0,
     };
   }
+  if (
+    existing?.status === "PUBLISHED" &&
+    !(await mayTakeDown(args.actorId, entry.organizationId))
+  ) {
+    return {
+      written: false,
+      results: [{ locale, path: "*", ok: false, errorClass: "published_needs_publish" }],
+      usageUnits: 0,
+    };
+  }
   if (args.collected.length === 0) {
     return {
       written: false,
@@ -746,14 +803,13 @@ async function translateOneSister(args: {
     { data: translated },
     args.actorId,
     systemAccessFor(entry.organizationId),
+    // 🔴 F-187. A forced run rewrites a sister that may be LIVE, and machine text
+    // must not be on a published page unreviewed and unlisted: the review queue
+    // is "a draft with a machine field", so the page goes back to a draft, where a
+    // person reads it beside its source and publishes it. In the write itself
+    // (#258), so the text is on no live row in between.
+    { offline: true },
   );
-  // 🔴 F-187. A forced run rewrites a sister that may be LIVE, and machine text
-  // must not stay on a published page unreviewed and unlisted: the review queue
-  // is "a draft with a machine field", so the page goes back to a draft, where a
-  // person reads it beside its source and publishes it.
-  if (existing?.status === "PUBLISHED") {
-    await unpublishEntryForAdmin(sisterId, systemAccessFor(entry.organizationId), args.actorId);
-  }
 
   // The marker, PER FIELD (D45.3), with the SOURCE REVISION it was made from —
   // which is the field that makes staleness detectable at all (T45.2e). Marked

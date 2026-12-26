@@ -135,7 +135,6 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.operatorId": "شناسه اپراتور",
   "notification.variable.orderNumber": "شماره سفارش",
   "notification.variable.organizationName": "نام سازمان",
-  "notification.variable.originalName": "نام فایل",
   "notification.variable.panel": "پنل",
   "notification.variable.payer": "پرداخت‌کننده",
   "notification.variable.percent": "درصد",

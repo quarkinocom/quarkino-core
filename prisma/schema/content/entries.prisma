@@ -263,6 +263,13 @@ model Entry {
   /// stale is a disclosure.
   requiresEntitlement String? @map("requires_entitlement")
 
+  /// The early-access window as the document writes it, or null (#336).
+  ///
+  /// NOT written by anything, and generated for the reasons above: every public
+  /// list asks whether the window has opened. The text, not a date: it is free,
+  /// and `readableEntrySql` reads it as `isVisible` does.
+  earlyAccessUntil String? @map("early_access_until")
+
   /// Where this entry was copied from, and by whom (M45 T45.1d).
   ///
   /// RECORDED VALUES, not foreign keys, and that is the decision: the origin is

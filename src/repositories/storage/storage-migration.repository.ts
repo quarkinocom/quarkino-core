@@ -305,6 +305,36 @@ export async function deletableKeys(migrationId: string): Promise<string[]> {
   return rows.map((row) => row.key);
 }
 
+/** The migrations that left a copy of this key at their source, and that source (#339). */
+export async function migrationsWithSourceCopy(
+  key: string,
+): Promise<{ id: string; source: string }[]> {
+  const rows = await prisma.storageMigrationItem.findMany({
+    where: { key, status: { in: ["COPIED", "PRESENT"] } },
+    select: { migration: { select: { id: true, source: true } } },
+    distinct: ["migrationId"],
+    orderBy: { migrationId: "asc" },
+  });
+  return rows.map((row) => row.migration);
+}
+
+/** Whether a migration that is queued, running or clearing its source names this location (#339). */
+export async function migrationInFlightNames(location: string): Promise<boolean> {
+  const row = await prisma.storageMigration.findFirst({
+    where: {
+      OR: [{ source: location }, { target: location }],
+      AND: {
+        OR: [
+          { status: { in: ["QUEUED", "RUNNING"] } },
+          { sourceDeleteRequestedAt: { not: null }, sourceDeletedAt: null },
+        ],
+      },
+    },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
 /** Source clearings asked for and not finished: one waiting for writes in flight is run again (#178). */
 export async function findPendingSourceDeletions(): Promise<string[]> {
   const rows = await prisma.storageMigration.findMany({

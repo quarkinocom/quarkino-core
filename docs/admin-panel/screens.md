@@ -127,7 +127,10 @@ Assist (suggestions) is experimental and needs a model vendor. **Model vendors**
 only once every credential its adapter declares is present. `GET /admin/automation/suggestion-quality`
 shows, per action, calls, answers kept, edited, discarded and ignored, and the spend per kept answer. A
 vendor that fails answers 502 `automation.provider_failed` (`details.errorClass`, never the vendor's
-words): show it as "the service did not answer", and keep what was typed.
+words): show it as "the service did not answer", and keep what was typed. Accepting an answer on a
+**published** entry takes the page off the site until a person approves it in the review queue and publishes it (`accepted.unpublished`,
+#258): say so before the press, and show the entry as a draft after it. Without `content.*.publish` it is 403
+`assist.published_needs_publish` there: offer the text to copy instead.
 
 ## Phase 3: Dashboard
 
@@ -353,7 +356,8 @@ fingerprint). Send `revision` with a change. A location that holds objects keeps
 bucket and cannot be removed: say so before the operator types. A key id and its secret are sent
 together (400 `storage.credentials_pair`); a location that receives private files cannot be declared
 publicly readable (409 `storage.location_receives_private_files`); removing one that is the active,
-private, fallback or mirror location or a rule's target is 409 `storage.location_in_use` (`by` names
+private, fallback or mirror location or a rule's target, or one a migration that is not over names (its
+bucket, endpoint and public flag are held then too), is 409 `storage.location_in_use` (`by` names
 which), and one rows still name 409 `storage.location_holds_objects`. **Test** answers which of write,
 look up and delete failed; show `put.error` etc. as the store said it. **Private location** takes a
 private location or null (follow the active one); a public one, or null while the active one is public,
@@ -379,7 +383,7 @@ history, newest first, by cursor. Poll `GET /admin/storage/migrations/{id}` whil
 - objects and bytes copied (`bytesCopied` is a decimal string).
 
 A migration that failed on a row did not activate. One that activated and then failed or was cancelled
-in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** stops between rows (409
+in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** ends a queued one at once and stops a running one between rows (409
 `storage.migration_not_running` once it ended). **Remove the source's copies** (`storage.destroy`)
 appears on a migration that ended (`COMPLETED`, `FAILED` or `CANCELLED`), was not a dry run and has no
 `sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` (whose message names the
@@ -756,7 +760,9 @@ left or the plan has none), experimental.
 4. terms, specs, prices;
 5. blocks, rows and layout;
 6. versions with rollback, incoming references before a delete, a preview token;
-7. translations: link, coverage, machine translate.
+7. translations: link, coverage, machine translate. `force` or `staleOnly` over a **published** version
+   takes it off the site and needs `content.*.publish` (403 `translation_job.published_needs_publish`,
+   #258): say so before the press.
 
 `effective` shows the inherited result. Pricing and specs appear only where the type has them, and specs
 only where the `specs` feature is on (404 otherwise). Send the entry's `version`, and the sheet's for
@@ -796,7 +802,9 @@ its `format`.
 ### `collections`
 
 **Nav** `content.collections`. Hand-ordered sets of entries, terms and people. An item's `name` is null when
-the member is gone or is not this operator's to read: show its type and id then.
+the member is gone or is not this operator's to read: show its type and id then. `visible: false` marks a
+member a guest does not see on the shelf: a draft, one for members or a role, or one still in early access
+(#336). Say "not shown to everybody", not "unpublished".
 
 ### `translation`
 

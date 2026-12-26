@@ -1,5 +1,6 @@
 import { defineDecoratable } from "../../../services/decoration/define.js";
 import { defineStrategySlot } from "../../../services/strategies/define.js";
+import type { EntryReaderGate } from "./readers.js";
 
 /**
  * Search, as a module may answer it or wrap it (M76 T76.6). Part of content's
@@ -17,11 +18,15 @@ export interface SearchQuery {
   readonly skip: number;
   readonly take: number;
   /**
-   * 🔒 The entitlement keys the reader holds. An entry that requires a key not
-   * among them is neither returned nor counted in `total`: search is one of the
-   * two places gated content leaks (M48 T48.2b).
+   * 🔒 Who is searching. An entry their gate refuses is neither returned nor
+   * counted in `total`: search is one of the two places gated content leaks
+   * (M48 T48.2b). `sql(alias)` is the gate for an engine that reads this
+   * database, `allows(entry)` for one that has the entry in hand, and
+   * `heldFrom(organizationId)` what they hold there, for one that keeps an index
+   * of its own: a membership of one shop opens nothing of another's, and an
+   * entry has dates as well as a key (#336).
    */
-  readonly entitlementKeys: readonly string[];
+  readonly reader: EntryReaderGate;
   /** 🔒 Only this organisation's entries, or the whole instance when null (#1106). */
   readonly storefront: string | null;
 }

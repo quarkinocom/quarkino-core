@@ -59,6 +59,7 @@ describe("bulk translation", () => {
     organizationId: ROOT_ORGANIZATION_ID,
     // An operator who sees everything — visibility narrowing has its own tests.
     viewer: { kind: "admin", roleIds: [], capabilities: new Set(["instance:manage"]) } as Viewer,
+    publish: rootAccess(),
   };
 
   beforeEach(async () => {

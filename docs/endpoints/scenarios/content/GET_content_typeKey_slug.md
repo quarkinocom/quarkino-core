@@ -70,6 +70,7 @@ absent from `data`, the same rule the list applies. Proved in
 | S9  | 🔴 the Persian entry at its own slug                         | 200, `Content-Language: fa`, Persian field values — AC 1                                              | happy    |
 | S10 | 🔴 `Accept-Language: fa`, then an unknown locale             | the header negotiates; the unknown locale degrades to a 200 in `en` — AC 1                            | locale   |
 | S11 | 🔒 an entry carrying a field with a `readPermission` (F-053) | 200; the field is absent from `data`                                                                  | pii      |
+| S12 | 🔒 sisters in early access and behind an entitlement (#336)  | `availableLocales`, on the page and in the 404, names only those the reader may open                  | pii      |
 
 **Not applicable:** `validation` (a type key and a slug; an unmatched one is a 404 rather than a
 malformed input), `round-trip` (read-only), `unauth` and `forbidden` (public — an entitlement gate

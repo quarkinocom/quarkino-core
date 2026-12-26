@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { composeFirstParty } from "../helpers/composition.js";
+import { giveSystemRole } from "../helpers/actors.js";
 
 const mockQueues = vi.hoisted(() => ({
   transactionalEmailQueue: { add: vi.fn() },
@@ -97,6 +98,8 @@ describe("the translation job — what a run must not leave behind or buy twice 
 
     const author = await prisma.user.create({ data: { email: "ed@example.test", role: "ADMIN" } });
     authorId = author.id;
+    // Who asked is asked again when the job runs: may they take a page down (#258)?
+    await giveSystemRole(author.id, "super_admin");
     const type = await createContentType({ key: "piece", name: "Piece", kind: "COLLECTION" });
     typeId = type.id;
     const headline = await createContentField({
@@ -133,7 +136,13 @@ describe("the translation job — what a run must not leave behind or buy twice 
   afterAll(async () => resetDatabase());
 
   const run = async (input: Parameters<typeof job.createTranslationJob>[1] = {}) => {
-    const created = await job.createTranslationJob(sourceId, input, authorId, rootAccess());
+    const created = await job.createTranslationJob(
+      sourceId,
+      input,
+      authorId,
+      rootAccess(),
+      rootAccess(),
+    );
     return job.runTranslationJob(created.id);
   };
 
@@ -186,6 +195,77 @@ describe("the translation job — what a run must not leave behind or buy twice 
     );
   });
 
+  it("🔴 #258: the machine's text is never on the live row, not for the length of one call", async () => {
+    await run({ targetLocales: ["fa"] });
+    const first = await sister();
+    await prisma.entry.update({
+      where: { id: first.id },
+      data: { status: "PUBLISHED", publishedAt: new Date() },
+    });
+    await editSource("A new coat");
+    // The database says what each statement left on the row, in the order they ran.
+    await prisma.$executeRawUnsafe(
+      `CREATE TABLE sister_states (n serial, status text, headline text)`,
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE FUNCTION note_sister() RETURNS trigger LANGUAGE plpgsql AS $$
+       BEGIN INSERT INTO sister_states (status, headline) VALUES (NEW.status::text, NEW.data ->> 'headline'); RETURN NULL; END $$`,
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER note_sister AFTER UPDATE ON entries FOR EACH ROW WHEN (NEW.id = '${first.id}') EXECUTE FUNCTION note_sister()`,
+    );
+    try {
+      expect((await run({ targetLocales: ["fa"], force: true })).status).toBe("COMPLETED");
+      const states = await prisma.$queryRawUnsafe<{ status: string; headline: string }[]>(
+        `SELECT status, headline FROM sister_states ORDER BY n`,
+      );
+      expect(states.map((state) => state.headline)).toContain("fa:A new coat");
+      expect(states).not.toContainEqual({ status: "PUBLISHED", headline: "fa:A new coat" });
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP TRIGGER note_sister ON entries`);
+      await prisma.$executeRawUnsafe(`DROP FUNCTION note_sister()`);
+      await prisma.$executeRawUnsafe(`DROP TABLE sister_states`);
+    }
+  });
+
+  it("🔒 #258: a page published after the job was asked for is left alone when the asker may not publish", async () => {
+    await run({ targetLocales: ["fa"] });
+    const first = await sister();
+    const role = await prisma.role.create({
+      data: {
+        key: "translator",
+        name: "Translator",
+        capabilities: { create: { capability: "content:author" } },
+      },
+    });
+    const translator = await prisma.user.create({
+      data: {
+        email: "translator@example.test",
+        role: "ADMIN",
+        roleAssignments: { create: { roleId: role.id } },
+      },
+    });
+    const asked = await job.createTranslationJob(
+      sourceId,
+      { targetLocales: ["fa"], force: true },
+      translator.id,
+      rootAccess(),
+      null,
+    );
+    await prisma.entry.update({
+      where: { id: first.id },
+      data: { status: "PUBLISHED", publishedAt: new Date() },
+    });
+    fake.attempts = 0;
+    const outcome = await job.runTranslationJob(asked.id);
+    expect(outcome.status).toBe("FAILED");
+    expect(outcome.results).toEqual([
+      { locale: "fa", path: "*", ok: false, errorClass: "published_needs_publish" },
+    ]);
+    expect(fake.attempts, "refused before the vendor is paid").toBe(0);
+    expect((await sister()).status).toBe("PUBLISHED");
+  });
+
   it("F-187: a sister that is already a draft stays one, and a new sister is a draft", async () => {
     await run({ targetLocales: ["fa"] });
     expect((await sister()).status).toBe("DRAFT");
@@ -199,6 +279,7 @@ describe("the translation job — what a run must not leave behind or buy twice 
       sourceId,
       { targetLocales: ["fa"] },
       authorId,
+      rootAccess(),
       rootAccess(),
     );
 
@@ -258,7 +339,13 @@ describe("the translation job — what a run must not leave behind or buy twice 
 
   it("🔴 F-189: two starts of one selection at once make one job, and the other is told why", async () => {
     const start = () =>
-      job.createTranslationJob(sourceId, { targetLocales: ["fa"] }, authorId, rootAccess());
+      job.createTranslationJob(
+        sourceId,
+        { targetLocales: ["fa"] },
+        authorId,
+        rootAccess(),
+        rootAccess(),
+      );
 
     const results = await Promise.allSettled([start(), start()]);
 
@@ -277,9 +364,16 @@ describe("the translation job — what a run must not leave behind or buy twice 
       { targetLocales: ["fa"] },
       authorId,
       rootAccess(),
+      rootAccess(),
     );
     await expect(
-      job.createTranslationJob(sourceId, { targetLocales: ["fa"] }, authorId, rootAccess()),
+      job.createTranslationJob(
+        sourceId,
+        { targetLocales: ["fa"] },
+        authorId,
+        rootAccess(),
+        rootAccess(),
+      ),
     ).rejects.toMatchObject({ messageKey: "translation_job.already_active" });
 
     await job.runTranslationJob(first.id);
@@ -289,6 +383,7 @@ describe("the translation job — what a run must not leave behind or buy twice 
         sourceId,
         { targetLocales: ["fa"], force: true },
         authorId,
+        rootAccess(),
         rootAccess(),
       ),
     ).resolves.toHaveProperty("id");

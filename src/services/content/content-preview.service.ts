@@ -7,7 +7,7 @@ import {
 import type { AdminAccess } from "../authz/admin-access.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
-import { getEntryForPreview } from "./content-read.service.js";
+import { getEntryForPreview, PREVIEW_GATE } from "./content-read.service.js";
 import { getBreadcrumb } from "./content-breadcrumb.service.js";
 import { getAllReverseRelations } from "./content-reverse.service.js";
 import { getSpecSheetForEntry } from "../spec/spec-read.service.js";
@@ -162,7 +162,7 @@ export async function getPreviewPage(
     throw new UnauthorizedError({ messageKey: "content.preview_token_revoked" });
   }
 
-  const reverse = await getAllReverseRelations(type, entry.id);
+  const reverse = await getAllReverseRelations(type, entry.id, PREVIEW_GATE);
   const specs = await getSpecSheetForEntry(entry.id, type.id, opts.locale);
   // A draft has no published breadcrumb ancestry; best-effort, never fatal.
   let breadcrumbs: ContentPage["breadcrumbs"];

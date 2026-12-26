@@ -509,6 +509,11 @@ export async function updateEntryForAdmin(
      * human edit. Only the admin controller declares it.
      */
     humanEdit?: boolean;
+    /**
+     * These words are a machine's (#258): a published entry goes back to a draft
+     * in the same write, where the review queue lists it and a person publishes it.
+     */
+    offline?: boolean;
   } = {},
 ): Promise<EntryDTO> {
   const existing = await findEntryInOrganization(id, access);
@@ -587,6 +592,7 @@ export async function updateEntryForAdmin(
           visibleToRoleIds: body.visibleToRoleIds,
         },
         expected,
+        { offline: opts.offline },
       ),
     );
     if (body.data !== undefined) {
@@ -630,6 +636,9 @@ export async function updateEntryForAdmin(
       await clearMachineFields(updated.id, ["seo"]);
     }
     await snapshotEntry(updated, "SAVE", actorId);
+    if (existing.status === "PUBLISHED" && updated.status !== "PUBLISHED") {
+      await snapshotEntry(updated, "UNPUBLISH", actorId);
+    }
     await bustContentPagesForEntry(updated.id);
     // A renamed ancestor changes the trail and the address of every page below it (F-379).
     if (updated.slug !== existing.slug || updated.title !== existing.title) {

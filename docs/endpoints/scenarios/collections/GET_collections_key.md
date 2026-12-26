@@ -104,29 +104,30 @@ only.
 A locale nobody has enabled degrades to the default (`S13`) rather than emptying the rail —
 `resolveRequestLocale` validates against the enabled set before the query ever sees it.
 
-| #   | Given / When                                                 | Then                                                                  | Class      |
-| --- | ------------------------------------------------------------ | --------------------------------------------------------------------- | ---------- |
-| S1  | published / unpublished / published                          | exactly the two, in their relative order                              | happy 200  |
-| S2  | four separate reasons an entry is not public                 | only the visible one — the rules are composed, not restated           | happy 200  |
-| S3  | an inactive term, and one of a retired vocabulary            | both hidden — the taxonomy is checked as well as the term             | happy 200  |
-| S4  | the same three-member rail                                   | `total` is 2 while the stored count is 3                              | list       |
-| S5  | any response                                                 | no `itemCount` beside the page — the admin field answers the question | contract   |
-| S6  | hidden members interleaved                                   | ordinals 1-based and contiguous; the stored `position` never appears  | contract   |
-| S7  | page 2 of a six-member rail                                  | ordinals continue at 3 rather than restarting                         | list       |
-| S8  | an all-hidden rail against a genuinely empty one             | identical bodies, 200, `total: 0` — never a 403                       | forbidden  |
-| S9  | an unknown key                                               | 404; an empty collection is 200                                       | notfound   |
-| S10 | a member with no sister in the asked-for locale              | omitted; its title absent from the document; both shown in `en`       | locale     |
-| S11 | a soft-deleted ANCHOR whose sister is live, in `fa`          | omitted — the one path where the anchor check is the only guard       | locale     |
-| S12 | a sister that exists and is unpublished                      | omitted, not fallen back to the anchor                                | locale     |
-| S13 | `?locale=zz`                                                 | degrades to the default rather than emptying the rail                 | locale     |
-| S14 | a gated entry, to a guest and to an entitled member          | absent then present — the gate's positive half                        | ownership  |
-| S15 | a draft entry, an inactive term and a pending profile        | no title, slug, handle or display name anywhere in the body           | pii        |
-| S16 | `pageSize=100000`, `0`, `-1`, `1.5`; `page=0`; a long locale | 400 naming the field — refused, never clamped                         | validation |
-| S17 | POST / PUT / PATCH / DELETE as a super-admin                 | 404 — a missing route, not a guarded one                              | unauth     |
-| S18 | a guest and a recognised reader                              | `public, max-age=60` then `private … no-store`; no cookie set         | contract   |
-| S19 | a thousand members, every other hidden, interleaved          | five pages, no repeat and no skip, `total` 500                        | list       |
-| S20 | pages 1–3 of a two-hundred-member rail                       | a full page at every boundary, never a short one                      | list       |
-| S21 | the admin read of the same fixture                           | the hidden members returned and marked, agreeing with the storefront  | contract   |
+| #   | Given / When                                                                                                                                                                          | Then                                                                  | Class      |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------- |
+| S1  | published / unpublished / published                                                                                                                                                   | exactly the two, in their relative order                              | happy 200  |
+| S2  | four separate reasons an entry is not public                                                                                                                                          | only the visible one — the rules are composed, not restated           | happy 200  |
+| S3  | an inactive term, and one of a retired vocabulary                                                                                                                                     | both hidden — the taxonomy is checked as well as the term             | happy 200  |
+| S4  | the same three-member rail                                                                                                                                                            | `total` is 2 while the stored count is 3                              | list       |
+| S5  | any response                                                                                                                                                                          | no `itemCount` beside the page — the admin field answers the question | contract   |
+| S6  | hidden members interleaved                                                                                                                                                            | ordinals 1-based and contiguous; the stored `position` never appears  | contract   |
+| S7  | page 2 of a six-member rail                                                                                                                                                           | ordinals continue at 3 rather than restarting                         | list       |
+| S8  | an all-hidden rail against a genuinely empty one                                                                                                                                      | identical bodies, 200, `total: 0` — never a 403                       | forbidden  |
+| S9  | an unknown key                                                                                                                                                                        | 404; an empty collection is 200                                       | notfound   |
+| S10 | a member with no sister in the asked-for locale                                                                                                                                       | omitted; its title absent from the document; both shown in `en`       | locale     |
+| S11 | a soft-deleted ANCHOR whose sister is live, in `fa`                                                                                                                                   | omitted — the one path where the anchor check is the only guard       | locale     |
+| S12 | a sister that exists and is unpublished                                                                                                                                               | omitted, not fallen back to the anchor                                | locale     |
+| S13 | `?locale=zz`                                                                                                                                                                          | degrades to the default rather than emptying the rail                 | locale     |
+| S14 | a gated entry, to a guest and to an entitled member                                                                                                                                   | absent then present — the gate's positive half                        | ownership  |
+| S15 | a draft entry, an inactive term and a pending profile                                                                                                                                 | no title, slug, handle or display name anywhere in the body           | pii        |
+| S16 | `pageSize=100000`, `0`, `-1`, `1.5`; `page=0`; a long locale                                                                                                                          | 400 naming the field — refused, never clamped                         | validation |
+| S17 | POST / PUT / PATCH / DELETE as a super-admin                                                                                                                                          | 404 — a missing route, not a guarded one                              | unauth     |
+| S18 | a guest and a recognised reader                                                                                                                                                       | `public, max-age=60` then `private … no-store`; no cookie set         | contract   |
+| S19 | a thousand members, every other hidden, interleaved                                                                                                                                   | five pages, no repeat and no skip, `total` 500                        | list       |
+| S20 | pages 1–3 of a two-hundred-member rail                                                                                                                                                | a full page at every boundary, never a short one                      | list       |
+| S21 | the admin read of the same fixture                                                                                                                                                    | the hidden members returned and marked, agreeing with the storefront  | contract   |
+| S22 | 🔒 entries in early access, behind an entitlement, after a lapsed member's term, of another organisation's members and for a role; a guest, an outsider, three kinds of member (#336) | the items and `total` are what the reader's pages open                | pii        |
 
 **Not applicable:** `round-trip` — read-only. `conflict` — no write. `feature-gate` — no flag; the
 entitlement gate plays that role and is `S14`. `ratelimit` — the route declares none and is covered by

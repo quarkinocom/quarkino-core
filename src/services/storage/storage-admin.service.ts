@@ -31,6 +31,7 @@ import {
   type SafeStorageLocation,
   type StorageLocationWrite,
 } from "../../repositories/storage/storage-location.repository.js";
+import { migrationInFlightNames } from "../../repositories/storage/storage-migration.repository.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { LOCATION_RULE_TABLES, tablesRecordingLocation } from "./storage-backfill.service.js";
@@ -205,6 +206,8 @@ async function pointersAt(name: string): Promise<string[]> {
   if (config?.fallbackLocation === name) pointers.push("fallback");
   if (config?.mirrorLocation === name) pointers.push("mirror");
   if ((await countPoliciesTargeting(name)) > 0) pointers.push("upload_policies");
+  // …and a move between locations that is not over (#339): its target may hold no row yet.
+  if (await migrationInFlightNames(name)) pointers.push("migration");
   return pointers;
 }
 
@@ -326,6 +329,17 @@ export async function updateLocation(
 
   if ((data.endpoint !== undefined || data.bucket !== undefined) && (await holdsObjects(name))) {
     throw new ConflictError({ messageKey: "storage.location_holds_objects", params: { name } });
+  }
+  // A move that is running copies to the bucket it was given, and asked once whether that
+  // is public: neither may change under it (#339).
+  if (
+    (data.endpoint !== undefined || data.bucket !== undefined || data.isPublicBucket === true) &&
+    (await migrationInFlightNames(name))
+  ) {
+    throw new ConflictError({
+      messageKey: "storage.location_in_use",
+      params: { name, by: "migration" },
+    });
   }
   if (data.isPublicBucket === true && (await receivesPrivateFiles(name))) {
     throw new ConflictError({

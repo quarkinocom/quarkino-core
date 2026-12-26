@@ -205,4 +205,72 @@ describe("DELETE /admin/entries/{id}/rows/{rowId} — F-398: a forced delete kee
       forced: true,
     });
   });
+
+  it("🔴 #263: the audit row holds every destroyed block's type, place and data, nested ones too", async () => {
+    const admin = await asAdmin(app);
+    const type = await pageType();
+    const entry = await entryOf(type.id);
+    const blockType = await prisma.contentType.create({
+      data: { key: "text", name: "Text", kind: "BLOCK" },
+    });
+    const rowWith = (parentBlockId: string | null, sortOrder: number) =>
+      prisma.entryRow.create({
+        data: {
+          parentEntryId: entry.id,
+          parentBlockId,
+          depth: parentBlockId ? 1 : 0,
+          sortOrder,
+          shape: "6-6",
+          columns: {
+            create: [
+              { width: 6, sortOrder: 0 },
+              { width: 6, sortOrder: 1 },
+            ],
+          },
+        },
+        include: { columns: { orderBy: { sortOrder: "asc" } } },
+      });
+    const block = (columnId: string, text: string) =>
+      prisma.entryBlock.create({
+        data: { parentEntryId: entry.id, blockTypeId: blockType.id, columnId, data: { text } },
+      });
+    const row = await rowWith(null, 0);
+    const first = await block(row.columns[0]!.id, "The first");
+    const second = await block(row.columns[1]!.id, "The second");
+    const inside = await rowWith(second.id, 0);
+    const nested = await block(inside.columns[0]!.id, "Inside the second");
+    const other = await rowWith(null, 1);
+    await block(other.columns[0]!.id, "Another row's, which stays");
+
+    const res = await app.inject({
+      method: "DELETE",
+      url: `/admin/entries/${entry.id}/rows/${row.id}?force=true`,
+      headers: { cookie: admin.cookie },
+    });
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(204);
+    expect(await prisma.entryBlock.count({ where: { parentEntryId: entry.id } })).toBe(1);
+
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "entry_row.write", targetId: entry.id },
+    });
+    const at = {
+      blockTypeId: blockType.id,
+      sortOrder: 0,
+      requiresEntitlement: null,
+      visibleFrom: null,
+      visibleUntil: null,
+    };
+    expect(audit.metadata).toMatchObject({ blocks: 2, forced: true, shape: "6-6", sortOrder: 0 });
+    expect((audit.metadata as { destroyed: unknown }).destroyed).toEqual([
+      { ...at, blockId: first.id, rowId: row.id, column: 0, data: { text: "The first" } },
+      { ...at, blockId: second.id, rowId: row.id, column: 1, data: { text: "The second" } },
+      {
+        ...at,
+        blockId: nested.id,
+        rowId: inside.id,
+        column: 0,
+        data: { text: "Inside the second" },
+      },
+    ]);
+  });
 });

@@ -58,6 +58,7 @@ import {
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { cursorPage, resolveCursor, type CursorRequest } from "../../utils/cursor.js";
 import { recordAudit, AuditAction, AuditTargetType } from "../audit/audit.service.js";
+import { STORAGE_WRITE_GRACE_MS } from "./left-copies.service.js";
 import { LOCATION_RULE_TABLES, tablesRecordingLocation } from "./storage-backfill.service.js";
 import { loadStorageRuntime, STORAGE_RUNTIME_REFRESH_MS } from "./storage-runtime.service.js";
 
@@ -230,11 +231,23 @@ export async function startMigration(
   return migration;
 }
 
-/** Ask a queued or running migration to stop between rows. */
+/**
+ * Stop a migration. One still queued has started nothing, so it ends here: with
+ * no worker to see the flag it stayed `QUEUED` for ever and refused every new
+ * one (#339). A running one is asked to stop between rows, by its worker.
+ */
 export async function cancelMigration(id: string): Promise<StorageMigration> {
   const migration = await findStorageMigration(id);
   if (!migration) throw new NotFoundError({ messageKey: "storage.migration_not_found" });
-  const asked = await transitionStorageMigration(id, ["QUEUED", "RUNNING"], {
+  // One conditional write each, so a worker that takes the job now either finds it
+  // ended or is asked to stop: it never runs a migration that says cancelled.
+  if (
+    await transitionStorageMigration(id, ["QUEUED"], { cancelRequested: true, status: "CANCELLED" })
+  ) {
+    await finish(migration, "CANCELLED");
+    return (await findStorageMigration(id))!;
+  }
+  const asked = await transitionStorageMigration(id, ["RUNNING"], {
     cancelRequested: true,
   });
   if (!asked) {
@@ -428,6 +441,16 @@ async function onePass(
     cancelled: false,
   };
   let reported = { ...counts };
+  // Progress the panel can read while a long pass runs, and the end's own numbers.
+  const report = async () => {
+    await updateStorageMigration(migration.id, {
+      rowsMoved: { increment: counts.moved - reported.moved },
+      rowsSkipped: { increment: counts.skipped - reported.skipped },
+      objectsCopied: { increment: counts.copied - reported.copied },
+      bytesCopied: { increment: counts.bytes - reported.bytes },
+    });
+    reported = { ...counts };
+  };
 
   for (const table of tables) {
     // A pass ends at the rows that were there when it reached the table: one
@@ -441,7 +464,11 @@ async function onePass(
       if (rows.length === 0) break;
       for (const row of rows) {
         // Checked before every row: a cancel takes effect within one row's copy.
-        if (await cancelRequested(migration.id)) return { ...counts, cancelled: true };
+        if (await cancelRequested(migration.id)) {
+          // What this batch moved before the cancel is counted too (#339).
+          await report();
+          return { ...counts, cancelled: true };
+        }
         after = row.id;
         const base = { migrationId: migration.id, tableName: table, rowId: row.id };
         if (row.isPrivate && targetIsPublic) {
@@ -507,14 +534,7 @@ async function onePass(
         }
         counts.moved += 1;
       }
-      // Progress the panel can read while a long pass runs.
-      await updateStorageMigration(migration.id, {
-        rowsMoved: { increment: counts.moved - reported.moved },
-        rowsSkipped: { increment: counts.skipped - reported.skipped },
-        objectsCopied: { increment: counts.copied - reported.copied },
-        bytesCopied: { increment: counts.bytes - reported.bytes },
-      });
-      reported = { ...counts };
+      await report();
     }
   }
   return counts;
@@ -645,12 +665,7 @@ export async function runMigration(id: string): Promise<void> {
   return finish(migration, "COMPLETED", { activated });
 }
 
-/**
- * How long a journaled write may take before its row must exist (#178). A
- * write younger than this may still be on its way to naming its object, so no
- * deleter takes that object; past it, what no row names is an orphan.
- */
-export const STORAGE_WRITE_GRACE_MS = 60 * 60 * 1000;
+export { STORAGE_WRITE_GRACE_MS };
 /** Journal entries the reconciliation settles per run. */
 export const STORAGE_RECONCILE_BATCH = 500;
 

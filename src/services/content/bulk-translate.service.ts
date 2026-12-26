@@ -8,6 +8,7 @@ import {
   createTranslationJob,
   resolveTargets,
   statusFor,
+  takesDownBeyond,
   type JobStatus,
 } from "./translate-job.service.js";
 import { resolveProviderFor, resolveProvidersFor } from "../automation/provider-config.service.js";
@@ -16,11 +17,17 @@ import { costOf } from "../automation/usage.service.js";
 import { getAutomationLimits } from "../automation/settings.js";
 import { assertSelectionVisible } from "../admin-bulk/selection-visibility.js";
 import { whereForOrg } from "../authz/scope.js";
+import type { AdminAccess } from "../authz/admin-access.js";
 import type { Viewer } from "../authz/visibility.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
 import { contentTranslationQueue } from "../../lib/queue/queues.js";
 import { assertAutomationEnabled, assertCallsWithinAllowance } from "../automation/start-guard.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from "../../utils/app-error.js";
 
 /**
  * Bulk translation (M61 T61.6, #454): a listing selection into locales as ONE
@@ -71,6 +78,8 @@ export interface BulkTranslateInput {
 export interface BulkAccess {
   organizationId: string;
   viewer: Viewer;
+  /** The caller's reach for `content.*.publish`, or null when they do not hold it. */
+  publish: AdminAccess | null;
 }
 
 export interface BulkEstimate {
@@ -150,6 +159,11 @@ export async function estimateBulkTranslation(
     });
     if (locales.length === 0) {
       skipped.push({ entryId: entry.id, reason: "already_translated" });
+      continue;
+    }
+    // 🔒 One page the caller may not take down does not stop the rest (#258).
+    if (await takesDownBeyond(entry.translationGroupId, locales, access.publish)) {
+      skipped.push({ entryId: entry.id, reason: "published_needs_publish" });
       continue;
     }
     const type = await findContentTypeById(entry.contentTypeId);
@@ -328,7 +342,8 @@ export async function startBulkTranslation(
         // The selection was already narrowed twice above — `assertSelectionVisible`
         // and `whereForOrg("own_org", …)` — and `own_org` here says the same thing
         // a third time rather than widening it back.
-        { ...access, orgScope: "own_org" },
+        { organizationId: access.organizationId, viewer: access.viewer, orgScope: "own_org" },
+        access.publish,
         run.id,
       );
       jobIds.push(job.id);
@@ -338,6 +353,11 @@ export async function startBulkTranslation(
       // Anything else is a real fault and must not be dressed as one.
       if (error instanceof ConflictError) {
         raceSkipped.push({ entryId, reason: "already_running" });
+        continue;
+      }
+      // Published since the estimate.
+      if (error instanceof ForbiddenError) {
+        raceSkipped.push({ entryId, reason: "published_needs_publish" });
         continue;
       }
       if (!(error instanceof BadRequestError)) throw error;

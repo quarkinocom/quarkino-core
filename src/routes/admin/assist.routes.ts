@@ -117,7 +117,9 @@ export default function adminAssistRoutes(fastify: FastifyInstance) {
         description:
           "The value is the EDITOR's: they may edit it before accepting. It is written through the " +
           "same validated path a typed value takes, so a model's output fails validation exactly " +
-          "as a person's would, and the field is marked machine-assisted. Nothing here publishes.",
+          "as a person's would, and the field is marked machine-assisted. Nothing here is public: a " +
+          "published entry goes back to a draft with the answer in it (`unpublished: true`), and a " +
+          "person publishes it.",
         security: [{ cookieAuth: [] }],
         params: {
           type: "object",

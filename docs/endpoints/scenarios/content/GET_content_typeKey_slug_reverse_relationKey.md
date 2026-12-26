@@ -58,23 +58,39 @@ envelope, byte-identical to an unknown slug. It used to answer 200 for both, so 
 and its satellite stayed open. A member whose entitlements open the page reads this surface
 too. Proved in `test/endpoint/public/members-only-entry-surfaces.test.ts` (guest, signed-in non-member, member, other storefront).
 
+## 🔒 Every row passes the reader's gate too (#336)
+
+The rows were filtered by status, deletion and storefront only, so a members-only or role-restricted
+article was named, title and slug, on its author's page. The whole gate is in the query now
+(`readableEntrySql` in `content-gate.ts`): the entitlement, the early-access date, a lapsed member's
+grace, each judged by what the reader holds from the row's own organisation, beside the role and
+template rule every public read applies. `total` counts the same rows, so a page is full when enough
+readable ones exist.
+
+An entry gated with the manner `teaser` is left out. Its own page shows a teaser to whoever has the
+address; `GET /content/{typeKey}` lists it to nobody without the entitlement, and this list agrees.
+
 ## Not applicable
 
 `round-trip` (a read), `conflict`, `unauth`/`forbidden`/`ownership` (public — the relation is a
 property of published content, not of a viewer), `feature-gate`, `ratelimit` (the public tier's).
 
-| #   | Given / When                                                                               | Then                                                                                       | Class        |
-| --- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------ |
-| S1  | a relation with three referrers, and a declared but unused one                             | 200 with all three and a total; 200 with an empty list and `total: 0` for the second       | happy        |
-| S2  | a draft referrer, and a referrer pointing at a DIFFERENT target                            | neither appears — the two ways this list could be wrong, asserted apart                    | happy        |
-| S3  | `pageSize=2` over three, then a page past the end                                          | the two pages partition the set; the far page is empty and `total` still describes the SET | list         |
-| S4  | `page=0`, `pageSize=101`, an unknown query field                                           | 400 `REQUEST_VALIDATION` naming `page`, `pageSize`, and the unknown field                  | validation   |
-| S5  | an undeclared relation; an unknown slug; an unknown type; then the target set to DRAFT     | 404 in the standard envelope, all four                                                     | notfound     |
-| S6  | `locale=zz`, then `locale=z`                                                               | 404 for the target; 400 naming `locale`                                                    | locale       |
-| S7  | 🔴 the whole body, by key set                                                              | `{relationKey,entries,total,page,pageSize}`; every entry is exactly `{id,type,slug,title}` | pii          |
-| S8  | a guest read                                                                               | `public, max-age=60`, and deliberately no ETag                                             | happy        |
-| S9  | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                  | 404, the unknown-slug envelope                                                             | notfound     |
-| S10 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054) | 200 for the member; 404 on the foreign storefront                                          | feature-gate |
+| #   | Given / When                                                                                                                                                                                                                                      | Then                                                                                       | Class        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------ |
+| S1  | a relation with three referrers, and a declared but unused one                                                                                                                                                                                    | 200 with all three and a total; 200 with an empty list and `total: 0` for the second       | happy        |
+| S2  | a draft referrer, and a referrer pointing at a DIFFERENT target                                                                                                                                                                                   | neither appears — the two ways this list could be wrong, asserted apart                    | happy        |
+| S3  | `pageSize=2` over three, then a page past the end                                                                                                                                                                                                 | the two pages partition the set; the far page is empty and `total` still describes the SET | list         |
+| S4  | `page=0`, `pageSize=101`, an unknown query field                                                                                                                                                                                                  | 400 `REQUEST_VALIDATION` naming `page`, `pageSize`, and the unknown field                  | validation   |
+| S5  | an undeclared relation; an unknown slug; an unknown type; then the target set to DRAFT                                                                                                                                                            | 404 in the standard envelope, all four                                                     | notfound     |
+| S6  | `locale=zz`, then `locale=z`                                                                                                                                                                                                                      | 404 for the target; 400 naming `locale`                                                    | locale       |
+| S7  | 🔴 the whole body, by key set                                                                                                                                                                                                                     | `{relationKey,entries,total,page,pageSize}`; every entry is exactly `{id,type,slug,title}` | pii          |
+| S8  | a guest read                                                                                                                                                                                                                                      | `public, max-age=60`, and deliberately no ETag                                             | happy        |
+| S9  | 🔒 a members-only entry, as a guest and as a signed-in non-member (F-054)                                                                                                                                                                         | 404, the unknown-slug envelope                                                             | notfound     |
+| S10 | 🔒 the same entry as a member; a public entry on another organisation's storefront (F-054)                                                                                                                                                        | 200 for the member; 404 on the foreign storefront                                          | feature-gate |
+| S11 | 🔒 referrers that are members-only, a teaser, newer than a lapsed term, another organisation's, not open yet, restricted to a role; read by a guest, a non-member, a member, a member in grace, the other organisation's member, and staff (#336) | each reader gets exactly what they may open, and `total` equals it                         | feature-gate |
+| S12 | the newest referrer is members-only, `pageSize=1`, as a guest                                                                                                                                                                                     | page 1 is full; the pages partition the readable set                                       | list         |
+
+S11 and S12: `test/endpoint/public/reverse-list-reader.test.ts`.
 
 ## Sabotage
 

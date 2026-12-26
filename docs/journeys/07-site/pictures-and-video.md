@@ -52,7 +52,7 @@ flowchart TD
 
 **What else changes.** New bytes under the keys of this organisation and policy; the cuts of the same
 picture in another organisation or under another policy are their own files and do not move. Pages that
-show the picture are refreshed. Audit `media.focal_point_set`, with the point before and after.
+show the picture are refreshed. Audit `media.focal_point_set`, with the point before and after and not the file's name (#331).
 
 **Order and time.** Last writer wins; two at once may leave cuts of one and the point of the other
 (_unverified_). **Can it be taken back.** Null, and the cuts are made in the middle again.
@@ -74,7 +74,7 @@ show the picture are refreshed. Audit `media.focal_point_set`, with the point be
 | The cover is deleted later        | (its deletion is refused first) | Forced: the film has none      |                  |
 
 **Result.** Players show it before the film. **What else changes.** Pages with the film are refreshed.
-Audit `media.poster_set`. **Order and time.** Last writer wins. **Can it be taken back.** Null.
+Audit `media.poster_set`, without the file's name (#331). **Order and time.** Last writer wins. **Can it be taken back.** Null.
 
 ### J3. The visitor sees it
 

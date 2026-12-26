@@ -42,12 +42,13 @@ already removed everything that is not), `list` (a shard IS the page, and the in
 `feature-gate`, `pii` (a rendered document of public URLs; the disclosure question is answered by the
 exclusion scenarios on `GET /seo/sitemap`), `ratelimit` (the public tier's).
 
-| #   | Given / When                                          | Then                                                            | Class      |
-| --- | ----------------------------------------------------- | --------------------------------------------------------------- | ---------- |
-| S1  | the first shard the index names                       | 200 with `<loc>`, `<changefreq>` and a one-decimal `<priority>` | happy      |
-| S2  | 🔴 an empty store, then one shard requested           | 200, and the store holds exactly that one shard afterwards      | happy      |
-| S3  | an index past the end, an unknown locale, `abc`, `-1` | 404 each, and none of them rendered as XML                      | notfound   |
-| S4  | a 40-character locale, a 20-digit index               | 400 from the schema — refused before anything is looked up      | validation |
+| #   | Given / When                                                        | Then                                                                                                            | Class      |
+| --- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | the first shard the index names                                     | 200 with `<loc>`, `<changefreq>` and a one-decimal `<priority>`                                                 | happy      |
+| S2  | 🔴 an empty store, then one shard requested                         | 200, and the store holds exactly that one shard afterwards                                                      | happy      |
+| S3  | an index past the end, an unknown locale, `abc`, `-1`               | 404 each, and none of them rendered as XML                                                                      | notfound   |
+| S4  | a 40-character locale, a 20-digit index                             | 400 from the schema — refused before anything is looked up                                                      | validation |
+| S5  | 🔒 a page in early access, and gated sisters of an open page (#336) | neither listed nor named as an `hreflang` alternate; when the window opens the content sweep asks for a rebuild | pii        |
 
 ## Sabotage
 

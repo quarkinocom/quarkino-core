@@ -5028,7 +5028,7 @@
     },
     "/admin/assist/actions/{action}/accept": {
       "post": {
-        "description": "The value is the EDITOR's: they may edit it before accepting. It is written through the same validated path a typed value takes, so a model's output fails validation exactly as a person's would, and the field is marked machine-assisted. Nothing here publishes.",
+        "description": "The value is the EDITOR's: they may edit it before accepting. It is written through the same validated path a typed value takes, so a model's output fails validation exactly as a person's would, and the field is marked machine-assisted. Nothing here is public: a published entry goes back to a draft with the answer in it (`unpublished: true`), and a person publishes it.",
         "operationId": "acceptAssistAction",
         "parameters": [
           {
@@ -5095,6 +5095,9 @@
                         },
                         "fieldPath": {
                           "type": "string"
+                        },
+                        "unpublished": {
+                          "type": "boolean"
                         }
                       },
                       "type": "object"
@@ -45918,7 +45921,7 @@
     },
     "/admin/entries/{id}/translate": {
       "post": {
-        "description": "Runs on a worker and answers on the job record. Every sister is written COMPLETE or not at all, always as a DRAFT, and nothing on this path can publish one (D45.1). `force` overwrites an existing sister; `only` limits the run to named field paths. `staleOnly` re-translates just the machine-written fields the source has moved past, in the locales that have a sister — it does NOT need `force`, because a sister is its prerequisite rather than an obstacle, and it can only rewrite fields no person has touched (#993). Its two refusals are distinct: nothing translated yet, and nothing stale. There is no prompt parameter and never will be.",
+        "description": "Runs on a worker and answers on the job record. Every sister is written COMPLETE or not at all, always as a DRAFT, and nothing on this path can publish one (D45.1). `force` overwrites an existing sister, and one that is on the site goes back to a draft, so it also asks for `content.*.publish`; `only` limits the run to named field paths. `staleOnly` re-translates just the machine-written fields the source has moved past, in the locales that have a sister — it does NOT need `force`, because a sister is its prerequisite rather than an obstacle, and it can only rewrite fields no person has touched (#993). Its two refusals are distinct: nothing translated yet, and nothing stale. There is no prompt parameter and never will be.",
         "operationId": "translateEntry",
         "parameters": [
           {
@@ -77205,7 +77208,8 @@
                               "reason": {
                                 "enum": [
                                   "already_translated",
-                                  "nothing_translatable"
+                                  "nothing_translatable",
+                                  "published_needs_publish"
                                 ],
                                 "type": "string"
                               }
@@ -77440,7 +77444,8 @@
                           "reason": {
                             "enum": [
                               "already_translated",
-                              "nothing_translatable"
+                              "nothing_translatable",
+                              "published_needs_publish"
                             ],
                             "type": "string"
                           }
@@ -77682,7 +77687,8 @@
                           "reason": {
                             "enum": [
                               "already_translated",
-                              "nothing_translatable"
+                              "nothing_translatable",
+                              "published_needs_publish"
                             ],
                             "type": "string"
                           }
@@ -151797,7 +151803,7 @@
     },
     "/admin/storage/locations/{name}": {
       "delete": {
-        "description": "Refused while any stored object's row names it (409 `storage.location_holds_objects`) or while it is the active, private, fallback or mirror location or an upload rule's target (409 `storage.location_in_use`). Audited.",
+        "description": "Refused while any stored object's row names it (409 `storage.location_holds_objects`) or while it is the active, private, fallback or mirror location or an upload rule's target, or while a migration that is not over names it (409 `storage.location_in_use`). Audited.",
         "operationId": "deleteStorageLocation",
         "parameters": [
           {
@@ -153108,7 +153114,7 @@
     },
     "/admin/storage/migrations/{id}/cancel": {
       "post": {
-        "description": "#158 C. The worker stops before its next row; every row already moved stays moved and its files stay at both locations. A migration that is not queued or running is 409 `storage.migration_not_running`. Audited.",
+        "description": "#158 C. A queued migration ends at once. A running one stops before its next row; every row already moved stays moved and its files stay at both locations. A migration that is not queued or running is 409 `storage.migration_not_running`. Audited.",
         "operationId": "cancelStorageMigration",
         "parameters": [
           {
@@ -226680,6 +226686,7 @@
     "assist.private_asset",
     "assist.provider_cannot_describe",
     "assist.provider_cannot_generate",
+    "assist.published_needs_publish",
     "assist.suggested_term_unknown",
     "attachment.asset_still_attached",
     "attachment.duplicate",
@@ -228149,6 +228156,7 @@
     "translation_job.not_found",
     "translation_job.nothing_stale",
     "translation_job.nothing_translated_yet",
+    "translation_job.published_needs_publish",
     "translation_review.nothing_to_review",
     "ugc.a_moderation_decision_must_be_approved",
     "ugc.a_reply_body_is_required",

@@ -137,15 +137,16 @@ same set: how many are hidden cannot be read from it.
 
 **If, and else.**
 
-| What is different                                              | Answer                     | What the reader sees                                                              | What they can do next |
-| -------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------- | --------------------- |
-| A piece is not translated                                      | 200                        | It is left out, not shown in another language                                     | —                     |
-| Two sisters of one piece are members (stored before the check) | 200                        | The piece once, at the place of the member stored first, in the reader's language | —                     |
-| A piece for members                                            | 200                        | Left out for a guest, shown to who holds the entitlement in this organisation     | Sign in               |
-| A person without an approved, public profile                   | 200                        | Left out                                                                          | —                     |
-| Everything is hidden                                           | 200, empty                 | An empty rail; the client should draw nothing                                     | —                     |
-| No such key in this organisation                               | 404 `collection.not_found` | The client draws nothing                                                          | —                     |
-| The piece itself was deleted, its translation lives            | 200                        | The shelf was re-attached to the living one                                       | —                     |
+| What is different                                                  | Answer                     | What the reader sees                                                                 | What they can do next |
+| ------------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------------------------ | --------------------- |
+| A piece is not translated                                          | 200                        | It is left out, not shown in another language                                        | —                     |
+| Two sisters of one piece are members (stored before the check)     | 200                        | The piece once, at the place of the member stored first, in the reader's language    | —                     |
+| A piece for members                                                | 200                        | Left out for a guest, shown to who holds the entitlement in the piece's organisation | Sign in               |
+| A piece in early access, or published after a lapsed member's term | 200                        | Left out for whoever its own page refuses, and not in `total` (#336)                 | Wait, or renew        |
+| A person without an approved, public profile                       | 200                        | Left out                                                                             | —                     |
+| Everything is hidden                                               | 200, empty                 | An empty rail; the client should draw nothing                                        | —                     |
+| No such key in this organisation                                   | 404 `collection.not_found` | The client draws nothing                                                             | —                     |
+| The piece itself was deleted, its translation lives                | 200                        | The shelf was re-attached to the living one                                          | —                     |
 
 **What else changes.** Nothing; reads are not counted. **Order and time.** A guest's answer may be cached
 for a minute, separately per language and storefront; a signed-in one never. **Can it be taken back.** —

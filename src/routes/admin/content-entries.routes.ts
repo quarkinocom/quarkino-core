@@ -569,7 +569,8 @@ export default function adminContentEntryRoutes(fastify: FastifyInstance) {
         description:
           "Runs on a worker and answers on the job record. Every sister is written COMPLETE or " +
           "not at all, always as a DRAFT, and nothing on this path can publish one (D45.1). " +
-          "`force` overwrites an existing sister; `only` limits the run to named field paths. " +
+          "`force` overwrites an existing sister, and one that is on the site goes back to a draft, so " +
+          "it also asks for `content.*.publish`; `only` limits the run to named field paths. " +
           "`staleOnly` re-translates just the machine-written fields the source has moved past, " +
           "in the locales that have a sister — it does NOT need `force`, because a sister is its " +
           "prerequisite rather than an obstacle, and it can only rewrite fields no person has " +
