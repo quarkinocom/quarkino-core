@@ -270,6 +270,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "keeps the `/admin` door (D-011 O2). The question is about the account, not about an " +
     "organisation, so no acting organisation narrows it; it grants nothing, and what the " +
     "person may do in each organisation is still read per request from that membership.",
+  "src/repositories/authz/admin-reach.repository.ts → findMembersWithoutTheDoor":
+    "the members of the ONE organisation that was just set active again, named by id in the " +
+    "`where`. The platform administrator who sets it acts at root, so the acting organisation " +
+    "is not the one meant.",
   // --- #20: a tax class is the instance's, and so is what names it -----------
   "src/repositories/commerce/tax.repository.ts → countTaxClassUses":
     "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +

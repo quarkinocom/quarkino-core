@@ -2,6 +2,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import {
   closeAdminDoor,
   findAccountRole,
+  findMembersWithoutTheDoor,
   findReachingMemberships,
   holdsLiveRootRole,
   openAdminDoor,
@@ -65,7 +66,7 @@ export function auditReachGranted(input: {
   userId: string;
   organizationId: string;
   invitationId?: string;
-  cause: "invitation_accepted" | "membership_changed";
+  cause: "invitation_accepted" | "membership_changed" | "organization_reactivated";
 }) {
   return recordAudit({
     actorId: input.userId,
@@ -81,7 +82,11 @@ export function auditReachGranted(input: {
 }
 
 export type ReachCause =
-  "membership_removed" | "membership_suspended" | "membership_expired" | "membership_changed";
+  | "membership_removed"
+  | "membership_suspended"
+  | "membership_expired"
+  | "membership_changed"
+  | "organization_reactivated";
 
 /**
  * Open or close the door after a membership changed, as the account now stands.
@@ -118,7 +123,7 @@ export async function reconsiderAdminReach(
       organizationId: allowed.includes(context.organizationId)
         ? context.organizationId
         : allowed[0]!,
-      cause: "membership_changed",
+      cause: cause === "organization_reactivated" ? cause : "membership_changed",
     });
     return "opened";
   }
@@ -136,4 +141,19 @@ export async function reconsiderAdminReach(
     metadata: { cause },
   });
   return "closed";
+}
+
+/**
+ * Open the door again for the members of an organisation that is active again.
+ *
+ * Suspending one closes no door by itself, but a member's other reason ending
+ * meanwhile does: a membership of a suspended organisation reaches nothing. With
+ * the organisation back it reaches again, and no change to the membership comes
+ * to say so. Each account is decided on its own, so a second call finishes what
+ * an interrupted one left.
+ */
+export async function reopenAdminReachOf(organizationId: string, actorId: string): Promise<void> {
+  for (const userId of await findMembersWithoutTheDoor(organizationId)) {
+    await reconsiderAdminReach(userId, "organization_reactivated", { organizationId, actorId });
+  }
 }

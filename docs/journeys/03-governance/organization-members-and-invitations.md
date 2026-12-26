@@ -21,6 +21,7 @@ the one who is let go.
   organisation; an organisation can only narrow the instance. The door closes again when their last membership that
   reaches is removed, suspended, ended or expires, or the setting goes off, and only if an invitation opened it: an
   operator made by hand is never demoted by a membership, and closing changes nothing else on the account.
+  Lifting a member's suspension, or the organisation's, opens it again.
 - An invitation lives seven days. Its link is `PUBLIC_APP_URL` + `/organizations/invitations/<token>`; only a hash of
   the token is stored, and no answer ever carries it.
 

@@ -10822,3 +10822,12 @@ reaching nobody.
 | Surface                                   | Change  | Detail                                                                                                                                                                                                                                            |
 | ----------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PATCH /admin/notifications/events/{key}` | meaning | `isEnabled: true` on an event that is off and has no enabled route is 409 `notification.event_without_route_cannot_switch_on`, and nothing in the request is written (was: 200). Enable a route first. An event already on is answered as before. |
+
+### Access: an organisation set active again gives its members the back office back
+
+A member whose other membership ended while this organisation was suspended lost `/admin`, rightly: nothing reached.
+Setting the organisation active again did not bring it back, and only a change to the membership did.
+
+| Surface                           | Change  | Detail                                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PATCH /admin/organizations/{id}` | meaning | `status: "ACTIVE"` opens `/admin` again for each member whose role there grants something and who lost it meanwhile, where `organization_members_reach_admin` allows it. Audited as `account.admin_reach_granted` with `cause: "organization_reactivated"`, a new value. |

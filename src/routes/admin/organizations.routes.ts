@@ -271,7 +271,7 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
       if (request.body.key !== undefined || request.body.status !== undefined) {
         assertPlatformAdmin(request.adminUser!, "organizations.edit");
       }
-      const result = await updateOrganization(request.params.id, request.body);
+      const result = await updateOrganization(request.params.id, request.body, request.user.userId);
       await recordAudit(
         {
           actorId: request.user.userId,
