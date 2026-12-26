@@ -63,8 +63,8 @@ sequenceDiagram
 
 ### 4. Money
 
-11. `GET /admin/refund-attempts/?stalePendingMinutes=60` ([refunds](../11-order-desk/refunds.md) J2): without the
-    number the stuck ones are hidden.
+11. `GET /admin/refund-attempts/` ([refunds](../11-order-desk/refunds.md) J2): the unanswered, and those stuck for
+    more than 15 minutes.
 12. The review queue by each flag ([payment review](../13-money/payment-review.md) J3): seven searches.
 13. Wallet drift ([wallet desk](../13-money/wallet-desk.md) J5); low stock and drift of stock, a
     [stocktake](../09-catalogue/stocktakes.md).

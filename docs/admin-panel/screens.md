@@ -854,7 +854,8 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   by hand links to its payment by `transactionId`.
 - **Refunds.** While a refund attempt is left unanswered, a move that refunds is 409
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
-  it.
+  it. While one may still be answered (15 minutes from its claim) it is 409
+  `refund_resolution.attempt_in_flight`, from the refund and from deciding it: say "wait", offer no decision.
 - **Lines.** Show `lineTotalCents` in the total column, on an order and on a draft: a line with an agreed price is not
   `unitPriceCents` times `quantity`. A line with `origin: "gift_packaging"` is the wrapping the
   customer chose, by its name (`title`) and key (`reference`); at 0 it is a free one, still to be wrapped.
@@ -879,7 +880,7 @@ An operator acting in one organisation is given its payments and their counts (#
 for them. For whoever speaks for the instance a row's `organizationId` says whose it is, null for a wallet's top-up;
 a column there tells the desks apart.
 
-**Nav** `commerce.payment_transactions`, `commerce.refund_attempts`. Offline payments with a receipt to confirm or reject; refund attempts to resolve by hand.
+**Nav** `commerce.payment_transactions`, `commerce.refund_attempts`. Offline payments with a receipt to confirm or reject; refund attempts to resolve by hand (the unanswered, and by default a `PENDING` older than 15 minutes).
 The list filters by `orderId` (one order's payments, for the order page) and `relatedId` with `kind`
 (one payable's). Confirming an outgoing attempt is 409 `payment.outgoing_not_confirmable`. A rejection's
 reason is in `reason`; `bankRef` is what the payer gave. Every read of a receipt is audited (`payment_receipt.opened`). An attempt a reused

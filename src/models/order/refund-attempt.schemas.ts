@@ -29,8 +29,9 @@ export const refundAttemptQueueQuerySchema = {
     /**
      * How old a `PENDING` attempt must be before it counts as stuck.
      *
-     * There is no default, and that is deliberate: without it `PENDING` is
-     * excluded entirely rather than included wholesale. A refund claimed
+     * Left out, it is the time a call can still be answered in
+     * (`REFUND_IN_FLIGHT_MS`): from then on the attempt holds its order's
+     * refunds back (#254), so an operator has to see it. A refund claimed
      * seconds ago is a call still in flight, and putting it in front of an
      * operator invites them to resolve something that is about to answer for
      * itself. `ERROR` needs no threshold — it has already failed to answer.

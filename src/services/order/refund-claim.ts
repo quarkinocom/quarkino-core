@@ -89,6 +89,19 @@ const REFUND_CLAIM_SELECT = {
 
 type RefundableOrder = Prisma.OrderGetPayload<{ select: typeof REFUND_CLAIM_SELECT }>;
 
+/**
+ * How long a PENDING attempt is taken to be still at the gateway (#254). The
+ * call has no process left to answer it after this: a request is given up on
+ * after ten minutes at the most (five to the headers and five for the body,
+ * the HTTP client's own limits), so an older PENDING row was left by a process
+ * that died. Until then nobody decides it by hand; after it, only a person can.
+ */
+export const REFUND_IN_FLIGHT_MS = 15 * 60_000;
+
+/** Whether a PENDING attempt may still be answered by the call that wrote it. */
+export const isRefundInFlight = (claimedAt: Date, now: number = Date.now()): boolean =>
+  now - claimedAt.getTime() < REFUND_IN_FLIGHT_MS;
+
 /** A refund that has been reserved against the order and not yet paid out. */
 export interface RefundClaim {
   orderId: string;
@@ -219,11 +232,13 @@ export async function claimOrderRefund(
           providerKey: true,
           providerRef: true,
           currencyCode: true,
+          claimedAt: true,
         },
       });
-      if (earlier?.outcome === "PENDING") {
+      if (earlier?.outcome === "PENDING" && isRefundInFlight(earlier.claimedAt)) {
         // Still at the gateway, for the first caller: its answer decides. One
-        // whose process died there never answers, and is resolved by a person
+        // whose process died there never answers: it is refused below as
+        // unanswered, and resolved by a person
         // (`POST /admin/refund-attempts/{id}/resolve` takes a PENDING row).
         throw new ConflictError({ messageKey: "refund_resolution.attempt_in_flight" });
       }
@@ -245,7 +260,7 @@ export async function claimOrderRefund(
           alreadyPaid: true,
         };
       }
-      // An ERROR is the unanswered attempt refused below.
+      // An ERROR, or a PENDING nobody will answer, is refused below.
     }
 
     if (order.paymentStatus !== "PAID" || !order.paymentIntentId) return null;
@@ -255,11 +270,22 @@ export async function claimOrderRefund(
     // nothing left to claim, answered "nothing to refund", and the transition
     // it ran in moved the order to refunded on nobody's knowledge that money
     // had moved. The attempt is resolved first, by a person who found out.
-    const unanswered = await tx.orderRefundAttempt.count({
-      where: { orderId, outcome: "ERROR" },
+    //
+    // A PENDING one holds the order the same way (#254): it is another request
+    // still waiting at the gateway, or what a process that died there left. The
+    // first caller never meets its own: this is asked before it writes one.
+    const open = await tx.orderRefundAttempt.findFirst({
+      where: { orderId, outcome: { in: ["PENDING", "ERROR"] } },
+      orderBy: { claimedAt: "desc" },
+      select: { outcome: true, claimedAt: true },
     });
-    if (unanswered > 0) {
-      throw new ConflictError({ messageKey: "refund_resolution.attempt_unanswered" });
+    if (open) {
+      throw new ConflictError({
+        messageKey:
+          open.outcome === "PENDING" && isRefundInFlight(open.claimedAt)
+            ? "refund_resolution.attempt_in_flight"
+            : "refund_resolution.attempt_unanswered",
+      });
     }
 
     // What a person took is a person's to return: cash beside a card payment
@@ -288,9 +314,10 @@ export async function claimOrderRefund(
     // and left PENDING when nothing ever replies, which is the case the table
     // exists for.
     //
-    // An OPEN attempt for this key is the same claim being presented again, so
-    // it is returned rather than duplicated (AC7) — the ledger must never
-    // itself become a source of double counting.
+    // An unanswered attempt never reaches this line (refused above), so what
+    // is found under this key is one that was paid; it is returned rather than
+    // duplicated (AC7) — the ledger must never itself become a source of
+    // double counting.
     //
     // A FAILED one is not. A refusal releases the claim, so a retry re-derives
     // the identical key and is a second ATTEMPT (AC6, and see D50.14). It gets
@@ -301,12 +328,12 @@ export async function claimOrderRefund(
     // Safe without a unique index because this runs inside the order's
     // `FOR UPDATE`: claims for one order are serialised, and the key embeds the
     // order id, so two orders can never contend for one key.
-    const open = await tx.orderRefundAttempt.findFirst({
+    const paid = await tx.orderRefundAttempt.findFirst({
       where: { orderId, idempotencyKey, outcome: { not: "FAILED" } },
       select: { id: true },
     });
     const attempt =
-      open ??
+      paid ??
       (await tx.orderRefundAttempt.create({
         data: {
           orderId,
@@ -484,18 +511,6 @@ export async function releaseRefundClaimLocked(
 }
 
 /**
- * Give a claim back when the gateway refused it, so the balance is not eaten by
- * a call that never moved any money. Taken under the same lock, and as an
- * `decrement` for the same reason the claim was an `increment`.
- */
-export async function releaseOrderRefund(claim: RefundClaim): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${claim.orderId} FOR UPDATE`;
-    await releaseRefundClaimLocked(tx, claim.orderId, claim.allocation.amountMinor);
-  });
-}
-
-/**
  * Did the gateway ANSWER, or did we never hear back? (#667 AC3/AC4.)
  *
  * The distinction decides two things at once — what the attempt row records,
@@ -550,35 +565,62 @@ function referenceColumns(reference: RefundReference): {
       { refundRef: null, refundRefSource: "NONE" };
 }
 
-/** Answer the attempt row this claim wrote. Never throws over the real error. */
+/**
+ * Answer the attempt row this claim wrote, and give the claim back where the
+ * gateway refused it. Never throws over the real error.
+ *
+ * 🔒 One transaction under the order's lock, and only while the row is still
+ * PENDING (#254). A person may have decided it meanwhile, by which the claim was
+ * given back or kept: an answer written over that would lose the decision, and
+ * a second release would make the same money refundable twice.
+ */
 async function answerAttempt(
-  attemptId: string,
+  claim: RefundClaim,
   outcome: "SUCCEEDED" | "FAILED" | "ERROR",
   failureReason?: string,
   reference?: RefundReference,
 ): Promise<void> {
+  const { attemptId, orderId } = claim;
   try {
-    await prisma.orderRefundAttempt.update({
-      where: { id: attemptId },
-      // `failureReason` is set on a refusal and CLEARED on a success. A row
-      // that reached SUCCEEDED while still carrying "declined" would be a
-      // sentence that contradicts itself, and support reads this column.
+    const answered = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
+      const { count } = await tx.orderRefundAttempt.updateMany({
+        where: { id: attemptId, outcome: "PENDING" },
+        // The reference columns are touched ONLY when the gateway answered
+        // (#677 AC4). A FAILED or ERROR row leaves both null, which is the
+        // "nothing was established" row of the pair's table — an ERROR attempt
+        // in particular must not look as though somebody found out what
+        // happened to it, because the entire point of #678 is that nobody has.
+        data: {
+          outcome,
+          // Only an ANSWER is stamped (#9: F-100): an ERROR is the gateway's
+          // silence, and `answeredAt` beside a later `resolvedAt` is the pair the
+          // schema calls impossible.
+          ...(outcome === "ERROR" ? {} : { answeredAt: new Date() }),
+          failureReason: failureReason ?? null,
+          ...(reference ? referenceColumns(reference) : {}),
+        },
+      });
+      if (count === 0) return false;
+      // 🔒 A FAILED claim is given back; an ERROR one is NOT (#667 AC3/AC4).
       //
-      // The reference columns are touched ONLY when the gateway answered
-      // (#677 AC4). A FAILED or ERROR row leaves both null, which is the
-      // "nothing was established" row of the pair's table — an ERROR attempt
-      // in particular must not look as though somebody found out what
-      // happened to it, because the entire point of #678 is that nobody has.
-      data: {
-        outcome,
-        // Only an ANSWER is stamped (#9: F-100): an ERROR is the gateway's
-        // silence, and `answeredAt` beside a later `resolvedAt` is the pair the
-        // schema calls impossible.
-        ...(outcome === "ERROR" ? {} : { answeredAt: new Date() }),
-        failureReason: failureReason ?? null,
-        ...(reference ? referenceColumns(reference) : {}),
-      },
+      // Releasing means "this amount is refundable again". That is right when
+      // the gateway answered no, and dangerous when we never heard: the money
+      // may already be on its way, and giving the claim back would let the next
+      // refund allocate it a second time. An unreleased claim is recoverable —
+      // an operator reconciles against the provider and releases it by hand —
+      // and it is VISIBLE as an ERROR attempt rather than as a number that grew.
+      if (outcome === "FAILED") {
+        await releaseRefundClaimLocked(tx, orderId, claim.allocation.amountMinor);
+      }
+      return true;
     });
+    if (!answered) {
+      logger.error(
+        { attemptId, orderId, outcome },
+        "a gateway answered a refund that a person had already decided; compare the two by hand",
+      );
+    }
   } catch (error) {
     // The ledger must never be the reason a refund path fails. A row left
     // PENDING is exactly what an unanswerable attempt should look like, and it
@@ -627,20 +669,10 @@ export async function refundOrderPayment(
       idempotencyKey: claim.idempotencyKey,
     });
   } catch (error) {
-    const outcome = classifyRefundFailure(error);
-    await answerAttempt(claim.attemptId, outcome, refusalReason(error));
-    // 🔒 A FAILED claim is given back; an ERROR one is NOT (#667 AC3/AC4).
-    //
-    // Releasing means "this amount is refundable again". That is right when the
-    // gateway answered no, and dangerous when we never heard: the money may
-    // already be on its way, and giving the claim back would let the next
-    // refund allocate it a second time. An unreleased claim is recoverable —
-    // an operator reconciles against the provider and releases it by hand — and
-    // it is now VISIBLE as an ERROR attempt rather than as a number that grew.
-    if (outcome === "FAILED") await releaseOrderRefund(claim);
+    await answerAttempt(claim, classifyRefundFailure(error), refusalReason(error));
     throw error;
   }
 
-  await answerAttempt(claim.attemptId, "SUCCEEDED", undefined, reference);
+  await answerAttempt(claim, "SUCCEEDED", undefined, reference);
   return claim;
 }
