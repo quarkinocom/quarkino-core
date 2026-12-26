@@ -171,13 +171,13 @@ describe("POST /payments/return/{providerKey} — Iran Kish (IKC), start to retu
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
-  it("a payer who abandons the page (17) is not confirmed", async () => {
+  it("🔴 #338: a return that says 'not paid' is told so, asks nobody and leaves the attempt open", async () => {
     const { deposit } = await started();
     const calls = gw.gatewaySays(confirmed(250_000));
 
     expect(gw.resultOf(await back({ responseCode: "17" }))).toBe("cancelled");
     expect(calls).toEqual([]);
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("a confirmation refused fails the attempt", async () => {
@@ -192,14 +192,14 @@ describe("POST /payments/return/{providerKey} — Iran Kish (IKC), start to retu
     const { deposit } = await started();
     gw.gatewaySays({ timeout: true });
 
-    expect((await back()).statusCode).toBe(502);
+    expect(gw.resultOf(await back())).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("🔴 'confirmed before' (duplicateVerify) after a timeout is success", async () => {
     const { deposit } = await started();
     gw.gatewaySays({ timeout: true });
-    expect((await back()).statusCode).toBe(502);
+    expect(gw.resultOf(await back())).toBe("pending");
     gw.gatewaySays(confirmed(250_000, { duplicateVerify: true }));
 
     expect(gw.resultOf(await back())).toBe("paid");

@@ -154,13 +154,13 @@ export const irankishPaymentProvider = defineIranGateway({
       "systemTraceAuditNumber",
     ),
 
+  unpaid(query) {
+    const returned = codeText(queryValue(query, "responseCode", "ResponseCode"));
+    if (returned === "00") return null;
+    return returned === "" || ABANDONED.has(returned) ? "cancelled" : "failed";
+  },
+
   async verify(context): Promise<VerifyAnswer> {
-    const returned = codeText(queryValue(context.query, "responseCode", "ResponseCode"));
-    if (returned !== "00") {
-      return returned === "" || ABANDONED.has(returned)
-        ? { kind: "cancelled", status: returned || "not_paid" }
-        : { kind: "failed", reason: "declined", status: returned };
-    }
     const body = await callGatewayJson<Answer>({
       gateway: IRANKISH_PROVIDER_KEY,
       stage: "confirm",

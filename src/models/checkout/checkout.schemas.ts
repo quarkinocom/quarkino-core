@@ -104,7 +104,7 @@ export const paymentReturnResponseSchema = {
   type: "object",
   required: ["status"],
   properties: {
-    status: { type: "string", enum: ["confirmed", "cancelled", "failed"] },
+    status: { type: "string", enum: ["confirmed", "cancelled", "failed", "pending"] },
   },
   additionalProperties: false,
 } as const;

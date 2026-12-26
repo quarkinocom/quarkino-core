@@ -883,10 +883,12 @@ a column there tells the desks apart.
 
 **Nav** `commerce.payment_transactions`, `commerce.refund_attempts`. Offline payments with a receipt to confirm or reject; refund attempts to resolve by hand (the unanswered, and by default a `PENDING` older than 15 minutes).
 The list filters by `orderId` (one order's payments, for the order page) and `relatedId` with `kind`
-(one payable's). Confirming an outgoing attempt is 409 `payment.outgoing_not_confirmable`. A rejection's
+(one payable's). Confirming an outgoing attempt is 409 `payment.outgoing_not_confirmable`, and an open online one its gateway has not
+confirmed is 409 `payment.gateway_not_confirmed`: offer Confirm for a receipt (`CLAIMED`, or an offline method's `PENDING`) and
+for a row flagged `payments.amount_mismatch` or `payments.apply_refused` that is still open. A rejection's
 reason is in `reason`; `bankRef` is what the payer gave. Every read of a receipt is audited (`payment_receipt.opened`). An attempt a reused
 gateway receipt tried to confirm carries `opsFlag: "payments.charge_reused"`: show `opsFlag` for review.
-A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an operator's own words, or, for a gateway attempt the scheduled re-check closed (#174), a sentence already in the operator's language. A filter on `opsFlag=payments.recheck_unresolved` is the list to work: attempts the bank never answered for, to look up in the gateway's panel and confirm here or return there.
+A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an operator's own words, or, for a gateway attempt the scheduled re-check closed (#174), a sentence already in the operator's language. A filter on `opsFlag=payments.recheck_unresolved` is the list to work: attempts the bank never answered for, to look up in the gateway's panel and return there, or to record by hand (they are `FAILED`, which Confirm refuses). `payments.disputed` is a card payment its payer disputes, to answer at the gateway, and `payments.dispute_lost` one the payer's bank took back.
 
 ### `reservations`
 

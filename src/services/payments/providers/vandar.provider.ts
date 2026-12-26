@@ -86,13 +86,9 @@ export const vandarPaymentProvider = defineIranGateway({
 
   referenceOf: (query) => queryValue(query, "token") || null,
 
-  async verify(context): Promise<VerifyAnswer> {
-    if (queryValue(context.query, "payment_status") !== "OK") {
-      return { kind: "cancelled", status: "not_paid" };
-    }
-    return ask(context);
-  },
+  unpaid: (query) => (queryValue(query, "payment_status") === "OK" ? null : "cancelled"),
 
+  verify: ask,
   // Verify, then the transaction lookup, by the token alone (#174).
   lookup: ask,
 });

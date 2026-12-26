@@ -127,13 +127,13 @@ export const paypingPaymentProvider = defineIranGateway({
     };
   },
 
+  // No receipt: nothing was paid. PayPing voids an unverified payment by
+  // itself after ten minutes, so a payer who did pay is refunded either way.
+  unpaid: (query) =>
+    queryValue(query, "status") === "1" && callbackData(query)["paymentrefid"] ? null : "cancelled",
+
   async verify(context): Promise<VerifyAnswer> {
-    const paymentRefId = callbackData(context.query)["paymentrefid"];
-    if (queryValue(context.query, "status") !== "1" || !paymentRefId) {
-      // No receipt: nothing was paid. PayPing voids an unverified payment by
-      // itself after ten minutes, so a payer who did pay is refunded either way.
-      return { kind: "cancelled", status: "not_paid" };
-    }
+    const paymentRefId = callbackData(context.query)["paymentrefid"]!;
     const { status, body } = await callGatewayAnswer<{ amount?: number } & PaypingError>({
       gateway: PAYPING_PROVIDER_KEY,
       stage: "verify",

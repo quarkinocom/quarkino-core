@@ -6811,6 +6811,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "payment.gateway_not_confirmed",
+      "unit": "payments",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "payment.method_key_exists",
       "unit": "payments",
       "statuses": [409],

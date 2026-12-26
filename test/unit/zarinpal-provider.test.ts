@@ -20,20 +20,34 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const repo = vi.hoisted(() => ({
   listActivePaymentMethods: vi.fn(),
+  findPaymentMethodsByKeys: vi.fn(),
   findPaymentTransactionByProviderRef: vi.fn(),
+  findPaymentTransactionById: vi.fn(),
 }));
 vi.mock("../../src/repositories/payments/payment-method.repository.js", () => ({
   listActivePaymentMethods: repo.listActivePaymentMethods,
+  findPaymentMethodsByKeys: repo.findPaymentMethodsByKeys,
 }));
 vi.mock("../../src/repositories/payments/payment-transaction.repository.js", () => ({
   findPaymentTransactionByProviderRef: repo.findPaymentTransactionByProviderRef,
+  findPaymentTransactionById: repo.findPaymentTransactionById,
 }));
 const methodService = vi.hoisted(() => ({ decryptMethodCredentials: vi.fn() }));
-vi.mock("../../src/services/payments/payment-method.service.js", () => methodService);
+vi.mock("../../src/services/payments/method-credentials.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/services/payments/method-credentials.js")>()),
+  ...methodService,
+}));
 
 const { zarinpalPaymentProvider, toRials, MAX_AMOUNT_RIALS } =
   await import("../../src/services/payments/providers/zarinpal.provider.js");
 const { AppError } = await import("../../src/utils/app-error.js");
+
+const method = (key: string) => ({
+  key,
+  providerKey: "zarinpal",
+  credentials: { merchant_id: "sealed" },
+  settings: { callback_url: "https://shop.example/checkout/return/zarinpal", sandbox: true },
+});
 
 /** Every call the provider made, so the URL and the body are both assertable. */
 let calls: { url: string; body: Record<string, unknown> }[] = [];
@@ -56,13 +70,8 @@ const refused = (code: number) => ({ data: [], errors: { code, message: "…" } 
 
 beforeEach(() => {
   calls = [];
-  repo.listActivePaymentMethods.mockResolvedValue([
-    {
-      providerKey: "zarinpal",
-      credentials: {},
-      settings: { callback_url: "https://shop.example/checkout/return/zarinpal", sandbox: true },
-    },
-  ]);
+  repo.listActivePaymentMethods.mockResolvedValue([method("zarinpal")]);
+  repo.findPaymentTransactionById.mockResolvedValue(null);
   methodService.decryptMethodCredentials.mockReturnValue({
     merchant_id: "00000000-0000-0000-0000-000000000000",
   });
@@ -187,7 +196,73 @@ describe("starting a payment (AC 1)", () => {
 });
 
 describe("the return, verified server-to-server (AC 2, AC 3)", () => {
-  const attempt = { amountMinor: 30_000, currencyCode: "IRR" };
+  const attempt = {
+    id: "txn",
+    providerKey: "zarinpal",
+    providerRef: "S1",
+    status: "PENDING",
+    methodKey: null as string | null,
+    amountMinor: 30_000,
+    currencyCode: "IRR",
+  };
+  type Attempt = Parameters<NonNullable<typeof zarinpalPaymentProvider.recheck>>[0];
+
+  it("#338: an answer that never came is `pending`, not an error and not a refusal", async () => {
+    repo.findPaymentTransactionByProviderRef.mockResolvedValue(attempt);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("timed out")));
+    expect(await zarinpalPaymentProvider.completeReturn!({ query: { Authority: "S1" } })).toEqual({
+      kind: "pending",
+      providerRef: "S1",
+    });
+  });
+
+  it("🔴 #338: verifies with the method the attempt was started on, switched off or not, and no other", async () => {
+    repo.findPaymentTransactionByProviderRef.mockResolvedValue({ ...attempt, methodKey: "old" });
+    // Not among the active ones any more.
+    repo.findPaymentMethodsByKeys.mockResolvedValue([method("old")]);
+    methodService.decryptMethodCredentials.mockImplementation((m: { key: string }) => ({
+      merchant_id: `merchant-of-${m.key}`,
+    }));
+    respond(ok({ code: 100, ref_id: 1 }));
+    await zarinpalPaymentProvider.completeReturn!({ query: { Authority: "S1" } });
+    expect(calls[0]!.body["merchant_id"]).toBe("merchant-of-old");
+
+    repo.findPaymentMethodsByKeys.mockResolvedValue([]);
+    calls = [];
+    expect(
+      await zarinpalPaymentProvider.completeReturn!({ query: { Authority: "S1" } }),
+    ).toMatchObject({ kind: "pending" });
+    expect(calls).toEqual([]);
+  });
+
+  describe("the scheduled re-check (#338)", () => {
+    const recheck = () => zarinpalPaymentProvider.recheck!(attempt as unknown as Attempt);
+    const paths = () => calls.map((call) => call.url.split("/").pop());
+
+    it.each(["PAID", "VERIFIED"])("%s: the payment is verified, and only then", async (status) => {
+      respond(ok({ status, code: 100 }), ok({ code: 100, ref_id: 42 }));
+      expect(await recheck()).toMatchObject({ kind: "confirmed", bankRef: "42" });
+      expect(paths()).toEqual(["inquiry.json", "verify.json"]);
+      expect(calls[1]!.body["amount"]).toBe(30_000);
+    });
+
+    it.each([
+      ["IN_BANK", "pending"],
+      ["FAILED", "failed"],
+      ["REVERSED", "failed"],
+    ])("%s is %s, and nothing is verified", async (status, kind) => {
+      respond(ok({ status, code: 100 }));
+      expect(await recheck()).toMatchObject({ kind });
+      expect(paths()).toEqual(["inquiry.json"]);
+    });
+
+    it("an authority it does not know settles nothing; no state at all is no answer", async () => {
+      respond(refused(-54));
+      expect(await recheck()).toMatchObject({ kind: "unattributable" });
+      respond(ok({ code: 100 }));
+      await expect(recheck()).rejects.toMatchObject({ statusCode: 502 });
+    });
+  });
 
   it("🔴 treats 101 exactly as it treats 100 — the double-click case", async () => {
     repo.findPaymentTransactionByProviderRef.mockResolvedValue(attempt);
@@ -239,8 +314,8 @@ describe("the return, verified server-to-server (AC 2, AC 3)", () => {
 
   it("🔒 verifies against OUR amount, never one the caller could name", async () => {
     repo.findPaymentTransactionByProviderRef.mockResolvedValue({
+      ...attempt,
       amountMinor: 10_000_000,
-      currencyCode: "IRR",
     });
     respond(ok({ code: 100, ref_id: 1 }));
     await zarinpalPaymentProvider.completeReturn!({

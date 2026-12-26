@@ -107,12 +107,9 @@ export const aqayepardakhtPaymentProvider = defineIranGateway({
 
   referenceOf: (query) => queryValue(query, "transid") || null,
 
-  async verify(context): Promise<VerifyAnswer> {
-    if (queryValue(context.query, "status") !== "1")
-      return { kind: "cancelled", status: "not_paid" };
-    return ask(context);
-  },
+  unpaid: (query) => (queryValue(query, "status") === "1" ? null : "cancelled"),
 
+  verify: ask,
   // Verify is asked by our reference and amount alone (#174).
   lookup: ask,
 });

@@ -169,8 +169,14 @@ export interface PayableKind {
   ): Promise<void | PaymentNotApplied>;
   /** It did not: failed, cancelled by the payer, or refused by an operator. Same transaction. */
   onClosed(tx: Prisma.TransactionClient, id: string, outcome: ClosedPayment): Promise<void>;
-  /** Where a browser returning from a gateway is sent. Null: the instance's default page. */
-  returnUrl?(id: string, status: "paid" | "failed" | "cancelled"): Promise<string | null>;
+  /**
+   * Where a browser returning from a gateway is sent. Null: the instance's
+   * default page. `pending`: the gateway has not answered yet (#338).
+   */
+  returnUrl?(
+    id: string,
+    status: "paid" | "failed" | "cancelled" | "pending",
+  ): Promise<string | null>;
   /**
    * The organisation the record belongs to, whatever state it is in (#242,
    * #222). It is written on every payment for the record, and decides whose

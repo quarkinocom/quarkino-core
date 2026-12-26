@@ -94,13 +94,13 @@ describe("GET /payments/return/{providerKey} — BitPay (bitpay.ir), start to re
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
-  it("a payer who comes back without a transaction is cancelled, with no call", async () => {
+  it("🔴 #338: a return that says 'not paid' is told so, asks nobody and leaves the attempt open", async () => {
     const { deposit } = await started();
     const calls = gw.gatewaySays(verified(250_000));
 
     expect(gw.resultOf(await back({ trans_id: "" }))).toBe("cancelled");
     expect(calls).toEqual([]);
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("a verify refused fails the attempt", async () => {
@@ -115,7 +115,7 @@ describe("GET /payments/return/{providerKey} — BitPay (bitpay.ir), start to re
     const { deposit } = await started();
     gw.gatewaySays({ timeout: true });
 
-    expect((await back()).statusCode).toBe(502);
+    expect(gw.resultOf(await back())).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
@@ -157,7 +157,7 @@ describe("GET /payments/return/{providerKey} — BitPay (bitpay.ir), start to re
     const { deposit } = await started();
     gw.gatewaySays({ body: { status: 1 } });
 
-    expect((await back()).statusCode).toBe(502);
+    expect(gw.resultOf(await back())).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 });

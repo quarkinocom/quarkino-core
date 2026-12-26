@@ -136,14 +136,13 @@ export const pasargadPaymentProvider = defineIranGateway({
 
   referenceOf: (query) => queryValue(query, "invoiceId", "invoiceid", "InvoiceId") || null,
 
-  async verify(context): Promise<VerifyAnswer> {
-    const returned = queryValue(context.query, "status").toLowerCase();
-    if (returned === "cancel" || returned === "expire")
-      return { kind: "cancelled", status: returned };
-    if (returned === "failed") return { kind: "failed", reason: "declined", status: returned };
-    return ask(context);
+  unpaid(query) {
+    const returned = queryValue(query, "status").toLowerCase();
+    if (returned === "cancel" || returned === "expire") return "cancelled";
+    return returned === "failed" ? "failed" : null;
   },
 
+  verify: ask,
   // The same question by our reference alone, for the re-check (#174).
   lookup: ask,
 });

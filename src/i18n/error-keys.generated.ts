@@ -1137,6 +1137,7 @@ export const ERROR_KEYS: readonly string[] = [
   "organization.suspend_before_deleting",
   "organization.would_leave_no_administrator",
   "pagination.invalid_cursor",
+  "payment.gateway_not_confirmed",
   "payment.method_key_exists",
   "payment.method_not_found",
   "payment.method_not_offline",
