@@ -50871,7 +50871,18 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
-                "minProperties": 1,
+                "anyOf": [
+                  {
+                    "required": [
+                      "isEnabled"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "destinationId"
+                    ]
+                  }
+                ],
                 "properties": {
                   "destinationId": {
                     "maxLength": 64,
