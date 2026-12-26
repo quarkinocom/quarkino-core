@@ -58,8 +58,8 @@ export default function adminRefundAttemptRoutes(fastify: FastifyInstance) {
         operationId: "listRefundAttempts",
         description:
           "Every attempt the gateway never answered: ERROR always, and PENDING once it is older " +
-          "than `stalePendingMinutes`. PENDING is EXCLUDED when that is omitted rather than " +
-          "included wholesale — a refund claimed seconds ago is a call still in flight, and " +
+          "than `stalePendingMinutes`, or than 15 minutes when that is omitted. Never younger " +
+          "ones wholesale — a refund claimed seconds ago is a call still in flight, and " +
           "offering it for resolution invites an operator to settle something about to answer " +
           "for itself. Oldest first: what has been sitting longest is what is at risk.",
         security: sec,

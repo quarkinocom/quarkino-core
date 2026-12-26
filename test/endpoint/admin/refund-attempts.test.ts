@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
+import type { PaymentRefundInput } from "../../../src/services/payments/providers/types.js";
 
 /**
  * The refund-attempt desk, through the wire (M68 T68.2, #678 — bundle T30.150).
@@ -37,7 +38,9 @@ vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 
 const { buildApp } = await import("../../../src/app.js");
-const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
+const { addTestPaymentProvider, removeTestPaymentProvider } =
+  await import("../../../src/services/payments/providers/registry.js");
 const { invalidateUser } = await import("../../../src/services/authz/capability-resolver.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../../src/services/organization/constants.js");
 
@@ -216,6 +219,16 @@ describe("the refund-attempt desk (T30.150, #678)", () => {
       // And the threshold is a real boundary rather than a switch that lets
       // every PENDING row through once it is given a number.
       expect(ids).not.toContain(fresh.id);
+    });
+
+    it("shows a PENDING attempt no call can still answer without being asked for it (#254)", async () => {
+      const operator = await admin(READER);
+      const old = await attempt((await paidOrder()).id, {
+        outcome: "PENDING",
+        claimedAt: new Date(Date.now() - 16 * 60_000),
+      });
+      const body = (await get(operator.cookie)).json() as { attempts: { id: string }[] };
+      expect(body.attempts.map((a) => a.id)).toEqual([old.id]);
     });
 
     it("never offers an attempt that was already answered", async () => {
@@ -439,6 +452,79 @@ describe("the refund-attempt desk (T30.150, #678)", () => {
       });
 
       expect(res.statusCode).toBe(200);
+    });
+
+    it("🔴 #254: a PENDING attempt holds the order until it is decided, and then lets it go", async () => {
+      await seedOrderWorkflowForTest();
+      const sent: PaymentRefundInput[] = [];
+      addTestPaymentProvider({
+        key: "fake",
+        label: "Fake gateway",
+        startPayment: () =>
+          Promise.resolve({ kind: "none" as const, providerRef: "pi", status: "succeeded" }),
+        refund: (input) => {
+          sent.push(input);
+          return Promise.resolve({ kind: "gateway" as const, ref: "re_1" });
+        },
+      });
+      try {
+        const operator = await admin([...RESOLVER, "orders:refund"]);
+        const order = await paidOrder();
+        await prisma.order.update({
+          where: { id: order.id },
+          // The process died with the whole amount claimed: nothing is left.
+          data: { stateKey: "paid", paymentProviderKey: "fake", refundedCents: 10000 },
+        });
+        const died = await attempt(order.id, {
+          outcome: "PENDING",
+          amountMinor: 10000,
+          providerKey: "fake",
+        });
+        const press = () =>
+          app.inject({
+            method: "POST",
+            url: `/admin/orders/${order.id}/refund`,
+            headers: { cookie: operator.cookie },
+          });
+        const now = () => prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+        const keyOf = (res: { json: () => unknown }) =>
+          (res.json() as { error?: { key?: string } }).error?.key;
+
+        const early = await press();
+        expect([early.statusCode, keyOf(early)]).toEqual([
+          409,
+          "refund_resolution.attempt_in_flight",
+        ]);
+        const tooSoon = await resolve(operator.cookie, died.id, { outcome: "FAILED", note: "x" });
+        expect([tooSoon.statusCode, keyOf(tooSoon)]).toEqual([
+          409,
+          "refund_resolution.attempt_in_flight",
+        ]);
+
+        await prisma.orderRefundAttempt.update({
+          where: { id: died.id },
+          data: { claimedAt: new Date(Date.now() - 16 * 60_000) },
+        });
+        const late = await press();
+        expect([late.statusCode, keyOf(late)]).toEqual([
+          409,
+          "refund_resolution.attempt_unanswered",
+        ]);
+        expect([(await now()).stateKey, (await now()).refundedCents]).toEqual(["paid", 10000]);
+        expect(sent).toHaveLength(0);
+
+        const decided = await resolve(operator.cookie, died.id, {
+          outcome: "FAILED",
+          note: "not on the statement",
+        });
+        expect([decided.statusCode, decided.body]).toEqual([200, decided.body]);
+        const again = await press();
+        expect([again.statusCode, again.body]).toEqual([200, again.body]);
+        expect(sent.map((call) => call.amountMinor)).toEqual([10000]);
+        expect([(await now()).stateKey, (await now()).refundedCents]).toEqual(["refunded", 10000]);
+      } finally {
+        removeTestPaymentProvider("fake");
+      }
     });
 
     it("a guest reaches neither endpoint", async () => {

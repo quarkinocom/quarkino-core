@@ -95,3 +95,10 @@ The operator finds out what happened and resolves the attempt at
 `POST /admin/refund-attempts/{id}/resolve` first. Asserted in
 `test/integration/order-refund-attempts.test.ts` (F-099): the gateway is asked once, and one attempt
 row stands.
+
+## A `PENDING` attempt holds the order too (#254)
+
+An attempt nobody answered yet refuses a second refund as an `ERROR` does: **409**
+`refund_resolution.attempt_in_flight` for its first 15 minutes, `refund_resolution.attempt_unanswered`
+after. The order does not move and the gateway is not asked. The first caller is not held by its own.
+Tested in `test/endpoint/admin/refund-attempts.test.ts`.

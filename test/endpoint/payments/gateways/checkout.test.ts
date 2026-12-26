@@ -98,7 +98,7 @@ describe("POST /checkout/{orderId}/pay — an order paid through an Iranian gate
     });
     expect(pay.statusCode, pay.body.slice(0, 400)).toBe(200);
     const owed = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
-    return { orderId: order.id, owed: owed.totalCents, calls, pay: pay.json() };
+    return { orderId: order.id, owed: owed.totalCents, calls, pay: pay.json(), cookie };
   }
 
   const bankPostsBack = (extra: Record<string, string> = {}) =>
@@ -148,6 +148,35 @@ describe("POST /checkout/{orderId}/pay — an order paid through an Iranian gate
       where: { relatedType: "order", relatedId: orderId, status: "CONFIRMED" },
     });
     expect(confirmed).toBe(1);
+  });
+
+  it("🔴 #338: a return that says 'not paid' closes nothing, and the payer pays the same order again", async () => {
+    const { orderId, owed, cookie } = await orderStarted();
+    gw.gatewaySays(verified(owed));
+    expect(
+      gw.resultOf(await bankPostsBack({ State: "CanceledByUser", Status: "1", RefNum: "" })),
+    ).toBe("cancelled");
+    const attempts = () =>
+      prisma.paymentTransaction.findMany({
+        where: { relatedType: "order", relatedId: orderId },
+        orderBy: { createdAt: "asc" },
+      });
+    expect((await attempts()).map((a) => a.status)).toEqual(["PENDING"]);
+
+    gw.gatewaySays({ body: { status: 1, token: "second-token" } });
+    const again = await app.inject({
+      method: "POST",
+      url: `/checkout/${orderId}/pay`,
+      headers: { cookie },
+    });
+    expect(again.statusCode, again.body.slice(0, 400)).toBe(200);
+    expect(again.json()).toMatchObject({
+      redirectUrl: "https://sep.shaparak.ir/OnlinePG/SendToken?token=second-token",
+    });
+    expect((await attempts()).map((a) => [a.providerRef, a.status])).toEqual([
+      [TOKEN, "PENDING"],
+      ["second-token", "PENDING"],
+    ]);
   });
 
   it("🔒 a verified amount that is not what the order owes leaves it unpaid", async () => {

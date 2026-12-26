@@ -526,6 +526,12 @@ const REDACTED_FILES =
   "the assets are those the redaction just took off one message of a conversation `writable` resolved in the operator's reach (D-011 §4.5): `detachMessageFiles` answers the asset ids of that message's own attachment rows, and the media layer's guarded delete (`removeHelpdeskFiles`) reads each one by id only to remove it, its relations and its twins counted so a file something else still holds is kept. Nothing is answered to the operator.";
 
 const OPERATOR_REACHED: Record<string, Row> = {
+  "POST orders.routes.ts /drafts/:id/finalise → reservation.repository.ts → countedAllows": {
+    control: "access-check",
+    via: "findOrderInOrganization",
+    reason:
+      "asks whether the product of a unit on the draft's own line is still live before the lost piece is held again (#337): the draft was resolved in the operator's organisation, and only yes or no comes back.",
+  },
   "POST src/routes/helpdesk/admin-conversations.routes.ts /conversations/:id/messages/:mid/redact → src/repositories/helpdesk/lifecycle.repository.ts → detachMessageFiles":
     {
       control: "access-check",

@@ -40,6 +40,22 @@ The customer comes back to `callback_url` with **`Authority` and `Status` in the
 `POST https://payment.zarinpal.com/pg/v4/payment/verify.json` with `merchant_id`, `amount`,
 `authority`. Success returns `code`, `ref_id`, `card_pan`, `card_hash`, `fee_type`, `fee`.
 
+### Inquiry
+
+`POST https://payment.zarinpal.com/pg/v4/payment/inquiry.json` with `merchant_id` and `authority`
+answers `data.status`: `PAID` (paid, not verified yet), `VERIFIED`, `IN_BANK`, `FAILED` or `REVERSED`
+([documentation](https://www.zarinpal.com/docs/paymentGateway/otherMethods/Inquiry.html), read
+2026-12-26, which says it must never be used to verify). The scheduled re-check (#338) asks it about a
+payer who never came back:
+
+| `status`             | what the re-check does                                            |
+| -------------------- | ----------------------------------------------------------------- |
+| `PAID`, `VERIFIED`   | `verify.json` with our amount: `100` or `101` settles the attempt |
+| `IN_BANK`            | nothing yet; still so when the window ends, an operator is told   |
+| `FAILED`, `REVERSED` | not paid: the attempt is `FAILED` when its window ends            |
+| error `-54`          | the authority is not known: nothing is settled                    |
+| anything else        | no answer: asked again on the next run                            |
+
 ### Sandbox
 
 Swap the host: `payment.zarinpal.com` → `sandbox.zarinpal.com`. **Any UUID works as `merchant_id`**,
@@ -55,7 +71,8 @@ test this** — which removes what M62b listed as an entry criterion for this ta
 | port member        | ZarinPal                                                                                                                                                                                      |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `startPayment`     | `request.json`, returning `kind: "redirect"`, `redirectUrl` = `StartPay/{authority}`, `providerRef` = the authority. The port's own comment already says `redirect` is _"most bank gateways"_ |
-| `resume`           | optional; `verify` on a stored authority answers it                                                                                                                                           |
+| `resume`           | not implemented: a new authority is a new payment                                                                                                                                             |
+| `recheck`          | `inquiry.json`, then `verify` only for a payment it calls paid (below)                                                                                                                        |
 | `publicConfig`     | nothing to publish — the browser never talks to us mid-flow                                                                                                                                   |
 | `supportsMandates` | **`false`.** Nothing in the protocol holds an off-session authorisation                                                                                                                       |
 | `supportsCurrency` | **`IRR` and `IRT` only.** Must return `false` for everything else                                                                                                                             |

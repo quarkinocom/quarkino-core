@@ -144,6 +144,43 @@ describe("campaigns (M29 T29.11)", () => {
       });
     });
 
+    it("🔴 #268: sales that stack take off no more than the shop's ceiling, on the card, the page, the basket and the price history", async () => {
+      await prisma.contentType.update({
+        where: { id: productTypeId },
+        data: {
+          config: { sale: { enabled: true, values: { campaigns_max_discount_percent: 70 } } },
+        },
+      });
+      await bustSaleRules();
+      for (const key of ["first", "second"]) {
+        await makeCampaign({ key, name: key, value: 6000, stackable: true });
+      }
+
+      const card = (await listProducts()).json().products[0];
+      expect(card.price).toMatchObject({ amountMinor: 36000, compareAtMinor: 120000 });
+      const page = await app.inject({ method: "GET", url: "/catalog/products/bag-one" });
+      expect(page.json().price.amountMinor).toBe(36000);
+      const user = await prisma.user.create({ data: { email: "buyer@x.com" } });
+      const added = await app.inject({
+        method: "POST",
+        url: "/cart/lines",
+        headers: { cookie: `access_token=${app.jwt.sign({ userId: user.id })}` },
+        payload: { productId: entryId },
+      });
+      expect(added.statusCode, added.body.slice(0, 300)).toBeLessThan(300);
+      const line = await prisma.cartLine.findFirstOrThrow({ where: { productEntryId: entryId } });
+      expect(line.unitPriceCents).toBe(36000);
+
+      await prisma.entryPrice.create({
+        data: { entryId, currencyCode: "EUR", amountMinor: 120000 },
+      });
+      const { samplePricesForDay } =
+        await import("../../src/services/catalog/price-history.service.js");
+      await samplePricesForDay();
+      const bar = await prisma.entryPriceHistory.findFirstOrThrow({ where: { entryId } });
+      expect(bar.effectiveCloseMinor).toBe(36000);
+    });
+
     it("shows it on the product page too — one resolver, no divergence", async () => {
       await makeCampaign();
       const page = (await app.inject({ method: "GET", url: "/catalog/products/bag-one" })).json();

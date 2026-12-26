@@ -98,7 +98,7 @@ describe("the scheduled re-check of pending gateway payments (#174)", () => {
       SaleReferenceId: SALE_REF,
       CardHolderPan: "6104****1234",
     });
-    expect(res.statusCode).toBe(502);
+    expect(gw.resultOf(res)).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
     return { deposit, orderId };
   }

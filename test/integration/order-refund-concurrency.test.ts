@@ -5,8 +5,10 @@ const { prisma, resetDatabase } = await import("../helpers/db.js");
 const { addTestPaymentProvider, removeTestPaymentProvider } =
   await import("../../src/services/payments/providers/registry.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
-const { claimOrderRefund, refundOrderPayment, refundIdempotencyKey } =
+const { claimOrderRefund, refundOrderPayment, refundIdempotencyKey, REFUND_IN_FLIGHT_MS } =
   await import("../../src/services/order/refund-claim.js");
+const { resolveRefundAttempt } =
+  await import("../../src/services/order/refund-resolution.service.js");
 
 import type {
   PaymentProvider,
@@ -68,6 +70,8 @@ describe("concurrent card refunds (#573)", () => {
    */
   let orderLockableDuringRefund: boolean | null = null;
   let orderIdUnderTest = "";
+  /** What the next call waits for at the gateway, where a test holds it there. */
+  let hold: (() => Promise<void>) | null = null;
 
   const fake: PaymentProvider = {
     key: "fake",
@@ -76,6 +80,7 @@ describe("concurrent card refunds (#573)", () => {
       Promise.resolve({ kind: "none" as const, providerRef: "pi", status: "succeeded" }),
     refund: async (input) => {
       refunds.push(input);
+      await hold?.();
       orderLockableDuringRefund = await orderRowIsLockable(orderIdUnderTest);
       if (refundError) throw refundError;
       return { kind: "gateway" as const, ref: `re_${refunds.length}` };
@@ -145,6 +150,40 @@ describe("concurrent card refunds (#573)", () => {
     return updated;
   }
 
+  /** Runs `meanwhile` while `first`'s call is at the gateway, then lets it be answered. */
+  async function whileAtTheGateway<T>(
+    first: () => Promise<unknown>,
+    meanwhile: () => Promise<T>,
+  ): Promise<T> {
+    let arrived!: () => void;
+    const atTheGateway = new Promise<void>((resolve) => (arrived = resolve));
+    let answer!: () => void;
+    const mayAnswer = new Promise<void>((resolve) => (answer = resolve));
+    hold = async () => {
+      hold = null;
+      arrived();
+      await mayAnswer;
+    };
+    const running = first();
+    await atTheGateway;
+    try {
+      return await meanwhile();
+    } finally {
+      answer();
+      await running;
+    }
+  }
+
+  const decide = (attemptId: string, outcome: "SUCCEEDED" | "FAILED") =>
+    resolveRefundAttempt({
+      attemptId,
+      outcome,
+      note: "read on the statement",
+      actorId: "operator",
+      organizationId: ROOT_ORGANIZATION_ID,
+      orgScope: "own_org",
+    });
+
   const refundedCentsOf = (orderId: string) =>
     prisma.order.findUniqueOrThrow({ where: { id: orderId } }).then((o) => o.refundedCents);
 
@@ -153,13 +192,16 @@ describe("concurrent card refunds (#573)", () => {
   it("calls the gateway exactly once when two full refunds race", async () => {
     const order = await paidOrder();
 
-    const [a, b] = await Promise.all([refundOrderPayment(order.id), refundOrderPayment(order.id)]);
+    const results = await Promise.allSettled([
+      refundOrderPayment(order.id),
+      refundOrderPayment(order.id),
+    ]);
 
     // The assertion that can see the defect. An implementation that paid twice
     // and recorded once leaves the order saying €100 either way.
     expect(refunds, "€100 must leave a €100 order once, whatever the callers do").toHaveLength(1);
     expect(refunds[0]!.amountMinor).toBe(10000);
-    expect([a, b].filter(Boolean)).toHaveLength(1);
+    expect(results.filter((r) => r.status === "fulfilled" && r.value !== null)).toHaveLength(1);
     expect(await refundedCentsOf(order.id)).toBe(10000);
   });
 
@@ -168,21 +210,30 @@ describe("concurrent card refunds (#573)", () => {
     // moment. Before the fix both were allowed €60 and €120 left the building.
     const order = await paidOrder();
 
-    await Promise.all([refundOrderPayment(order.id, 6000), refundOrderPayment(order.id, 6000)]);
-
-    const paidOut = refunds.reduce((sum, r) => sum + (r.amountMinor ?? 0), 0);
-    expect(paidOut, "€120 must never leave a €100 order").toBe(10000);
-    // The second caller is CLAMPED, not refused: it gets the €40 that is left.
-    expect(refunds.map((r) => r.amountMinor).sort((x, y) => x! - y!)).toEqual([4000, 6000]);
+    const second = await whileAtTheGateway(
+      () => refundOrderPayment(order.id, 6000),
+      () => refundOrderPayment(order.id, 6000).catch((error: unknown) => error),
+    );
+    // The second caller waits for the first one's answer (#254)…
+    expect(second).toMatchObject({ messageKey: "refund_resolution.attempt_in_flight" });
+    expect(refunds.map((r) => r.amountMinor)).toEqual([6000]);
+    // …and is then CLAMPED to the €40 that is left.
+    await refundOrderPayment(order.id, 6000);
+    expect(refunds.map((r) => r.amountMinor)).toEqual([6000, 4000]);
     expect(await refundedCentsOf(order.id)).toBe(10000);
   });
 
   // --- AC2: the fix must not refuse legitimate concurrent refunds -----------
 
-  it("makes both refunds when two concurrent partials fit inside the balance", async () => {
+  it("makes both refunds when two partials overlap, the second once the first is answered", async () => {
     const order = await paidOrder();
 
-    await Promise.all([refundOrderPayment(order.id, 3000), refundOrderPayment(order.id, 2500)]);
+    const second = await whileAtTheGateway(
+      () => refundOrderPayment(order.id, 3000),
+      () => refundOrderPayment(order.id, 2500).catch((error: unknown) => error),
+    );
+    expect(second).toMatchObject({ messageKey: "refund_resolution.attempt_in_flight" });
+    await refundOrderPayment(order.id, 2500);
 
     expect(refunds, "two refunds that fit must both be paid").toHaveLength(2);
     expect(refunds.reduce((sum, r) => sum + (r.amountMinor ?? 0), 0)).toBe(5500);
@@ -274,18 +325,63 @@ describe("concurrent card refunds (#573)", () => {
     expect(await refundedCentsOf(order.id)).toBe(6000);
     expect(refunds, "the crash is BEFORE the call").toHaveLength(0);
 
-    // 🔒 THE RETRY IS SAFE BY CONSTRUCTION, NOT BY THE KEY.
-    //
-    // This is worth stating precisely, because crediting the wrong mechanism is
-    // how somebody later removes the load-bearing one. `refundedCents` already
-    // carries the claim, so the retry allocates from €40 and CANNOT pay the
-    // €60 out a second time — whether or not the first call ever left. The
-    // idempotency key covers a different and narrower case (the release-and-
-    // retry above); it is not what saves this one.
+    // 🔒 The retry sends nothing while nobody knows what the first call did
+    // (#254): it went on with the €40 that was left, or with nothing, and the
+    // order then read as refunded.
+    await expect(refundOrderPayment(order.id)).rejects.toMatchObject({
+      messageKey: "refund_resolution.attempt_in_flight",
+    });
+    // Once no process can still answer it, only a person's decision opens it.
+    await prisma.orderRefundAttempt.updateMany({
+      where: { orderId: order.id },
+      data: { claimedAt: new Date(Date.now() - REFUND_IN_FLIGHT_MS - 1000) },
+    });
+    await expect(refundOrderPayment(order.id)).rejects.toMatchObject({
+      messageKey: "refund_resolution.attempt_unanswered",
+    });
+    expect(refunds).toHaveLength(0);
+    expect(await refundedCentsOf(order.id)).toBe(6000);
+
+    await decide(claim!.attemptId, "FAILED");
     await refundOrderPayment(order.id);
-    expect(refunds).toHaveLength(1);
-    expect(refunds[0]!.amountMinor).toBe(4000);
+    expect(refunds.map((r) => r.amountMinor)).toEqual([10000]);
     expect(await refundedCentsOf(order.id)).toBe(10000);
+  });
+
+  // --- #254: an answer that comes after a person decided ---------------------
+
+  it.each([
+    ["a refusal", new Error("declined")],
+    ["a yes", null],
+  ])("🔴 %s that comes after a person decided releases and rewrites nothing", async (_, answer) => {
+    const order = await paidOrder();
+    refundError = answer;
+    await whileAtTheGateway(
+      () => refundOrderPayment(order.id, 6000).catch(() => null),
+      async () => {
+        const row = await prisma.orderRefundAttempt.findFirstOrThrow({
+          where: { orderId: order.id },
+        });
+        // Not while the call may still be answered…
+        await expect(decide(row.id, "FAILED")).rejects.toMatchObject({
+          messageKey: "refund_resolution.attempt_in_flight",
+        });
+        expect(await refundedCentsOf(order.id)).toBe(6000);
+        // …and here it is answered later than any call can be.
+        await prisma.orderRefundAttempt.update({
+          where: { id: row.id },
+          data: { claimedAt: new Date(Date.now() - REFUND_IN_FLIGHT_MS - 1000) },
+        });
+        await decide(row.id, "FAILED");
+      },
+    );
+    const row = await prisma.orderRefundAttempt.findFirstOrThrow({ where: { orderId: order.id } });
+    expect([row.outcome, row.answeredAt, row.resolutionNote]).toEqual([
+      "FAILED",
+      null,
+      "read on the statement",
+    ]);
+    expect(await refundedCentsOf(order.id), "given back once, by the person").toBe(0);
   });
 
   // --- AC6: no transaction is held open across the gateway call -------------

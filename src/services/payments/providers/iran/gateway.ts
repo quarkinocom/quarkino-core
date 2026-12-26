@@ -1,6 +1,6 @@
 import type { PaymentTransaction } from "../../../../generated/prisma/client.js";
 import { logger } from "../../../../lib/logger.js";
-import { BadRequestError } from "../../../../utils/app-error.js";
+import { AppError, BadRequestError } from "../../../../utils/app-error.js";
 import { apiBaseUrl } from "../../../notifications/api-base-url.js";
 import type {
   PaymentProvider,
@@ -21,6 +21,7 @@ import {
   CALLBACK_URL_FIELD,
   SANDBOX_FIELD,
   resolveGatewayMethod,
+  startedMethod,
   type GatewayMethod,
 } from "./config.js";
 import { fromGatewayUnit, isIranianCurrency, toGatewayUnit, type GatewayUnit } from "./money.js";
@@ -57,7 +58,16 @@ import { fromGatewayUnit, isIranianCurrency, toGatewayUnit, type GatewayUnit } f
  *
  * A thrown error, from `transport.ts`. Never `failed` or `cancelled`: a verify
  * that timed out may be the one that moved the money, so the attempt stays
- * PENDING and the next return asks again.
+ * PENDING and the next return or the re-check asks again. A return answers
+ * `pending` for it, so the payer's browser has a page to go to (#338).
+ *
+ * ## What the browser alone says
+ *
+ * 🔒 Never closes an attempt (#338). Whoever holds the reference can type a
+ * return that says "not paid" (`unpaid`), so it is asked of the gateway where
+ * the gateway can be asked by our reference (`lookup`), and otherwise changes
+ * nothing: the payer's page says what their return said, they may pay again at
+ * once, and the re-check closes the attempt when its window ends.
  */
 
 /** What a gateway's `request` step is told. */
@@ -139,6 +149,12 @@ export interface IranGatewaySpec {
    * nothing, and only an attempt of this provider is taken.
    */
   attemptOf?(query: Readonly<Record<string, string>>): string | null;
+  /**
+   * What a return that carries no payment says of itself, or `null` where it
+   * carries one to verify. The browser's word: see the note above.
+   */
+  unpaid?(query: Readonly<Record<string, string>>): "cancelled" | "failed" | null;
+  /** Asked only of a return `unpaid` answers `null` for. */
   verify(context: VerifyContext): Promise<VerifyAnswer>;
   /**
    * The fields of a return that `verify` reads (#174), kept on the attempt
@@ -294,6 +310,7 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
           : redirectPageUrl(spec.key, answer.providerRef),
       providerRef: answer.providerRef,
       status: "pending",
+      methodKey: method.key,
     };
   }
 
@@ -336,11 +353,30 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
       };
     }
 
-    const method = await resolveGatewayMethod(declared, attempt.methodKey);
     const amount = toGatewayUnit(attempt.amountMinor, attempt.currencyCode, spec.unit);
     if (amount === null) {
       // The start refused this; an attempt that holds it was not started here.
       return { kind: "failed", providerRef, reason: "amount_mismatch" };
+    }
+    const says = spec.unpaid?.(input.query) ?? null;
+    if (says && !spec.lookup) return { kind: "pending", providerRef, says };
+    let method: GatewayMethod;
+    try {
+      method = await startedMethod(declared, attempt.methodKey);
+    } catch (error) {
+      return unanswered(error, attempt, providerRef, says);
+    }
+    if (says) {
+      try {
+        const context = { method, attempt, providerRef, amount };
+        const asked = await outcomeOf(await spec.lookup!(context), { ...context, query: {} });
+        // Not paid, by the gateway's word now: closed as what the payer did.
+        return asked.kind === "failed" && asked.reason === "declined"
+          ? { kind: says, providerRef, reason: "declined", status: asked.status ?? "not_paid" }
+          : asked;
+      } catch (error) {
+        return unanswered(error, attempt, providerRef, says);
+      }
     }
     if (attempt.status === "PENDING" && spec.keepFromReturn) {
       // Before the bank is asked: a verify that times out is what the re-check
@@ -349,7 +385,30 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
       if (Object.keys(kept).length > 0) await keepReturnFields(attempt.id, kept);
     }
     const context: VerifyContext = { method, query: input.query, attempt, providerRef, amount };
-    return outcomeOf(await spec.verify(context), context);
+    try {
+      return await outcomeOf(await spec.verify(context), context);
+    } catch (error) {
+      return unanswered(error, attempt, providerRef, null);
+    }
+  }
+
+  /**
+   * A return the gateway could not be asked about: `pending`, with the attempt
+   * as it was (#338). Only what the application raised on purpose, a gateway
+   * that did not answer or a method no longer there to ask with; a fault goes on.
+   */
+  function unanswered(
+    error: unknown,
+    attempt: PaymentTransaction,
+    providerRef: string,
+    says: "cancelled" | "failed" | null,
+  ): PaymentReturnOutcome {
+    if (!(error instanceof AppError)) throw error;
+    logger.warn(
+      { gateway: spec.key, transactionId: attempt.id, key: error.messageKey },
+      "payment gateway: a return left for the re-check",
+    );
+    return { kind: "pending", providerRef, ...(says ? { says } : {}) };
   }
 
   /**
@@ -362,11 +421,13 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
     if (attempt.providerKey !== spec.key || !providerRef || attempt.status !== "PENDING") {
       return null;
     }
-    const kept = keptReturn(attempt.returnFields);
+    const fields = keptReturn(attempt.returnFields);
+    // A return that carried no payment is nothing to ask with.
+    const kept = fields && !spec.unpaid?.(fields) ? fields : null;
     if (!kept && !spec.lookup) return null;
     const amount = toGatewayUnit(attempt.amountMinor, attempt.currencyCode, spec.unit);
     if (amount === null) return null;
-    const method = await resolveGatewayMethod(declared, attempt.methodKey);
+    const method = await startedMethod(declared, attempt.methodKey);
     const context: VerifyContext = { method, query: kept ?? {}, attempt, providerRef, amount };
     const answer = kept
       ? await spec.verify(context)
@@ -409,7 +470,8 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
             : fromGatewayUnit(answer.amount, spec.unit, attempt.currencyCode);
         if (paid !== attempt.amountMinor) {
           // 🔒 The gateway took something other than what we asked for. Never
-          // confirmed; given back where the gateway can, and an operator told.
+          // confirmed; given back where the gateway can, and an operator told by
+          // whoever settles this answer (`settleGatewayOutcome`).
           logger.error(
             {
               gateway: spec.key,
@@ -424,15 +486,25 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
           const theirs =
             answer.chargeId !== undefined &&
             (await chargeHeldElsewhere(spec.key, answer.chargeId, attempt.id));
+          let reversalFailed: true | undefined;
           if (spec.reverse && !theirs) {
             await spec.reverse(context).catch(() => {
+              reversalFailed = true;
               logger.error(
                 { gateway: spec.key, transactionId: attempt.id },
                 "payment gateway: the reversal of a mismatched payment failed; reverse it by hand",
               );
             });
           }
-          return { kind: "failed", providerRef, reason: "amount_mismatch", status: answer.status };
+          return {
+            kind: "failed",
+            providerRef,
+            reason: "amount_mismatch",
+            status: answer.status,
+            // -1 is what a gateway file answers for "it named none".
+            ...(paid !== null && paid >= 0 ? { reportedMinor: paid } : {}),
+            ...(reversalFailed ? { reversalFailed } : {}),
+          };
         }
         return {
           kind: "confirmed",
@@ -477,7 +549,7 @@ export function defineIranGateway(spec: IranGatewaySpec): PaymentProvider {
           async redirectForm(providerRef: string): Promise<RedirectForm | null> {
             const attempt = await findGatewayAttempt(spec.key, providerRef);
             if (!attempt || attempt.status !== "PENDING") return null;
-            const method = await resolveGatewayMethod(declared, attempt.methodKey);
+            const method = await startedMethod(declared, attempt.methodKey);
             return spec.redirectForm!(providerRef, method);
           },
         }

@@ -105,7 +105,7 @@ describe("GET /payments/return/{providerKey} — Zibal, start to return", () => 
     const { deposit } = await started();
     gw.gatewaySays({ timeout: true });
 
-    expect((await back()).statusCode).toBe(502);
+    expect(gw.resultOf(await back())).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
     expect(await gw.balanceOf(deposit.walletId)).toBe(0);
   });

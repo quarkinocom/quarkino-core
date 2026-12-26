@@ -24,5 +24,7 @@ export const faPayment: Readonly<Record<string, string>> = {
   "payment.not_confirmable": "این پرداخت دیگر قابل تأیید نیست.",
   "payment.outgoing_not_confirmable":
     "این پولی است که بیرون می‌رود، نه رسید دریافت. با بازپرداخت خودش تسویه می‌شود، نه با تأیید در اینجا.",
+  "payment.gateway_not_confirmed":
+    "درگاه پرداخت این پرداخت را تأیید نکرده است، پس در اینجا هم تأیید نمی‌شود. آن را نزد درگاه پیگیری کنید.",
   "payment.not_rejectable": "این پرداخت دیگر قابل رد کردن نیست.",
 };

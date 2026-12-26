@@ -131,8 +131,8 @@ describe("AC4 — selection & stacking", () => {
 });
 
 describe("the arithmetic", () => {
-  const apply = (amount: number, campaigns: ResolvedCampaign[]) =>
-    applyCampaigns(amount, campaigns, SUBJECT, EUR, AT);
+  const apply = (amount: number, campaigns: ResolvedCampaign[], maxDiscountBps = 9000) =>
+    applyCampaigns(amount, campaigns, SUBJECT, EUR, AT, maxDiscountBps);
 
   it("takes a percentage off, in basis points", () => {
     expect(apply(120000, [campaign({ value: 1000 })])).toMatchObject({
@@ -164,6 +164,38 @@ describe("the arithmetic", () => {
     const effect = apply(120000, [a, b]);
     expect(effect?.amountMinor).toBe(97200);
     expect(effect?.appliedKeys).toEqual(["a", "b"]);
+  });
+
+  it("🔴 #268: stacked campaigns never take off more than the ceiling together", () => {
+    const sale = (key: string, over: Partial<ResolvedCampaign> = {}) =>
+      campaign({ id: key, key, stackable: true, value: 6000, ...over });
+    const two = [sale("a"), sale("b")];
+    // 84% off together, held to 70%, and both still named.
+    expect(apply(120000, two, 7000)).toMatchObject({ amountMinor: 36000, appliedKeys: ["a", "b"] });
+    // Under the ceiling, they combine as they did.
+    expect(apply(120000, two, 9000)?.amountMinor).toBe(19200);
+    // Rounded so that the reduction never passes it: 70% of 101 is 70.7.
+    expect(apply(101, two, 7000)?.amountMinor).toBe(31);
+    const sums = [
+      sale("a", { discountKind: "FIXED", value: 50000, currencyCode: "EUR" }),
+      sale("b", { discountKind: "FIXED", value: 50000, currencyCode: "EUR" }),
+    ];
+    expect(apply(120000, sums, 7000)?.amountMinor).toBe(36000);
+    expect(apply(120000, two, 0)?.amountMinor, "not dearer than either alone").toBe(48000);
+  });
+
+  it("#268: a campaign alone, and one that goes deeper than the ceiling by itself, are as written", () => {
+    const override = campaign({
+      key: "to-a-price",
+      discountKind: "PRICE_OVERRIDE",
+      value: 5000,
+      currencyCode: "EUR",
+      stackable: true,
+      priority: 10,
+    });
+    expect(apply(120000, [override], 7000)?.amountMinor).toBe(5000);
+    const with10 = [override, campaign({ id: "b", key: "b", stackable: true, value: 1000 })];
+    expect(apply(120000, with10, 7000)?.amountMinor).toBe(5000);
   });
 
   it("AC8 — a sum that would go below zero leaves the price alone; one that lands on zero is free", () => {

@@ -103,16 +103,13 @@ export const parsianPaymentProvider = defineIranGateway({
 
   referenceOf: (query) => queryValue(query, "Token", "token") || null,
 
-  async verify(context): Promise<VerifyAnswer> {
-    const returned = codeOf(queryValue(context.query, "status", "Status"));
-    if (returned !== 0) {
-      return returned === CANCELLED || returned === null
-        ? { kind: "cancelled", status: String(returned ?? "not_paid") }
-        : { kind: "failed", reason: "declined", status: String(returned) };
-    }
-    return ask(context);
+  unpaid(query) {
+    const returned = codeOf(queryValue(query, "status", "Status"));
+    if (returned === 0) return null;
+    return returned === CANCELLED || returned === null ? "cancelled" : "failed";
   },
 
+  verify: ask,
   // The same question by our reference alone, for the re-check (#174).
   lookup: ask,
 });

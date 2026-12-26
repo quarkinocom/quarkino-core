@@ -123,7 +123,7 @@ describe("POST /payments/return/{providerKey} — Behpardakht Mellat, start to r
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
-  it("a payer who cancels (17) is not verified", async () => {
+  it("🔴 #338: a return that says 'not paid' is told so, asks nobody and leaves the attempt open", async () => {
     const { deposit, orderId } = await started();
     const calls = gw.gatewaySays(verified());
 
@@ -131,7 +131,24 @@ describe("POST /payments/return/{providerKey} — Behpardakht Mellat, start to r
       "cancelled",
     );
     expect(calls).toEqual([]);
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
+  });
+
+  it("🔴 #338: a forged 'not paid' does not replace what a real return left for the re-check", async () => {
+    const { deposit, orderId } = await started();
+    gw.gatewaySays({ timeout: true });
+    expect(gw.resultOf(await back(orderId))).toBe("pending");
+    expect(gw.resultOf(await back(orderId, { ResCode: "17", SaleReferenceId: "" }))).toBe(
+      "cancelled",
+    );
+    const { prisma } = await import("../../../helpers/db.js");
+    const row = await prisma.paymentTransaction.findUniqueOrThrow({
+      where: { id: deposit.transactionId },
+    });
+    expect([row.status, row.returnFields]).toMatchObject([
+      "PENDING",
+      { ResCode: "0", SaleReferenceId: SALE_REF },
+    ]);
   });
 
   it("a verify refused fails the attempt, with no settle", async () => {
@@ -146,7 +163,7 @@ describe("POST /payments/return/{providerKey} — Behpardakht Mellat, start to r
   it("🔴 a settle that times out leaves the attempt pending, and the next return settles it once", async () => {
     const { deposit, orderId } = await started();
     gw.gatewaySays(verified(), { timeout: true });
-    expect((await back(orderId)).statusCode).toBe(502);
+    expect(gw.resultOf(await back(orderId))).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
 
     const calls = gw.gatewaySays(verified("43"), settled());
@@ -159,7 +176,7 @@ describe("POST /payments/return/{providerKey} — Behpardakht Mellat, start to r
     const { deposit, orderId } = await started();
     gw.gatewaySays({ timeout: true });
 
-    expect((await back(orderId)).statusCode).toBe(502);
+    expect(gw.resultOf(await back(orderId))).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
@@ -172,7 +189,7 @@ describe("POST /payments/return/{providerKey} — Behpardakht Mellat, start to r
         "<soap:Fault><faultstring>boom</faultstring></soap:Fault></soap:Body></soap:Envelope>",
     });
 
-    expect((await back(orderId)).statusCode).toBe(502);
+    expect(gw.resultOf(await back(orderId))).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
@@ -193,10 +210,12 @@ describe("POST /payments/return/{providerKey} — Behpardakht Mellat, start to r
     // The payer cancelled, then paid in the same bank session: the bank holds
     // the money, so the cancelled attempt is confirmed rather than left closed.
     const { deposit, orderId } = await started();
-    gw.gatewaySays(verified());
-    expect(gw.resultOf(await back(orderId, { ResCode: "17", SaleReferenceId: "" }))).toBe(
-      "cancelled",
-    );
+    const withdrawn = await app.inject({
+      method: "POST",
+      url: `/me/payments/${deposit.transactionId}/cancel`,
+      headers: { cookie: deposit.cookie },
+    });
+    expect(withdrawn.statusCode, withdrawn.body).toBe(200);
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
 
     gw.gatewaySays(verified(), settled());

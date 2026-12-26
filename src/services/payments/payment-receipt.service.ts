@@ -129,7 +129,9 @@ export async function uploadReceipt(
 /**
  * The payer submits proof: a bank reference, an uploaded receipt, or both. The
  * attempt moves to CLAIMED, once, and the desk is told once. A second proof for
- * an attempt already claimed is kept on the row and moves nothing.
+ * an attempt already claimed is kept on the row and moves nothing. Proof sent
+ * in two steps adds up: a half that is given replaces the one before it, and a
+ * half that is left out leaves it as it was (F-165).
  */
 export async function submitReceipt(
   transactionId: string,
@@ -170,8 +172,8 @@ export async function submitReceipt(
   }
 
   const claimed = await claimPaymentTransaction(transaction.id, {
-    bankRef: reference,
-    receiptAssetId,
+    ...(reference ? { bankRef: reference } : {}),
+    ...(receiptAssetId ? { receiptAssetId } : {}),
   });
   if (claimed.changed) await notifyOpsOfReceipt(claimed.transaction);
   return claimed;

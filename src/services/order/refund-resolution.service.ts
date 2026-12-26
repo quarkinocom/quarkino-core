@@ -3,7 +3,7 @@ import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../authz/scope.js";
 import type { OrgScope } from "../authz/scope.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
-import { releaseRefundClaimLocked } from "./refund-claim.js";
+import { isRefundInFlight, REFUND_IN_FLIGHT_MS, releaseRefundClaimLocked } from "./refund-claim.js";
 
 /**
  * Resolving a refund attempt nobody ever heard back about (M68 T68.2, #678).
@@ -139,7 +139,7 @@ export interface AttemptQueueFilter {
   filter?: Prisma.OrderRefundAttemptWhereInput;
   organizationId: string;
   orgScope: OrgScope;
-  /** Only attempts claimed before this instant — the "long PENDING" threshold. */
+  /** PENDING attempts claimed before this instant; the in-flight window's end where left out. */
   staleBefore?: Date;
   skip: number;
   take: number;
@@ -151,7 +151,9 @@ export interface AttemptQueueFilter {
  *
  * A resolution surface nobody can find is one nobody uses, so the queue is the
  * feature rather than a convenience on top of it: `ERROR` always, and `PENDING`
- * only once it is older than the threshold, because a `PENDING` row seconds old
+ * only once it is older than the threshold (by default the time a call can
+ * still be answered, #254: from then on it holds its order's refunds back),
+ * because a `PENDING` row seconds old
  * is a refund in flight and putting it in front of an operator would invite
  * them to resolve a call that is still running.
  *
@@ -168,13 +170,12 @@ export async function listAttemptsNeedingDecision(
     AND: filter.filter ?? {},
     OR: [
       { outcome: "ERROR" },
-      // A PENDING row is only interesting once it has stopped being plausible.
-      // With no threshold given, PENDING is excluded entirely rather than
-      // included wholesale — an unbounded default here would put every refund
-      // in flight into the queue.
-      ...(filter.staleBefore
-        ? [{ outcome: "PENDING" as const, claimedAt: { lt: filter.staleBefore } }]
-        : []),
+      // A PENDING row is only interesting once it has stopped being plausible:
+      // never wholesale, or every refund in flight would be in the queue.
+      {
+        outcome: "PENDING",
+        claimedAt: { lt: filter.staleBefore ?? new Date(Date.now() - REFUND_IN_FLIGHT_MS) },
+      },
     ],
   };
 
@@ -231,7 +232,7 @@ export async function resolveRefundAttempt(
     // is the stale snapshot the lock exists to rule out.
     const attempt = await tx.orderRefundAttempt.findUniqueOrThrow({
       where: { id: input.attemptId },
-      select: { id: true, outcome: true, amountMinor: true },
+      select: { id: true, outcome: true, amountMinor: true, claimedAt: true },
     });
 
     if (attempt.outcome === "SUCCEEDED" || attempt.outcome === "FAILED") {
@@ -243,6 +244,13 @@ export async function resolveRefundAttempt(
         messageKey: "refund_resolution.already_terminal",
         params: { outcome: attempt.outcome },
       });
+    }
+
+    // 🔒 Not while its call may still be answered (#254). Decided as not sent,
+    // the claim is given back and the amount can be refunded again, and the
+    // call that is still running then pays it out as well.
+    if (attempt.outcome === "PENDING" && isRefundInFlight(attempt.claimedAt)) {
+      throw new ConflictError({ messageKey: "refund_resolution.attempt_in_flight" });
     }
 
     // 🔒 FAILED gives the claim back; SUCCEEDED does not. The money either left

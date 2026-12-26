@@ -11,11 +11,14 @@ import { Money, type MoneyCurrency } from "../../lib/money/money.js";
  *
  *   price list → campaign → coupon
  *
- * Two properties this is built for:
+ * Three properties this is built for:
  *
  *  - **Exactly one non-stackable campaign.** Two overlapping sales must not
  *    silently compound into a giveaway, so the highest priority wins and the
  *    rest are ignored unless every one of them is explicitly `stackable`.
+ *  - **Stacked sales together answer to the shop's ceiling** (#268, F-482).
+ *    `campaigns_max_discount_percent` was asked of each campaign alone, when it
+ *    was written, so two sales under it took more than it between them.
  *  - **Never below zero.** A misconfigured 150% campaign clamps at zero and
  *    says so, rather than producing a negative price nobody notices until a
  *    refund. The write path refuses the configuration in the first place.
@@ -69,6 +72,35 @@ export interface CampaignEffect {
 }
 
 const BASIS_POINTS = 10_000;
+
+/** The most campaigns may take off, when no sale rule says: the panel's own default. */
+const DEFAULT_MAX_DISCOUNT_PERCENT = 90;
+
+/** The shop's ceiling from its sale rules, as basis points. */
+export function maxCampaignDiscount(values: Readonly<Record<string, unknown>>): number {
+  const percent = values.campaigns_max_discount_percent;
+  return Math.round(
+    ((typeof percent === "number" ? percent : DEFAULT_MAX_DISCOUNT_PERCENT) * BASIS_POINTS) / 100,
+  );
+}
+
+/**
+ * The lowest price several campaigns may reach together: the ceiling's, rounded
+ * up so that the reduction never passes it by a unit, or what the deepest of
+ * them reaches alone where that is lower. One campaign may be meant to go past
+ * the ceiling (an override to a stated price, or 100% written before the
+ * ceiling was lowered), and joining another must not make it dearer.
+ */
+function stackedFloor(
+  amountMinor: number,
+  applied: readonly ResolvedCampaign[],
+  currency: MoneyCurrency,
+  maxDiscountBps: number,
+): number {
+  const most = Number((BigInt(amountMinor) * BigInt(maxDiscountBps)) / BigInt(BASIS_POINTS));
+  const alone = applied.map((campaign) => reduce(amountMinor, campaign, currency).amountMinor);
+  return Math.min(amountMinor - most, ...alone);
+}
 
 /** In force at `at`; `endsAt` is exclusive so a sale ends cleanly on the hour. */
 export function campaignActiveAt(campaign: ResolvedCampaign, at: Date): boolean {
@@ -170,6 +202,9 @@ function reduce(
  * A campaign that would go below zero (a fixed sum larger than the price) is not a "free" sale: it
  * leaves the price alone and wears no badge. Only a sale that lands exactly on zero (100%, an
  * override of 0, a sum equal to the price) is a free one, and it says so by doing it on purpose.
+ *
+ * `maxDiscountBps` is the shop's ceiling (`maxCampaignDiscount`), which holds what stacked campaigns
+ * take together. A campaign that applies alone answered to it when it was written.
  */
 export function applyCampaigns(
   amountMinor: number,
@@ -177,6 +212,7 @@ export function applyCampaigns(
   subject: CampaignSubject,
   currency: MoneyCurrency,
   at: Date,
+  maxDiscountBps: number,
 ): CampaignEffect | null {
   const selected = selectCampaigns(campaigns, subject, currency, at);
 
@@ -190,6 +226,9 @@ export function applyCampaigns(
   }
   const leader = applied[0];
   if (!leader) return null;
+  if (applied.length > 1) {
+    current = Math.max(current, stackedFloor(amountMinor, applied, currency, maxDiscountBps));
+  }
 
   return {
     campaignId: leader.id,

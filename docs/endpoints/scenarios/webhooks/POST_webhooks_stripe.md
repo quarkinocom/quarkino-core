@@ -207,3 +207,18 @@ same money finds it counted; the attempt is left for `POST /admin/refund-attempt
 One case is not covered: a dashboard refund whose notice lands while a claim of ours is PENDING is
 hidden by the claim, and if that claim is later released (refused, or resolved as failed) the order
 sits below the gateway's figure until the gateway's next notice.
+
+## A dispute is marked and told (#338)
+
+Stripe takes the disputed amount from the shop's balance when the dispute opens and gives it back when
+it is won ([how disputes work](https://docs.stripe.com/disputes/how-disputes-work)). The notice names the
+PaymentIntent, which finds the attempt, an order's or a top-up's. Held in
+`test/endpoint/payments/gateways/before-live.test.ts`.
+
+| When                                                       | Then                                                                                              |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `charge.dispute.created`                                   | 200; `opsFlag: payments.disputed`, ops told with the amount and Stripe's category; no money moves |
+| `charge.dispute.closed`, or a dispute created already lost | `payments.dispute_lost`, ops told; a later `created` for it changes nothing                       |
+| closed as won, or a warning closed                         | the mark comes off                                                                                |
+| the payment carries another mark                           | that mark stays; ops are told                                                                     |
+| a payment the ledger has no attempt for                    | 200; a line in the log                                                                            |

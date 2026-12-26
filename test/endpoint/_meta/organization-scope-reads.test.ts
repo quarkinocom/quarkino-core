@@ -89,7 +89,7 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "the sweep that asks the gateways about attempts with no answer. It acts as the system, over every organisation.",
   "src/services/order/money-by-hand.ts → moneyByHand":
     "what was taken and given back by hand on one order the caller has already read in the operator's organisation.",
-  "src/services/order/order-payment-record.service.ts → recomputePaidCents":
+  "src/services/order/order-payment-record.service.ts → receivedCentsOf":
     "one order's confirmed payments, summed. The caller has read the order in the operator's organisation, or is the reconciliation, which acts as the system.",
   "src/services/order/order-payment-record.service.ts → recordOrderPayment":
     "the payment already recorded under this idempotency key. The order was read in the operator's organisation first, and a key that names another record is refused.",

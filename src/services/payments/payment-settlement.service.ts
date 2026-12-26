@@ -29,6 +29,7 @@ import {
   ValidationError,
 } from "../../utils/app-error.js";
 import { payableKind, payableKinds } from "./payable-registry.js";
+import { awaitsReceipt } from "./payment-receipt.service.js";
 import {
   notifyOpsOfMismatch,
   notifyOpsOfReview,
@@ -117,6 +118,14 @@ export const CHARGE_REUSED_FLAG = "payments.charge_reused";
  * twice for one attempt, and the second charge has no attempt of its own.
  */
 export const SECOND_CHARGE_FLAG = "payments.second_charge";
+/**
+ * `PaymentTransaction.opsFlag` of a payment its payer disputes with their bank
+ * (#338): the gateway holds the money back until the bank decides, and the
+ * shop answers it at the gateway.
+ */
+export const DISPUTED_FLAG = "payments.disputed";
+/** `PaymentTransaction.opsFlag` of a dispute the shop lost: the payer has the money back. */
+export const DISPUTE_LOST_FLAG = "payments.dispute_lost";
 
 /**
  * The capability of the payments queue for what is not an order's, and the two
@@ -614,6 +623,81 @@ async function refuseMismatch(
 }
 
 /**
+ * A payer's dispute, as the gateway reports it (#338): recorded on the payment
+ * and told to the operators, once when it opens and once when it is lost. It
+ * settles nothing and takes nothing back from what the payment bought. A
+ * dispute that ends without a loss takes its mark off.
+ *
+ * Another mark on the payment stays: some are work the settlement claims by
+ * them ({@link FOLLOW_UP_FAILED_FLAG}). The operators are told all the same.
+ */
+export async function recordDispute(
+  transaction: PaymentTransaction,
+  dispute: {
+    state: "open" | "lost" | "over";
+    amountMinor: number | null;
+    currencyCode: string | null;
+    category: string | null;
+    source: string;
+  },
+): Promise<void> {
+  if (dispute.state === "over") {
+    await clearPaymentTransactionFlag(transaction.id, DISPUTED_FLAG);
+    await clearPaymentTransactionFlag(transaction.id, DISPUTE_LOST_FLAG);
+    return;
+  }
+  const lost = dispute.state === "lost";
+  // The notice that it opened, delivered after the one that it was lost.
+  if (!lost && transaction.opsFlag === DISPUTE_LOST_FLAG) return;
+  const flag = lost ? DISPUTE_LOST_FLAG : DISPUTED_FLAG;
+  const amount =
+    dispute.amountMinor === null
+      ? "an amount the gateway did not name"
+      : `${dispute.amountMinor} ${dispute.currencyCode?.toUpperCase() ?? ""} (minor units)`;
+  const reason = lost
+    ? `The payer's bank decided a dispute of ${amount} for the payer: the money is back with them. What the payment bought was not taken back.`
+    : `The payer disputed ${amount} with their bank (${dispute.category ?? "no reason given"}). Answer it at the gateway before its deadline.`;
+  if (transaction.opsFlag === null || transaction.opsFlag === DISPUTED_FLAG) {
+    await flagPaymentTransaction(transaction.id, flag);
+  }
+  logger.warn(
+    { transactionId: transaction.id, providerKey: transaction.providerKey, flag },
+    "a payment was disputed: told to the operators",
+  );
+  const marked = (await findPaymentTransactionById(transaction.id)) ?? transaction;
+  await notifyOpsOfReview(marked, { flag, reason, source: dispute.source });
+}
+
+/**
+ * A gateway's own verification that named another amount (#338). The attempt is
+ * closed, because this gateway will not verify it as asked, and the money may
+ * have been taken: it is marked and the operators are told, once, as for a
+ * notice that names another amount. A reversal the gateway did not make is told
+ * as well, because then the money is at the bank until a person returns it.
+ */
+export async function reportTakenMismatch(
+  transaction: PaymentTransaction,
+  reported: { amountMinor: number | null; reversalFailed: boolean; source: string },
+): Promise<PaymentTransaction> {
+  if (!(await flagPaymentTransaction(transaction.id, AMOUNT_MISMATCH_FLAG))) return transaction;
+  const marked = (await findPaymentTransactionById(transaction.id)) ?? transaction;
+  await notifyOpsOfMismatch(marked, {
+    amountMinor: reported.amountMinor,
+    currencyCode: reported.amountMinor === null ? null : transaction.currencyCode,
+    source: reported.source,
+  });
+  if (reported.reversalFailed) {
+    await notifyOpsOfReview(marked, {
+      flag: AMOUNT_MISMATCH_FLAG,
+      reason:
+        "The gateway took another amount and did not give it back when asked. Return it by hand.",
+      source: reported.source,
+    });
+  }
+  return marked;
+}
+
+/**
  * What the payer hears from payments: that the money arrived, unless the kind
  * says so itself, and that an operator refused their receipt, with the reason.
  * A gateway's decline and their own cancellation they saw happen.
@@ -794,6 +878,20 @@ async function confirmInReach(
   // here an operator's word recorded money leaving that nobody had sent.
   if (current.direction === "OUT") {
     throw new ConflictError({ messageKey: "payment.outgoing_not_confirmable" });
+  }
+
+  // 🔒 A person's word is not a gateway's (#338, F-169). An open attempt at a
+  // gateway or a relay is confirmed by whoever holds the money; the desk
+  // confirms a receipt, or a transfer whose payer sent none. The exception is
+  // one that party HAS spoken of: a confirmation refused for its amount or by
+  // the record itself is left open and marked for exactly this decision.
+  if (
+    (current.status === "PENDING" || current.status === "CLAIMED") &&
+    !(await awaitsReceipt(current)) &&
+    current.opsFlag !== AMOUNT_MISMATCH_FLAG &&
+    current.opsFlag !== APPLY_REFUSED_FLAG
+  ) {
+    throw new ConflictError({ messageKey: "payment.gateway_not_confirmed" });
   }
 
   // 🔒 BEFORE the settle, not after it (#987). The refusal has to land while
