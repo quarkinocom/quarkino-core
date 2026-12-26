@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -6,6 +6,7 @@ import {
   buildErrorKeys,
   keysOfSource,
   renderMarkdown,
+  renderModule,
   type BuildInput,
 } from "../../scripts/error-keys/render.js";
 import {
@@ -30,7 +31,7 @@ const FILES: Record<string, string> = {
   }),
   "src/utils/app-error.ts": `
     export const ERROR_CODES = { NOT_FOUND: "NOT_FOUND", CONFLICT: "CONFLICT", INVALID: "INVALID" } as const;
-    export interface Init { message?: string; messageKey?: string; params?: Record<string, string> }
+    export interface Init { message?: string; messageKey?: string; details?: unknown; params?: Record<string, string> }
     export class AppError extends Error {
       constructor(
         public statusCode: number, public code: string, message: string,
@@ -97,6 +98,45 @@ const FILES: Record<string, string> = {
       const chosen = pick(flag);
       if (chosen) throw new ConflictError({ messageKey: chosen });
       throw new ConflictError({ messageKey: data.why });
+    }
+  `,
+  // The keys a refusal puts on a field (#349), and the ways this code builds the map.
+  "src/fields.ts": `
+    import { AppError, ConflictError, ERROR_CODES, ValidationError } from "./utils/app-error.js";
+    const OWN = { messageKey: "shape.either" };
+    const resolveMessage = (key: string) => key + "!";
+    function check(input: string[]): { ok: boolean; errors: Record<string, string> } {
+      const errors: Record<string, string> = {};
+      const refuse = (field: string, key: string) => { errors[field] = key; };
+      if (input.length) refuse("a", "shape.field_closure");
+      return { ok: false, errors };
+    }
+    class Named extends ValidationError {}
+    class Owed extends AppError {
+      constructor(init: { messageKey: string }) {
+        super(422, ERROR_CODES.INVALID, "Owed.", { fields: { owed: init.messageKey } }, init.messageKey);
+      }
+    }
+    const detailsOf = (key: string) => ({ fields: { rules: key }, more: 1 });
+    const refuse = (details: Record<string, unknown>) => new ConflictError({ messageKey: "shape.either", details });
+    export const owed = () => { throw new Owed({ messageKey: "shape.field_owed" }); };
+    export const built = () => { throw refuse(detailsOf("shape.field_built")); };
+    export const named = () => { throw new Named({ name: "shape.field_named" }, OWN); };
+    function fill(into: Record<string, string>) { into.x = "shape.field_filled"; }
+    export function fields(flag: boolean, names: string[], data: { why: string }) {
+      if (flag) throw new ValidationError({ name: "shape.field_literal" }, OWN);
+      if (flag) throw new ValidationError({ name: flag ? "shape.field_yes" : "shape.field_no" }, OWN);
+      if (flag) throw new ConflictError({ messageKey: "shape.either", details: { fields: { key: "shape.field_in_details" } } });
+      const gathered: Record<string, string> = {};
+      for (const name of names) gathered[name] = "shape.field_gathered";
+      fill(gathered);
+      if (flag) throw new ValidationError(gathered, OWN);
+      const { errors } = check(names);
+      if (flag) throw new ValidationError(errors, OWN);
+      if (flag) throw new ValidationError(Object.fromEntries(names.map((n) => [n, "shape.field_entries"])), OWN);
+      if (flag) throw new ValidationError({ name: resolveMessage("shape.rendered") }, OWN);
+      if (flag) throw new ValidationError({ name: "A sentence, and no key." }, OWN);
+      throw new ValidationError({ name: data.why }, OWN);
     }
   `,
   // A module that is not part of the core (#1381): its folder is outside `src/`.
@@ -182,6 +222,34 @@ describe("the scan reads a key where it is thrown", () => {
     expect(scan.classes).toContainEqual({ name: "SoldOutError", status: 409, code: "CONFLICT" });
   });
 
+  describe("on a field (#349)", () => {
+    const fieldsAt = (text: string): ThrowSite => {
+      const line = FILES["src/fields.ts"]!.split("\n").findIndex((row) => row.includes(text)) + 1;
+      const site = scan.sites.find((at) => at.file === "src/fields.ts" && at.line === line);
+      if (!site) throw new Error(`no site on the line containing: ${text}`);
+      return site;
+    };
+
+    it.each([
+      ['{ name: "shape.field_literal" }', ["shape.field_literal"]],
+      ['flag ? "shape.field_yes"', ["shape.field_no", "shape.field_yes"]],
+      ["shape.field_in_details", ["shape.field_in_details"]],
+      ["ValidationError(gathered", ["shape.field_filled", "shape.field_gathered"]],
+      ["ValidationError(errors", ["shape.field_closure"]],
+      ["Object.fromEntries", ["shape.field_entries"]],
+      ["new Named(", ["shape.field_named"]],
+      ['super(422, ERROR_CODES.INVALID, "Owed."', ["shape.field_owed"]],
+      ['"shape.either", details }', ["shape.field_built"]],
+      ['resolveMessage("shape.rendered")', []],
+    ])("%s", (text, keys) => {
+      expect(fieldsAt(text)).toMatchObject({ fieldKeys: keys, fieldsUnread: [] });
+    });
+
+    it("names a value it cannot read", () => {
+      expect(fieldsAt("name: data.why").fieldsUnread).toEqual(["data.why"]);
+    });
+  });
+
   it("reads no test file", () => {
     expect(scan.sites.some((site) => site.file.endsWith(".test.ts"))).toBe(false);
     expect(scan.sites.flatMap((site) => site.keys ?? [])).not.toContain("shape.only_in_a_test");
@@ -192,7 +260,7 @@ describe("the list is built only when it can be vouched for", () => {
   const registered = () =>
     new Set(
       scan.sites
-        .flatMap((site) => site.keys ?? [])
+        .flatMap((site) => [...(site.keys ?? []), ...(site.fieldKeys ?? [])])
         .concat(["shape.declared_one", "shape.declared_two", "shape.prefixed_x"]),
     );
   const input = (over: Partial<BuildInput> = {}): BuildInput => ({
@@ -239,6 +307,47 @@ describe("the list is built only when it can be vouched for", () => {
     expect(renderMarkdown(rows)).toContain("| `shape.literal`");
   });
 
+  it("lists a key sent on a field, marked, and keeps it out of the document's list (#349)", () => {
+    const { rows, problems } = buildErrorKeys(
+      input({ handlerFields: [{ key: "shape.literal", status: 422, code: "INVALID" }] }),
+    );
+    expect(problems).toEqual([]);
+    const row = (key: string) => rows.find((each) => each.key === key);
+    expect(row("shape.field_literal")).toEqual({
+      key: "shape.field_literal",
+      unit: "kernel",
+      statuses: [422],
+      codes: ["INVALID"],
+      in: ["field"],
+    });
+    expect(row("shape.literal")?.in).toEqual(["key", "field"]);
+    expect(row("shape.constant")).not.toHaveProperty("in");
+    expect(rows.map((each) => each.key)).not.toContain("A sentence, and no key.");
+    expect(renderModule(rows)).toContain('"shape.literal"');
+    expect(renderModule(rows)).not.toContain("shape.field_literal");
+    expect(renderMarkdown(rows)).toMatch(/`shape\.field_literal` \| 422 \| `INVALID` \| field \|/);
+  });
+
+  it("🔴 refuses a field it cannot read, a field key with no message, and a stale declaration", () => {
+    const at = { file: "src/fields.ts", why: "a fixture" };
+    const read = { ...at, expression: "data.why", from: [{ keys: ["shape.declared_two"] }] };
+    const good = buildErrorKeys(input({ fieldsDeclared: [read] }));
+    expect(good.problems).toEqual([]);
+    expect(good.rows.find((row) => row.key === "shape.declared_two")?.in).toEqual(["field"]);
+    expect(buildErrorKeys(input({ fieldsDeclared: [] })).problems.join("\n")).toMatch(
+      /^src\/fields\.ts:\d+: .*sends `data\.why` on a field/,
+    );
+    const stale = { ...at, expression: "gone.away", from: [{ keys: [] }] };
+    expect(buildErrorKeys(input({ fieldsDeclared: [read, stale] })).problems.join("\n")).toMatch(
+      /names the field value `gone\.away`/,
+    );
+    const unregistered = registered();
+    unregistered.delete("shape.field_literal");
+    expect(buildErrorKeys(input({ registered: unregistered })).problems.join("\n")).toMatch(
+      /"shape\.field_literal" has no message/,
+    );
+  });
+
   it("🔴 refuses a site whose key it cannot read and nobody declared, and names it", () => {
     const { problems } = buildErrorKeys(input({ declared: [] }));
     expect(problems, problems.join("\n")).toHaveLength(1);
@@ -279,7 +388,7 @@ describe("the list is built only when it can be vouched for", () => {
     ).toMatch(/"error\.made_up" is in the `error\.` namespace, which is reserved/);
   });
 
-  it("reads a declared source three ways, and says when one is empty", () => {
+  it("reads a declared source four ways, and says when one is empty", () => {
     const at = { repo, registered: registered() };
     expect(keysOfSource({ keys: ["a.b"] }, at)).toEqual({ keys: ["a.b"] });
     expect(keysOfSource({ prefix: "shape.prefixed_" }, at).keys).toEqual(["shape.prefixed_x"]);
@@ -287,6 +396,12 @@ describe("the list is built only when it can be vouched for", () => {
     expect(keysOfSource({ property: "messageKey", under: ["src/shapes.ts"] }, at).keys).toContain(
       "shape.literal",
     );
+    expect(keysOfSource({ call: "nothing", under: ["src/shapes.ts"] }, at).problem).toMatch(
+      /no `nothing\("…"\)` is written/,
+    );
+    expect(keysOfSource({ call: "resolveMessage", under: ["src/fields.ts"] }, at).keys).toEqual([
+      "shape.rendered",
+    ]);
     // The test file beside it is not read: its key is never thrown by the app.
     expect(keysOfSource({ property: "messageKey", under: ["src"] }, at).keys).not.toContain(
       "shape.only_in_a_test",
@@ -294,6 +409,38 @@ describe("the list is built only when it can be vouched for", () => {
     expect(keysOfSource({ property: "reasonKey", under: ["src"] }, at).problem).toMatch(
       /no `reasonKey: "…"` is written/,
     );
+  });
+});
+
+describe("the committed list", () => {
+  /** Every `new ValidationError({ field: "a.key" })` in the core, read without the scan. */
+  const thrownOnAField = (): Map<string, string> => {
+    const root = join(import.meta.dirname, "../..");
+    const found = new Map<string, string>();
+    for (const name of readdirSync(join(root, "src"), { recursive: true, encoding: "utf8" })) {
+      if (!name.endsWith(".ts") || name.endsWith(".test.ts") || name.startsWith("projects/")) {
+        continue;
+      }
+      const source = readFileSync(join(root, "src", name), "utf8");
+      for (const [, key] of source.matchAll(
+        /new ValidationError\(\s*\{\s*(?:\w+|"[^"]+"|\[[^\]]+\]):\s*"([a-z_]+(?:\.[a-z0-9_]+)+)"/g,
+      )) {
+        found.set(key!, `src/${name}`);
+      }
+    }
+    return found;
+  };
+
+  it("🔴 holds every key thrown on a field in the source (#349)", () => {
+    const { keys } = JSON.parse(
+      readFileSync(join(import.meta.dirname, "../../docs/endpoints/error-keys.json"), "utf8"),
+    ) as { keys: { key: string; in?: string[] }[] };
+    const onAField = new Set(keys.filter((row) => row.in?.includes("field")).map((row) => row.key));
+    const thrown = thrownOnAField();
+    // The reader reads: the refusals of an IP block are among what it finds.
+    expect(thrown.size).toBeGreaterThan(150);
+    expect([...thrown.keys()]).toContain("ip_block.target_exactly_one");
+    expect([...thrown].filter(([key]) => !onAField.has(key))).toEqual([]);
   });
 });
 

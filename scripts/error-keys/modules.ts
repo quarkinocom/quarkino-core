@@ -1,6 +1,12 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { buildErrorKeys, type BuildInput, type BuildResult, type ErrorKeyRow } from "./render.js";
+import {
+  buildErrorKeys,
+  keyRows,
+  type BuildInput,
+  type BuildResult,
+  type ErrorKeyRow,
+} from "./render.js";
 import type { ScanResult, ThrowSite } from "./scan.js";
 import type { DeclaredSite } from "./declared.js";
 import { ERROR_KEY_SEAMS } from "../../src/modules/error-key-seams.js";
@@ -183,7 +189,7 @@ export function buildModuleErrorKeys(input: ModuleListInput): BuildResult {
   const listed = new Set(input.core.map((row) => row.key));
   const rows = built.rows.filter((row) => !listed.has(row.key));
   const problems = [...built.problems, ...seamProblems];
-  for (const row of rows) {
+  for (const row of keyRows(rows)) {
     if (row.unit !== input.unit) {
       problems.push(
         `${input.folder}: "${row.key}" is in a namespace of "${row.unit}", and the core's list ` +
@@ -202,7 +208,7 @@ export function renderModuleList(unit: string, rows: readonly ErrorKeyRow[]): st
     "",
     `/** Every key a refusal of the module \`${unit}\` carries in \`error.key\`, beyond the core's (#1381). */`,
     "export const ERROR_KEYS: readonly string[] = [",
-    ...rows.map((row) => `  ${JSON.stringify(row.key)},`),
+    ...keyRows(rows).map((row) => `  ${JSON.stringify(row.key)},`),
     "];",
     "",
   ].join("\n");

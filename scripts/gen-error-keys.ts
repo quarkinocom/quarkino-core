@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { format, resolveConfig } from "prettier";
 import { applyPlaceholderSecrets } from "../test/setup/hermetic-env.js";
-import { DECLARED_SITES } from "./error-keys/declared.js";
+import { DECLARED_FIELD_SITES, DECLARED_SITES } from "./error-keys/declared.js";
 import {
   MODULE_DECLARED,
   MODULE_LIST,
@@ -22,6 +22,9 @@ import type { ModuleDefinition } from "../src/modules/types.js";
  * Writes the list of error keys (M80 T80.6): `docs/endpoints/error-keys.json`
  * and `.md` for a reader, and `src/i18n/error-keys.generated.ts` for the app,
  * which publishes the keys in the OpenAPI document so `spec:diff` can hold them.
+ * The first two list the keys sent on a field too (`error.details.fieldKeys`,
+ * #349), marked so; the third holds `error.key` alone, which is what the
+ * document's `x-error-keys` promises.
  * With `--check`, fails when any is stale. It writes nothing while a throw site
  * names a key it cannot read, and lists each one.
  *
@@ -62,7 +65,8 @@ async function main(): Promise<void> {
   const { allCatalogKeys, messageNamespaceOwners } = await import("../src/i18n/message-catalog.js");
   const { DEFAULT_ERROR_KEYS, DEFAULT_ERROR_KEY_NAMESPACE } =
     await import("../src/i18n/error-keys.js");
-  const { HANDLER_ERROR_KEYS } = await import("../src/plugins/errorHandler.plugin.js");
+  const { HANDLER_ERROR_KEYS, HANDLER_FIELD_KEYS } =
+    await import("../src/plugins/errorHandler.plugin.js");
   const { FALLBACK_LOCALE } = await import("../src/i18n/locales.js");
 
   const folders = moduleFolders(REPO);
@@ -90,6 +94,8 @@ async function main(): Promise<void> {
       ),
     },
     declared: DECLARED_SITES,
+    fieldsDeclared: DECLARED_FIELD_SITES,
+    handlerFields: HANDLER_FIELD_KEYS,
     defaults: DEFAULT_ERROR_KEYS,
     defaultNamespace: DEFAULT_ERROR_KEY_NAMESPACE,
     handler: HANDLER_ERROR_KEYS,

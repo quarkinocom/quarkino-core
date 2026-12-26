@@ -14,6 +14,11 @@ export interface ErrorKeyRow {
   readonly unit: string;
   readonly statuses: readonly number[];
   readonly codes: readonly string[];
+  /**
+   * Where a response carries the key, when that is not `error.key` alone (#349):
+   * `field` is `error.details.fieldKeys`, the reason one rejected field was given.
+   */
+  readonly in?: readonly ("key" | "field")[];
 }
 
 export interface BuildInput {
@@ -34,6 +39,14 @@ export interface BuildInput {
    * answer where absent; a module outside the core has no `declared.ts`.
    */
   readonly unreadableAdvice?: string;
+  /**
+   * The sites whose map of rejected fields the scan cannot read, and where those
+   * keys are written. Absent for a module outside the core, which has no such
+   * list: what could be read of its fields is listed, and the rest is not asked.
+   */
+  readonly fieldsDeclared?: readonly DeclaredSite[];
+  /** The keys the error handler puts on a field on its own account. */
+  readonly handlerFields?: ReadonlyArray<{ key: string; status: number; code: string }>;
 }
 
 export interface BuildResult {
@@ -70,7 +83,10 @@ export function keysOfSource(
   }
   const files = source.under.flatMap((path) => filesUnder(input.repo, path));
   if (files.length === 0) return { keys: [], problem: `nothing under ${source.under.join(", ")}` };
-  const form = new RegExp(`\\b${source.property}\\s*:\\s*"([^"]+)"`, "g");
+  const [written, form] =
+    "call" in source
+      ? [`${source.call}("…")`, new RegExp(`\\b${source.call}\\(\\s*"([^"]+)"`, "g")]
+      : [`${source.property}: "…"`, new RegExp(`\\b${source.property}\\s*:\\s*"([^"]+)"`, "g")];
   const keys = new Set<string>();
   for (const file of files) {
     for (const match of readFileSync(file, "utf8").matchAll(form)) {
@@ -81,7 +97,7 @@ export function keysOfSource(
     ? { keys: [...keys].sort() }
     : {
         keys: [],
-        problem: `no \`${source.property}: "…"\` is written under ${source.under.join(", ")}`,
+        problem: `no \`${written}\` is written under ${source.under.join(", ")}`,
       };
 }
 
@@ -89,9 +105,24 @@ const where = (site: ThrowSite): string => `${site.file}:${site.line}`;
 
 export function buildErrorKeys(input: BuildInput): BuildResult {
   const problems: string[] = [];
-  const found = new Map<string, { statuses: Set<number>; codes: Set<string>; first: string }>();
-  const add = (key: string, status: number, code: string, at: string): void => {
-    const row = found.get(key) ?? { statuses: new Set(), codes: new Set(), first: at };
+  const found = new Map<
+    string,
+    { statuses: Set<number>; codes: Set<string>; places: Set<"key" | "field">; first: string }
+  >();
+  const add = (
+    key: string,
+    status: number,
+    code: string,
+    at: string,
+    place: "key" | "field" = "key",
+  ): void => {
+    const row = found.get(key) ?? {
+      statuses: new Set(),
+      codes: new Set(),
+      places: new Set(),
+      first: at,
+    };
+    row.places.add(place);
     row.statuses.add(status);
     row.codes.add(code);
     found.set(key, row);
@@ -144,6 +175,51 @@ export function buildErrorKeys(input: BuildInput): BuildResult {
     }
   }
 
+  // The keys sent on a field. A value there may be a sentence, which names no key
+  // and is not listed; one shaped like a key is held to every rule a key is.
+  const field = (site: ThrowSite, key: string, at: string): void => {
+    if (KEY.test(key)) add(key, site.status, site.code, at, "field");
+  };
+  const fieldsUsed = new Set<DeclaredSite>();
+  for (const site of input.scan.sites) {
+    for (const key of site.fieldKeys ?? []) field(site, key, where(site));
+    for (const expression of site.fieldsUnread ?? []) {
+      const names = (entry: DeclaredSite): boolean =>
+        entry.file === site.file && entry.expression === expression;
+      // The refusal's own key, put on the field as well, is declared once.
+      const own = input.declared.find((entry) => used.has(entry) && names(entry));
+      const entry = own ?? input.fieldsDeclared?.find(names);
+      if (!entry) {
+        if (input.fieldsDeclared) {
+          problems.push(
+            `${where(site)}: this ${site.className} sends \`${expression}\` on a field, which the ` +
+              "scan cannot read. Pass a literal, or name the site in DECLARED_FIELD_SITES " +
+              "(scripts/error-keys/declared.ts).",
+          );
+        }
+        continue;
+      }
+      if (!own) fieldsUsed.add(entry);
+      for (const source of entry.from) {
+        const { keys, problem } = keysOfSource(source, input);
+        if (problem)
+          problems.push(`${entry.file} (\`${entry.expression}\`), declared: ${problem}.`);
+        for (const key of keys) field(site, key, `${where(site)} (declared)`);
+      }
+    }
+  }
+  for (const entry of input.fieldsDeclared ?? []) {
+    if (!fieldsUsed.has(entry)) {
+      problems.push(
+        `scripts/error-keys/declared.ts names the field value \`${entry.expression}\` in ` +
+          `${entry.file}, and the scan finds no unreadable field there. Remove the entry.`,
+      );
+    }
+  }
+  for (const row of input.handlerFields ?? []) {
+    add(row.key, row.status, row.code, "the error handler", "field");
+  }
+
   const rows: ErrorKeyRow[] = [];
   for (const [key, row] of found) {
     const namespace = key.includes(".") ? key.slice(0, key.indexOf(".")) : key;
@@ -176,11 +252,18 @@ export function buildErrorKeys(input: BuildInput): BuildResult {
       unit,
       statuses: [...row.statuses].sort((a, b) => a - b),
       codes: [...row.codes].sort(),
+      ...(row.places.has("field")
+        ? { in: row.places.has("key") ? ["key", "field"] : ["field"] }
+        : {}),
     });
   }
   rows.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   return { rows, problems: [...new Set(problems)].sort() };
 }
+
+/** The rows a response carries in `error.key`: those the API document publishes. */
+export const keyRows = (rows: readonly ErrorKeyRow[]): ErrorKeyRow[] =>
+  rows.filter((row) => row.in?.includes("key") !== false);
 
 export function renderJson(rows: readonly ErrorKeyRow[]): string {
   return `${JSON.stringify({ keys: rows }, null, 2)}\n`;
@@ -193,7 +276,7 @@ export function renderModule(rows: readonly ErrorKeyRow[]): string {
     "",
     "/** Every key an error response can carry in `error.key` (M80 T80.6). */",
     "export const ERROR_KEYS: readonly string[] = [",
-    ...rows.map((row) => `  ${JSON.stringify(row.key)},`),
+    ...keyRows(rows).map((row) => `  ${JSON.stringify(row.key)},`),
     "];",
     "",
   ].join("\n");
@@ -208,20 +291,29 @@ export function renderMarkdown(rows: readonly ErrorKeyRow[]): string {
     "",
     "<!-- Generated by `npm run gen:error-keys`. Do not edit. -->",
     "",
-    "Every key an error response can carry in `error.key`, with the status and the `error.code` it",
+    "Every key an error response can carry, in `error.key` or on a field, with the status and the `error.code` it",
     "arrives with, by the unit that owns it. `error.code` says what kind of refusal a response is;",
     "`error.key` says which one, and is the same in every language. A key is part of the API",
     "contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).",
     "",
-    `${rows.length} keys.`,
+    "A key marked `field` arrives in `error.details.fieldKeys`, under the path of the field it",
+    "refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.",
+    "A field whose value was refused with a sentence and no key answers `validation.invalid`.",
+    "",
+    `${rows.length} keys, ${keyRows(rows).length} of them in \`error.key\`.`,
     "",
   ];
   for (const unit of units) {
     const own = rows.filter((row) => row.unit === unit);
-    lines.push(`## ${unit} (${own.length})`, "", "| Key | Status | Code |", "| --- | --- | --- |");
+    lines.push(
+      `## ${unit} (${own.length})`,
+      "",
+      "| Key | Status | Code | In |",
+      "| --- | --- | --- | --- |",
+    );
     for (const row of own) {
       lines.push(
-        `| \`${row.key}\` | ${row.statuses.join(", ")} | ${row.codes.map((code) => `\`${code}\``).join(", ")} |`,
+        `| \`${row.key}\` | ${row.statuses.join(", ")} | ${row.codes.map((code) => `\`${code}\``).join(", ")} | ${(row.in ?? []).join(", ")} |`,
       );
     }
     lines.push("");

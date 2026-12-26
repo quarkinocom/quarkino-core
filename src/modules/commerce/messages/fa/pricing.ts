@@ -88,6 +88,7 @@ export const faPricing: Readonly<Record<string, string>> = {
   "campaign.invalid_date": "تاریخ معتبر نیست.",
   "campaign.window_inverted": "پایان فروش باید بعد از شروع آن باشد.",
   "campaign.currency_required": "فروش مبلغی باید ارزش را مشخص کند.",
+  "campaign.currency_unknown": "این ارز وجود ندارد.",
   "campaign.value_negative": "مقدار فروش نمی‌تواند منفی باشد.",
   "campaign.percent_too_high": "این بیشتر از {max}٪ است که یک فروش می‌تواند کم کند.",
   "campaign.targets_required": "این دامنه حداقل به یک هدف نیاز دارد.",
