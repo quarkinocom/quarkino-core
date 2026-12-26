@@ -10871,3 +10871,11 @@ New key: `order.refund_one_at_a_time`.
 | -------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/reservations/` | response | `holder.kind` may be `order`: a placed, unpaid order's hold (was: `draft`). Its `remainingSeconds` is null: it ends with the order. |
 | the same                   | meaning  | `status=active` lists such a hold past the date its draft had, and `status=expiring` does not (was: the other way round).           |
+
+### The two moves of a draft cannot be taken out of the workflow (#348)
+
+New key: `order_workflow.draft_move_required` (409, `params.move`).
+
+| Operation                                                                                                                     | Change  | Detail                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/order-workflow/transitions/{key}`, `PUT /admin/order-workflow/transitions`, `PUT /admin/order-workflow/states` | meaning | A write that leaves drafts without the move to the initial state, or without `abandon_draft` to a cancelled one, is 409 (was: 200, and every draft stuck with its pieces held). |

@@ -43,6 +43,8 @@ export const enOrder: Readonly<Record<string, string>> = {
   "order_workflow.state_in_use": "{count} order(s) are in this state — move them first.",
   "order_workflow.unreachable_state":
     'No route leads to "{detail}" — an order could never get there.',
+  "order_workflow.draft_move_required":
+    "Drafts need the move “{move}”: without it a draft could not be placed or given up, and would keep its pieces.",
   "order_workflow.duplicate_edge": "That move is already described ({detail}).",
   "order_workflow.invalid_graph": "This workflow does not hold together.",
   "order_workflow.invalid_key":

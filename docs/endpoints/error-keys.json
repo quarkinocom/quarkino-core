@@ -6607,6 +6607,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "order_workflow.draft_move_required",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "order_workflow.duplicate_edge",
       "unit": "commerce",
       "statuses": [409],

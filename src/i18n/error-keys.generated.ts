@@ -1103,6 +1103,7 @@ export const ERROR_KEYS: readonly string[] = [
   "order_payment.order_draft",
   "order_payment.order_ended",
   "order_payment.return_exceeds_held",
+  "order_workflow.draft_move_required",
   "order_workflow.duplicate_edge",
   "order_workflow.effect_wrong_kind",
   "order_workflow.invalid_category",

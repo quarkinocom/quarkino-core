@@ -42,6 +42,8 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order_workflow.transition_not_found": "چنین جابه‌جایی‌ای وجود ندارد.",
   "order_workflow.state_in_use": "{count} سفارش در این وضعیت است — اول آن‌ها را جابه‌جا کنید.",
   "order_workflow.unreachable_state": "هیچ مسیری به «{detail}» نمی‌رسد — سفارش هرگز به آن نمی‌رسد.",
+  "order_workflow.draft_move_required":
+    "پیش‌نویس‌ها به جابه‌جایی «{move}» نیاز دارند: بدون آن هیچ پیش‌نویسی ثبت یا رها نمی‌شود و کالایش آزاد نمی‌شود.",
   "order_workflow.duplicate_edge": "این جابه‌جایی از قبل تعریف شده است ({detail}).",
   "order_workflow.invalid_graph": "این گردش‌کار منسجم نیست.",
   "order_workflow.invalid_key": "«{key}» کلید معتبری نیست (حروف کوچک، رقم و زیرخط).",
