@@ -15,7 +15,7 @@ import type { FastifyInstance } from "fastify";
 const mockNotify = vi.hoisted(() => ({ notify: vi.fn() }));
 vi.mock("../../src/services/notifications/notify.js", () => mockNotify);
 
-const gatewayReturn = vi.hoisted(() => ({ status: "failed" as "failed" | "confirmed" }));
+const gatewayReturn = vi.hoisted(() => ({ status: "failed" as "failed" | "confirmed" | "pending" }));
 vi.mock("../../src/services/payments/payment-return.service.js", async (importOriginal) => {
   const original =
     await importOriginal<typeof import("../../src/services/payments/payment-return.service.js")>();
@@ -115,12 +115,18 @@ describe("🔴 F-260: refusals of a sensitive route are counted against its acti
     expect(declined.statusCode, declined.body).toBe(303);
     await expectCounted("commerce.payment_attempt", 1);
 
-    gatewayReturn.status = "confirmed";
-    await app.inject({
-      method: "GET",
-      url: "/payments/return/fixture_redirect?ref=2",
-      remoteAddress: ATTACKER,
-    });
+    // Nor does a gateway that did not answer (#338): that is nobody's failure.
+    for (const [ref, status] of [
+      ["2", "confirmed"],
+      ["3", "pending"],
+    ] as const) {
+      gatewayReturn.status = status;
+      await app.inject({
+        method: "GET",
+        url: `/payments/return/fixture_redirect?ref=${ref}`,
+        remoteAddress: ATTACKER,
+      });
+    }
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(await counted("commerce.payment_attempt")).toBe(1);
   });
