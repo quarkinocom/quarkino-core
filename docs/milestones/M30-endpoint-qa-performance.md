@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**182 bundles · 1079 endpoints · 7 lanes.**
+**182 bundles · 1082 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -969,9 +969,9 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L2 storefront-commerce  | 1, 2, 3  | 13      | 65        |
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
-| L5 content-back-office  | 3        | 23      | 149       |
+| L5 content-back-office  | 3        | 23      | 151       |
 | L6 commerce-back-office | 3        | 54      | 335       |
-| L7 platform-back-office | 3        | 65      | 377       |
+| L7 platform-back-office | 3        | 65      | 378       |
 
 ---
 
@@ -1998,7 +1998,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 161 bundles, 917 endpoints
+## Phase 3 bundles — 161 bundles, 920 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -2052,7 +2052,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 7 endpoints. Every one already has a scenario document.
+**Current state:** Phase 3 · lane L5 content-back-office · 8 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2065,6 +2065,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `GET /admin/content-types/{id}`
 - [ ] `PATCH /admin/content-types/{id}`
 - [ ] `POST /admin/content-types/{id}/fields`
+- [ ] `PATCH /admin/content-types/{id}/fields/{fieldId}`
 - [ ] `DELETE /admin/content-types/{id}/fields/{fieldId}`
 - [ ] `PATCH /admin/content-types/{id}/fields/reorder`
 
@@ -2500,7 +2501,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
 
-**Current state:** Phase 3 · lane L5 content-back-office · 8 endpoints. Every one already has a scenario document.
+**Current state:** Phase 3 · lane L5 content-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -2511,6 +2512,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `GET /admin/cases/`
 - [ ] `GET /admin/cases/{id}`
 - [ ] `POST /admin/cases/{id}/assign`
+- [ ] `GET /admin/cases/{id}/assignees`
 - [ ] `GET /admin/cases/{id}/documents/{docId}/download`
 - [ ] `POST /admin/cases/{id}/documents/{docId}/download-token`
 - [ ] `PATCH /admin/cases/{id}/documents/{docId}/review`
@@ -3810,7 +3812,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security
 
-**Current state:** Phase 3 · lane L7 platform-back-office · 8 endpoints. Every one already has a scenario document.
+**Current state:** Phase 3 · lane L7 platform-back-office · 9 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -3823,6 +3825,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `GET /admin/organizations/{id}`
 - [ ] `PATCH /admin/organizations/{id}`
 - [ ] `DELETE /admin/organizations/{id}`
+- [ ] `GET /admin/organizations/{id}/assignable-roles`
 - [ ] `GET /admin/organizations/{id}/storefront-keys`
 - [ ] `POST /admin/organizations/{id}/storefront-keys`
 - [ ] `DELETE /admin/organizations/{id}/storefront-keys/{keyId}`
