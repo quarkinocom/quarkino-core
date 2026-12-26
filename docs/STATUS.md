@@ -6,9 +6,9 @@ Keep this file current: it is the first thing a new contributor or agent reads a
 
 ## Released
 
-- **`v1.0.0-rc.1`, `-rc.2` and `-rc.3`**, published to `ghcr.io/quarkinocom/quarkino-core`. `main`
-  releases candidates until the maintainer cuts the stable `1.0.0` ([`releasing.md`](releasing.md)).
-  rc.3 (tag 6d25c8ed, 2026-12-25) passed install, upgrade and rollback from rc.2.
+- **`v1.0.0-rc.1` to `-rc.4`**, published to `ghcr.io/quarkinocom/quarkino-core`. `main` releases
+  candidates until the maintainer cuts the stable `1.0.0` ([`releasing.md`](releasing.md)). Each one passed
+  install, upgrade and rollback from the one before it on the release's own runners.
 - Before the move to GitHub, a private pre-release line reached `2.0.0-rc.6`. No instance outside it
   runs that line, and nothing upgrades from it. This repository starts from a single commit;
   `docs/milestones/`, `docs/mr/` and `docs/ISSUES.md` keep the readable record of what came before.
@@ -39,14 +39,22 @@ Keep this file current: it is the first thing a new contributor or agent reads a
   [`persian-glossary.md`](persian-glossary.md).
 - **The five S1 issues** (#249 to #253) are closed.
 
+## What `1.0.0-rc.4` brought (written 2026-12-26)
+
+- **Round 1 of the roadmap**: money (#254 to #257, #268, #337, #338), access (#205, #266, #267, #269 to #271,
+  #301, #302, #310) and privacy (#258, #262 to #265, #331, #336, #339).
+- **Buying with a phone alone** (#68, #69): an account made by a one-time code needs only a delivery address,
+  and `Order.email` may be null. Texts about an order are off until an operator turns them on.
+- **What the panel's design found** (#348, #349), **the small findings** (#341, #190), stopping an import (#274).
+
 The panel's designer and then its builder work from what changed: `npm run changes -- --since <tag> --to
-v1.0.0-rc.3` lists it by screen.
+<tag>` lists it by screen.
 
 ## Next: `1.0.0`
 
-The pinned roadmap, **#22**, holds the order of work and every open issue: first money, privacy and access
-(#336 to #339 and the S2 findings), then what the panel and the desk meet, then speed, then the small ones,
-and last the verification with real accounts. What the maintainer has to decide is listed there too.
+The pinned roadmap, **#22**, holds the order of work and every open issue: what is left is speed, the few
+findings of #356, and the verification with real accounts, which the first real shop will do. What the
+maintainer has to decide is listed there too.
 
 - **Findings:** the rows of [`FINDINGS.md`](journeys/FINDINGS.md) are the first reading and are not updated.
   What is fixed or open today is marked in the journeys (`**Fixed (F-n):**`, `**Found (F-n):**`).
@@ -54,7 +62,8 @@ and last the verification with real accounts. What the maintainer has to decide 
   releases in turn on one machine. The recorded budgets need a machine nothing else uses.
 - **Payment gateways:** fourteen Iranian gateways, none tried against a live terminal yet (#19).
 
-**Do not start** the product issues #64 to #80 until the maintainer says so (roadmap #80).
+**Do not start** the product issues #64 to #80 until the maintainer says so (roadmap #80); #68 and #69 were
+approved and are done.
 
 ## Decisions that are easy to undo by mistake
 
