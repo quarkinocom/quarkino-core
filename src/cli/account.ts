@@ -1,4 +1,6 @@
+import { runInComposition } from "../modules/composed.js";
 import { parse, UsageError, type Command } from "./command.js";
+import { instanceComposition } from "./instance-composition.js";
 import { EXIT } from "./reporter.js";
 
 /**
@@ -18,7 +20,10 @@ export const accountCommand: Command = async (args, context) => {
 
   const { resetAdminPasswordFromConsole } =
     await import("../services/auth/admin-password-reset.service.js");
-  const password = await resetAdminPasswordFromConsole(email);
+  // The mail that tells the holder is an event the instance's modules declare.
+  const password = await runInComposition(instanceComposition(context.env).composition, () =>
+    resetAdminPasswordFromConsole(email),
+  );
   if (password === null) {
     context.reporter.error(`✖ ${email} is not an active back-office account of this instance`);
     return { exitCode: EXIT.failed };

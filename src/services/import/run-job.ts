@@ -135,7 +135,7 @@ const progressOf = (jobId: string) => async (percent: number) => {
     data: { progress: Math.max(1, percent) },
     select: { cancelRequestedAt: true },
   });
-  if (cancelRequestedAt) throw new ImportCancelled();
+  if (cancelRequestedAt) throw new ImportCancelled({ messageKey: "transfer.import.cancelled" });
 };
 
 /**

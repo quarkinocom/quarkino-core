@@ -17,12 +17,7 @@ import { AuditAction, recordAudit } from "../audit/audit.service.js";
  */
 
 /** Thrown by a run that finds it was asked to stop. In a request it is the answer. */
-export class ImportCancelled extends ConflictError {
-  constructor() {
-    super({ messageKey: IMPORT_CANCELLED_KEY });
-    this.name = "ImportCancelled";
-  }
-}
+export class ImportCancelled extends ConflictError {}
 
 /** What the job says of a run that was stopped with nothing written. */
 export const IMPORT_CANCELLED_KEY = "transfer.import.cancelled";

@@ -96,7 +96,9 @@ It is printed on the first install only. A second `install` on the same database
 instance already installed and prints nothing: it neither makes a password nor changes the owner's.
 So do not pipe the output through `tail` or `head`. If it is lost on an instance with nothing in it
 yet, `docker compose down -v` removes its volumes, data included, and `install` can run again; on
-one with data, an operator's password is reset by mail, which needs the relay above.
+one with data, an operator's password is reset by mail, which needs the relay above. Without a relay,
+`docker compose run --rm api node dist/cli.js account reset-password <email>` prints a new one, once, for any
+back-office account, the owner's included: it must be changed at the first sign-in, and every session ends.
 
 To start from a recipe, name it, once per recipe:
 

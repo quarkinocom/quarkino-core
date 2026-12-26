@@ -588,7 +588,6 @@ export const ERROR_KEYS: readonly string[] = [
   "entry.unpublish_after_publish",
   "entry.version_not_found",
   "error.bad_request",
-  "error.conflict",
   "error.internal",
   "error.not_found",
   "error.otp_invalid",

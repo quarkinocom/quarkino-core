@@ -3517,12 +3517,6 @@
       "codes": ["BAD_REQUEST"]
     },
     {
-      "key": "error.conflict",
-      "unit": "kernel",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
-    },
-    {
       "key": "error.internal",
       "unit": "kernel",
       "statuses": [500],

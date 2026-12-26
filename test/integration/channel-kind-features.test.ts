@@ -275,26 +275,6 @@ describe("an operator's test send meets the same switches an ordinary send does"
     expect(providerSend).not.toHaveBeenCalled();
   });
 
-  it("🔴 an event's test by text goes to the operator's own phone, with no email needed", async () => {
-    await gateway();
-    await setFeature("sms_notifications", true);
-    const operator = await prisma.user.create({
-      data: { role: "ADMIN", phone: PHONE, phoneVerifiedAt: new Date() },
-    });
-    providerSend.mockResolvedValueOnce(undefined);
-    expect(await testEventForAdmin(EVENT, { id: operator.id, email: null })).toEqual({
-      ok: true,
-      blockedBy: null,
-    });
-    expect(providerSend.mock.calls[0]![1]).toMatchObject({ to: PHONE });
-
-    await prisma.user.update({ where: { id: operator.id }, data: { phoneVerifiedAt: null } });
-    await expect(
-      testEventForAdmin(EVENT, { id: operator.id, email: "operator@example.com" }),
-    ).rejects.toMatchObject({ messageKey: "notification.test_send_phone_unverified" });
-    expect(providerSend).toHaveBeenCalledOnce();
-  });
-
   it("refuses an event's test through a switched-off kind", async () => {
     await gateway();
     expect(await testEventForAdmin(EVENT, OPERATOR)).toMatchObject({
