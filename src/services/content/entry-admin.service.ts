@@ -923,7 +923,6 @@ export async function rollbackEntryForAdmin(
   }
 }
 
-/** Soft-delete. Idempotent: deleting an already-deleted (or missing) entry 404s only when never existed. */
 /** What a delete moved, so the caller can say so (M44 T44.5c AC8). */
 export interface DeleteEntryResult {
   /** Children lifted to the grandparent. Zero on a leaf and on a flat type. */

@@ -102,3 +102,29 @@ describe("runDueContentSchedules — F-386, F-387, F-388: refusals are told once
     );
   });
 });
+
+describe("runDueContentSchedules — #341: an entry that cannot be taken down holds no other", () => {
+  it("🔴 the hundred and first is unpublished on time, and the failing ones stay due", async () => {
+    const type = await pageType();
+    const live = { status: "PUBLISHED" as const, publishedAt: past(600) };
+    for (let i = 0; i < 100; i++) {
+      await entryOf(type.id, { ...live, title: "Stuck", scheduledUnpublishAt: past(60 + i) });
+    }
+    const behind = await entryOf(type.id, { ...live, scheduledUnpublishAt: past(1) });
+    // The database refuses the write, which is how an unpublish fails.
+    await prisma.$executeRawUnsafe(`
+      CREATE FUNCTION refuse_stuck() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN RAISE EXCEPTION 'stuck'; END $$`);
+    try {
+      await prisma.$executeRawUnsafe(`
+        CREATE TRIGGER refuse_stuck BEFORE UPDATE ON entries FOR EACH ROW
+        WHEN (OLD.title = 'Stuck') EXECUTE FUNCTION refuse_stuck()`);
+      expect((await runDueContentSchedules()).unpublished).toBe(1);
+    } finally {
+      await prisma.$executeRawUnsafe("DROP FUNCTION refuse_stuck() CASCADE");
+    }
+    const row = await prisma.entry.findUniqueOrThrow({ where: { id: behind.id } });
+    expect([row.status, row.scheduledUnpublishAt]).toEqual(["DRAFT", null]);
+    expect(await prisma.entry.count({ where: { title: "Stuck", status: "PUBLISHED" } })).toBe(100);
+  });
+});

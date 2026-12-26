@@ -386,6 +386,34 @@ describe("POST /ugc/{id}/report — one per reporter, enforced by a constraint",
     expect(opsAlerts, "ops is alerted, once").toHaveLength(1);
   });
 
+  it("S12 🔴 a post approved and held a second time tells ops again (#341)", async () => {
+    const author = await asUser(app);
+    const { entry } = await ugcEntry();
+    const post = await seedPost(entry.id, { userId: author.id });
+    const holdIt = async () => {
+      for (let n = 0; n < 3; n += 1) {
+        const reporter = await asUser(app);
+        expect((await report(post.id, { reason: "again" }, reporter.cookie)).statusCode).toBe(201);
+      }
+      expect((await prisma.ugcPost.findUniqueOrThrow({ where: { id: post.id } })).status).toBe(
+        "PENDING",
+      );
+    };
+    await holdIt();
+    const { resolveReportsForPost } =
+      await import("../../../src/repositories/ugc/ugc-report.repository.js");
+    await prisma.ugcPost.update({ where: { id: post.id }, data: { status: "APPROVED" } });
+    await resolveReportsForPost(post.id);
+    await holdIt();
+
+    // The notifier drops a key it has seen, so a mail is a key of its own.
+    const keys = mockNotify.notify.mock.calls
+      .filter((c) => c[0] === "ugc.reported.ops")
+      .map((c) => (c[2] as { dedupeKey: string }).dedupeKey);
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(2);
+  });
+
   it("S7 400 — a reason longer than the schema allows", async () => {
     const author = await asUser(app);
     const reporter = await asUser(app);

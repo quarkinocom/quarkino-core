@@ -3,8 +3,10 @@ kind: migration
 action: none
 ---
 
-The order workflow's `refund` move now announces `order.refunded`. An instance whose move had no
-notice is given it; one whose move an operator gave a notice keeps its own. Nothing is sent yet:
+The order workflow's `refund` move now announces `order.refunded`, unless an operator gave the move a
+notice of its own. The code does it and the stored move does not name the event, so the release before
+still starts on the upgraded database. A notice for `order.refunded` or `order.placed` that an operator
+puts on a move by hand is one that release refuses: take it off before going back. Nothing is sent yet:
 every route of `order.refunded`, and of `order.placed`, which a new order announces, is off until an
 operator turns one on.
 

@@ -142,14 +142,22 @@ export async function runDueContentSchedules(now = new Date()): Promise<Schedule
     }
   }
 
-  for (const entry of await findDueUnpublish(now)) {
-    try {
-      const unpublished = await unpublishEntry(entry.id); // also clears scheduledUnpublishAt
-      await snapshotEntry(unpublished, "SCHEDULED_UNPUBLISH", null);
-      await bustContentPagesForEntry(entry.id);
-      result.unpublished += 1;
-    } catch (err) {
-      logger.error({ entryId: entry.id, err }, "scheduled unpublish failed");
+  // Passed over in the same way (#341): an entry that cannot be taken down stays due, and must
+  // not hold the ones behind it on the site past their time.
+  const tried: string[] = [];
+  for (let batch = 0; batch < MAX_DUE_BATCHES; batch++) {
+    const due = await findDueUnpublish(now, 100, tried);
+    if (due.length === 0) break;
+    for (const entry of due) {
+      tried.push(entry.id);
+      try {
+        const unpublished = await unpublishEntry(entry.id); // also clears scheduledUnpublishAt
+        await snapshotEntry(unpublished, "SCHEDULED_UNPUBLISH", null);
+        await bustContentPagesForEntry(entry.id);
+        result.unpublished += 1;
+      } catch (err) {
+        logger.error({ entryId: entry.id, err }, "scheduled unpublish failed");
+      }
     }
   }
 

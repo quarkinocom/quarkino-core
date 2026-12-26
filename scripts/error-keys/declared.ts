@@ -24,6 +24,8 @@ export type DeclaredSource =
   | { readonly keys: readonly string[] }
   /** Every string a property of this name is given, in these files or directories. */
   | { readonly property: string; readonly under: readonly string[] }
+  /** Every string a function of this name is called with first, in these files or directories. */
+  | { readonly call: string; readonly under: readonly string[] }
   /** Every registered message whose key starts with this. For a key built from a template. */
   | { readonly prefix: string };
 
@@ -165,5 +167,65 @@ export const DECLARED_SITES: readonly DeclaredSite[] = [
     expression: '`order_workflow.${first?.code ?? "invalid_graph"}`',
     from: [{ prefix: "order_workflow." }],
     why: "the graph validator's problem code, joined to the namespace",
+  },
+];
+
+/**
+ * The sites that send on a field a key the scan cannot read (#349), held both
+ * ways like the list above. A site whose field carries the refusal's own key is
+ * declared there, once. `from: [{ keys: [] }]` is a field that names no key: its
+ * value is a sentence, and the response says `validation.invalid` for it.
+ */
+export const DECLARED_FIELD_SITES: readonly DeclaredSite[] = [
+  {
+    file: "src/services/admin/saved-view.service.ts",
+    expression: "reach.refusal.key",
+    from: [{ property: "key", under: ["src/services/admin/saved-view-reach.ts"] }],
+    why: "a resource gated view by view names the field and the key it refuses a query with (#406)",
+  },
+  {
+    file: "src/services/commerce/tax/customer-tax.service.ts",
+    expression: '`tax.vat_id_${record.formatReason ?? "invalid"}`',
+    from: [{ prefix: "tax.vat_id_" }],
+    why: "the format check's reason, joined to a prefix",
+  },
+  {
+    file: "src/services/coupon/coupon-admin.service.ts",
+    expression: "problem.key",
+    from: [{ property: "key", under: ["src/services/coupon"] }],
+    why: "`findCouponRulesProblem` returns the key of the problem it found, a rule type's own among them",
+  },
+  {
+    file: "src/services/coupon/rulebook-admin.service.ts",
+    expression: "problem.key",
+    from: [{ property: "key", under: ["src/services/coupon"] }],
+    why: "`findCouponRulesProblem` returns the key of the problem it found, a rule type's own among them",
+  },
+  {
+    file: "src/services/media/attachments/metadata.ts",
+    expression: "outcome.messageKey",
+    from: [
+      { call: "reject", under: ["src/services/fields/types", "src/services/fields/capabilities"] },
+      { property: "messageKey", under: ["src/services/fields/validate.ts"] },
+    ],
+    why: "the field registry's refusal of a value, by the field's type",
+  },
+  {
+    file: "src/services/settings/settings.service.ts",
+    expression: "result.error",
+    from: [{ keys: [] }],
+    why: "`validateSettingValue` answers with the sentence (`fieldMessage`)",
+  },
+  {
+    file: "src/services/shipping/shipping-admin.service.ts",
+    expression: "problem.key",
+    from: [{ property: "key", under: ["src/services/shipping/rules"] }],
+    why: "`validateShippingRules` returns the key of the problem it found; the other `key`s written there name a setting, and are no message's",
+  },
+  {
+    file: "src/utils/validation-merge.ts",
+    expression: "key",
+    from: [{ keys: [] }],
+    why: "several refusals answered as one: each field's key was read where it was first thrown",
   },
 ];

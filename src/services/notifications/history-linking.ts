@@ -15,8 +15,8 @@ import { addressProved } from "../auth/account-points.js";
  *
  * Linking on an address somebody merely TYPED lets anybody claim another
  * person's order history by registering with their email. So this is called
- * only at the moment an address is proved — the confirm link, a sign-in code
- * sent to it, Google vouching for it (F-263) — and it takes the address from the
+ * only at the moment an address is proved — the confirm link (a changed
+ * address's included, #341), a sign-in code sent to it, Google vouching for it (F-263) — and it takes the address from the
  * record that proved it rather than from a request.
  *
  * ## It is idempotent by construction

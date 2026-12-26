@@ -1,3 +1,5 @@
+import { phoneSearchDigits } from "../../utils/phone.js";
+import { otpPolicy } from "../settings/auth-settings.js";
 import { prisma } from "../../database/prisma.js";
 import { whereForOrg } from "../authz/scope.js";
 import { defineAdminSearchProvider } from "./define.js";
@@ -12,6 +14,8 @@ export const submissionsSearchProvider = defineAdminSearchProvider({
   capability: "submissions:manage",
   feature: "forms",
   run: async (query, limit, ctx): Promise<AdminSearchHit[]> => {
+    // As it was typed in the form, so a local one is looked for too.
+    const digits = phoneSearchDigits(query, (await otpPolicy()).defaultCallingCode);
     const rows = await prisma.formSubmission.findMany({
       where: {
         ...whereForOrg("own_org", ctx.organizationId),
@@ -20,6 +24,7 @@ export const submissionsSearchProvider = defineAdminSearchProvider({
           { contactName: { contains: query, mode: "insensitive" } },
           // A sender who gave only a phone is found by it.
           { contactPhone: { contains: query } },
+          ...digits.map((part) => ({ contactPhone: { contains: part } })),
         ],
       },
       orderBy: { createdAt: "desc" },

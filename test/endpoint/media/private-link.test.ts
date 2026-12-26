@@ -130,6 +130,25 @@ describe("POST /admin/media/{id}/private-link — L1, only for a file the operat
     expect((await mint(reader.cookie, asset.id)).statusCode).toBe(201);
   });
 
+  it.each([
+    ["PENDING", "media.private_link_being_checked"],
+    ["INFECTED", "media.private_link_withheld"],
+    ["FAILED", "media.private_link_withheld"],
+  ] as const)(
+    "🔴 a file whose check is %s gets no link, and is told why (#341)",
+    async (scanStatus, key) => {
+      const asset = await aPrivateFile();
+      await prisma.asset.update({ where: { id: asset.id }, data: { scanStatus } });
+      const admin = await asAdmin(app);
+      const res = await mint(admin.cookie, asset.id);
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json().error.key).toBe(key);
+      // Whoever may not see the file is told nothing of its check.
+      const linkOnly = await asAdminWithCapability(app, ["media:private_link"]);
+      expect((await mint(linkOnly.cookie, asset.id)).statusCode).toBe(404);
+    },
+  );
+
   it("🔴 a claim's evidence asks for the claims permission, not the library's", async () => {
     const asset = await aPrivateFile({ policy: "claim_evidence" });
     const library = await asAdminWithCapability(app, ["media:private_link", "media:read"]);

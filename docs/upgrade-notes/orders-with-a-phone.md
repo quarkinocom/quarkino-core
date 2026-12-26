@@ -18,3 +18,8 @@ New invoices and credit notes are sealed with version 2 of the document hash, wh
 buyer's phone; the documents already issued are still checked with the version they were sealed
 with. For a client the change is one of type: an order's `email`, and an invoice's
 `customer.email`, are `string | null` (`docs/api-versioning.md`).
+
+**Going back to the release before** works while every order and every return has an email. Once somebody
+has bought with a phone alone it is not promised: the older release was built for an email on each of them,
+and reading such an order there has not been tried. Before turning phone-only buying on, be sure of this
+release; after it, restore the backup taken before the upgrade rather than running the older image.

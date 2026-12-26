@@ -4192,7 +4192,13 @@ export const BUNDLES: BundleDef[] = [
     phase: 3,
     effort: "S",
     areas: [],
-    ids: ["GET /admin/inventory/locations", "GET /admin/inventory/units/{id}/locations"],
+    ids: [
+      "GET /admin/inventory/locations",
+      "GET /admin/inventory/units/{id}/locations",
+      // Adding one, and retiring it (#341).
+      "POST /admin/inventory/locations",
+      "PATCH /admin/inventory/locations/{id}",
+    ],
     routes: ["src/routes/admin/inventory.routes.ts"],
     focus:
       "The list a stock transfer picks its two locations from (#172). The scenario class is A " +
@@ -4201,6 +4207,7 @@ export const BUNDLES: BundleDef[] = [
     extraAcs: [
       "The default location is first, and every location of the operator's organisations is listed.",
       "A company's operator is shown that company's locations only.",
+      "A location that holds stock, is counted or is the default one is not retired, and a retired one takes no stock (#341).",
       "What a location holds of a unit is the figure a transfer checks its source against.",
     ],
   },

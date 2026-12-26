@@ -38,6 +38,7 @@ function memoryStorage() {
       if (!body) throw Object.assign(new Error("NoSuchKey"), { name: "NoSuchKey" });
       return { body: Readable.from(body), contentType: "image/png" };
     },
+    headObject: async (key: string) => (objects.has(key) ? {} : null),
     delete: async (key: string) => {
       objects.delete(key);
     },
@@ -155,6 +156,37 @@ describe("rendition sets and regeneration (T36.4)", () => {
       // …and the object for the rendition nobody declares any more is gone, so
       // "loses removed ones" is true of storage and not only of the row.
       expect(objects.has(removedKey)).toBe(false);
+    });
+
+    it("🔴 keeps a size that a twin from before scoped keys still names", async () => {
+      const { storage, objects } = memoryStorage();
+      const policy = await policyWith({ thumb: { width: 40 } });
+      const other = await policyWith({ thumb: { width: 40 } }, "renditions_twin");
+      const body = await png(200);
+      const upload = (policyKey: string) =>
+        acceptUpload(
+          {
+            organizationId: ROOT_ORGANIZATION_ID,
+            body,
+            contentType: "image/png",
+            originalName: "twin.png",
+            policyKey,
+          },
+          storage,
+        );
+      const [mine, twin] = [await upload(policy.key), await upload(other.key)];
+      // As both rows were before a key named its organisation and its policy.
+      const old = `media/${mine.checksum}/thumb.webp`;
+      objects.set(old, body);
+      await prisma.asset.updateMany({
+        where: { id: { in: [mine.id, twin.id] } },
+        data: { variants: { thumb: { key: old, width: 41, height: 41 } } },
+      });
+
+      await regeneratePolicyRenditions(policy.id, storage);
+      expect(objects.has(old), "the twin still names it").toBe(true);
+      await regeneratePolicyRenditions(other.id, storage);
+      expect(objects.has(old), "nobody names it any more").toBe(false);
     });
 
     it("does not re-upload the original it is regenerating (#751)", async () => {

@@ -155,6 +155,10 @@ hands the core such a key (a value filter's refusal, a guard's reason, the key g
 `tooManyRequests`) lists it in `error-keys.declared.ts` beside its `module.ts`, by the seam it
 travels through (`src/modules/error-key-seams.ts`), and it joins the module's own list (#1419).
 
+The page lists the keys a response puts on a field too (`error.details.fieldKeys`, #349), marked
+`field`. A field map the scan cannot read is named in `DECLARED_FIELD_SITES`, in the same file; a
+module outside the core has none, and lists what could be read. `x-error-keys` holds `error.key` only.
+
 A key has a message in every locale, belongs to its unit's namespace, and is never a sentence. The
 `error.` namespace is reserved for the keys of throws that named none. From 1.0.0 a key is
 contract: `docs/api-versioning.md`, "An error key is contract".

@@ -75,6 +75,20 @@ restarting `api` service. Its log names the check that refused and the fix.
   the redeploy, remove those two services if Dokploy has left them running. The volumes keep
   their names, so no data moves.
 
+- **`Memory overcommit must be enabled!` from Redis.** A setting of the server, not of the stack: with
+  it off, a Redis short of memory cannot fork to save, and refuses writes. Once, on the node:
+
+  ```sh
+  echo 'vm.overcommit_memory = 1' | sudo tee /etc/sysctl.d/99-quarkino-redis.conf
+  sudo sysctl --system
+  ```
+
+  Then restart `quarkino-redis`; the line is gone from its log.
+
+- **The demonstration passwords, missed in the log.** From a terminal on the `api` service,
+  `node dist/cli.js account reset-password support@example.test` prints a new one, once. It works for
+  any back-office account, the owner's too.
+
 ## Before real data
 
 This stack trades two safeguards of the Compose bundle for a deploy that needs no terminal:

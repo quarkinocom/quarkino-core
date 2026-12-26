@@ -86,7 +86,8 @@ export default function adminSaleRulesRoutes(fastify: FastifyInstance) {
         description:
           "Applies the candidate values in memory and returns the before/after rule set " +
           "plus the changed keys. Validated exactly like a real write, so a preview can " +
-          "never suggest a change the save would reject. Writes nothing.",
+          "never suggest a change the save would reject: `enabled` included, which is one of " +
+          "`changes` and is 403 without `settings:manage`. Writes nothing.",
         security: sec,
         params: contentTypeKeyParamsSchema,
         body: saleRulesBodySchema,

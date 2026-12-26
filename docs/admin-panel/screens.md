@@ -81,7 +81,7 @@ for a report favourite): show it as a badge, and nothing where it is null.
 
 ### `bulk`
 
-`GET /admin/bulk/{resource}/actions` lists the actions, each `label` in the request's language (`labelKey`, #20 D14) and with its `params`: draw the form from them (`orders:advance` offers no refunded state, #348: a refund is made on the order's own page; send a
+`GET /admin/bulk/{resource}/actions` lists the actions, each `label` in the request's language (`labelKey`, #20 D14) and with its `params`: draw the form from them (`orders:advance` offers the states an operator may set by hand in the workflow, #349, and no refunded one, #348: a refund is made on the order's own page; send a
 value of `values` exactly as given). Then `POST` with `dryRun` first: it answers, per id, whether it would succeed and the refusal key, and writes nothing. Resources today include users,
 entries, orders, coupons, media (delete, never forced), submissions, cases and case documents, UGC,
 labels and customer groups. Stock is counted in bulk by a stocktake, and a balance is adjusted one
@@ -313,7 +313,8 @@ declares); every response that returns an event does so, the PATCH and route ech
   `notification.test_template_refused`. A channel's test goes to the operator's own address for that
   kind; one they cannot be reached on is 400 `notification.test_send_*`.
 - **Chat bots**, where the opt-in `chat_bots` module runs: a bot's webhook (a rotation each time; 502
-  `chat_bots.webhook.refused` when the messenger refuses, and the old secret stays) and the updates it
+  `chat_bots.webhook.refused` when the messenger refuses, and the old secret stays; 502
+  `chat_bots.webhook.unanswered` when its answer was lost: updates still come in, offer "Try again") and the updates it
   could not place, a payment first among them. Statuses include `UNHANDLED` (no handler for the
   messenger) and `SETTLED`. On a `FAILED` or `KEPT` update offer **Retry** (`POST …/updates/{id}/retry`,
   queued again in the chat's order) and **Settle** (`…/settle`, closed as looked at), both
@@ -356,7 +357,8 @@ takes `config.pattern` (at most 200 characters); one that does not compile is 42
 ### `upload-policies`
 
 **Nav** `system.upload_policies`. Types, sizes, privacy and renditions per use; each row says how many files it accepted (`assetCount`). `simulate` tries a description of a file;
-`regenerate` rebuilds renditions. A rendition takes `fit` (`cover`, the default, or `contain`) and
+`regenerate` rebuilds renditions; the single read's `regeneration` says how the last rebuild stands (`queued`, `running`,
+`done` with `counts`, `failed`; null when none is remembered): show it beside the button and read again while it runs. A rendition takes `fit` (`cover`, the default, or `contain`) and
 `format` (`webp`, the default, `avif`, `jpeg`, `png`; not with `fromVideoAtSec`). A private policy whose
 files would land on a public location, the default one included, is refused
 (`upload_policy.private_on_public_target`): see [storage](#storage).
@@ -642,6 +644,10 @@ Send the type's `version` with a change (409 `common.changed_since_read`). A cho
 options from a list with `config.optionsFrom`: offer the sources of
 `GET /admin/field-metadata/option-sources` ([form-kit](#form-kit)).
 
+- A text or long-text field takes `config.pattern` (at most 200 characters; `^` and `$` ask for the
+  whole value) and `config.checksum` (`luhn` or `mod11_descending`, offered as a choice). One that is
+  not valid, or on another type, is 422 on its own setting: `content.field_pattern_invalid`,
+  `content.field_checksum_invalid`.
 - Sale rules have their own endpoint: a `config.sale` that differs from the stored one is 422
   `content.sale_rules_have_their_own_endpoint` (use `PUT /admin/content-types/{key}/sale-rules`, where
   `null` returns a rule to inheriting and a withheld panel is 403 `sale_rules.panel_forbidden`).
@@ -812,7 +818,9 @@ or copy it with its countdown. A file still being scanned, or quarantined, gets 
 when opened: read `scan.status` of the asset first (`CLEAN` and `SKIPPED` are served) and say which it is (#349). A file the operator may not open is 404. A
 public file is 409 `media.private_link_public_file` (use its URL); a case document
 (`media.private_link_case_document`), a submission's file and a payment receipt
-(`media.private_link_opened_elsewhere`) are 409 and open from their own record. Setting a focal point while the asset
+(`media.private_link_opened_elsewhere`) are 409 and open from their own record. A file still being checked
+is 409 `media.private_link_being_checked` (offer "Try again"), one that did not pass
+`media.private_link_withheld`. Setting a focal point while the asset
 moves between locations can be 409 `media.asset_moving`: try again. A variant that is not WebP carries
 its `format`.
 
@@ -868,7 +876,8 @@ until it is 0, and prefill the return with it.
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
   two always is (#68). Show whichever there is, in the list, the page, a claim, an invoice's buyer and the
   recent orders of the dashboard; offer "email the customer" only where `email` is set. The list's search
-  finds an order by that phone. `checkout_guest_contact` (settings, commerce) says what a guest is asked for.
+  finds an order by that phone. Send a phone as the operator typed it, here and in every other search (people,
+  users, the desk's customers, the search box, the helpdesk): the core reads `0912…` and Persian digits. `checkout_guest_contact` (settings, commerce) says what a guest is asked for.
 - **The order page.** `availableMoves` (`status`, `label`, `key`) are the moves the reader may make
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
@@ -921,6 +930,10 @@ until it is 0, and prefill the return with it.
 - **Lines.** Show `lineTotalCents` in the total column, on an order and on a draft: a line with an agreed price is not
   `unitPriceCents` times `quantity`. A line with `origin: "gift_packaging"` is the wrapping the
   customer chose, by its name (`title`) and key (`reference`); at 0 it is a free one, still to be wrapped.
+- **A new customer at the desk.** Ask for what `requiredIdentifiers` of the public auth settings names: an email, a
+  phone or both. 409 `order_desk.customer_exists` or `order_desk.phone_customer_exists` is somebody to search for;
+  `…address_has_account` and `…phone_has_account` (an operator of one organisation) mean: make the draft out to the
+  address or the number, with no `userId`. A customer with a phone alone needs that `phone` on the draft too.
 - **The desk.** A draft for a customer with an email or a confirmed phone needs neither typed; else send
   `email` or `phone` (422 `order_desk.email_required`). A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
   Its `problems` (`key`, `fields`, `message`) say why it could not be priced again; the draft is still
@@ -956,7 +969,8 @@ A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an ope
 
 **Nav** `commerce.reservations`. Extend, release, convert to a draft order (the draft's version in `If-Match`;
 missing is 422 `order_desk.version_required`). Extend and convert take an optional `Idempotency-Key`. A
-hold carries its `quantity`. Extending a released hold is 409 `order_desk.hold_not_active`, and a
+hold carries its `quantity`, `heldSince` and `extensionCount`, and its `holder` a `name` and a `phone` where they are
+known (none for a guest's basket). Extending a released hold is 409 `order_desk.hold_not_active`, and a
 finalised order's hold 409 `order_desk.hold_ends_with_order`; a draft's own expiry moves with its hold.
 Converting a hold a draft or an order keeps is 409 `order_desk.hold_belongs_to_order`: offer convert only for a
 basket's hold, and show the message, which names the piece and the order. `holder.kind` is `order` for a placed,
@@ -968,7 +982,7 @@ ends with the order. Draw no countdown, and link the order.
 **Nav** `commerce.claims`. Returns: list, inspect, decide, transition. An operator opens one for a customer, and
 the reasons are edited. Gap D6, what is left: the flow's states and moves are the code's, with no
 route to read or edit them; a claim says only its `stateKey` and `stateName`, so the panel cannot list the
-moves a claim may make. A claim carries `currency` and `customerUserId` (null for a guest). `GET /admin/claims/{id}`
+moves a claim may make. A claim carries `currency`, `customerUserId` (null for a guest) and the `customer` (`name`, `email`, `phone`): show the name, else the email, else the phone. `GET /admin/claims/{id}`
 also has `refundIfAccepted`: show it beside the decision (pieces, delivery, payment, store credit); it is null once the
 claim is over, when `refundedMinor` says what moved. A move to `rejected` needs a reason, the move's `note` or a rejected item's (422
 `claim.move_rejection_reason_required`): ask for it in the dialog. Decide and transition take an
@@ -987,8 +1001,14 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 - **A unit's ledger**: `GET /admin/inventory/units/{id}/movements` (experimental), newest first, each
   with reason, who recorded it (null for the system) and the document; `balance` is the total whatever
   the filter.
+- **Stock locations** (experimental, `inventory.config`): the list with `?includeRetired=true`, retired ones
+  greyed. Add with a key and a name (`POST /admin/inventory/locations`; the key is chosen once: say so),
+  rename, retire and bring back (`PATCH …/locations/{id}`). Retiring is 409 for the default one (offer no
+  button), one that holds stock (`inventory.location_holds_stock`, `details.units`: link to the transfer
+  form) and one being counted.
 - **Move stock between locations**: a form with unit, from, to and quantity, the locations from
   `GET /admin/inventory/locations` (experimental, the default first), narrowed to the unit's `organizationId`.
+  With only the default there, offer "Add a location" instead.
   `GET /admin/inventory/units/{id}/locations` (experimental) says what each of them holds of the unit: show it beside
   the source, and offer no more. `POST /admin/inventory/transfers`
   (`inventory.config`) writes the movement out and the movement in at once (reason `transfer`); the
@@ -997,6 +1017,9 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 - The reason `transfer`, and `stocktake`, `opening_balance`, `reconciliation` and `cost_correction`, are
   written by documents: leave them out of the hand-written movement's picker (422
   `inventory.reason_written_by_documents` on `reasonKey`).
+- **Recording stock by hand** (`POST …/units/{id}/movements`): with more than one location, ask which
+  (`stockLocationId`, the default one preselected, what each holds from `GET …/units/{id}/locations`). Taking out
+  more than that place holds is 422 `inventory.location_holds_less` on `stockLocationId`.
 - **A piece by serial** shows `acquisitionCostMinor`, in `acquisitionCurrencyCode` (null: the instance's own), only with `inventory_cost.view`; a serial held in
   several organisations is 409 `inventory.serial_in_several_organizations` (act in one).
 - **A piece's warranty**: `GET /admin/inventory/items/{serial}/warranty`, 404
@@ -1372,7 +1395,9 @@ or `descriptionKey` of null marks a literal.
 
 **A destination in use** (400 `transfer.destination.in_use`) names in `details.schedules` the schedules this operator may
 open and delete, by id; `installed: false` marks one whose module is off, which the list leaves out and only its link
-opens. `details.hidden` counts those a colleague must delete (#349). Switching a schedule on, of an export or a report,
+opens. `details.hidden` counts those a colleague must change (#349). Offer "Move to another destination" on each:
+`PATCH /admin/export-schedules/{id}` `{ destinationId }`. Show `disabledReason` and a run's `reason` as they come: they
+are in the operator's language, and `…ReasonKey` says which one it is. Switching a schedule on, of an export or a report,
 is 409 `transfer.schedule.creator_lacks_right` / `report_schedule.creator_lacks_right` while the person who made it no
 longer holds the right: offer to make a new one.
 
@@ -1414,6 +1439,11 @@ the translated one where the operator prepares a file.
   token; the summary is the job's `importPreview` once it is `PREVIEWED`. The apply's outcome is
   the job's `importResult` once it is `READY` (or `FAILED`). Offer it whenever the file has more
   than a few thousand rows: the request path stops at two minutes.
+- **Stop** while `status` is `RUNNING`: `POST /admin/imports/jobs/{id}/cancel`. `cancelled: true` means asked;
+  keep polling for how it ended, within the next 200 rows. A preview is `QUEUED` again. An all-or-nothing
+  apply is `FAILED` with `errorKey` `transfer.import.cancelled`: say that nothing was written, and offer the preview again, with no new upload. A best-effort
+  one is `READY` with `importResult.cancelled`: say how many rows were applied, that they stay, and that
+  the rest of the file was not tried. Say which of the two before the operator confirms.
 - **A big places file, all-or-nothing** (more than 2,000 rows): the apply answers
   `409 transfer.import.division.blocking_apply` and the preview stays usable. Say what it blocks:
   while it runs, edits to places wait, and so does a customer saving an address in a place it

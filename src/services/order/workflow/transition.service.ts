@@ -18,6 +18,7 @@ import {
 } from "../../../utils/app-error.js";
 import { getOrderEffect, parseEffectKey } from "./effect-registry.js";
 import { effectFailureDetail, recordEffectRun } from "./effect-ledger.js";
+import { postEffectKeysOf } from "./post-effects.js";
 import { loadOrderWorkflow } from "./workflow.service.js";
 import { actorAdminId } from "./types.js";
 import type {
@@ -517,7 +518,7 @@ export async function transitionOrder(
   }
   const postEffectFailures: string[] = [];
   const postContext: OrderEffectContext = { ...context, order: updated };
-  for (const reference of transition.postEffectKeys) {
+  for (const reference of postEffectKeysOf(transition)) {
     if (skipped.has(reference)) {
       await recordEffectRun(prisma, {
         ...ledgerFor(order.id, transition.key, reference),

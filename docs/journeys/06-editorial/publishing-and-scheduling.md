@@ -194,13 +194,11 @@ order was is lost.
 8. **Fixed (F-390):** scheduling a publish time on a published entry is 409
    `entry.schedule_already_published`, and on a template 422 (`entry.schedule_template` on `publishAt`)
    (`setEntryScheduleForAdmin` in `src/services/content/entry-admin.service.ts`).
-9. **Found:** the scheduled unpublish only logs a failure, and takes the 100 oldest due with no pass-over
-   of refused ones (src/services/content/content-schedule.service.ts:143-151,
-   src/repositories/content/entry.repository.ts:1035-1045): nobody is told, and 100 failing entries would
-   hold the rest back, as F-388 did for publishing. Checked by reading.
-10. **Found:** docs/api-versioning.md (section "entries, blocks, layouts, albums, user posts, prices and
-    reads, round 2") names `PUT /admin/entries/{id}/schedule`; the route is `PATCH`
-    (src/routes/admin/content-entries.routes.ts:736). Checked.
+9. **Fixed (#341):** the scheduled unpublish took the 100 oldest due and no more, so 100 failing entries
+   held the rest on the site. It passes over the ones it has tried, as publishing does (F-388), in the
+   same sweep (`runDueContentSchedules` in src/services/content/content-schedule.service.ts). **Found:** a
+   failure is still only logged; nobody is told that a page is up past its time.
+10. **Fixed (#341):** docs/api-versioning.md names the route as it is, `PATCH /admin/entries/{id}/schedule`.
 11. To decide: asking before taking off something others show.
 12. To decide: a way to publish two pages that refer to each other together.
 13. Missing: the audit of a schedule without its dates does not say what was planned.

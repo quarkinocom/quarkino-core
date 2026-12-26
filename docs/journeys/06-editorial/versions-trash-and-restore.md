@@ -143,11 +143,7 @@ lifted; a preview link dies if the slug changed.
 6. **Fixed (F-185):** `deleteEntryForAdmin` refreshes the pages before it deletes, for the edges it is
    about to remove, and once more right after the row is soft-deleted, so a page stored by a read in
    between does not outlive the delete.
-7. **Found (F-618):** the comment above `DeleteEntryResult` (src/services/content/entry-admin.service.ts:888)
-   says a second delete is idempotent; it is 404. `checkDeleteEntry` finds the trashed row
-   (`includeDeleted: true`), but `reparentChildrenToGrandparent` then loads the node with
-   `deletedAt: null` and throws 404 `entry.not_found` (`loadNode`,
-   src/services/content/entry-hierarchy.service.ts:72-84). Checked by reading.
+7. **Fixed (F-618, #341):** a second delete of an entry is 404 `entry.not_found`, and the comment above `DeleteEntryResult` (src/services/content/entry-admin.service.ts) that called it idempotent is gone.
 8. Missing: blocks and rows in versions. The name "version" promises the page.
 9. Missing: rolling back without going offline. An editor who restores yesterday's text on the home page
    takes the home page down.

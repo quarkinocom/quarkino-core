@@ -500,6 +500,12 @@ export const stockAdjustBodySchema = {
     /** Positive brings stock in, negative takes it out; never zero. */
     quantity: { type: "integer", minimum: -1_000_000, maximum: 1_000_000 },
     reasonKey: { type: "string", minLength: 1, maxLength: 64 },
+    stockLocationId: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description: "Where the stock is; the organisation's default location when left out.",
+    },
     note: { type: ["string", "null"], maxLength: 500 },
   },
   examples: [{ quantity: 5, reasonKey: "delivery", note: "Delivery note 4471." }],
@@ -568,27 +574,62 @@ export const adminWarrantyResponseSchema = {
 } as const;
 
 /** `GET /admin/inventory/locations` (#172): where stock can be held and moved between. */
+const stockLocationSchema = {
+  type: "object",
+  required: ["id", "organizationId", "key", "name", "isDefault", "retiredAt"],
+  properties: {
+    id: { type: "string" },
+    organizationId: { type: "string" },
+    key: { type: "string" },
+    name: { type: "string" },
+    isDefault: {
+      type: "boolean",
+      description: "The location a movement lands in when nothing names one.",
+    },
+    retiredAt: {
+      type: ["string", "null"],
+      format: "date-time",
+      description: "Since when it is no longer used: nothing is moved into it. Null while it is.",
+    },
+  },
+} as const;
+
 export const stockLocationListResponseSchema = {
   type: "object",
   required: ["locations"],
+  properties: { locations: { type: "array", items: stockLocationSchema } },
+} as const;
+
+export const stockLocationResponseSchema = {
+  type: "object",
+  required: ["location"],
+  properties: { location: stockLocationSchema },
+} as const;
+
+export const stockLocationListQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { includeRetired: { type: "boolean" } },
+} as const;
+
+/** The key is what an import names a location by, so it is chosen once. */
+export const createStockLocationBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["key", "name"],
   properties: {
-    locations: {
-      type: "array",
-      items: {
-        type: "object",
-        required: ["id", "organizationId", "key", "name", "isDefault"],
-        properties: {
-          id: { type: "string" },
-          organizationId: { type: "string" },
-          key: { type: "string" },
-          name: { type: "string" },
-          isDefault: {
-            type: "boolean",
-            description: "The location a movement lands in when nothing names one.",
-          },
-        },
-      },
-    },
+    key: { type: "string", pattern: "^[a-z][a-z0-9_-]*$", maxLength: 64 },
+    name: { type: "string", minLength: 1, maxLength: 120, pattern: "\\S" },
+  },
+} as const;
+
+export const updateStockLocationBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  minProperties: 1,
+  properties: {
+    name: { type: "string", minLength: 1, maxLength: 120, pattern: "\\S" },
+    retired: { type: "boolean" },
   },
 } as const;
 
@@ -639,12 +680,13 @@ export const unitLocationListResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["id", "key", "name", "isDefault", "quantity"],
+        required: ["id", "key", "name", "isDefault", "retiredAt", "quantity"],
         properties: {
           id: { type: "string" },
           key: { type: "string" },
           name: { type: "string" },
           isDefault: { type: "boolean" },
+          retiredAt: { type: ["string", "null"], format: "date-time" },
           quantity: {
             type: "integer",
             description: "What the location holds, in the unit of measure's smallest increment.",

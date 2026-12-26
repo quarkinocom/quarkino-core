@@ -278,6 +278,12 @@ const BY_EXEMPTION: Record<string, Row> = {
     reason:
       "a transfer job is one PERSON's record: `requireOwnTransferJob` refuses it unless the caller requested it, which is narrower than an organisation.",
   },
+  "transfer-job.repository.ts → requestImportCancel": {
+    control: "access-check",
+    via: "requireOwnTransferJob",
+    reason:
+      "both cancel routes load the job through `requireOwnTransferJob` first, which refuses it unless the caller requested it; this marks that one job.",
+  },
   "transfer-job.repository.ts → findTransferJobByTokenHash": {
     control: "access-check",
     via: "resolveDownload",

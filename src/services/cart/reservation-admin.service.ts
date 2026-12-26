@@ -1,4 +1,4 @@
-import { emailsShownTo } from "../user/person-reach.js";
+import { contactsShownTo, wholeName, type ShownContact } from "../user/person-reach.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { whereForOrg } from "../authz/scope.js";
@@ -87,12 +87,17 @@ export interface HoldSummary {
    * a placed order's: it has no clock and ends with the order (F-091).
    */
   remainingSeconds: number | null;
+  /** When the piece was first kept, a move from a basket to a draft included. */
+  heldSince: string;
+  /** How many times an operator has moved the end. */
+  extensionCount: number;
   /** Who is holding it, named — never the credential they hold it with. */
   holder: {
     kind: "customer" | "guest" | "draft" | "order" | "orphaned";
     userId: string | null;
+    /** The order's own, or the customer's as this reader may see it (#349). */
+    name: string | null;
     email: string | null;
-    /** The number of an order placed with a phone and no email (#68). */
     phone: string | null;
     /** The draft an operator is building, or the placed order, this hold belongs to. */
     orderId: string | null;
@@ -111,46 +116,64 @@ const HELD_BY_A_PLACED_ORDER = {
   order: { is: { expiresAt: null } },
 } satisfies Prisma.ReservationWhereInput;
 
+const NOBODY: ShownContact = { name: null, email: null, phone: null };
+
+const nameOf = (userId: string | null, people: ReadonlyMap<string, ShownContact>): string | null =>
+  userId ? (people.get(userId)?.name ?? null) : null;
+
 /** How the holder is described, without ever naming the guest cart token. */
 function describeHolder(
   row: {
     orderId: string | null;
     cartId: string | null;
-    cart: { userId: string | null; user: { email: string | null } | null } | null;
+    cart: { userId: string | null } | null;
     order: {
       id: string;
       email: string | null;
       phone: string | null;
       expiresAt: Date | null;
+      shipTo: Prisma.JsonValue;
+      userId: string | null;
     } | null;
   },
-  emails: ReadonlyMap<string, string | null>,
+  people: ReadonlyMap<string, ShownContact>,
 ): HoldSummary["holder"] {
   if (row.orderId && row.order) {
     const { id: orderId, email, phone } = row.order;
     // A placed order's hold was called a draft's, and read as about to lapse (#348).
     const kind = endsWithItsOrder(row.order) ? "order" : "draft";
-    return { kind, userId: null, email, phone: email ? null : phone, orderId };
+    // A collected order has no address: its customer's own name, where there is one.
+    const name =
+      wholeName(row.order.shipTo as { firstName?: string; lastName?: string } | null) ??
+      nameOf(row.order.userId, people);
+    return { kind, userId: null, name, email, phone, orderId };
   }
   // A hold whose cart was deleted keeps existing by design — `cartId` is nulled
   // and the hold still expires — so it lists, marked, rather than vanishing
   // into a piece nobody can explain (AC3).
   if (!row.cart) {
-    return { kind: "orphaned", userId: null, email: null, phone: null, orderId: null };
+    return { kind: "orphaned", userId: null, ...NOBODY, orderId: null };
   }
   if (row.cart.userId) {
     return {
       kind: "customer",
       userId: row.cart.userId,
-      email: emails.get(row.cart.userId) ?? null,
-      phone: null,
+      ...(people.get(row.cart.userId) ?? NOBODY),
       orderId: null,
     };
   }
   // A guest. Identified as one and nothing more: the cart token is the
   // credential, and putting it in an admin list is handing it out.
-  return { kind: "guest", userId: null, email: null, phone: null, orderId: null };
+  return { kind: "guest", userId: null, ...NOBODY, orderId: null };
 }
+
+const HOLDER_ACCOUNT = {
+  id: true,
+  email: true,
+  phone: true,
+  firstName: true,
+  lastName: true,
+} satisfies Prisma.UserSelect;
 
 const STATUS_FILTERS: Record<string, { status?: string; expired?: boolean }> = {
   active: { status: "ACTIVE", expired: false },
@@ -217,16 +240,28 @@ export async function listHoldsForAdmin(query: HoldListQuery, scope: HoldScope) 
         // Explicit, and deliberately WITHOUT `cart.token`: the token is a
         // bearer credential for that cart, and an admin list is not where it
         // belongs.
-        cart: { select: { userId: true, user: { select: { id: true, email: true } } } },
-        order: { select: { id: true, email: true, phone: true, expiresAt: true } },
+        heldSince: true,
+        extensionCount: true,
+        cart: { select: { userId: true, user: { select: HOLDER_ACCOUNT } } },
+        order: {
+          select: {
+            id: true,
+            email: true,
+            phone: true,
+            expiresAt: true,
+            shipTo: true,
+            userId: true,
+            user: { select: HOLDER_ACCOUNT },
+          },
+        },
       },
     }),
     prisma.reservation.count({ where }),
   ]);
 
-  const emails = await emailsShownTo(
+  const people = await contactsShownTo(
     scope,
-    rows.flatMap((row) => (row.cart?.user ? [row.cart.user] : [])),
+    rows.flatMap((row) => [row.cart?.user, row.order?.user].filter((user) => user != null)),
   );
   const holds: HoldSummary[] = rows.map((row) => {
     const data = (row.productEntry?.data ?? {}) as { reference?: unknown };
@@ -243,7 +278,9 @@ export async function listHoldsForAdmin(query: HoldListQuery, scope: HoldScope) 
       remainingSeconds: endsWithItsOrder(row.order)
         ? null
         : Math.max(0, Math.floor((row.expiresAt.getTime() - now.getTime()) / 1000)),
-      holder: describeHolder(row, emails),
+      heldSince: row.heldSince.toISOString(),
+      extensionCount: row.extensionCount,
+      holder: describeHolder(row, people),
     };
   });
 

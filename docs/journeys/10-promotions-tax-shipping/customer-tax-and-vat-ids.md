@@ -107,7 +107,7 @@ Set on the [customer group](../09-catalogue/customer-groups.md), not here. A per
 6. No list "who is exempt, whose certificate lapses, who is confirmed and by whom".
 7. Stale: the scenarios still name `users.create` for confirming and a read of the number in full; the code asks `users.tax_confirm.create` and masks [src/controllers/commerce/customer-tax.controller.ts:107].
 8. Open: should losing a confirmation be told to the customer before they pay tax?
-9. **Found:** src/controllers/commerce/customer-tax.controller.ts:133-140 asks whether an exemption field is present, not whether it changed, so an operator with `users.edit` alone who saves the whole form, the exemption unchanged, is refused with `403` `tax.exemption_needs_confirm_capability`.
+9. **Fixed (#341):** a form that sends the exemption back unchanged is saved with `users.edit` alone; only a changed exemption field needs `users.tax_confirm.create` (`changesExemption`, src/controllers/commerce/customer-tax.controller.ts).
 
 ## Operations told here
 

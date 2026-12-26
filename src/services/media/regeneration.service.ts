@@ -109,6 +109,19 @@ export function variantsMatch(
  * Returns the counts rather than logging them, so the caller decides what to do
  * with a run that skipped everything — and so a test can assert them.
  */
+/** The keys of every size of the other assets with the same bytes. */
+async function variantKeysOfTwins(asset: Asset): Promise<Set<string>> {
+  const twins = await prisma.asset.findMany({
+    where: { checksum: asset.checksum, id: { not: asset.id } },
+    select: { variants: true },
+  });
+  return new Set(
+    twins.flatMap(({ variants }) =>
+      Object.values((variants ?? {}) as unknown as Record<string, ImageVariant>).map((v) => v.key),
+    ),
+  );
+}
+
 /**
  * Re-derive a named subset of ONE asset's renditions from its stored original.
  *
@@ -225,8 +238,11 @@ export async function regeneratePolicyRenditions(
             ([name, variant]) =>
               !(name in processed.variants) || processed.variants[name]!.key !== variant.key,
           );
+          // Before a key named its organisation and policy, twins of one picture shared
+          // the object of each size: one that another still names stays.
+          const shared = removed.length > 0 ? await variantKeysOfTwins(current) : new Set<string>();
           for (const [, variant] of removed) {
-            await driver.delete(variant.key);
+            if (!shared.has(variant.key)) await driver.delete(variant.key);
           }
 
           // Only where the asset still is (#158 C): a migration that moved it while

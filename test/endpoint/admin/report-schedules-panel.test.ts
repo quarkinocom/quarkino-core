@@ -83,6 +83,8 @@ describe("GET /admin/report-schedules/{id} — #134: how the last run went", () 
       status: "FAILED",
       errorKey: "report_schedule.run_failed",
       reason: "the export could not be built",
+      reasonKey: "transfer.schedule.reason.other",
+      reasonParams: { detail: "the export could not be built" },
       delivered: 0,
       refused: 0,
     });

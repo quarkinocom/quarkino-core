@@ -80,6 +80,8 @@ export const faContent: Readonly<Record<string, string>> = {
     "بگوید کدام‌یک منظور بوده است.",
   "content.field_checksum_invalid":
     "رقم کنترل یکی از {algorithms} است و فقط روی فیلد متنی می‌نشیند.",
+  "content.field_pattern_invalid":
+    "الگو یک عبارت منظم با حداکثر {max} نویسه و فقط روی فیلد متنی است. نباید گروهی را تکرار کند که خودش تکرار یا انتخاب دارد، به گروه پیشین ارجاع دهد یا بیش از {repeats} تکرار باز داشته باشد.",
   "content.field_range_impossible":
     "کمینه ({min}) از بیشینه ({max}) بزرگ‌تر است، پس هیچ مقداری نمی‌تواند این فیلد را برآورده کند.",
   "content.field_length_range_impossible":

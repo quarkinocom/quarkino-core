@@ -144,13 +144,21 @@ export const saleRulesPreviewResponseSchema = {
     typeKey: { type: "string" },
     before: {
       type: "object",
-      properties: { values: saleValuesSchema, source: saleSourceSchema },
-      required: ["values", "source"],
+      properties: {
+        enabled: { type: "boolean" },
+        values: saleValuesSchema,
+        source: saleSourceSchema,
+      },
+      required: ["enabled", "values", "source"],
     },
     after: {
       type: "object",
-      properties: { values: saleValuesSchema, source: saleSourceSchema },
-      required: ["values", "source"],
+      properties: {
+        enabled: { type: "boolean" },
+        values: saleValuesSchema,
+        source: saleSourceSchema,
+      },
+      required: ["enabled", "values", "source"],
     },
     changes: {
       type: "array",

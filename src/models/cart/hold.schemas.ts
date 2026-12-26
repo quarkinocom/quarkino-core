@@ -48,12 +48,26 @@ const holdSchema = {
     expiresAt: { type: "string" },
     /** Seconds left; null for a placed order's hold, which ends with the order. */
     remainingSeconds: { type: ["integer", "null"] },
+    heldSince: {
+      type: "string",
+      format: "date-time",
+      description:
+        "When the piece was first kept. A hold moved from a basket to a draft keeps it, so this " +
+        "is how long the piece has been off the shelf.",
+    },
+    extensionCount: { type: "integer", description: "How many times its end was moved by hand." },
     holder: {
       type: "object",
       required: ["kind"],
       properties: {
         kind: { type: "string", enum: ["customer", "guest", "draft", "order", "orphaned"] },
         userId: { type: ["string", "null"] },
+        name: {
+          type: ["string", "null"],
+          description:
+            "The name on the order's address; else the customer's own, which an operator of one " +
+            "organisation reads only for that organisation's people.",
+        },
         email: { type: ["string", "null"] },
         phone: { type: ["string", "null"] },
         orderId: { type: ["string", "null"] },

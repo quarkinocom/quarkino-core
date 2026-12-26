@@ -32,4 +32,5 @@ listed, because a transfer refuses it with 404, and offering it would offer a re
 | --- | ----------------------------------------------------------- | -------------------------------------------------- | ----------- |
 | S1  | Two root locations, one the default                         | 200, the default first, every root location listed | `happy`     |
 | S2  | A company's operator; locations in the root and the company | 200, the company's locations only                  | `ownership` |
+| S6  | A retired location, without and with `includeRetired=true`  | left out; listed with its `retiredAt`              | `happy`     |
 | S3  | A role without the capability; no cookie                    | 403; 401                                           | `unauth`    |

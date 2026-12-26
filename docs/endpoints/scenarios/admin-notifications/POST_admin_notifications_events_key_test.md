@@ -84,18 +84,19 @@ credential as it must be, and that credential does not appear in what was render
 
 ## Scenarios
 
-| #   | Class       | Expect                                                                       |
-| --- | ----------- | ---------------------------------------------------------------------------- |
-| S1  | happy · pii | 200 — the recipient is the session's; a `to` in the body is ignored          |
-| S2  | pii         | 200 — the sample context is placeholders, so no real data reaches the wire   |
-| S3  | conflict    | 200 — a disabled event sends nothing; `blockedBy: "event_disabled"`          |
-| S4  | conflict    | 200 — a disabled route sends nothing; `blockedBy: "route_disabled"`          |
-| S4b | conflict    | 200 — the third switch: an inactive channel; `blockedBy: "channel_inactive"` |
-| S4c | happy       | 200 — everything on: EXACTLY one provider call, `blockedBy: null`            |
-| S4d | happy       | 200 — attempted and failed: one provider call, `ok:false`, `blockedBy:null`  |
-| S5  | pii 🔴      | 200 — a provider failure echoes the raw message (#917)                       |
-| S6  | happy       | 200 — with no channel configured it reports the reason and sends nothing     |
-| S7  | round-trip  | 200 — no delivery record and no queued job                                   |
-| S8  | notfound    | 404 — an event key nobody declares                                           |
-| S9  | forbidden   | 403 — nothing is sent                                                        |
-| S10 | unauth      | 401 — nothing is sent                                                        |
+| #   | Class       | Expect                                                                                                                                                                                                   |
+| --- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | happy · pii | 200 — the recipient is the session's; a `to` in the body is ignored                                                                                                                                      |
+| S2  | pii         | 200 — the sample context is placeholders, so no real data reaches the wire                                                                                                                               |
+| S3  | conflict    | 200 — a disabled event sends nothing; `blockedBy: "event_disabled"`                                                                                                                                      |
+| S4  | conflict    | 200 — a disabled route sends nothing; `blockedBy: "route_disabled"`                                                                                                                                      |
+| S4b | conflict    | 200 — the third switch: an inactive channel; `blockedBy: "channel_inactive"`                                                                                                                             |
+| S4c | happy       | 200 — everything on: EXACTLY one provider call, `blockedBy: null`                                                                                                                                        |
+| S4d | happy       | 200 — attempted and failed: one provider call, `ok:false`, `blockedBy:null`                                                                                                                              |
+| S5  | pii 🔴      | 200 — a provider failure echoes the raw message (#917)                                                                                                                                                   |
+| S6  | happy       | 200 — with no channel configured it reports the reason and sends nothing                                                                                                                                 |
+| S7  | round-trip  | 200 — no delivery record and no queued job                                                                                                                                                               |
+| S8  | notfound    | 404 — an event key nobody declares                                                                                                                                                                       |
+| S9  | forbidden   | 403 — nothing is sent                                                                                                                                                                                    |
+| S10 | unauth      | 401 — nothing is sent                                                                                                                                                                                    |
+| S11 | happy       | 🔴 An event routed by text goes to the operator's verified phone, no email needed; one not verified is 400 `notification.test_send_phone_unverified` (`test/integration/channel-test-recipient.test.ts`) |

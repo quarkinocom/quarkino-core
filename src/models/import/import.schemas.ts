@@ -317,7 +317,20 @@ export const applyImportResponseSchema = {
       description: "How many rows were skipped for each reason key, whole.",
       additionalProperties: { type: "integer" },
     },
+    cancelled: {
+      type: "boolean",
+      description:
+        "Present, and true, only on a best-effort apply that was stopped: the counted rows stay, the rest of the file was not tried.",
+    },
   },
+} as const;
+
+/** Whether a running import was asked to stop (#274). */
+export const cancelImportResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["cancelled"],
+  properties: { cancelled: { type: "boolean" } },
 } as const;
 
 /** `?background=true`: run the preview or the apply in the worker (a file of many thousand rows). */

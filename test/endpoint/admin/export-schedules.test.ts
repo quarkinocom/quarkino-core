@@ -520,7 +520,7 @@ describe("recurring exports", () => {
       expect(onRow.nextRunAt.getTime()).toBeGreaterThan(Date.now());
     });
 
-    it("S10 — the body accepts one property and refuses everything a re-point would need", async () => {
+    it("S10 — what a schedule sends is refused by the body, and so is an empty change", async () => {
       const who = await operator(OWNER);
       const target = await destinationRow();
       const elsewhere = await destinationRow();
@@ -530,11 +530,10 @@ describe("recurring exports", () => {
       // Each of these is refused by the body schema, which is what makes the
       // absence structural rather than an omission somebody adds back.
       for (const payload of [
-        { destinationId: elsewhere.id },
         { columns: ["email", "phone"] },
         { exporterKey: "orders.orders" },
         { cadence: "MONTHLY" },
-        { isEnabled: true, destinationId: elsewhere.id },
+        { destinationId: elsewhere.id, columns: ["email"] },
       ]) {
         expectValidationError(await patch(who.cookie, created.id, payload));
       }
@@ -544,6 +543,115 @@ describe("recurring exports", () => {
       expect(after.destinationId).toBe(target.id);
       expect(after.exporterKey).toBe(EXPORTER);
       expect(after.cadence).toBe("DAILY");
+    });
+
+    it("🔴 S10b #349 — a schedule is pointed at another destination, and keeps the rest", async () => {
+      const who = await operator(OWNER);
+      const target = await destinationRow();
+      const elsewhere = await destinationRow();
+      const created = await makeSchedule(who.cookie, target.id);
+
+      const moved = await patch(who.cookie, created.id, { destinationId: elsewhere.id });
+      expect(moved.statusCode, moved.body).toBe(200);
+      const { schedule } = json<{ schedule: Schedule }>(moved);
+      expect(schedule.destination.id).toBe(elsewhere.id);
+      expect(schedule).toMatchObject({
+        isEnabled: true,
+        nextRunAt: created.nextRunAt,
+        columnKeys: ["email"],
+      });
+      expect(
+        await prisma.auditLog.findMany({
+          where: { action: "export_schedule.retarget", targetId: created.id },
+          select: { metadata: true },
+        }),
+      ).toEqual([{ metadata: { destinationId: elsewhere.id } }]);
+
+      // The old place is free: the same file may be sent there again. And two
+      // schedules must not come to send one file to one place by a move either.
+      const twin = await makeSchedule(who.cookie, target.id);
+      const clash = await patch(who.cookie, twin.id, { destinationId: elsewhere.id });
+      expect(expectError(clash, 409, "CONFLICT").key).toBe("transfer.schedule.duplicate");
+      // Both at once: off, and its destination moved back.
+      await remove(who.cookie, twin.id);
+      const both = await patch(who.cookie, created.id, {
+        isEnabled: false,
+        destinationId: target.id,
+      });
+      expect(json<{ schedule: Schedule }>(both).schedule).toMatchObject({
+        isEnabled: false,
+        destination: { id: target.id },
+      });
+    });
+
+    it("🔒 S10c #349 — it asks what creating one asks: the personal columns, and a destination in reach", async () => {
+      const owner = await operator(OWNER);
+      const target = await destinationRow();
+      const elsewhere = await destinationRow();
+      const created = await makeSchedule(owner.cookie, target.id);
+      const at = async () =>
+        (await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } }))
+          .destinationId;
+
+      // May export people, and not their personal columns.
+      const plain = await operator(["users:manage", "settings:manage"]);
+      const refused = await patch(plain.cookie, created.id, { destinationId: elsewhere.id });
+      const asNew = await post(plain.cookie, elsewhere.id, { name: "a new one" });
+      expect(refused.statusCode, refused.body).toBe(asNew.statusCode);
+      expect(refused.statusCode).toBe(403);
+
+      const other = await prisma.organization.create({
+        data: { key: `org-${uid()}`, name: "Other" },
+      });
+      const foreign = await destinationRow(other.id);
+      const hidden = await patch(owner.cookie, created.id, { destinationId: foreign.id });
+      expectError(hidden, 404, "NOT_FOUND");
+      expect(await at()).toBe(target.id);
+    });
+
+    it("🔴 S9b #349 — why it stopped is a key with its params, and the text is the reader's", async () => {
+      const who = await operator(OWNER);
+      const created = await makeSchedule(who.cookie, (await destinationRow()).id);
+      const read = async (language: string) =>
+        json<{ schedule: Record<string, unknown> }>(
+          await app.inject({
+            method: "GET",
+            url: `${BASE}/${created.id}`,
+            headers: { cookie: who.cookie, "accept-language": language },
+          }),
+        ).schedule;
+
+      await patch(who.cookie, created.id, { isEnabled: false });
+      expect(await read("en")).toMatchObject({
+        disabledReason: "An operator switched it off.",
+        disabledReasonKey: "transfer.schedule.reason.switched_off",
+        disabledReasonParams: {},
+      });
+      // As a row written before the keys holds it.
+      await prisma.exportSchedule.update({
+        where: { id: created.id },
+        data: { disabledReason: "its creator no longer holds users.export" },
+      });
+      const fa = await read("fa");
+      expect(fa).toMatchObject({
+        disabledReasonKey: "transfer.schedule.reason.creator_lost_right",
+        disabledReasonParams: { permission: "users.export" },
+      });
+      expect(fa.disabledReason).toMatch(/مجوز users\.export/);
+
+      await prisma.exportScheduleRun.create({
+        data: {
+          scheduleId: created.id,
+          dueAt: new Date(),
+          status: "FAILED",
+          reason: "connect ECONNREFUSED",
+        },
+      });
+      expect(json<{ runs: unknown[] }>(await runs(who.cookie, created.id)).runs[0]).toMatchObject({
+        reason: "connect ECONNREFUSED",
+        reasonKey: "transfer.schedule.reason.other",
+        reasonParams: { detail: "connect ECONNREFUSED" },
+      });
     });
   });
 
@@ -611,6 +719,8 @@ describe("recurring exports", () => {
         "id",
         "objectKey",
         "reason",
+        "reasonKey",
+        "reasonParams",
         "startedAt",
         "status",
         "transferJobId",
@@ -673,6 +783,8 @@ describe("recurring exports", () => {
         "destination",
         "disabledAt",
         "disabledReason",
+        "disabledReasonKey",
+        "disabledReasonParams",
         "exporterKey",
         "filters",
         "format",

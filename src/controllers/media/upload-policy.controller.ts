@@ -15,6 +15,8 @@ import type {
   UpdateUploadPolicyBody,
 } from "../../models/media/upload-policy.types.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
+import { regenerationStatus } from "../../services/media/regeneration-status.js";
+import { speaksForTheInstance } from "../../services/authz/org-reach.js";
 import { mediaRegenerationQueue } from "../../lib/queue/queues.js";
 
 /** Admin CRUD for upload policies (M36 T36.1d). */
@@ -49,13 +51,15 @@ export async function getUploadPolicyById(
   reply: FastifyReply,
 ) {
   const locale = await resolveRequestLocale(request);
-  return reply.code(200).send({
-    policy: await getUploadPolicy(
-      request.params.id,
-      locale,
-      adminAccess(request.adminUser!, "media.view"),
-    ),
-  });
+  const reach = adminAccess(request.adminUser!, "media.view");
+  const policy = await getUploadPolicy(request.params.id, locale, reach);
+  // Counted over every library, as `assetCount` is, so for the same readers.
+  const regeneration = speaksForTheInstance(reach)
+    ? await regenerationStatus(policy.id)
+    : undefined;
+  return reply
+    .code(200)
+    .send({ policy: { ...policy, ...(regeneration === undefined ? {} : { regeneration }) } });
 }
 
 /**

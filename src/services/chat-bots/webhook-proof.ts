@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { webhookSecretOf } from "./client.js";
+import { webhookSecretBeforeOf, webhookSecretOf } from "./client.js";
 import { chatBotDialect } from "./dialects.js";
 
 /**
@@ -19,6 +19,10 @@ import { chatBotDialect } from "./dialects.js";
  * segment: a path is written to every proxy's access log, and the stronger
  * proof must not be reachable through the weaker one's door.
  *
+ * **Two secrets may hold for a while.** Where a registration's answer was lost,
+ * nobody knows whether the messenger took the new secret, so the one before it
+ * holds too, until the next registration is answered (#341).
+ *
  * The comparison is of two digests, in constant time, and it is made even
  * where there is nothing to compare with (no such channel, no secret set), so
  * how long a refusal takes says nothing about why.
@@ -37,12 +41,13 @@ const NOBODY = digest(`nobody:${process.pid}:${Date.now()}:${Math.random()}`);
 
 export function webhookProofHolds(stored: unknown, presented: PresentedProof): boolean {
   const dialect = chatBotDialect((stored as { dialect?: unknown } | null)?.dialect);
-  let secret: string | null;
-  try {
-    secret = stored === null || stored === undefined ? null : webhookSecretOf(stored);
-  } catch {
-    secret = null;
-  }
+  const secrets = [webhookSecretOf, webhookSecretBeforeOf].map((read) => {
+    try {
+      return stored === null || stored === undefined ? null : read(stored);
+    } catch {
+      return null;
+    }
+  });
 
   let offered: string | undefined;
   if (dialect?.webhookProof === "header") {
@@ -55,9 +60,14 @@ export function webhookProofHolds(stored: unknown, presented: PresentedProof): b
     offered = presented.segment;
   }
 
-  const same = timingSafeEqual(
-    digest(offered ?? ""),
-    secret !== null && secret !== "" ? digest(secret) : NOBODY,
-  );
+  // Both compared, whatever the first says: how long it takes names neither.
+  const same = secrets
+    .map((secret) =>
+      timingSafeEqual(
+        digest(offered ?? ""),
+        secret !== null && secret !== "" ? digest(secret) : NOBODY,
+      ),
+    )
+    .includes(true);
   return same && dialect !== undefined && offered !== undefined && offered !== "";
 }

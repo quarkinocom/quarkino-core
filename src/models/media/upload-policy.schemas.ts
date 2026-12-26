@@ -152,6 +152,45 @@ export const uploadPolicySchema = {
   },
 } as const;
 
+/** The single read: with how the last rebuild of its renditions stands (#349). */
+export const uploadPolicyReadResponseSchema = {
+  type: "object",
+  properties: {
+    policy: {
+      ...uploadPolicySchema,
+      properties: {
+        ...uploadPolicySchema.properties,
+        regeneration: {
+          type: ["object", "null"],
+          description:
+            "The last rebuild of the policy's renditions, as the queue remembers it: a finished " +
+            "one for a day, a failed one for seven. Null when it remembers none. Left out of an " +
+            "answer to an operator of one organisation, and when the queue does not answer.",
+          required: ["status", "requestedAt", "startedAt", "finishedAt", "counts"],
+          properties: {
+            status: { type: "string", enum: ["queued", "running", "done", "failed"] },
+            requestedAt: { type: "string", format: "date-time" },
+            startedAt: { type: ["string", "null"], format: "date-time" },
+            finishedAt: { type: ["string", "null"], format: "date-time" },
+            counts: {
+              type: ["object", "null"],
+              description:
+                "Files rebuilt, files that already had what the policy declares, and files that " +
+                "could not be rebuilt. Null until the rebuild is done.",
+              required: ["processed", "skipped", "failed"],
+              properties: {
+                processed: { type: "integer" },
+                skipped: { type: "integer" },
+                failed: { type: "integer" },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
 export const uploadPolicyResponseSchema = {
   type: "object",
   properties: { policy: uploadPolicySchema },

@@ -1,6 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { AppError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { AppError, ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { ERROR_CODES } from "../../i18n/error-codes.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import { whereForOrg } from "../authz/scope.js";
@@ -53,7 +53,41 @@ const WRITTEN_BY_DOCUMENTS = new Set([
 export interface StockAdjustBody {
   quantity: number;
   reasonKey: string;
+  /** Where the stock is; the organisation's default location when left out. */
+  stockLocationId?: string;
   note?: string | null;
+}
+
+/**
+ * A place takes out no more than it holds. The figure of the unit alone does
+ * not say so: once stock was transferred, a write-off with no place was filed at
+ * the default one and took it below nought, while the pieces stood elsewhere.
+ *
+ * Refused rather than taken from wherever some is: the shelf the piece broke on
+ * is something the operator knows and this does not. The movement has already
+ * moved the unit's own row, which holds a second write-off off until this ends.
+ */
+async function assertLocationHolds(
+  tx: Prisma.TransactionClient,
+  productUnitId: string,
+  stockLocationId: string,
+): Promise<void> {
+  const { _sum } = await tx.stockMovement.aggregate({
+    where: { productUnitId, stockLocationId },
+    _sum: { quantity: true },
+  });
+  const quantity = _sum.quantity ?? 0;
+  if (quantity >= 0) return;
+  throw new AppError(
+    422,
+    ERROR_CODES.VALIDATION_FAILED,
+    "That place holds less than that.",
+    {
+      fields: { stockLocationId: "inventory.location_holds_less" },
+      units: [{ productUnitId, quantity }],
+    },
+    "inventory.location_holds_less",
+  );
 }
 
 export async function adjustUnitStock(
@@ -65,7 +99,7 @@ export async function adjustUnitStock(
   const scope = whereForOrg(access.orgScope, access.organizationId);
   const unit = await prisma.productUnit.findFirst({
     where: { id: unitId, ...scope },
-    select: { id: true, translationGroupId: true },
+    select: { id: true, translationGroupId: true, organizationId: true },
   });
   if (!unit) throw new NotFoundError({ messageKey: "inventory.unit_not_found" });
 
@@ -84,13 +118,24 @@ export async function adjustUnitStock(
   }
 
   const after = await prisma.$transaction(async (tx) => {
-    await recordMovement(tx, {
+    if (body.stockLocationId !== undefined) {
+      // Under a lock, so a place is not retired as stock lands in it, as a transfer reads it.
+      const [place] = await tx.$queryRaw<{ retired: boolean }[]>`
+        SELECT retired_at IS NOT NULL AS retired FROM stock_locations
+        WHERE id = ${body.stockLocationId} AND organization_id = ${unit.organizationId} FOR SHARE`;
+      if (!place) throw new NotFoundError({ messageKey: "inventory.location_not_found" });
+      if (place.retired && body.quantity > 0) {
+        throw new ConflictError({ messageKey: "inventory.location_retired" });
+      }
+    }
+    const { stockLocationId } = await recordMovement(tx, {
       productUnitId: unit.id,
       quantity: body.quantity,
       kind: reason.kind,
       reasonKey: body.reasonKey,
       actorId,
       note: body.note ?? null,
+      ...(body.stockLocationId !== undefined ? { stockLocationId: body.stockLocationId } : {}),
     });
     const now = await tx.productUnit.findFirstOrThrow({
       where: { id: unit.id, ...scope },
@@ -110,6 +155,7 @@ export async function adjustUnitStock(
         "inventory.stock_below_zero",
       );
     }
+    if (body.quantity < 0) await assertLocationHolds(tx, unit.id, stockLocationId);
     await settleAvailability(tx, { ...now, ...unit });
     return tx.productUnit.findFirstOrThrow({
       where: { id: unit.id, ...scope },

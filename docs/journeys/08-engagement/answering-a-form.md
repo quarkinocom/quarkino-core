@@ -127,8 +127,8 @@ media files; _unverified_ here. **Can it be taken back.** Nothing to take back.
 
 1. **Fixed (F-623):** `submitForm` passes the request's locale to `validateSubmission`, which words
    each field message in it (`src/services/form/validation.ts`, `src/services/form/form-submission.service.ts`).
-   **Found:** the thanks returned in the body (`ACK_MESSAGE`) and the greeting and fallback texts of the
-   thank-you mail are still English constants [src/services/form/form-submission.service.ts:62 and :289–307].
+   **Fixed (#341):** so are the thanks returned in the body and the thank-you mail's greeting and
+   fallback texts (`form.ack.*` in src/modules/engagement/messages); they were English for everybody.
 2. **Fixed (F-624):** a filled trap answers 201 with `plausibleSubmissionId()`, a random id of a stored
    one's shape, and the same `message`, and still stores and mails nothing (`src/services/form/form-submission.service.ts`).
 3. **Fixed (F-056):** `getPublishedForm` and the submit path find the form with `findPublicForm(slug, storefront)`, which narrows to the storefront's organisation when there is one (src/repositories/form/form.repository.ts).

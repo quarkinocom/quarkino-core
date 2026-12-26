@@ -232,7 +232,9 @@ export default function adminMediaRoutes(fastify: FastifyInstance) {
           "file belongs to (a claim's evidence, `claims.list`; a comment's attachment, " +
           "`ugc.view`; anything else, `media.view`), in the file's organisation. A file the " +
           "operator may not open is 404, as on the public route. A case document, a " +
-          "submission's file and a payment receipt are 409: each is opened from its own record.",
+          "submission's file and a payment receipt are 409: each is opened from its own record. " +
+          "So is a file whose malware check is not done (`media.private_link_being_checked`) or " +
+          "did not pass (`media.private_link_withheld`).",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         body: privateLinkBodySchema,

@@ -19,6 +19,7 @@ import { organizationById } from "../settings/setting-resolution.js";
 import { notify } from "../notifications/notify.js";
 import { loadOneEntityTranslations } from "../i18n/translation-store.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
+import { resolveMessage } from "../../i18n/message-catalog.js";
 import { mergeRecord } from "../../i18n/translatable.js";
 import { formTranslatable } from "./form.translatables.js";
 import { BadRequestError, NotFoundError, ValidationError } from "../../utils/app-error.js";
@@ -58,8 +59,6 @@ function plausibleSubmissionId(): string {
     .padStart(25, "0")
     .slice(-24)}`;
 }
-
-const ACK_MESSAGE = "Thank you — your request has been received.";
 
 function firstString(
   cleaned: CleanedValue[],
@@ -178,12 +177,17 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
   const form = await findPublicForm(params.slug, params.storefront ?? null);
   if (!form) throw new NotFoundError({ messageKey: "form.form_not_found" });
 
+  // What the sender reads, on the page and in the mail, in the language they asked in (#341).
+  const defaultLocale = await getDefaultLocale();
+  const locale = params.locale ?? defaultLocale;
+  const thanks = resolveMessage("form.ack.thanks", locale);
+
   // Honeypot: a real user never fills the hidden field. Pretend success so a
   // bot gets no signal, but persist nothing.
   if (form.honeypotKey) {
     const trap = params.values[form.honeypotKey];
     if (typeof trap === "string" && trap.trim() !== "") {
-      return { id: plausibleSubmissionId(), message: ACK_MESSAGE };
+      return { id: plausibleSubmissionId(), message: thanks };
     }
   }
 
@@ -283,13 +287,11 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
   // body) is resolved in the submission locale (fallback default→base; M28
   // T28.8) then passed as context with the same graceful fallbacks the old
   // template applied, so one event serves every form and every language.
-  const [formTr, defaultLocale] = await Promise.all([
-    loadOneEntityTranslations("form", form.id),
-    getDefaultLocale(),
-  ]);
-  const ackLocale = params.locale ?? defaultLocale;
-  const ack = mergeRecord(form, formTr, formTranslatable.fields, ackLocale, defaultLocale);
-  const greeting = contactName ? `Thank you, ${contactName}` : "Thank you";
+  const formTr = await loadOneEntityTranslations("form", form.id);
+  const ack = mergeRecord(form, formTr, formTranslatable.fields, locale, defaultLocale);
+  const greeting = contactName
+    ? resolveMessage("form.ack.greeting_named", locale, { params: { name: contactName } })
+    : resolveMessage("form.ack.greeting", locale);
   // 🔒 F-059 — the thank-you goes only to an address the instance has PROVED:
   // the signed-in account's verified email. It used to go to whatever address
   // the payload typed, carrying the name it typed, so a public form was a way
@@ -302,14 +304,14 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
       "form.submission_ack",
       {
         formTitle: ack.title,
-        ackSubject: ack.ackSubject?.trim() || "We've received your request",
+        ackSubject: ack.ackSubject?.trim() || resolveMessage("form.ack.subject", locale),
         heading: ack.ackHeadline?.trim() || greeting,
         message:
           ack.ackBody?.trim() ||
-          `We've received your "${ack.title}" request. One of our specialists will review it and get back to you shortly.`,
-        submitterName: contactName ?? "there",
+          resolveMessage("form.ack.body", locale, { params: { form: ack.title } }),
+        submitterName: contactName ?? resolveMessage("form.ack.no_name", locale),
       },
-      { user: ackRecipient, dedupeKey: `form-ack-${submission.id}`, locale: ackLocale },
+      { user: ackRecipient, dedupeKey: `form-ack-${submission.id}`, locale },
     );
 
   // Notify ops about the lead (in addition to the submitter's ack). Sent to the
@@ -332,5 +334,5 @@ export async function submitForm(params: SubmitFormParams): Promise<SubmitFormRe
     );
   }
 
-  return { id: submission.id, message: ACK_MESSAGE };
+  return { id: submission.id, message: thanks };
 }

@@ -1021,9 +1021,11 @@ export const draftOrderOverrideBodySchema = {
  */
 export const deskCustomerCreateBodySchema = {
   type: "object",
-  required: ["email"],
+  description:
+    "Which of `email` and `phone` must be present is the instance's `auth_required_identifiers`; " +
+    "the default requires an email.",
   properties: {
-    email: { type: "string", format: "email", maxLength: 320 },
+    email: { type: ["string", "null"], format: "email", maxLength: 320 },
     firstName: { type: ["string", "null"], maxLength: 120 },
     lastName: { type: ["string", "null"], maxLength: 120 },
     phone: { type: ["string", "null"], maxLength: 40 },
@@ -1041,15 +1043,19 @@ export const deskCustomerCreateBodySchema = {
   additionalProperties: false,
 } as const;
 
-/** What comes back: an id and an email. Never a token, never a credential. */
+/** What comes back: an id, the email and the phone as stored. Never a token, never a credential. */
 export const deskCustomerCreateResponseSchema = {
   type: "object",
   required: ["customer"],
   properties: {
     customer: {
       type: "object",
-      required: ["userId", "email"],
-      properties: { userId: { type: "string" }, email: { type: ["string", "null"] } },
+      required: ["userId", "email", "phone"],
+      properties: {
+        userId: { type: "string" },
+        email: { type: ["string", "null"] },
+        phone: { type: ["string", "null"] },
+      },
       additionalProperties: false,
     },
   },
@@ -1589,6 +1595,7 @@ export const orderListContract = defineListContract({
   // question; "everything this customer bought" is the support one.
   ownership: { createdBy: "createdByAdminId", ownerId: "userId" },
   search: ["orderNumber", "email", "phone", "trackingCode", "invoiceNumber"],
+  searchPhones: ["phone"],
 });
 
 export const orderAdminListQuerySchema = {

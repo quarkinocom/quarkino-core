@@ -84,6 +84,7 @@ export const SLOTS: Readonly<Record<string, string>> = {
   "imports/jobs {id}": "TransferJob",
   "imports {key}": WORD,
   "inventory/items {serial}": "InventoryItem",
+  "inventory/locations {id}": "StockLocation",
   "inventory/products {entryId}": "Entry",
   "inventory/reasons {id}": "StockReason",
   "inventory/stocktakes {id}": "Stocktake",

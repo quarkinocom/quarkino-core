@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
-import { AppError, NotFoundError, ValidationError } from "../../utils/app-error.js";
+import { AppError, ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { ERROR_CODES } from "../../i18n/error-codes.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import { whereForOrg } from "../authz/scope.js";
@@ -74,6 +74,13 @@ export async function transferUnitStock(
   const id = randomUUID();
   const balances = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM product_units WHERE id = ${unit.id} FOR UPDATE`;
+    // Read under a lock, so a location is not retired as stock lands in it (#341). Stock may
+    // leave a retired one: that is how what a correction put back is moved on.
+    const [open] = await tx.$queryRaw<unknown[]>`
+      SELECT 1 FROM stock_locations
+      WHERE id = ${body.toLocationId} AND retired_at IS NULL FOR SHARE`;
+    if (!open) throw new ConflictError({ messageKey: "inventory.location_retired" });
+
     const held = async (stockLocationId: string) =>
       (
         await tx.stockMovement.aggregate({

@@ -9,7 +9,8 @@ import {
 } from "../../repositories/user/person-reach.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { NotFoundError } from "../../utils/app-error.js";
-import { completePhoneNumber } from "../../utils/phone.js";
+import { completePhoneNumber, phoneSearchDigits } from "../../utils/phone.js";
+import { otpPolicy } from "../settings/auth-settings.js";
 import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 
 /**
@@ -97,11 +98,18 @@ export async function assertPersonInReach(userId: string, reach: OrgReach): Prom
 }
 
 /** The organisation's people, a page of them, whoever asks. */
-export const peopleOf = (
+export const peopleOf = async (
   organizationId: string,
   query: { q?: string; sort?: PeopleSort; skip?: number; take: number },
 ): Promise<{ rows: PersonRow[]; total: number }> =>
-  listTiedPeople(recordsIn(organizationId), { sort: "name", skip: 0, ...query });
+  listTiedPeople(recordsIn(organizationId), {
+    sort: "name",
+    skip: 0,
+    ...query,
+    ...(query.q
+      ? { phoneDigits: phoneSearchDigits(query.q, (await otpPolicy()).defaultCallingCode) }
+      : {}),
+  });
 
 /** One of the organisation's people, or null. */
 export async function personOf(userId: string, organizationId: string): Promise<PersonRow | null> {
@@ -137,10 +145,59 @@ export async function emailsShownTo(
   reach: OrgReach,
   accounts: readonly { id: string; email: string | null }[],
 ): Promise<ReadonlyMap<string, string | null>> {
-  if (speaksForTheInstance(reach)) return new Map(accounts.map(({ id, email }) => [id, email]));
-  const ids = [...new Set(accounts.map(({ id }) => id))];
-  const held = await readTies(ids, recordsIn(reach.organizationId));
-  return new Map(ids.map((id) => [id, held.get(id)?.email ?? null]));
+  const shown = await contactsShownTo(
+    reach,
+    accounts.map((account) => ({ ...account, phone: null, firstName: null, lastName: null })),
+  );
+  return new Map([...shown].map(([id, { email }]) => [id, email]));
+}
+
+/** Who a person is to a reader: a name, an email address and a number, each where there is one. */
+export interface ShownContact {
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+}
+
+/** A first and a last name as one, or null where there is neither. */
+export const wholeName = (
+  person: { firstName?: string | null; lastName?: string | null } | null | undefined,
+): string | null => [person?.firstName, person?.lastName].filter(Boolean).join(" ").trim() || null;
+
+/**
+ * The same with a name and a number (#349). The account's name is shown to an
+ * organisation only for its own people, as their list does (`peopleOf`).
+ */
+export async function contactsShownTo(
+  reach: OrgReach,
+  accounts: readonly {
+    id: string;
+    email: string | null;
+    phone: string | null;
+    firstName: string | null;
+    lastName: string | null;
+  }[],
+): Promise<ReadonlyMap<string, ShownContact>> {
+  const named = new Map(accounts.map((account) => [account.id, wholeName(account)]));
+  if (speaksForTheInstance(reach)) {
+    return new Map(
+      accounts.map(({ id, email, phone }) => [id, { name: named.get(id) ?? null, email, phone }]),
+    );
+  }
+  const held = await readTies([...named.keys()], recordsIn(reach.organizationId));
+  return new Map(
+    [...named].map(([id, name]) => {
+      const record = held.get(id);
+      return [
+        id,
+        {
+          name: record && record.relations.length > 0 ? name : null,
+          email: record?.email ?? null,
+          phone: record?.phone ? completePhoneNumber(record.phone, null) : null,
+        },
+      ];
+    }),
+  );
 }
 
 const MATCHES_AT_MOST = 200;

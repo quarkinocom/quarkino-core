@@ -1678,6 +1678,11 @@ No entries yet.
 | `account.session.reuse_ended`                 | kernel |
 | `account.session.reuse_answered`              | kernel |
 | `wallet.balance_corrected`                    | kernel |
+| `layout_template.write`                       | kernel |
+| `stock_location.write`                        | kernel |
+| `account.password_reset.console`              | kernel |
+| `import.cancel`                               | kernel |
+| `export_schedule.retarget`                    | kernel |
 
 ## `clientScopes`
 

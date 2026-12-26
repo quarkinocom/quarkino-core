@@ -158,10 +158,15 @@ export async function updateLayoutTemplate(
   return updateTemplateScalars(id, body);
 }
 
-export async function deleteLayoutTemplate(id: string, reach: OrgReach): Promise<void> {
+/** Answers the template that was deleted, for the audit to name. */
+export async function deleteLayoutTemplate(
+  id: string,
+  reach: OrgReach,
+): Promise<TemplateWithStructure> {
   assertSpeaksForTheInstance(reach, LAYOUT_TEMPLATES_ARE_THE_INSTANCES);
-  await getTemplate(id);
+  const template = await getTemplate(id);
   await softDeleteTemplate(id);
+  return template;
 }
 
 /**

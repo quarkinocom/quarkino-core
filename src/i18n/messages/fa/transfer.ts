@@ -65,6 +65,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
   "transfer.import.file.jsonl_line_not_object":
     "سطر {detail} این پرونده یک شیء JSON نیست. هر سطر باید یک ردیف باشد.",
   "transfer.import.file.empty": "این پرونده هیچ سطری ندارد.",
+  "transfer.import.cancelled": "درون‌ریزی متوقف شد. چیزی نوشته نشد.",
   "transfer.import.params_malformed":
     "پارامترهای درون‌ریزی باید یک شیء JSON باشند که مقادیر مورد نیاز این درون‌ریز را نام ببرد. " +
     "فهرست آن‌ها در کاتالوگ آمده است.",
@@ -154,10 +155,22 @@ export const faTransfer: Readonly<Record<string, string>> = {
   "transfer.destination.credential_half":
     "هر دو نیمهٔ کلید را با هم تغییر دهید یا هیچ‌کدام را — شناسهٔ تازه با کلید مخفی قدیمی در نخستین تحویل شکست می‌خورد.",
   "transfer.destination.in_use":
-    "{count} زمان‌بندی هنوز به اینجا تحویل می‌دهند. پیش از حذف این مقصد، آن‌ها را حذف کنید. آن‌هایی را که شما نمی‌بینید، کسی می‌تواند حذف کند که اجازهٔ همان برون‌بری را دارد.",
+    "{count} زمان‌بندی هنوز به اینجا تحویل می‌دهند. پیش از حذف این مقصد، آن‌ها را به مقصد دیگری ببرید یا حذف کنید. آن‌هایی را که شما نمی‌بینید، کسی می‌تواند تغییر دهد که اجازهٔ همان برون‌بری را دارد.",
   "transfer.destination.duplicate_label": "مقصد دیگری در این سازمان پیش‌تر «{label}» نام دارد.",
 
   // --- scheduled exports (M57 T57.10) ----------------------------------------
+  "transfer.schedule.reason.switched_off": "یک اپراتور آن را خاموش کرد.",
+  "transfer.schedule.reason.creator_lost_personal_right":
+    "کسی که آن را ساخته دیگر اجازهٔ خروجی گرفتن از ستون‌های شخصی را ندارد.",
+  "transfer.schedule.reason.creator_lost_right":
+    "کسی که آن را ساخته دیگر مجوز {permission} را ندارد.",
+  "transfer.schedule.reason.deleted": "زمان‌بندی پیش از ارسال فایل حذف شد.",
+  "transfer.schedule.reason.was_off": "زمان‌بندی خاموش بود.",
+  "transfer.schedule.reason.feature_off": "خروجی‌های زمان‌بندی‌شده روی این سامانه خاموش است.",
+  "transfer.schedule.reason.exporter_missing":
+    "خروجی {exporter} در دسترس نیست: ماژول آن خاموش است یا حذف شده است.",
+  "transfer.schedule.reason.report_missing": "گزارش {report} دیگر در دسترس نیست.",
+  "transfer.schedule.reason.other": "{detail}",
   "transfer.schedule.not_found": "چنین زمان‌بندی برون‌بری وجود ندارد.",
   "transfer.schedule.feature_off":
     "برون‌بری زمان‌بندی‌شده در این سامانه خاموش است. مدیر می‌تواند آن را از بخش قابلیت‌ها روشن کند.",

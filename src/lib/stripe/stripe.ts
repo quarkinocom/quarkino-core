@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { StripeError } from "./error.js";
 
 /**
  * A thin, dependency-free Stripe client (direct REST calls). Card data NEVER
@@ -10,7 +11,10 @@ const STRIPE_API = "https://api.stripe.com/v1";
 
 function secretKey(): string {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
-  if (!key) throw new Error("Stripe is not configured (STRIPE_SECRET_KEY is unset).");
+  if (!key) {
+    // As Stripe answers a key it does not know: the instance's to put right.
+    throw new StripeError("Stripe is not configured (STRIPE_SECRET_KEY is unset).", 401);
+  }
   return key;
 }
 
@@ -33,16 +37,25 @@ async function stripeRequest(
   };
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
 
-  const res = await fetch(`${STRIPE_API}${path}`, {
-    method,
-    headers,
-    body: params ? new URLSearchParams(params).toString() : undefined,
-  });
-  const json = (await res.json()) as Record<string, unknown>;
+  let res: Response;
+  let json: Record<string, unknown>;
+  try {
+    res = await fetch(`${STRIPE_API}${path}`, {
+      method,
+      headers,
+      body: params ? new URLSearchParams(params).toString() : undefined,
+    });
+    json = (await res.json()) as Record<string, unknown>;
+  } catch (cause) {
+    throw new StripeError("Stripe gave no answer that can be read.", null, null, { cause });
+  }
   if (!res.ok) {
-    const message =
-      (json.error as { message?: string } | undefined)?.message ?? `Stripe error (${res.status})`;
-    throw new Error(message);
+    const refusal = json.error as { message?: string; code?: string } | undefined;
+    throw new StripeError(
+      refusal?.message ?? `Stripe error (${res.status})`,
+      res.status,
+      refusal?.code ?? null,
+    );
   }
   return json;
 }

@@ -41,6 +41,18 @@ export const enSaleRules: Readonly<Record<string, string>> = {
     "Warn the holder this long before it expires (hours)",
   "sale_rules.reservation.expiry_notice_hours_hint":
     "Zero turns the notice off — a shop that does not want to chase does not have to.",
+  "sale_rules.digital.title": "Downloads",
+  "sale_rules.digital.description": "The terms a purchased file is delivered on.",
+  "sale_rules.digital.download_limit": "Downloads per purchase",
+  "sale_rules.digital.download_limit_hint":
+    "How many times a buyer may fetch the file. A buyer who changes device needs a few.",
+  "sale_rules.digital.download_window_hours": "Download window (hours)",
+  "sale_rules.digital.download_window_hours_hint":
+    "Counted from the purchase. After it the link stops working.",
+  "sale_rules.digital.license_note": "Licence note",
+  "sale_rules.digital.license_note_hint": "Shown to the buyer with the file.",
+  "sale_rules.digital.require_account": "Only with an account",
+  "sale_rules.digital.require_account_hint": "A guest cannot come back for a file they lost.",
   "sale_rules.order_desk.title": "Order desk",
   "sale_rules.order_desk.description":
     "What an operator taking a sale by hand may enter: how long a draft lives, what an arbitrary line may be worth, and how far back a sale may be dated.",

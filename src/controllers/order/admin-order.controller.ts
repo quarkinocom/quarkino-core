@@ -839,7 +839,11 @@ export async function postAdminDeskCustomer(
           action: AuditAction.OrderDeskCustomerSearch,
           targetType: AuditTargetType.User,
           targetId: null,
-          metadata: { query: request.body.email, hits: 1, via: "create" },
+          metadata: {
+            query: request.body.email || request.body.phone || null,
+            hits: 1,
+            via: "create",
+          },
         },
         request.log,
       );

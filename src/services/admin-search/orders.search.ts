@@ -1,4 +1,5 @@
 import { prisma } from "../../database/prisma.js";
+import { phoneSearchDigits } from "../../utils/phone.js";
 import { whereForOrg } from "../authz/scope.js";
 import { contactLabel } from "../notifications/record-contact.js";
 import { defineAdminSearchProvider } from "./define.js";
@@ -20,6 +21,7 @@ export const ordersSearchProvider = defineAdminSearchProvider({
           { orderNumber: { contains: query, mode: "insensitive" } },
           { email: { contains: query, mode: "insensitive" } },
           { phone: { contains: query } },
+          ...phoneSearchDigits(query).map((digits) => ({ phone: { contains: digits } })),
         ],
       },
       orderBy: { createdAt: "desc" },

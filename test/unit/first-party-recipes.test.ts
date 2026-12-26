@@ -113,3 +113,16 @@ describe("buildRecipeRegistry refuses (M71 T71.9)", () => {
     );
   });
 });
+
+describe("a page's translations in the first-party recipes (#190)", () => {
+  it("🔴 have a path of their own, which the sitemap warns about otherwise", () => {
+    const sisters = [...firstPartyRecipes().values()].flatMap(({ recipe: { steps } }) =>
+      steps.flatMap(({ kind, data }) => {
+        const { type, slug, translationOf } = data as Record<string, string | undefined>;
+        return kind === "entry" && translationOf ? [{ own: `${type}/${slug}`, translationOf }] : [];
+      }),
+    );
+    expect(sisters.length).toBeGreaterThan(5);
+    expect(sisters.filter(({ own, translationOf }) => own === translationOf)).toEqual([]);
+  });
+});

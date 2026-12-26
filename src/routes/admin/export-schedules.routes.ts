@@ -8,6 +8,7 @@ import {
   updateExportScheduleHandler,
   type CreateExportScheduleBody,
 } from "../../controllers/export/export-schedule.controller.js";
+import type { ExportScheduleChange } from "../../services/export/schedule.service.js";
 import {
   createExportScheduleBodySchema,
   exportScheduleListResponseSchema,
@@ -116,16 +117,19 @@ export default function adminExportScheduleRoutes(fastify: FastifyInstance) {
     getExportScheduleHandler,
   );
 
-  fastify.patch<{ Params: { id: string }; Body: { isEnabled: boolean } }>(
+  fastify.patch<{ Params: { id: string }; Body: ExportScheduleChange }>(
     "/:id",
     {
       schema: {
         tags,
-        summary: "Switch a recurring export off, or back on",
+        summary: "Switch a recurring export off or on, or point it at another destination",
         operationId: "updateExportSchedule",
         description:
           "Switching one back on recomputes its next firing from now, so a schedule that was off " +
-          "for a week does not fire seven times when it returns.",
+          "for a week does not fire seven times when it returns. `destinationId` moves the " +
+          "deliveries to another destination and asks everything creating the schedule asked: " +
+          "the right to the exporter and its personal columns, and a destination this caller " +
+          "may see. What is sent, and when, does not change: delete and create for that.",
         security: [secured],
         params: idParams,
         body: updateExportScheduleBodySchema,

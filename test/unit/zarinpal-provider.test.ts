@@ -107,6 +107,21 @@ describe("the currency trap is pinned in one place (hazard 2)", () => {
     expect(calls[0]!.body["currency"]).toBe("IRR");
   });
 
+  it("🔴 #349: with no return address of its own, sends this instance's, and does not ask for one", async () => {
+    expect(
+      zarinpalPaymentProvider.settingFields?.find((field) => field.key === "callback_url"),
+    ).toMatchObject({ required: false });
+    const plain = method("zarinpal");
+    repo.listActivePaymentMethods.mockResolvedValue([{ ...plain, settings: { sandbox: true } }]);
+    respond(ok({ code: 100, authority: "S00000000000000000000000000000000001" }));
+    await zarinpalPaymentProvider.startPayment({
+      amountMinor: 5_000,
+      currencyCode: "IRT",
+      reference: "txn_1",
+    });
+    expect(calls[0]!.body["callback_url"]).toMatch(/\/payments\/return\/zarinpal$/);
+  });
+
   it("declares the two currencies it can settle, and no others", () => {
     expect(zarinpalPaymentProvider.supportsCurrency?.("IRR")).toBe(true);
     expect(zarinpalPaymentProvider.supportsCurrency?.("irt")).toBe(true);

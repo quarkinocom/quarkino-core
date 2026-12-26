@@ -1,3 +1,4 @@
+import { disabledReasonKeyProperties, reasonKeyProperties } from "../export/export.schemas.js";
 import { REPORT_CALENDARS } from "../../services/reports/period.js";
 import {
   actorSchema,
@@ -214,6 +215,7 @@ const scheduleSchema = {
     isEnabled: { type: "boolean" },
     disabledAt: { type: ["string", "null"] },
     disabledReason: { type: ["string", "null"] },
+    ...disabledReasonKeyProperties,
     createdById: { type: "string" },
     // The id STAYS and the object is additive (#545): a panel listing
     // schedules shows who set each one up, and "who is still vouching for this
@@ -232,6 +234,7 @@ const scheduleSchema = {
         finishedAt: { type: "string" },
         errorKey: { type: ["string", "null"] },
         reason: { type: ["string", "null"] },
+        ...reasonKeyProperties,
         delivered: { type: "integer" },
         refused: { type: "integer" },
       },
@@ -286,6 +289,7 @@ export const reportScheduleRunsResponseSchema = {
           dueAt: { type: "string" },
           status: { type: "string" },
           reason: { type: ["string", "null"] },
+          ...reasonKeyProperties,
           delivered: { type: "integer" },
           refused: { type: "integer" },
           startedAt: { type: ["string", "null"] },

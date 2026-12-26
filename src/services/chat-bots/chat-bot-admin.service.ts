@@ -6,6 +6,7 @@ import type { ListQueryInput } from "../../utils/list-query.js";
 import { pageMeta } from "../../utils/pagination.js";
 import {
   findUpdateById,
+  closeReopened,
   reopenUpdate,
   settleUpdate,
 } from "../../repositories/chat-bots/chat-bot-update.repository.js";
@@ -16,6 +17,7 @@ import {
   setChatWebhook,
   WebhookBusyError,
   WebhookNotAcceptedError,
+  WebhookUnansweredError,
   type WebhookSet,
 } from "./webhook-registration.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
@@ -103,6 +105,9 @@ export async function registerChatBotWebhook(
     if (error instanceof ChatBotConfigError) {
       throw new ConflictError({ messageKey: "chat_bots.webhook.not_configured" });
     }
+    if (error instanceof WebhookUnansweredError) {
+      throw new BadGatewayError(undefined, { messageKey: "chat_bots.webhook.unanswered" });
+    }
     if (error instanceof WebhookNotAcceptedError) {
       // The channel is as it was (F-547); the messenger is the one that said no.
       const cause = error.refusal;
@@ -166,7 +171,13 @@ export async function retryChatBotUpdate(id: string, reach: OrgReach) {
       params: { status: before.status },
     });
   }
-  await enqueueChatTurn({ channelId: reopened.channelId, chatId: reopened.chatId });
+  try {
+    await enqueueChatTurn({ channelId: reopened.channelId, chatId: reopened.chatId });
+  } catch (error) {
+    // Left as it was, so that the operator can ask again.
+    await closeReopened(before);
+    throw error;
+  }
   return { update: await updateView(id), from: before.status };
 }
 

@@ -9,6 +9,16 @@ const mockQueues = vi.hoisted(() => ({
 vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 vi.mock("../../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 
+const purge = vi.hoisted(() => ({ failure: null as Error | null }));
+vi.mock("../../../src/services/retention/registry.js", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../../../src/services/retention/registry.js")>();
+  return {
+    ...real,
+    runAllPurgeJobs: (...args: Parameters<typeof real.runAllPurgeJobs>) =>
+      purge.failure ? Promise.reject(purge.failure) : real.runAllPurgeJobs(...args),
+  };
+});
+
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asAdminWithout, asOperatorIn, asUser } = await import("../../helpers/actors.js");
@@ -31,6 +41,7 @@ afterAll(async () => app.close());
 beforeEach(async () => {
   await resetDatabase();
   vi.clearAllMocks();
+  purge.failure = null;
 });
 
 const overdue = () =>
@@ -66,6 +77,17 @@ describe("POST /admin/retention/purge — #134: purge now, the scheduled sweep o
     const row = await prisma.auditLog.findFirst({ where: { action: "retention.purge_now" } });
     expect(row?.actorId).toBe(admin.id);
     expect(row?.metadata).toMatchObject({ totalDeleted: body.totalDeleted });
+  });
+
+  it("🔴 a run that fails part way still says who asked for it", async () => {
+    const admin = await asAdmin(app);
+    const headers = await stepped(admin);
+    purge.failure = new Error("the third job failed");
+    expect((await post(headers)).statusCode).toBe(500);
+    const row = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "retention.purge_now" },
+    });
+    expect(row).toMatchObject({ actorId: admin.id, metadata: { failed: true } });
   });
 
   it("#134: it takes what the scheduled sweep takes, no more", async () => {

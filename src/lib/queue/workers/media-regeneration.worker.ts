@@ -4,6 +4,7 @@ import { QueueName } from "../queue-names.js";
 import { logger } from "../../logger.js";
 import {
   runRegenerationJob,
+  type RegenerationCounts,
   type RegenerationJobData,
 } from "../../../services/media/regeneration.service.js";
 
@@ -18,9 +19,13 @@ import {
  *
  * Exported for direct unit testing (a Job-shaped object is enough).
  */
-export async function processMediaRegeneration(job: Job<RegenerationJobData>): Promise<void> {
+export async function processMediaRegeneration(
+  job: Job<RegenerationJobData>,
+): Promise<RegenerationCounts> {
   const counts = await runRegenerationJob(job.data, undefined, logger);
   logger.info({ policyId: job.data.policyId, ...counts }, "rendition regeneration finished");
+  // Kept with the job, which is where the policy's page reads it (#349).
+  return counts;
 }
 
 export function startMediaRegenerationWorker(): Worker {

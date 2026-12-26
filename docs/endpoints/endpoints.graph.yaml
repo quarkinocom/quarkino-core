@@ -6561,6 +6561,18 @@ endpoints:
       - POST /admin/imports/jobs/{id}/preview
       - POST /admin/auth/login
     settings: []
+  - id: POST /admin/imports/jobs/{id}/cancel
+    method: POST
+    path: /admin/imports/jobs/{id}/cancel
+    tier: 4
+    area: admin-imports
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - POST /admin/imports/jobs/{id}/preview
+      - POST /admin/imports/jobs/{id}/apply
+      - POST /admin/auth/login
+    settings: []
   - id: GET /admin/imports/jobs/{id}/failures
     method: GET
     path: /admin/imports/jobs/{id}/failures
@@ -6630,6 +6642,26 @@ endpoints:
     auth: admin
     featureFlag: —
     dependsOn: []
+    settings: []
+  - id: POST /admin/inventory/locations
+    method: POST
+    path: /admin/inventory/locations
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/inventory/locations
+    settings: []
+  - id: PATCH /admin/inventory/locations/{id}
+    method: PATCH
+    path: /admin/inventory/locations/{id}
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/inventory/locations
     settings: []
   - id: GET /admin/inventory/products/{entryId}/option-images
     method: GET
@@ -8348,7 +8380,9 @@ endpoints:
     auth: admin
     featureFlag: —
     dependsOn: []
-    settings: []
+    settings:
+      - auth_required_identifiers
+      - auth_default_calling_code
   - id: GET /admin/orders/drafts/lookup/customers
     method: GET
     path: /admin/orders/drafts/lookup/customers

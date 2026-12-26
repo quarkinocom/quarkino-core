@@ -168,20 +168,20 @@ attempt in the sign-in ledger. Remembered browsers stay.
 
 **If, and else.**
 
-| What is different                                                            | Answer                                         | What the person sees                             | Next                                                                                                          |
-| ---------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Unknown address, a customer's, a disabled administrator's                    | 200, nothing sent                              | Waits for a mail that does not come              | Another administrator                                                                                         |
-| Asked again within two minutes                                               | 200, nothing sent, the first link holds        | The same                                         | Use the first mail                                                                                            |
-| Asked again later                                                            | 200, the first link dies                       | Two mails; the older is "not valid"              | The newest one                                                                                                |
-| The mail channel is down                                                     | 200                                            | Nothing: **dead end** for a single administrator | Server access                                                                                                 |
-| Not an address                                                               | 400 `REQUEST_VALIDATION`                       | Box marked                                       | Fix                                                                                                           |
-| Expired, used, made up, a lost race                                          | 400 `auth.password_reset_invalid`              | "Ask for a new link"                             | Step 1                                                                                                        |
-| The password breaks a rule                                                   | 422, the rule's key; the link is **not** spent | The rule                                         | Another password                                                                                              |
-| Over 512 characters or empty                                                 | 400 `REQUEST_VALIDATION`                       | Box marked                                       | Fix                                                                                                           |
-| They have a second step and lost the phone                                   | 200, and J1 still asks for it                  | The reset does not remove it                     | Recovery code, or an operator with `second_factor_reset:manage` removes it ([second-step.md](second-step.md)) |
-| They were locked out                                                         | 200, and J1 is still 401 until the window ends | "Not right" with the new password                | Wait the window                                                                                               |
-| More than five requests, or ten completions, in ten minutes from one address | 429 `RATE_LIMITED`                             | Wait                                             | Wait                                                                                                          |
-| A customer tries it                                                          | 200, nothing                                   | Waits                                            | Codes                                                                                                         |
+| What is different                                                            | Answer                                         | What the person sees                | Next                                                                                                          |
+| ---------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Unknown address, a customer's, a disabled administrator's                    | 200, nothing sent                              | Waits for a mail that does not come | Another administrator                                                                                         |
+| Asked again within two minutes                                               | 200, nothing sent, the first link holds        | The same                            | Use the first mail                                                                                            |
+| Asked again later                                                            | 200, the first link dies                       | Two mails; the older is "not valid" | The newest one                                                                                                |
+| The mail channel is down                                                     | 200                                            | Nothing                             | From the server: `quarkino account reset-password <email>` prints a one-time password (#190)                  |
+| Not an address                                                               | 400 `REQUEST_VALIDATION`                       | Box marked                          | Fix                                                                                                           |
+| Expired, used, made up, a lost race                                          | 400 `auth.password_reset_invalid`              | "Ask for a new link"                | Step 1                                                                                                        |
+| The password breaks a rule                                                   | 422, the rule's key; the link is **not** spent | The rule                            | Another password                                                                                              |
+| Over 512 characters or empty                                                 | 400 `REQUEST_VALIDATION`                       | Box marked                          | Fix                                                                                                           |
+| They have a second step and lost the phone                                   | 200, and J1 still asks for it                  | The reset does not remove it        | Recovery code, or an operator with `second_factor_reset:manage` removes it ([second-step.md](second-step.md)) |
+| They were locked out                                                         | 200, and J1 is still 401 until the window ends | "Not right" with the new password   | Wait the window                                                                                               |
+| More than five requests, or ten completions, in ten minutes from one address | 429 `RATE_LIMITED`                             | Wait                                | Wait                                                                                                          |
+| A customer tries it                                                          | 200, nothing                                   | Waits                               | Codes                                                                                                         |
 
 **What else changes.** Token hash with its end, notice `auth.admin_password_reset`, audit
 `account.password_reset.request`; on completion all sessions revoked, notice `account.password_changed`
@@ -206,8 +206,11 @@ ignored.
    Should `authenticateAdmin` ask which door opened the session?
 6. A password reset keeps remembered browsers, so a stolen one still skips the second step. (checked in code)
 7. The reset's two branches take different time (the file says so itself). Open question: queue the mail?
-8. Open question: an instance with one administrator and a broken mail channel has no way in from the
-   product. The installation guide should name the command, if there is one. _unverified_
+8. **Fixed (#190):** an instance with one administrator and no working mail had no way in. Whoever holds the
+   server runs `quarkino account reset-password <email>`: a generated password, shown once, that signs in
+   once and must then be changed. Every session ends, the holder is mailed where mail works, and the audit
+   has `account.password_reset.console` with no person's name (src/cli/account.ts,
+   `resetAdminPasswordFromConsole`). A customer's account is refused.
 
 ## Operations told here
 

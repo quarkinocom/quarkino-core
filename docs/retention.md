@@ -76,6 +76,9 @@ it is meant to outlive.
 | `EntryVisit`           | 90d, `visit_retention_days`, ≥1d            | `entry_visits`       |
 | `VisitorSalt`          | count — newest 12 rotations                 | n/a                  |
 
+The table is the kernel's first purges, not the whole list: a module registers its own, and
+`GET /admin/retention/` names every purgeable table of the instance with its job.
+
 Everything else in `schema.prisma` is retained.
 
 A dash in the last column is not an oversight and is not silent: T37.5b's registry reports a
@@ -153,8 +156,9 @@ constructed anywhere but in that function.
 
 The two-step purge in Azure Data Explorer is the same device arrived at independently: step one runs
 the predicate and returns `NumRecordsToPurge`, step two will not run without the token step one
-issued. Ours has no second step because the purge is scheduled rather than operator-invoked, so what
-replaces the token is the reported cutoff — a count read a day later is a count about a different
+issued. Ours runs on a schedule, and on demand with `POST /admin/retention/purge` (#134: a fresh step-up,
+409 while another purge runs, audited as `retention.purge_now`). Neither takes a token from the dry-run, so
+what replaces it is the reported cutoff — a count read a day later is a count about a different
 instant, and the response says which one it was about.
 
 ### 🔒 It is a disclosure surface

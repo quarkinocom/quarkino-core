@@ -38,9 +38,11 @@ which a field-by-field check would miss.
 
 ## Scenarios
 
-| #   | Class  | Scenario                                      | Expect                                                                      |
-| --- | ------ | --------------------------------------------- | --------------------------------------------------------------------------- |
-| 1   | 200 ⚙️ | **AC1** — preview a change                    | 200, and the stored config is byte-identical                                |
-| 2   | 200    | the candidate is validated as a save would be | a rejectable candidate is rejected with the same reason (covered next door) |
-| 3   | 404    | a content type that does not exist            | 404                                                                         |
-| 4   | 401    | no cookie                                     | 401                                                                         |
+| #   | Class  | Scenario                                        | Expect                                                                            |
+| --- | ------ | ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| 1   | 200 ⚙️ | **AC1** — preview a change                      | 200, and the stored config is byte-identical                                      |
+| 2   | 200    | the candidate is validated as a save would be   | a rejectable candidate is rejected with the same reason (covered next door)       |
+| 3   | 404    | a content type that does not exist              | 404                                                                               |
+| 4   | 401    | no cookie                                       | 401                                                                               |
+| 5   | 200    | 🔴 `enabled` flipped, then sent as it is (#341) | one change `enabled` with its from and to, `before` and `after` say it; then none |
+| 6   | 403    | `enabled` without `settings:manage`             | `sale_rules.panel_forbidden`, as the save                                         |

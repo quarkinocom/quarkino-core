@@ -89,7 +89,7 @@ flowchart LR
 | A block **without** data whose type does not exist, is not a block, or is inactive | 400 `block.type_invalid`: every block is checked (F-352)                                          | a banner                                                         | choose another                              |
 | Double click, two keys alike at once                                               | the second answers 409 `layout.template_key_taken`, also when both passed the check first (F-355) | a false failure                                                  | look for the key first                      |
 
-**What else changes.** No audit, no event, no cache.
+**What else changes.** Audit `layout_template.write` (`operation: create`, the key and the name). No event, no cache.
 
 **Order and time.** Block types first. All rows are written in one go.
 
@@ -116,7 +116,7 @@ flowchart LR
 | The key is taken, or was                                | 409 `layout.template_key_taken`                | on the key            | another                                               |
 | It should serve any type                                | it is pinned                                   | —                     | J4, set the type to none                              |
 
-**What else changes.** Nothing audited.
+**What else changes.** Audit `layout_template.write` (`operation: capture`, and the page it came from).
 
 **Order and time.** It takes the page as saved, not as it stands in an unsaved editor.
 
@@ -145,7 +145,8 @@ flowchart LR
 | An editor has the picker open and applies it   | 404 for them                                    | not found            | they choose another                                  |
 | A tenant operator, not acting for the instance | 403 `layout.templates_are_the_instances`        | a refusal            | ask an operator of the root organisation             |
 
-**What else changes.** Nothing audited. The row stays, hidden.
+**What else changes.** Audit `layout_template.write` (`operation: update` with the fields sent, or
+`delete`). The row stays, hidden.
 
 **Order and time.** Two editors: the later wins field by field.
 
@@ -169,9 +170,9 @@ there.
    the key follows the type-key pattern `^[a-z][a-z0-9_-]*$`
    (`src/models/content/layout-template.schemas.ts`).
 6. **Fixed (F-041):** writes ask the operator to speak for the instance: 403
-   `layout.templates_are_the_instances` for a tenant's operator. **Found:** no write to a template is
-   audited (create, capture, update, delete); only a replacing apply is
-   [src/services/content/layout/layout-template.service.ts:271].
+   `layout.templates_are_the_instances` for a tenant's operator. **Fixed (#341):** every write to a
+   template is audited, `layout_template.write` with its `operation`
+   (`src/controllers/content/layout-template.controller.ts`); only a replacing apply was.
 7. **Fixed (F-603):** the create and update scenarios say 422 for an unknown type, and the read's
    scenario says capture carries structure only. What removing a block type that a template still uses
    answers is _unverified_; the database restricts it.

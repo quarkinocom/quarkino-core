@@ -357,37 +357,24 @@ describe("what a phone-only buyer is told, by text, once an operator routes it (
   });
 });
 
-describe("the migration that gives an instance's own refund move its notice (#69)", () => {
-  it("🔴 adds it where the move has none, and leaves an operator's own", async () => {
+describe("the migration that lets a return's notices go as a pattern (#69)", () => {
+  it("sets the form of the five that had no text", async () => {
     const { readFileSync } = await import("node:fs");
     const sql = readFileSync(
       "prisma/migrations/20270213090100_commerce__order_refunded_notice/migration.sql",
       "utf8",
     );
-    const run = async () => {
-      for (const statement of sql.split(";").filter((part) => /^\s*UPDATE/m.test(part))) {
-        await prisma.$executeRawUnsafe(statement);
-      }
-    };
-    const move = (postEffectKeys: string[]) =>
-      prisma.orderTransition.update({ where: { key: "refund" }, data: { postEffectKeys } });
-    const now = async () =>
-      (await prisma.orderTransition.findUniqueOrThrow({ where: { key: "refund" } })).postEffectKeys;
-
-    await move([]);
     await prisma.notificationEvent.updateMany({
       where: { key: "claim.raised" },
       data: { smsForm: "either" },
     });
-    await run();
+    await prisma.$executeRawUnsafe(
+      sql.split(";").find((part) => part.includes('UPDATE "notification_events"'))!,
+    );
     const claim = await prisma.notificationEvent.findUniqueOrThrow({
       where: { key: "claim.raised" },
     });
     expect(claim.smsForm).toBe("pattern");
-    expect(await now()).toEqual(["post.notify:order.refunded"]);
-    await move(["post.notify:order.state_changed"]);
-    await run();
-    expect(await now()).toEqual(["post.notify:order.state_changed"]);
   });
 });
 

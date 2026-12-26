@@ -5,6 +5,7 @@ import {
   checkAdvanceOrder,
 } from "../order/order-admin.service.js";
 import { loadOrderWorkflow } from "../order/workflow/workflow.service.js";
+import type { OrderWorkflow } from "../order/workflow/types.js";
 import { defineBulkAction, NOTE_PARAM } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
 
@@ -19,6 +20,24 @@ import type { BulkActionDefinition } from "./types.js";
  * create it. All but a refund: money leaves for good, so it is given back one
  * order at a time (#348).
  */
+/**
+ * The states a selection may be moved to by hand (#349): those a move of the
+ * workflow that an operator may choose (`allowAdmin`) leads to. "Paid" is the
+ * payment's to say, and a draft is finalised or abandoned at the order desk, so
+ * a move out of an entry state counts for nothing here. Not a refund either: it
+ * is one order at a time, from its own page (#348).
+ */
+function targetsOf(workflow: OrderWorkflow): string[] {
+  const byHand = new Set(
+    workflow.transitions
+      .filter((move) => move.allowAdmin && !workflow.stateByKey.get(move.fromKey)?.isEntry)
+      .map((move) => move.toKey),
+  );
+  return workflow.states
+    .filter((state) => byHand.has(state.key) && state.category !== "REFUNDED")
+    .map((state) => state.key);
+}
+
 export const ordersBulkActions: BulkActionDefinition[] = [
   defineBulkAction({
     resource: "orders",
@@ -32,11 +51,7 @@ export const ordersBulkActions: BulkActionDefinition[] = [
         type: "string",
         required: true,
         description: "The key of the workflow state every selected order moves to.",
-        // Refunding is one order at a time, from its own page (#348).
-        values: async () =>
-          (await loadOrderWorkflow()).states
-            .filter((state) => state.category !== "REFUNDED")
-            .map((state) => state.key),
+        values: async () => targetsOf(await loadOrderWorkflow()),
       },
       NOTE_PARAM,
     ],

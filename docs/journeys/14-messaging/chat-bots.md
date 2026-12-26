@@ -37,22 +37,22 @@ sequenceDiagram
 2. They write to the bot from their phone.
 3. `GET /admin/chat-bots/updates?channelId=…` → their message, `HANDLED`.
 
-**Result.** Updates come in. Each run makes a **new** secret; the old one is refused from the moment the new one is stored, and back in force only if the messenger says no.
+**Result.** Updates come in. Each run makes a **new** secret; the old one is refused from the moment the new one is stored, and back in force only if the messenger says no. While the messenger's answer is lost, both are accepted.
 
 **If, and else.**
 
-| What is different                                     | Answer                                                                              | What the person sees | What next                                                     |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------- |
-| Not a bot's channel, or gone                          | 404 `notification.notification_channel_not_found`                                   | —                    | —                                                             |
-| Somebody is doing it now                              | 409 `chat_bots.webhook.busy` (a lock of 60 s)                                       | "Wait"               | A minute                                                      |
-| The bot has no messenger or no token yet              | 409 `chat_bots.webhook.not_configured`                                              | —                    | The channel's form                                            |
-| The messenger says no                                 | 502 `chat_bots.webhook.refused` with its code; the old secret is put back (F-547)   | —                    | Usually the token, or an address it cannot reach              |
-| The new secret cannot be stored                       | 500, before the messenger is told: the bot is as it was                             | An error             | Press again                                                   |
-| The messenger took the secret and its answer was lost | Read as a refusal: the old secret is put back while the messenger holds the new one | A silent bot         | Press again: the only cure, and nothing on the screen says so |
-| Channel re-pointed to another bot                     | The stored secret is dropped                                                        | Silent bot           | Press again                                                   |
-| The address of the instance moved                     | Nothing notices                                                                     | Silent bot           | Press again                                                   |
-| Second click                                          | A second rotation, or 409 busy                                                      | —                    | Harmless                                                      |
-| No fresh step-up is asked                             | —                                                                                   | —                    | —                                                             |
+| What is different                        | Answer                                                                                                          | What the person sees  | What next                                        |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------ |
+| Not a bot's channel, or gone             | 404 `notification.notification_channel_not_found`                                                               | —                     | —                                                |
+| Somebody is doing it now                 | 409 `chat_bots.webhook.busy` (a lock of 60 s)                                                                   | "Wait"                | A minute                                         |
+| The bot has no messenger or no token yet | 409 `chat_bots.webhook.not_configured`                                                                          | —                     | The channel's form                               |
+| The messenger says no                    | 502 `chat_bots.webhook.refused` with its code; the old secret is put back (F-547)                               | —                     | Usually the token, or an address it cannot reach |
+| The new secret cannot be stored          | 500, before the messenger is told: the bot is as it was                                                         | An error              | Press again                                      |
+| The messenger's answer was lost, twice   | 502 `chat_bots.webhook.unanswered`; the old secret and the new are both accepted until a run is answered (#341) | Updates still come in | Press again: the same new secret is offered      |
+| Channel re-pointed to another bot        | The stored secret is dropped                                                                                    | Silent bot            | Press again                                      |
+| The address of the instance moved        | Nothing notices                                                                                                 | Silent bot            | Press again                                      |
+| Second click                             | A second rotation, or 409 busy                                                                                  | —                     | Harmless                                         |
+| No fresh step-up is asked                | —                                                                                                               | —                     | —                                                |
 
 **What else changes.** Audited. The channel's secret. **Order and time.** Channel first, messenger second [src/services/chat-bots/webhook-registration.ts:86-94]; in between, updates proved with the old secret are refused and the messenger repeats them by its own rules. **Can it be taken back.** There is no "remove webhook": switch the feature off, or deactivate the channel.
 
@@ -117,11 +117,12 @@ sequenceDiagram
 2. **Fixed (F-545):** a `FAILED` or `KEPT` row can be retried or settled (J3).
 3. **Fixed (F-546):** an update without a handler ends as `UNHANDLED`, not `HANDLED`.
 4. **Fixed (F-547):** the secret is stored before the messenger is told, and put back when the messenger refuses.
-5. **Found:** any error of the call to the messenger puts the old secret back [src/services/chat-bots/webhook-registration.ts:89-94], a lost answer or a timeout included. A messenger that took the new secret is then refused on every update, and the answer is 502 as if it had said no.
+5. **Fixed (#341):** a lost answer was read as a refusal: the old secret went back while the messenger might hold the new one, and every update was then refused. Now it is asked once more, and if that is lost too both secrets are accepted until a run is answered, 502 `chat_bots.webhook.unanswered` (`setChatWebhook` in src/services/chat-bots/webhook-registration.ts, `webhookProofHolds` in src/services/chat-bots/webhook-proof.ts).
 6. Setting a webhook rotates a credential and asks no step-up, while an outbound webhook's does.
 7. **Fixed (#349):** the schemas name every status a row can have, `UNHANDLED` and `SETTLED` among them, for the filter and for the row (src/models/chat-bots/chat-bot-admin.schemas.ts).
-8. **Found:** a retry changes the row before it asks the queue for the chat's turn [src/services/chat-bots/chat-bot-admin.service.ts:162-169]; when the queue cannot be reached the row is `PENDING` with no job, the answer is 500 and a second retry is 409.
-9. **Found:** the webhook route's description says 409 where the messenger refused [src/routes/admin/chat-bots.routes.ts:66-68]; the answer is 502 [src/services/chat-bots/chat-bot-admin.service.ts:112].
+8. **Fixed (#341):** a retry whose turn cannot be queued puts the row back as it was, so the 500 can be followed by another retry (`retryChatBotUpdate`, src/services/chat-bots/chat-bot-admin.service.ts). The row was left `PENDING` with no job, and the next retry was 409.
+9. **Fixed (#341):** the webhook route's description said 409 where the messenger refused; it says 502, as the answer is.
+
 10. A settle is final. An operator who closed the wrong row has no way back; "reopen" would be the retry, and it refuses a settled row.
 
 ## Operations told here

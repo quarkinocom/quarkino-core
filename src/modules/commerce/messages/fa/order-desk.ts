@@ -27,6 +27,9 @@ export const faOrderDesk = {
     "شخص دیگری این پیش‌نویس را تغییر داده — شما نسخهٔ {expected} را خوانده بودید، اکنون {actual} است.",
   "order_desk.address_has_account":
     "{email} از قبل حساب دارد. سفارش را به نام خود نشانی ثبت کنید؛ مشتری پس از ورود آن را می‌بیند.",
+  "order_desk.phone_has_account":
+    "{phone} از قبل حساب دارد. سفارش را به نام خود شماره ثبت کنید؛ مشتری پس از ورود آن را به حسابش اضافه می‌کند.",
+  "order_desk.phone_customer_exists": "{phone} از قبل حساب دارد — سفارش را به همان وصل کنید.",
   "order_desk.customer_exists": "{email} از قبل حساب دارد — سفارش را به همان وصل کنید.",
   "order_desk.effective_at_invalid": "این یک تاریخ نیست.",
   "order_desk.effective_at_future": "فروش نمی‌تواند در آینده رخ داده باشد.",

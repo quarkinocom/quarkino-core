@@ -867,6 +867,16 @@ export const AuditAction = {
   SessionReuseAnswered: "account.session.reuse_answered",
   /** #348 — a wallet's balance was set to its ledger's sum: from what, to what. */
   WalletBalanceCorrected: "wallet.balance_corrected",
+  /** #341: a layout template was made, captured from a page, changed or deleted. */
+  LayoutTemplateWrite: "layout_template.write",
+  /** #341: a stock location was added, renamed, retired or brought back. */
+  StockLocationWrite: "stock_location.write",
+  /** #190: an administrator was given a one-time password from the server's console. */
+  AccountPasswordResetConsole: "account.password_reset.console",
+  /** #274: an operator stopped a running import. */
+  ImportCancel: "import.cancel",
+  /** #349 — an export schedule was pointed at another destination. */
+  ExportScheduleRetarget: "export_schedule.retarget",
 } as const;
 
 /**
@@ -1001,6 +1011,10 @@ export const AuditTargetType = {
   Campaign: "campaign",
   /// M38 T38.3a — why stock moved.
   StockReason: "stock_reason",
+  /** #341: a place an organisation keeps stock. */
+  StockLocation: "stock_location",
+  /** #341: a reusable page structure. */
+  LayoutTemplate: "layout_template",
   /// #1280 — one unit of a product: its stock policy.
   ProductUnit: "product_unit",
   /// #1347 — one value of a product's option, as the images it carries.
@@ -1154,7 +1168,9 @@ export async function recordAudit(
     }
     await createAuditLog(entry);
   } catch (err) {
-    logger?.warn({ err, action: entry.action }, "audit log write failed");
+    // The process's own where the caller handed none: a row that is lost is always said.
+    const log = logger ?? (await import("../../lib/logger.js")).logger;
+    log.warn({ err, action: entry.action }, "audit log write failed");
   }
 }
 

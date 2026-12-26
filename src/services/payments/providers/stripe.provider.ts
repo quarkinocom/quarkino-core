@@ -10,6 +10,10 @@ import {
   retrievePaymentMethodFromIntent,
   retrievePaymentMethodFromSetupIntent,
 } from "../../../lib/stripe/stripe.js";
+import { StripeError } from "../../../lib/stripe/error.js";
+import { logger } from "../../../lib/logger.js";
+import { gatewayRefused } from "./iran/gateway.js";
+import { unreachable } from "./iran/transport.js";
 import type {
   AuthorisedMandate,
   MandateAuthorisationInput,
@@ -46,6 +50,29 @@ const HARD_DECLINE_CODES = new Set([
   "transaction_not_allowed",
 ]);
 
+/** What a key the instance got wrong is answered with: unknown, or not allowed to do this. */
+const CONFIGURATION_STATUSES = new Set([401, 403]);
+
+/**
+ * A call a payer waits for, its failure said as the other gateways' is: 502 where
+ * Stripe did not answer or could not serve, 400 where it refused, with its code
+ * in the log and its words nowhere. Charges, refunds and cancellations keep
+ * Stripe's own error, which their callers read.
+ */
+async function answered<T>(stage: string, call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    if (!(error instanceof StripeError)) throw error;
+    const { status, code } = error;
+    if (status === null || status === 429 || status >= 500) {
+      logger.warn({ gateway: "stripe", stage, status, code }, "payment gateway: no answer");
+      throw unreachable();
+    }
+    throw gatewayRefused("stripe", stage, code ?? status, CONFIGURATION_STATUSES.has(status));
+  }
+}
+
 /**
  * The Stripe payment provider (M29 T29.24) — the first, and today the only,
  * online provider. It is a THIN adapter over `lib/stripe`: the money-moving code
@@ -62,18 +89,20 @@ export const stripePaymentProvider: PaymentProvider = {
   label: "Stripe",
 
   async startPayment(input: PaymentStartInput): Promise<PaymentStartResult> {
-    const intent = await createPaymentIntent({
-      amountCents: input.amountMinor,
-      currency: input.currencyCode,
-      // The order/deposit id travels as metadata; the reference is the fallback
-      // so a payment is never sent to Stripe with no way back to its record.
-      orderId: input.metadata?.orderId ?? input.reference,
-      ...(input.metadata ? { metadata: input.metadata } : {}),
-      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
-      // The customer's agreement to be charged again, recorded ON the
-      // authorisation (#891). Nothing added later can stand in for it.
-      ...(input.storeMandate ? { setupFutureUsage: "off_session" as const } : {}),
-    });
+    const intent = await answered("start", () =>
+      createPaymentIntent({
+        amountCents: input.amountMinor,
+        currency: input.currencyCode,
+        // The order/deposit id travels as metadata; the reference is the fallback
+        // so a payment is never sent to Stripe with no way back to its record.
+        orderId: input.metadata?.orderId ?? input.reference,
+        ...(input.metadata ? { metadata: input.metadata } : {}),
+        ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+        // The customer's agreement to be charged again, recorded ON the
+        // authorisation (#891). Nothing added later can stand in for it.
+        ...(input.storeMandate ? { setupFutureUsage: "off_session" as const } : {}),
+      }),
+    );
     return {
       kind: "client_secret",
       clientSecret: intent.clientSecret,
@@ -83,7 +112,7 @@ export const stripePaymentProvider: PaymentProvider = {
   },
 
   async resume(providerRef: string): Promise<{ clientSecret?: string; status: string }> {
-    const intent = await retrievePaymentIntent(providerRef);
+    const intent = await answered("resume", () => retrievePaymentIntent(providerRef));
     return { clientSecret: intent.clientSecret, status: intent.status };
   },
 
@@ -165,10 +194,12 @@ export const stripePaymentProvider: PaymentProvider = {
     metadata?: Record<string, string>;
     idempotencyKey?: string;
   }) {
-    const intent = await createSetupIntent({
-      ...(input.metadata ? { metadata: input.metadata } : {}),
-      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
-    });
+    const intent = await answered("setup", () =>
+      createSetupIntent({
+        ...(input.metadata ? { metadata: input.metadata } : {}),
+        ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+      }),
+    );
     return { providerRef: intent.id, clientSecret: intent.clientSecret, status: intent.status };
   },
 

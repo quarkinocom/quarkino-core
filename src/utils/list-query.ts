@@ -1,3 +1,4 @@
+import { phoneSearchDigits } from "./phone.js";
 import { escapeLikePattern } from "./like-pattern.js";
 import { PAGE_SIZE_MAX } from "../models/common.schemas.js";
 import { BadRequestError } from "./app-error.js";
@@ -176,6 +177,8 @@ export interface ListContractDefinition {
    * a search over a column that is not shown would tell what it holds.
    */
   readonly search?: readonly string[];
+  /** Which of `search` hold a phone: a number typed another way is found in them too. */
+  readonly searchPhones?: readonly string[];
   /**
    * Yes-or-no filters (#222): parameter → the boolean column it asks about.
    * Absent is both. What an on/off figure over the list counts by.
@@ -639,7 +642,12 @@ export function defineListContract(def: ListContractDefinition): ListContract {
       if (text !== "" && def.search?.length) {
         const contains = escapeLikePattern(text);
         owned.push({
-          OR: def.search.map((column) => ({ [column]: { contains, mode: "insensitive" } })),
+          OR: [
+            ...def.search.map((column) => ({ [column]: { contains, mode: "insensitive" } })),
+            ...(def.searchPhones ?? []).flatMap((column) =>
+              phoneSearchDigits(text).map((digits) => ({ [column]: { contains: digits } })),
+            ),
+          ],
         });
       }
       // The ids a label filter named (F-230), already resolved by the caller from

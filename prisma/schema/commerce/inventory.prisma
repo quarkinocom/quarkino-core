@@ -269,6 +269,10 @@ model StockLocation {
   /// organisation, enforced by a partial unique index.
   isDefault Boolean @default(false) @map("is_default")
 
+  /// No longer used (#341): not offered, and nothing is moved into it. Never
+  /// deleted, because the movements that name it must keep saying where stock was.
+  retiredAt DateTime? @map("retired_at")
+
   createdAt      DateTime        @default(now()) @map("created_at")
   updatedAt      DateTime        @updatedAt @map("updated_at")
   stockMovements StockMovement[]

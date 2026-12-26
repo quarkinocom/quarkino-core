@@ -13,7 +13,7 @@ import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { usagesOf } from "./attachments/attachment.service.js";
 import type { ImageVariant } from "./image-pipeline.js";
 import { POLICY_KEY } from "./policy-defaults.js";
-import { isServableToAuthorised } from "./scan/resolution.js";
+import { isAwaitingVerdict, isServableToAuthorised } from "./scan/resolution.js";
 import { moduleDoorOf } from "./private-file-doors.js";
 
 /**
@@ -127,6 +127,19 @@ export async function privateLinkTtlSeconds(): Promise<number> {
   return Math.min(PRIVATE_LINK_TTL_MAX, Math.max(PRIVATE_LINK_TTL_MIN, value));
 }
 
+/**
+ * Refuse a link the open would refuse (#341): the operator is told why now,
+ * rather than sending somebody an address that only ever answers 404.
+ */
+function assertScanned(asset: Linkable): void {
+  if (isServableToAuthorised(asset)) return;
+  throw new ConflictError({
+    messageKey: isAwaitingVerdict(asset.scanStatus)
+      ? "media.private_link_being_checked"
+      : "media.private_link_withheld",
+  });
+}
+
 interface Claims {
   v: number;
   /** Asset id. */
@@ -238,6 +251,7 @@ export async function mintPrivateLink(
     throw new ConflictError({ messageKey: "media.private_link_opened_elsewhere" });
   }
   if (!asset.isPrivate) throw new ConflictError({ messageKey: "media.private_link_public_file" });
+  assertScanned(asset);
   if (!keyOf(asset, variant)) {
     throw new NotFoundError({ messageKey: "media.media_variant_not_found" });
   }
@@ -316,6 +330,7 @@ export async function mintOwnPrivateLink(
     throw new ConflictError({ messageKey: "media.private_link_opened_elsewhere" });
   }
   if (!asset.isPrivate) throw new ConflictError({ messageKey: "media.private_link_public_file" });
+  assertScanned(asset);
   if (!keyOf(asset, variant)) {
     throw new NotFoundError({ messageKey: "media.media_variant_not_found" });
   }

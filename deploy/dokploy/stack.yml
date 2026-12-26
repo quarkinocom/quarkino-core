@@ -197,7 +197,9 @@ services:
 
   # An archive of the database on a schedule, into BACKUP_KEEP files of the
   # `backups` volume written in turn. On this server only: copying it off the
-  # server, and trying a restore, is docs/runbooks/backups.md.
+  # server, and trying a restore, is docs/runbooks/backups.md. On a cold start Swarm
+  # starts it before Postgres answers, so the first dump waits for that, five minutes
+  # at most: then it is tried anyway, and a failure is said.
   backups:
     image: postgres:17-alpine
     environment:
@@ -212,6 +214,10 @@ services:
       - -c
       - >-
         umask 077;
+        tries=0;
+        until pg_isready -q || [ $$tries -ge 60 ]; do
+        [ $$tries -gt 0 ] || echo "waiting for Postgres";
+        tries=$$(( tries + 1 )); sleep 5; done;
         while true; do
         slot=$$(( $$(date -u +%s) / (BACKUP_EVERY_HOURS * 3600) % BACKUP_KEEP ));
         file=/backups/scheduled-$$slot.dump;

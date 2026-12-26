@@ -37,6 +37,18 @@ export const faSaleRules: Readonly<Record<string, string>> = {
     "اطلاع به دارنده‌ی رزرو، این مدت پیش از انقضا (ساعت)",
   "sale_rules.reservation.expiry_notice_hours_hint":
     "صفر یعنی این اطلاع‌رسانی خاموش است — فروشگاهی که نمی‌خواهد پیگیری کند، مجبور نیست.",
+  "sale_rules.digital.title": "فروش دیجیتال",
+  "sale_rules.digital.description": "شرایطی که فایل خریداری‌شده با آن تحویل داده می‌شود.",
+  "sale_rules.digital.download_limit": "تعداد دانلود برای هر خرید",
+  "sale_rules.digital.download_limit_hint":
+    "خریدار چند بار می‌تواند فایل را بگیرد. کسی که دستگاهش را عوض می‌کند به چند بار نیاز دارد.",
+  "sale_rules.digital.download_window_hours": "مهلت دانلود (ساعت)",
+  "sale_rules.digital.download_window_hours_hint":
+    "از زمان خرید حساب می‌شود. پس از آن پیوند کار نمی‌کند.",
+  "sale_rules.digital.license_note": "یادداشت مجوز",
+  "sale_rules.digital.license_note_hint": "همراه فایل به خریدار نشان داده می‌شود.",
+  "sale_rules.digital.require_account": "فقط با حساب کاربری",
+  "sale_rules.digital.require_account_hint": "مهمان نمی‌تواند برای فایلی که گم کرده برگردد.",
   "sale_rules.order_desk.title": "میز سفارش",
   "sale_rules.order_desk.description":
     "آنچه اپراتورِ ثبت سفارش دستی می‌تواند وارد کند: عمر پیش‌نویس، سقف مبلغ سطر آزاد، و اینکه تاریخ فروش تا کجا می‌تواند به عقب برود.",

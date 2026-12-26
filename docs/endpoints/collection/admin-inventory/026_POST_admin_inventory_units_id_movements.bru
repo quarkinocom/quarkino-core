@@ -1,11 +1,11 @@
 meta {
-  name: Rename or reorder a stock-movement reason
+  name: Record stock for a unit
   type: http
-  seq: 15
+  seq: 26
 }
 
-patch {
-  url: {{baseUrl}}/admin/inventory/reasons/:id
+post {
+  url: {{baseUrl}}/admin/inventory/units/:id/movements
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/inventory/reasons/{id}
+  POST /admin/inventory/units/{id}/movements
   Tier: authenticated-write · Auth: admin
 }

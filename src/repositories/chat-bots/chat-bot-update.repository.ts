@@ -1,6 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
-import type { ChatBotUpdateStatus, Prisma } from "../../generated/prisma/client.js";
+import type { ChatBotUpdate, ChatBotUpdateStatus, Prisma } from "../../generated/prisma/client.js";
 
 /**
  * The updates a messenger posted (M81 T81.16).
@@ -123,6 +123,15 @@ export async function reopenUpdate(id: string) {
     data: { status: "PENDING", attempts: 0, nextAttemptAt: new Date(), handledAt: null },
   });
   return count === 1 ? prisma.chatBotUpdate.findUnique({ where: { id } }) : null;
+}
+
+/** Undo {@link reopenUpdate} while nothing has taken the update: its turn could not be asked for. */
+export async function closeReopened(before: ChatBotUpdate): Promise<void> {
+  const { id, status, attempts, nextAttemptAt, handledAt } = before;
+  await prisma.chatBotUpdate.updateMany({
+    where: { id, status: "PENDING", attempts: 0 },
+    data: { status, attempts, nextAttemptAt, handledAt },
+  });
 }
 
 /** Close a FAILED or KEPT update as looked at (F-545). False where it is neither. */

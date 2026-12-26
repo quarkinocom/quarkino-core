@@ -355,6 +355,39 @@ describe("PATCH /admin/storage/locations/{name} — S5, a public location never 
     expect(res.statusCode).toBe(409);
     expect(res.json().error.key).toBe("storage.location_receives_private_files");
   });
+
+  it("🔴 refuses it while an export or another private object is there, or it is the mirror", async () => {
+    const admin = await asAdmin(app);
+    await send(admin.cookie, "POST", `${BASE}/locations`, body);
+    const publish = () =>
+      send(admin.cookie, "PATCH", `${BASE}/locations/archive`, {
+        revision: 1,
+        isPublicBucket: true,
+      });
+    const job = await prisma.transferJob.create({
+      data: {
+        direction: "EXPORT",
+        format: "CSV",
+        definitionKey: "people.customers",
+        requestedById: admin.id,
+        organizationId: "org_root",
+        storageTarget: "archive",
+        objectKey: "exports/a.csv",
+      },
+    });
+    expect(expectError(await publish(), 409).key).toBe("storage.location_receives_private_files");
+
+    // The file gone, the row is only a record.
+    await prisma.transferJob.update({ where: { id: job.id }, data: { objectKey: null } });
+    await prisma.storageConfig.upsert({
+      where: { id: "instance" },
+      create: { activeLocation: "local", privateLocation: "local", mirrorLocation: "archive" },
+      update: { mirrorLocation: "archive" },
+    });
+    expect(expectError(await publish(), 409).key).toBe("storage.location_receives_private_files");
+    await prisma.storageConfig.updateMany({ data: { mirrorLocation: null } });
+    expect((await publish()).statusCode).toBe(200);
+  });
 });
 
 describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {

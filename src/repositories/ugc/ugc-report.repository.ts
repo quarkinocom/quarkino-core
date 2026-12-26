@@ -35,6 +35,11 @@ export function countReports(postId: string) {
   return prisma.ugcReport.count({ where: { postId, resolvedAt: null } });
 }
 
+/** How many reports an approval has settled: it grows with every hold a moderator lifted. */
+export function countSettledReports(postId: string) {
+  return prisma.ugcReport.count({ where: { postId, resolvedAt: { not: null } } });
+}
+
 /**
  * A moderator's approval settles the open reports against a post (F-437): they
  * stay as history, the post's cached count goes back to zero, and the "reported"

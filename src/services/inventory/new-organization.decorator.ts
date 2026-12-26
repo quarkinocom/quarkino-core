@@ -5,8 +5,8 @@ import { DEFAULT_STOCK_LOCATION } from "./reference-data.js";
 /**
  * A new organisation has its default stock location from the start (#348; a
  * decorator of the kernel's `kernel.organization.provision`). The ledger files a
- * movement there when none is named, and no operation makes a location. The row
- * is the one the reference data would write at the next release.
+ * movement there when none is named, and an operator adds only further ones
+ * (`createStockLocation`), never a default. The row is the one the reference data would write at the next release.
  */
 export const stockLocationForNewOrganizations = defineDecorator(ORGANIZATION_PROVISION, {
   key: "commerce.stock-location",

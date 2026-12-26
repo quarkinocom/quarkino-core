@@ -18,6 +18,7 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdminWithCapability, asAdminWithout, asOperatorIn, giveSystemRole } =
   await import("../../helpers/actors.js");
+const { logger } = await import("../../../src/lib/logger.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { ensureImplicitUnit } =
   await import("../../../src/repositories/catalog/product-unit.repository.js");
@@ -341,5 +342,125 @@ describe("GET /admin/inventory/units/{id}/locations — #172", () => {
     expect((await locations(unit.id, {})).statusCode).toBe(401);
     const without = await asAdminWithout(app, "settings:manage");
     expect((await locations(unit.id, { cookie: without.cookie! })).statusCode).toBe(403);
+  });
+
+  it("🔴 an audit row that cannot be written is said in the log, and the stock has moved all the same", async () => {
+    const { unit, from, to } = await world(3);
+    const warned = vi.spyOn(logger, "warn");
+    const write = vi
+      .spyOn(prisma.auditLog, "create")
+      .mockRejectedValueOnce(new Error("no room for the audit row"));
+    const res = await app.inject({
+      method: "POST",
+      url: "/admin/inventory/transfers",
+      headers: { cookie },
+      payload: {
+        productUnitId: unit.id,
+        fromLocationId: from.id,
+        toLocationId: to.id,
+        quantity: 2,
+      },
+    });
+    write.mockRestore();
+    expect(res.statusCode, res.body).toBe(201);
+    expect(await prisma.auditLog.count({ where: { action: "stock.transfer" } })).toBe(0);
+    expect(
+      warned.mock.calls.filter(([about]) => JSON.stringify(about).includes("stock.transfer")),
+    ).toHaveLength(1);
+    warned.mockRestore();
+  });
+});
+
+describe("POST /admin/inventory/units/{id}/movements — from the place the stock is in (#341)", () => {
+  const record = (unitId: string, payload: object) =>
+    app.inject({
+      method: "POST",
+      url: `/admin/inventory/units/${unitId}/movements`,
+      headers: { cookie },
+      payload,
+    });
+  const at = async (unitId: string, stockLocationId: string) =>
+    (
+      await prisma.stockMovement.aggregate({
+        where: { productUnitId: unitId, stockLocationId },
+        _sum: { quantity: true },
+      })
+    )._sum.quantity ?? 0;
+
+  /** Ten pieces, eight of them moved out of the default place. */
+  async function moved() {
+    const made = await world(10);
+    const res = await app.inject({
+      method: "POST",
+      url: "/admin/inventory/transfers",
+      headers: { cookie },
+      payload: {
+        productUnitId: made.unit.id,
+        fromLocationId: made.from.id,
+        toLocationId: made.to.id,
+        quantity: 8,
+      },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    return made;
+  }
+
+  it("🔴 a write-off that names no place does not take the default one below nought", async () => {
+    const { unit, from, to } = await moved();
+    const refused = await record(unit.id, { quantity: -3, reasonKey: "damaged" });
+    expect(refused.statusCode, refused.body).toBe(422);
+    expect(refused.json().error).toMatchObject({
+      key: "inventory.location_holds_less",
+      details: { units: [{ productUnitId: unit.id, quantity: -1 }] },
+    });
+    expect([await at(unit.id, from.id), await at(unit.id, to.id)]).toEqual([2, 8]);
+
+    // The place it left is named, and what the default does hold needs no name.
+    const named = await record(unit.id, {
+      quantity: -3,
+      reasonKey: "damaged",
+      stockLocationId: to.id,
+    });
+    expect(named.statusCode, named.body).toBe(201);
+    expect((await record(unit.id, { quantity: -2, reasonKey: "damaged" })).statusCode).toBe(201);
+    expect([await at(unit.id, from.id), await at(unit.id, to.id)]).toEqual([0, 5]);
+
+    // Out of the whole stock is still what it was called.
+    const over = await record(unit.id, { quantity: -6, reasonKey: "damaged" });
+    expect(over.json().error.key).toBe("inventory.stock_below_zero");
+  });
+
+  it("🔴 two write-offs at once never take more than the place holds", async () => {
+    const { unit, from } = await moved();
+    const both = await Promise.all([
+      record(unit.id, { quantity: -2, reasonKey: "damaged" }),
+      record(unit.id, { quantity: -2, reasonKey: "damaged" }),
+    ]);
+    expect(both.map((res) => res.statusCode).sort()).toEqual([201, 422]);
+    expect(await at(unit.id, from.id)).toBe(0);
+  });
+
+  it("a delivery lands in the place it names; not in a retired one, nor in another organisation's", async () => {
+    const { unit, to } = await world(1);
+    const deliver = (stockLocationId: string) =>
+      record(unit.id, { quantity: 4, reasonKey: "delivery", stockLocationId });
+    expect((await deliver(to.id)).statusCode).toBe(201);
+    expect(await at(unit.id, to.id)).toBe(4);
+
+    const acme = await prisma.organization.create({ data: { key: "acme", name: "Acme" } });
+    const theirs = await prisma.stockLocation.create({
+      data: { organizationId: acme.id, key: "van", name: "Van" },
+    });
+    expectError(await deliver(theirs.id), 404, "NOT_FOUND");
+    const closed = await prisma.stockLocation.create({
+      data: {
+        organizationId: unit.organizationId,
+        key: "closed",
+        name: "Closed",
+        retiredAt: new Date(),
+      },
+    });
+    const late = await deliver(closed.id);
+    expect([late.statusCode, late.json().error.key]).toEqual([409, "inventory.location_retired"]);
   });
 });

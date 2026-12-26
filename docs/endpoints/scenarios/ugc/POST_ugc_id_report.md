@@ -58,19 +58,20 @@ and never saw a 429.
 
 ## Scenarios
 
-| #   | Given / When                                                  | Then                                                                                                              | Class      |
-| --- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
-| S1  | A member reports somebody else's approved post with a reason  | 201 `{ reported: true }`; one row carrying the reason                                                             | happy      |
-| S2  | 🔴 The same member reports the same post again (AC2)          | 409; still **one** row, and `reportCount` still 1                                                                 | conflict   |
-| S3  | A **different input**: an empty reason, from a second account | 201, stored as `"unspecified"` — a report is not refused for having no words                                      | happy      |
-| S4  | A member reports their **own** post                           | 400, and no row                                                                                                   | validation |
-| S5  | 🔴 After a report, every member-reachable read (AC2)          | the public comment list, the public review list and the author's own list name neither the reporter nor the count | pii        |
-| S6  | 🔴 The threshold is reached                                   | the row is `PENDING` with a moderation note, it leaves the public listing, and ops is alerted once                | round-trip |
-| S7  | A reason of 501 characters                                    | 400 `REQUEST_VALIDATION` naming `reason`                                                                          | validation |
-| S8  | No credentials, then a garbage token                          | 401                                                                                                               | unauth     |
-| S9  | An unknown id, then a soft-deleted post                       | 404 in the standard envelope, twice                                                                               | notfound   |
-| S10 | 🔴 A **pending** post, reported                               | 201 — reporting does not require public visibility, unlike reacting; pinned                                       | happy      |
-| S11 | 🔴 Twenty-one reports by **one account** inside the window    | 429 — and twenty-one accounts on one address are **not** limited, because the bucket keys on the verified actor   | ratelimit  |
+| #   | Given / When                                                         | Then                                                                                                              | Class      |
+| --- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
+| S1  | A member reports somebody else's approved post with a reason         | 201 `{ reported: true }`; one row carrying the reason                                                             | happy      |
+| S2  | 🔴 The same member reports the same post again (AC2)                 | 409; still **one** row, and `reportCount` still 1                                                                 | conflict   |
+| S3  | A **different input**: an empty reason, from a second account        | 201, stored as `"unspecified"` — a report is not refused for having no words                                      | happy      |
+| S4  | A member reports their **own** post                                  | 400, and no row                                                                                                   | validation |
+| S5  | 🔴 After a report, every member-reachable read (AC2)                 | the public comment list, the public review list and the author's own list name neither the reporter nor the count | pii        |
+| S6  | 🔴 The threshold is reached                                          | the row is `PENDING` with a moderation note, it leaves the public listing, and ops is alerted once                | round-trip |
+| S7  | A reason of 501 characters                                           | 400 `REQUEST_VALIDATION` naming `reason`                                                                          | validation |
+| S8  | No credentials, then a garbage token                                 | 401                                                                                                               | unauth     |
+| S9  | An unknown id, then a soft-deleted post                              | 404 in the standard envelope, twice                                                                               | notfound   |
+| S10 | 🔴 A **pending** post, reported                                      | 201 — reporting does not require public visibility, unlike reacting; pinned                                       | happy      |
+| S11 | 🔴 Twenty-one reports by **one account** inside the window           | 429 — and twenty-one accounts on one address are **not** limited, because the bucket keys on the verified actor   | ratelimit  |
+| S12 | 🔴 The post is approved, then reported to the threshold again (#341) | held again, and ops is told again: the second mail has a key of its own                                           | happy      |
 
 **Not applicable:** `forbidden` — no capability beyond a session; the "not your own post" rule is a
 domain rule and answers 400. `ownership` — a report is filed **about** somebody else's row by

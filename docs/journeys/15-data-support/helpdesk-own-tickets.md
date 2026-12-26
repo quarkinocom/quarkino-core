@@ -132,10 +132,7 @@ a reply to a ticket that was already open moves nothing and says no ticket event
 
 1. A closed ticket has no follow-up: the requester opens a new one and the two are not linked
    (C4 left `followUpOfId` out). Checked in `thread.service.ts`.
-2. **Found:** the conversation's `isOpen` is written by nobody: the design gives it one writer,
-   `recomputeIsOpen`, in C4's ticket service, which does not exist yet
-   (`src/services/helpdesk/ticket/ticket.service.ts`). The requester routes leave it alone so a
-   requester's "solved" does not make the ticket read-only to operators.
+2. **Fixed (C4):** the conversation's `isOpen` is written when its ticket closes (`closeConversation`, src/repositories/helpdesk/ticket.repository.ts), by an operator or by the clock. The requester routes leave it alone, so a requester's "solved" does not make the ticket read-only to operators.
 3. Attachments on the first message of a ticket are not offered; the requester sends them in a
    reply.
 4. Their tickets are in their copy (`support`, `POST /me/data-export`): each ticket's number, subject and

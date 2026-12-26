@@ -2,7 +2,7 @@
   "$schema": "../../../recipes/recipe.schema.json",
   "schemaVersion": 1,
   "id": "showcase",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "title": "Engine showcase",
   "description": "Sample content that exercises the engine: inherited and reverse relations, a spec sheet, gated albums, a case type with its intake form, reviews and comments by two demonstration accounts, and Persian sisters of every page.",
   "demo": true,
@@ -610,7 +610,7 @@
       "kind": "entry",
       "data": {
         "type": "landing",
-        "slug": "home",
+        "slug": "home-fa",
         "title": "خانه",
         "locale": "fa",
         "translationOf": "landing/home",
@@ -623,7 +623,7 @@
       "kind": "entry",
       "data": {
         "type": "page",
-        "slug": "journal",
+        "slug": "journal-fa",
         "title": "ژورنال",
         "locale": "fa",
         "translationOf": "page/journal",
@@ -636,7 +636,7 @@
       "kind": "entry",
       "data": {
         "type": "page",
-        "slug": "about",
+        "slug": "about-fa",
         "title": "دربارهٔ ما",
         "locale": "fa",
         "translationOf": "page/about",
@@ -649,7 +649,7 @@
       "kind": "entry",
       "data": {
         "type": "page",
-        "slug": "contact",
+        "slug": "contact-fa",
         "title": "تماس با ما",
         "locale": "fa",
         "translationOf": "page/contact",
@@ -662,7 +662,7 @@
       "kind": "entry",
       "data": {
         "type": "blog-post",
-        "slug": "getting-started",
+        "slug": "getting-started-fa",
         "title": "شروع کار",
         "locale": "fa",
         "translationOf": "blog-post/getting-started",
@@ -681,7 +681,7 @@
       "kind": "entry",
       "data": {
         "type": "demo_offering",
-        "slug": "demo-web-design-online",
+        "slug": "demo-web-design-online-fa",
         "title": "طراحی وب، آنلاین",
         "locale": "fa",
         "translationOf": "demo_offering/demo-web-design-online",
@@ -698,7 +698,7 @@
       "kind": "entry",
       "data": {
         "type": "demo_article",
-        "slug": "demo-getting-started-guide",
+        "slug": "demo-getting-started-guide-fa",
         "title": "راهنمای شروع",
         "locale": "fa",
         "translationOf": "demo_article/demo-getting-started-guide",
@@ -714,7 +714,7 @@
       "kind": "entry",
       "data": {
         "type": "demo_article",
-        "slug": "demo-style-guide",
+        "slug": "demo-style-guide-fa",
         "title": "راهنمای سبک",
         "locale": "fa",
         "translationOf": "demo_article/demo-style-guide",
@@ -730,7 +730,7 @@
       "kind": "entry",
       "data": {
         "type": "demo_spec_course",
-        "slug": "demo-web-design",
+        "slug": "demo-web-design-fa",
         "title": "دورهٔ طراحی وب",
         "locale": "fa",
         "translationOf": "demo_spec_course/demo-web-design",
@@ -743,7 +743,7 @@
       "kind": "entry",
       "data": {
         "type": "resource",
-        "slug": "sample-resource",
+        "slug": "sample-resource-fa",
         "title": "منبع نمونه",
         "locale": "fa",
         "translationOf": "resource/sample-resource",
@@ -756,7 +756,7 @@
       "kind": "entry",
       "data": {
         "type": "case_service",
-        "slug": "repair",
+        "slug": "repair-fa",
         "title": "تعمیر",
         "locale": "fa",
         "translationOf": "case_service/repair",

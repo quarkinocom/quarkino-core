@@ -85,7 +85,7 @@ const { claimExportRun } =
 const { withRequestContext } = await import("../../src/lib/request-context.js");
 const { composeUnits } = await import("../../src/modules/composition.js");
 const { selectModules } = await import("../../src/modules/selection.js");
-const { listSchedulesFor, deleteSchedule, setScheduleEnabled } =
+const { listSchedulesFor, deleteSchedule, changeSchedule } =
   await import("../../src/services/export/schedule.service.js");
 const { requireOwnExportSchedule } = await import("../../src/services/export/schedule-access.js");
 const { deleteExportDestination } =
@@ -945,13 +945,13 @@ describe("recurring exports (M57 T57.10, #370)", () => {
       const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
       const target = await destination(who);
       const created = await schedule(who, target.id);
-      const { setScheduleEnabled } = await import("../../src/services/export/schedule.service.js");
+      const { changeSchedule } = await import("../../src/services/export/schedule.service.js");
 
-      await setScheduleEnabled(created.id, false, who.actor);
+      await changeSchedule(created.id, { isEnabled: false }, who.actor);
       const off = await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } });
       expect(off.disabledReason).not.toBeNull();
 
-      const back = await setScheduleEnabled(created.id, true, who.actor);
+      const back = await changeSchedule(created.id, { isEnabled: true }, who.actor);
       expect(back.isEnabled).toBe(true);
       expect(back.disabledReason).toBeNull();
       expect(back.nextRunAt.getTime()).toBeGreaterThan(Date.now());
@@ -1036,7 +1036,7 @@ describe("recurring exports (M57 T57.10, #370)", () => {
       }
     });
 
-    it("has no route that re-points a schedule at another destination (AC6)", async () => {
+    it("🔴 #349: delivers to the destination it was pointed at last, and to no other", async () => {
       const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
       const target = await destination(who);
       const other = await destination(who, { label: "Elsewhere", bucket: "elsewhere" });
@@ -1048,13 +1048,9 @@ describe("recurring exports (M57 T57.10, #370)", () => {
         headers: { cookie: who.cookie },
         payload: { destinationId: other.id },
       });
-
-      // Refused by the body schema, which is what makes this an ABSENCE rather
-      // than an omission somebody can add back by accident: changing what a
-      // standing disclosure sends is a new standing disclosure.
-      expect(response.statusCode).toBe(400);
-      const after = await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } });
-      expect(after.destinationId).toBe(target.id);
+      expect(response.statusCode, response.body).toBe(200);
+      await fire(created.id);
+      expect(delivered.map((one) => one.destination.bucket)).toEqual(["elsewhere"]);
     });
 
     it("audits the creation with the stated reason (AC4)", async () => {
@@ -1141,9 +1137,13 @@ describe("recurring exports (M57 T57.10, #370)", () => {
         await expect(requireOwnExportSchedule(created.id, stranger.actor)).rejects.toMatchObject({
           statusCode: 404,
         });
-        expect((await setScheduleEnabled(created.id, false, keeper.actor)).isEnabled).toBe(false);
+        expect(
+          (await changeSchedule(created.id, { isEnabled: false }, keeper.actor)).isEnabled,
+        ).toBe(false);
         // On again asks for the exporter, which is not here.
-        await expect(setScheduleEnabled(created.id, true, who.actor)).rejects.toMatchObject({
+        await expect(
+          changeSchedule(created.id, { isEnabled: true }, who.actor),
+        ).rejects.toMatchObject({
           statusCode: 404,
           messageKey: "transfer.unknown_definition",
         });
@@ -1196,12 +1196,16 @@ describe("recurring exports (M57 T57.10, #370)", () => {
       const colleague = await operator(["users:manage", "settings:manage"]);
       const target = await destination(who);
       const created = await schedule(who, target.id);
-      await setScheduleEnabled(created.id, false, colleague.actor);
-      expect((await setScheduleEnabled(created.id, true, colleague.actor)).isEnabled).toBe(true);
-      await setScheduleEnabled(created.id, false, colleague.actor);
+      await changeSchedule(created.id, { isEnabled: false }, colleague.actor);
+      expect(
+        (await changeSchedule(created.id, { isEnabled: true }, colleague.actor)).isEnabled,
+      ).toBe(true);
+      await changeSchedule(created.id, { isEnabled: false }, colleague.actor);
 
       await revoke(who, "personal_data:export");
-      await expect(setScheduleEnabled(created.id, true, colleague.actor)).rejects.toMatchObject({
+      await expect(
+        changeSchedule(created.id, { isEnabled: true }, colleague.actor),
+      ).rejects.toMatchObject({
         statusCode: 409,
         messageKey: "transfer.schedule.creator_lacks_right",
       });

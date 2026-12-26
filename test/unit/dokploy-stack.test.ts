@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { envSchema } from "../../src/config/env.schema.js";
+import { runBackupScript } from "../helpers/backup-script.js";
 import { ENV_SECRET_KEYS } from "../../src/lib/secrets/env-provision.js";
 
 /**
@@ -39,6 +40,17 @@ const example = read(".env.example");
 const offered = new Set([...example.matchAll(/^#? ?([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]!));
 
 describe("the Dokploy stack", () => {
+  it("🔴 waits for Postgres before the first dump, so a cold start logs no failure (#190)", () => {
+    const { out, err } = runBackupScript(services.backups!.command!, 3);
+    expect(err).not.toContain("FAILED");
+    expect(out.trim().split("\n")).toEqual([
+      "waiting for Postgres",
+      expect.stringMatching(/^backup written: /),
+    ]);
+    // Postgres that never answers is still said, rather than waited for in silence.
+    expect(runBackupScript(services.backups!.command!, 1000).err).toContain("backup FAILED");
+  });
+
   it("checks the worker by its heartbeat, since it serves no HTTP", () => {
     expect(services.worker!.healthcheck?.test).toEqual(["CMD", "node", "dist/worker/health.js"]);
   });

@@ -150,6 +150,7 @@ answers, as before. Proved in `test/endpoint/forms/public-forms.test.ts`.
 | S16  | 🔴 A media-library asset id in a FILE field                                                      | 422 — an upload that declares no intent matches no reference                                                                                       | ownership    |
 | S17  | 🔴 The SAME bytes uploaded for two fields of one form                                            | two assets, both accepted — the intent is part of the dedupe key                                                                                   | round-trip   |
 | S18  | 🔒 a published form of organisation A, requested with organisation B's storefront key (F-056)    | 404, and no submission row is stored                                                                                                               | feature-gate |
+| S19  | 🔴 `Accept-Language: fa`, then `en`, and the trap filled (#341)                                  | the thanks in the body and the mail are in that language; the trap answers the same words                                                          | locale       |
 
 **Not applicable:** `unauth`/`forbidden` — the endpoint is public and a session only adds. `conflict`
 — a resubmission is a second lead, not a duplicate; deduplication is the operator's job downstream.

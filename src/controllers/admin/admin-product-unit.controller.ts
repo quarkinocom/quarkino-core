@@ -7,10 +7,15 @@ import {
   type StockTransferBody,
 } from "../../services/inventory/stock-transfer.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import {
+  createStockLocation,
   listStockLocationsForAdmin,
   listUnitLocations,
+  updateStockLocation,
+  type StockLocationView,
 } from "../../services/inventory/stock-location.service.js";
 import {
   listUnitsForAdmin,
@@ -150,10 +155,62 @@ export async function postProductUnitMovement(
 }
 
 /** The locations a transfer may name, narrowed to the operator's organisations (#172). */
-export async function getStockLocations(request: FastifyRequest, reply: FastifyReply) {
+export async function getStockLocations(
+  request: FastifyRequest<{ Querystring: { includeRetired?: boolean } }>,
+  reply: FastifyReply,
+) {
   return reply
     .code(200)
-    .send(await listStockLocationsForAdmin(adminAccess(request.adminUser!, "inventory.view")));
+    .send(
+      await listStockLocationsForAdmin(
+        adminAccess(request.adminUser!, "inventory.view"),
+        request.query,
+      ),
+    );
+}
+
+/** A second location for an organisation's stock (#341). */
+export async function postStockLocation(
+  request: FastifyRequest<{ Body: { key: string; name: string } }>,
+  reply: FastifyReply,
+) {
+  const access = adminAccess(request.adminUser!, "inventory.config");
+  const location = await createStockLocation(request.body, access);
+  await auditLocation(request, location, { operation: "create" });
+  return reply.code(201).send({ location });
+}
+
+/** Rename, retire or bring back a stock location (#341). */
+export async function patchStockLocation(
+  request: FastifyRequest<{ Params: { id: string }; Body: { name?: string; retired?: boolean } }>,
+  reply: FastifyReply,
+) {
+  const access = adminAccess(request.adminUser!, "inventory.config");
+  const { location, before } = await updateStockLocation(request.params.id, request.body, access);
+  const was = { name: before.name, retired: before.retiredAt !== null };
+  const now = { name: location.name, retired: location.retiredAt !== null };
+  if (was.name !== now.name || was.retired !== now.retired) {
+    await auditLocation(request, location, { operation: "update", from: was, to: now });
+  }
+  return reply.code(200).send({ location });
+}
+
+async function auditLocation(
+  request: FastifyRequest,
+  location: StockLocationView,
+  metadata: Prisma.InputJsonObject,
+): Promise<void> {
+  await recordAudit(
+    {
+      actorId: request.adminUser!.id,
+      action: AuditAction.StockLocationWrite,
+      targetType: AuditTargetType.StockLocation,
+      targetId: location.id,
+      organizationId: location.organizationId,
+      metadata: { key: location.key, ...metadata },
+    },
+    request.log,
+  );
 }
 
 /** What each location holds of one unit (#172). */

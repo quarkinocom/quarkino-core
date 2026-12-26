@@ -179,7 +179,7 @@ stateDiagram-v2
 8. The result page cannot tell "apply refused" from "declined" (both `status=failed`), though in one the money was taken (checked).
 9. Starting a payment has no rate limit of its own, but it is refused with 429 once the caller's address trips `commerce.payment_attempt`, which only failed redirect returns count (F-260, `src/routes/payments/me-payments.routes.ts`); each start may still open a gateway session.
 10. After a refusal the payer must start a new payment and upload again. Consider letting the desk send it back instead of failing it.
-11. **Found:** a start the card gateway fails is not mapped to the kit's 502 `payment_gateway.gateway_unavailable`: the card gateway's own error passes through with its own 4xx status where it carries one, and anything else (a network failure) answers 500 (src/services/payments/providers/stripe.provider.ts:64-82; src/plugins/errorHandler.plugin.ts:528-540). ZarinPal answers as the kit does since #338. Either way the attempt stays `PENDING` with no reference.
+11. **Fixed (#341):** a card start that Stripe fails is answered as the other gateways' are: 502 `payment_gateway.gateway_unavailable` where it does not answer or cannot serve, 400 `payment_gateway.gateway_refused` where it refuses, 400 `payment_gateway.gateway_unavailable` for a key that is missing or not accepted (`answered`, src/services/payments/providers/stripe.provider.ts). It was a 500. The attempt stays `PENDING` with no reference, as theirs does. Not alike: Stripe is given no time limit of ours, the others 10 seconds.
 
 ## Operations told here
 

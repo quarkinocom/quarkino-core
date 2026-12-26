@@ -772,7 +772,11 @@ describe("PATCH /admin/report-schedules/{id}/enabled — off records itself, on 
 
     expect(res.statusCode).toBe(200);
     expect(res.json().schedule).toMatchObject({ isEnabled: false });
-    expect(res.json().schedule.disabledReason).toContain("operator");
+    expect(res.json().schedule).toMatchObject({
+      disabledReason: "An operator switched it off.",
+      disabledReasonKey: "transfer.schedule.reason.switched_off",
+      disabledReasonParams: {},
+    });
     expect(typeof res.json().schedule.disabledAt).toBe("string");
     // Off keeps everything: a schedule that simply went quiet is the absence
     // nobody notices, and the history is what answers "what was going out".

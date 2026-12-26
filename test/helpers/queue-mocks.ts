@@ -52,7 +52,7 @@ export function makeQueueMocks() {
     reportRunQueue: { add: vi.fn() },
     transferRunQueue: { add: vi.fn(), upsertJobScheduler: vi.fn() },
     invoiceRenderQueue: { add: vi.fn(), remove: vi.fn(), upsertJobScheduler: vi.fn() },
-    mediaRegenerationQueue: { add: vi.fn() },
+    mediaRegenerationQueue: { add: vi.fn(), getJobs: vi.fn().mockResolvedValue([]) },
     contentTranslationQueue: { add: vi.fn() },
     notificationReminderQueue: { add: vi.fn() },
     contentEngagementQueue: { add: vi.fn() },

@@ -1,11 +1,11 @@
 meta {
-  name: Move a unit's stock from one location to another
+  name: Add a stock location
   type: http
-  seq: 23
+  seq: 19
 }
 
 post {
-  url: {{baseUrl}}/admin/inventory/transfers
+  url: {{baseUrl}}/admin/inventory/locations
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/inventory/transfers
+  POST /admin/inventory/locations
   Tier: authenticated-write · Auth: admin
 }

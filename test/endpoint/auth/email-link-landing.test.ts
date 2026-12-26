@@ -102,6 +102,42 @@ describe("GET /auth/verify-email/{token} — EL1 — an operator", () => {
   });
 });
 
+describe("GET /auth/verify-email/{token} — #341 — what a guest left under the new address", () => {
+  const aDeliveryTo = (recipient: string) =>
+    prisma.notificationDelivery.create({
+      data: {
+        eventKey: "order.placed",
+        channelType: "SMTP",
+        audience: "USER",
+        recipient,
+        recipientKind: "ANONYMOUS",
+      },
+    });
+
+  it("🔴 is the account's once the change link proves it, and not before", async () => {
+    const { token, user } = await changing("CUSTOMER");
+    const theirs = await aDeliveryTo(user.pendingEmail!);
+    const another = await aDeliveryTo("somebody@example.test");
+    const ownerOf = async (id: string) =>
+      (await prisma.notificationDelivery.findUniqueOrThrow({ where: { id } })).userId;
+    expect(await ownerOf(theirs.id)).toBeNull();
+
+    await follow(token);
+
+    expect(await ownerOf(theirs.id)).toBe(user.id);
+    expect(await ownerOf(another.id)).toBeNull();
+  });
+
+  it("stays a guest's when the link has lapsed", async () => {
+    const { token, user } = await changing("CUSTOMER", -hour);
+    const { id } = await aDeliveryTo(user.pendingEmail!);
+    await follow(token);
+    expect(
+      (await prisma.notificationDelivery.findUniqueOrThrow({ where: { id } })).userId,
+    ).toBeNull();
+  });
+});
+
 describe("GET /auth/verify-email/{token} — EL2 — a customer", () => {
   it("🔴 lands on the storefront of the organisation they belong to", async () => {
     // The setting has to be in the registry for an organisation to override it.

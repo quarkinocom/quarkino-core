@@ -5,6 +5,13 @@ export const faForm: Readonly<Record<string, string>> = {
   "newsletter.instance_only":
     "مشترکان خبرنامه متعلق به کل سامانه‌اند. برای دیدن آن‌ها در سازمان اصلی سامانه فعالیت کنید.",
   "newsletter.subscriber_not_found": "مشترک پیدا نشد.",
+  "form.ack.thanks": "سپاسگزاریم؛ درخواست شما دریافت شد.",
+  "form.ack.greeting": "سپاسگزاریم",
+  "form.ack.greeting_named": "{name} گرامی، سپاسگزاریم",
+  "form.ack.subject": "درخواست شما را دریافت کردیم",
+  "form.ack.body":
+    "درخواست «{form}» شما را دریافت کردیم. یکی از کارشناسان ما آن را بررسی می‌کند و به‌زودی پاسخ می‌دهد.",
+  "form.ack.no_name": "کاربر گرامی",
   "form.form_not_found": "فرم پیدا نشد.",
   "form.uploaded_file_not_found": "فایل بارگذاری‌شده پیدا نشد. لطفاً دوباره بارگذاری کنید.",
   "form.this_form_has_no_such_file": "این فرم چنین فیلد فایلی ندارد.",

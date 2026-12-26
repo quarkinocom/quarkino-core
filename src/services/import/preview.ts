@@ -373,6 +373,8 @@ const WITHOUT_LAST_RUN = {
   importResult: Prisma.DbNull,
   errorKey: null,
   errorDetail: null,
+  // A stop asked of that run is not asked of the next one (#274).
+  cancelRequestedAt: null,
   rowErrorsTruncated: false,
   rowErrors: { deleteMany: {} },
 } satisfies Prisma.TransferJobUpdateInput;

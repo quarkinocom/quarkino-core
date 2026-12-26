@@ -5,6 +5,13 @@ export const enForm: Readonly<Record<string, string>> = {
   "newsletter.instance_only":
     "Newsletter subscribers are the whole instance's. Act in the instance's own organisation to read them.",
   "newsletter.subscriber_not_found": "Subscriber not found.",
+  "form.ack.thanks": "Thank you — your request has been received.",
+  "form.ack.greeting": "Thank you",
+  "form.ack.greeting_named": "Thank you, {name}",
+  "form.ack.subject": "We've received your request",
+  "form.ack.body":
+    'We\'ve received your "{form}" request. One of our specialists will review it and get back to you shortly.',
+  "form.ack.no_name": "there",
   "form.form_not_found": "Form not found.",
   "form.uploaded_file_not_found": "The uploaded file was not found. Please upload it again.",
   "form.this_form_has_no_such_file": "This form has no such file field.",
