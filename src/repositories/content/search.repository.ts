@@ -42,7 +42,7 @@ function entryWhere(
   locale: string,
   tsquery: string,
   typeKeys: string[] | null,
-  entitlementClause: Prisma.Sql,
+  readable: Prisma.Sql,
   storefront: string | null,
 ): Prisma.Sql {
   const clauses: Prisma.Sql[] = [
@@ -61,7 +61,7 @@ function entryWhere(
     // the read path's filtering. The clause is passed in and ANDed
     // unconditionally, on the `sqlFor` line above's reasoning — a caller who
     // has to decide whether to include it is a caller who can forget to.
-    entitlementClause,
+    readable,
   ];
   if (typeKeys && typeKeys.length > 0) {
     clauses.push(Prisma.sql`ct.key IN (${Prisma.join(typeKeys)})`);
@@ -100,8 +100,8 @@ export async function searchEntriesAndTerms(params: {
   typeKeys: string[] | null;
   skip: number;
   take: number;
-  /** The reader's entitlement narrowing (M48 T48.2b AC2). */
-  entitlementSql: Prisma.Sql;
+  /** What this reader may open, over `e`: the entitlement (M48 T48.2b AC2) and the dates (#336). */
+  readable: Prisma.Sql;
   /** The storefront's organisation, or null for the whole instance (#1106). */
   storefront: string | null;
   /**
@@ -113,7 +113,7 @@ export async function searchEntriesAndTerms(params: {
   const { tsquery, locale, typeKeys, skip, take } = params;
   const entryQ = tsQuerySql(locale, tsquery);
   const termQ = termTsQuerySql(tsquery);
-  const ew = entryWhere(locale, tsquery, typeKeys, params.entitlementSql, params.storefront);
+  const ew = entryWhere(locale, tsquery, typeKeys, params.readable, params.storefront);
   const tw = termWhere(tsquery);
 
   // Entry snippet doc: title + the values of data the public may read + seo meta

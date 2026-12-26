@@ -573,6 +573,13 @@ describe("the lists", () => {
     ].join("\n");
     expect(unexplained(diff)).toEqual(['-- DropIndex\nDROP INDEX "assets_storage_target_idx"']);
     expect(unexplained("")).toEqual([]);
+    // Prisma writes one table's columns as one statement; a third column in it is not excused.
+    const both =
+      'ALTER TABLE "entries" ALTER COLUMN "requires_entitlement" DROP DEFAULT,\n' +
+      'ALTER COLUMN "early_access_until" DROP DEFAULT';
+    expect(unexplained(`${both};`)).toEqual([]);
+    const more = `${both},\nALTER COLUMN "title" DROP DEFAULT`;
+    expect(unexplained(`${more};`)).toEqual([more]);
   });
 
   describe("a project's declared keys (#1455)", () => {

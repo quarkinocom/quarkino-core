@@ -1446,7 +1446,10 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "entry.repository.ts → findBreadcrumbNode":
     "the public breadcrumb trail; each parent then passes `entryReaderCheck`, which applies the " +
     "reader's storefront (F-653).",
-  "entry.repository.ts → findSisters": "the public locale switcher.",
+  "entry.repository.ts → findSisters":
+    "addressed by `translation_group_id`, which never spans organisations, by the i18n back office: " +
+    "each caller resolved one entry of the group through its own scoped read first. The public " +
+    "locale switcher asks `findReadableSisters`, with the reader's gate (#336).",
   "entry.repository.ts → findSisterInLocale":
     "addressed by `translation_group_id` and a locale, not by an organisation. A sisterhood group " +
     "is one entry's translations and never spans organisations, so the group id is the narrower " +
@@ -2186,7 +2189,6 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/content/entry-restore.service.ts",
   ],
   "entry.repository.ts → findSisters": [
-    "src/services/content/content-read.service.ts",
     "src/services/content/entry-admin.service.ts",
     "src/services/content/entry-coverage.service.ts",
     "src/services/content/entry-translation.service.ts",

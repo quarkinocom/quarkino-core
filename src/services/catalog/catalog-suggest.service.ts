@@ -2,6 +2,7 @@ import {
   suggestEntriesByTitle,
   type SuggestedEntry,
 } from "../../repositories/catalog/product-query.repository.js";
+import { GUEST_GATE } from "../../modules/content/public/readers.js";
 import { suggestedProductCards } from "./catalog-read.service.js";
 import type { ProductCard } from "./catalog-view.js";
 
@@ -49,8 +50,8 @@ export async function suggestCatalog(
     locale,
   );
   const [collections, brands] = await Promise.all([
-    suggestEntriesByTitle("collection", query, limit, storefront),
-    suggestEntriesByTitle("brand", query, limit, storefront),
+    suggestEntriesByTitle("collection", query, limit, storefront, GUEST_GATE.sql("entries")),
+    suggestEntriesByTitle("brand", query, limit, storefront, GUEST_GATE.sql("entries")),
   ]);
   return { collections, brands, products };
 }

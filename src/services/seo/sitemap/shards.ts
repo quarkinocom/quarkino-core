@@ -91,6 +91,15 @@ export function requestSitemapRegeneration(): void {
   debounceTimer.unref();
 }
 
+/** When the stored documents were last built, or null for an empty store. */
+export async function sitemapBuiltAt(): Promise<Date | null> {
+  const oldest = await prisma.sitemapShard.findFirst({
+    orderBy: { builtAt: "asc" },
+    select: { builtAt: true },
+  });
+  return oldest?.builtAt ?? null;
+}
+
 /** Run the pending rebuild now rather than at the end of the window. */
 export async function flushSitemapRegeneration(): Promise<void> {
   if (debounceTimer) {

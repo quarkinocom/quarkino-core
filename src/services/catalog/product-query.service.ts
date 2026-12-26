@@ -1,5 +1,3 @@
-import { resolveEntitlements } from "../membership/entitlement.service.js";
-import { entitlementSql } from "../membership/content-gate.js";
 import {
   attributeDimension,
   countProducts,
@@ -103,7 +101,8 @@ export async function searchProducts(
   input: ProductSearchInput,
   /**
    * Who is browsing (M48 T48.2b). A restricted product is ABSENT from the
-   * catalogue rather than shown and refused at the door.
+   * catalogue rather than shown and refused at the door, one outside its dates or
+   * bought into at another shop included (#336).
    */
   userId: string | null = null,
   /** The storefront's organisation, or null for the whole instance (#1106). */
@@ -133,7 +132,7 @@ export async function searchProducts(
       });
     }
   }
-  const entitlements = await resolveEntitlements(userId);
+  const reader = await entryReaderGate(userId);
   const filters = pickFilters(input);
   const { rows, total } = await queryProducts({
     ...(ids ? { ids } : {}),
@@ -141,7 +140,7 @@ export async function searchProducts(
     // Read only when an attribute is asked for: the plain listing is the
     // storefront's busiest request, and without one there is nothing to check.
     ...(filters.attribute !== undefined ? await catalogFacetKeys() : {}),
-    entitlementSql: entitlementSql(entitlements),
+    readable: reader.sql("entries"),
     storefront,
     sort: normalizeSort(input.sort),
     ...(input.inStockFirst === true ? { inStockFirst: true } : {}),
@@ -199,7 +198,6 @@ export async function getProductFacets(
   // products would tell an anonymous visitor how many members-only pieces
   // exist and under which brand — the listing being empty is not the whole
   // disclosure.
-  const entitlements = await resolveEntitlements(userId);
   const reader = await entryReaderGate(userId);
   const filters = pickFilters(input);
   const mode: FacetMode = input.facetMode === "disjunctive" ? "disjunctive" : "default";
@@ -210,7 +208,7 @@ export async function getProductFacets(
   // depend on the mode, so the mode is too.
   return cachedFacets(
     { filters, entitlements: [...reader.fingerprint].sort(), storefront, locale, mode },
-    () => computeFacets(filters, entitlementSql(entitlements), reader, storefront, locale, mode),
+    () => computeFacets(filters, reader, storefront, locale, mode),
   );
 }
 
@@ -224,8 +222,7 @@ function attributesBesides(attribute: ProductQueryFilters["attribute"], key: str
 
 async function computeFacets(
   filters: ReturnType<typeof pickFilters>,
-  gate: ReturnType<typeof entitlementSql>,
-  /** Who may be told the names of the brands and collections counted (#336). */
+  /** Who is counting, and may be told the names of the brands and collections counted (#336). */
   reader: EntryReaderGate,
   storefront: string | null,
   locale: string | null,
@@ -233,7 +230,7 @@ async function computeFacets(
 ): Promise<ProductFacets> {
   const fields = await catalogFacetFields(locale ?? undefined);
   const keys = fields.map((field) => field.key);
-  const narrowing = { ...facetKeysOf(fields), entitlementSql: gate, storefront };
+  const narrowing = { ...facetKeysOf(fields), readable: reader.sql("entries"), storefront };
   const all = { ...filters, ...narrowing };
   const [raw, collectionBuckets, total] = await Promise.all([
     facetProducts(all, keys),

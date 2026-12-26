@@ -266,7 +266,13 @@ describe("content.search.provider", () => {
     const res = await searchFor(WITH.app, "hello");
     expect(res.json().results.map((hit: { slug: string }) => hit.slug)).toEqual(["from-the-probe"]);
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatchObject({ text: "hello", entitlementKeys: [], storefront: null });
+    expect(asked[0]).toMatchObject({ text: "hello", storefront: null });
+    // The reader, whole: their keys alone would not say which shop sold them (#336).
+    const { reader } = asked[0]!;
+    const entry = (data: object) => ({ organizationId: "org_root", data });
+    expect(reader.allows(entry({}))).toBe(true);
+    expect(reader.allows(entry({ requires_entitlement: "content.read" }))).toBe(false);
+    expect(reader.allows(entry({ early_access_until: "2099-01-01" }))).toBe(false);
   });
 
   it("falls back to the built-in engine, with a logged warning, where its module is off (AC2)", async () => {

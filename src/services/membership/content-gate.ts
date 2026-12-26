@@ -318,7 +318,7 @@ export const GATED_READ_PATHS = [
     // the list query restricts in SQL, the single-record read re-checks the row
     // it already has, and the field gate hides parts of a row the reader may
     // otherwise see.
-    applies: ["entitlementWhere(", "isVisible(", "hiddenFieldKeys("],
+    applies: ["readable: gate.sql(", "isVisible(", "hiddenFieldKeys("],
   },
   {
     key: "content.page",
@@ -385,23 +385,21 @@ export const GATED_READ_PATHS = [
   {
     key: "catalog.product",
     file: "src/services/catalog/product-query.service.ts",
-    applies: ["entitlementSql("],
+    applies: ["reader.sql("],
   },
   // The two that leak, because they are built from a DIFFERENT query than the
   // read path and so do not inherit its filtering by accident.
   {
     key: "search",
     file: "src/services/search/search.service.ts",
-    applies: ["entitlementSql("],
+    applies: ["reader.sql("],
   },
   {
     key: "seo.sitemap",
     file: "src/services/seo/sitemap/contributors.ts",
     // The sitemap has no reader — there is nobody whose entitlements could be
-    // resolved — so the only question it can ask is whether the entry declares
-    // one at all. This is why the shared list carried `resolveEntitlements(`
-    // in the first place, and naming the real token here is what let it go.
-    applies: ["requiredEntitlement("],
+    // resolved — so it asks for somebody who holds nothing.
+    applies: ["isVisible("],
   },
   // A third built from its own query, for the same reason (M52 T52.6): a
   // curated rail names entries directly, so it reaches them without going
@@ -409,12 +407,12 @@ export const GATED_READ_PATHS = [
   {
     key: "content.collection",
     file: "src/services/content/collection-read.service.ts",
-    applies: ["entitlementSql("],
+    applies: ['.sql("ren")'],
   },
 ] as const;
 
 /**
- * The same rule as a QUERY fragment, for the list read paths.
+ * The entitlement half of the rule as a QUERY fragment, for {@link readableEntrySql}.
  *
  * ## Why this exists as well as {@link isVisible}
  *
@@ -444,18 +442,13 @@ export const GATED_READ_PATHS = [
  * entry saved. What was expensive was extracting a jsonb value per row, and
  * that is what the column removes.
  *
- * The early-access window and D48.2's grace boundary are deliberately NOT here:
- * both are date comparisons that would need the request's `at` and the reader's
- * expiry inside the SQL, and both narrow further rather than wider. The list
- * paths apply {@link isVisible} to the page they fetched for those two, which
- * is safe precisely because it can only REMOVE rows the query already allowed —
- * never add one.
+ * The early-access window and D48.2's grace boundary are {@link readableEntrySql}'s,
+ * which every list asks (#336). They used to be left to the caller, on the page it
+ * had fetched: search, the catalogue and the collections did not apply them at
+ * all, and the public list applied them after the cut, so its total named rows no
+ * page showed.
  */
-export function entitlementSql(
-  entitlements: ResolvedEntitlements,
-  /** The column, qualified where the query joins more than one table. */
-  column = Prisma.raw(`"requires_entitlement"`),
-): Prisma.Sql {
+function entitlementSql(entitlements: ResolvedEntitlements, column: Prisma.Sql): Prisma.Sql {
   const held = [...entitlements.keys];
   if (held.length === 0) {
     return Prisma.sql`(${column} IS NULL)`;
@@ -464,40 +457,18 @@ export function entitlementSql(
 }
 
 /**
- * The Prisma `where` form, for the ORM list paths.
+ * Whether an early-access window has opened by `at`, over the column Postgres
+ * derives from the document (`early_access_until`: the text trimmed, null when it
+ * is none): {@link earlyAccessUntil} and the comparison after it, as SQL.
  *
- * The same predicate as {@link entitlementSql}, on the same column, so the two
- * dialects cannot mean different things.
- *
- * 🔴 They did (#1140). This read the JSON directly — `path equals DbNull`,
- * which Prisma emits as `(data #> ARRAY['requires_entitlement'])::jsonb IS
- * NULL`. That says "the key is absent" and calls an explicit
- * `"requires_entitlement": null` GATED, while the raw form's `->>` calls the
- * same row PUBLIC. Two answers to "may this reader see this row", decided by
- * which branch of one list read the request happened to take.
+ * Nearly every row has no window, and the first test answers it. The text is
+ * free, and what is no date is no window there, so `pg_input_is_valid` comes
+ * first, inside a CASE: a bad value must not fail the whole list. A year or a
+ * year and a month are dates to JavaScript and not to Postgres, and a text with
+ * no offset is read as UTC.
  */
-export function entitlementWhere(entitlements: ResolvedEntitlements): {
-  OR: Prisma.EntryWhereInput[];
-} {
-  const absent: Prisma.EntryWhereInput = { requiresEntitlement: null };
-  const held = [...entitlements.keys].map((key): Prisma.EntryWhereInput => ({
-    requiresEntitlement: key,
-  }));
-  return { OR: [absent, ...held] };
-}
-
-/**
- * Whether an early-access window has opened by `at`, over the declaration's
- * JSON value: {@link earlyAccessUntil} and the comparison after it, as SQL.
- *
- * The value is free, and what is no text or no date is no window there, so
- * `pg_input_is_valid` comes first, inside a CASE: a bad value must not fail the
- * whole list. A year or a year and a month are dates to JavaScript and not to
- * Postgres, and a text with no offset is read as UTC. `OFFSET 0` keeps the
- * document's text read once per row, since the CASE names it several times.
- */
-function windowOpenedSql(raw: Prisma.Sql, at: Date): Prisma.Sql {
-  return Prisma.sql`COALESCE((
+function windowOpenedSql(column: Prisma.Sql, at: Date): Prisma.Sql {
+  return Prisma.sql`(${column} IS NULL OR (
     SELECT CASE
       WHEN NOT pg_input_is_valid(w.t, 'timestamptz') THEN TRUE
       WHEN w.t ~ '[Tt ][0-9:.]+ *([Zz]|[+-][0-9]{2}(:?[0-9]{2})?)$'
@@ -505,26 +476,29 @@ function windowOpenedSql(raw: Prisma.Sql, at: Date): Prisma.Sql {
       ELSE w.t::timestamp AT TIME ZONE 'UTC' <= ${at.toISOString()}::timestamptz END
     FROM (
       SELECT CASE
-        WHEN r.t ~ '^[0-9]{4}$' THEN r.t || '-01-01'
-        WHEN r.t ~ '^[0-9]{4}-[0-9]{2}$' THEN r.t || '-01'
-        ELSE r.t END AS t
-      FROM (
-        SELECT CASE WHEN jsonb_typeof(d.v) = 'string' THEN btrim(d.v #>> '{}') END AS t
-        FROM (SELECT ${raw} AS v OFFSET 0) d
-      ) r
-      WHERE r.t <> ''
+        WHEN ${column} ~ '^[0-9]{4}$' THEN ${column} || '-01-01'
+        WHEN ${column} ~ '^[0-9]{4}-[0-9]{2}$' THEN ${column} || '-01'
+        ELSE ${column} END AS t
       OFFSET 0
     ) w
-  ), TRUE)`;
+  ))`;
+}
+
+/**
+ * The windows that opened after `since` and by `at`, over an `entries` row: what
+ * a document built for everybody at `since` left out and must now name.
+ */
+export function windowOpenedBetweenSql(alias: string, since: Date, at: Date): Prisma.Sql {
+  const column = Prisma.raw(`"${alias}"."early_access_until"`);
+  return Prisma.sql`(${column} IS NOT NULL AND ${windowOpenedSql(column, at)} AND NOT ${windowOpenedSql(column, since)})`;
 }
 
 /**
  * {@link isVisible}, whole, as SQL over an `entries` row (#336, #265).
  *
- * {@link entitlementSql} asks one of its three questions and leaves the two that
- * need dates to the caller, on the page it fetched. A list that counts cannot
- * do that: the total counts rows the page then drops, and a page comes back
- * short. This asks all three in the query:
+ * A list that counts cannot leave a question to the page it fetched: the total
+ * counts rows the page then drops, and a page comes back short. So it asks all
+ * three in the query:
  *
  *   1. the entry requires nothing, or an entitlement the reader holds;
  *   2. its early-access window has opened, or the reader holds `content.early_access`;
@@ -546,10 +520,7 @@ export function readableEntrySql(
 ): Prisma.Sql {
   const column = (name: string) => Prisma.raw(`"${alias}"."${name}"`);
   const requires = column("requires_entitlement");
-  const opened = windowOpenedSql(
-    Prisma.sql`(${column("data")} -> ${ENTRY_EARLY_ACCESS_FIELD}::text)`,
-    at,
-  );
+  const opened = windowOpenedSql(column("early_access_until"), at);
 
   const forAnybody = Prisma.sql`(${requires} IS NULL AND ${opened})`;
   const ways = [...held].map(([organizationId, entitlements]) => {

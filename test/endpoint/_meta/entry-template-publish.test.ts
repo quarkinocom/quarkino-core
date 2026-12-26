@@ -78,7 +78,6 @@ const CLASSIFIED: Record<string, "write" | "read"> = {
   "form.repository.ts → findFormBySlug": "read",
   "form.repository.ts → findFormBySlugForOrg": "read",
   "entry.repository.ts → publishEntry": "write",
-  "entry.repository.ts → findSisters": "read",
   "entry.repository.ts → findSisterInLocale": "read",
   "entry.repository.ts → findEntryByUrlEncode": "read",
   "entry.repository.ts → findEntryBySlug": "read",
@@ -99,7 +98,6 @@ const CLASSIFIED: Record<string, "write" | "read"> = {
   "registry.ts → routableTypesWithoutContributor": "read",
   "order-desk-lookup.service.ts → lookupPieces": "read",
   "contributors.ts → urls": "read",
-  "content-read.service.ts → listPublishedEntries": "read",
   // M62b T62.7: the first-run tour's spine. `status: "PUBLISHED"` is a FILTER
   // passed to `listEntries` — the tour shows a step once its entry is published,
   // and nothing here writes a status.

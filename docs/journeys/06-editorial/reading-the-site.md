@@ -59,20 +59,20 @@ and they lead a search as well.
 
 **If, and else.**
 
-| What is different                                    | The answer                                              | What the person sees                           | What they can do                                   |
-| ---------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
-| No entries                                           | 200, empty                                              | "Nothing here yet"                             |                                                    |
-| Unknown type                                         | 404 `content.not_found`                                 | Page not found                                 |                                                    |
-| `q` with `sort`                                      | 400 `content.sort_with_search`                          | The sort menu must be disabled while searching | Drop one                                           |
-| `q` without `locale`                                 | 200, searched in the instance's default language        | No results for entries in another language     | The page must send `locale`                        |
-| `q` names a word only in a restricted field          | 200, the entry is not found                             | Nothing, for every reader                      | —                                                  |
-| No `q`, no `locale`                                  | 200, entries of **all** locales mixed                   | The same article twice, in two languages       | Send `locale`                                      |
-| `locale` sent                                        | 200, that language only, rows and `total` (F-394)       | One language                                   |                                                    |
-| A term that does not exist, `and`                    | 200, empty                                              | Nothing                                        | Remove it                                          |
-| A term that does not exist, `or`                     | 200, the term is ignored; all unknown gives empty       | A wider list than chosen                       |                                                    |
-| A filter that is unknown or not for this surface     | 400                                                     | A bug in the page                              |                                                    |
-| Entries that became invisible by date (early access) | 200, removed after the query; `total` still counts them | A page with 18 of 20, or an empty last page    | Tell "end of list" by `total`, not by a short page |
-| Signed out in the middle                             | 200 as a guest                                          | Member-only entries vanish from page 2         | Sign in                                            |
+| What is different                                                                   | The answer                                               | What the person sees                           | What they can do                      |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- | ------------------------------------- |
+| No entries                                                                          | 200, empty                                               | "Nothing here yet"                             |                                       |
+| Unknown type                                                                        | 404 `content.not_found`                                  | Page not found                                 |                                       |
+| `q` with `sort`                                                                     | 400 `content.sort_with_search`                           | The sort menu must be disabled while searching | Drop one                              |
+| `q` without `locale`                                                                | 200, searched in the instance's default language         | No results for entries in another language     | The page must send `locale`           |
+| `q` names a word only in a restricted field                                         | 200, the entry is not found                              | Nothing, for every reader                      | —                                     |
+| No `q`, no `locale`                                                                 | 200, entries of **all** locales mixed                    | The same article twice, in two languages       | Send `locale`                         |
+| `locale` sent                                                                       | 200, that language only, rows and `total` (F-394)        | One language                                   |                                       |
+| A term that does not exist, `and`                                                   | 200, empty                                               | Nothing                                        | Remove it                             |
+| A term that does not exist, `or`                                                    | 200, the term is ignored; all unknown gives empty        | A wider list than chosen                       |                                       |
+| A filter that is unknown or not for this surface                                    | 400                                                      | A bug in the page                              |                                       |
+| Entries outside their dates for this reader (early access, a lapsed member's grace) | 200 without them, and `total` does not count them (#336) | A page is full while there are entries for it  | A reader with early access finds them |
+| Signed out in the middle                                                            | 200 as a guest                                           | Member-only entries vanish from page 2         | Sign in                               |
 
 **What else changes.** Nothing. A list counts no views.
 
@@ -270,7 +270,9 @@ that case's next save (`15-data-support`). **Can it be taken back.** Not a write
    (`listPublishedReferrers` in src/repositories/content/entry-reference.repository.ts, by the reader's
    gate `entryReaderGate`). An entry gated with the manner `teaser` is not listed either, as in no public
    list: its teaser is for whoever has its address. A reference field, a term's page and the related list
-   pass the same gate.
+   pass the same gate, and since then so do the type's own list with its `total`, the search, the
+   catalogue's grid, facets and suggestions, a shelf, the sitemap, and the other languages a page or its
+   404 names (`availableLocales`): a sister the reader may not open is not offered.
 8. **Fixed (F-397):** `getPublishedEntryByUrl` gives the teaser, as the slug read does, for an entry
    gated with the manner `teaser` (src/services/content/content-read.service.ts).
 9. **Fixed (F-617):** docs/endpoints/scenarios/content/GET_content_typeKey_slug_case-form.md S3 says a
@@ -279,7 +281,9 @@ that case's next save (`15-data-support`). **Can it be taken back.** Not a write
     [src/services/content/revalidation.service.ts]; a storefront with such addresses must use the tags.
 11. To decide: unknown terms are ignored under `or`. A shared link with a misspelt category shows more
     than was asked.
-12. To decide: `total` includes entries that are dropped by date after the query.
+12. **Fixed (#336):** `total` counted entries dropped by date after the query. The dates are in the query
+    now (`readableEntrySql` in src/services/membership/content-gate.ts), and each entry is judged by what
+    the reader holds from its own organisation.
 
 ## Operations told here
 

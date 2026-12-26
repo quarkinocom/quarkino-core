@@ -21,14 +21,24 @@ export interface CannotExpressEntry {
   reason: string;
 }
 
+/** Prisma puts every column of one table in one statement, so the two generated ones share a pattern. */
+const ENTRIES_GENERATED =
+  /^(?:--[^\n]*\n)*ALTER TABLE "entries" ALTER COLUMN "(?:requires_entitlement|early_access_until)" DROP DEFAULT(?:,\s*ALTER COLUMN "(?:requires_entitlement|early_access_until)" DROP DEFAULT)?$/;
+
 export const CANNOT_EXPRESS: readonly CannotExpressEntry[] = [
   {
     object: "entries.requires_entitlement",
-    statement:
-      /^(?:--[^\n]*\n)*ALTER TABLE "entries" ALTER COLUMN "requires_entitlement" DROP DEFAULT$/,
+    statement: ENTRIES_GENERATED,
     reason:
       "a generated column, `GENERATED ALWAYS AS (data ->> 'requires_entitlement') STORED`, in " +
       "the baseline's raw section. Prisma has no syntax for one, reads its expression as a default, and would " +
       "drop it; the schema declares the field only so the client can filter on it",
+  },
+  {
+    object: "entries.early_access_until",
+    statement: ENTRIES_GENERATED,
+    reason:
+      "a generated column (#336), for the same reason: the early-access window as the document writes it, " +
+      "which every public list asks for",
   },
 ];

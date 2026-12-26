@@ -17,6 +17,7 @@ import { applyValueFilters, hasValueFilters } from "../../services/value-filters
 import { mirrorEntryPathChange } from "../../services/seo/entry-redirect.service.js";
 import { bustRedirects } from "../../lib/cache/redirect-cache.js";
 import { mintShortLinkForEntry } from "../../services/seo/short-link.service.js";
+import { windowOpenedBetweenSql } from "../../services/membership/content-gate.js";
 import { requestSitemapRegeneration } from "../../services/seo/sitemap/shards.js";
 import {
   ENTRY_AFTER_SAVE,
@@ -208,15 +209,11 @@ export async function countGroupsWithoutLocale(
   return { groups: Number(row?.groups ?? 0), without: Number(row?.without ?? 0) };
 }
 
-export function findSisters(
-  translationGroupId: string,
-  opts: { publishedOnly?: boolean } = {},
-): Promise<SisterRow[]> {
+export function findSisters(translationGroupId: string): Promise<SisterRow[]> {
   return prisma.entry.findMany({
     where: {
       translationGroupId,
       deletedAt: null,
-      ...(opts.publishedOnly ? { status: "PUBLISHED", ...PUBLIC_VISIBILITY } : {}),
     },
     select: {
       id: true,
@@ -231,6 +228,38 @@ export function findSisters(
     },
     orderBy: { locale: "asc" },
   });
+}
+
+/**
+ * The published sisters a reader may open, by language: what a language switcher
+ * names. `readable` is the reader's gate over `e`, as in
+ * {@link findPublishedEntrySummaries}: a sister behind a membership, or waiting for
+ * its window, is not offered (#336).
+ */
+export function findReadableSisters(
+  translationGroupId: string,
+  readable: Prisma.Sql,
+): Promise<{ locale: string; slug: string; urlEncode: string }[]> {
+  return prisma.$queryRaw(Prisma.sql`
+    SELECT e.locale, e.slug, e.url_encode AS "urlEncode"
+    FROM entries e
+    WHERE e.translation_group_id = ${translationGroupId}
+      AND e.deleted_at IS NULL AND e.status = 'PUBLISHED' AND e.is_template = false
+      AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw('e."visible_to_role_ids"'))}
+      AND ${readable}
+    ORDER BY e.locale ASC, e.id ASC
+  `);
+}
+
+/** Whether a published entry's early-access window opened after `since` and by `now` (#336). */
+export async function earlyAccessOpenedBetween(since: Date, now: Date): Promise<boolean> {
+  const rows = await prisma.$queryRaw<unknown[]>(Prisma.sql`
+    SELECT 1 FROM entries e
+    WHERE e.status = 'PUBLISHED' AND e.deleted_at IS NULL
+      AND ${windowOpenedBetweenSql("e", since, now)}
+    LIMIT 1
+  `);
+  return rows.length > 0;
 }
 
 /** The sister in a specific locale within a group (or null). */
@@ -597,18 +626,6 @@ export interface ListEntriesParams {
    * in both forms, for the same reason the scope pair exists.
    */
   viewer?: Viewer;
-  /**
-   * The reader's entitlement narrowing (M48 T48.2b) — BOTH forms, for exactly
-   * the reason `scope` above takes both.
-   *
-   * `entitlements` is the Prisma fragment and `entitlementSql` the raw one. The
-   * `?q=` branch below is raw SQL and cannot take a Prisma fragment, and a
-   * caller who supplied only the first would have a gate that silently stopped
-   * applying the moment somebody typed into the search box — which is precisely
-   * the defect T33.3a shipped and this pair exists to make impossible.
-   */
-  entitlements?: Prisma.EntryWhereInput;
-  entitlementSql?: Prisma.Sql;
 }
 
 export interface ListEntriesResult {
@@ -648,10 +665,6 @@ export async function listEntries(params: ListEntriesParams = {}): Promise<ListE
     ...(params.status ? { status: params.status } : {}),
     ...(params.scope?.where ?? {}),
     ...(params.viewer ? whereFor(params.viewer) : {}),
-    // 🔒 M48 T48.2b — in the QUERY, beside the role restriction and for the
-    // same reason: filtering after fetching passes a naive list test and leaks
-    // through the `total`, the `skip`/`take` and every aggregate.
-    ...(params.entitlements ?? {}),
   };
 
   const [items, total] = await prisma.$transaction([
@@ -828,11 +841,6 @@ async function searchEntries(
   // deciding whether to include them is how the fragment came to be dropped.
   if (params.scope) clauses.push(params.scope.sql);
   if (params.viewer) clauses.push(sqlFor(params.viewer));
-  // 🔒 M48 T48.2b, in the same unconditional shape and for the same reason.
-  // Search is one of the two surfaces the breakdown names as where gated
-  // content leaks, precisely because it is built from a DIFFERENT query than
-  // the read path and inherits none of its filtering by accident.
-  if (params.entitlementSql) clauses.push(params.entitlementSql);
   const where = Prisma.join(clauses, " AND ");
 
   const rows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`

@@ -11,7 +11,7 @@ import {
   findPublishedEntrySummaries,
   findPublishedGroupIdBySlug,
   findPublishedGroupIdByUrlEncode,
-  findSisters,
+  findReadableSisters,
   listEntries,
   type EntryWithComposition,
   type PublicEntrySummary,
@@ -54,8 +54,6 @@ import {
 } from "../membership/entitlement.service.js";
 import {
   entitlementFingerprint,
-  entitlementSql,
-  entitlementWhere,
   gateMode,
   blockDeclaration,
   hiddenFieldKeys,
@@ -545,8 +543,12 @@ async function engagementFor(
  * The locales an entry's content is published in — the storefront language
  * switcher + the honest 404 payload (D2/D6). One indexed query on the group.
  */
-async function resolveAvailableLocales(translationGroupId: string): Promise<PublicLocaleRef[]> {
-  const sisters = await findSisters(translationGroupId, { publishedOnly: true });
+async function resolveAvailableLocales(
+  translationGroupId: string,
+  /** Only what this reader may open: a gated sister's slug is not named (#336). */
+  gate: EntryReaderGate,
+): Promise<PublicLocaleRef[]> {
+  const sisters = await findReadableSisters(translationGroupId, gate.sql("e"));
   return sisters.map((s) => ({
     locale: s.locale,
     slug: s.slug,
@@ -574,8 +576,10 @@ function assertInStorefront(entry: { organizationId: string }, storefront: strin
   }
 }
 
-async function notFoundInLocale(groupId: string | null): Promise<never> {
-  const availableLocales = groupId ? await resolveAvailableLocales(groupId) : [];
+async function notFoundInLocale(groupId: string | null, userId: string | null): Promise<never> {
+  const availableLocales = groupId
+    ? await resolveAvailableLocales(groupId, await entryReaderGate(userId))
+    : [];
   if (availableLocales.length > 0) {
     throw new AppError(
       404,
@@ -691,7 +695,7 @@ export async function getPublishedEntry(
   const entry = await findEntryBySlug(type.id, slug, locale, { publishedOnly: true });
   if (!entry) {
     // D2: never serve another locale — 404 with the availability list instead.
-    return notFoundInLocale(await findPublishedGroupIdBySlug(type.id, slug, storefront));
+    return notFoundInLocale(await findPublishedGroupIdBySlug(type.id, slug, storefront), userId);
   }
   assertInStorefront(entry, storefront);
   // 🔒 M48 T48.2b/T48.2c. A refused reader gets a TEASER when the entry asks
@@ -714,7 +718,7 @@ export async function getPublishedEntry(
     await getSeoDefaults(),
     webUrl,
     terms.get(entry.id) ?? [],
-    await resolveAvailableLocales(entry.translationGroupId),
+    await resolveAvailableLocales(entry.translationGroupId, gate),
     { withPrice: true, currency, userId, badgeLocale },
     await engagementFor(entry, shared ? null : userId),
     entitlements,
@@ -747,7 +751,10 @@ export async function getPublishedEntryByUrl(
   }
   const entry = await findEntryByUrlEncode(type.id, urlEncode, locale, { publishedOnly: true });
   if (!entry) {
-    return notFoundInLocale(await findPublishedGroupIdByUrlEncode(type.id, urlEncode, storefront));
+    return notFoundInLocale(
+      await findPublishedGroupIdByUrlEncode(type.id, urlEncode, storefront),
+      userId,
+    );
   }
   assertInStorefront(entry, storefront);
   // 🔒 The same gate as the slug read above — the two are one surface with two
@@ -769,7 +776,7 @@ export async function getPublishedEntryByUrl(
     await getSeoDefaults(),
     webUrl,
     terms.get(entry.id) ?? [],
-    await resolveAvailableLocales(entry.translationGroupId),
+    await resolveAvailableLocales(entry.translationGroupId, gate),
     { withPrice: true, currency, userId },
     await engagementFor(entry, userId),
     entitlements,
@@ -829,7 +836,7 @@ export async function getEntryForPreview(
     await getSeoDefaults(),
     webUrl,
     terms.get(entry.id) ?? [],
-    await resolveAvailableLocales(entry.translationGroupId),
+    await resolveAvailableLocales(entry.translationGroupId, PREVIEW_GATE),
     { withPrice: true, currency, userId },
     await engagementFor(entry, userId),
     PREVIEW_ENTITLEMENTS,
@@ -886,7 +893,7 @@ export async function getPublishedSingleton(
     await getSeoDefaults(),
     webUrl,
     terms.get(entry.id) ?? [],
-    await resolveAvailableLocales(entry.translationGroupId),
+    await resolveAvailableLocales(entry.translationGroupId, gate),
     { withPrice: true, currency, userId },
     await engagementFor(entry, userId),
     entitlements,
@@ -983,7 +990,7 @@ export async function listPublishedEntries(
   userId: string | null = null,
   /**
    * The storefront's organisation, or null for the whole instance (#1106).
-   * Applied in both branches' query, never to the page afterwards, so `total`
+   * Applied in the query, never to the page afterwards, so `total`
    * counts the same shop's rows the page shows.
    */
   storefront: string | null = null,
@@ -1014,7 +1021,6 @@ export async function listPublishedEntries(
   // A `locale` the caller asked for scopes the whole list, rows and `total`, not only `q` (F-394).
   const wanted = opts.onlyLocale ?? opts.locale;
   const inLocale = wanted ? { ...ranked, locale: { in: [wanted] } } : ranked;
-  const where = storefront ? { ...inLocale, organizationId: storefront } : inLocale;
   const getType = typeLoader(type);
 
   // Through the registry (M44 T44.6b), which is what refuses a filter this
@@ -1025,11 +1031,10 @@ export async function listPublishedEntries(
   // declared field keys.
   // 🔒 M48 T48.2b. Resolved ONCE for the whole page — this is what makes gating
   // a listing one resolution and N comparisons rather than N resolutions
-  // (T48.2a AC4). Applied inside the query below, never after it.
-  // The organisation is the one the CONTENT TYPE belongs to, read from the
-  // first entry rather than the type — a content type is instance-wide, its
-  // entries are not. A page with no entries needs no narrowing.
-  const entitlements = await resolveEntitlements(userId);
+  // (T48.2a AC4). Applied inside the query below, never after it, dates included
+  // (#336), and each row by what the reader holds from ITS organisation: a
+  // content type is instance-wide, its entries are not.
+  const gate = await entryReaderGate(userId);
 
   // Compile the AND/OR filter (if any) against this type's declared field keys.
   //
@@ -1107,83 +1112,43 @@ export async function listPublishedEntries(
   const searchLocale = await localeOrDefault(opts.locale);
   const search = tsquery ? { tsquery, locale: searchLocale } : undefined;
 
-  // Pinning changes the ORDER, and the order is expressed in SQL because a
-  // lapsed pin has to sort as unpinned before the sweep clears it (T44.4b AC4)
-  // — which no Prisma `orderBy` can say. So a pinning type always takes the raw
-  // branch, and both branches then agree by construction rather than by two
-  // implementations happening to match.
+  // One statement for every shape of this list, in raw SQL: the pins (a lapsed
+  // one sorts as unpinned before the sweep clears it, T44.4b AC4) and the gate's
+  // dates are both things Prisma's own `where` and `orderBy` cannot say. There
+  // used to be a second, for a list with no filter, and it dropped the rows
+  // outside their dates after the page was cut (#336).
   // …unless the caller named a sort, which wins. Decided once for both lists:
   // an editor's pin leads the DEFAULT order, and a caller who asked for
   // "popular now" asked for popular now.
   const pinnedFirst = !opts.sort && engagementConfigFor(type.config).pinning;
-
-  // No field/term/search filter and no pinning → the plain ORM path; otherwise
-  // raw parameterized SQL for the matching ids, then hydrate full entries.
-  let items: EntryWithComposition[];
-  let total: number;
-  if (filterSql || termGroups || search || pinnedFirst) {
-    const result = await findFilteredPublishedEntryIds({
-      contentTypeId: type.id,
-      filterSql,
-      termGroups,
-      search,
-      pinnedFirst,
-      // The contract's own predicate and order, in the form this branch can
-      // apply. Both, always: a sort that stopped applying the moment somebody
-      // added a term filter is the defect the entitlement pair next door exists
-      // to make impossible, one axis over.
-      // Without the storefront, which this branch applies as its own clause:
-      // the contract's clauses know only the `in`/`notIn`/`not` shapes, and a
-      // bare organisation id among them would throw.
-      contractWhere: inLocale,
-      ...(opts.sort ? { orderBy } : {}),
-      skip,
-      take: pageSize,
-      entitlementSql: entitlementSql(entitlements),
-      storefront,
-    });
-    total = result.total;
-    items = await findEntriesByIds(result.ids);
-  } else {
-    const listed = await listEntries({
-      contentTypeId: type.id,
-      status: "PUBLISHED",
-      filter: where,
-      orderBy,
-      skip,
-      take: pageSize,
-      // A public list never shows a restricted entry, whatever its status (AC2).
-      viewer: PUBLIC_VIEWER,
-      // …nor one the reader is not entitled to (M48 T48.2b AC1).
-      entitlements: entitlementWhere(entitlements),
-    });
-    items = listed.items;
-    total = listed.total;
-  }
+  const { ids, total } = await findFilteredPublishedEntryIds({
+    contentTypeId: type.id,
+    filterSql,
+    termGroups,
+    search,
+    pinnedFirst,
+    // Without the storefront, which the statement applies as its own clause:
+    // the contract's clauses know only the `in`/`notIn`/`not` shapes, and a
+    // bare organisation id among them would throw.
+    contractWhere: inLocale,
+    ...(opts.sort ? { orderBy } : {}),
+    skip,
+    take: pageSize,
+    readable: gate.sql("entries"),
+    storefront,
+  });
+  const items = await findEntriesByIds(ids);
 
   const seoDefaults = await getSeoDefaults();
   const termsByEntry = await resolveEntryTerms(items.map((e) => e.id));
-  // The query has removed everything the reader is not entitled to. What is
-  // left to apply here are the two rules that need dates rather than keys — the
-  // early-access window and D48.2's grace boundary — and both can only REMOVE
-  // rows the query already allowed, never add one.
-  const visible = items.filter((e) => isVisible(e, entitlements));
   // One query for the whole page (M44 T44.1c) — the group totals of
-  // twenty-four products must not be twenty-four aggregates. Over the VISIBLE
-  // rows: engagement for an entry the reader may not see is a count nobody
-  // asked for, and one more thing the gate would have to strip.
-  const engagementByEntry = await resolveEngagement(visible, opts.viewerId ?? null);
+  // twenty-four products must not be twenty-four aggregates.
+  const engagementByEntry = await resolveEngagement(items, opts.viewerId ?? null);
   // Every reference and every media asset the page needs, in one query each
   // rather than one each per row (#1140).
-  const page_ = await preparePage(
-    visible,
-    getType,
-    seoDefaults,
-    baseUrl,
-    await entryReaderGate(userId),
-  );
+  const page_ = await preparePage(items, getType, seoDefaults, baseUrl, gate);
   const entries = await Promise.all(
-    visible.map((e) =>
+    items.map((e) =>
       buildPublicEntry(
         e,
         getType,
@@ -1194,7 +1159,7 @@ export async function listPublishedEntries(
         [],
         {},
         engagementByEntry.get(e.id) ?? zeroEngagement(),
-        entitlements,
+        gate.heldFrom(e.organizationId),
         page_,
       ),
     ),
@@ -1208,7 +1173,7 @@ export async function listPublishedEntries(
     // trending order and would be noise — and a claim about a number nobody
     // used — on a browse listing.
     ...(trending
-      ? { trending: trendingMetaFor(visible, (await getVisitConfig()).trendingWindowDays) }
+      ? { trending: trendingMetaFor(items, (await getVisitConfig()).trendingWindowDays) }
       : {}),
   };
 }

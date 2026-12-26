@@ -73,6 +73,12 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   findPublishedEntryIds:
     "a publish-time guard over ids the caller supplied; narrowing it would let a " +
     "restricted target silently fail validation instead of being refused",
+  findSisters:
+    "the languages of one group, for the back office: each caller resolved an entry of it through " +
+    "its own scoped read first, and what it shows of a sister passes `maySeeSister`",
+  earlyAccessOpenedBetween:
+    "the content sweep, which acts as the system: it answers whether the sitemap is out of date, " +
+    "a yes or a no, and never a row",
   findDuePublish: "the scheduled-sweep worker, which acts as the system and has no viewer",
   findDueUnpublish: "the scheduled-sweep worker, which acts as the system and has no viewer",
   findEntriesByIds:

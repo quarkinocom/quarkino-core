@@ -55,19 +55,20 @@ A title counts more than a body.
 
 **If, and else.**
 
-| What is different                     | Answer                        | What the person sees                                                        | What they can do next     |
-| ------------------------------------- | ----------------------------- | --------------------------------------------------------------------------- | ------------------------- |
-| Nothing typed                         | 400 `REQUEST_VALIDATION`, `q` | The client should not ask                                                   | Type                      |
-| Only spaces or signs                  | 400 `search.query_required`   | The same                                                                    | Type                      |
-| Nothing found                         | 200, empty                    | No results; no suggestion, no correction                                    | Other words               |
-| `locale` left out                     | 200                           | Entries of the instance's default language; not negotiated from the browser | Send `locale` for another |
-| A language with no results            | 200, terms only               | Terms are searched in every language                                        | —                         |
-| A piece for members, as a member      | 200                           | Not found, though they may read it                                          | Browse to it              |
-| A word only in a restricted field     | 200                           | Not found; the snippet never quotes that field                              | —                         |
-| An unknown content type in `types`    | 200                           | Terms only, no error                                                        | —                         |
-| `pageSize` above 50                   | 400 `REQUEST_VALIDATION`      | A fault of the client                                                       | —                         |
-| The same question again with the ETag | 304                           | Nothing                                                                     | —                         |
-| The switch is off                     | 404                           | The client hides the box                                                    | —                         |
+| What is different                            | Answer                        | What the person sees                                                        | What they can do next     |
+| -------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------- | ------------------------- |
+| Nothing typed                                | 400 `REQUEST_VALIDATION`, `q` | The client should not ask                                                   | Type                      |
+| Only spaces or signs                         | 400 `search.query_required`   | The same                                                                    | Type                      |
+| Nothing found                                | 200, empty                    | No results; no suggestion, no correction                                    | Other words               |
+| `locale` left out                            | 200                           | Entries of the instance's default language; not negotiated from the browser | Send `locale` for another |
+| A language with no results                   | 200, terms only               | Terms are searched in every language                                        | —                         |
+| A piece for members, as a member             | 200                           | Not found, though they may read it                                          | Browse to it              |
+| A piece still in early access, or for a role | 200                           | Neither found nor counted, for everybody (#336)                             | Wait for its date         |
+| A word only in a restricted field            | 200                           | Not found; the snippet never quotes that field                              | —                         |
+| An unknown content type in `types`           | 200                           | Terms only, no error                                                        | —                         |
+| `pageSize` above 50                          | 400 `REQUEST_VALIDATION`      | A fault of the client                                                       | —                         |
+| The same question again with the ETag        | 304                           | Nothing                                                                     | —                         |
+| The switch is off                            | 404                           | The client hides the box                                                    | —                         |
 
 **What else changes.** Nothing: no log of what people look for, no "searched and not found".
 

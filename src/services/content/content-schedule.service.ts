@@ -1,10 +1,12 @@
 import { sweepStaleTranslationJobs } from "./translate-job.service.js";
 import {
+  earlyAccessOpenedBetween,
   findDuePublish,
   findDueUnpublish,
   publishEntry,
   unpublishEntry,
 } from "../../repositories/content/entry.repository.js";
+import { requestSitemapRegeneration, sitemapBuiltAt } from "../seo/sitemap/shards.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import { assertReferencesPublishable } from "./reference.service.js";
@@ -164,6 +166,11 @@ export async function runDueContentSchedules(now = new Date()): Promise<Schedule
   // (M44 T44.4a). Anything else would give an editor two different answers to
   // "when does something scheduled actually happen".
   result.lapsedPins = await lapseExpiredPins(now);
+
+  // An early-access window opens with no write, so no save asks for the sitemap
+  // that must now name the page (#336).
+  const built = await sitemapBuiltAt();
+  if (built && (await earlyAccessOpenedBetween(built, now))) requestSitemapRegeneration();
 
   return result;
 }
