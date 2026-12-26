@@ -934,3 +934,35 @@ describe("DELETE /admin/organizations/{id}/members/{userId} — removing one", (
     );
   });
 });
+
+describe("GET /admin/organizations/{id}/assignable-roles — #349", () => {
+  it("🔴 offers exactly the roles the invitation accepts from this manager of members", async () => {
+    const org = await organization();
+    const orgAdmin = await memberOf(org.id, ORG_ADMIN);
+    await role(["memberships:manage"], 10);
+    await role(["settings:manage"], 10);
+    await role([], 90);
+
+    const res = await app.inject({
+      method: "GET",
+      url: `/admin/organizations/${org.id}/assignable-roles?pageSize=100`,
+      headers: headers(orgAdmin.cookie, org.key),
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const offered = (res.json().roles as { id: string }[]).map((r) => r.id);
+    expect(offered.length).toBeGreaterThan(0);
+    for (const { id, key } of await prisma.role.findMany()) {
+      const invitee = await account();
+      const sent = await invite(orgAdmin.cookie, org.id, invitee.email!, id, org.key);
+      expect(sent.statusCode, key).toBe(offered.includes(id) ? 201 : 403);
+    }
+
+    const elsewhere = await organization();
+    const refused = await app.inject({
+      method: "GET",
+      url: `/admin/organizations/${elsewhere.id}/assignable-roles`,
+      headers: headers(orgAdmin.cookie, org.key),
+    });
+    expect([403, 404]).toContain(refused.statusCode);
+  });
+});

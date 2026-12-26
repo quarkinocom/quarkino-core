@@ -209,8 +209,8 @@ role there. An organisation's `key` and `status` are changed by a platform admin
 `organization.platform_admin_required`): show them read only to an organisation's own administrator.
 `status`, `expiresAt` and `roleId` of a member are written together or not at all. Giving a member a role,
 or inviting into one, is also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability
-the operator does not hold where they are acting (`params.capabilities` names them): offer only roles within the
-`capabilities` of `GET /admin/me`, read with the same `X-Organization` as the change (#249, #302).
+the operator does not hold where they are acting (`params.capabilities` names them): fill the role picker from
+`GET /admin/organizations/{id}/assignable-roles`, read with the same `X-Organization` as the change (#249, #302, #349).
 Removing, suspending, demoting or dating the organisation's last **undated** administrator is 409
 `organization.would_leave_no_administrator`, even while another holds the role until a date: an administrator
 with an end date does not count (#250). Say so beside an end date set on an administrator. The same key answers
@@ -613,7 +613,8 @@ saved sentence reaches every reader within two seconds. Journey:
 ### `content-types`
 
 **Nav** `content.types`. Types, reusable fields, field sets, order of fields, and a type's sale rules.
-Everything later renders from this, so build the field editor with the same `form-kit`. A field in
+Everything later renders from this, so build the field editor with the same `form-kit`. An attached
+field is edited in place with `PATCH …/fields/{fieldId}` (what is left out stays). A field in
 use is deactivated, not deleted: `isActive: false` on a type, and there is no hard delete of a type.
 Send the type's `version` with a change (409 `common.changed_since_read`). A choice field takes its
 options from a list with `config.optionsFrom`: offer the sources of
@@ -693,7 +694,7 @@ page per person. There is nothing to edit.
 ### `users`
 
 **Nav** `people.users`, there only for an operator who speaks for the instance; everything here is 403 `user.instance_only` to anyone else, and
-[`people`](#people) is their page. List with search and export; a page per person with roles, sessions, activity,
+[`people`](#people) is their page. List with search, filters (`group`: a customer group's id) and export; a page per person with roles, sessions, activity,
 addresses, orders by way of the orders list, wallet and groups. Deactivate, merge (`absorb`: cannot
 be undone), change email, impersonate. Deletion erases personal data: ask twice.
 Deactivating, erasing and demoting are 409 `organization.would_leave_no_administrator` while the account is an
@@ -1038,7 +1039,7 @@ documents. A download goes through a short token: never a permanent link. The re
 `GET /admin/cases/documents` (experimental, `cases.list`, `?label=`), `status` `pending` by default,
 `approved`, `rejected` or `any`. The download token needs `cases.edit`, the permission that reviews a
 document; status moves and assignment stay `cases.process`. An assignee must hold it in the case's organisation, or for
-every organisation: offer that organisation's operators. An infected file is 404. A case carries
+every organisation: fill the picker from `GET /admin/cases/{id}/assignees`, which lists whoever the assignment accepts. An infected file is 404. A case carries
 `ownerUserId` beside `ownerEmail`.
 
 ### `helpdesk-desk`

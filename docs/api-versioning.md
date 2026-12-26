@@ -11019,3 +11019,28 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | Operation                               | Change  | Detail                                                                                                                                                                                                                                                                                                                         |
 | --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `POST /admin/imports/jobs/{id}/preview` | meaning | A `FAILED` job that wrote nothing (an all-or-nothing run undone by a bad row, refused for its size or cut short) is previewed again: 200 with a new token, and its last outcome and row failures are cleared (was: 409, and a new upload). One that had begun to write is still 409 `transfer.import.preview.not_previewable`. |
+
+### Panel: the roles a manager of members may give (#349)
+
+| Operation                                        | Change | Detail                                                                                                                      |
+| ------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/organizations/{id}/assignable-roles` | new    | The roles an invitation or a member's `roleId` accepts from the caller, by the writes' own rule. `memberships.list`; paged. |
+
+### Panel: who a case may be given to (#349)
+
+| Operation                         | Change  | Detail                                                                                                                                                                                     |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/cases/{id}/assignees` | new     | Whoever the assignment accepts for this case, by its own test. `cases.view` and `cases.process`; paged.                                                                                    |
+| `POST /admin/cases/{id}/assign`   | meaning | A disabled account, an erased one and one that is no operator are 400 `case.the_assignee_must_be_an_admin` like anybody who may not work cases (was: accepted while its old grants stood). |
+
+### Panel: the accounts of one customer group (#349)
+
+| Operation                                      | Change   | Detail                                            |
+| ---------------------------------------------- | -------- | ------------------------------------------------- |
+| `GET /admin/users/`, `GET /admin/users/export` | additive | `group`: a customer group's id; its members only. |
+
+### Panel: an attached field is edited where it stands (#349)
+
+| Operation                                          | Change | Detail                                                                                                                                                                |
+| -------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/content-types/{id}/fields/{fieldId}` | new    | `required`, `labelOverride`, `group`, `visibleWhen`, `readPermission`, `writePermission`; what is left out stays, `null` clears. `content_types.edit`, from the root. |

@@ -21,10 +21,11 @@ import {
   listContentTypes,
 } from "../../repositories/content/content-type.repository.js";
 import { findEntriesByIds } from "../../repositories/content/entry.repository.js";
+import { findOperatorCandidates } from "../../repositories/authz/admin-reach.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { notify } from "../notifications/notify.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
-import { BadRequestError, NotFoundError } from "../../utils/app-error.js";
+import { BadRequestError, ForbiddenError, NotFoundError } from "../../utils/app-error.js";
 import { assertTransition, customerMayEdit, resolveCaseConfig } from "./case-config.service.js";
 import { resolveAdminActors, type ActorRef } from "../actor/actor.js";
 import type { CaseTypeConfig } from "../../models/content/content-relations.config.js";
@@ -267,6 +268,50 @@ export async function changeCaseStatus(
 }
 
 /**
+ * Whether somebody may be given a case of this organisation.
+ *
+ * The ASSIGNEE's rights, not the actor's — resolved from their own roles rather
+ * than read off a column (M33 T33.1e), over the case's organisation: as one of
+ * its own, or for the instance.
+ */
+async function mayWorkCasesOf(userId: string, organizationId: string): Promise<boolean> {
+  return permissionGranted(
+    await permissionsOverOrganization(userId, organizationId),
+    "cases.process",
+  );
+}
+
+/**
+ * Who may be given this case (#349): whoever `assignCaseToAdmin` accepts, asked
+ * with its own test, so the picker offers nobody the assignment refuses.
+ */
+export async function listCaseAssignees(
+  actor: CaseAdminActor & { mayAssign: boolean },
+  id: string,
+  query: { page: number; pageSize: number },
+) {
+  // The route asks the read; naming whom to hand work to is handing it out.
+  if (!actor.mayAssign) {
+    throw new ForbiddenError({ messageKey: "auth.you_do_not_have_permission_to" });
+  }
+  const row = await findCaseInOrganization(id, actor.reach);
+  if (!row) throw new NotFoundError({ messageKey: "case.case_not_found" });
+  const eligible: string[] = [];
+  for (const userId of await findOperatorCandidates(row.organizationId)) {
+    if (await mayWorkCasesOf(userId, row.organizationId)) eligible.push(userId);
+  }
+  const start = (query.page - 1) * query.pageSize;
+  const page = eligible.slice(start, start + query.pageSize);
+  const people = await resolveAdminActors(page);
+  return {
+    assignees: page.map((userId) => people.get(userId)!),
+    total: eligible.length,
+    page: query.page,
+    pageSize: query.pageSize,
+  };
+}
+
+/**
  * Assign (or unassign, with `assigneeId:null`) a case to a `cases:manage`
  * admin. A non-existent or non-capable assignee → 400 so a case can't be
  * routed to someone who can't work it.
@@ -280,17 +325,9 @@ export async function assignCaseToAdmin(
   if (!row) throw new NotFoundError({ messageKey: "case.case_not_found" });
 
   if (assigneeId) {
-    // The ASSIGNEE's rights, not the actor's — resolved from their own
-    // roles rather than read off a column (M33 T33.1e), over the case's
-    // organisation: as one of its own, or for the instance.
     const assignee = await findUserById(assigneeId);
-    if (
-      !assignee ||
-      !permissionGranted(
-        await permissionsOverOrganization(assignee.id, row.organizationId),
-        "cases.process",
-      )
-    ) {
+    const works = assignee?.role === "ADMIN" && assignee.status === "ACTIVE" && !assignee.deletedAt;
+    if (!works || !(await mayWorkCasesOf(assignee.id, row.organizationId))) {
       throw new BadRequestError({ messageKey: "case.the_assignee_must_be_an_admin" });
     }
   }

@@ -6,6 +6,8 @@ import {
   adminCaseListQuerySchema,
   adminCaseListSchema,
   adminCaseSummarySchema,
+  caseAssigneeListQuerySchema,
+  caseAssigneeListSchema,
   caseDocumentSchema,
   caseDownloadTokenSchema,
   pendingCaseDocumentListSchema,
@@ -14,6 +16,7 @@ import {
 import type { AdminCaseListQuery } from "../../controllers/case/admin-case.controller.js";
 import {
   getAdminCase,
+  getAdminCaseAssignees,
   getAdminCaseDocumentDownload,
   getAdminCases,
   getPendingCaseDocuments,
@@ -143,6 +146,32 @@ export default function adminCaseRoutes(fastify: FastifyInstance) {
       },
     },
     patchAdminCaseStatus,
+  );
+
+  fastify.get<{ Params: { id: string }; Querystring: { page: number; pageSize: number } }>(
+    "/:id/assignees",
+    {
+      onRequest: can_view,
+      schema: {
+        tags: ["admin-cases"],
+        summary: "Who this case may be given to",
+        operationId: "listCaseAssignees",
+        description:
+          "The operators `POST …/assign` accepts for this case: active, and holding " +
+          "`cases.process` in the case's organisation or for every organisation. Asks " +
+          "`cases.view` and `cases.process` (403 without it). Ordered by name; paged.",
+        security: [{ cookieAuth: [] }],
+        querystring: caseAssigneeListQuerySchema,
+        response: {
+          200: caseAssigneeListSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getAdminCaseAssignees,
   );
 
   fastify.post<{ Params: { id: string }; Body: { assigneeId: string | null } }>(

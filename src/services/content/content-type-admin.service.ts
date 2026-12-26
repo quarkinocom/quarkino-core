@@ -1,6 +1,7 @@
 import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import {
   attachFieldAtFreePosition,
+  updateAttachedField,
   countContentTypeDependents,
   createContentType,
   deleteContentType,
@@ -46,6 +47,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import type { ContentTypeKind } from "../../generated/prisma/enums.js";
 import type {
   AttachFieldBody,
+  UpdateAttachedFieldBody,
   ContentTypeDTO,
   CreateContentTypeBody,
   UpdateContentTypeBody,
@@ -533,6 +535,57 @@ export async function attachFieldToType(
  * now, and the assignment is looked up before the dependant check rather than
  * inside it.
  */
+/**
+ * Change a field where it is attached (#349): whether it is required, what it is
+ * called here, its group, its condition and its two permissions.
+ *
+ * It was detach, then attach again: two writes with a type lacking the field
+ * between them, the permission to destroy, and no way at all for a field that a
+ * condition, a computation or a relation names, because the detach is refused.
+ * Only what is sent is written and judged, by the rules the attach asks: a
+ * permission of a module since switched off does not stop a new label.
+ *
+ * The computation is not here: a new formula leaves every stored value the old
+ * one's. Nor is the position, which `reorder` writes for the whole list.
+ */
+export async function updateFieldOnType(
+  id: string,
+  fieldId: string,
+  body: UpdateAttachedFieldBody,
+  reach: OrgReach,
+): Promise<{ contentType: ContentTypeDTO; fieldKey: string }> {
+  assertSpeaksForTheInstance(reach, TYPES_ARE_THE_INSTANCES);
+  const type = await findContentTypeById(id);
+  if (!type) throw new NotFoundError({ messageKey: "content.type_not_found" });
+  const notAttached = () => new NotFoundError({ messageKey: "content.field_not_attached" });
+  const attached = type.fields.find((assignment) => assignment.fieldId === fieldId);
+  if (!attached) throw notAttached();
+
+  if (body.visibleWhen) {
+    const { visibleWhen } = body;
+    assertConditionsResolvable(
+      type.fields.map((assignment) => ({
+        key: assignment.field.key,
+        visibleWhen:
+          assignment.fieldId === fieldId
+            ? visibleWhen
+            : parseFieldCondition(assignment.visibleWhen),
+      })),
+      "visibleWhen",
+    );
+  }
+  assertFieldPermissionsGrantable([
+    {
+      key: attached.field.key,
+      readPermission: body.readPermission ?? null,
+      writePermission: body.writePermission ?? null,
+    },
+  ]);
+  if (!(await updateAttachedField(id, fieldId, body))) throw notAttached();
+  await bustPageDependency("content_type", id);
+  return { contentType: await getContentType(id), fieldKey: attached.field.key };
+}
+
 /** What, besides a condition, still reads `fieldKey` on this type (F-344). */
 async function placesNamingField(
   type: ContentTypeWithFields,
