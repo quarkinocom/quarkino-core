@@ -47,6 +47,16 @@ import { isRowShape, widthsOf, type RowShapeKey } from "./row-shapes.js";
 /** Guardrail against a pathologically large composition, matching the block cap. */
 const MAX_ROWS_PER_ENTRY = 50;
 
+/** Refuse a composition of this many rows, however they got there. */
+export function assertRowsFit(rows: number): void {
+  if (rows > MAX_ROWS_PER_ENTRY) {
+    throw new BadRequestError({
+      messageKey: "layout.too_many_rows",
+      params: { max: MAX_ROWS_PER_ENTRY },
+    });
+  }
+}
+
 export interface LayoutColumnDTO {
   id: string;
   width: number;
@@ -269,12 +279,7 @@ export async function createEntryRow(
   const parent = parentBlockId ? await requireContainerBlock(entryId, parentBlockId) : null;
 
   const existing = await listLayoutByEntry(entryId);
-  if (existing.length >= MAX_ROWS_PER_ENTRY) {
-    throw new BadRequestError({
-      messageKey: "layout.too_many_rows",
-      params: { max: MAX_ROWS_PER_ENTRY },
-    });
-  }
+  assertRowsFit(existing.length + 1);
 
   const row = await addRow(entryId, shape, widths, parent);
   assertRowResolves(

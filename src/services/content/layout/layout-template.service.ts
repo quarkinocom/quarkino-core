@@ -34,7 +34,7 @@ import type { ListQueryInput } from "../../../utils/list-query.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
 import { isUniqueViolation } from "../../../database/unique-violation.js";
 import { layoutEnabledFor } from "./layout-view.js";
-import { requireLayoutEnabledEntry } from "./layout-admin.service.js";
+import { assertRowsFit, requireLayoutEnabledEntry } from "./layout-admin.service.js";
 import type { AdminAccess } from "../../authz/admin-access.js";
 import { isRowShape, widthsOf } from "./row-shapes.js";
 import { listDateContext } from "../../settings/report-settings.js";
@@ -254,6 +254,10 @@ export async function applyTemplateToEntry(
   // Nothing to destroy and nothing to disambiguate (AC10).
   const effective: AppliedTemplate["mode"] =
     existing.length === 0 ? "empty" : requireMode(mode, existingBlocks, existing.length);
+
+  // The limit a row added by hand meets (#349): over it, the page refused every
+  // further change that adds one. Nested rows count, as they do there.
+  assertRowsFit((effective === "append" ? existing.length : 0) + template.rows.length);
 
   const replacedRows = effective === "replace" ? existing.length : 0;
   const replacedBlocks = effective === "replace" ? existingBlocks : 0;

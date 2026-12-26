@@ -10988,3 +10988,9 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | Operation                                              | Change  | Detail                                                                                                    |
 | ------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------- |
 | `PATCH /admin/ugc/{id}/moderate` with `status: "SPAM"` | meaning | Sends the author nothing (was: `ugc.rejected`, with the moderator's note). A rejection is told as before. |
+
+### Panel: a template does not take a page past its rows (#349)
+
+| Operation                               | Change  | Detail                                                                                                                                                                              |
+| --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/entries/{id}/layout/apply` | meaning | 400 `layout.too_many_rows` when the page would hold more than 50 rows, nested ones included, and nothing is added (was: 200, and a page that then refused every row added by hand). |

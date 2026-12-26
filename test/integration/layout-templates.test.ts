@@ -123,6 +123,27 @@ describe("layout templates", () => {
     return res.json().template.id;
   }
 
+  it("🔴 #349: appending past 50 rows is refused as the 51st row is, and nothing is added", async () => {
+    const templateId = await twoRowTemplate();
+    await prisma.entryRow.createMany({
+      data: Array.from({ length: 49 }, (_, sortOrder) => ({
+        parentEntryId: entryId,
+        shape: "12",
+        sortOrder,
+      })),
+    });
+    const over = await apply({ templateId, mode: "append" });
+    expect(over.statusCode, over.body).toBe(400);
+    expect(over.json().error.key).toBe("layout.too_many_rows");
+    expect(await prisma.entryRow.count({ where: { parentEntryId: entryId } })).toBe(49);
+
+    // Two rows fit once there are 48, and a replace counts only its own.
+    const last = await prisma.entryRow.findFirstOrThrow({ where: { sortOrder: 48 } });
+    await prisma.entryRow.delete({ where: { id: last.id } });
+    expect((await apply({ templateId, mode: "append" })).statusCode).toBe(200);
+    expect((await apply({ templateId, mode: "replace" })).statusCode).toBe(200);
+  });
+
   it("AC1: applies a template to an empty entry, structure and default data", async () => {
     const templateId = await twoRowTemplate();
     const res = await apply({ templateId });
