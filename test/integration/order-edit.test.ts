@@ -476,6 +476,7 @@ describe("editing a placed order (M39 T39.1j)", () => {
         kind: "SERVICE",
       },
       rootReach(),
+      { capabilities: new Set(["order_discounts:manage"]) },
     );
 
     const added = await lastOrderChange(order.id);

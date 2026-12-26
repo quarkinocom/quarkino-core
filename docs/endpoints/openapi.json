@@ -117540,7 +117540,7 @@
     },
     "/admin/orders/{id}/lines": {
       "post": {
-        "description": "Refused once the goods have left us, and refused once an invoice has been issued — the credit-note path is M40's, and until it exists a blocked operator is better than an invoice that no longer matches its order. When the state says the stock is committed, the piece is taken with the line: sold through the same movement path a settled order uses where the order is paid, held for the order where it is not. A piece somebody else holds or bought is 409 `order_desk.piece_taken` and no line is written. The response carries what the change leaves OWED or REFUNDABLE; neither is collected or paid out here.",
+        "description": "Refused once the goods have left us, and refused once an invoice has been issued — the credit-note path is M40's, and until it exists a blocked operator is better than an invoice that no longer matches its order. When the state says the stock is committed, the piece is taken with the line: sold through the same movement path a settled order uses where the order is paid, held for the order where it is not. A piece somebody else holds or bought is 409 `order_desk.piece_taken` and no line is written. A price other than the catalogue's for this customer takes the desk's pricing right (`order_desk.discounts.create`), else 403 `order_desk.pricing_not_permitted`. The response carries what the change leaves OWED or REFUNDABLE; neither is collected or paid out here.",
         "operationId": "addOrderLine",
         "parameters": [
           {

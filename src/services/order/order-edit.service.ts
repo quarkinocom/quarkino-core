@@ -23,6 +23,9 @@ import {
 import { unitForAdd } from "../../repositories/catalog/product-unit.repository.js";
 import { lineKindFor, namedLineKind, type ProductKind } from "../catalog/product-kind.js";
 import { getReservationConfig } from "../commerce/commerce-settings.js";
+import type { CapabilitySet } from "../authz/capabilities.js";
+import { buildPriceContext, resolvePricesFor } from "../catalog/price.service.js";
+import { assertMayPrice } from "./order-pricing-right.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
 import { notify } from "../notifications/notify.js";
 import { orderRecipients } from "./order-contact.js";
@@ -340,7 +343,37 @@ export interface EditOrderLineInput {
 }
 
 /**
+ * What the catalogue asks for the piece today, as a draft's line is priced: for
+ * this customer, in this variant. Null where it asks nothing, or asks in another
+ * currency than the order's, which no typed number can be compared with.
+ */
+async function cataloguePriceFor(
+  order: { userId: string | null; currency: string },
+  product: { id: string; data: unknown },
+  productUnitId: string | null,
+): Promise<number | null> {
+  const context = await buildPriceContext({ typeKey: PRODUCT_TYPE_KEY, userId: order.userId });
+  if (context.currency.code !== order.currency) return null;
+  const prices = await resolvePricesFor(
+    [
+      {
+        id: product.id,
+        data: (product.data ?? {}) as Record<string, unknown>,
+        ...(productUnitId ? { productUnitId } : {}),
+        key: product.id,
+      },
+    ],
+    context,
+  );
+  return prices.get(product.id)?.amountMinor ?? null;
+}
+
+/**
  * Puts another line on an order that already exists.
+ *
+ * The catalogue's price is anybody's who may edit the order; any other takes
+ * the desk's pricing right (#348). It was the body's number as given, so whoever
+ * could edit an order could sell a piece on it for nothing.
  *
  * When the state says the stock is committed, the piece is taken in the same
  * transaction as the line (#337): SOLD, through the movement path a settled
@@ -353,7 +386,12 @@ export async function addLineToOrder(
   orderId: string,
   input: EditOrderLineInput,
   access: OrgReach,
-): Promise<{ order: OrderWithDetail; settlement: OrderSettlement }> {
+  actor: { capabilities: CapabilitySet },
+): Promise<{
+  order: OrderWithDetail;
+  settlement: OrderSettlement;
+  cataloguePriceCents: number | null;
+}> {
   const loaded = await loadEditableOrder(orderId, access);
   const { order } = loaded;
   assertPolicyAllows(loaded.policy, "mayEditLines");
@@ -398,6 +436,9 @@ export async function addLineToOrder(
     );
   }
   const productUnitId = chosen.unit?.id ?? null;
+  const variantId = chosen.unit && !chosen.unit.isImplicit ? chosen.unit.id : null;
+  const cataloguePriceCents = await cataloguePriceFor(order, product, variantId);
+  if (input.unitPriceCents !== cataloguePriceCents) assertMayPrice(actor.capabilities);
   const quantity = Math.max(1, input.quantity ?? 1);
   // Read before the transaction opens, not inside it (#126).
   const { ttlHours } = await getReservationConfig(PRODUCT_TYPE_KEY);
@@ -452,7 +493,7 @@ export async function addLineToOrder(
     { key: "order_desk.edited_line_added", title: input.title },
     `added:${lineId}`,
   );
-  return { order: updated, settlement: settlementOf(updated) };
+  return { order: updated, settlement: settlementOf(updated), cataloguePriceCents };
 }
 
 /** Takes a line off an order, returning its piece to stock if it was committed. */

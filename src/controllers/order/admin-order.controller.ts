@@ -1078,10 +1078,11 @@ export async function postAdminOrderLine(
 ) {
   const admin = request.adminUser!;
   const before = await getOrderForAdmin(request.params.id, reach(request, "orders.view"));
-  const { order, settlement } = await addLineToOrder(
+  const { order, settlement, cataloguePriceCents } = await addLineToOrder(
     request.params.id,
     request.body,
     reach(request, "orders.edit"),
+    { capabilities: admin.capabilities },
   );
   await recordAudit(
     {
@@ -1094,6 +1095,9 @@ export async function postAdminOrderLine(
       metadata: {
         change: "line_added",
         title: request.body.title,
+        // What was asked for the piece and what it was put on for (#348).
+        unitPriceCents: request.body.unitPriceCents,
+        cataloguePriceCents,
         totalBeforeCents: before.totalCents,
         totalAfterCents: order.totalCents,
         owedCents: settlement.owedCents,

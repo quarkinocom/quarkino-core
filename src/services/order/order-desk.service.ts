@@ -76,6 +76,7 @@ import {
   type ProductKind,
 } from "../catalog/product-kind.js";
 import { storedKind, type LineKind } from "../../modules/commerce/public/line-kinds.js";
+import { assertMayPrice } from "./order-pricing-right.js";
 import { buildPriceContext, resolvePricesFor } from "../catalog/price.service.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 import {
@@ -2001,13 +2002,6 @@ export interface OrderAdjustmentInput {
   percent?: number;
   /** Mandatory. An empty or whitespace reason is a keyed 422, never a warning. */
   reason: string;
-}
-
-/** Refuses anything an operator may not do without the pricing capability. */
-function assertMayPrice(capabilities: CapabilitySet): void {
-  if (!permissionGranted(permissionsForCapabilities(capabilities), "order_desk.discounts.create")) {
-    throw new ForbiddenError({ messageKey: "order_desk.pricing_not_permitted" });
-  }
 }
 
 function requireReason(reason: string): string {

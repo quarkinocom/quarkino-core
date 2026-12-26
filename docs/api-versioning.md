@@ -10901,3 +10901,9 @@ New key: `currency.default_changed` (409).
 | `POST /admin/organizations` | meaning | The organisation is made with its default stock location (was: none until the next release synced the reference data, and its first stock movement was 409 `inventory.no_default_location`). |
 
 A module gives a new organisation its own rows through `kernel.organization.provision`.
+
+### A line on a placed order: a price of one's own takes the desk's right (#348)
+
+| Operation                       | Change  | Detail                                                                                                                                                                                                                                                                                        |
+| ------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/orders/{id}/lines` | meaning | `unitPriceCents` other than the catalogue's price for the order's customer today, or where the catalogue has none in the order's currency, takes `order_desk.discounts.create`: else 403 `order_desk.pricing_not_permitted` (was: any price with `orders.edit` alone). The body is unchanged. |
