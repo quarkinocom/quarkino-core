@@ -4747,6 +4747,41 @@
           "drifted": {
             "type": "boolean"
           },
+          "freeze": {
+            "additionalProperties": false,
+            "description": "Why it is frozen; null when it is not, and on a wallet frozen before this was kept. `by` is the operator, null for the system, which freezes on the refund of the top-up in `depositId` when its credit was already spent.",
+            "properties": {
+              "at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "by": {
+                "$ref": "#/components/schemas/Actor"
+              },
+              "depositId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "at",
+              "reason",
+              "by",
+              "depositId"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "heldMinor": {
             "maximum": 2147483647,
             "type": "integer"
@@ -174992,6 +175027,7 @@
     },
     "/admin/wallets/{id}/status": {
       "post": {
+        "description": "A freeze keeps its `reason`, who made it and since when, in the wallet's `freeze`, for staff only. Freezing a frozen wallet adds to what is known and hides nothing: a refunded top-up that froze it stays named. Reactivating clears it.",
         "operationId": "setWalletStatus",
         "parameters": [
           {
@@ -175016,6 +175052,10 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "reason": {
+                    "maxLength": 500,
+                    "type": "string"
+                  },
                   "status": {
                     "enum": [
                       "ACTIVE",

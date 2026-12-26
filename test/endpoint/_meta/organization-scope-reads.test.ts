@@ -2044,7 +2044,6 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/order/claim/effects.ts",
   ],
   "transition.service.ts → transitionOrder": [
-    "src/services/checkout/checkout.service.ts",
     "src/services/checkout/supersede.ts",
     "src/services/checkout/stripe-webhook.service.ts",
     "src/services/order/order-admin.service.ts",

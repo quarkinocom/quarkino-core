@@ -42,14 +42,14 @@ flowchart TD
 
 **If, and else.**
 
-| What is different            | Answer                                            | What the person sees                     | What next                                                |
-| ---------------------------- | ------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------- |
-| Unknown wallet               | 404 `wallet.not_found`                            | —                                        | —                                                        |
-| Unknown entry                | 404 `wallet.entry_not_found`                      | —                                        | —                                                        |
-| Unknown kind, or a bad range | 400 `wallet.unknown_kind`, `wallet.invalid_range` | —                                        | —                                                        |
-| Drift shown                  | 200 with `drifted`                                | Balance and ledger differ; writes refuse | **Dead end** in the panel: no repair button, a developer |
-| Available under balance      | 200: a hold                                       | No list of holds here                    | Wait; the sweep frees expired holds every 5 minutes      |
-| Without `users.view`         | 403                                               | —                                        | —                                                        |
+| What is different            | Answer                                            | What the person sees                     | What next                                                        |
+| ---------------------------- | ------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- |
+| Unknown wallet               | 404 `wallet.not_found`                            | —                                        | —                                                                |
+| Unknown entry                | 404 `wallet.entry_not_found`                      | —                                        | —                                                                |
+| Unknown kind, or a bad range | 400 `wallet.unknown_kind`, `wallet.invalid_range` | —                                        | —                                                                |
+| Drift shown                  | 200 with `drifted`                                | Balance and ledger differ; writes refuse | No repair button; on the server, `npm run wallet:reconcile` (J5) |
+| Available under balance      | 200: a hold                                       | No list of holds here                    | Wait; the sweep frees expired holds every 5 minutes              |
+| Without `users.view`         | 403                                               | —                                        | —                                                                |
 
 **What else changes.** Nothing: reading writes nothing. **Order and time.** — **Can it be taken back.** —
 
@@ -87,13 +87,13 @@ flowchart TD
 
 **Where they are.** The wallet's page.
 
-1. "Freeze" → `POST /admin/wallets/{id}/status` `FROZEN` → 200.
+1. "Freeze" → `POST /admin/wallets/{id}/status` `FROZEN`, with an optional `reason` → 200. The wallet's `freeze` then says since when, why and by whom, to staff only (#348).
 2. The customer, the next time: 422 `wallet.frozen` on a transfer or a top-up; at the checkout an explicitly chosen wallet is refused and an automatic one is skipped. Merging accounts is blocked. Credit still lands.
 3. "Unfreeze" → the same with `ACTIVE`.
 
 **Result.** Spending stops; holds already made are captured as before.
 
-**If, and else.** Unknown: 404 `wallet.not_found`. Already so: 200, audited again. Without `users.create`: 403, although the person may well edit users. No field for a reason, no message to the customer: they meet a refusal that does not say why (**dead end** but support). A wallet frozen by the system after a refund looks exactly like one frozen by hand.
+**If, and else.** Unknown: 404 `wallet.not_found`. Already so: 200, audited again. Without `users.create`: 403, although the person may well edit users. Frozen again without a reason: what was known stays. No message to the customer: they meet a refusal that does not say why (**dead end** but support). One the system froze after a refund has `freeze.by: null` and `freeze.depositId`: that deposit says what is owed (`refundReportedAt`, `amountMinor` less `reversedMinor`), so read it before unfreezing.
 
 **What else changes.** Audit `WalletStatusChange`. **Order and time.** A transfer that passed its check a moment before goes through. **Can it be taken back.** Yes.
 
@@ -128,7 +128,7 @@ flowchart TD
 1. They open each: J1. The check changes nothing.
 2. Writes to such a wallet answer 409 `wallet.balance_drift`, for the customer too.
 
-**Result.** Known, and stopped. **If, and else.** Over 50: the rest are only in the log (_unverified_ how many lines). **What else changes.** — **Order and time.** Daily. **Can it be taken back.** A developer repairs it: **dead end** in the panel.
+**Result.** Known, and stopped. **If, and else.** Over 50: the rest are only in the log (_unverified_ how many lines). **What else changes.** — **Order and time.** Daily. **Can it be taken back.** Whoever runs the server, once the cause is known: `npm run wallet:reconcile` lists every such wallet, and with `-- --correct` sets each balance to its ledger's sum, audited as `wallet.balance_corrected` (#348). Nothing in the panel.
 
 ## Seen as a product
 
@@ -138,9 +138,9 @@ flowchart TD
    nothing, is not audited again.
 4. **Fixed (F-171):** src/services/wallet/wallet.service.ts — the operator's `idempotencyKey` is written to the ledger as `admin:<key>`, so no key an operator can type is one the system writes. A key an operator used before, stored as typed, is still recognised as a retry (an adjustment entry already under that key is used as stored; nothing was rewritten).
 5. **Fixed (F-536):** `GET /admin/wallets?userId=` reads with provisioning off: a customer with no wallet has an empty list (`src/controllers/wallet/wallet.controller.ts`).
-6. Freezing has no reason and no note (checked), and nothing tells a system freeze from a human one.
+6. **Fixed (#348):** a freeze has a reason, a date and an author, or the refunded top-up behind it, and the system's freeze is in the audit log too.
 7. Opening, freezing and backfilling are `users.create`: a person who may register customers may stop their money.
-8. No repair of drift and no list of drifted wallets in the panel.
+8. **Partly fixed (#348):** `npm run wallet:reconcile` lists and repairs drifted wallets; the panel does neither.
 9. Backfill belongs in a job with progress and a list of failures.
 10. **Partly fixed (#222):** `GET /admin/wallets/` without `userId` lists every wallet with its owner, for an operator who speaks for the instance. "All frozen wallets", "all balances over X", "total we owe" still cannot be asked here (a report exists, _not checked_ what it totals).
 11. Credit by hand has no limit and no second person above an amount.

@@ -766,6 +766,46 @@ describe("POST /admin/wallets/{id}/status — freezing and reactivating", () => 
     await expectPersisted("wallet", { id: wallet.id }, { status: "ACTIVE", balanceMinor: 50000 });
   });
 
+  it("🔴 S1b a freeze says why, since when and by whom, to staff and not to its owner (#348)", async () => {
+    const customer = await asUser(app);
+    const wallet = await walletRepo.ensureWallet({
+      ownerUserId: customer.id,
+      currencyCode: "EUR",
+      code: "main-eur",
+      title: "Store credit",
+      isDefault: true,
+    });
+    const set = async (body: Record<string, unknown>) => {
+      const res = await post(`/admin/wallets/${wallet.id}/status`, body);
+      expect(res.statusCode, res.body).toBe(200);
+      return res.json().wallet.freeze;
+    };
+    const first = await set({ status: "FROZEN", reason: "  Two cards, one person  " });
+    expect(first).toMatchObject({
+      at: expect.any(String),
+      reason: "Two cards, one person",
+      by: { id: expect.any(String), deleted: false },
+      depositId: null,
+    });
+    // Pressed again without a word, nothing that was known is lost.
+    expect(await set({ status: "FROZEN" })).toEqual(first);
+    expect((await get(`/admin/wallets/${wallet.id}`)).json().wallet.freeze).toEqual(first);
+    const listed = (await get(`/admin/wallets/?userId=${customer.id}`)).json().wallets;
+    expect(listed[0].freeze).toEqual(first);
+
+    const own = await app.inject({
+      method: "GET",
+      url: `/me/wallets/${wallet.id}`,
+      headers: { cookie: customer.cookie },
+    });
+    expect(own.statusCode, own.body).toBe(200);
+    expect(own.body).not.toContain("Two cards");
+    expect(own.json().wallet).not.toHaveProperty("freeze");
+
+    expect(await set({ status: "ACTIVE" })).toBeNull();
+    expect(await set({ status: "FROZEN" })).toMatchObject({ reason: null });
+  });
+
   it("S2 🔴 a frozen wallet cannot be spent at checkout, and reactivating restores it (AC2)", async () => {
     const customer = await asUser(app);
     const wallet = await walletRepo.ensureWallet({

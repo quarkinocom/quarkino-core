@@ -995,7 +995,8 @@ order's number, beside its `type` and `id`: show the number and link it to the o
 with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
 (experimental). A deposit's `reversedMinor` is what was taken back of it; `refundReportedAt` on one still `PAID` means the
 credit was spent before the refund, the wallet was frozen and `amountMinor` less `reversedMinor` is owed: show it before
-offering to unfreeze. Every wallet and deposit page is for an operator who speaks for the instance (the root organisation, or a grant
+offering to unfreeze. Freezing takes an optional `reason`; a wallet's `freeze` is `{ at, reason, by, depositId }`, `by` null for the
+system's own, and null on a wallet frozen before it was kept. Every wallet and deposit page is for an operator who speaks for the instance (the root organisation, or a grant
 with `:all_orgs`): anyone else is 403 `wallet.instance_only` and has no menu item. Offer a top-up product's `providerKey` from `receiptProviders` in the products list, with
 `ready` false shown as "not connected".
 

@@ -69,6 +69,21 @@ export const walletComponentSchema = {
     // #222: whose it is, on the list of wallets.
     userId: { type: ["string", "null"], description: "Whose it is. On the list of wallets only." },
     user: actorSchema,
+    freeze: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["at", "reason", "by", "depositId"],
+      description:
+        "Why it is frozen; null when it is not, and on a wallet frozen before this was kept. " +
+        "`by` is the operator, null for the system, which freezes on the refund of the top-up in " +
+        "`depositId` when its credit was already spent.",
+      properties: {
+        at: { type: "string", format: "date-time" },
+        reason: { type: ["string", "null"] },
+        by: actorSchema,
+        depositId: { type: ["string", "null"] },
+      },
+    },
   },
 } as const;
 
@@ -178,7 +193,11 @@ export const adminWalletCreateBodySchema = {
 export const adminWalletStatusBodySchema = {
   type: "object",
   required: ["status"],
-  properties: { status: { type: "string", enum: ["ACTIVE", "FROZEN"] } },
+  properties: {
+    status: { type: "string", enum: ["ACTIVE", "FROZEN"] },
+    // Why, for colleagues: the customer is not shown it.
+    reason: { type: "string", maxLength: 500 },
+  },
   additionalProperties: false,
 } as const;
 

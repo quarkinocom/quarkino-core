@@ -412,6 +412,8 @@ export async function buildRecordSections(user: {
     currencyCode: wallet.currencyCode,
     balanceMinor: wallet.balanceMinor,
     status: wallet.status,
+    // That it is frozen and since when; what an operator wrote about it is not theirs.
+    frozenAt: iso(wallet.frozenAt),
     isDefault: wallet.isDefault,
     openedAt: iso(wallet.createdAt),
     // A counterparty wallet and the operator who moved the money are somebody

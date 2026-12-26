@@ -681,6 +681,10 @@ describe("a refund the store reports after the credit", () => {
     const row = await prisma.walletDeposit.findUniqueOrThrow({ where: { id: deposit.depositId } });
     expect(row).toMatchObject({ status: "PAID", reversalEntryId: null });
     expect(row.refundReportedAt).toBeInstanceOf(Date);
+    expect(await prisma.wallet.findUniqueOrThrow({ where: { id: walletId } })).toMatchObject({
+      frozenById: null,
+      frozenDepositId: deposit.depositId,
+    });
     const told = notifyMock.notify.mock.calls.filter(
       ([key]) => key === "wallet.top_up_refund_uncovered",
     );

@@ -350,6 +350,7 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.wallet.adjust_self_refused": "Wallet adjust self refused",
   "kernel_audit.wallet.backfill": "Wallet backfill",
   "kernel_audit.wallet.create": "Wallet create",
+  "kernel_audit.wallet.balance_corrected": "Wallet balance corrected",
   "kernel_audit.wallet.status_change": "Wallet status change",
   "kernel_audit.wallet_top_up_product.create": "Wallet top up product create",
   "kernel_audit.wallet_top_up_product.update": "Wallet top up product update",

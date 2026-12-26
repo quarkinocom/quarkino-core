@@ -10925,3 +10925,14 @@ A module gives a new organisation its own rows through `kernel.organization.prov
 | Operation                                                       | Change   | Detail                                                                                                                                                      |
 | --------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/wallet/deposits`, `GET /admin/wallet/deposits/{id}` | response | `reversedMinor` and `refundReportedAt` (a refund the balance no longer covered, where the deposit is still `PAID`). The customer's own reads are unchanged. |
+
+### A frozen wallet says why (#348)
+
+| Operation                                   | Change   | Detail                                                                                       |
+| ------------------------------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `POST /admin/wallets/{id}/status`           | request  | Optional `reason`, kept while the wallet is frozen and in the audit row.                     |
+| Every `/admin/wallets` answer with a wallet | response | `freeze`: `{ at, reason, by, depositId }`, or null. The customer's own reads do not have it. |
+
+The system's own freeze, on the refund of a top-up already spent, now writes a `wallet.status_change` audit row
+with no actor and the deposit's id. `npm run wallet:reconcile` lists the wallets whose balance is not their ledger's sum;
+with `-- --correct` it sets it.
