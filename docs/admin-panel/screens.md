@@ -842,8 +842,9 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
 - **Payments at the desk.** An order with nothing owed is 409 `checkout.order_not_payable`; more than the
   balance is 422 `order_desk.payment_exceeds_owed`. A draft, an ended or a closed order takes no money
   (409 `order_payment.order_draft`, `…order_ended`, `…order_closed`); `effectiveAt` in the future or past
-  `order_backdate_max_days` is 422. A payment without `idempotencyKey` is always a new one: send a key
-  per attempt; a key of another order is 409 `order_payment.key_reused`. A payment link for a draft is
+  `order_backdate_max_days` is 422. A payment without `idempotencyKey` is a new one while something is owed: send a key
+  per attempt; a key of another order is 409 `order_payment.key_reused`. When recording failed after
+  the money was written (the order shows it as received and is not paid), send the same amount and method again. A payment link for a draft is
   409 `order_payment.order_draft`.
 - **What came back.** `refunds` on the order page's read, oldest first, `[]` when there is none; the list of orders
   has none. Draw amount, date, `method.label` (or the wallet) and `status`: these are what the customer reads, the

@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
-import { findOrderInOrganization, updateOrder } from "../../repositories/order/order.repository.js";
+import {
+  findOrderInOrganization,
+  updateOrder,
+  type OrderWithDetail,
+} from "../../repositories/order/order.repository.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import { assertMayDriveOrderToPaid, driveOrderToPaid } from "./order-payment-settlement.service.js";
 import type { TransitionActor } from "./workflow/types.js";
@@ -53,6 +57,13 @@ export interface RecordPaymentInput {
  * rather than by a second rule (AC13).
  */
 export async function recomputePaidCents(orderId: string): Promise<number> {
+  const paid = await receivedCentsOf(orderId);
+  await prisma.order.update({ where: { id: orderId }, data: { paidCents: paid } });
+  return paid;
+}
+
+/** What the ledger says an order has received and still holds. */
+async function receivedCentsOf(orderId: string): Promise<number> {
   const rows = await prisma.paymentTransaction.groupBy({
     by: ["direction"],
     where: {
@@ -64,10 +75,7 @@ export async function recomputePaidCents(orderId: string): Promise<number> {
   });
   const inbound = rows.find((row) => row.direction === "IN")?._sum.amountMinor ?? 0;
   const outbound = rows.find((row) => row.direction === "OUT")?._sum.amountMinor ?? 0;
-  const paid = Math.max(0, inbound - outbound);
-
-  await prisma.order.update({ where: { id: orderId }, data: { paidCents: paid } });
-  return paid;
+  return Math.max(0, inbound - outbound);
 }
 
 /**
@@ -88,6 +96,42 @@ export function paymentStatusFor(
   if (paidCents <= 0) return "PENDING";
   if (paidCents >= payableTotalCents) return "PAID";
   return "PARTIALLY_PAID";
+}
+
+/**
+ * Whether an order can still be brought to paid: open, in a state that has
+ * somewhere to go, and not paid yet. One that has since been refunded,
+ * cancelled or closed keeps what it says, and a replay of the money that once
+ * arrived must not write a status back over it.
+ */
+async function mayStillBePaid(order: OrderWithDetail): Promise<boolean> {
+  if (order.closedAt) return false;
+  if (order.paymentStatus !== "PENDING" && order.paymentStatus !== "PARTIALLY_PAID") return false;
+  const state = await resolveOrderState(order.stateKey);
+  return state !== null && !state.isTerminal;
+}
+
+/**
+ * Finishes what the request that recorded the money started (F-109): the row
+ * is committed before the move, so a refused or crashed transition left the
+ * order unpaid with its money on the ledger. Writes no money; brings the order
+ * to what its ledger says, where it may still be paid.
+ */
+async function finishRecordedPayment(
+  order: OrderWithDetail,
+  actor: TransitionActor,
+): Promise<{ paidCents: number; status: string }> {
+  const paidCents = await recomputePaidCents(order.id);
+  const status = paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents);
+  if (await mayStillBePaid(order)) {
+    if (status === "PAID") {
+      await assertMayDriveOrderToPaid(order.id, actor);
+      await driveOrderToPaid(order.id, actor, "order.event.payment_recorded_at_desk");
+    } else if (order.paymentStatus !== status) {
+      await updateOrder(order.id, { paymentStatus: status });
+    }
+  }
+  return { paidCents, status };
 }
 
 /**
@@ -138,30 +182,7 @@ export async function recordOrderPayment(
     if (already.relatedType !== "order" || already.relatedId !== orderId) {
       throw new ConflictError({ messageKey: "order_payment.key_reused" });
     }
-    const paidCents = await recomputePaidCents(orderId);
-    const status = paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents);
-    // The first request recorded the money and then failed to move the order
-    // (F-109): the row is committed before the move, so a refused or crashed
-    // transition left the order unpaid with its money on the ledger, and the
-    // retry — the only thing the operator can do — returned here without
-    // driving anything. A replay finishes what the first request started.
-    //
-    // Only an order that is still payable is repaired: one that has since been
-    // refunded, cancelled or closed keeps what it says, and a replay of the
-    // money that once arrived must not write a status back over it.
-    const state = await resolveOrderState(order.stateKey);
-    const stillPayable =
-      !order.closedAt &&
-      !!state &&
-      !state.isTerminal &&
-      (order.paymentStatus === "PENDING" || order.paymentStatus === "PARTIALLY_PAID");
-    if (stillPayable && status === "PAID") {
-      await assertMayDriveOrderToPaid(orderId, operatorActor);
-      await driveOrderToPaid(orderId, operatorActor, "order.event.payment_recorded_at_desk");
-    } else if (stillPayable && order.paymentStatus !== status) {
-      await updateOrder(orderId, { paymentStatus: status });
-    }
-    return { transactionId: already.id, paidCents, status };
+    return { transactionId: already.id, ...(await finishRecordedPayment(order, operatorActor)) };
   }
 
   // A closed order belongs to a settled period (F-112): nothing about it moves
@@ -193,7 +214,34 @@ export async function recordOrderPayment(
   // Never more than is owed (AC3). What is "owed" is `payableCentsOf`, which
   // already subtracts store credit and everything received so far — so this
   // stays correct once deposits exist rather than needing a second rule.
-  const owed = payableCentsOf(order);
+  //
+  // What was received is read from the ledger as well as from the order's own
+  // figure: a first request that died between the two left money the order does
+  // not count, and its retry was a second payment of the same money.
+  const paidCents = Math.max(order.paidCents, await receivedCentsOf(orderId));
+  const owed = payableCentsOf({ ...order, paidCents });
+  // The same payment again, with no key to say so (F-109, #255): the money is
+  // on the ledger, nothing is owed, and the order never moved. It is finished
+  // from the row there is, and no second one is written. Only a request that
+  // names the amount and the method of a payment recorded here says that; any
+  // other is money this order does not want.
+  if (owed === 0 && (await mayStillBePaid(order))) {
+    const recorded = await prisma.paymentTransaction.findFirst({
+      where: {
+        relatedType: "order",
+        relatedId: orderId,
+        direction: "IN",
+        status: "CONFIRMED",
+        providerKey: input.method,
+        amountMinor: input.amountCents,
+      },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+    if (recorded) {
+      return { transactionId: recorded.id, ...(await finishRecordedPayment(order, operatorActor)) };
+    }
+  }
   // Nothing owed is asked BEFORE "more than owed" (F-639): with nothing owed
   // every amount is more than owed, so the order-level answer could never be
   // reached and a paid order was told its amount was too large.
@@ -247,8 +295,8 @@ export async function recordOrderPayment(
     },
   });
 
-  const paidCents = await recomputePaidCents(orderId);
-  const status = paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents);
+  const paidNow = await recomputePaidCents(orderId);
+  const status = paymentStatusFor(paidNow, order.totalCents - order.walletAppliedCents);
 
   if (status === "PAID") {
     // The same transition a webhook drives — stock commit, coupon count, both
@@ -271,7 +319,7 @@ export async function recordOrderPayment(
     await updateOrder(orderId, { paymentStatus: status });
   }
 
-  return { transactionId: transaction.id, paidCents, status };
+  return { transactionId: transaction.id, paidCents: paidNow, status };
 }
 
 /**
