@@ -69,6 +69,19 @@ describe("M20 T20.3 — soft per-account lockout", () => {
     expect(locked.length).toBeGreaterThanOrEqual(1);
   });
 
+  it("🔴 counts an IPv6 client by its /64: a new address of the prefix is locked too", async () => {
+    for (let i = 1; i <= 5; i++) {
+      expect((await login("wrong", `2001:db8:0:310::${i}`)).statusCode).toBe(401);
+    }
+    expect((await login(PASSWORD, "2001:db8:0:310:aaaa::9")).statusCode).toBe(401);
+    expect(await prisma.loginAttempt.count({ where: { failureReason: "locked" } })).toBe(1);
+    // The log still says which address each try came from.
+    const stored = await prisma.loginAttempt.findMany({ select: { ipAddress: true } });
+    expect(new Set(stored.map((row) => row.ipAddress)).size).toBe(6);
+    // The next /64 is somebody else.
+    expect((await login(PASSWORD, "2001:db8:0:311::1")).statusCode).toBe(200);
+  });
+
   it("does not lock a different IP for another IP's failures", async () => {
     for (let i = 0; i < 5; i++) await login("wrong", "1.1.1.1");
     // A fresh IP with the correct password logs in fine.

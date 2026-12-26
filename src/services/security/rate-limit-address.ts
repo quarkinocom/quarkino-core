@@ -21,9 +21,10 @@ import { isIPv4, isIPv6 } from "node:net";
  * Anything that is no address is its own bucket, trimmed: a proxy that reports
  * garbage is limited, not let through.
  *
- * 🔴 For a counter's key and nothing else. What is stored (a session's address,
- * the audit log) and what is matched against it (a ban's hash, the abuse
- * counters that become one, a sign-in's lockout) keeps the whole address.
+ * 🔴 For what a counter counts by and nothing else. What is stored (a session's
+ * address, a sign-in's, the audit log) keeps the whole address, and so do a ban's
+ * hash and the abuse counters that become one: a ban is matched by the hash it
+ * was counted under.
  */
 export function rateLimitAddress(raw: string): string {
   const address = raw.trim();
