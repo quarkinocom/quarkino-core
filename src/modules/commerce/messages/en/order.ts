@@ -6,6 +6,8 @@ export const enOrder: Readonly<Record<string, string>> = {
   "order.line_kind_unavailable":
     'Items of the kind "{kind}" cannot be sold or handled here right now: the feature that provides them is turned off.',
   "order.cancel_must_confirm": "Cancellation must be explicitly confirmed (confirm: true).",
+  "order.deliveries_range_invalid":
+    "Give a first and a last day, the last not before the first, at most {days} days in all.",
   "order.refund_one_at_a_time": "Refund orders one at a time, from each order's own page.",
   "order.invoice_after_paid": "An invoice is available once the order has been paid.",
   "order.invalid_eta": "Invalid estimated-delivery date.",

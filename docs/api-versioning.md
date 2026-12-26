@@ -10946,3 +10946,15 @@ New per-organisation setting: `payment_link_path` (empty; a path with `{token}` 
 | --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `POST /admin/orders/{id}/payment-links` | response | `link.url`: `payment_link_path` under `storefront_url`, with the token. Null while the path is empty.                                                                                                        |
 | the same                                | meaning  | A paid order, or one with nothing left to pay, is 409 `checkout.order_not_payable`; one that has ended is 409 `order_payment.order_ended` (was: 201 with a link that could not be paid). Nothing is revoked. |
+
+### An operator's order says when it is due, and what is owed by hand (#348)
+
+New key: `order.deliveries_range_invalid` (422).
+
+| Operation                                                          | Change   | Detail                                                                                                                                              |
+| ------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/orders/deliveries`                                     | added    | The delivery seats booked from one day to another (at most 92), by day and hour, each with its method and order. Takes `orders.list`.               |
+| `GET /admin/orders/`, `GET /admin/orders/{id}`, every draft answer | response | `deliverySlot` is filled (was declared and never sent), and `couponCodes` has every code.                                                           |
+| Every admin answer with an order                                   | response | `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`, `deliveryDate`; on a line `netCents` and `taxCents`. The customer's reads are unchanged. |
+| `GET /admin/orders/{id}`, every draft answer                       | response | `deliveryFormAnswers`.                                                                                                                              |
+| `GET /admin/orders/{id}`                                           | response | `moneyByHand`: `heldCents`, and `dueCents`, what a person must give back now.                                                                       |

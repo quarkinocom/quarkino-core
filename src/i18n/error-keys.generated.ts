@@ -1022,6 +1022,7 @@ export const ERROR_KEYS: readonly string[] = [
   "order.cancel_not_available",
   "order.cancel_reason_required",
   "order.cancel_receipt_waiting",
+  "order.deliveries_range_invalid",
   "order.invalid_eta",
   "order.invalid_status_transition",
   "order.invoice_after_paid",

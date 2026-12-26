@@ -823,9 +823,18 @@ state to ask again on; there is no URL to the file). `POST .../render` retries a
 They are guarded by the orders' own permissions. Experimental.
 
 Each order line has `lineTotalCents`: the agreed price where there is one, else the unit price,
-times the quantity. The `Order` component also declares `statusCategory`, `statusLabel`,
-`lastPayment`, `deliverySlot` and, on a line, `variant`, `slug` and `image`, as optional: the
-customer's reads fill them and the admin's do not, so the panel does not rely on them.
+times the quantity, and `netCents` and `taxCents` (null where never worked out). The `Order` component
+also declares `statusCategory`, `statusLabel`, `lastPayment` and, on a line, `variant`, `slug` and
+`image`, as optional: the customer's reads fill them and the admin's do not, so the panel does not rely
+on them.
+
+**When it is due (#348).** The list, the order page and every draft answer fill `deliverySlot` (the booked
+day and hours, null without a seat) and `couponCodes` (every code; `couponCode` is the first). A draft
+also has what was chosen, to redraw the form: `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`,
+`deliveryDate`; a storefront order has its method as a title and courier only. `deliveryFormAnswers` is on
+the page and the draft, not the list. `GET /admin/orders/deliveries?from=&to=` (at most 92 days,
+`methodId`) is the day's round. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
+until it is 0, and prefill the return with it.
 
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
   two always is (#68). Show whichever there is, in the list, the page, a claim, an invoice's buyer and the

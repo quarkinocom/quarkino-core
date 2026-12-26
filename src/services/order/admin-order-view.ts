@@ -1,0 +1,105 @@
+import { toOrderDTO } from "../../models/order/order.mappers.js";
+import type { OperatorOrderDTO } from "../../models/order/order.types.js";
+import {
+  findBookedSlotsForOrders,
+  findCouponCodesForOrders,
+  listDeliveriesInOrganization,
+  type DeliveryRange,
+  type OrderWithDetail,
+} from "../../repositories/order/order.repository.js";
+import { ValidationError } from "../../utils/app-error.js";
+import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
+import type { OrgReach } from "../authz/org-reach.js";
+import { moneyByHand } from "./money-by-hand.js";
+import { loadOrderWorkflow } from "./workflow/workflow.service.js";
+
+/**
+ * What an operator's reads say of an order beside its own row (#348): the
+ * delivery seat it holds and every code on it. One query each for a page.
+ */
+export async function presentOrdersForOperator(
+  orders: readonly OrderWithDetail[],
+): Promise<OperatorOrderDTO[]> {
+  const [slots, codes] = await Promise.all([
+    findBookedSlotsForOrders(orders.map((order) => order.id)),
+    findCouponCodesForOrders(orders),
+  ]);
+  return orders.map((order) => ({
+    ...toOrderDTO(order),
+    deliverySlot: slots.get(order.id) ?? null,
+    couponCodes: codes.get(order.id) ?? [],
+  }));
+}
+
+/**
+ * Money on the order that only a person can give back (#9: F-101): what is held,
+ * and what of it is due now. An order that ended without the sale (cancelled or
+ * refunded) owes all of it, a deposit included. Any other owes what its accepted
+ * returns said was due (`refund_due`), less what was given back by hand since.
+ */
+export async function moneyByHandOf(
+  order: Pick<OrderWithDetail, "id" | "stateKey" | "events">,
+): Promise<{ heldCents: number; dueCents: number }> {
+  const [{ heldMinor }, workflow] = await Promise.all([moneyByHand(order.id), loadOrderWorkflow()]);
+  const category = workflow.stateByKey.get(order.stateKey)?.category;
+  if (category === "CANCELLED" || category === "REFUNDED") {
+    return { heldCents: heldMinor, dueCents: heldMinor };
+  }
+  let due = 0;
+  for (const event of order.events) {
+    const amount = Number((event.metadata as { amountMinor?: unknown } | null)?.amountMinor ?? 0);
+    if (event.type === "refund_due") due += amount;
+    if (event.type === "payment_returned") due = Math.max(0, due - amount);
+  }
+  return { heldCents: heldMinor, dueCents: Math.min(due, heldMinor) };
+}
+
+/** The most days one read of the deliveries may span: a quarter. */
+export const DELIVERIES_MAX_DAYS = 92;
+const DAY_MS = 86_400_000;
+
+/** A day of the calendar as its instant, or null for a date there is none of. */
+function dayOf(date: string): number | null {
+  const at = new Date(`${date}T00:00:00.000Z`);
+  return Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== date ? null : at.getTime();
+}
+
+/**
+ * The deliveries of a range of days (#348): what a round is planned from. By the
+ * seat and not by the method's calendar, so a day since closed, or a slot since
+ * switched off, still shows whoever is waiting.
+ */
+export async function listDeliveries(range: DeliveryRange & PageRequest, access: OrgReach) {
+  const from = dayOf(range.from);
+  const to = dayOf(range.to);
+  if (from === null || to === null || to < from || to - from >= DELIVERIES_MAX_DAYS * DAY_MS) {
+    throw new ValidationError(
+      { to: "order.deliveries_range_invalid" },
+      { messageKey: "order.deliveries_range_invalid", params: { days: DELIVERIES_MAX_DAYS } },
+    );
+  }
+  const page = resolvePage(range);
+  const { rows, total } = await listDeliveriesInOrganization(
+    range,
+    { skip: page.skip, take: page.take },
+    access,
+  );
+  return {
+    deliveries: rows.map(({ slotDate, slot, order }) => ({
+      date: slotDate,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      slotId: slot.id,
+      slotLabel: slot.label,
+      methodId: slot.method.id,
+      methodTitle: slot.method.title,
+      order: {
+        id: order.id,
+        orderNumber: order.orderNumber,
+        status: order.stateKey,
+        paymentStatus: order.paymentStatus,
+      },
+    })),
+    ...pageMeta(total, page),
+  };
+}

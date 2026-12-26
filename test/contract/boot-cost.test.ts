@@ -224,7 +224,8 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/notifications/events": 13,
   "/admin/notifications/reminders": 4,
   "/admin/order-workflow": 5,
-  "/admin/orders": 40,
+  // #348: + the deliveries booked in a range of days.
+  "/admin/orders": 41,
   // M81 T81.8: + the read of a receipt, for the operator who may review the payment.
   "/admin/payments": 10,
   // #222: the people of the acting organisation, and one of them.
@@ -368,7 +369,8 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // + `GET /catalog/suggest`, the shop's search box.
   // + `GET /cart/suggestions`, what goes with the basket.
   // + `POST /orders/lookup/phone`, a guest's order by its number and delivery phone.
-  commerce: 268,
+  // #348: + the deliveries booked in a range of days.
+  commerce: 269,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.

@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { resolveMessage } from "../../i18n/message-catalog.js";
 import { resolveRequestLocale } from "../../i18n/request-locale.js";
-import { toOrderDTO } from "../../models/order/order.mappers.js";
+import { presentOrdersForOperator } from "../../services/order/admin-order-view.js";
 import type { DraftOrder } from "../../services/order/order-desk.service.js";
 
 /**
@@ -18,8 +18,10 @@ export async function sendDraft(
   code = 200,
 ) {
   const locale = await resolveRequestLocale(request);
+  // What was chosen comes back, so a page opened again can show it (#348).
+  const [presented] = await presentOrdersForOperator([draft]);
   return reply.code(code).send({
-    order: toOrderDTO(draft),
+    order: { ...presented!, deliveryFormAnswers: draft.deliveryFormAnswers ?? null },
     couponsDropped: draft.couponsDropped.map((drop) => ({
       code: drop.couponCode,
       reason: resolveMessage(drop.reasonKey, locale, {

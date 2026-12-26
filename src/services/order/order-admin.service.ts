@@ -3,6 +3,7 @@ import {
   findOrderInOrganization,
   type OrgReach,
 } from "../../repositories/order/order.repository.js";
+import { moneyByHandOf, presentOrdersForOperator } from "./admin-order-view.js";
 import { toAdminOrderDTO, toOrderDTO } from "../../models/order/order.mappers.js";
 import type { AdminOrderDTO, OrderDTO } from "../../models/order/order.types.js";
 import {
@@ -60,7 +61,7 @@ export async function listOrdersForAdmin(
     take: page.take,
     organizationId,
   });
-  return { orders: rows.map(toOrderDTO), ...pageMeta(total, page) };
+  return { orders: await presentOrdersForOperator(rows), ...pageMeta(total, page) };
 }
 
 /**
@@ -75,6 +76,18 @@ export async function getOrderForAdmin(orderId: string, access: OrgReach): Promi
   const order = await findOrderInOrganization(orderId, access);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
   return toAdminOrderDTO(order);
+}
+
+/** The order's own page (#348): the same, with its seat, its codes and the money held by hand. */
+export async function getOrderPageForAdmin(orderId: string, access: OrgReach) {
+  const order = await findOrderInOrganization(orderId, access);
+  if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
+  const [presented, byHand] = await Promise.all([
+    presentOrdersForOperator([order]),
+    moneyByHandOf(order),
+  ]);
+  const { deliverySlot, couponCodes } = presented[0]!;
+  return { ...toAdminOrderDTO(order), deliverySlot, couponCodes, moneyByHand: byHand };
 }
 
 /** One move the caller may make on this order now (F-516). */

@@ -31,7 +31,7 @@ flowchart TD
 
 1. `GET /admin/orders/?q=…` searches the order number, the email or phone the order was placed with, the tracking code and the invoice number. Not the customer's name, not the phone on the delivery address, not a product.
 2. They narrow by `status` (a state key), by created, paid or updated date, and sort by created, total, number or paid date.
-3. The page shows one row per order: number, state, payment, total, date.
+3. The page shows one row per order: number, state, payment, total, date, and `deliverySlot`, the day and hours it is booked for (#348).
 4. They click: `GET /admin/orders/{id}` → the order with its lines (each with `lineTotalCents`, what it is charged: the agreed price where there is one, times the quantity), addresses, events (each `{type, message, note, createdAt}`: `message` in the reader's language, made when it is read, an event stored before #312 keeping its English sentence; `note` what an operator typed on the move, staff only and never the customer's, F-065), totals and, for staff only, `handedOverTo`, `handedOverByUserId`, `refundSupported`, `customerUserId` (null for a guest) and `refunds` (every refund, oldest first, the refused ones too: how much, where it went, how it is known, the gateway's reference and refusal, and who recorded or decided it, [refunds](refunds.md) J4); beside it `labels`, `availableMoves` (the moves from this state that the reader's capabilities allow, each `{status, label, key}`, none on a closed order) and `payment` (the paid attempt, else the latest, else null). Every order read, the list included, carries `agreedTerms`: `{key, version, versionId, effectiveAt}` of the terms version the order was placed under, null when the instance names no document or has none published, and on every order placed before orders recorded it. The panel opens that text from `GET /admin/documents/{key}`, whose versions carry the `id` that `versionId` names ([terms documents](../12-buying/terms-documents.md)).
 
 **Result.** The order is on the screen. Nothing changed.
@@ -120,6 +120,29 @@ flowchart TD
 
 **Order and time.** May be written before or after the move to delivered. **Can it be taken back.** Corrected, never removed.
 
+### J4. The packer asks what goes out tomorrow
+
+**Where they are.** "Deliveries", a day or a week.
+
+1. `GET /admin/orders/deliveries?from=2027-03-05&to=2027-03-05` (and `methodId`, `page`, `pageSize`) → 200: each booked seat by day and hour, with its method, its band and the order that holds it (`id`, `orderNumber`, `status`, `paymentStatus`).
+2. They open an order for the address and the answers to the method's form.
+
+**Result.** The round is known. Nothing changed.
+
+**If, and else.**
+
+| What is different                                   | Answer                                           | What the person sees | What next       |
+| --------------------------------------------------- | ------------------------------------------------ | -------------------- | --------------- |
+| The day was closed, or the band switched off, since | 200, the seats booked before are there           | Whoever is waiting   | Call them       |
+| An order was cancelled                              | Its seat was released and is not listed          | —                    | —               |
+| An order whose method has no calendar               | Not listed: it has no seat                       | —                    | The orders list |
+| An order not paid yet                               | Listed, with its `status`                        | "Not paid"           | Leave it out    |
+| Backwards, no such day, or more than 92 days        | 422 `order.deliveries_range_invalid` with `days` | The range marked     | A shorter one   |
+| Another organisation's orders                       | Not listed                                       | —                    | —               |
+| May not list orders                                 | 403                                              | —                    | —               |
+
+**What else changes.** Nothing. **Order and time.** A seat booked while the page is open shows on the next read. **Can it be taken back.** —
+
 ## Seen as a product
 
 1. **Fixed (F-199):** an operator cancels one order from its own page, with a reason. A bulk run still does not cancel.
@@ -130,7 +153,7 @@ flowchart TD
 6. The search does not know the customer's name or phone, which is what a caller says first.
 7. A 200 after a move says nothing about the mail. A row "customer told: yes / failed" on the order would.
 8. **Fixed (F-641):** each handler asks the reach of the permission its own route declares: the move `orders.edit`, the handover `orders.process` (`patchAdminOrderStatus`, `postAdminOrderHandover`, src/controllers/order/admin-order.controller.ts), so a grant wide under another permission no longer reaches another organisation's order.
-9. The line shows no net and no tax; the order read has the first code only and no delivery slot. The desk's screen cannot answer "which hour".
+9. **Fixed (#348):** the list, the order and a draft say the booked seat (`deliverySlot`), the desk's choice (`shippingMethodId`, `shippingMethodKey`, `deliverySlotId`, `deliveryDate`), every code (`couponCodes`), and each line's `netCents` and `taxCents`. The order and a draft also give the answers to the method's form; the list does not, as they are personal. J4 lists a day's deliveries.
 10. **Fixed (F-517):** `ownerId` on this list is the customer and is open to whoever may list orders; only `createdBy` (a colleague) needs `supervision.list` to name anybody but oneself (`freeToNameOthers: ["ownerId"]`, src/routes/admin/orders.routes.ts:180-185; `orderAdminListQuerySchema`, src/models/order/order.schemas.ts).
 
 ## Operations told here
@@ -138,6 +161,7 @@ flowchart TD
 | Operation                          | Journey | Scenario document                                                                   |
 | ---------------------------------- | ------- | ----------------------------------------------------------------------------------- |
 | `GET /admin/orders/`               | J1      | [scenario](../../endpoints/scenarios/admin-orders/GET_admin_orders.md)              |
+| `GET /admin/orders/deliveries`     | J4      | [scenario](../../endpoints/scenarios/admin-orders/GET_admin_orders_deliveries.md)   |
 | `GET /admin/orders/{id}`           | J1      | [scenario](../../endpoints/scenarios/admin-orders/GET_admin_orders_id.md)           |
 | `PATCH /admin/orders/{id}/status`  | J2      | [scenario](../../endpoints/scenarios/admin-orders/PATCH_admin_orders_id_status.md)  |
 | `POST /admin/orders/{id}/handover` | J3      | [scenario](../../endpoints/scenarios/admin-orders/POST_admin_orders_id_handover.md) |

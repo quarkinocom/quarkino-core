@@ -181,6 +181,12 @@
               "null"
             ]
           },
+          "couponCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -200,6 +206,13 @@
               "null"
             ]
           },
+          "deliveryDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deliveryFormAnswers": {},
           "deliveryRequest": {
             "type": [
               "string",
@@ -225,6 +238,12 @@
             ],
             "type": [
               "object",
+              "null"
+            ]
+          },
+          "deliverySlotId": {
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -377,6 +396,23 @@
               "string",
               "null"
             ]
+          },
+          "moneyByHand": {
+            "properties": {
+              "dueCents": {
+                "maximum": 2147483647,
+                "type": "integer"
+              },
+              "heldCents": {
+                "maximum": 2147483647,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "heldCents",
+              "dueCents"
+            ],
+            "type": "object"
           },
           "netCents": {
             "maximum": 2147483647,
@@ -576,6 +612,18 @@
             "type": "integer"
           },
           "shippingCourier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodKey": {
             "type": [
               "string",
               "null"
@@ -2576,6 +2624,12 @@
               "null"
             ]
           },
+          "couponCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -2589,6 +2643,13 @@
           "currency": {
             "type": "string"
           },
+          "deliveryDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deliveryFormAnswers": {},
           "deliveryRequest": {
             "type": [
               "string",
@@ -2614,6 +2675,12 @@
             ],
             "type": [
               "object",
+              "null"
+            ]
+          },
+          "deliverySlotId": {
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -2807,6 +2874,18 @@
             "type": "integer"
           },
           "shippingCourier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodKey": {
             "type": [
               "string",
               "null"
@@ -3006,6 +3085,13 @@
             "maximum": 2147483647,
             "type": "integer"
           },
+          "netCents": {
+            "maximum": 2147483647,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "origin": {
             "type": "string"
           },
@@ -3046,6 +3132,13 @@
           "slug": {
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "taxCents": {
+            "maximum": 2147483647,
+            "type": [
+              "integer",
               "null"
             ]
           },
@@ -111837,6 +111930,230 @@
           }
         ],
         "summary": "List orders — filter by status, date range, operator or customer; sort by any declared field",
+        "tags": [
+          "admin-orders"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "orders.list",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
+    "/admin/orders/deliveries": {
+      "get": {
+        "description": "The delivery seats orders hold from one day to another, by day and hour, with the order that holds each. By the seat and not by the method's calendar: a day since closed still shows whoever is waiting. A cancelled order's seat is not listed.",
+        "operationId": "listOrderDeliveries",
+        "parameters": [
+          {
+            "description": "The first day, `yyyy-mm-dd`.",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day, included. At most 92 days in all.",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "methodId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "deliveries": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "date": {
+                            "type": "string"
+                          },
+                          "endTime": {
+                            "type": "string"
+                          },
+                          "methodId": {
+                            "type": "string"
+                          },
+                          "methodTitle": {
+                            "type": "string"
+                          },
+                          "order": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "orderNumber": {
+                                "type": "string"
+                              },
+                              "paymentStatus": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "orderNumber",
+                              "status",
+                              "paymentStatus"
+                            ],
+                            "type": "object"
+                          },
+                          "slotId": {
+                            "type": "string"
+                          },
+                          "slotLabel": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startTime": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "date",
+                          "startTime",
+                          "endTime",
+                          "slotId",
+                          "slotLabel",
+                          "methodId",
+                          "methodTitle",
+                          "order"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "deliveries",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The deliveries booked in a range of days",
         "tags": [
           "admin-orders"
         ],
@@ -227714,6 +228031,7 @@
     "order.cancel_not_available",
     "order.cancel_reason_required",
     "order.cancel_receipt_waiting",
+    "order.deliveries_range_invalid",
     "order.invalid_eta",
     "order.invalid_status_transition",
     "order.invoice_after_paid",

@@ -740,6 +740,7 @@
       "PUT /admin/order-workflow/transitions",
       "DELETE /admin/order-workflow/transitions/{key}",
       "GET /admin/orders/",
+      "GET /admin/orders/deliveries",
       "POST /admin/orders/drafts",
       "POST /admin/orders/drafts/customers",
       "GET /admin/orders/drafts/lookup/customers",

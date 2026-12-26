@@ -6121,6 +6121,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "order.deliveries_range_invalid",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "order.invalid_eta",
       "unit": "commerce",
       "statuses": [409],

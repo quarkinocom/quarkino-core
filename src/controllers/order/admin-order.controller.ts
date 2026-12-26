@@ -14,6 +14,7 @@ import {
   advanceOrderStatus,
   describeOrderForAdmin,
   getOrderForAdmin,
+  getOrderPageForAdmin,
   listOrdersForAdmin,
   refundOrder,
 } from "../../services/order/order-admin.service.js";
@@ -56,6 +57,7 @@ import {
   type ReturnPaymentInput,
 } from "../../services/order/order-payment-return.service.js";
 import { notifyDiscretionaryDiscount } from "../../services/order/order-pricing-notify.js";
+import { listDeliveries } from "../../services/order/admin-order-view.js";
 import {
   addLineToOrder,
   loadEditableOrder,
@@ -95,11 +97,21 @@ export async function getAdminOrders(
   return reply.code(200).send(result);
 }
 
+/** GET /admin/orders/deliveries — the seats booked in a range of days (#348). */
+export async function getAdminDeliveries(
+  request: FastifyRequest<{
+    Querystring: { from: string; to: string; methodId?: string; page?: number; pageSize?: number };
+  }>,
+  reply: FastifyReply,
+) {
+  return reply.code(200).send(await listDeliveries(request.query, reach(request, "orders.list")));
+}
+
 export async function getAdminOrderById(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const order = await getOrderForAdmin(request.params.id, reach(request, "orders.view"));
+  const order = await getOrderPageForAdmin(request.params.id, reach(request, "orders.view"));
   const labels = await labelsVisibleOn(request.adminUser!.id, "orders", request.params.id);
   const refunds = await operatorRefundsOf(order.id);
   // The moves this operator may make now and the customer's payment, so the

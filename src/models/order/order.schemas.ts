@@ -84,6 +84,9 @@ export const orderLineComponentSchema = {
     reason: { type: ["string", "null"] },
     /** The tax class this line was charged under. */
     taxClassKey: { type: ["string", "null"] },
+    /** The line's share without and of the tax, after the discount; null where never worked out. */
+    netCents: { type: ["integer", "null"] },
+    taxCents: { type: ["integer", "null"] },
     /** What was agreed for this piece, this once; null if nobody negotiated. */
     overriddenUnitPriceCents: { type: ["integer", "null"] },
     overrideReason: { type: ["string", "null"] },
@@ -280,6 +283,18 @@ export const orderComponentSchema = {
     shippingVatInclusive: { type: "boolean" },
     walletAppliedCents: { type: "integer" },
     couponCode: { type: ["string", "null"] },
+    /** Every code on it, in the order they were put on (#348): the operator's list, page and draft. */
+    couponCodes: { type: "array", items: { type: "string" } },
+    /**
+     * The delivery the DESK chose (#348). Null on a storefront order, whose method is its title and
+     * courier: the seat either holds is `deliverySlot`, once it is booked.
+     */
+    shippingMethodId: { type: ["string", "null"] },
+    shippingMethodKey: { type: ["string", "null"] },
+    deliverySlotId: { type: ["string", "null"] },
+    deliveryDate: { type: ["string", "null"] },
+    /** What the buyer answered on the method's form: one order's page and a draft, never a list. */
+    deliveryFormAnswers: {},
     giftPackaging: { type: "boolean" },
     deliveryType: { type: "string" },
     deliveryRequest: { type: ["string", "null"] },
@@ -637,6 +652,17 @@ export const adminOrderComponentSchema = {
     ...orderComponentSchema.properties,
     /** Every refund, oldest first, the refused ones too; `[]` when there is none. */
     refunds: { type: "array", items: adminOrderRefundSchema },
+    /**
+     * Money only a person can give back (cash, a transfer, a card machine): `heldCents` was taken
+     * and not returned; `dueCents` of it is owed now: all of it once the order was cancelled or
+     * refunded, else what an accepted return said, less what was given back since.
+     * On the order's own read.
+     */
+    moneyByHand: {
+      type: "object",
+      required: ["heldCents", "dueCents"],
+      properties: { heldCents: { type: "integer" }, dueCents: { type: "integer" } },
+    },
     /** The history, each event with its note (#312). */
     events: { type: "array", items: { $ref: "AdminOrderEvent#" } },
     /** Who physically received the goods. Personal data; operator-only. */
@@ -1584,6 +1610,69 @@ export const orderAdminListResponseSchema = {
     total: { type: "integer" },
     page: { type: "integer" },
     pageSize: { type: "integer" },
+  },
+} as const;
+
+const DAY_PATTERN = "^\\d{4}-\\d{2}-\\d{2}$";
+
+export const deliveryListQuerySchema = {
+  type: "object",
+  required: ["from", "to"],
+  additionalProperties: false,
+  properties: {
+    from: { type: "string", pattern: DAY_PATTERN, description: "The first day, `yyyy-mm-dd`." },
+    to: {
+      type: "string",
+      pattern: DAY_PATTERN,
+      description: "The last day, included. At most 92 days in all.",
+    },
+    methodId: { type: "string", minLength: 1, maxLength: 64 },
+    ...paginationQueryProperties,
+  },
+} as const;
+
+export const deliveryListResponseSchema = {
+  type: "object",
+  required: ["deliveries", "total", "page", "pageSize"],
+  properties: {
+    deliveries: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "date",
+          "startTime",
+          "endTime",
+          "slotId",
+          "slotLabel",
+          "methodId",
+          "methodTitle",
+          "order",
+        ],
+        properties: {
+          date: { type: "string" },
+          startTime: { type: "string" },
+          endTime: { type: "string" },
+          slotId: { type: "string" },
+          slotLabel: { type: ["string", "null"] },
+          methodId: { type: "string" },
+          methodTitle: { type: "string" },
+          order: {
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "orderNumber", "status", "paymentStatus"],
+            properties: {
+              id: { type: "string" },
+              orderNumber: { type: "string" },
+              status: { type: "string" },
+              paymentStatus: { type: "string" },
+            },
+          },
+        },
+      },
+    },
+    ...paginationMetaProperties,
   },
 } as const;
 

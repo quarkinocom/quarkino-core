@@ -2,6 +2,7 @@ import type { ReturnPaymentInput } from "../../services/order/order-payment-retu
 import { withLabelsOnDetail } from "../../models/labels/label.schemas.js";
 import type { FastifyInstance } from "fastify";
 import {
+  getAdminDeliveries,
   getAdminOrderById,
   getAdminOrders,
   patchAdminOrderStatus,
@@ -86,6 +87,8 @@ import {
   deskLookupQuerySchema,
   deskPieceLookupResponseSchema,
   orderAdminListQuerySchema,
+  deliveryListQuerySchema,
+  deliveryListResponseSchema,
   orderAdminListResponseSchema,
   adminOrderDetailResponseSchema,
   adminOrderResponseSchema,
@@ -203,6 +206,34 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
       },
     },
     getAdminOrders,
+  );
+
+  fastify.get<{
+    Querystring: { from: string; to: string; methodId?: string; page?: number; pageSize?: number };
+  }>(
+    "/deliveries",
+    {
+      onRequest: list,
+      schema: {
+        tags: [tag],
+        summary: "The deliveries booked in a range of days",
+        operationId: "listOrderDeliveries",
+        description:
+          "The delivery seats orders hold from one day to another, by day and hour, with the " +
+          "order that holds each. By the seat and not by the method's calendar: a day since " +
+          "closed still shows whoever is waiting. A cancelled order's seat is not listed.",
+        security: sec,
+        querystring: deliveryListQuerySchema,
+        response: {
+          200: deliveryListResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    getAdminDeliveries,
   );
 
   fastify.get<{ Params: { id: string } }>(

@@ -8120,6 +8120,15 @@ endpoints:
     dependsOn:
       - PUT /admin/order-workflow/transitions
     settings: []
+  - id: GET /admin/orders/deliveries
+    method: GET
+    path: /admin/orders/deliveries
+    tier: 4
+    area: admin-orders
+    auth: admin
+    featureFlag: —
+    dependsOn: []
+    settings: []
   - id: POST /admin/orders/drafts
     method: POST
     path: /admin/orders/drafts

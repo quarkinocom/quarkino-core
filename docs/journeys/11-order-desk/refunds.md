@@ -90,7 +90,7 @@ stateDiagram-v2
 
 ### J3. Money received by hand is given back
 
-**Where they are.** An order with recorded cash, or a transfer whose receipt was confirmed. Its timeline may say `refund_due` with an amount: it was cancelled, or a return on it was accepted.
+**Where they are.** An order with recorded cash, or a transfer whose receipt was confirmed. Its timeline may say `refund_due` with an amount: it was cancelled, or a return on it was accepted. The order's own read says it as numbers (#348): `moneyByHand.heldCents`, what a person took and has not given back, and `moneyByHand.dueCents`, what of it is owed now.
 
 1. They hand the money over, or send the transfer from the bank.
 2. `POST /admin/orders/{id}/payments/returns` `{amountCents, method, reason, effectiveAt?, bankRef?, receiptAssetId?, idempotencyKey}` → 201 `{transactionId, paidCents, status}`.
