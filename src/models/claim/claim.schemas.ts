@@ -94,6 +94,39 @@ export const claimResponseSchema = {
   properties: { claim: claimSchema },
 } as const;
 
+/**
+ * A claim as an operator reads it (#349): the shared shape and who it is for.
+ * The customer's own reads keep `claimSchema`.
+ */
+const adminClaimSchema = {
+  ...claimSchema,
+  required: [...claimSchema.required, "customer"],
+  properties: {
+    ...claimSchema.properties,
+    customer: {
+      type: "object",
+      required: ["name", "email", "phone"],
+      description:
+        "Who the return is for: the name on the order's address, and the order's email address " +
+        "and number when the claim was raised, one of which is always there. For an order with " +
+        "no address `name` is the account's own, which an operator of one organisation reads " +
+        "only for that organisation's people; null where there is none to show.",
+      properties: {
+        name: { type: ["string", "null"] },
+        email: { type: ["string", "null"] },
+        phone: { type: ["string", "null"] },
+      },
+      additionalProperties: false,
+    },
+  },
+} as const;
+
+export const adminClaimResponseSchema = {
+  type: "object",
+  required: ["claim"],
+  properties: { claim: adminClaimSchema },
+} as const;
+
 const refundIfAcceptedProperties = {
   itemsMinor: { type: "integer", description: "The pieces' part of `totalMinor`." },
   shippingMinor: {
@@ -117,10 +150,10 @@ export const adminClaimDetailResponseSchema = {
   required: ["claim"],
   properties: {
     claim: {
-      ...claimSchema,
-      required: [...claimSchema.required, "refundIfAccepted"],
+      ...adminClaimSchema,
+      required: [...adminClaimSchema.required, "refundIfAccepted"],
       properties: {
-        ...claimSchema.properties,
+        ...adminClaimSchema.properties,
         refundIfAccepted: {
           description:
             "What the claim gives back if it is accepted as it stands, in minor units of " +
@@ -153,7 +186,7 @@ export const claimQueueResponseSchema = {
   type: "object",
   required: ["claims", "total", "page", "pageSize"],
   properties: {
-    claims: { type: "array", items: claimSchema },
+    claims: { type: "array", items: adminClaimSchema },
     // The queue is a real list view — an operator pages through it — so it
     // carries the standard page metadata rather than a bare total (#531 AC9).
     ...paginationMetaProperties,

@@ -172,9 +172,67 @@ describe("the operator hold list (M39 T39.4a)", () => {
     expect(hold.holder).toEqual({
       kind: "guest",
       userId: null,
+      name: null,
       email: null,
       phone: null,
       orderId: null,
+    });
+  });
+
+  it("🔴 #349: says since when, how often it was extended, and who holds it, by name and number", async () => {
+    const customer = await prisma.user.create({
+      data: {
+        email: "nadia@x.com",
+        phone: "+989120000001",
+        firstName: "Nadia",
+        lastName: "Rossi",
+      },
+    });
+    const cart = await prisma.cart.create({ data: { userId: customer.id } });
+    await reserveProduct(await makePiece("REF-N1"), cart.id, new Date(Date.now() + 3_600_000));
+    const since = new Date(Date.now() - 86_400_000);
+    await prisma.reservation.updateMany({ data: { heldSince: since } });
+
+    const [hold] = (await list()).json().holds;
+    expect(hold).toMatchObject({
+      heldSince: since.toISOString(),
+      extensionCount: 0,
+      holder: { kind: "customer", name: "Nadia Rossi", phone: "+989120000001" },
+    });
+    const extended = await app.inject({
+      method: "POST",
+      url: `/admin/reservations/${hold.id}/extend`,
+      headers: H(),
+      payload: { hours: 2, reason: "asked by phone" },
+    });
+    expect(extended.statusCode, extended.body).toBe(200);
+    expect((await list()).json().holds[0]).toMatchObject({
+      heldSince: since.toISOString(),
+      extensionCount: 1,
+    });
+
+    // An order's hold: the name on its address, and its own number.
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: "ORD-N2",
+        email: "buyer@x.com",
+        phone: "+989120000002",
+        shipTo: { firstName: "Omid", lastName: "Karimi" },
+        subtotalCents: 1,
+        totalCents: 1,
+        netCents: 1,
+        vatCents: 0,
+        stateKey: "pending_payment",
+      },
+    });
+    await prisma.reservation.updateMany({ data: { orderId: order.id, cartId: null } });
+    expect((await list()).json().holds[0].holder).toEqual({
+      kind: "order",
+      userId: null,
+      name: "Omid Karimi",
+      email: "buyer@x.com",
+      phone: "+989120000002",
+      orderId: order.id,
     });
   });
 

@@ -11,8 +11,8 @@ import {
 } from "../../services/order/claim/claim.service.js";
 import {
   toAdminClaimDetailDTO,
-  toClaimDTO,
-  toClaimDTOs,
+  toAdminClaimDTO,
+  toAdminClaimDTOs,
 } from "../../services/order/claim/claim.mappers.js";
 import { transitionClaim } from "../../services/order/claim/claim-transition.service.js";
 import {
@@ -93,6 +93,7 @@ export async function getClaimQueue(
   const dateContext =
     request.query.dateCalendar !== undefined ? await listDateContext() : undefined;
   const { where, orderBy, page } = claimListContract.resolve(request.query, dateContext);
+  const scope = actor(request, "claims.list");
   const { rows, total } = await listClaimQueue({
     ...(request.query.stateKey ? { stateKey: request.query.stateKey } : {}),
     ...(request.query.reasonKey ? { reasonKey: request.query.reasonKey } : {}),
@@ -101,17 +102,20 @@ export async function getClaimQueue(
     orderBy,
     skip: page.skip,
     take: page.take,
-    ...actor(request, "claims.list"),
+    ...scope,
   });
-  return reply.code(200).send({ claims: await toClaimDTOs(rows), ...pageMeta(total, page) });
+  return reply
+    .code(200)
+    .send({ claims: await toAdminClaimDTOs(rows, scope), ...pageMeta(total, page) });
 }
 
 export async function getClaimForAdmin(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const claim = await requireClaim(request.params.id, actor(request, "claims.list"));
-  return reply.code(200).send({ claim: await toAdminClaimDetailDTO(claim) });
+  const scope = actor(request, "claims.list");
+  const claim = await requireClaim(request.params.id, scope);
+  return reply.code(200).send({ claim: await toAdminClaimDetailDTO(claim, scope) });
 }
 
 interface InspectBody {
@@ -133,7 +137,8 @@ export async function postInspectClaimItem(
     ...actor(request, "claims.process"),
   });
 
-  return reply.code(200).send({ claim: await toClaimDTO(claim) });
+  const scope = actor(request, "claims.process");
+  return reply.code(200).send({ claim: await toAdminClaimDTO(claim, scope) });
 }
 
 interface DecideBody {
@@ -156,7 +161,8 @@ export async function postDecideClaimItem(
     ...actor(request, "claims.process"),
   });
 
-  return reply.code(200).send({ claim: await toClaimDTO(claim) });
+  const scope = actor(request, "claims.process");
+  return reply.code(200).send({ claim: await toAdminClaimDTO(claim, scope) });
 }
 
 interface TransitionBody {
@@ -196,7 +202,8 @@ export async function postTransitionClaim(
       ...(request.body.confirm !== undefined ? { confirm: request.body.confirm } : {}),
     },
   );
-  return reply.code(200).send({ claim: await toClaimDTO(claim) });
+  const scope = actor(request, "claims.process");
+  return reply.code(200).send({ claim: await toAdminClaimDTO(claim, scope) });
 }
 
 /** Open a return for a customer (D6 of #1470). */
@@ -222,7 +229,8 @@ export async function postRaiseClaimAtDesk(
     },
     request.log,
   );
-  return reply.code(201).send({ claim: await toClaimDTO(claim) });
+  const scope = actor(request, "claims.create");
+  return reply.code(201).send({ claim: await toAdminClaimDTO(claim, scope) });
 }
 
 export async function getAdminClaimReasons(_request: FastifyRequest, reply: FastifyReply) {

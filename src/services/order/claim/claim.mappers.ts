@@ -4,6 +4,9 @@ import {
   listAttachmentsForOwners,
 } from "../../../repositories/media/attachment.repository.js";
 import { CLAIM_EVIDENCE_GROUP, CLAIM_OWNER_TYPE } from "../../media/attachments/groups.js";
+import { findAccountContactsByIds } from "../../../repositories/user/user.repository.js";
+import type { OrgReach } from "../../authz/org-reach.js";
+import { contactsShownTo, wholeName } from "../../user/person-reach.js";
 import type { ClaimWithDetail } from "./claim-types.js";
 import { claimRefundIfAccepted, type ClaimRefundIfAccepted } from "./effects.js";
 
@@ -125,6 +128,62 @@ export async function toClaimDTO(
   };
 }
 
+/** Who a return is for, as its order has them (#349). */
+export interface ClaimCustomer {
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+}
+
+export type AdminClaimDTO = ClaimDTO & { customer: ClaimCustomer };
+
+/**
+ * The claims as an operator reads them: with the customer. The name is on the
+ * order's address and the contact is the claim's, both the shop's own records,
+ * which whoever reads the order reads. A collected order has no address: the
+ * account's name then, where this reader may see it (`contactsShownTo`). Kept
+ * off the shared shape, which the customer reads.
+ */
+async function withCustomers(
+  dtos: ClaimDTO[],
+  claims: readonly ClaimWithDetail[],
+  reach: OrgReach,
+): Promise<AdminClaimDTO[]> {
+  const onTheOrder = claims.map(({ order }) =>
+    wholeName(order.shipTo as { firstName?: string; lastName?: string } | null),
+  );
+  const nameless = claims.flatMap(({ userId }, i) => (userId && !onTheOrder[i] ? [userId] : []));
+  const people =
+    nameless.length > 0
+      ? await contactsShownTo(reach, await findAccountContactsByIds(nameless))
+      : null;
+  return dtos.map((dto, i) => {
+    const { userId, email, phone } = claims[i]!;
+    return {
+      ...dto,
+      customer: {
+        name: onTheOrder[i] ?? (userId ? (people?.get(userId)?.name ?? null) : null),
+        email,
+        phone,
+      },
+    };
+  });
+}
+
+export async function toAdminClaimDTO(
+  claim: ClaimWithDetail,
+  reach: OrgReach,
+): Promise<AdminClaimDTO> {
+  return (await withCustomers([await toClaimDTO(claim)], [claim], reach))[0]!;
+}
+
+export async function toAdminClaimDTOs(
+  claims: ClaimWithDetail[],
+  reach: OrgReach,
+): Promise<AdminClaimDTO[]> {
+  return withCustomers(await toClaimDTOs(claims), claims, reach);
+}
+
 /**
  * The claim on the operator's own page: with what it would give back if it were
  * accepted (#172), null once the claim is over and `refundedMinor` says what
@@ -133,10 +192,11 @@ export async function toClaimDTO(
  */
 export async function toAdminClaimDetailDTO(
   claim: ClaimWithDetail,
-): Promise<ClaimDTO & { refundIfAccepted: ClaimRefundIfAccepted | null }> {
+  reach: OrgReach,
+): Promise<AdminClaimDTO & { refundIfAccepted: ClaimRefundIfAccepted | null }> {
   const state = await resolveClaimState(claim.stateKey);
   return {
-    ...(await toClaimDTO(claim)),
+    ...(await toAdminClaimDTO(claim, reach)),
     refundIfAccepted: state?.isTerminal ? null : await claimRefundIfAccepted(claim),
   };
 }

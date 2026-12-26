@@ -27,7 +27,7 @@ stateDiagram-v2
 
 **Where they are.** "Holds".
 
-1. `GET /admin/reservations/?status=active` → each with its piece, its holder kind (customer, guest, draft, orphaned), since when, until when, how many extensions, the `quantity` it keeps, and `remainingSeconds` counted by the server, so that a wrong clock in the browser does not lie.
+1. `GET /admin/reservations/?status=active` → each with its piece, its `holder` (`kind`: customer, guest, draft, order, orphaned; with `name`, `email` and `phone` where they are known, #349), since when (`heldSince`), until when (`expiresAt`), how many extensions (`extensionCount`), the `quantity` it keeps, and `remainingSeconds` counted by the server, so that a wrong clock in the browser does not lie.
 2. Sorted by end or by beginning. `status=expiring` means "its time has passed and the sweep has not come": at most some five minutes for a cart's hold. The sweep ends only holds with no order; a hold under an order ends with the order (a draft's expiry, a cancellation or the sale), so a placed order's hold is `active` whatever its old date, with `holder.kind: order` and no time left to show (Seen as a product 12).
 
 **Result.** Seen.
