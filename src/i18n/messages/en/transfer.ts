@@ -173,7 +173,7 @@ export const enTransfer: Readonly<Record<string, string>> = {
   "transfer.import.preview.not_previewed":
     "That import has not been previewed, or its preview has already been used.",
   "transfer.import.preview.not_previewable":
-    "That import is running or has finished, so it can no longer be previewed. Upload the file again to start a new import.",
+    "That import is running, or has written records, so it can no longer be previewed. Upload the file again to start a new import.",
   "transfer.import.preview.expired":
     "That preview has expired. The data may have changed since it was taken — preview the file again before applying it.",
   "transfer.import.preview.token_mismatch": "That confirmation is not valid for this import.",

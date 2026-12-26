@@ -239,7 +239,8 @@ describe("🔴 F-079 — a preview is recorded only on a job that has not starte
     for (const status of ["RUNNING", "READY", "FAILED"] as const) {
       await prisma.transferJob.update({
         where: { id: jobId },
-        data: { status, previewTokenHash: null, previewExpiresAt: null },
+        // A FAILED one that had begun to write; one that wrote nothing: imports.test.ts.
+        data: { status, previewTokenHash: null, previewExpiresAt: null, historyBatchId: "begun" },
       });
 
       // The service itself, not the route: the route's own check is a courtesy
