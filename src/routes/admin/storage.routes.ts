@@ -192,9 +192,9 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         summary: "Test a storage location: write, look up and delete a canary object",
         operationId: "testStorageLocation",
         description:
-          "Any configured location: the panel's, the environment's or the disk. The " +
-          "lookup and the delete run once the write succeeded, the delete whatever the lookup " +
-          "found, and each says what the store answered when it refused. " +
+          "Any configured location: the panel's, the environment's or the disk. A failed " +
+          "write stops the test; the delete is tried whatever the lookup answered. Each step says " +
+          "what the store answered when it refused. " +
           "200 whether or not the test passed: read `ok`. Audited.",
         security,
         params: storageLocationNameParamsSchema,

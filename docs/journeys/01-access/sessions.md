@@ -80,7 +80,8 @@ refreshed does not go on under the new token.
 **Where they are.** Menu, sign out.
 
 1. `POST /auth/logout`. Always 200, with or without a session; it clears `access_token` and
-   `refresh_token`, and revokes the presented refresh token. A token client sends the token in the body.
+   `refresh_token`, and ends the session of the presented refresh token, whatever it was refreshed into
+   since: a refresh at the same moment does not keep it alive (#349). A token client sends the token in the body.
 2. The screen drops everything it holds and opens the sign-in page, also when the call failed.
 
 **Result.** This session is over at once. An operator's own support visits end too.
@@ -107,7 +108,7 @@ browser is sent nothing of the first one's. Nothing is sent or audited.
 **Where they are.** Security page, after losing a phone.
 
 1. `POST /auth/logout-all`, with a session. 200; all refresh tokens of the account are revoked, the
-   present one too, and cookies are cleared.
+   present one too, and cookies are cleared. A session being refreshed at that moment ends too (#349).
 
 **Result.** Out on every device at once.
 

@@ -13,7 +13,7 @@ notes: "Returns the entry's base price alongside the paginated rows, on every pa
 
 # GET /admin/entries/{id}/prices — scenarios
 
-- **Auth:** admin · **Permission:** `content_types.view`
+- **Auth:** admin · **Permission:** `content.*.view`
 - **Depends on:** `PUT /admin/entries/{id}/prices`, `POST /admin/entries/`
 - **Test:** `test/endpoint/admin/entry-prices-specs-terms-translations.test.ts`
 

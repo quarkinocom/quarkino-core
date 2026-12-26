@@ -13,7 +13,7 @@ perf:
 
 # POST /admin/payments/methods — scenarios
 
-- **Auth:** admin · **Permission:** `payments.create`
+- **Auth:** admin · **Permission:** `payment_methods.create`
 - **Test:** `test/endpoint/admin/payments.test.ts`
 
 ## 🔴 AC1, and the assertion that cannot fail

@@ -25,7 +25,7 @@ import { parseImportFile } from "./parse-file.js";
 import {
   hashPreviewToken,
   PREVIEW_TTL_MS,
-  PREVIEWABLE,
+  updatePreviewable,
   previewImport,
   type PreviewSummary,
 } from "./preview.js";
@@ -188,21 +188,16 @@ export async function previewJob(
  */
 export async function startBackgroundPreview(job: TransferJob): Promise<{ previewToken: string }> {
   const previewToken = randomBytes(32).toString("base64url");
-  const started = await prisma.transferJob.updateMany({
-    where: { id: job.id, status: { in: [...PREVIEWABLE] } },
-    data: {
-      status: "RUNNING",
-      previewTokenHash: hashPreviewToken(previewToken),
-      previewExpiresAt: null,
-      previewSummary: Prisma.DbNull,
-      progress: 0,
-      startedAt: new Date(),
-      finishedAt: null,
-      cancelRequestedAt: null,
-      errorKey: null,
-    },
+  const started = await updatePreviewable(job.id, {
+    status: "RUNNING",
+    previewTokenHash: hashPreviewToken(previewToken),
+    previewExpiresAt: null,
+    previewSummary: Prisma.DbNull,
+    progress: 0,
+    startedAt: new Date(),
+    finishedAt: null,
   });
-  if (started.count === 0) {
+  if (!started) {
     throw new ConflictError({ messageKey: "transfer.import.preview.not_previewable" });
   }
   await enqueueImportPhase({ jobId: job.id, phase: "preview" });
@@ -268,7 +263,14 @@ export async function applyClaimedJob(
         // In a request too, so that one can be stopped from another tab.
         onProgress: progressOf(job.id),
       }),
-    );
+    ).catch(async (error: unknown) => {
+      // All or nothing, and it threw: its one transaction was rolled back, so
+      // nothing was written and the file may be previewed again (`isPreviewable`).
+      if ((options.mode ?? DEFAULT_APPLY_MODE) === "all_or_nothing") {
+        await prisma.transferJob.update({ where: { id: job.id }, data: { historyBatchId: null } });
+      }
+      throw error;
+    });
     await recordTouchedRecords(job.id, result.touched);
     await storeRowFailures(job.id, parsed, result.failures);
     const outcome: ImportOutcome = {
@@ -284,6 +286,9 @@ export async function applyClaimedJob(
       where: { id: job.id },
       data: {
         status: result.counts.failed > 0 && result.abortedWithoutWriting ? "FAILED" : "READY",
+        // Everything it wrote was undone: the batch marks nothing, and the file
+        // may be previewed again (`isPreviewable`).
+        ...(result.abortedWithoutWriting ? { historyBatchId: null } : {}),
         importResult: outcome as unknown as Prisma.InputJsonValue,
         progress: 100,
         finishedAt: new Date(),

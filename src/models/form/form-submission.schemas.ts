@@ -1,3 +1,4 @@
+import { assetScanSchema } from "../media/media.schemas.js";
 import { slugParamsSchema } from "./form.schemas.js";
 import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { defineListContract } from "../../utils/list-query.js";
@@ -126,6 +127,7 @@ const submissionValueSchema = {
         mimeType: { type: "string" },
         sizeBytes: { type: "integer" },
         downloadUrl: { type: "string" },
+        scan: assetScanSchema,
       },
     },
   },

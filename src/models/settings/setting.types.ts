@@ -31,8 +31,17 @@ export interface SettingDTO {
    */
   labelKey?: string | null;
   type: SettingType;
-  /** The value as the ACTING context sees it: an organisation's override, or the instance's. */
-  value: SettingValue;
+  /**
+   * The value as the ACTING context sees it: an organisation's override, or the
+   * instance's. Absent for a secret, which is written here and never read (#349).
+   */
+  value?: SettingValue;
+  /** The value is credential material: `isSet` says whether there is one. */
+  isSecret: boolean;
+  /** Of a secret only: whether a value is stored. */
+  isSet?: boolean;
+  /** Of a secret only: whether an empty value may be written, which switches off what it serves. */
+  clearable?: boolean;
   config: SettingConfig | null;
   isPublic: boolean;
   sortOrder: number;
@@ -57,5 +66,5 @@ export interface SettingDTO {
    * panel can show "the instance says X" next to the override without a second
    * request — and so clearing one is a visible act rather than a guess.
    */
-  instanceValue: SettingValue;
+  instanceValue?: SettingValue;
 }

@@ -77,6 +77,7 @@ export interface ListUsersQuery extends ListQueryInput {
   q?: string;
   role?: UserRole;
   status?: UserStatus;
+  group?: string;
 }
 
 export async function listUsersForAdmin(
@@ -90,6 +91,7 @@ export async function listUsersForAdmin(
     q: query.q,
     role: query.role,
     status: query.status,
+    group: query.group,
     filter: where,
     orderBy,
     skip: page.skip,
@@ -169,6 +171,7 @@ export async function exportUsersCsv(
     q: query.q,
     role: query.role,
     status: query.status,
+    group: query.group,
     filter: where,
   });
   const header = [

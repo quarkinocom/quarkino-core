@@ -437,3 +437,20 @@ export const pendingCaseDocumentQuerySchema = {
   },
   additionalProperties: false,
 } as const;
+
+/** Who a case may be given to (#349). */
+export const caseAssigneeListQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { ...paginationQueryProperties },
+} as const;
+
+export const caseAssigneeListSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["assignees", "total", "page", "pageSize"],
+  properties: {
+    assignees: { type: "array", items: actorSchema },
+    ...paginationMetaProperties,
+  },
+} as const;

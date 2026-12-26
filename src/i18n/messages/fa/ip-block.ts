@@ -5,6 +5,8 @@
 export const faIpBlock: Readonly<Record<string, string>> = {
   // --- abuse control (T47.3a, T47.3d) ---------------------------------------
   "ip_block.not_found": "چنین مسدودسازی‌ای وجود ندارد.",
+  "ip_block.must_confirm":
+    "این مسدودسازی نشانی خود شما یا بازه‌ای بسیار بزرگ را در بر می‌گیرد. برای ادامه آن را تأیید کنید.",
   "ip_block.already_lifted": "این مسدودسازی پیش‌تر برداشته شده است.",
   "ip_block.target_exactly_one": "یا یک نشانی را مسدود کنید یا یک بازه؛ نه هر دو و نه هیچ‌کدام.",
   "ip_block.address_invalid": "این نشانی IP معتبر نیست.",

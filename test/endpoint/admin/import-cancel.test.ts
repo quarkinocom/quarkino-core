@@ -187,6 +187,10 @@ describe("POST /admin/imports/jobs/{id}/cancel — stop a running import", () =>
     ]);
     // Nothing runs any more, so there is nothing to stop.
     expect((await cancel(id)).json()).toEqual({ cancelled: false });
+    // Nothing was written, so the same upload is previewed and applied again, to its end.
+    const fresh = await previewed(id);
+    const whole = await post(`/admin/imports/jobs/${id}/apply`, { previewToken: fresh });
+    expect(whole.json()).toMatchObject({ counts: { created: ROWS } });
   });
 
   it("🔴 a best-effort apply keeps the rows it had applied, and says it was stopped", async () => {

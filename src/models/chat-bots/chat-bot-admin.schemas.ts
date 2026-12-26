@@ -10,7 +10,14 @@ export const chatBotUpdateListContract = defineListContract({
 });
 
 const ID = { type: "string", minLength: 1, maxLength: 64 } as const;
-export const CHAT_BOT_UPDATE_STATUSES = ["PENDING", "HANDLED", "FAILED", "KEPT"] as const;
+export const CHAT_BOT_UPDATE_STATUSES = [
+  "PENDING",
+  "HANDLED",
+  "FAILED",
+  "KEPT",
+  "UNHANDLED",
+  "SETTLED",
+] as const;
 
 export const chatBotUpdateListQuerySchema = {
   type: "object",

@@ -300,17 +300,42 @@ export async function updateVersionForAdmin(
 /**
  * Publish a draft. From here its text and its date are fixed; with no date it
  * takes effect now.
+ *
+ * A date already past is taken, the day a first text was agreed on paper, say,
+ * unless another version took effect after it (#349): this one would never be in
+ * force, nobody would be asked, and publishing cannot be undone. The document's
+ * row is held, so two publications are decided one after the other.
  */
 export async function publishVersionForAdmin(key: string, version: number, now: Date = new Date()) {
   const document = await loadDocument(key);
   const row = document.versions.find((candidate) => candidate.version === version);
   if (!row) throw new NotFoundError({ messageKey: "documents.version_not_found" });
   assertBodies(bodiesOf(row.bodies));
-  const published = await prisma.termsDocumentVersion.updateMany({
-    where: { id: row.id, publishedAt: null },
-    data: { publishedAt: now, effectiveAt: row.effectiveAt ?? now },
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "terms_documents" WHERE "id" = ${document.id} FOR UPDATE`;
+    const versions = await tx.termsDocumentVersion.findMany({ where: { documentId: document.id } });
+    const draft = versions.find((candidate) => candidate.id === row.id);
+    if (!draft || draft.publishedAt) {
+      throw new ConflictError({ messageKey: "documents.version_published" });
+    }
+    const effectiveAt = draft.effectiveAt ?? now;
+    const after = versions.map((candidate) =>
+      candidate.id === draft.id ? { ...candidate, publishedAt: now, effectiveAt } : candidate,
+    );
+    const inForce = currentOf(after, now);
+    if (effectiveAt.getTime() <= now.getTime() && inForce && inForce.id !== draft.id) {
+      throw new ConflictError({
+        messageKey: "documents.version_never_in_force",
+        params: { version: inForce.version },
+      });
+    }
+    // Still conditional: an edit of the draft does not take the document's row.
+    const { count } = await tx.termsDocumentVersion.updateMany({
+      where: { id: draft.id, publishedAt: null, updatedAt: draft.updatedAt },
+      data: { publishedAt: now, effectiveAt },
+    });
+    if (count === 0) throw new ConflictError({ messageKey: "documents.version_conflict" });
   });
-  if (published.count === 0) throw new ConflictError({ messageKey: "documents.version_published" });
   return versionForAdmin(key, version, now);
 }
 

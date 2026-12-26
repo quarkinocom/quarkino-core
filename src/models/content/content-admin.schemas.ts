@@ -375,6 +375,21 @@ export const attachFieldBodySchema = {
   },
 } as const;
 
+/** What an attached field may be given in place (#349): the attach body, less what names or places it. */
+export const updateAttachedFieldBodySchema = {
+  type: "object",
+  minProperties: 1,
+  additionalProperties: false,
+  properties: {
+    required: { type: "boolean" },
+    labelOverride: { type: ["string", "null"], maxLength: 200 },
+    group: { type: ["string", "null"], maxLength: 80 },
+    visibleWhen: fieldConditionSchema,
+    readPermission: { type: ["string", "null"], maxLength: 80 },
+    writePermission: { type: ["string", "null"], maxLength: 80 },
+  },
+} as const;
+
 export const reorderFieldsBodySchema = {
   type: "object",
   required: ["fieldIds"],

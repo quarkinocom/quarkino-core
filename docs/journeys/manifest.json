@@ -159,6 +159,7 @@
       "GET /admin/organizations/{id}/invitations",
       "POST /admin/organizations/{id}/invitations",
       "DELETE /admin/organizations/{id}/invitations/{invitationId}",
+      "GET /admin/organizations/{id}/assignable-roles",
       "GET /admin/organizations/{id}/members",
       "DELETE /admin/organizations/{id}/members/{userId}",
       "PATCH /admin/organizations/{id}/members/{userId}",
@@ -311,6 +312,7 @@
       "PATCH /admin/content-types/{id}",
       "POST /admin/content-types/{id}/fields",
       "PATCH /admin/content-types/{id}/fields/reorder",
+      "PATCH /admin/content-types/{id}/fields/{fieldId}",
       "DELETE /admin/content-types/{id}/fields/{fieldId}",
       "GET /admin/content-types/{key}/sale-rules",
       "PUT /admin/content-types/{key}/sale-rules",
@@ -1015,6 +1017,7 @@
     "operations": [
       "GET /admin/cases/",
       "GET /admin/cases/{id}",
+      "GET /admin/cases/{id}/assignees",
       "POST /admin/cases/{id}/assign",
       "GET /admin/cases/{id}/documents/{docId}/download",
       "POST /admin/cases/{id}/documents/{docId}/download-token",

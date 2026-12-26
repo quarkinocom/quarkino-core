@@ -6,7 +6,7 @@ test: test/endpoint/admin/coupons.test.ts
 dependsOn: []
 settings: []
 i18n: error messages only
-notes: "🔴 The row is written into the ROOT organisation whoever creates it (#826). Rule configs are validated at write time since #828 — every type declares the keys it reads, and an undeclared key is refused before any value is looked at."
+notes: "The row belongs to the acting organisation (#826, closed). Rule configs are validated at write time since #828 — every type declares the keys it reads, and an undeclared key is refused before any value is looked at."
 perf:
   notBenchable: "`code` is globally unique, so every request after the first is a 409 — a bench would measure the conflict path and the harness's 99%-2xx floor refuses the record"
 ---
@@ -28,18 +28,11 @@ Note what the create does **not** do: it never publishes that rulebook. So a cou
 decided by `Coupon.rules` — the last fallback in `resolveRules` — and behaves exactly as authored.
 It is only once somebody publishes the rulebook that this endpoint's sibling `PATCH` stops working.
 
-## 🔴 The organisation is hardcoded (#826)
+## The organisation is the acting one (#826, closed)
 
-`createCoupon` opens with `const organizationId = ROOT_ORGANIZATION_ID;`. It is the only write on this
-resource that does not take the acting organisation — `getCouponForAdmin`, `updateCouponForAdmin` and
-`deleteCouponForAdmin` all do, and all three narrow by it.
-
-The consequence is not a refused request. It is a 201 whose result the creator cannot read: the
-coupon lands in the root organisation, `GET /admin/coupons/{id}` answers 404 on the id just handed
-back, the list shows nothing, and the root organisation gains an editable discount code it did not
-author. The global `code` is consumed either way, so the intended shop can never mint that code.
-
-S13 is written the way it should behave and skipped against #826.
+It was the root organisation whoever created it: a 201 whose result the creator could not read. The
+create now takes the acting organisation like its siblings, and S13 pins it. `code` is unique across the
+instance, so a code another organisation holds is a 409.
 
 ## The config is validated, key by key, since #828 💰
 
@@ -116,7 +109,7 @@ into `details.fields` is a shape change to the rule registry's errors and is not
 | S10 | any successful create                                                                           | one `coupon.create` audit row naming the actor and the new id                                      | round-trip              |
 | S11 | no cookie; then an admin without `coupons:manage`                                               | 401, 403, and no row written by either                                                             | unauth + forbidden      |
 | S12 | any successful create                                                                           | no credential material anywhere in the body                                                        | pii                     |
-| S13 | 🔴 an admin acting as a non-root organisation creates a code                                    | it belongs to THAT organisation and they can read it back — **skipped, #826**                      | ownership + round-trip  |
+| S13 | 🔴 an admin acting as a non-root organisation creates a code                                    | it belongs to THAT organisation and they can read it back                                          | ownership + round-trip  |
 | S14 | `USAGE_LIMIT` with a string, a typoed key, a negative, a string per-customer                    | 400 each, and nothing is written                                                                   | validation              |
 | S15 | `SCOPE` with a string, `TIERED` at 500%, `CURRENCY`/`COUNTRY`/`CUSTOMER_GROUP` with a string    | 400 each, and nothing is written                                                                   | validation              |
 | S16 | a `WINDOW` whose end precedes its start                                                         | 400, the same refusal `POST /admin/campaigns` already answers                                      | validation              |

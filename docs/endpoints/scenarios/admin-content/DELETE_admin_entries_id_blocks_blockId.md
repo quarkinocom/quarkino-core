@@ -35,9 +35,8 @@ refuses" scenario and slowly make the whole catalogue undeletable.
 
 ## Lenses
 
-- **operator** — claimed the refusal should say how much is inside. It is a `force` flag rather than a
-  count; less informative than M35's "would discard values on N item(s)", and defensible because the
-  rows are visible in the editor the operator is looking at. Recorded, not filed.
+- **operator** — the refusal says how much is inside: 400 `layout.block_contains_rows` carries `rows`, how
+  many rows it holds; `force` deletes them with it.
 - **customer** — claimed removing a block must not break the page. The composition is re-read; nothing
   dangles.
 - **ui / super-admin / ux** — dismissed.

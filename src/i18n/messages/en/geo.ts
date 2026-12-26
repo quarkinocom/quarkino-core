@@ -45,7 +45,7 @@ export const enGeo: Readonly<Record<string, string>> = {
   "geo.named_by_shipping_zone":
     "A shipping zone covers this place: {zones}. Remove it from the zone first — deleting it would quietly stop the zone from serving it.",
   "geo.named_by_promotion":
-    "A published promotion is limited to this place. Retire or edit that promotion first — removing the place would quietly stop every code behind it from working.",
+    "These published promotions are limited to this place: {promotions}. Publish them without it first — removing the place would quietly stop every code behind them from working.",
   // --- the public tree and the address check (division packs) -------------
   "geo.search_scope_required":
     "Say where to search: a country (country=IR) or a place (within=<id>).",

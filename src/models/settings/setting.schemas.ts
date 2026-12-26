@@ -52,6 +52,7 @@ export const settingSchema = {
     "group",
     "label",
     "type",
+    "isSecret",
     "isPublic",
     "sortOrder",
     "overridable",
@@ -71,6 +72,20 @@ export const settingSchema = {
     type: { type: "string", enum: SETTING_TYPES },
     /** As the ACTING context sees it: an organisation's override, or the instance's (#153). */
     value: settingValueSchema,
+    isSecret: {
+      type: "boolean",
+      description:
+        "The value is a credential: it is written here and never answered. `value` and " +
+        "`instanceValue` are absent; `isSet` says whether there is one. Leave `value` out of a " +
+        "change to keep it.",
+    },
+    isSet: { type: "boolean", description: "Of a secret only: whether a value is stored." },
+    clearable: {
+      type: "boolean",
+      description:
+        "Of a secret only: whether an empty value may be written. False for one the instance " +
+        "made for itself, which is deleted to have a new one made.",
+    },
     config: configSchema,
     isPublic: { type: "boolean" },
     sortOrder: { type: "integer" },

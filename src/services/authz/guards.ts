@@ -189,6 +189,24 @@ export function assertMayHandOutRole(
 }
 
 /**
+ * Whether the actor may give this role to somebody: both rules above and below,
+ * as a question. What a picker offers (#349) is then what the write accepts.
+ */
+export function mayGiveRole(
+  actor: ActorAuthority,
+  role: { key: string; level: number; capabilities: readonly { capability: string }[] },
+): boolean {
+  try {
+    assertOutranks(actor, role.level, role.key);
+    assertMayHandOutRole(actor, role);
+    return true;
+  } catch (error) {
+    if (error instanceof ForbiddenError) return false;
+    throw error;
+  }
+}
+
+/**
  * Guard 1, for a role whose grants are being REPLACED (F-304).
  *
  * Judges what the change ADDS, not the whole body. A role that already holds a

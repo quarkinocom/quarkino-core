@@ -1,3 +1,4 @@
+import { isRecordNotFound } from "../../database/record-not-found.js";
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { ConflictError } from "../../utils/app-error.js";
@@ -6,7 +7,7 @@ import {
   PROGRESS_BATCH,
   type ImportTransactionOptions,
 } from "./apply.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import type { ResolvedImporter } from "./define.js";
 import type { ParsedFile } from "./parse-file.js";
 import { rowFailureErrors, runRowInSavepoint } from "./row-savepoint.js";
@@ -342,8 +343,59 @@ function sample(rows: readonly PreviewRow[], action: PreviewRow["action"]): Prev
  * the token names the job the preview ran on, and the job names its own upload.
  * There is no way to present this token beside a different file.
  */
-/** The states an import may be previewed in: uploaded, or previewed and not yet applied. */
-export const PREVIEWABLE = ["QUEUED", "PREVIEWED"] as const;
+/**
+ * The jobs an import may be previewed on: uploaded, previewed and not yet
+ * applied, or ended with nothing written (#349).
+ *
+ * The last is what `historyBatchId` says: a run takes its batch before it writes
+ * the first row, and gives it back when everything it wrote was undone
+ * (`applyClaimedJob`). One bad row under all-or-nothing leaves the file as good as
+ * it was, so the operator previews it again and chooses best effort, rather than
+ * uploading it once more. A job that failed with its batch kept may have written
+ * part of the file, or may still be writing it (F-079, #882): not that one.
+ */
+const PREVIEWABLE_STATUSES = ["QUEUED", "PREVIEWED"] as const;
+
+const PREVIEWABLE = {
+  OR: [{ status: { in: [...PREVIEWABLE_STATUSES] } }, { status: "FAILED", historyBatchId: null }],
+} satisfies Prisma.TransferJobWhereInput;
+
+/** {@link PREVIEWABLE}, of a row already read. */
+export function isPreviewable(job: { status: string; historyBatchId: string | null }): boolean {
+  return (
+    (PREVIEWABLE_STATUSES as readonly string[]).includes(job.status) ||
+    (job.status === "FAILED" && job.historyBatchId === null)
+  );
+}
+
+/** What a run that wrote nothing left on its job, forgotten by the preview after it. */
+const WITHOUT_LAST_RUN = {
+  importResult: Prisma.DbNull,
+  errorKey: null,
+  errorDetail: null,
+  // A stop asked of that run is not asked of the next one (#274).
+  cancelRequestedAt: null,
+  rowErrorsTruncated: false,
+  rowErrors: { deleteMany: {} },
+} satisfies Prisma.TransferJobUpdateInput;
+
+/** Write to a job if it may be previewed now, and forget the run before: false when it may not. */
+export async function updatePreviewable(
+  jobId: string,
+  data: Prisma.TransferJobUpdateInput,
+): Promise<boolean> {
+  try {
+    await prisma.transferJob.update({
+      where: { id: jobId, ...PREVIEWABLE },
+      data: { ...WITHOUT_LAST_RUN, ...data },
+      select: { id: true },
+    });
+    return true;
+  } catch (error) {
+    if (isRecordNotFound(error)) return false;
+    throw error;
+  }
+}
 
 export async function recordPreview(
   jobId: string,
@@ -353,29 +405,24 @@ export async function recordPreview(
   const previewToken = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now.getTime() + PREVIEW_TTL_MS);
 
-  // Only a job that has not started may be previewed (F-079). The state is in
+  // Only a job that has written nothing may be previewed (F-079). The state is in
   // the WHERE, so a preview racing an apply loses to it rather than minting a
   // fresh token for a second apply to run beside the first.
-  const recorded = await prisma.transferJob.updateMany({
-    where: { id: jobId, status: { in: [...PREVIEWABLE] } },
-    data: {
-      status: "PREVIEWED",
-      previewTokenHash: hashPreviewToken(previewToken),
-      previewExpiresAt: expiresAt,
-      // The summary's optional fields make it structurally incompatible with
-      // Prisma's JSON input type, which forbids `undefined`. It is plain data
-      // and serialises exactly, so the cast is the honest expression of that
-      // rather than a reshaping nobody would maintain.
-      previewSummary: summary as unknown as Prisma.InputJsonValue,
-      rowCount: summary.totalRows,
-      failedCount: summary.counts.error,
-      progress: 100,
-      finishedAt: now,
-      // What an earlier run said of itself: that it failed, or was stopped.
-      errorKey: null,
-    },
+  const recorded = await updatePreviewable(jobId, {
+    status: "PREVIEWED",
+    previewTokenHash: hashPreviewToken(previewToken),
+    previewExpiresAt: expiresAt,
+    // The summary's optional fields make it structurally incompatible with
+    // Prisma's JSON input type, which forbids `undefined`. It is plain data
+    // and serialises exactly, so the cast is the honest expression of that
+    // rather than a reshaping nobody would maintain.
+    previewSummary: summary as unknown as Prisma.InputJsonValue,
+    rowCount: summary.totalRows,
+    failedCount: summary.counts.error,
+    progress: 100,
+    finishedAt: now,
   });
-  if (recorded.count === 0) {
+  if (!recorded) {
     throw new ConflictError({ messageKey: "transfer.import.preview.not_previewable" });
   }
 

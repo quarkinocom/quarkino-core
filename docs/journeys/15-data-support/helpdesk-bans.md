@@ -40,8 +40,8 @@ themselves. Erasing the visitor still deletes its bans.
 
 ### J1. A moderator bans an abusive visitor
 
-**Where they are.** A chat whose requester is a widget visitor, or the Bans tab of the helpdesk's
-settings, acting in their organisation.
+**Where they are.** A chat whose requester is a widget visitor, or the desk's Bans page (not the
+helpdesk's settings, which `support_lead` does not open), acting in their organisation.
 
 1. They ban the visitor → `POST /admin/helpdesk/bans` with `visitorId`, and optionally `covers`
    (`visitor`, `address`, `bucket`), `reason` and `expiresAt` → 201 `{ ban }`. An `address` or

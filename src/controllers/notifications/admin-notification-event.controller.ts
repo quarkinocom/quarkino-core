@@ -219,7 +219,7 @@ export async function testEvent(
   reply: FastifyReply,
 ) {
   const { id, email } = request.adminUser!;
-  const result = await testEventForAdmin(request.params.key, { id, email: email ?? null });
+  const result = await testEventForAdmin(request.params.key, { id, email });
   await audit(request, request.params.key, AuditAction.NotificationEventTest);
   return reply.send(await localisedTestResult(request, result));
 }

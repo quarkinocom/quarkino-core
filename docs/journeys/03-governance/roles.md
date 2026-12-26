@@ -21,8 +21,8 @@ do anything in the back office. This file is about the role itself; giving one t
   `UNASSIGNED_BY_DEFAULT` without holding it [src/services/authz/guards.ts].
 - **The floor.** At least one live account must hold `instance:manage` with no end date, if there was one
   before the change.
-- **The five system roles**: `developer` (100), `super_admin` (80), `editor`, `fulfillment`, `support`
-  (40 each) [src/services/authz/system-roles.ts].
+- **The system roles**: `developer` (100), `super_admin` (80), `editor`, `fulfillment`, `support`,
+  `support_agent`, `support_lead` [src/services/authz/system-roles.ts].
 - **Scopes of a grant.** `orders:manage` reaches the acting organisation's rows, `orders:manage@own` only
   the rows the person owns, `orders:manage@all_orgs` every organisation's. A role holds a capability
   once, in one of the three forms.
@@ -245,7 +245,7 @@ which entries were restricted to it is not kept as a list. The audit row says on
    `role.still_assigned`, and with `reassignTo` moves the members to the target in the same transaction
    (`src/services/authz/role-admin.service.ts`). Open invitations naming the role are still not counted, and
    lose their role by the foreign key's set null (prisma/schema/kernel/organizations.prisma:309).
-5. **Fixed (F-303):** `grants`, `level` and `sortOrder` of the five roles converge on the next sync
+5. **Fixed (F-303):** `grants`, `level` and `sortOrder` of the system roles converge on the next sync
    (src/services/authz/reference-data.ts:147), so `PUT` and `PATCH` refuse a change of them with 409
    `role.system_role_edit_would_be_undone`. The name and the description stay editable.
 6. **Fixed (F-233):** `grantableCapabilities` in `src/models/admin/role.schemas.ts` reads every capability a registered unit declares, so a module's capability is accepted by the body schema.

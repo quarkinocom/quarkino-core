@@ -10,7 +10,7 @@ import {
   findDivision,
   findDivisionsByIds,
   findSiblingIds,
-  isNamedByPublishedPromotion,
+  findPromotionsNamingDivision,
   listDivisionsPage,
   reorderDivisions,
   findZoneNamesNamingDivision,
@@ -440,9 +440,14 @@ export async function deleteDivisionForAdmin(id: string): Promise<void> {
   // deleting a place a published promotion gates on would leave the frozen rule
   // naming an id that resolves to nothing, and every code behind that promotion
   // would stop applying — silently, with nothing for anybody to read. So it is
-  // refused, and the operator retires the promotion first.
-  if (await isNamedByPublishedPromotion(id)) {
-    throw new BadRequestError({ messageKey: "geo.named_by_promotion" });
+  // refused, and the operator publishes the promotion without the place first.
+  const promotions = await findPromotionsNamingDivision(id);
+  if (promotions.length > 0) {
+    throw new BadRequestError({
+      messageKey: "geo.named_by_promotion",
+      params: { promotions: promotions.map((promotion) => promotion.name).join(", ") },
+      details: { promotions },
+    });
   }
   // A shipping zone keeps places as bare ids, so deleting one narrows the zone
   // and its customers are quoted as if the place had never been in it. Refused,

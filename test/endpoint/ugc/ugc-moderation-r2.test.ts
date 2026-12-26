@@ -121,6 +121,19 @@ describe("PATCH /admin/ugc/{id}/moderate — F-436: the author is told the final
     expect(noticeKeys("ugc.rejected")).toHaveLength(1);
   });
 
+  it("🔴 #349: a spam verdict is told to nobody; a rejection after it is", async () => {
+    const mod = await asAdmin(app, ["ugc:manage"]);
+    const { entry } = await ugcEntry();
+    const post = await postOn(entry.id);
+    expect((await moderate(mod.cookie, post.id, "SPAM")).json()).toBeTruthy();
+    expect((await prisma.ugcPost.findUniqueOrThrow({ where: { id: post.id } })).status).toBe(
+      "SPAM",
+    );
+    expect(notifyMock.notify.mock.calls.map((c) => c[0] as string)).not.toContain("ugc.rejected");
+    await moderate(mod.cookie, post.id, "REJECTED");
+    expect(noticeKeys("ugc.rejected")).toHaveLength(1);
+  });
+
   it("a repeated approval is not a second notice", async () => {
     const mod = await asAdmin(app, ["ugc:manage"]);
     const { entry } = await ugcEntry();

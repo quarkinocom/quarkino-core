@@ -282,6 +282,46 @@ describe("per-entry visibility (M33 T33.3b)", () => {
       ).toEqual([editorRoleId]);
     });
 
+    it("🔴 #349: refuses a restriction that hides the entry from its writer, and writes nothing", async () => {
+      const writer = await admin(["content:manage"]);
+      const create = (visibleToRoleIds: string[]) =>
+        send("POST", "/admin/entries", writer.cookie, {
+          contentTypeId: typeId,
+          title: "Mine",
+          slug: `mine-${visibleToRoleIds.length}`,
+          data: {},
+          visibleToRoleIds,
+        });
+      // It was saved, and the answer was a 404.
+      const refused = await create([editorRoleId]);
+      expect(refused.statusCode, refused.body).toBe(422);
+      expect(refused.json().error).toMatchObject({
+        key: "entry.restriction_excludes_you",
+        details: { fields: { visibleToRoleIds: expect.any(String) } },
+      });
+      expect(await prisma.entry.count()).toBe(0);
+
+      const made = await create([editorRoleId, writer.roleId]);
+      expect(made.statusCode, made.body).toBe(201);
+      const id = made.json().entry.id as string;
+      const locked = await send("PATCH", `/admin/entries/${id}`, writer.cookie, {
+        title: "Changed",
+        visibleToRoleIds: [editorRoleId],
+      });
+      expect(locked.statusCode, locked.body).toBe(422);
+      expect(await prisma.entry.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        title: "Mine",
+        visibleToRoleIds: [editorRoleId, writer.roleId],
+      });
+
+      // The install tier sees every entry, so it may restrict one to anybody.
+      const owner = await admin(["content:manage", "instance:manage"]);
+      const given = await send("PATCH", `/admin/entries/${id}`, owner.cookie, {
+        visibleToRoleIds: [editorRoleId],
+      });
+      expect(given.statusCode, given.body).toBe(200);
+    });
+
     it("refuses a role id that names no role", async () => {
       const root = await admin(["instance:manage", "content:manage"]);
       const res = await app.inject({

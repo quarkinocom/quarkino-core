@@ -634,6 +634,36 @@ describe("POST /admin/i18n/review/{id}/reject — F-336: a rejection is recorded
     expect(JSON.stringify(audit.metadata)).toContain("Wrong register");
   });
 
+  it("🔴 #261: a refused page goes behind those nobody has refused, across the pages too", async () => {
+    const admin = await asAdmin(app);
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i += 1) ids.push(await makeReviewable());
+    for (const [i, id] of ids.entries()) {
+      await prisma.entry.update({ where: { id }, data: { updatedAt: new Date(2026, 0, i + 1) } });
+    }
+    const page = async (query: string) => {
+      const res = await app.inject({
+        method: "GET",
+        url: `/admin/i18n/review/${query}`,
+        headers: { cookie: admin.cookie },
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json().total).toBe(3);
+      return (res.json().entries as { id: string }[]).map((row) => row.id);
+    };
+    const [oldest, middle, newest] = ids as [string, string, string];
+    expect(await page("")).toEqual([oldest, middle, newest]);
+
+    expect((await reject(admin.cookie, oldest)).statusCode).toBe(200);
+    expect(await page("")).toEqual([middle, newest, oldest]);
+    expect(await page("?pageSize=2")).toEqual([middle, newest]);
+    expect(await page("?pageSize=2&page=2")).toEqual([oldest]);
+    await reject(admin.cookie, middle);
+    // A page that holds the end of the one and the start of the other.
+    expect(await page("?pageSize=2")).toEqual([newest, oldest]);
+    expect(await page("?pageSize=2&page=2")).toEqual([middle]);
+  });
+
   it("F-336: a reason is optional, bounded, and a later machine rewrite clears the rejection", async () => {
     const admin = await asAdmin(app);
     const entryId = await makeReviewable();

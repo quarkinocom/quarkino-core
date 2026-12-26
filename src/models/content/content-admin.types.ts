@@ -132,6 +132,14 @@ export interface AttachFieldBody {
   computed?: FieldComputation | null;
 }
 
+/** What an attached field may be given in place (#349). What is left out stays; `null` clears. */
+export type UpdateAttachedFieldBody = Partial<
+  Pick<
+    AttachFieldBody,
+    "required" | "labelOverride" | "group" | "visibleWhen" | "readPermission" | "writePermission"
+  >
+>;
+
 export interface ReorderFieldsBody {
   fieldIds: string[];
 }

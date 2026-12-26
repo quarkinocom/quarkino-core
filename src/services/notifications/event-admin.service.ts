@@ -526,8 +526,8 @@ export async function testEventForAdmin(
     };
   }
 
-  // To the operator, where this kind reaches them, as the channel's own test
-  // goes; refused where it does not reach them.
+  // To the operator who asked, where this kind reaches them, as the channel's own
+  // test (#259): a text sent to an email address could only fail.
   const to = await testDestinationFor(provider, channel.config, operator);
 
   // Sample context: fill each declared variable with a visible placeholder.

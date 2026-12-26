@@ -6,14 +6,14 @@ test: test/endpoint/admin/customer-tax.test.ts
 dependsOn: []
 settings: []
 i18n: error messages only
-notes: "Guarded by `users.create`, not by anything tax- or order-shaped. Format-checks offline; with no registry provider configured — the default — every well-formed id comes back `valid: true, unverified: true, confirmed: false`, which grants nothing."
+notes: "Guarded by `users.view`. Format-checks offline; with no registry provider configured — the default — every well-formed id comes back `valid: true, unverified: true, confirmed: false`, which grants nothing."
 perf:
   notBenchable: "pure computation with no provider configured; with one it measures the registry"
 ---
 
 # POST /admin/tax/vat-id/validate — scenarios
 
-- **Auth:** admin · **Permission:** `users.create`
+- **Auth:** admin · **Permission:** `users.view`
 - **Test:** `test/endpoint/admin/customer-tax.test.ts`
 
 ## Three words that are not synonyms
@@ -37,11 +37,10 @@ punctuation normalised away) and the bad-checksum refusal. Those are referenced,
 is added here is the `valid`/`confirmed` separation as an explicit assertion, the unicode and
 length edges, and the permission boundary below.
 
-## 🔴 The guard is `users.create`
+## The guard is `users.view`
 
-Both this file's own docblock and the controller's say this surface sits behind `orders:manage`.
-It does not. See `POST /admin/tax/customers/{userId}/vat-id/confirm` for the full statement of the
-mismatch and what it costs; the scenarios here assert the guard that exists.
+It asks a question and writes nothing (#1067). `orders:manage` does not reach it. Vouching for a number
+is the other route, with a grant of its own.
 
 ## Scenarios
 

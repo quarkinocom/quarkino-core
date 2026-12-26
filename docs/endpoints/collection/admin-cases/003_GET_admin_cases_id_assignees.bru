@@ -1,0 +1,24 @@
+meta {
+  name: Who this case may be given to
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/cases/:id/assignees
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/cases/{id}/assignees
+  Tier: authenticated-read · Auth: admin
+}

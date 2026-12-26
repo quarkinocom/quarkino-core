@@ -47,7 +47,7 @@ customer, for active or disabled, dates.
    **end** of the phone number when it is only digits, spaces and `()-.+` and holds at least four
    digits. A leading zero is also tried without it, so a national number finds the stored
    international one [src/repositories/user/user.repository.ts].
-3. They narrow → `role`, `status`, `createdFrom`/`createdTo`, the same pair for the last update, and
+3. They narrow → `role`, `status`, `group` (a customer group's id: its members, #349), `createdFrom`/`createdTo`, the same pair for the last update, and
    `dateCalendar=persian` for dates typed in that calendar. Filters and search are joined by AND, and
    the total is counted by the same condition as the rows.
 4. They sort by `createdAt`, `email` or `lastLoginAt`, and page with `page` and `pageSize` (at most 100).

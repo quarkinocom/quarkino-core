@@ -353,7 +353,7 @@ export const actorComponentSchema = {
       type: "string",
       description:
         "Never empty. The account's name, or its email local part, or the " +
-        "tombstone for an erased account.",
+        "tombstone for an erased account; a service client's own name where one acted.",
     },
     avatarUrl: {
       type: ["string", "null"],

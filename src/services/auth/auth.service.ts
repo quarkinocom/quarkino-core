@@ -41,7 +41,7 @@ import { provisionAccount } from "./account-points.js";
 import {
   findRefreshTokenByHash,
   revokeAllRefreshTokensForUser,
-  revokeRefreshToken,
+  endRefreshTokenChain,
 } from "../../repositories/auth/refresh-token.repository.js";
 import { hashOpaqueToken } from "../../utils/crypto.js";
 import { toAuthenticatedUser } from "../../utils/user-view.js";
@@ -411,12 +411,14 @@ export async function logout(refreshTokenRaw: string | undefined): Promise<void>
   }
   const tokenHash = hashOpaqueToken(refreshTokenRaw);
   const existing = await findRefreshTokenByHash(tokenHash);
-  if (existing && !existing.revokedAt) {
-    await revokeRefreshToken(existing.id);
+  if (existing) {
+    // The session, and not the row presented: a refresh at the same moment has
+    // moved it to a new one, which stayed alive when only this row was ended (#349).
+    const endedId = await endRefreshTokenChain(existing.id, existing.userId);
     // 🔒 The browser stops being this person's (F-064). Left registered, the
     // next person to use a shared computer was sent the first one's messages.
     // Delivery already skips a device whose session ended; this removes it.
-    await deletePushSubscriptionsForSession(existing.id);
+    await deletePushSubscriptionsForSession(endedId ?? existing.id);
   }
 }
 

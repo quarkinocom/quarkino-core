@@ -98,7 +98,7 @@ export default function adminCollectionRoutes(fastify: FastifyInstance) {
       onRequest: can_view,
       schema: {
         tags: ["admin-collections"],
-        summary: "Read a collection and its members, in stored order",
+        summary: "Read a collection, and how many members it has",
         operationId: "getCollection",
         description:
           "A collection belonging to another organisation is **not found** rather than " +

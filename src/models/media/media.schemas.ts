@@ -26,6 +26,29 @@ const assetVariantSchema = {
   },
 } as const;
 
+/** What the virus scanner said of a file (#349), on the admin API only. */
+export const assetScanSchema = {
+  type: "object",
+  required: ["status", "scannedAt", "detail"],
+  additionalProperties: false,
+  properties: {
+    status: {
+      type: "string",
+      enum: ["PENDING", "CLEAN", "INFECTED", "SKIPPED", "FAILED"],
+      description:
+        "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. " +
+        "PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those " +
+        "three answer 404 at their address and through a signed link.",
+    },
+    scannedAt: { type: ["string", "null"], format: "date-time" },
+    detail: {
+      type: ["string", "null"],
+      description: "What was found, or why the scan could not be completed.",
+    },
+  },
+  description: "What the virus scanner said of the file. Admin answers only.",
+} as const;
+
 /**
  * A media asset: the `Asset` component (#1133). Every media read, upload and
  * confirm answers with one.
@@ -74,6 +97,7 @@ export const assetComponentSchema = {
       type: ["string", "null"],
       description: "The folder an operator filed it under. Admin answers only; null is the root.",
     },
+    scan: assetScanSchema,
     isPrivate: {
       type: "boolean",
       description:

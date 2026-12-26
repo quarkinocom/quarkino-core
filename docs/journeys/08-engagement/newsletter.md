@@ -139,11 +139,11 @@ writes to them.
 
 **If, and else.**
 
-| What is different             | Answer | What the operator sees           | What they can do next                                                         |
-| ----------------------------- | ------ | -------------------------------- | ----------------------------------------------------------------------------- |
-| Somebody phones to be removed | —      | No button                        | Ask them to press the link of a mail (**dead end** without one; known gap D7) |
-| A tenant's operator           | 200    | Every organisation's subscribers | —                                                                             |
-| A very long list              | 200    | One long answer, written at once | Filter by date                                                                |
+| What is different             | Answer                         | What the operator sees                      | What they can do next                                                         |
+| ----------------------------- | ------------------------------ | ------------------------------------------- | ----------------------------------------------------------------------------- |
+| Somebody phones to be removed | —                              | No button                                   | Ask them to press the link of a mail (**dead end** without one; known gap D7) |
+| A tenant's operator           | 403 `newsletter.instance_only` | Nothing: the subscribers are the instance's | Ask an operator of the instance                                               |
+| A very long list              | 200                            | One long answer, written at once            | Filter by date                                                                |
 
 **What else changes.** The export is audited with its filters and the number of rows; the list is not.
 
@@ -164,13 +164,13 @@ withdrawn. The route is marked experimental in the document.
 
 **If, and else.**
 
-| What is different             | Answer                                | What the operator sees                                   | What they can do next                                                   |
-| ----------------------------- | ------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Unknown id                    | 404 `newsletter.subscriber_not_found` | Not there                                                | Back to the list                                                        |
-| Without `newsletter.list`     | 403                                   | Not allowed                                              | Ask for the permission                                                  |
-| A tenant's operator           | 200                                   | Any subscriber of the instance: there is no organisation | —                                                                       |
-| The person asks to be removed | —                                     | The row, and no button to change it                      | Ask them to press the link of a mail (**dead end** without one; gap D7) |
-| The switch is off             | 404                                   | Not there                                                | —                                                                       |
+| What is different             | Answer                                | What the operator sees                      | What they can do next                                                   |
+| ----------------------------- | ------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
+| Unknown id                    | 404 `newsletter.subscriber_not_found` | Not there                                   | Back to the list                                                        |
+| Without `newsletter.list`     | 403                                   | Not allowed                                 | Ask for the permission                                                  |
+| A tenant's operator           | 403 `newsletter.instance_only`        | Nothing: the subscribers are the instance's | Ask an operator of the instance                                         |
+| The person asks to be removed | —                                     | The row, and no button to change it         | Ask them to press the link of a mail (**dead end** without one; gap D7) |
+| The switch is off             | 404                                   | Not there                                   | —                                                                       |
 
 **What else changes.** Nothing: a read of one row is not audited, as the list is not.
 
@@ -196,7 +196,7 @@ is not seen until the row is read again.
    switch, and the method is still a GET (`src/modules/engagement/newsletter/routes/newsletter-unsubscribe.routes.ts`, `src/modules/engagement/module.ts`).
 7. Both links act on a plain GET. Mail scanners open links: they confirm people who never did, and remove
    people who wanted to stay. A page with one button, or the one-click header for leaving, is the cure.
-8. The instance's list is shown to every tenant's operator. Is the newsletter the instance's or the shop's?
+8. **Fixed:** the list is the instance's, and a tenant's operator is 403 `newsletter.instance_only` on all three routes (`src/modules/engagement/newsletter/routes/admin-newsletter.routes.ts`).
 9. The panel needs: unsubscribe on request, the default filter "subscribed" on export, the proof's history.
 10. Descriptions and scenario texts still tell of an existing account being subscribed at once, which is
     no longer so.

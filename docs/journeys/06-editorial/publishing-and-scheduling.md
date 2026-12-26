@@ -143,7 +143,7 @@ and facts as J2.
 that is refused is passed over for the rest of the sweep, so stuck ones no longer stop later ones (F-388).
 A refused entry is tried again at every sweep, and mailed only once for the same time and reason (F-386).
 An unknown error is logged and mailed once as well (F-387). Publishing by hand clears the publish time;
-unpublishing clears the end. A delete stops both; a restore clears both; a rollback keeps both. Setting
+unpublishing clears the end. A delete stops both; a restore and a rollback clear both. Setting
 only one date is compared with the stored other.
 
 **Can it be taken back.** Send null before the time.

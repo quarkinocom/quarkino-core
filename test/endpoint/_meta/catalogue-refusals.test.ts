@@ -164,7 +164,7 @@ const DELEGATES: Readonly<Record<string, string>> = {
     "calls assertMayExport — the direct request path, and the one #1004's rule was applied to.",
   "src/services/export/schedule.service.ts:resolveScheduleColumns":
     "calls assertMayExport at write time, through the same gate the manual export uses.",
-  "src/services/export/schedule.service.ts:requireOwnExportSchedule":
+  "src/services/export/schedule-access.ts:requireOwnExportSchedule":
     "catches assertMayExport's refusal and rethrows the schedule's own 404. Hides, by a second route.",
   "src/services/export/schedule.service.ts:listSchedulesFor":
     "a filter, not a refusal: the catch decides membership of a list.",

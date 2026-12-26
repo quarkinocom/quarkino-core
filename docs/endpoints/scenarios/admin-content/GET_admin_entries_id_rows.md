@@ -12,7 +12,7 @@ notes: "The read that hands out the version every rearrangement has to present b
 
 # GET /admin/entries/{id}/rows — scenarios
 
-- **Auth:** admin · **Permission:** `content_types.view` · **Feature:** none
+- **Auth:** admin · **Permission:** `content.*.view` · **Feature:** none
 - **Depends on:** `GET /admin/entries/{id}`
 - **Test:** `test/endpoint/admin/entry-layout.test.ts`
 

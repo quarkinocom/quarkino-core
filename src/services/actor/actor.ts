@@ -167,7 +167,8 @@ function distinct(ids: readonly (string | null | undefined)[]): string[] {
 }
 
 /**
- * Resolve actors for a back-office surface, in one query.
+ * Resolve actors for a back-office surface, in one query, and a second only for
+ * the ids that are no account.
  *
  * Returns a map so a caller can hydrate rows without another pass, and omits
  * nothing: an id with no user row still gets an entry, because a dangling
@@ -208,6 +209,23 @@ export async function resolveAdminActors(
       : new Set<string>();
   for (const user of users) {
     out.set(user.id, actorFromUser(user, reader, colleagues.has(user.id)));
+  }
+  // Not an account: a service client acts under its own id, and is called by its
+  // name (#349). Read as an account it was an erased person's work.
+  const unknown = wanted.filter((id) => !out.has(id));
+  if (unknown.length > 0) {
+    const clients = await prisma.serviceClient.findMany({
+      where: { id: { in: unknown } },
+      select: { id: true, name: true },
+    });
+    for (const client of clients) {
+      out.set(client.id, {
+        id: client.id,
+        displayName: client.name,
+        avatarUrl: null,
+        deleted: false,
+      });
+    }
   }
   // An id that resolved to nothing is still an answer.
   for (const id of wanted) if (!out.has(id)) out.set(id, tombstone(id));

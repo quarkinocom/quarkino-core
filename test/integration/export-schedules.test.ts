@@ -85,8 +85,11 @@ const { claimExportRun } =
 const { withRequestContext } = await import("../../src/lib/request-context.js");
 const { composeUnits } = await import("../../src/modules/composition.js");
 const { selectModules } = await import("../../src/modules/selection.js");
-const { listSchedulesFor, requireOwnExportSchedule, deleteSchedule } =
+const { listSchedulesFor, deleteSchedule, setScheduleEnabled } =
   await import("../../src/services/export/schedule.service.js");
+const { requireOwnExportSchedule } = await import("../../src/services/export/schedule-access.js");
+const { deleteExportDestination } =
+  await import("../../src/services/export/destination.service.js");
 const { markTransferRunning } =
   await import("../../src/repositories/transfer/transfer-job.repository.js");
 
@@ -1122,6 +1125,88 @@ describe("recurring exports (M57 T57.10, #370)", () => {
       const listed = await withoutCommerce(() => listSchedulesFor(who.actor));
       expect(listed.map((row) => row.id)).not.toContain(created.id);
       expect((await listSchedulesFor(who.actor)).map((row) => row.id)).toContain(created.id);
+    });
+
+    it("🔴 #349: its creator, and whoever may delete its destination, still read, pause and delete it", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      const keeper = await operator(["settings:manage"]);
+      const stranger = await operator(["users:manage"]);
+      const target = await destination(who);
+      const created = await schedule(who, target.id);
+
+      await withoutCommerce(async () => {
+        for (const { actor } of [who, keeper]) {
+          expect((await requireOwnExportSchedule(created.id, actor)).id).toBe(created.id);
+        }
+        await expect(requireOwnExportSchedule(created.id, stranger.actor)).rejects.toMatchObject({
+          statusCode: 404,
+        });
+        expect((await setScheduleEnabled(created.id, false, keeper.actor)).isEnabled).toBe(false);
+        // On again asks for the exporter, which is not here.
+        await expect(setScheduleEnabled(created.id, true, who.actor)).rejects.toMatchObject({
+          statusCode: 404,
+          messageKey: "transfer.unknown_definition",
+        });
+        await deleteSchedule(created.id, keeper.actor);
+        await deleteExportDestination(target.id, {
+          ...keeper.actor,
+          grants: [...keeper.actor.grants],
+        });
+      });
+      expect(await prisma.exportDestination.count()).toBe(0);
+    });
+  });
+
+  describe("a destination that schedules hold (#349)", () => {
+    it("🔴 names the ones the operator may open, and only counts the others", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      const keeper = await operator(["settings:manage"]);
+      const target = await destination(who);
+      const created = await schedule(who, target.id);
+      const refusal = (actor: typeof who.actor) =>
+        deleteExportDestination(target.id, { ...actor, grants: [...actor.grants] }).then(
+          () => null,
+          (error: { messageKey: string; details: unknown }) => error,
+        );
+
+      expect(await refusal(who.actor)).toMatchObject({
+        messageKey: "transfer.destination.in_use",
+        details: {
+          total: 1,
+          hidden: 0,
+          schedules: [
+            {
+              id: created.id,
+              name: created.name,
+              exporterKey: "people.customers",
+              installed: true,
+            },
+          ],
+        },
+      });
+      const blind = await refusal(keeper.actor);
+      expect(blind!.details).toEqual({ total: 1, hidden: 1, schedules: [] });
+      expect(await prisma.exportDestination.count()).toBe(1);
+    });
+  });
+
+  describe("switching a schedule on (#349)", () => {
+    it("🔴 is refused while its creator no longer holds what it needs, and it stays off", async () => {
+      const who = await operator(["users:manage", "personal_data:export", "settings:manage"]);
+      const colleague = await operator(["users:manage", "settings:manage"]);
+      const target = await destination(who);
+      const created = await schedule(who, target.id);
+      await setScheduleEnabled(created.id, false, colleague.actor);
+      expect((await setScheduleEnabled(created.id, true, colleague.actor)).isEnabled).toBe(true);
+      await setScheduleEnabled(created.id, false, colleague.actor);
+
+      await revoke(who, "personal_data:export");
+      await expect(setScheduleEnabled(created.id, true, colleague.actor)).rejects.toMatchObject({
+        statusCode: 409,
+        messageKey: "transfer.schedule.creator_lacks_right",
+      });
+      const row = await prisma.exportSchedule.findUniqueOrThrow({ where: { id: created.id } });
+      expect(row.isEnabled).toBe(false);
     });
   });
 });

@@ -794,27 +794,24 @@ export async function verifyChannelForAdmin(id: string): Promise<TestResult> {
 }
 
 /**
- * Where a test through this channel goes: the acting operator's address, or,
- * for a chat, their own subject at the channel's identity provider, never an
- * id somebody typed (M81 T81.15). An operator the messenger does not know has
+ * Where a chat's test goes: the acting operator's own subject at the channel's
+ * identity provider, never an id somebody typed (M81 T81.15). An operator the messenger does not know has
  * nowhere to be sent a test, which is refused as one with no email address is.
  */
-async function testRecipientFor(
+async function testChatFor(
   provider: Pick<NotificationChannelProvider, "kind" | "reaches" | "addressedIdentity">,
   config: unknown,
-  recipient: string,
-  operatorId: string | undefined,
+  operatorId: string,
 ): Promise<string> {
-  if (provider.kind !== "chat") return recipient;
-  const reach = operatorId ? await reachOf(provider, config, operatorId) : null;
-  if (!reach?.reached) {
+  const reach = await reachOf(provider, config, operatorId);
+  if (!reach.reached) {
     throw new BadRequestError({ messageKey: "notification.test_no_chat_identity" });
   }
   return reach.to;
 }
 
 /**
- * Where a channel's test goes, by the kind of the channel (F-239, F-542).
+ * Where a channel's test goes, and an event's, by the kind of the channel (F-239, F-542).
  *
  * An email test goes to the operator's email, and only an email test needs
  * one. A text goes to their verified phone, a push to the account (with a
@@ -835,7 +832,7 @@ export async function testDestinationFor(
     return operator.email;
   }
   if (provider.kind === "chat") {
-    return testRecipientFor(provider, config, "", operator.id);
+    return testChatFor(provider, config, operator.id);
   }
   const own = await ownDestinationFor(operator.id, provider.kind);
   if ("refusal" in own) throw new BadRequestError({ messageKey: own.refusal });

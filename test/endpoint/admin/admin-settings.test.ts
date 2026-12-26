@@ -470,25 +470,16 @@ describe("GET /admin/settings/{key} — reading one field", () => {
     expectError(await call("GET", "/admin/settings/no_such_key", admin.cookie), 404, "NOT_FOUND");
   });
 
-  it("🔴 S3 — an auto-provisioned secret is served whole, marked only by its group", async () => {
-    // `ensureDbSecret` stores instance secrets as ordinary Setting rows,
-    // secret-boxed, distinguished from a site title by nothing the API can see.
-    // So this endpoint returns the ciphertext to any `settings:manage` admin —
-    // which is defensible for an administration surface, and is recorded here
-    // because the NEXT test is what happens when that same row is published.
-    //
-    // The one thing that does mark it is `overridable: false`, from its group
-    // being instance-only. The classification therefore knows this row is
-    // special; the publish path does not consult it.
+  it("🔴 S3 — an auto-provisioned secret says that it is one, and is not served (#349)", async () => {
     const admin = await asAdmin(app, ["settings:manage"]);
     await ensureDbSecret("content_preview_secret", { label: "Preview", group: "frontend" });
 
     const res = await call("GET", "/admin/settings/content_preview_secret", admin.cookie);
 
     const setting = res.json().setting;
-    expect(setting.overridable).toBe(false);
-    expect(setting.isPublic).toBe(false);
-    expect(String(setting.value)).toMatch(/^v1:/);
+    expect(setting).toMatchObject({ overridable: false, isPublic: false, isSecret: true });
+    expect(setting).not.toHaveProperty("value");
+    expect(res.body).not.toContain("v1:");
   });
 
   it("S4 403/401 — an admin without settings:manage, and no session", async () => {
@@ -740,6 +731,46 @@ describe("PATCH /admin/settings/{key} — changing a field", () => {
     });
     expect(String(row.value)).toMatch(/^v1:/);
     expect(String(row.value)).not.toContain("provider-key");
+  });
+
+  it("🔴 #349 — a secret says that it is one and whether it is set; its envelope is not answered", async () => {
+    const admin = await asAdmin(app, ["settings:manage"]);
+    await ensureDbSecret("content_preview_secret", { label: "Preview", group: "frontend" });
+    await seed("security_captcha_secret", {
+      label: "CAPTCHA secret",
+      group: "security",
+      value: "",
+    });
+    await seed("site_title", { label: "Site title", value: "Quarkino" });
+
+    const list = await call("GET", "/admin/settings?pageSize=100", admin.cookie);
+    expect(list.statusCode, list.body).toBe(200);
+    expect(list.body).not.toContain("v1:");
+    const row = (key: string) =>
+      (list.json().settings as { key: string }[]).find((setting) => setting.key === key)!;
+    expect(row("content_preview_secret")).toMatchObject({
+      isSecret: true,
+      isSet: true,
+      clearable: false,
+    });
+    expect(row("content_preview_secret")).not.toHaveProperty("value");
+    expect(row("content_preview_secret")).not.toHaveProperty("instanceValue");
+    expect(row("security_captcha_secret")).toMatchObject({ isSet: false, clearable: true });
+    expect(row("site_title")).toMatchObject({ isSecret: false, value: "Quarkino" });
+
+    // A form that saves what it read leaves the secret as it was.
+    const before = await prisma.setting.findUniqueOrThrow({
+      where: { key: "content_preview_secret" },
+    });
+    const res = await call("PATCH", "/admin/settings/content_preview_secret", admin.cookie, {
+      payload: { sortOrder: 3 },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.body).not.toContain("v1:");
+    const after = await prisma.setting.findUniqueOrThrow({
+      where: { key: "content_preview_secret" },
+    });
+    expect(after.value).toBe(before.value);
   });
 
   it("S6 — the instance's edit and a company's answer are different acts in the log (AC 4)", async () => {

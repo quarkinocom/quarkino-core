@@ -14,7 +14,7 @@ import { postUploadPolicyRegeneration } from "../../src/controllers/media/upload
 import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.js";
 import { requeueStalePendingScans } from "../../src/services/media/scan/scan.service.js";
 import { processMediaScan } from "../../src/lib/queue/workers/media-scan.worker.js";
-import type { Job } from "bullmq";
+import { Worker, type Job } from "bullmq";
 
 /**
  * The three producers whose job ids BullMQ refused (F-196, F-197, F-198), run
@@ -98,7 +98,7 @@ describe("Q1 F-196: the link check", () => {
 });
 
 describe("Q2 F-197: a policy's regeneration", () => {
-  it("is queued by the endpoint's handler, once per policy", async () => {
+  async function rebuild() {
     const policy = await prisma.uploadPolicy.create({
       data: { key: `policy_${Date.now()}`, name: "Passports", maxBytes: 5_242_880 },
     });
@@ -120,12 +120,50 @@ describe("Q2 F-197: a policy's regeneration", () => {
       query: {},
     } as unknown as FastifyRequest<{ Params: { id: string } }>;
 
-    await postUploadPolicyRegeneration(request, reply);
-    await postUploadPolicyRegeneration(request, reply);
+    return {
+      policyId: policy.id,
+      press: async () => {
+        await postUploadPolicyRegeneration(request, reply);
+        expect(status).toBe(202);
+      },
+    };
+  }
+  const waitingFor = async () =>
+    (await waiting(mediaRegenerationQueue)).map((job) => job.data.policyId);
 
-    expect(status).toBe(202);
-    const jobs = await waiting(mediaRegenerationQueue);
-    expect(jobs.map((job) => job.id)).toEqual([`regenerate-${policy.id}`]);
+  it("is queued by the endpoint's handler, once per policy", async () => {
+    const { policyId, press } = await rebuild();
+    await press();
+    await press();
+    expect(await waitingFor()).toEqual([policyId]);
+  });
+
+  it("🔴 #349: asked for again after it finished, it runs again", async () => {
+    const { policyId, press } = await rebuild();
+    // No processor: the test takes the job and ends it, as a worker does.
+    const worker = new Worker(mediaRegenerationQueue.name, null, {
+      connection: { url: process.env.REDIS_URL!, maxRetriesPerRequest: null },
+    });
+    try {
+      await press();
+      const first = (await worker.getNextJob("token"))!;
+      expect(first.data.policyId).toBe(policyId);
+
+      // Pressed twice while it runs: one more pass, for a rule changed since.
+      await press();
+      await press();
+      expect(await waitingFor()).toEqual([]);
+      await first.moveToCompleted(null, "token", false);
+      expect(await waitingFor()).toEqual([policyId]);
+
+      const second = (await worker.getNextJob("token"))!;
+      await second.moveToCompleted(null, "token", false);
+      expect(await waitingFor()).toEqual([]);
+      await press();
+      expect(await waitingFor()).toEqual([policyId]);
+    } finally {
+      await worker.close();
+    }
   });
 });
 

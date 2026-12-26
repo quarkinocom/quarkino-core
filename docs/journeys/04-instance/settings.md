@@ -50,8 +50,8 @@ for a secret or a private key: a receiver reads the value back from the public r
    whether theirs does, and the instance's value beside it. The security engine's settings, the operations
    settings and the provisioned secrets are labelled in their language too, as every other setting (#221).
 2. They type "session" → `?q=session`. They open one → `GET /admin/settings/{key}`.
-3. They read the value **with** its type: a number, a yes/no, a choice with labels, an image id, a
-   secret shown as an unreadable envelope.
+3. They read the value **with** its type: a number, a yes/no, a choice with labels, an image id. A
+   secret is `isSecret: true` with no value: `isSet` says whether there is one, `clearable` whether it may be emptied (#349).
 
 **Result.** They know what is set, and whose value it is.
 
@@ -63,7 +63,7 @@ for a secret or a private key: a receiver reads the value back from the public r
 | Nothing found                      | 200, empty                                                                                                      | "No setting"                                                                                | Clear the search                                                                                                                     |
 | A key that was never given a value | A declared key is a row with its default (about seventy were added, F-217); a key no spec declares is not a row | A key the code reads and nobody declared is missing                                         | Define it (J5) or restore it by the installation's seed                                                                              |
 | Persian panel                      | Labels, option labels and group headings in Persian, values as stored                                           | The code's words for its own settings (#20 D14); an operator's own setting stays as written | Translate an operator's own labels in [translating records](translating-records.md); the instance's translation wins over the code's |
-| A secret                           | 200, the stored envelope                                                                                        | A long string                                                                               | Show "set", never the string; some secrets written before they were encrypted are returned bare (checked)                            |
+| A secret                           | 200, `isSecret: true`, no `value` and no `instanceValue`                                                        | "Set" or "not set" (`isSet`)                                                                | Type a new one; leave `value` out of a change to keep it. Fixed (#349): it was the stored envelope                                   |
 | Session ended                      | 401                                                                                                             | Sign-in                                                                                     | —                                                                                                                                    |
 
 **What else changes.** Nothing. Reading is not audited.

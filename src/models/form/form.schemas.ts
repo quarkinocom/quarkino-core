@@ -274,7 +274,8 @@ export const formSchema = {
     usedBy: {
       type: "array",
       description:
-        "On the single read only: what this instance has stored that asks this form. " +
+        "Answered by `GET /admin/forms/{id}` alone, and absent from a list row and from the " +
+        "answer of a write: what this instance has stored that asks this form. " +
         "`content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: " +
         "its organisation's setting `helpdesk_intake_forms` names it, so its submissions open " +
         "tickets (`id` and `name` are null). A page of the " +

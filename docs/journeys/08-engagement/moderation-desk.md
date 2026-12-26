@@ -73,21 +73,21 @@ reports: they stay as history with `resolvedAt`, and `reportCount` goes back to 
 
 **If, and else.**
 
-| What is different                                 | Answer                   | What the operator sees                                                 | What they can do next                        |
-| ------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------- | -------------------------------------------- |
-| Sends PENDING ("decide later")                    | 400 `REQUEST_VALIDATION` | Not a decision                                                         | Leave it alone                               |
-| Another organisation's id, or withdrawn meanwhile | 404 `ugc.post_not_found` | The row is stale                                                       | Reload                                       |
-| A colleague decided first                         | 200                      | Their decision is overwritten; the last one wins                       | The audit log holds both                     |
-| The same decision twice                           | 200                      | Nothing visible; a second audit row, no second mail                    | —                                            |
-| An `:all_orgs` operator opens another's post      | 200                      | The thread of the post's organisation                                  | —                                            |
-| The author edited while it was open               | 200                      | A text nobody read is approved                                         | Read `editedAt` after deciding               |
-| A REJECTED comment has answers                    | 200                      | The answers stop showing with it                                       | —                                            |
-| The post has a file                               | 200                      | An asset id. No panel route opens a private file (**dead end**)        | Decide without seeing it                     |
-| Looks for one text or one name                    | —                        | There is no search in the queue; the panel's global search finds posts | [Panel shell](../04-instance/panel-shell.md) |
+| What is different                                 | Answer                   | What the operator sees                                                                                | What they can do next                        |
+| ------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Sends PENDING ("decide later")                    | 400 `REQUEST_VALIDATION` | Not a decision                                                                                        | Leave it alone                               |
+| Another organisation's id, or withdrawn meanwhile | 404 `ugc.post_not_found` | The row is stale                                                                                      | Reload                                       |
+| A colleague decided first                         | 200                      | Their decision is overwritten; the last one wins                                                      | The audit log holds both                     |
+| The same decision twice                           | 200                      | Nothing visible; a second audit row, no second mail                                                   | —                                            |
+| An `:all_orgs` operator opens another's post      | 200                      | The thread of the post's organisation                                                                 | —                                            |
+| The author edited while it was open               | 200                      | A text nobody read is approved                                                                        | Read `editedAt` after deciding               |
+| A REJECTED comment has answers                    | 200                      | The answers stop showing with it                                                                      | —                                            |
+| The post has a file                               | 200                      | An asset id. `POST /admin/media/{id}/private-link` opens it, with `media:private_link` and `ugc.view` | Open it, then decide                         |
+| Looks for one text or one name                    | —                        | There is no search in the queue; the panel's global search finds posts                                | [Panel shell](../04-instance/panel-shell.md) |
 
 **What else changes.** Audit `UgcModerated` with from and to. `note` replaces the earlier note, and
-leaving it out erases it. The mails: `ugc.approved`, or `ugc.rejected` with the note for both a
-rejection and a spam verdict. Each decision that changes the status is told once: the key carries the
+leaving it out erases it. The mails: `ugc.approved`, or `ugc.rejected` with the note for a rejection. A spam
+verdict sends none (#349): the author's own list shows the post as waiting. Each decision that changes the status is told once: the key carries the
 moment it was recorded, so approve, reject, approve is three mails; a repeat of the status already held
 sends none. The preference "replies to me" of the person silences all of
 them ([my home](../02-people/my-home.md)). An author without an email is told nothing.
@@ -166,11 +166,11 @@ in the own list.
 
 **If, and else.**
 
-| What is different                       | Answer                   | What the operator sees                                  | What they can do next |
-| --------------------------------------- | ------------------------ | ------------------------------------------------------- | --------------------- |
-| The author asked for privacy on sending | 200                      | The same flag: opening it publishes what they kept back | Ask first             |
-| Already so                              | 200                      | Nothing; a second audit row                             | —                     |
-| Withdrawn or foreign                    | 404 `ugc.post_not_found` | Stale                                                   | Reload                |
+| What is different                       | Answer                        | What the operator sees                                         | What they can do next |
+| --------------------------------------- | ----------------------------- | -------------------------------------------------------------- | --------------------- |
+| The author asked for privacy on sending | 409 `ugc.author_kept_private` | It stays closed: the author's choice is not the desk's to undo | Answer the author     |
+| Already so                              | 200                           | Nothing; a second audit row                                    | —                     |
+| Withdrawn or foreign                    | 404 `ugc.post_not_found`      | Stale                                                          | Reload                |
 
 **What else changes.** Audit `UgcPrivacyChanged`; the cache; no mail to the author.
 
@@ -234,7 +234,7 @@ and the press is approved unread.
    [src/services/ugc/ugc-post.service.ts, `ugc.submitted.ops`].
 7. The screen does not get what it needs to judge: no note, no "who decided and when", no reason of the
    spam screen, no guest phone, company, website or address, no title or link of the entry.
-8. A spam verdict and a rejection write the same mail: a spammer is told with a note.
+8. **Fixed (#349):** a spam verdict writes no mail (`src/services/ugc/ugc-admin.service.ts` `moderateUgc`).
 9. The catalogue has `ugc.block`, `ugc.trash`, `ugc.destroy`, and there is no such operation. A moderator
    cannot delete an illegal post, only hide it.
 10. Nobody can open an attached file, and the visitor's page never shows one: what is it for?
