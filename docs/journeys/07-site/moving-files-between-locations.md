@@ -24,7 +24,7 @@ hope every row still pointed at them.
 stateDiagram-v2
   [*] --> QUEUED: POST /migrations (202)
   QUEUED --> RUNNING: the worker takes it
-  QUEUED --> CANCELLED: cancel, seen when the worker starts
+  QUEUED --> CANCELLED: cancel, at once
   RUNNING --> COMPLETED: dry run counted, or nothing left (and activated)
   RUNNING --> FAILED: a row failed, the source kept being written, the job gave up
   RUNNING --> CANCELLED: cancel, seen before the next row
@@ -83,21 +83,21 @@ copy.
 
 **If, and else.**
 
-| What is different                                                           | The answer                                                       | What the person sees                      | What they can do                                   |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------- |
-| Another one queued or running                                               | 409 `storage.migration_in_progress`                              | Its progress                              | Wait, or cancel it (J3)                            |
-| Source equals target, or two names for one directory or endpoint and bucket | 409 `storage.migration_same_store`                               |                                           |                                                    |
-| A public target, with private rows at the source                            | 409 `storage.migration_private_to_public`                        |                                           | A private target                                   |
-| Rows that name no location                                                  | 409 `storage.migration_unrecorded`                               |                                           | Run the upgrade's storage step                     |
-| A table records a location the job does not know                            | 409 `storage.migration_unknown_table`, names it                  | **Dead end** without a code change        | The operator of the server                         |
-| `activate` from a location that is not the active one                       | 409 `storage.migration_activate_not_active`                      |                                           | Without `activate`                                 |
-| `activate` to a public target while private files would follow              | 409 `storage.migration_activate_public`                          |                                           | Set a private location other than the source first |
-| A name not configured                                                       | 404 `storage.location_not_found`                                 |                                           |                                                    |
-| Name malformed, unknown field                                               | 400 `validation.failed`                                          |                                           |                                                    |
-| `dryRun` with `activate`                                                    | 202, `activate: false`                                           | A count; activation is dropped silently   | Ask again without `dryRun`                         |
-| The queue cannot take the job                                               | an error (status _unverified_); the migration is marked `FAILED` | An error                                  | Ask again                                          |
-| No worker                                                                   | 202                                                              | `QUEUED` for ever, and it blocks the next | The operator of the server                         |
-| Unknown id on a read                                                        | 404 `storage.migration_not_found`                                |                                           |                                                    |
+| What is different                                                           | The answer                                                       | What the person sees                    | What they can do                                   |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------- | -------------------------------------------------- |
+| Another one queued or running                                               | 409 `storage.migration_in_progress`                              | Its progress                            | Wait, or cancel it (J3)                            |
+| Source equals target, or two names for one directory or endpoint and bucket | 409 `storage.migration_same_store`                               |                                         |                                                    |
+| A public target, with private rows at the source                            | 409 `storage.migration_private_to_public`                        |                                         | A private target                                   |
+| Rows that name no location                                                  | 409 `storage.migration_unrecorded`                               |                                         | Run the upgrade's storage step                     |
+| A table records a location the job does not know                            | 409 `storage.migration_unknown_table`, names it                  | **Dead end** without a code change      | The operator of the server                         |
+| `activate` from a location that is not the active one                       | 409 `storage.migration_activate_not_active`                      |                                         | Without `activate`                                 |
+| `activate` to a public target while private files would follow              | 409 `storage.migration_activate_public`                          |                                         | Set a private location other than the source first |
+| A name not configured                                                       | 404 `storage.location_not_found`                                 |                                         |                                                    |
+| Name malformed, unknown field                                               | 400 `validation.failed`                                          |                                         |                                                    |
+| `dryRun` with `activate`                                                    | 202, `activate: false`                                           | A count; activation is dropped silently | Ask again without `dryRun`                         |
+| The queue cannot take the job                                               | an error (status _unverified_); the migration is marked `FAILED` | An error                                | Ask again                                          |
+| No worker                                                                   | 202                                                              | `QUEUED`, and it blocks the next        | Cancel it (J3), or the operator of the server      |
+| Unknown id on a read                                                        | 404 `storage.migration_not_found`                                |                                         |                                                    |
 
 **What else changes.** Audit `storage_migration.started` (source, target, dryRun, activate), and at the end
 `storage_migration.finished` in the starter's name, with the counts and, when it activated, what changed
@@ -119,20 +119,21 @@ left. **Can it be taken back.** Run a migration the other way, with `activate`.
    still move. The migration ends `FAILED`, `lastError` says how many rows stayed, and **it does not
    activate**.
 2. "Stop" → `POST /admin/storage/migrations/{id}/cancel` → 200 `{migration}`, `cancelRequested: true`. The
-   worker checks before every row, so it stops within one row's copy. Rows already moved stay moved, and
+   worker checks before every row, so it stops within one row's copy. One still queued has started nothing: it
+   comes back `CANCELLED`. Rows already moved stay moved, and
    their files are at both locations.
 
 **If, and else.**
 
-| What is different                                       | The answer                                                    | What the person sees                        | What they can do                         |
-| ------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------- |
-| Already ended                                           | 409 `storage.migration_not_running` with its status           |                                             | Start a new one; it takes what is left   |
-| Cancel twice, before the worker saw the first           | 200 again, audited again                                      |                                             |                                          |
-| Cancel with no worker running                           | 200, still `QUEUED`                                           | It never ends, and every new one is refused | **Dead end** until a worker runs         |
-| Rows still being written to the source after ten passes | ends `FAILED`, "rows were still being written"                |                                             | Find the writer, start again             |
-| The job's last of three attempts fails, or it stalls    | ends `FAILED`, "the job stopped: …"                           |                                             | Start again                              |
-| Activated, then the last sweep fails or is cancelled    | `FAILED` or `CANCELLED`, **but the target is already active** | Read the status read's `activeLocation`     | Start again from the new active location |
-| Activation refused only at the end                      | `FAILED`, "moved everything, but did not activate: …"         |                                             | Fix the private location; migrate again  |
+| What is different                                           | The answer                                                    | What the person sees                    | What they can do                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------- | ---------------------------------------- |
+| Already ended                                               | 409 `storage.migration_not_running` with its status           |                                         | Start a new one; it takes what is left   |
+| Cancel a running one twice, before the worker saw the first | 200 again, audited again                                      |                                         |                                          |
+| Cancel with no worker running, still queued                 | 200, `CANCELLED` (#339)                                       | It ended                                | Start another when a worker runs         |
+| Rows still being written to the source after ten passes     | ends `FAILED`, "rows were still being written"                |                                         | Find the writer, start again             |
+| The job's last of three attempts fails, or it stalls        | ends `FAILED`, "the job stopped: …"                           |                                         | Start again                              |
+| Activated, then the last sweep fails or is cancelled        | `FAILED` or `CANCELLED`, **but the target is already active** | Read the status read's `activeLocation` | Start again from the new active location |
+| Activation refused only at the end                          | `FAILED`, "moved everything, but did not activate: …"         |                                         | Fix the private location; migrate again  |
 
 **What else changes.** Audit `storage_migration.cancelled` when asked, then `storage_migration.finished`.
 **Order and time.** Retries are three attempts, with exponential backoff from 30 s. `rowsFailed` counts the
@@ -160,6 +161,8 @@ mirror no longer name the source.
 | Rows that name no location                                        | 409 `storage.migration_unrecorded`                                                | Run the upgrade             |
 | The job's last attempt fails                                      | unclaimed, `lastError` "clearing the source stopped"                              | Ask again                   |
 
+A file deleted meanwhile is already gone from the source: the delete takes the copy the move left there (#339).
+
 **Result.** The source holds only what rows still name. Then the location can be removed
 ([storage locations](storage-locations.md), J3), once no row names it.
 
@@ -175,17 +178,16 @@ target's copies remain.
    (`COMPLETED`, `FAILED`, `CANCELLED`), as the service, the ADR and `docs/api-versioning.md` do: each key is
    checked on its own. The refusal's key is still `migration_not_completed`, for one that is queued, running
    or a dry run.
-3. **Found:** a cancel returns from the pass (src/services/storage/storage-migration.service.ts:430) before
-   the batch's counters are written (:497). Rows moved in the last batch are missing from `rowsMoved`,
-   `objectsCopied`, `bytesCopied` and the end's audit row. _Unverified_ by a run.
-4. **Found:** a cancel only sets a flag. With no worker the migration stays `QUEUED` and the one-in-flight
-   index refuses every new migration. A second cancel before the worker acts answers 200, while the scenario
-   document says 409 (docs/endpoints/scenarios/admin-storage/POST_admin_storage_migrations_id_cancel.md:25).
-   Its test asks only after the job has ended. Checked.
-5. **Found:** a file deleted (or erased for privacy) after its row moved is deleted at the target, and at the
-   mirror. The clearing step keeps a key the target no longer holds
-   (src/services/storage/storage-migration.service.ts:650), so that file's copy stays at the source for ever.
-   The only exception is when the mirror was the source. _Unverified_ by a run.
+3. **Fixed (#339):** a cancel writes the last batch's counters before it stops, so `rowsMoved`,
+   `objectsCopied`, `bytesCopied` and the end's audit row count every row that moved (`onePass` in
+   src/services/storage/storage-migration.service.ts).
+4. **Fixed (#339):** cancelling a migration that is still `QUEUED` ends it at once, with or without a
+   worker, so it no longer refuses every new one (`cancelMigration`). A running one is still asked, and
+   ends at its next row; asking it twice answers 200 twice.
+5. **Fixed (#339):** a file deleted (or erased for privacy) after its row moved is deleted at the source
+   too, at once and without anybody clearing it (`removeLeftCopies` in
+   src/services/storage/left-copies.service.ts). A source that cannot be reached does not fail the delete;
+   its copy goes when the source is cleared, which since #178 removes what no row names.
 6. **Found:** activation sets only the active and private locations
    (src/repositories/storage/storage-migration.repository.ts:308). A fallback or mirror equal to the target
    is then equal to the active location, a state `PUT` refuses. That is harmless (it is ignored for the

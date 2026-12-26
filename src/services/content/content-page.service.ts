@@ -6,7 +6,8 @@ import {
   listIncoming,
   listOutgoing,
 } from "../../repositories/content/entry-reference.repository.js";
-import { getPublishedEntry } from "./content-read.service.js";
+import { entryReaderGate, getPublishedEntry, sharedAudience } from "./content-read.service.js";
+import { withOwnMarks } from "./engagement-read.service.js";
 import { nextBlockBoundary } from "../../repositories/content/entry-block.repository.js";
 import { getBreadcrumb, type BreadcrumbNode } from "./content-breadcrumb.service.js";
 import { getAllReverseRelations, type ReverseListResult } from "./content-reverse.service.js";
@@ -19,7 +20,6 @@ import {
   ratingSummary,
 } from "../../repositories/ugc/ugc-post.repository.js";
 import type { PublicEntry } from "./content-view.js";
-import { resolveEntitlements } from "../membership/entitlement.service.js";
 import {
   audienceFor,
   PUBLIC_AUDIENCE,
@@ -102,7 +102,7 @@ export async function getContentPage(
   // 🔴 The audience is part of the key. Resolved BEFORE the cache is consulted,
   // because a page read is a cache read first and there is nothing later to
   // correct a wrong hit.
-  const readers = audienceFor((await resolveEntitlements(userId)).keys);
+  const readers = audienceFor(await sharedAudience(userId));
   const audience = storefront ? `${readers}@${storefront}` : readers;
   const cached = await getCachedPage(typeKey, slug, locale, Date.now(), audience);
   if (cached) {
@@ -113,9 +113,24 @@ export async function getContentPage(
     if (cached.stale) {
       scheduleRevalidation(typeKey, slug, opts, baseUrl, webUrl, userId, audience, storefront);
     }
-    return JSON.parse(cached.page) as ContentPage;
+    return forReader(JSON.parse(cached.page) as ContentPage, userId);
   }
-  return assembleAndCache(typeKey, slug, opts, baseUrl, webUrl, userId, audience, storefront);
+  return forReader(
+    await assembleAndCache(typeKey, slug, opts, baseUrl, webUrl, userId, audience, storefront),
+    userId,
+  );
+}
+
+/**
+ * The shared body, with the reader's own reaction and favourite put in. They are
+ * one person's, so the cache never holds them (#336): it held whoever filled it,
+ * and told the next reader, a guest included, that they had liked the page.
+ */
+async function forReader(page: ContentPage, userId: string | null): Promise<ContentPage> {
+  // A teaser says nothing of the reader, cached or not.
+  if (!userId || "gated" in page.entry) return page;
+  const engagement = await withOwnMarks(page.entry.engagement, page.entry.id, userId);
+  return { ...page, entry: { ...page.entry, engagement } };
 }
 
 /**
@@ -197,6 +212,8 @@ async function assembleAndCache(
     null,
     userId,
     storefront,
+    undefined,
+    true,
   );
   // The parents pass the same reader's gate as the entry (F-653). The reader is
   // the one the cache key was built from — the audience and the storefront —
@@ -206,7 +223,14 @@ async function assembleAndCache(
     reader: { userId, storefront },
     entryAlreadyRead: true,
   });
-  const reverse = await getAllReverseRelations(type, entry.id, undefined, storefront);
+  // …and so do the entries that point here (#336).
+  const reverse = await getAllReverseRelations(
+    type,
+    entry.id,
+    await entryReaderGate(userId),
+    undefined,
+    storefront,
+  );
   const specs = await getSpecSheetForEntry(entry.id, type.id, locale);
 
   // The entry itself, its blocks, the entries it embeds, the terms it shows and

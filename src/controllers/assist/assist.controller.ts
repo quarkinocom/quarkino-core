@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { Prisma } from "../../generated/prisma/client.js";
 import { scopedQuery } from "../../services/authz/scope.js";
 import { viewerForAdmin } from "../../services/authz/visibility.js";
+import { publishAccess } from "../../services/authz/admin-access.js";
 import { hasCapability } from "../../services/authz/capabilities.js";
 import { ForbiddenError, NotFoundError } from "../../utils/app-error.js";
 import {
@@ -96,6 +97,8 @@ export async function postAssistAccept(
     request.body.value,
     admin.id,
     access,
+    // What `POST /admin/entries/{id}/unpublish` asks for (#258), or null without it.
+    publishAccess(admin),
     { usageId: request.body.usageId, suggestion: request.body.suggestion },
   );
   return reply.code(200).send({ accepted });

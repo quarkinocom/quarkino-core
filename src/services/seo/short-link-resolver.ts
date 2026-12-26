@@ -1,7 +1,9 @@
 import { prisma } from "../../database/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
 import { encodeUrlNonAscii } from "../../utils/http-encoding.js";
-import { entryPublicPath } from "./entry-redirect.service.js";
+import { canonicalPathOf } from "./canonical-url.js";
+import { withComposedPaths } from "./composed-address.js";
 import {
   appendUtmParams,
   bucketFor,
@@ -90,7 +92,17 @@ export async function resolveShortLink(
       expiresAt: true,
       targetType: true,
       targetUrl: true,
-      targetEntry: { select: { slug: true, seo: true, status: true, deletedAt: true } },
+      targetEntry: {
+        select: {
+          id: true,
+          slug: true,
+          path: true,
+          contentTypeId: true,
+          seo: true,
+          status: true,
+          deletedAt: true,
+        },
+      },
     },
   });
 
@@ -100,7 +112,7 @@ export async function resolveShortLink(
   if (!link || !link.enabled) return null;
   if (link.expiresAt && link.expiresAt.getTime() <= Date.now()) return null;
 
-  const target = destinationOf(link);
+  const target = await destinationOf(link);
   if (!target) return null;
 
   // D65.6a: stored for our counting AND appended so the storefront's own
@@ -117,11 +129,19 @@ export async function resolveShortLink(
 }
 
 /** Where the link points, resolved fresh so a renamed entry still works. */
-function destinationOf(link: {
+async function destinationOf(link: {
   targetType: string;
   targetUrl: string | null;
-  targetEntry: { slug: string; seo: unknown; status: string; deletedAt: Date | null } | null;
-}): string | null {
+  targetEntry: {
+    id: string;
+    slug: string;
+    path: string;
+    contentTypeId: string;
+    seo: Prisma.JsonValue;
+    status: string;
+    deletedAt: Date | null;
+  } | null;
+}): Promise<string | null> {
   if (link.targetType === "URL") return link.targetUrl;
   // The entry was deleted (the foreign key is SET NULL), or is no longer
   // published. Either way the link stops resolving rather than 500ing on a
@@ -139,11 +159,10 @@ function destinationOf(link: {
   if (!link.targetEntry || link.targetEntry.status !== "PUBLISHED" || link.targetEntry.deletedAt) {
     return null;
   }
-  return entryPublicPath({
-    slug: link.targetEntry.slug,
-    seo: link.targetEntry.seo as never,
-    status: link.targetEntry.status,
-  });
+  // The address the canonical and the sitemap state (F-419, #264): a page below
+  // another is at `/hub/piece`, and its short path is only a redirect to that.
+  const [entry] = await withComposedPaths([link.targetEntry]);
+  return canonicalPathOf(entry!);
 }
 
 // --- Counting, off the request path ----------------------------------------

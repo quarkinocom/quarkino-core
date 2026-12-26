@@ -70,7 +70,6 @@ export const VARIABLE_EXAMPLES: Readonly<Record<string, string>> = {
   oldPrice: "150,000",
   orderNumber: "ORD-10482",
   organizationName: "Example Co.",
-  originalName: "photo.png",
   payer: "Sara Ahmadi",
   percent: "20",
   periodDays: "30",

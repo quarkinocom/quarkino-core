@@ -117,7 +117,15 @@ export async function routableTypesWithoutContributor(
       key: true,
       config: true,
       entries: {
-        where: { status: "PUBLISHED", deletedAt: null },
+        // One the document would list: a gated sample is absent on purpose, and
+        // its type would be reported uncovered (#336).
+        where: {
+          status: "PUBLISHED",
+          deletedAt: null,
+          visibleToRoleIds: { isEmpty: true },
+          requiresEntitlement: null,
+          earlyAccessUntil: null,
+        },
         select: { slug: true, seo: true },
         take: 1,
       },

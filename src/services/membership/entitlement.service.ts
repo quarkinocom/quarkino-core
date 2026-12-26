@@ -97,12 +97,48 @@ export async function resolveEntitlements(
 ): Promise<ResolvedEntitlements> {
   if (!userId) return NONE;
   const at = query.at ?? new Date();
+  const rows = await subscriptionRowsOf(userId, query.organizationId);
+  return entitlementsFrom(await withDerivedGrace(rows, at), at);
+}
 
-  // The cache saves the QUERY; every time-dependent decision below is made
-  // live. Caching the resolved KEYS instead would make the cached value a
-  // function of the clock as well as of the data — a set resolved a minute ago
-  // is wrong now if a term ended in between, and a caller asking about a
-  // different moment would get the answer for the moment the cache was filled.
+/** What one reader holds, by the organisation that sold it. */
+export type HeldEntitlements = ReadonlyMap<string, ResolvedEntitlements>;
+
+/**
+ * What this person holds, per organisation: {@link resolveEntitlements} narrowed
+ * to each organisation they have bought from, in one resolution.
+ *
+ * For a list whose rows may belong to several organisations (#336). A list
+ * cannot name ONE organisation to narrow by, and the un-narrowed answer opens
+ * one shop's members-only rows to another shop's members, which the row's own
+ * page refuses them.
+ *
+ * Organisations that confer nothing right now are left out; a guest's map is empty.
+ */
+export async function resolveHeldEntitlements(
+  userId: string | null | undefined,
+  at: Date = new Date(),
+): Promise<HeldEntitlements> {
+  const held = new Map<string, ResolvedEntitlements>();
+  if (!userId) return held;
+  const rows = await withDerivedGrace(await subscriptionRowsOf(userId), at);
+  for (const organizationId of new Set(rows.map((row) => row.plan.organizationId))) {
+    const own = entitlementsFrom(
+      rows.filter((row) => row.plan.organizationId === organizationId),
+      at,
+    );
+    if (own.keys.size > 0) held.set(organizationId, own);
+  }
+  return held;
+}
+
+/** The person's active subscriptions, at one organisation or at all, from the cache or the database. */
+async function subscriptionRowsOf(userId: string, organizationId?: string): Promise<ActiveRow[]> {
+  // The cache saves the QUERY; every time-dependent decision is made live.
+  // Caching the resolved KEYS instead would make the cached value a function of
+  // the clock as well as of the data — a set resolved a minute ago is wrong now
+  // if a term ended in between, and a caller asking about a different moment
+  // would get the answer for the moment the cache was filled.
   const cached = await getCachedEntitlements(userId);
   const all = cached ? cached.map(fromCache) : await activeRowsFor(userId);
   if (!cached) await setCachedEntitlements(userId, all.map(toCache));
@@ -111,11 +147,11 @@ export async function resolveEntitlements(
   // entry per person serves every organisation. A key per (person,
   // organisation) would multiply the entries and, worse, make the un-narrowed
   // read a different key that could go stale separately from the narrowed ones.
-  const narrowed = query.organizationId
-    ? all.filter((row) => row.plan.organizationId === query.organizationId)
-    : all;
-  const rows = await withDerivedGrace(narrowed, at);
+  return organizationId ? all.filter((row) => row.plan.organizationId === organizationId) : all;
+}
 
+/** What these subscriptions confer at `at`. */
+function entitlementsFrom(rows: ActiveRow[], at: Date): ResolvedEntitlements {
   const keys = new Set<string>();
   for (const row of rows) {
     if (!isUsable(row, at)) continue;

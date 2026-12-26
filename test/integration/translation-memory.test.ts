@@ -143,6 +143,7 @@ describe("the translation memory", () => {
       { targetLocales: ["fa"], force },
       authorId,
       rootAccess(),
+      rootAccess(),
     );
     return job.runTranslationJob(created.id);
   };

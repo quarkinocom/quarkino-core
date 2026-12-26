@@ -1,8 +1,8 @@
 import { requestSitemapRegeneration } from "../../services/seo/sitemap/shards.js";
 import { prisma } from "../../database/prisma.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
-import type { Prisma, Taxonomy, Term } from "../../generated/prisma/client.js";
-import { PUBLIC_VIEWER, whereFor } from "../../services/authz/visibility.js";
+import { Prisma, type Taxonomy, type Term } from "../../generated/prisma/client.js";
+import { PUBLIC_VIEWER, sqlFor } from "../../services/authz/visibility.js";
 import { emit } from "../../services/events/emit.js";
 import {
   TAXONOMY_CHANGED,
@@ -621,71 +621,74 @@ export async function termIdsBySlugForType(
   return new Map([...groups].map(([slug, set]) => [slug, [...set]]));
 }
 
-/** A page of PUBLISHED entry ids classified under any of `termIds`, newest first. */
+/**
+ * The entries, named `e`, a public read of a term counts and lists: one
+ * predicate for the page, its total and the badge beside the term.
+ *
+ * `readable` is the reader's gate over `e` (`EntryReaderGate.sql("e")`). It was
+ * not asked, so a members-only entry's title stood on its category's page (#336).
+ */
+function publicEntriesSql(readable: Prisma.Sql, storefront: string | null): Prisma.Sql {
+  return Prisma.sql`e.status = 'PUBLISHED' AND e.deleted_at IS NULL AND e.is_template = false
+    AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw('e."visible_to_role_ids"'))}
+    ${storefront ? Prisma.sql`AND e.organization_id = ${storefront}` : Prisma.empty}
+    AND ${readable}`;
+}
+
+/** A page of the entry ids classified under any of `termIds` that a public reader may open, newest first. */
 export async function publishedEntryPageForTerms(
   termIds: string[],
   skip: number,
   take: number,
   /** The storefront's organisation, or null for the whole instance (#1106). */
   storefront: string | null,
+  readable: Prisma.Sql,
 ): Promise<{ ids: string[]; total: number }> {
   if (termIds.length === 0) return { ids: [], total: 0 };
   // The viewer is not a parameter because this read has only one: the endpoint
   // is tokenless (#742). Composing it into the `where` rather than filtering
   // the rows afterwards is what makes `total` and the page cut agree — an
   // after-the-fact filter passes a naive list test and leaks through both.
-  const where = {
-    status: "PUBLISHED" as const,
-    deletedAt: null,
-    terms: { some: { termId: { in: termIds } } },
-    ...whereFor(PUBLIC_VIEWER),
-    ...(storefront ? { organizationId: storefront } : {}),
-  };
-  const [rows, total] = await Promise.all([
-    prisma.entry.findMany({
-      where,
-      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-      skip,
-      take,
-      select: { id: true },
-    }),
-    prisma.entry.count({ where }),
+  const from = Prisma.sql`FROM entries e
+    WHERE EXISTS (
+        SELECT 1 FROM entry_terms et
+        WHERE et.entry_id = e.id AND et.term_id = ANY(${termIds}::text[])
+      )
+      AND ${publicEntriesSql(readable, storefront)}`;
+  const [rows, totals] = await Promise.all([
+    prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT e.id ${from}
+      ORDER BY e.published_at DESC, e.created_at DESC, e.id ASC
+      LIMIT ${take} OFFSET ${skip}`),
+    prisma.$queryRaw<{ total: number }[]>(Prisma.sql`SELECT COUNT(*)::int AS total ${from}`),
   ]);
-  return { ids: rows.map((r) => r.id), total };
+  return { ids: rows.map((r) => r.id), total: totals[0]?.total ?? 0 };
 }
 
 // --- Facets -----------------------------------------------------------
 
-/** `{ termId: entryCount }` for a taxonomy; `publishedOnly` counts live entries. */
+/**
+ * `{ termId: entryCount }` for a taxonomy, over the entries the term's own page
+ * lists: a term whose badge said 5 above a list of 3 would be a worse answer
+ * than either number alone (#742).
+ */
 export async function facetCounts(
   taxonomyId: string,
-  publishedOnly: boolean,
   /**
    * The storefront's organisation, or null for the whole instance (#1106). The
    * term is shared; what it counts is a shop's entries, so the badge agrees
    * with the list the same storefront is shown under it.
    */
   storefront: string | null,
+  readable: Prisma.Sql,
 ): Promise<Map<string, number>> {
-  const rows = await prisma.entryTerm.groupBy({
-    by: ["termId"],
-    where: {
-      term: { taxonomyId },
-      // The same viewer as the term page's own list (#742). Both callers of
-      // this function are the public read service, and a term whose badge said
-      // 5 above a list of 3 would be a worse answer than either number alone.
-      ...(publishedOnly || storefront
-        ? {
-            entry: {
-              ...(publishedOnly
-                ? { status: "PUBLISHED" as const, deletedAt: null, ...whereFor(PUBLIC_VIEWER) }
-                : {}),
-              ...(storefront ? { organizationId: storefront } : {}),
-            },
-          }
-        : {}),
-    },
-    _count: { termId: true },
-  });
-  return new Map(rows.map((r) => [r.termId, r._count.termId]));
+  const rows = await prisma.$queryRaw<{ termId: string; count: number }[]>(Prisma.sql`
+    SELECT et.term_id AS "termId", COUNT(*)::int AS count
+    FROM entry_terms et
+    JOIN terms t ON t.id = et.term_id AND t.taxonomy_id = ${taxonomyId}
+    JOIN entries e ON e.id = et.entry_id
+    WHERE ${publicEntriesSql(readable, storefront)}
+    GROUP BY et.term_id
+  `);
+  return new Map(rows.map((r) => [r.termId, r.count]));
 }

@@ -18,6 +18,7 @@ import {
 import { readContentTypeConfig } from "../../../models/content/content-relations.config.js";
 import type { AdminAccess } from "../../authz/admin-access.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../../utils/app-error.js";
+import type { Prisma } from "../../../generated/prisma/client.js";
 import { bustContentPagesForEntry } from "../content-page.service.js";
 import { syncEntryReferences } from "../reference.service.js";
 import { syncEntryAttachments } from "../attachment-mirror.js";
@@ -363,6 +364,9 @@ export async function deleteEntryRow(
     });
   }
 
+  // Read before the cascade takes them: the entry's versions do not hold blocks,
+  // so the audit row is the only place they can be read, or rebuilt, from (#263).
+  const destroyed = blocksUnder(rowId, await listLayoutByEntry(entryId));
   await removeRow(rowId);
   // The blocks that went with the row held references and attachments (F-398).
   await syncEntryReferences(entryId);
@@ -373,8 +377,47 @@ export async function deleteEntryRow(
     action: AuditAction.EntryRowWrite,
     targetType: AuditTargetType.Entry,
     targetId: entryId,
-    metadata: { operation: "delete", rowId, blocks: occupied, forced: opts.force === true },
+    metadata: {
+      operation: "delete",
+      rowId,
+      blocks: occupied,
+      forced: opts.force === true,
+      shape: row.shape,
+      sortOrder: row.sortOrder,
+      destroyed,
+    },
   });
+}
+
+/**
+ * The blocks a row's removal takes, those of the rows nested in them included,
+ * as `entry_block.write` records one: what an editor wrote on a page of the
+ * instance, which no erasure reaches in the block either (`EntryBlock` holds no
+ * personal data, and a picture in it is its asset's id and the alt text typed for
+ * it, never the file's name).
+ */
+function blocksUnder(rowId: string, rows: readonly RowWithColumns[]): Prisma.InputJsonObject[] {
+  const found: Prisma.InputJsonObject[] = [];
+  const row = rows.find((candidate) => candidate.id === rowId);
+  for (const [column, { blocks }] of (row?.columns ?? []).entries()) {
+    for (const block of blocks) {
+      found.push({
+        blockId: block.id,
+        blockTypeId: block.blockTypeId,
+        rowId,
+        column,
+        sortOrder: block.sortOrder,
+        requiresEntitlement: block.requiresEntitlement,
+        visibleFrom: block.visibleFrom?.toISOString() ?? null,
+        visibleUntil: block.visibleUntil?.toISOString() ?? null,
+        data: block.data,
+      });
+      for (const nested of rows.filter((candidate) => candidate.parentBlockId === block.id)) {
+        found.push(...blocksUnder(nested.id, rows));
+      }
+    }
+  }
+  return found;
 }
 
 /**

@@ -179,7 +179,12 @@ describe("🔴 exactly one implementation of the decision (AC 3)", () => {
     const source = readFileSync(join(REPO_ROOT, GATE), "utf8");
     // `isVisible` forwards. If it ever grows its own copy of the three
     // refusals, this file has two implementations that agree until they do not.
-    const body = source.slice(source.indexOf("export function isVisible("));
+    //
+    // `readableEntrySql` below it IS a second form of the decision, for the lists
+    // that must count what they show. It is held to this one row by row, by
+    // `test/integration/readable-entry-sql.test.ts`.
+    const start = source.indexOf("export function isVisible(");
+    const body = source.slice(start, source.indexOf("\n}\n", start));
     expect(body).toContain("return isVisibleDeclared(");
     expect(body).not.toContain("graceBoundary");
   });

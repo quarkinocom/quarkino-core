@@ -642,7 +642,7 @@ export function getMediaUsages(id: string): Promise<AssetUsage[]> {
  *   their own pending case document).
  * - `redaction`: a moderator took a message back, its files with it.
  * - `purge`: a retention rule or the orphan purge removed it on schedule.
- * - `erasure`: the person it belongs to was erased.
+ * - `erasure`: the person, or the organisation, it belongs to was erased.
  *
  * Every cause but `operator` deletes somebody's private file, often because
  * it must be forgotten: a file name such as `passport-sara.jpg` left in the
@@ -870,8 +870,10 @@ export async function setFocalPoint(
     action: AuditAction.MediaFocalPointSet,
     targetType: AuditTargetType.Asset,
     targetId: asset.id,
+    // Not the file's name, here or in any entry about a change to a file (#331):
+    // the asset may be somebody's private one, and a name written here outlives
+    // its erasure. The target id finds the name while the file exists.
     metadata: {
-      originalName: asset.originalName,
       from: asset.focalX === null ? null : { x: asset.focalX, y: asset.focalY },
       to: focal,
     },
@@ -928,8 +930,8 @@ export async function setPoster(
     action: AuditAction.MediaPosterSet,
     targetType: AuditTargetType.Asset,
     targetId: video.id,
+    // No file name (#331): see `media.focal_point_set`.
     metadata: {
-      originalName: video.originalName,
       from: video.posterAssetId,
       to: posterId,
     },

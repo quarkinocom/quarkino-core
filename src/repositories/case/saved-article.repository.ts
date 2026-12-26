@@ -42,21 +42,16 @@ export interface SavedArticleRow {
     id: string;
     title: string;
     slug: string;
-    data: unknown;
-    publishedAt: Date | null;
     contentType: { key: string };
   };
 }
-
-/** The entitlement column as the saved-list query names it (`entitlementSql`'s second argument). */
-export const SAVED_ENTRY_ENTITLEMENT_COLUMN = Prisma.raw(`e."requires_entitlement"`);
 
 /**
  * What a saved article must still be to be listed: the public reader's own
  * predicate (F-055). Raw SQL over `entries`, joined, so the page and its total
  * count the same rows.
  */
-function readableSavedSql(userId: string, entitlement: Prisma.Sql): Prisma.Sql {
+function readableSavedSql(userId: string, readable: Prisma.Sql): Prisma.Sql {
   return Prisma.sql`
     ur.user_id = ${userId}
     AND ur.target_type = ${FAVOURITE.targetType}
@@ -65,7 +60,7 @@ function readableSavedSql(userId: string, entitlement: Prisma.Sql): Prisma.Sql {
     AND e.status = 'PUBLISHED'
     AND cardinality(e.visible_to_role_ids) = 0
     AND e.is_template = false
-    AND ${entitlement}`;
+    AND ${readable}`;
 }
 
 /**
@@ -77,12 +72,12 @@ function readableSavedSql(userId: string, entitlement: Prisma.Sql): Prisma.Sql {
  * rename of a withdrawn article reached everybody who had saved it. The edge is
  * kept — publishing it again brings the row back — and the list filters by the
  * same predicate the public list applies: published, not restricted to a role,
- * not a template, and the reader's entitlement (`entitlement`, the caller's
- * `entitlementSql`; the date rules are the caller's, on the rows returned).
+ * not a template, and the reader's gate (`readable`, `EntryReaderGate.sql`: the
+ * entitlement and the date rules, so a page and the count agree, #265).
  */
 export async function listSavedArticles(
   userId: string,
-  entitlement: Prisma.Sql,
+  readable: Prisma.Sql,
   opts: { skip?: number; take?: number } = {},
 ): Promise<SavedArticleRow[]> {
   // `ur.id` after `created_at` because this read is PAGED (#531 AC9, via #922)
@@ -90,7 +85,7 @@ export async function listSavedArticles(
   const relations = await prisma.$queryRaw<{ targetId: string; createdAt: Date }[]>(Prisma.sql`
     SELECT ur.target_id AS "targetId", ur.created_at AS "createdAt"
     FROM user_relations ur JOIN entries e ON e.id = ur.target_id
-    WHERE ${readableSavedSql(userId, entitlement)}
+    WHERE ${readableSavedSql(userId, readable)}
     ORDER BY ur.created_at DESC, ur.id DESC
     LIMIT ${opts.take ?? 20} OFFSET ${opts.skip ?? 0}
   `);
@@ -102,8 +97,6 @@ export async function listSavedArticles(
       id: true,
       title: true,
       slug: true,
-      data: true,
-      publishedAt: true,
       contentType: { select: { key: true } },
     },
   });
@@ -117,11 +110,11 @@ export async function listSavedArticles(
 }
 
 /** How many saved articles the person may still read (F-055): the list's own predicate. */
-export async function countSavedArticles(userId: string, entitlement: Prisma.Sql): Promise<number> {
+export async function countSavedArticles(userId: string, readable: Prisma.Sql): Promise<number> {
   const [row] = await prisma.$queryRaw<{ count: number }[]>(Prisma.sql`
     SELECT COUNT(*)::int AS count
     FROM user_relations ur JOIN entries e ON e.id = ur.target_id
-    WHERE ${readableSavedSql(userId, entitlement)}
+    WHERE ${readableSavedSql(userId, readable)}
   `);
   return row?.count ?? 0;
 }

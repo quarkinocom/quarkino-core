@@ -7,6 +7,7 @@
  */
 export {
   ANONYMOUS_READER,
+  GUEST_GATE,
   entryReaderGate,
   findReadableEntry,
   listPublishedEntries,

@@ -59,20 +59,20 @@ and they lead a search as well.
 
 **If, and else.**
 
-| What is different                                    | The answer                                              | What the person sees                           | What they can do                                   |
-| ---------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
-| No entries                                           | 200, empty                                              | "Nothing here yet"                             |                                                    |
-| Unknown type                                         | 404 `content.not_found`                                 | Page not found                                 |                                                    |
-| `q` with `sort`                                      | 400 `content.sort_with_search`                          | The sort menu must be disabled while searching | Drop one                                           |
-| `q` without `locale`                                 | 200, searched in the instance's default language        | No results for entries in another language     | The page must send `locale`                        |
-| `q` names a word only in a restricted field          | 200, the entry is not found                             | Nothing, for every reader                      | —                                                  |
-| No `q`, no `locale`                                  | 200, entries of **all** locales mixed                   | The same article twice, in two languages       | Send `locale`                                      |
-| `locale` sent                                        | 200, that language only, rows and `total` (F-394)       | One language                                   |                                                    |
-| A term that does not exist, `and`                    | 200, empty                                              | Nothing                                        | Remove it                                          |
-| A term that does not exist, `or`                     | 200, the term is ignored; all unknown gives empty       | A wider list than chosen                       |                                                    |
-| A filter that is unknown or not for this surface     | 400                                                     | A bug in the page                              |                                                    |
-| Entries that became invisible by date (early access) | 200, removed after the query; `total` still counts them | A page with 18 of 20, or an empty last page    | Tell "end of list" by `total`, not by a short page |
-| Signed out in the middle                             | 200 as a guest                                          | Member-only entries vanish from page 2         | Sign in                                            |
+| What is different                                                                   | The answer                                               | What the person sees                           | What they can do                      |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- | ------------------------------------- |
+| No entries                                                                          | 200, empty                                               | "Nothing here yet"                             |                                       |
+| Unknown type                                                                        | 404 `content.not_found`                                  | Page not found                                 |                                       |
+| `q` with `sort`                                                                     | 400 `content.sort_with_search`                           | The sort menu must be disabled while searching | Drop one                              |
+| `q` without `locale`                                                                | 200, searched in the instance's default language         | No results for entries in another language     | The page must send `locale`           |
+| `q` names a word only in a restricted field                                         | 200, the entry is not found                              | Nothing, for every reader                      | —                                     |
+| No `q`, no `locale`                                                                 | 200, entries of **all** locales mixed                    | The same article twice, in two languages       | Send `locale`                         |
+| `locale` sent                                                                       | 200, that language only, rows and `total` (F-394)        | One language                                   |                                       |
+| A term that does not exist, `and`                                                   | 200, empty                                               | Nothing                                        | Remove it                             |
+| A term that does not exist, `or`                                                    | 200, the term is ignored; all unknown gives empty        | A wider list than chosen                       |                                       |
+| A filter that is unknown or not for this surface                                    | 400                                                      | A bug in the page                              |                                       |
+| Entries outside their dates for this reader (early access, a lapsed member's grace) | 200 without them, and `total` does not count them (#336) | A page is full while there are entries for it  | A reader with early access finds them |
+| Signed out in the middle                                                            | 200 as a guest                                           | Member-only entries vanish from page 2         | Sign in                               |
 
 **What else changes.** Nothing. A list counts no views.
 
@@ -100,28 +100,29 @@ score moves with the 15-minute fold [src/config/constants.ts:353].
 
 **If, and else.**
 
-| What is different                              | The answer                                                     | What the person sees                           | What they can do                                           |
-| ---------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------- |
-| Exists in other languages only                 | 404 `content.locale_not_available`, `details.availableLocales` | "Not in this language", with links             | Choose one                                                 |
-| Draft, deleted, unknown, another shop          | 404 `content.not_found`                                        | Not found                                      | The storefront may ask the redirect list first (`07-site`) |
-| Members only, manner `teaser`                  | 200 with `gated.requires` and only the fields marked safe      | A teaser and a join button                     | Join (`13-money`), read again                              |
-| The same through `by-url`                      | 200, the same teaser (F-397)                                   | A teaser and a join button                     | Join, read again                                           |
-| Members only, manner absent                    | 404                                                            | Not found                                      | Sign in, if they guess                                     |
-| Member in grace, entry newer than the end      | As not a member                                                |                                                | Renew                                                      |
-| A field only for members                       | 200 without that field                                         | A gap                                          | The page should know the field may be absent               |
-| A block only for members, or outside its dates | 200 without that block                                         |                                                |                                                            |
-| Slug changed since the link was shared         | 404 here                                                       | The storefront's redirect lookup sends them on | Automatic if the storefront asks                           |
+| What is different                                 | The answer                                                     | What the person sees                           | What they can do                                           |
+| ------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------- |
+| Exists in other languages only                    | 404 `content.locale_not_available`, `details.availableLocales` | "Not in this language", with links             | Choose one                                                 |
+| Draft, deleted, unknown, another shop             | 404 `content.not_found`                                        | Not found                                      | The storefront may ask the redirect list first (`07-site`) |
+| Members only, manner `teaser`                     | 200 with `gated.requires` and only the fields marked safe      | A teaser and a join button                     | Join (`13-money`), read again                              |
+| The same through `by-url`                         | 200, the same teaser (F-397)                                   | A teaser and a join button                     | Join, read again                                           |
+| Members only, manner absent                       | 404                                                            | Not found                                      | Sign in, if they guess                                     |
+| Member in grace, entry newer than the end         | As not a member                                                |                                                | Renew                                                      |
+| A field only for members                          | 200 without that field                                         | A gap                                          | The page should know the field may be absent               |
+| A field that refers to an entry they may not open | 200, the field is null, as for a draft (#336)                  | No link                                        | The page should know the field may be null                 |
+| A block only for members, or outside its dates    | 200 without that block                                         |                                                |                                                            |
+| Slug changed since the link was shared            | 404 here                                                       | The storefront's redirect lookup sends them on | Automatic if the storefront asks                           |
 
 Which reads look at what:
 
-| Read                                            | Locale                                                                        | Entitlement                          | Storefront's shop |
-| ----------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------ | ----------------- |
-| entry, by-url, related, depth, singleton        | negotiated                                                                    | yes                                  | yes               |
-| react                                           | negotiated                                                                    | yes                                  | yes               |
-| page                                            | `?locale`, else the default                                                   | yes                                  | yes               |
-| list                                            | `?locale` scopes the list; without it all languages, and `q` uses the default | yes                                  | yes               |
-| reverse                                         | `?locale`, else the default                                                   | the target: yes; the rows listed: no | yes               |
-| breadcrumb, specs, compare, case form, opinions | `?locale`, else the default                                                   | yes                                  | yes               |
+| Read                                            | Locale                                                                        | Entitlement                  | Storefront's shop |
+| ----------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------- | ----------------- |
+| entry, by-url, related, depth, singleton        | negotiated                                                                    | yes                          | yes               |
+| react                                           | negotiated                                                                    | yes                          | yes               |
+| page                                            | `?locale`, else the default                                                   | yes                          | yes               |
+| list                                            | `?locale` scopes the list; without it all languages, and `q` uses the default | yes                          | yes               |
+| reverse                                         | `?locale`, else the default                                                   | yes, the target and each row | yes               |
+| breadcrumb, specs, compare, case form, opinions | `?locale`, else the default                                                   | yes                          | yes               |
 
 **What else changes.** One visit job per read; `view_count` follows the daily fold, so today's reads
 are not in it yet.
@@ -148,11 +149,14 @@ ugc?}`. `layout` only for types with layout on; `specs` only when a form applies
 call means the instance's default language, whatever the browser says: a read of an entry that exists
 only in another language answers 404 to everybody, with a list of the locales that exist.
 
+The reader's own marks (`engagement.reactions.mine`, `engagement.favourites.mine`) are put in for each
+reader and are never in the cache (#336).
+
 **What else changes.** The read counts a visit, as the entry's own read does (F-393), a 304 included; so a
 storefront built on this call has views, trending and depth.
 
-**Order and time.** The cache is per type, locale, audience (the set of entitlements held, plus the
-shop) and slug, for at most an hour, or until the next block's date if that is sooner
+**Order and time.** The cache is per type, locale, audience (what each organisation's memberships open
+for the reader, a lapsed one's end included, their customer group, and the shop: #336) and slug, for at most an hour, or until the next block's date if that is sooner
 [src/services/content/content-page.service.ts]. What the page is made of is written beside it, so a
 change of any part finds it:
 
@@ -210,7 +214,7 @@ below.
 | An ancestor in the tree is a draft, deleted, members-only or of another organisation | 200; the trail stops below it (F-396, F-653)                                                    | That parent and what is above it are gone | An editor publishes the ancestor |
 | Relation not declared                                                                | 404 `content.relation_not_found`                                                                | Hide the block                            |                                  |
 | Nothing refers here                                                                  | 200, empty                                                                                      | Hide the block                            |                                  |
-| Members-only entries in the list                                                     | 200, they are named                                                                             | A title that answers 404 when opened      | Sign in                          |
+| Members-only entries in the list                                                     | 200 without them, and `total` does not count them (#336)                                        | The entries they may open                 | Sign in                          |
 
 **What else changes.** Nothing. **Order and time.** Neither has a cache of its own beyond the
 browser's minute. **Can it be taken back.** Not a write.
@@ -260,10 +264,15 @@ that case's next save (`15-data-support`). **Can it be taken back.** Not a write
    src/services/spec/spec-compare.service.ts, src/services/content/content-breadcrumb.service.ts,
    src/services/case/case-config.service.ts, src/services/content/content-reverse.service.ts). The trail's
    parents are gated the same way (F-653, fixed).
-   **Found:** the rows of a reverse list are filtered by status, deletion and storefront only
-   (`listPublishedReferrers`, src/repositories/content/entry-reference.repository.ts:132-138): neither
-   entitlements nor `visibleToRoleIds` are asked, so a members-only or role-restricted referrer is named,
-   title and slug, to a reader who cannot open it, on the reverse call and in the composed page. Checked.
+   **Fixed (#336):** so are the rows. A referrer the reader may not open (members-only, before its
+   opening date, published after a lapsed member's term, another organisation's members, restricted to a
+   role) is neither listed nor counted, on the reverse call and in the composed page
+   (`listPublishedReferrers` in src/repositories/content/entry-reference.repository.ts, by the reader's
+   gate `entryReaderGate`). An entry gated with the manner `teaser` is not listed either, as in no public
+   list: its teaser is for whoever has its address. A reference field, a term's page and the related list
+   pass the same gate, and since then so do the type's own list with its `total`, the search, the
+   catalogue's grid, facets and suggestions, a shelf, the sitemap, and the other languages a page or its
+   404 names (`availableLocales`): a sister the reader may not open is not offered.
 8. **Fixed (F-397):** `getPublishedEntryByUrl` gives the teaser, as the slug read does, for an entry
    gated with the manner `teaser` (src/services/content/content-read.service.ts).
 9. **Fixed (F-617):** docs/endpoints/scenarios/content/GET_content_typeKey_slug_case-form.md S3 says a
@@ -272,7 +281,9 @@ that case's next save (`15-data-support`). **Can it be taken back.** Not a write
     [src/services/content/revalidation.service.ts]; a storefront with such addresses must use the tags.
 11. To decide: unknown terms are ignored under `or`. A shared link with a misspelt category shows more
     than was asked.
-12. To decide: `total` includes entries that are dropped by date after the query.
+12. **Fixed (#336):** `total` counted entries dropped by date after the query. The dates are in the query
+    now (`readableEntrySql` in src/services/membership/content-gate.ts), and each entry is judged by what
+    the reader holds from its own organisation.
 
 ## Operations told here
 

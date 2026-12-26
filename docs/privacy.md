@@ -158,8 +158,8 @@ media library (`operator`) keeps the file's name. A redaction (`redaction`), a p
 helpdesk's retention and backstop and the media orphan purge alike), an erasure (`erasure`) and a
 person taking their own file back (`owner`, a pending case document) keep the asset's id, its type
 and its size, never its name; so does a deletion that names no cause. Entries written before this
-change are not rewritten. An organisation's delete removes its helpdesk files' rows directly and
-writes no `media.deleted` entry.
+change are not rewritten. An organisation's delete writes one entry for each of its helpdesk files too,
+in the instance's own log (`erasure`): the organisation's log goes with the organisation.
 
 The live chat's tables (#183) follow the conversation. A **chat session** is kept with it and loses
 the page the chat started on; who served it is an operator who acted, and stays. A **widget

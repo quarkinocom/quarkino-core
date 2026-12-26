@@ -384,6 +384,57 @@ describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {
   });
 });
 
+describe("DELETE and PATCH /admin/storage/locations/{name} — a move that names it (#339)", () => {
+  const row = (over: object) =>
+    prisma.storageMigration.create({
+      data: { source: "local", target: "archive", status: "RUNNING", ...over },
+    });
+
+  it.each([
+    ["its target, queued", { status: "QUEUED" }],
+    ["its target, running", {}],
+    ["its source, running", { source: "archive", target: "local" }],
+    [
+      "its source, being cleared",
+      {
+        source: "archive",
+        target: "local",
+        status: "COMPLETED",
+        sourceDeleteRequestedAt: new Date(),
+      },
+    ],
+  ] as const)(
+    "🔴 is refused while the location is %s; the rest may still change",
+    async (_, over) => {
+      const admin = await asAdmin(app);
+      await send(admin.cookie, "POST", `${BASE}/locations`, body);
+      const move = await row(over);
+      const patch = (payload: object) =>
+        send(admin.cookie, "PATCH", `${BASE}/locations/archive`, { revision: 1, ...payload });
+      for (const refused of [
+        await send(admin.cookie, "DELETE", `${BASE}/locations/archive`),
+        await patch({ bucket: "elsewhere" }),
+        await patch({ endpoint: "https://elsewhere.example.net" }),
+        await patch({ isPublicBucket: true }),
+      ]) {
+        expect(refused.statusCode, refused.body).toBe(409);
+        expect(refused.json().error.key).toBe("storage.location_in_use");
+        expect(refused.json().error.message).toContain("migration");
+      }
+      expect((await patch({ region: "eu-9" })).statusCode).toBe(200);
+
+      // Over: nothing holds it any more.
+      await prisma.storageMigration.update({
+        where: { id: move.id },
+        data: { status: "COMPLETED", sourceDeletedAt: new Date() },
+      });
+      expect((await send(admin.cookie, "DELETE", `${BASE}/locations/archive`)).statusCode).toBe(
+        204,
+      );
+    },
+  );
+});
+
 describe("POST /admin/storage/locations/{name}/test — S7, test connection", () => {
   it("passes on a store that answers, names the failing step otherwise, and audits both", async () => {
     const admin = await asAdmin(app);

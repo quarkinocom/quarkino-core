@@ -175,6 +175,8 @@ model StorageMigrationItem {
 
   @@unique([migrationId, tableName, rowId, key])
   @@index([migrationId, status])
+  /// Every delete of an object asks which migrations left a copy of it (#339).
+  @@index([key])
   @@map("storage_migration_items")
 }
 

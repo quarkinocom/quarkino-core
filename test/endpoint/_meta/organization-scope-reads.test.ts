@@ -1454,11 +1454,13 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "entry.repository.ts → findEntryBySlug": "a public storefront read.",
   "entry.repository.ts → findPublishedGroupIdBySlug": "a public storefront read.",
   "entry.repository.ts → findPublishedGroupIdByUrlEncode": "a public storefront read.",
-  "entry.repository.ts → findPublishedEntrySummaries": "a public storefront read.",
   "entry.repository.ts → findBreadcrumbNode":
     "the public breadcrumb trail; each parent then passes `entryReaderCheck`, which applies the " +
     "reader's storefront (F-653).",
-  "entry.repository.ts → findSisters": "the public locale switcher.",
+  "entry.repository.ts → findSisters":
+    "addressed by `translation_group_id`, which never spans organisations, by the i18n back office: " +
+    "each caller resolved one entry of the group through its own scoped read first. The public " +
+    "locale switcher asks `findReadableSisters`, with the reader's gate (#336).",
   "entry.repository.ts → findSisterInLocale":
     "addressed by `translation_group_id` and a locale, not by an organisation. A sisterhood group " +
     "is one entry's translations and never spans organisations, so the group id is the narrower " +
@@ -1493,12 +1495,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "ugc-post.repository.ts → hasRecentDuplicate":
     "the anti-abuse duplicate check. Narrowing it would make the same spam postable once per " +
     "organisation, which is the opposite of what it is for.",
-  "entry-reference.repository.ts → listPublishedReferrers":
-    'the public "what links here" list on a storefront entry page. Published content only; no ' +
-    "actor, so no scope — it takes the storefront's organisation as an argument (#1106).",
-  "taxonomy.repository.ts → publishedEntryPageForTerms":
-    "the public term page's entry list — a storefront read reached by taxonomy key and slug, " +
-    "narrowed by the storefront's organisation it takes as an argument (#1106).",
   "cart.repository.ts → findProductEntriesByIds":
     "hydrates the products already in a cart, on the storefront. The CART's organisation is what " +
     "bounds which products could get in there, applied where the line is added — with a " +
@@ -1959,10 +1955,11 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   // has no members, which is a stronger statement than the prose above and the
   // thing that fails the day a caller comes back.
   "form.repository.ts → findFormById": [],
-  // The sitemap's contributor and the canonical answer both compose an address
-  // from a row's own ancestors; neither reads on behalf of a tenant.
+  // The sitemap's contributor, the canonical answer and a short link (#264) compose
+  // an address from a row's own ancestors; none reads on behalf of a tenant.
   "composed-address.ts → withComposedPaths": [
     "src/services/seo/canonical.service.ts",
+    "src/services/seo/short-link-resolver.ts",
     "src/services/seo/sitemap/contributors.ts",
   ],
   // Found by the rule below rather than by the audit: its reason counts callers
@@ -2202,12 +2199,6 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/content/content-breadcrumb.service.ts",
     "src/services/content/content-read.service.ts",
   ],
-  "entry.repository.ts → findPublishedEntrySummaries": [
-    "src/services/catalog/catalog-read.service.ts",
-    "src/services/catalog/product-query.service.ts",
-    "src/services/content/content-read.service.ts",
-    "src/services/taxonomy/taxonomy-read.service.ts",
-  ],
   // F-403: the restore claims the codes of the piece it brings back, for the group it came from
   // — the entry's own organisation, through the same compound key the save uses.
   "shared-fields.ts → claimSharedValues": [
@@ -2215,7 +2206,6 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/content/entry-restore.service.ts",
   ],
   "entry.repository.ts → findSisters": [
-    "src/services/content/content-read.service.ts",
     "src/services/content/entry-admin.service.ts",
     "src/services/content/entry-coverage.service.ts",
     "src/services/content/entry-translation.service.ts",

@@ -126,6 +126,7 @@ describe("translation review", () => {
       { targetLocales: ["fa"] },
       actorId,
       rootAccess(),
+      rootAccess(),
     );
     await job.runTranslationJob(made.id);
     const group = (await prisma.entry.findUniqueOrThrow({ where: { id: entryId } }))

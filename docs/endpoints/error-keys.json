@@ -373,6 +373,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "assist.published_needs_publish",
+      "unit": "content",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "assist.suggested_term_unknown",
       "unit": "content",
       "statuses": [400],
@@ -9215,6 +9221,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "translation_job.published_needs_publish",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "translation_review.nothing_to_review",

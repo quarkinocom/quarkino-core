@@ -32,8 +32,8 @@ export interface MemberVisibility {
    * rule rather than trusting the read path to have applied it.
    */
   organizationId: string;
-  /** The reader's entitlement narrowing (M48 T48.2b), for entry members. */
-  entitlement: Prisma.Sql;
+  /** What this reader may open, over `ren`, for entry members: entitlement and dates (#336). */
+  readable: Prisma.Sql;
   /**
    * The locale to render entry members in, or `null` for "whatever was
    * curated" (M52 T52.7).
@@ -90,14 +90,6 @@ export interface MemberVisibility {
  * `ORDER BY r."id" ASC LIMIT 1` makes the choice total, so two sisters in one
  * locale — which `entry-translation.service.ts` refuses to create — could not
  * make the rendered row depend on the query plan.
- *
- * ## What is deliberately NOT here
- *
- * The early-access window and D48.2's grace boundary. `content-gate.ts` says
- * the list paths apply those to the page they fetched, and on this surface that
- * would put a filter AFTER the page cut — the exact defect AC 8 forbids, and it
- * would also make the total wrong. `search.repository.ts`, the other raw public
- * list, composes `entitlementSql` and nothing else for the same reason.
  */
 function visibleMembersFrom(
   collectionId: string,
@@ -109,7 +101,8 @@ function visibleMembersFrom(
     LEFT JOIN "entries" e ON e."id" = ci."entry_id"
     LEFT JOIN LATERAL (
       SELECT r."id", r."locale", r."status", r."organization_id",
-             r."visible_to_role_ids", r."data", r."requires_entitlement"
+             r."visible_to_role_ids", r."requires_entitlement", r."early_access_until",
+             r."published_at"
         FROM "entries" r
        WHERE r."translation_group_id" = e."translation_group_id"
          AND r."deleted_at" IS NULL
@@ -150,7 +143,7 @@ function visibleMembersFrom(
           AND ren."status" = 'PUBLISHED'
           AND ren."organization_id" = ${gate.organizationId}
           AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw(`ren."visible_to_role_ids"`))}
-          AND ${gate.entitlement}
+          AND ${gate.readable}
           ${
             gate.locale === null
               ? Prisma.empty

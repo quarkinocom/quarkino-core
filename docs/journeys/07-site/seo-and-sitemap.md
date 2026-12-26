@@ -99,7 +99,7 @@ flowchart TD
 
 **Result.** The home page, every page that counts (at its composed address where its type composes
 addresses), every active term at the path its vocabulary's `pathPattern` gives, else `term_path_pattern` (`/{key}/{slug}` by default), without
-those marked "no index", those for a role or an entitlement, and those under a closed path. `lastmod` is
+those marked "no index", those for a role or an entitlement, those still in early access (#336), and those under a closed path. `lastmod` is
 the last save. Every address in `<loc>` and in the alternates is percent-encoded.
 
 **If, and else.**
@@ -166,6 +166,10 @@ hour outside. Parts of a vanished locale are removed by the rebuild; unrefreshed
 11. To decide: an own `robots_disallow` replaces the defaults silently. Merge, or show them.
 12. To decide: products. The two contributors are entries and terms; whether the catalogue's products reach
     the list depends on their being entries (_unverified_ here).
+13. **Fixed (#336):** a page in early access was in the list, and an open page named its gated translations
+    as `hreflang` alternates. Neither happens now (`src/services/seo/sitemap/contributors.ts`). Nothing is
+    written when a window opens, so the content sweep asks for the list again, within a minute of the date
+    (`src/services/content/content-schedule.service.ts`).
 
 ## Operations told here
 

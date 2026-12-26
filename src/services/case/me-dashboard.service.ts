@@ -9,7 +9,6 @@ import {
   countSavedArticles,
   listSavedArticles,
   removeSavedArticle,
-  SAVED_ENTRY_ENTITLEMENT_COLUMN,
   saveArticle,
 } from "../../repositories/case/saved-article.repository.js";
 import { BadRequestError } from "../../utils/app-error.js";
@@ -89,23 +88,21 @@ export async function listSavedArticlesForUser(
   );
   const gate = await entryReaderGate(userId);
   const [rows, total] = await Promise.all([
-    listSavedArticles(userId, gate.sql(SAVED_ENTRY_ENTITLEMENT_COLUMN), {
+    listSavedArticles(userId, gate.sql("e"), {
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
     countReadableSaved(userId, gate),
   ]);
-  // The date rules (early access, a lapsed membership's grace) on the rows in
-  // hand, as the public list applies them: they can only remove a row.
-  const articles = rows
-    .filter((r) => gate.allows(r.entry))
-    .map((r) => ({
-      entryId: r.entryId,
-      title: r.entry.title,
-      slug: r.entry.slug,
-      type: r.entry.contentType.key,
-      savedAt: r.createdAt.toISOString(),
-    }));
+  // Nothing is dropped here: the gate's SQL holds its date rules too (#265), so
+  // a page is full while there are rows for it and `total` counts the same ones.
+  const articles = rows.map((r) => ({
+    entryId: r.entryId,
+    title: r.entry.title,
+    slug: r.entry.slug,
+    type: r.entry.contentType.key,
+    savedAt: r.createdAt.toISOString(),
+  }));
   return { articles, total, page, pageSize };
 }
 
@@ -117,7 +114,7 @@ export async function saveArticleForUser(userId: string, entryId: string): Promi
     where: { id: entryId, deletedAt: null, status: "PUBLISHED", ...whereFor(PUBLIC_VIEWER) },
     select: { id: true, organizationId: true, data: true, publishedAt: true },
   });
-  const readable = entry && (await entryReaderGate(userId, entry.organizationId)).allows(entry);
+  const readable = entry && (await entryReaderGate(userId)).allows(entry);
   if (!readable) throw new BadRequestError({ messageKey: "case.only_a_published_article_can_be" });
   await saveArticle(userId, entryId);
 }
@@ -125,7 +122,7 @@ export async function saveArticleForUser(userId: string, entryId: string): Promi
 /** The saved list's own count: only what the person may still read (F-055). */
 async function countReadableSaved(userId: string, held?: EntryReaderGate): Promise<number> {
   const gate = held ?? (await entryReaderGate(userId));
-  return countSavedArticles(userId, gate.sql(SAVED_ENTRY_ENTITLEMENT_COLUMN));
+  return countSavedArticles(userId, gate.sql("e"));
 }
 
 export async function removeSavedArticleForUser(userId: string, entryId: string): Promise<void> {

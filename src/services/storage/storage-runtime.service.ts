@@ -1,6 +1,7 @@
 import { decryptSecret } from "../../lib/crypto/secret-box.js";
 import {
   onStorageWindowUsed,
+  setStorageCopyRemover,
   setStorageWriteJournal,
   setStorageRuntime,
   type PanelLocation,
@@ -10,6 +11,7 @@ import { notify } from "../notifications/notify.js";
 import { findStorageConfig } from "../../repositories/storage/storage-config.repository.js";
 import { findStorageLocationsWithSecrets } from "../../repositories/storage/storage-location.repository.js";
 import { journalWrite } from "../../repositories/storage/storage-write.repository.js";
+import { removeLeftCopies } from "./left-copies.service.js";
 
 /**
  * Keep this process's view of the stored storage configuration current (#158).
@@ -126,6 +128,8 @@ export async function startStorageRuntime(log: {
   // Every write is journaled before its bytes move (#178), so no deleter takes an object
   // a writer is about to name.
   setStorageWriteJournal(journalWrite);
+  // A file deleted after a migration moved it is deleted where it came from too (#339).
+  setStorageCopyRemover(removeLeftCopies);
   await loadStorageRuntime();
   const timer = setInterval(() => {
     loadStorageRuntime().catch((err: unknown) => {

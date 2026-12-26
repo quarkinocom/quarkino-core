@@ -3,7 +3,7 @@ import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.se
 import { Prisma } from "../../generated/prisma/client.js";
 import { scopedQuery } from "../../services/authz/scope.js";
 import { viewerForAdmin } from "../../services/authz/visibility.js";
-import { adminAccess } from "../../services/authz/admin-access.js";
+import { adminAccess, publishAccess } from "../../services/authz/admin-access.js";
 import {
   createEntryForAdmin,
   deleteEntryForAdmin,
@@ -462,6 +462,7 @@ export async function postEntryTranslateRequest(
     request.body ?? {},
     request.adminUser!.id,
     access,
+    publishAccess(request.adminUser!),
   );
   return reply
     .code(202)

@@ -352,6 +352,8 @@ export interface HelpdeskStoredFile {
   storageTarget: string | null;
   checksum: string;
   variants: Prisma.JsonValue;
+  mimeType: string;
+  sizeBytes: number;
 }
 
 /**
@@ -384,7 +386,15 @@ export async function helpdeskFilesOfOrganization(
         { uploadIntent: { startsWith: `${HELPDESK_MESSAGE_OWNER_TYPE}:` } },
       ],
     },
-    select: { id: true, storageKey: true, storageTarget: true, checksum: true, variants: true },
+    select: {
+      id: true,
+      storageKey: true,
+      storageTarget: true,
+      checksum: true,
+      variants: true,
+      mimeType: true,
+      sizeBytes: true,
+    },
   });
 }
 

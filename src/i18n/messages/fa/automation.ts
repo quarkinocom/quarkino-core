@@ -35,6 +35,8 @@ export const faAutomation: Readonly<Record<string, string>> = {
   "translation_job.not_found": "آن کار ترجمه پیدا نشد.",
   "translation_job.nothing_translated_yet":
     "هنوز چیزی ترجمه نشده است، پس چیزی نمی‌تواند کهنه باشد. برای ساختن نخستین نسخه، درخواست را بدون `staleOnly` بفرستید.",
+  "translation_job.published_needs_publish":
+    "صفحهٔ یکی از این زبان‌ها روی سایت است و بازنویسی، آن را تا زمان بازبینی از سایت برمی‌دارد. از کسی بخواهید که اجازهٔ انتشار دارد.",
   "translation_job.nothing_stale":
     "چیزی کهنه نشده است — هر فیلدی که ماشین نوشته از همین نسخهٔ فعلی منبع ساخته شده است.",
 };

@@ -179,3 +179,23 @@ export async function resolveEngagement(
   }
   return out;
 }
+
+/**
+ * The same block with the reader's own marks in it, for a body composed for
+ * nobody in particular: what a shared page cache holds (#336).
+ */
+export async function withOwnMarks(
+  engagement: PublicEngagement,
+  entryId: string,
+  viewerId: string,
+): Promise<PublicEngagement> {
+  const [mine, favourites] = await Promise.all([
+    myEntryReactionsFor([entryId], viewerId),
+    heldRelations(viewerId, "favourite", "entry", [entryId]),
+  ]);
+  return {
+    ...engagement,
+    reactions: { ...engagement.reactions, mine: mine.get(entryId) ?? 0 },
+    favourites: { ...engagement.favourites, mine: favourites.has(entryId) },
+  };
+}

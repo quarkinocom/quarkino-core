@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { Prisma } from "../../src/generated/prisma/client.js";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import {
   ancestorsOf,
@@ -158,8 +159,7 @@ describe("taxonomy repository (T13.1)", () => {
     await assignTerms(pub.id, [term.id]);
     await assignTerms(draft.id, [term.id]);
 
-    expect((await facetCounts(tax.id, true, null)).get(term.id)).toBe(1); // only published
-    expect((await facetCounts(tax.id, false, null)).get(term.id)).toBe(2); // both
+    expect((await facetCounts(tax.id, null, Prisma.sql`TRUE`)).get(term.id)).toBe(1);
   });
 
   it("reorders siblings transactionally, scoped to the taxonomy", async () => {

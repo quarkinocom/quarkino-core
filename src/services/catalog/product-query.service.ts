@@ -1,5 +1,3 @@
-import { resolveEntitlements } from "../membership/entitlement.service.js";
-import { entitlementSql } from "../membership/content-gate.js";
 import {
   attributeDimension,
   countProducts,
@@ -10,6 +8,7 @@ import {
   type ProductRow,
   type ProductSort,
 } from "../../repositories/catalog/product-query.repository.js";
+import { entryReaderGate, type EntryReaderGate } from "../../modules/content/public/readers.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
 import { cachedFacets } from "../../lib/cache/catalog-facets-cache.js";
 import { parseIdSet } from "../../utils/list-query.js";
@@ -102,7 +101,8 @@ export async function searchProducts(
   input: ProductSearchInput,
   /**
    * Who is browsing (M48 T48.2b). A restricted product is ABSENT from the
-   * catalogue rather than shown and refused at the door.
+   * catalogue rather than shown and refused at the door, one outside its dates or
+   * bought into at another shop included (#336).
    */
   userId: string | null = null,
   /** The storefront's organisation, or null for the whole instance (#1106). */
@@ -132,7 +132,7 @@ export async function searchProducts(
       });
     }
   }
-  const entitlements = await resolveEntitlements(userId);
+  const reader = await entryReaderGate(userId);
   const filters = pickFilters(input);
   const { rows, total } = await queryProducts({
     ...(ids ? { ids } : {}),
@@ -140,7 +140,7 @@ export async function searchProducts(
     // Read only when an attribute is asked for: the plain listing is the
     // storefront's busiest request, and without one there is nothing to check.
     ...(filters.attribute !== undefined ? await catalogFacetKeys() : {}),
-    entitlementSql: entitlementSql(entitlements),
+    readable: reader.sql("entries"),
     storefront,
     sort: normalizeSort(input.sort),
     ...(input.inStockFirst === true ? { inStockFirst: true } : {}),
@@ -198,7 +198,7 @@ export async function getProductFacets(
   // products would tell an anonymous visitor how many members-only pieces
   // exist and under which brand — the listing being empty is not the whole
   // disclosure.
-  const entitlements = await resolveEntitlements(userId);
+  const reader = await entryReaderGate(userId);
   const filters = pickFilters(input);
   const mode: FacetMode = input.facetMode === "disjunctive" ? "disjunctive" : "default";
   // Keyed by everything the answer depends on: the filters, what this reader
@@ -207,8 +207,8 @@ export async function getProductFacets(
   // The labels are in the answer, so the language is in the key, and the counts
   // depend on the mode, so the mode is too.
   return cachedFacets(
-    { filters, entitlements: [...entitlements.keys].sort(), storefront, locale, mode },
-    () => computeFacets(filters, entitlementSql(entitlements), storefront, locale, mode),
+    { filters, entitlements: [...reader.fingerprint].sort(), storefront, locale, mode },
+    () => computeFacets(filters, reader, storefront, locale, mode),
   );
 }
 
@@ -222,14 +222,15 @@ function attributesBesides(attribute: ProductQueryFilters["attribute"], key: str
 
 async function computeFacets(
   filters: ReturnType<typeof pickFilters>,
-  gate: ReturnType<typeof entitlementSql>,
+  /** Who is counting, and may be told the names of the brands and collections counted (#336). */
+  reader: EntryReaderGate,
   storefront: string | null,
   locale: string | null,
   mode: FacetMode = "default",
 ): Promise<ProductFacets> {
   const fields = await catalogFacetFields(locale ?? undefined);
   const keys = fields.map((field) => field.key);
-  const narrowing = { ...facetKeysOf(fields), entitlementSql: gate, storefront };
+  const narrowing = { ...facetKeysOf(fields), readable: reader.sql("entries"), storefront };
   const all = { ...filters, ...narrowing };
   const [raw, collectionBuckets, total] = await Promise.all([
     facetProducts(all, keys),
@@ -263,10 +264,10 @@ async function computeFacets(
   // Brand facet values are brand-entry ids, and collection ones collection
   // entry ids: resolve their names for the UI, in one read.
   const brandBuckets = raw.brand ?? [];
-  const summaries = await findPublishedEntrySummaries([
-    ...brandBuckets.map((b) => b.value),
-    ...collectionCounts.map((c) => c.value),
-  ]);
+  const summaries = await findPublishedEntrySummaries(
+    [...brandBuckets.map((b) => b.value), ...collectionCounts.map((c) => c.value)],
+    reader.sql("e"),
+  );
   const nameById = new Map(summaries.map((s) => [s.id, s.title]));
   const collectionById = new Map(
     summaries.filter((s) => s.type === "collection").map((s) => [s.id, s]),

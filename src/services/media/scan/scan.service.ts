@@ -83,7 +83,7 @@ export async function initialScanStatus(): Promise<"PENDING" | "SKIPPED"> {
 export async function recordVerdict(assetId: string, verdict: ScanVerdict): Promise<void> {
   const asset = await prisma.asset.findUnique({
     where: { id: assetId },
-    select: { id: true, originalName: true, mimeType: true, sizeBytes: true },
+    select: { id: true, mimeType: true, sizeBytes: true },
   });
   // The asset was deleted between the scan being queued and the verdict
   // arriving. Nothing to record and nothing wrong.
@@ -110,7 +110,8 @@ export async function recordVerdict(assetId: string, verdict: ScanVerdict): Prom
       "media.scan.infected",
       {
         assetId,
-        originalName: asset.originalName,
+        // Never the file's name (#331): it may be a person's private file, and this
+        // message outlives its redaction and their erasure.
         mimeType: asset.mimeType,
         sizeBytes: String(asset.sizeBytes),
         detail: verdict.detail,

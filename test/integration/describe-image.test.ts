@@ -321,6 +321,7 @@ describe("describe_image", () => {
       suggestion.suggestions[0]!,
       actorId,
       access,
+      null, // a draft: the right to publish is asked for on a published entry alone (#258)
       { usageId: suggestion.usageId ?? undefined, suggestion: suggestion.suggestions[0] },
     );
 

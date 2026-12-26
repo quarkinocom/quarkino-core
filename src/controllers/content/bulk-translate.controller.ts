@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { publishAccess } from "../../services/authz/admin-access.js";
 import { viewerForAdmin } from "../../services/authz/visibility.js";
 import {
   estimateBulkTranslation,
@@ -15,7 +16,11 @@ import {
 /** The operator's own organisation and visibility — never a parameter. */
 function accessFor(request: FastifyRequest) {
   const admin = request.adminUser!;
-  return { organizationId: admin.organization.id, viewer: viewerForAdmin(admin) };
+  return {
+    organizationId: admin.organization.id,
+    viewer: viewerForAdmin(admin),
+    publish: publishAccess(admin),
+  };
 }
 
 export async function postBulkTranslateEstimate(

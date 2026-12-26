@@ -208,15 +208,11 @@ export async function countGroupsWithoutLocale(
   return { groups: Number(row?.groups ?? 0), without: Number(row?.without ?? 0) };
 }
 
-export function findSisters(
-  translationGroupId: string,
-  opts: { publishedOnly?: boolean } = {},
-): Promise<SisterRow[]> {
+export function findSisters(translationGroupId: string): Promise<SisterRow[]> {
   return prisma.entry.findMany({
     where: {
       translationGroupId,
       deletedAt: null,
-      ...(opts.publishedOnly ? { status: "PUBLISHED", ...PUBLIC_VISIBILITY } : {}),
     },
     select: {
       id: true,
@@ -231,6 +227,38 @@ export function findSisters(
     },
     orderBy: { locale: "asc" },
   });
+}
+
+/**
+ * The published sisters a reader may open, by language: what a language switcher
+ * names. `readable` is the reader's gate over `e`, as in
+ * {@link findPublishedEntrySummaries}: a sister behind a membership, or waiting for
+ * its window, is not offered (#336).
+ */
+export function findReadableSisters(
+  translationGroupId: string,
+  readable: Prisma.Sql,
+): Promise<{ locale: string; slug: string; urlEncode: string }[]> {
+  return prisma.$queryRaw(Prisma.sql`
+    SELECT e.locale, e.slug, e.url_encode AS "urlEncode"
+    FROM entries e
+    WHERE e.translation_group_id = ${translationGroupId}
+      AND e.deleted_at IS NULL AND e.status = 'PUBLISHED' AND e.is_template = false
+      AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw('e."visible_to_role_ids"'))}
+      AND ${readable}
+    ORDER BY e.locale ASC, e.id ASC
+  `);
+}
+
+/** Whether any published entry matches `predicate`, over `e`: a yes or a no, and never a row. */
+export async function publishedEntryExists(predicate: Prisma.Sql): Promise<boolean> {
+  const rows = await prisma.$queryRaw<unknown[]>(Prisma.sql`
+    SELECT 1 FROM entries e
+    WHERE e.status = 'PUBLISHED' AND e.deleted_at IS NULL
+      AND ${predicate}
+    LIMIT 1
+  `);
+  return rows.length > 0;
 }
 
 /** The sister in a specific locale within a group (or null). */
@@ -357,6 +385,14 @@ export async function updateEntry(
   data: EntryScalarData,
   /** The version the edit is based on; an entry that has moved since is not written (#95). */
   expected?: Date,
+  opts: {
+    /**
+     * Take the entry off the site in the same write, if it is on it: the save of
+     * words no person has published (#258). In one transaction, so the new text
+     * is never on a live row, and a save that is refused leaves the page up.
+     */
+    offline?: boolean;
+  } = {},
 ): Promise<EntryWithComposition> {
   let pathMoved = false;
   const after = await prisma.$transaction(async (tx) => {
@@ -368,12 +404,19 @@ export async function updateEntry(
         }),
       );
     }
+    // Held, so that a publish at the same moment is either seen here or waits.
+    if (opts.offline) await tx.$queryRaw`SELECT id FROM entries WHERE id = ${id} FOR UPDATE`;
     const before = await tx.entry.findUnique({ where: { id } });
+    const leaves = opts.offline === true && before?.status === "PUBLISHED";
     const after = await tx.entry.update({
       where: { id },
-      data: toScalarWrite(data),
+      data: {
+        ...toScalarWrite(data),
+        ...(leaves ? UNPUBLISHED : {}),
+      },
       include: entryDetailInclude,
     });
+    if (leaves) await emit(tx, ENTRY_UNPUBLISHED, await entryAddress(tx, after));
     await captureChange(tx, "entry", { before, after });
     // What a module keeps beside the entry follows the edit here, inside the
     // write's own transaction (`content.entry.afterSave`): commerce's units
@@ -382,7 +425,7 @@ export async function updateEntry(
     await decorated(ENTRY_AFTER_SAVE, nothingFollows)({ tx, entryId: id, before, after });
     // The fact a receiver rebuilds a page on: a save of an entry that is live,
     // or was until this save. A draft's saves have no page, and are not told.
-    if (before?.status === "PUBLISHED" || after.status === "PUBLISHED") {
+    if (!leaves && (before?.status === "PUBLISHED" || after.status === "PUBLISHED")) {
       const address = await entryAddress(tx, after);
       await emit(tx, ENTRY_UPDATED, {
         ...address,
@@ -582,18 +625,6 @@ export interface ListEntriesParams {
    * in both forms, for the same reason the scope pair exists.
    */
   viewer?: Viewer;
-  /**
-   * The reader's entitlement narrowing (M48 T48.2b) — BOTH forms, for exactly
-   * the reason `scope` above takes both.
-   *
-   * `entitlements` is the Prisma fragment and `entitlementSql` the raw one. The
-   * `?q=` branch below is raw SQL and cannot take a Prisma fragment, and a
-   * caller who supplied only the first would have a gate that silently stopped
-   * applying the moment somebody typed into the search box — which is precisely
-   * the defect T33.3a shipped and this pair exists to make impossible.
-   */
-  entitlements?: Prisma.EntryWhereInput;
-  entitlementSql?: Prisma.Sql;
 }
 
 export interface ListEntriesResult {
@@ -633,10 +664,6 @@ export async function listEntries(params: ListEntriesParams = {}): Promise<ListE
     ...(params.status ? { status: params.status } : {}),
     ...(params.scope?.where ?? {}),
     ...(params.viewer ? whereFor(params.viewer) : {}),
-    // 🔒 M48 T48.2b — in the QUERY, beside the role restriction and for the
-    // same reason: filtering after fetching passes a naive list test and leaks
-    // through the `total`, the `skip`/`take` and every aggregate.
-    ...(params.entitlements ?? {}),
   };
 
   const [items, total] = await prisma.$transaction([
@@ -813,11 +840,6 @@ async function searchEntries(
   // deciding whether to include them is how the fragment came to be dropped.
   if (params.scope) clauses.push(params.scope.sql);
   if (params.viewer) clauses.push(sqlFor(params.viewer));
-  // 🔒 M48 T48.2b, in the same unconditional shape and for the same reason.
-  // Search is one of the two surfaces the breakdown names as where gated
-  // content leaks, precisely because it is built from a DIFFERENT query than
-  // the read path and inherits none of its filtering by accident.
-  if (params.entitlementSql) clauses.push(params.entitlementSql);
   const where = Prisma.join(clauses, " AND ");
 
   const rows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
@@ -1039,16 +1061,15 @@ function refuseIfAModuleRefuses(
   }
 }
 
+/** What taking an entry off the site writes. */
+const UNPUBLISHED = { status: "DRAFT", publishedAt: null, scheduledUnpublishAt: null } as const;
+
 export function unpublishEntry(id: string): Promise<EntryWithComposition> {
   // "Who unpublished this, and when" is the question this milestone exists to
   // answer for content, and it is the one an editor asks first.
   return writeEntryTracked(
     id,
-    {
-      status: "DRAFT",
-      publishedAt: null,
-      scheduledUnpublishAt: null,
-    },
+    UNPUBLISHED,
     // The fact, with the status: both doors that unpublish (the editor and the
     // schedule) come here. Only a move off a live page is one: unpublishing a
     // draft changes nothing a reader saw.
@@ -1287,16 +1308,30 @@ export interface PublicEntrySummary {
   title: string;
 }
 
-/** Compact summaries for PUBLISHED, non-deleted target entries (reference resolution). */
-export async function findPublishedEntrySummaries(ids: string[]): Promise<PublicEntrySummary[]> {
+/**
+ * Compact summaries for the PUBLISHED, non-deleted targets a reader may open
+ * (reference resolution).
+ *
+ * `readable` is the reader's gate over `entries`, which this query names `e`
+ * (`EntryReaderGate.sql("e")`). Required: a summary is the target's title and
+ * slug, and without it a public entry named the members-only one it points at
+ * to anybody (#336).
+ */
+export async function findPublishedEntrySummaries(
+  ids: string[],
+  readable: Prisma.Sql,
+): Promise<PublicEntrySummary[]> {
   if (ids.length === 0) {
     return [];
   }
-  const rows = await prisma.entry.findMany({
-    where: { id: { in: ids }, deletedAt: null, status: "PUBLISHED", ...PUBLIC_VISIBILITY },
-    select: { id: true, slug: true, title: true, contentType: { select: { key: true } } },
-  });
-  return rows.map((r) => ({ id: r.id, type: r.contentType.key, slug: r.slug, title: r.title }));
+  return prisma.$queryRaw<PublicEntrySummary[]>(Prisma.sql`
+    SELECT e.id, ct.key AS type, e.slug, e.title
+    FROM entries e JOIN content_types ct ON ct.id = e.content_type_id
+    WHERE e.id = ANY(${ids}::text[])
+      AND e.deleted_at IS NULL AND e.status = 'PUBLISHED' AND e.is_template = false
+      AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw('e."visible_to_role_ids"'))}
+      AND ${readable}
+  `);
 }
 
 export interface IndexableEntryRow {
