@@ -7176,7 +7176,7 @@
       "label": "Seconds a rotated refresh token may be replayed for the same successor (0 to 60; 0 is off)",
       "sortOrder": 113,
       "type": "NUMBER",
-      "value": 0
+      "value": 30
     },
     "auth_registration_open": {
       "config": null,

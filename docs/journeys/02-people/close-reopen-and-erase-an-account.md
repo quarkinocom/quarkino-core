@@ -9,7 +9,8 @@ to keep, and cannot. The person has no button for either: both are an operator's
 - Close: `users.block`. Reopen: `users.edit` **and** `users.block`. Erase: `users.destroy`.
 - Rank over every live role of the person, and never one's own account.
 - The floor: the last active operator, and the last holder of an open-ended `instance:manage` grant, can
-  be neither closed nor erased. The floor is counted under one lock for the instance.
+  be neither closed nor erased. The floor is counted under one lock for the instance. Nor can an
+  organisation's last undated administrator (#301), until it has another or is archived.
 - The same services run behind the bulk actions of `03-governance`: a refused row carries the same
   key and the rest of the batch goes on.
 - **Only for an operator who speaks for the instance** (acting in its own organisation, or holding the permission
@@ -46,17 +47,18 @@ be had. A support visit in their account stops at its next request too, since th
 
 **If, and else.**
 
-| What is different                     | The answer                                              | What the operator sees                    | What next                                |
-| ------------------------------------- | ------------------------------------------------------- | ----------------------------------------- | ---------------------------------------- |
-| Their own account                     | 409 `user.no_self_deactivate`, before rank is read      | The button should not be there            | A colleague                              |
-| A peer or a senior, by live grants    | 403 `role.cannot_act_on_role_at_or_above_your_level`    | Refused; status and sessions as they were | Somebody above                           |
-| The last active operator              | 409 `user.last_admin`                                   | —                                         | Promote another first                    |
-| The last holder of `instance:manage`  | 409 `user.last_instance_admin`                          | —                                         | Grant it to another, without an end date |
-| Already closed                        | 200 again, sessions ended again                         | No change                                 | —                                        |
-| Erased or unknown                     | 404 `user.not_found`                                    | —                                         | Leave                                    |
-| Several operators' changes at once    | 503 `authz.administrators_busy`                         | —                                         | Again in a moment                        |
-| The person tries to sign in           | Told in `01-access`                                     | —                                         | —                                        |
-| The person is in the middle of paying | Their next call is 401; a payment's webhook still lands | They see a signed-out page                | The order is finished by the desk        |
+| What is different                                        | The answer                                                               | What the operator sees                                   | What next                                |
+| -------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------- | ---------------------------------------- |
+| Their own account                                        | 409 `user.no_self_deactivate`, before rank is read                       | The button should not be there                           | A colleague                              |
+| A peer or a senior, by live grants                       | 403 `role.cannot_act_on_role_at_or_above_your_level`                     | Refused; status and sessions as they were                | Somebody above                           |
+| The last active operator                                 | 409 `user.last_admin`                                                    | —                                                        | Promote another first                    |
+| The last holder of `instance:manage`                     | 409 `user.last_instance_admin`                                           | —                                                        | Grant it to another, without an end date |
+| The last undated administrator of an organisation (#301) | 409 `organization.would_leave_no_administrator`, `details.organizations` | The organisations named, each with a link to its members | Make another administrator there first   |
+| Already closed                                           | 200 again, sessions ended again                                          | No change                                                | —                                        |
+| Erased or unknown                                        | 404 `user.not_found`                                                     | —                                                        | Leave                                    |
+| Several operators' changes at once                       | 503 `authz.administrators_busy`                                          | —                                                        | Again in a moment                        |
+| The person tries to sign in                              | Told in `01-access`                                                      | —                                                        | —                                        |
+| The person is in the middle of paying                    | Their next call is 401; a payment's webhook still lands                  | They see a signed-out page                               | The order is finished by the desk        |
 
 **What else changes.** Audit `user.deactivate`; a field-history entry; every refresh token revoked. The
 person is **not** told: not by mail, not at sign-in with a reason. It is in their activity feed, which
@@ -118,18 +120,26 @@ the guest tickets opened with it are blanked too and every guest link to it refu
 
 **If, and else.**
 
-| What is different                    | The answer                                                                                              | What the operator sees | What next                                                                        |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
-| Their own account                    | 409 `user.no_self_delete`                                                                               | —                      | A colleague                                                                      |
-| A peer or a senior                   | 403 rank, before anything was removed                                                                   | —                      | —                                                                                |
-| The last operator or instance holder | 409 `user.last_admin` / `user.last_instance_admin`; the stored data copies and their rows are untouched | —                      | Promote first                                                                    |
-| Already erased, unknown              | 404, never a second 204                                                                                 | —                      | Treat it as done                                                                 |
-| The network dies                     | Unknown                                                                                                 | —                      | Again: 404 is the proof                                                          |
-| A signed-in person                   | Their next request is 401                                                                               | —                      | —                                                                                |
-| Money in the wallet                  | 204. The balance stays on a wallet nobody can open                                                      | Nothing said so        | Pay it out first. A decision to make                                             |
-| An open order                        | 204. The order stays with its own snapshot                                                              | —                      | The desk finishes it without an account                                          |
-| The file store is slow               | Each stored copy is given two seconds, then left; the erasure goes on                                   | —                      | A leftover object has no pointer: its row is erased (_unverified_ what finds it) |
-| Somebody is bulk-erasing twenty      | Each row by its own rules; one refused row does not stop the rest                                       | A result per row       | —                                                                                |
+| What is different                                        | The answer                                                                                              | What the operator sees  | What next                                                                        |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------- |
+| Their own account                                        | 409 `user.no_self_delete`                                                                               | —                       | A colleague                                                                      |
+| A peer or a senior                                       | 403 rank, before anything was removed                                                                   | —                       | —                                                                                |
+| The last operator or instance holder                     | 409 `user.last_admin` / `user.last_instance_admin`; the stored data copies and their rows are untouched | —                       | Promote first                                                                    |
+| The last undated administrator of an organisation (#301) | 409 `organization.would_leave_no_administrator`, `details.organizations`; nothing is scrubbed           | The organisations named | Below: never a dead end                                                          |
+| Already erased, unknown                                  | 404, never a second 204                                                                                 | —                       | Treat it as done                                                                 |
+| The network dies                                         | Unknown                                                                                                 | —                       | Again: 404 is the proof                                                          |
+| A signed-in person                                       | Their next request is 401                                                                               | —                       | —                                                                                |
+| Money in the wallet                                      | 204. The balance stays on a wallet nobody can open                                                      | Nothing said so         | Pay it out first. A decision to make                                             |
+| An open order                                            | 204. The order stays with its own snapshot                                                              | —                       | The desk finishes it without an account                                          |
+| The file store is slow                                   | Each stored copy is given two seconds, then left; the erasure goes on                                   | —                       | A leftover object has no pointer: its row is erased (_unverified_ what finds it) |
+| Somebody is bulk-erasing twenty                          | Each row by its own rules; one refused row does not stop the rest                                       | A result per row        | —                                                                                |
+
+**When they run an organisation.** The person has a right to the erasure, so the 409 is a step and not an
+answer to them. For each organisation it names, the operator either makes another member an undated administrator
+([members](../03-governance/organization-members-and-invitations.md)), or, where there is nobody else, archives
+it (`PATCH /admin/organizations/{id}` with `status: ARCHIVED`). Then the same `DELETE` goes through. A
+suspended organisation still counts, because a suspension is meant to be lifted. The person can also hand it over
+themselves before they ask, while they are still its administrator.
 
 **What else changes.** Audit `user.delete`, with the operator and the id. Where documents were postponed:
 one `privacy.erasure_deferred` to the address the account had, with the count, the numbers and the

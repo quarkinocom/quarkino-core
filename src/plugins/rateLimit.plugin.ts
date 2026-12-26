@@ -14,6 +14,7 @@ import {
   type RateLimitTierName,
 } from "../config/rate-limit-tiers.js";
 import { RateLimitedError, ServiceUnavailableError } from "../utils/app-error.js";
+import { rateLimitAddress } from "../services/security/rate-limit-address.js";
 import { serviceAwareKey, serviceAwareMax } from "../services/clients/service-reader.js";
 
 /**
@@ -345,20 +346,24 @@ function verifiedActorId(request: FastifyRequest): string | undefined {
  * themselves, which is what keeps #26 AC4 true for the four PUBLIC endpoints
  * that are also metered (`POST /checkout/`, `POST /auth/otp/request` and their
  * neighbours). A tier's declared `keyBy` alone does not tell you that.
+ *
+ * The address is the one a limit counts by (`rateLimitAddress`, #310): an IPv6
+ * client's /64, not one of the billions of addresses it may pick in it.
  */
 export function keyGeneratorFor(keyBy: RateLimitKey): (request: FastifyRequest) => string {
-  if (keyBy === "ip") return (request) => `ip:${request.ip}`;
+  if (keyBy === "ip") return (request) => `ip:${rateLimitAddress(request.ip)}`;
   // The client the key proved. The address is the fallback for a request the
   // context's hook did not fill in, which on a `/service` route is none: it is
   // refused before the limiter runs.
   if (keyBy === "client") {
-    return (request) => (request.client ? `client:${request.client.id}` : `ip:${request.ip}`);
+    return (request) =>
+      request.client ? `client:${request.client.id}` : `ip:${rateLimitAddress(request.ip)}`;
   }
   // Prefixed, so an actor id can never collide with an address — and so a key
   // in a Redis dump says which kind it is without being decoded.
   return (request) => {
     const actor = verifiedActorId(request);
-    return actor ? `actor:${actor}` : `ip:${request.ip}`;
+    return actor ? `actor:${actor}` : `ip:${rateLimitAddress(request.ip)}`;
   };
 }
 

@@ -399,6 +399,53 @@ describe("the door closes with its last reason", () => {
     expect(await audits(AuditAction.AccountAdminReachGranted, customer.id)).toHaveLength(2);
   });
 
+  it("🔴 an organisation set active again opens the door that closed while it was suspended", async () => {
+    const boss = await asAdmin(app);
+    const { org, customer } = await invitedOperator();
+    const other = await seller();
+    const { token } = await invite(other.id, customer.email, SUPPORT);
+    expect((await accept(customer.cookie, token)).statusCode).toBe(200);
+    // A member whose role grants nothing: active again, and still no operator.
+    const plain = await asUser(app);
+    await prisma.membership.create({
+      data: { userId: plain.id, organizationId: org.id, status: "ACTIVE" },
+    });
+    const status = async (value: string) => {
+      const res = await app.inject({
+        method: "PATCH",
+        url: `/admin/organizations/${org.id}`,
+        headers: { cookie: boss.cookie },
+        payload: { status: value },
+      });
+      expect(res.statusCode, res.body).toBe(200);
+    };
+
+    await status("SUSPENDED");
+    await app.inject({
+      method: "DELETE",
+      url: `/admin/organizations/${other.id}/members/${customer.id}`,
+      headers: { cookie: boss.cookie },
+    });
+    // Nothing reaches any more: the one membership left is in a suspended organisation.
+    expect(await roleOf(customer.id)).toBe("CUSTOMER");
+
+    await status("ACTIVE");
+    expect(await roleOf(customer.id)).toBe("ADMIN");
+    expect(await roleOf(plain.id)).toBe("CUSTOMER");
+    const granted = await audits(AuditAction.AccountAdminReachGranted, customer.id);
+    expect(granted).toHaveLength(2);
+    expect(granted.map((row) => (row.metadata as { cause: string }).cause)).toContain(
+      "organization_reactivated",
+    );
+    // The door is the membership's again: the organisation's work is open to them.
+    const work = await app.inject({
+      method: "GET",
+      url: "/admin/cases/",
+      headers: { cookie: customer.cookie, "x-organization": org.key },
+    });
+    expect(work.statusCode).toBe(200);
+  });
+
   it("another organisation that still reaches keeps it open", async () => {
     const boss = await asAdmin(app);
     const { org, customer } = await invitedOperator();

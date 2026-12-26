@@ -9,6 +9,7 @@ import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-vi
 import { listDateContext } from "../settings/report-settings.js";
 import { bustStorefrontKeysOf } from "./storefront-key.service.js";
 import { organizationDeleteSteps } from "./delete-steps.js";
+import { reopenAdminReachOf } from "./admin-reach.service.js";
 
 /**
  * Organisation CRUD for platform administrators (M33 T33.4c).
@@ -241,6 +242,7 @@ async function keyedWrite<T>(key: string, write: Promise<T>): Promise<T> {
 export async function updateOrganization(
   id: string,
   body: OrganizationBody,
+  actorId: string,
 ): Promise<{ organization: OrganizationView }> {
   const existing = await prisma.organization.findUnique({
     where: { id },
@@ -303,6 +305,9 @@ export async function updateOrganization(
   if (body.status !== undefined || (key !== undefined && key !== existing.key)) {
     await bustStorefrontKeysOf(id);
   }
+  // Every time it is said, not only on a change: a second request finishes what
+  // an interrupted first one left.
+  if (body.status === "ACTIVE") await reopenAdminReachOf(id, actorId);
   return { organization: toView(updated) };
 }
 

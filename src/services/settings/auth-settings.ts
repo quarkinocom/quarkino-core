@@ -629,14 +629,17 @@ function sessionLifetimeFrom(idle: unknown, max: unknown): SessionLifetime {
 
 /**
  * How many seconds after a refresh token is rotated a replay of it is answered
- * with the same successor rather than read as theft. 0, the default, is off.
- * See `refresh-reuse.ts` for why it exists and what it keeps.
+ * with the same successor rather than read as theft; 0 is off. See
+ * `refresh-reuse.ts` for what it keeps and D-014 for why it is 30.
  */
 export const AUTH_REFRESH_REUSE_SECONDS_KEY = "auth_refresh_reuse_seconds";
 export const REFRESH_REUSE_SECONDS_MAX = 60;
+export const REFRESH_REUSE_SECONDS_DEFAULT = 30;
 
 export async function refreshReuseSeconds(): Promise<number> {
   const raw = await resolveSettingValue(AUTH_REFRESH_REUSE_SECONDS_KEY);
+  // Never saved: the default. Saved and unreadable: no window.
+  if (raw === null || raw === undefined) return REFRESH_REUSE_SECONDS_DEFAULT;
   const parsed = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
   if (!Number.isInteger(parsed) || parsed < 0) return 0;
   return Math.min(parsed, REFRESH_REUSE_SECONDS_MAX);

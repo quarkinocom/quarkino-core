@@ -912,6 +912,64 @@ describe("POST /admin/organizations/{id}/invitations — organisations and membe
       ).toBe(0);
     });
 
+    /**
+     * An operator whose GLOBAL role carries `orders:manage` and whose
+     * membership role in `acme` does not, and the role carrying it.
+     */
+    async function globalOnly() {
+      const acme = await organization("acme");
+      const actor = await admin(["orders:manage", ...PLATFORM]);
+      await prisma.membership.create({
+        data: {
+          userId: actor.id,
+          organizationId: acme.id,
+          roleId: await role(["memberships:manage"], OPERATOR_LEVEL),
+        },
+      });
+      await invalidateUser(actor.id);
+      const member = await person();
+      await prisma.membership.create({ data: { userId: member.id, organizationId: acme.id } });
+      return { acme, actor, member, orders: await role(["orders:manage"]) };
+    }
+
+    it("🔴 #302: acting here, what they hold globally is not theirs to hand out here", async () => {
+      const { acme, actor, member, orders } = await globalOnly();
+      const url = `/admin/organizations/${acme.id}/members/${member.id}`;
+      const give = (org?: string) =>
+        call({ method: "PATCH", url, cookie: actor.cookie, org, body: { roleId: orders } });
+
+      const refused = await give("acme");
+      expect(refused.statusCode, refused.body).toBe(403);
+      expect(refused.json().error.key).toBe("role.cannot_grant_capability_you_lack");
+      const invited = await invite(actor.cookie, acme.id, "newcomer@x.com", orders, "acme");
+      expect(invited.statusCode, invited.body).toBe(403);
+      expect(await prisma.organizationInvitation.count()).toBe(0);
+
+      // Acting for the instance they do hold it, and may.
+      expect((await give()).statusCode).toBe(200);
+      expect((await invite(actor.cookie, acme.id, "newcomer@x.com", orders)).statusCode).toBe(201);
+    });
+
+    it("🔴 #302: acting for the instance, what only their membership role carries is not theirs either", async () => {
+      const acme = await organization("acme");
+      const actor = await admin(PLATFORM);
+      const orders = ["memberships:manage", "orders:manage"];
+      await prisma.membership.create({
+        data: {
+          userId: actor.id,
+          organizationId: acme.id,
+          roleId: await role(orders, OPERATOR_LEVEL),
+        },
+      });
+      await invalidateUser(actor.id);
+      const beyond = await role(["orders:manage"]);
+
+      const atRoot = await invite(actor.cookie, acme.id, "newcomer@x.com", beyond);
+      expect(atRoot.statusCode, atRoot.body).toBe(403);
+      const here = await invite(actor.cookie, acme.id, "newcomer@x.com", beyond, "acme");
+      expect(here.statusCode, here.body).toBe(201);
+    });
+
     it("answers 404 for a role that does not exist, before it answers 403", async () => {
       const actor = await admin(PLATFORM);
       const acme = await organization("acme");

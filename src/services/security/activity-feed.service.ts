@@ -61,6 +61,9 @@ export const CUSTOMER_VISIBLE_ACTIONS: Readonly<Record<string, string>> = {
   "account.password.set": "security.activity.password_set",
   "account.password.change": "security.activity.password_changed",
   "account.password.remove": "security.activity.password_removed",
+  // #205 — the session that ended may be the thief's or theirs. A replay that was
+  // answered is not here: it is nearly always their own app asking twice.
+  "account.session.reuse_ended": "security.activity.session_ended_by_reuse",
   "impersonation.start": "security.activity.support_access_started",
   "impersonation.stop": "security.activity.support_access_ended",
   "user.session_revoke": "security.activity.session_ended_by_support",

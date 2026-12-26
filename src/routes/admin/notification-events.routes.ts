@@ -173,6 +173,7 @@ export default function adminNotificationEventRoutes(fastify: FastifyInstance) {
           401: errorRef,
           403: errorRef,
           404: errorRef,
+          409: errorRef,
         },
       },
     },

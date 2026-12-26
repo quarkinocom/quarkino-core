@@ -457,7 +457,7 @@ describe("POST /admin/organizations/{id}/invitations — inviting somebody", () 
     const err = await inviteToOrganization({
       organizationId: org.id,
       email: `fk-${unique()}@x.com`,
-      invitedByUserId: "user_that_is_not_there",
+      invitedBy: { id: "user_that_is_not_there", capabilities: new Set() },
     }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(Error);
     expect((err as { messageKey?: string }).messageKey).not.toBe(

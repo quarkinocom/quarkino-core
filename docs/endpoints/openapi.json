@@ -3971,6 +3971,31 @@
                 },
                 "price": {
                   "$ref": "#/components/schemas/Price"
+                },
+                "saleWindow": {
+                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                  "properties": {
+                    "on": {
+                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                      "type": "string"
+                    },
+                    "open": {
+                      "description": "Whether this variant can be bought today.",
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "description": "Why not, when `open` is false.",
+                      "enum": [
+                        "not_yet",
+                        "ended"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "open"
+                  ],
+                  "type": "object"
                 }
               },
               "required": [
@@ -3979,7 +4004,8 @@
                 "options",
                 "price",
                 "availability",
-                "maxPerOrder"
+                "maxPerOrder",
+                "saleWindow"
               ],
               "type": "object"
             },
@@ -107472,6 +107498,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -180566,6 +180602,31 @@
                                 },
                                 "price": {
                                   "$ref": "#/components/schemas/Price"
+                                },
+                                "saleWindow": {
+                                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                                  "properties": {
+                                    "on": {
+                                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                      "type": "string"
+                                    },
+                                    "open": {
+                                      "description": "Whether this variant can be bought today.",
+                                      "type": "boolean"
+                                    },
+                                    "reason": {
+                                      "description": "Why not, when `open` is false.",
+                                      "enum": [
+                                        "not_yet",
+                                        "ended"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "open"
+                                  ],
+                                  "type": "object"
                                 }
                               },
                               "required": [
@@ -180574,7 +180635,8 @@
                                 "options",
                                 "price",
                                 "availability",
-                                "maxPerOrder"
+                                "maxPerOrder",
+                                "saleWindow"
                               ],
                               "type": "object"
                             },
@@ -181097,6 +181159,31 @@
                                 },
                                 "price": {
                                   "$ref": "#/components/schemas/Price"
+                                },
+                                "saleWindow": {
+                                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                                  "properties": {
+                                    "on": {
+                                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                      "type": "string"
+                                    },
+                                    "open": {
+                                      "description": "Whether this variant can be bought today.",
+                                      "type": "boolean"
+                                    },
+                                    "reason": {
+                                      "description": "Why not, when `open` is false.",
+                                      "enum": [
+                                        "not_yet",
+                                        "ended"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "open"
+                                  ],
+                                  "type": "object"
                                 }
                               },
                               "required": [
@@ -181105,7 +181192,8 @@
                                 "options",
                                 "price",
                                 "availability",
-                                "maxPerOrder"
+                                "maxPerOrder",
+                                "saleWindow"
                               ],
                               "type": "object"
                             },
@@ -181526,6 +181614,31 @@
                                 },
                                 "price": {
                                   "$ref": "#/components/schemas/Price"
+                                },
+                                "saleWindow": {
+                                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                                  "properties": {
+                                    "on": {
+                                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                      "type": "string"
+                                    },
+                                    "open": {
+                                      "description": "Whether this variant can be bought today.",
+                                      "type": "boolean"
+                                    },
+                                    "reason": {
+                                      "description": "Why not, when `open` is false.",
+                                      "enum": [
+                                        "not_yet",
+                                        "ended"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "open"
+                                  ],
+                                  "type": "object"
                                 }
                               },
                               "required": [
@@ -181534,7 +181647,8 @@
                                 "options",
                                 "price",
                                 "availability",
-                                "maxPerOrder"
+                                "maxPerOrder",
+                                "saleWindow"
                               ],
                               "type": "object"
                             },
@@ -182225,6 +182339,31 @@
                                 },
                                 "price": {
                                   "$ref": "#/components/schemas/Price"
+                                },
+                                "saleWindow": {
+                                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                                  "properties": {
+                                    "on": {
+                                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                      "type": "string"
+                                    },
+                                    "open": {
+                                      "description": "Whether this variant can be bought today.",
+                                      "type": "boolean"
+                                    },
+                                    "reason": {
+                                      "description": "Why not, when `open` is false.",
+                                      "enum": [
+                                        "not_yet",
+                                        "ended"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "open"
+                                  ],
+                                  "type": "object"
                                 }
                               },
                               "required": [
@@ -182233,7 +182372,8 @@
                                 "options",
                                 "price",
                                 "availability",
-                                "maxPerOrder"
+                                "maxPerOrder",
+                                "saleWindow"
                               ],
                               "type": "object"
                             },
@@ -182464,6 +182604,31 @@
                             },
                             "price": {
                               "$ref": "#/components/schemas/Price"
+                            },
+                            "saleWindow": {
+                              "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                              "properties": {
+                                "on": {
+                                  "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                  "type": "string"
+                                },
+                                "open": {
+                                  "description": "Whether this variant can be bought today.",
+                                  "type": "boolean"
+                                },
+                                "reason": {
+                                  "description": "Why not, when `open` is false.",
+                                  "enum": [
+                                    "not_yet",
+                                    "ended"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "open"
+                              ],
+                              "type": "object"
                             }
                           },
                           "required": [
@@ -182472,7 +182637,8 @@
                             "options",
                             "price",
                             "availability",
-                            "maxPerOrder"
+                            "maxPerOrder",
+                            "saleWindow"
                           ],
                           "type": "object"
                         },
@@ -182765,6 +182931,31 @@
                                 },
                                 "price": {
                                   "$ref": "#/components/schemas/Price"
+                                },
+                                "saleWindow": {
+                                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                                  "properties": {
+                                    "on": {
+                                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                      "type": "string"
+                                    },
+                                    "open": {
+                                      "description": "Whether this variant can be bought today.",
+                                      "type": "boolean"
+                                    },
+                                    "reason": {
+                                      "description": "Why not, when `open` is false.",
+                                      "enum": [
+                                        "not_yet",
+                                        "ended"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "open"
+                                  ],
+                                  "type": "object"
                                 }
                               },
                               "required": [
@@ -182773,7 +182964,8 @@
                                 "options",
                                 "price",
                                 "availability",
-                                "maxPerOrder"
+                                "maxPerOrder",
+                                "saleWindow"
                               ],
                               "type": "object"
                             },
@@ -227208,6 +227400,7 @@
     "inventory.serial_not_verified",
     "inventory.serial_taken",
     "inventory.stock_below_zero",
+    "inventory.stocktake_line_not_in_count",
     "inventory.stocktake_not_found",
     "inventory.stocktake_not_open",
     "inventory.stocktake_unit_already_counted",
@@ -227384,6 +227577,7 @@
     "notification.event_channel_unsupported",
     "notification.event_last_route_cannot_switch_off",
     "notification.event_mandatory_cannot_switch_off",
+    "notification.event_without_route_cannot_switch_on",
     "notification.inbox_group_invalid",
     "notification.inbox_item_not_found",
     "notification.no_route_for_audience",

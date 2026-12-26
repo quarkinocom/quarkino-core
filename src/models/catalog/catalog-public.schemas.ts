@@ -1,4 +1,4 @@
-import { openResponse } from "../common.schemas.js";
+import { openResponse, variantSaleWindowSchema } from "../common.schemas.js";
 import { priceSchema } from "../commerce/price.schemas.js";
 import { MAX_LIVE_VARIANTS } from "../../services/inventory/variant-limits.js";
 import { ATTRIBUTE_SCHEMA } from "../../services/content/filters/catalog.filters.js";
@@ -122,7 +122,7 @@ const imageSchema = {
 /** One variant, key for key as a product's page lists it under `variants`. */
 const publicVariantSchema = {
   type: "object",
-  required: ["id", "code", "options", "price", "availability", "maxPerOrder"],
+  required: ["id", "code", "options", "price", "availability", "maxPerOrder", "saleWindow"],
   properties: {
     id: { type: "string" },
     code: { type: ["string", "null"] },
@@ -136,6 +136,7 @@ const publicVariantSchema = {
       description:
         "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
     },
+    saleWindow: variantSaleWindowSchema,
   },
 } as const;
 

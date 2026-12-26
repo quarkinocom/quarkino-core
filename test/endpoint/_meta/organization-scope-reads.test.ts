@@ -255,11 +255,25 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "on that conversation's create or release (#182 C8): no operator and no acting organisation, " +
     "and what it answers is the conversation's own organisation, every later read narrowed by it.",
   // --- #181 B2: whether an account should reach the back office at all ------
+  "src/services/organization/last-administrator.ts → administeredAmong":
+    "which of a set of organisations have an administrator (#301). The set is every organisation a " +
+    "write to a role or an account reaches, named by id in the `where`; an acting organisation " +
+    "would hide exactly the ones that write would leave with nobody.",
+  "src/services/organization/last-administrator.ts → lockOrganizationsOfRole":
+    "every organisation a role is held in (#301): the role is the instance's, and an edit of it " +
+    "changes who administers each of them. The routes are the instance's too.",
+  "src/services/organization/last-administrator.ts → assertNotLastOrganizationAdmin":
+    "every organisation one account belongs to (#301), read before it is closed, erased or " +
+    "demoted, which ends its place in all of them at once.",
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +
     "keeps the `/admin` door (D-011 O2). The question is about the account, not about an " +
     "organisation, so no acting organisation narrows it; it grants nothing, and what the " +
     "person may do in each organisation is still read per request from that membership.",
+  "src/repositories/authz/admin-reach.repository.ts → findMembersWithoutTheDoor":
+    "the members of the ONE organisation that was just set active again, named by id in the " +
+    "`where`. The platform administrator who sets it acts at root, so the acting organisation " +
+    "is not the one meant.",
   // --- #20: a tax class is the instance's, and so is what names it -----------
   "src/repositories/commerce/tax.repository.ts → countTaxClassUses":
     "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +

@@ -3,7 +3,7 @@ import { MEMBERSHIP_CHANGED } from "../../modules/kernel/public/events.js";
 import { emit } from "../events/emit.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { deleteDepartmentMembershipsIn } from "../../repositories/department/department.repository.js";
-import { isExpired, liveGrantFilter, UNBOUNDED_GRANT } from "../authz/grant-expiry.js";
+import { isExpired, liveGrantFilter } from "../authz/grant-expiry.js";
 import { administratorFloorTransaction } from "../authz/guards.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../database/prisma.js";
@@ -21,9 +21,16 @@ import {
   assertMayHandOutRole,
   assertOutranks,
   assertOutranksEveryRoleOf,
-  resolveActorAuthorityIn,
+  actorAuthorityIn,
+  resolveActorLevelIn,
+  type OrganizationActor,
 } from "../authz/guards.js";
 import { ROOT_ORGANIZATION_ID } from "./constants.js";
+import {
+  countOrganizationAdmins,
+  lockOrganizationAdministrators,
+  ORGANIZATION_ADMIN_CAPABILITY,
+} from "./last-administrator.js";
 import { listDateContext } from "../settings/report-settings.js";
 
 /**
@@ -39,9 +46,6 @@ import { listDateContext } from "../settings/report-settings.js";
  * an input to their authorisation answer (T33.4b), so a role changed here and a
  * cache left standing is a person who keeps the access that was just taken away.
  */
-
-/** The capability that makes someone able to administer their own organisation. */
-export const ORGANIZATION_ADMIN_CAPABILITY = "memberships:manage";
 
 export interface MemberView {
   userId: string;
@@ -145,39 +149,6 @@ async function memberOrThrow(organizationId: string, userId: string) {
 }
 
 /**
- * How many people can currently administer this organisation.
- *
- * The organisation-level twin of T33.1d's lock-out floor, and it counts the same
- * way: a LIVE account, actively a member, holding a role that grants the
- * administering capability. Counting memberships instead would include suspended
- * ones and deleted accounts, and would answer "there is still an admin" about
- * people who cannot sign in.
- *
- * **Only an undated membership counts** (#250), as the instance's own floor
- * counts only an undated grant (#150). An organisation whose other
- * administrator holds the role until Friday runs out of administrators on
- * Friday, and a count that included them called that change safe. Past its
- * end date a membership administers nothing (F-029); before it, it is not one
- * the organisation can rely on.
- */
-export async function countOrganizationAdmins(
-  organizationId: string,
-  excludeUserId?: string,
-  db: Prisma.TransactionClient = prisma,
-): Promise<number> {
-  return db.membership.count({
-    where: {
-      ...whereForOrg("own_org", organizationId),
-      status: "ACTIVE",
-      ...UNBOUNDED_GRANT,
-      ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
-      user: { role: "ADMIN", status: "ACTIVE", deletedAt: null },
-      role: { capabilities: { some: { capability: ORGANIZATION_ADMIN_CAPABILITY } } },
-    },
-  });
-}
-
-/**
  * AC5 — refuse a change that would leave the organisation with no administrator.
  *
  * Only fires when there IS one to lose: an organisation that never had an admin
@@ -190,30 +161,12 @@ async function assertOrganizationKeepsAnAdmin(
   losingUserId: string,
   tx: Prisma.TransactionClient,
 ): Promise<void> {
-  await lockOrganizationAdministrators(tx, organizationId);
+  await lockOrganizationAdministrators(tx, [organizationId]);
   const before = await countOrganizationAdmins(organizationId, undefined, tx);
   if (before === 0) return;
   if ((await countOrganizationAdmins(organizationId, losingUserId, tx)) === 0) {
     throw new ConflictError({ messageKey: "organization.would_leave_no_administrator" });
   }
-}
-
-/**
- * #250: the count and the write that follows it are one step. Without it two
- * requests, each taking one of the last two administrators away, each counted
- * the other as staying, and both wrote. Per organisation, because the rule is
- * about one organisation's set; the instance's floor has its own lock
- * (`lockAdministratorFloor`). Taken by `updateMember` and `removeMember`,
- * inside the transaction that writes. Not yet by the other paths that can take
- * an organisation's administrator away without asking this rule at all: moving
- * a deleted role's holders to another role, editing a role's capabilities, and
- * deactivating or erasing the account.
- */
-async function lockOrganizationAdministrators(
-  tx: Prisma.TransactionClient,
-  organizationId: string,
-): Promise<void> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"organization:administrators:" + organizationId}))`;
 }
 
 /** Whether this member currently administers the organisation. */
@@ -254,8 +207,10 @@ async function assertMayActOnMember(
   selfMay = true,
 ): Promise<void> {
   if (selfMay && member.userId === actorId) return;
-  const actor = await resolveActorAuthorityIn(actorId, organizationId);
-  if (member.role) assertOutranks(actor, member.role.level, member.role.key);
+  if (member.role) {
+    const level = await resolveActorLevelIn(actorId, organizationId);
+    assertOutranks({ level }, member.role.level, member.role.key);
+  }
   if (organizationId === ROOT_ORGANIZATION_ID) {
     await assertOutranksEveryRoleOf(member.userId, actorId);
   }
@@ -292,8 +247,9 @@ export async function updateMember(
   organizationId: string,
   userId: string,
   change: MemberChange,
-  actorId: string,
+  by: OrganizationActor,
 ): Promise<{ member: MemberView; before: { roleId: string | null } }> {
+  const actorId = by.id;
   const existing = await memberOrThrow(organizationId, userId);
   const { roleId, status, expiresAt } = change;
 
@@ -333,7 +289,7 @@ export async function updateMember(
     // Resolved after the lookups, so that an unknown role is still a 404
     // rather than a 403: an actor who may not act on a role must not be able to
     // tell it apart from one that does not exist.
-    const actor = await resolveActorAuthorityIn(actorId, organizationId);
+    const actor = await actorAuthorityIn(by, organizationId);
     if (role) {
       assertOutranks(actor, role.level, role.key);
       // The rank says whose role it may be; what the role carries must also be
@@ -348,18 +304,21 @@ export async function updateMember(
   // Each of the three can take the organisation's last administrator away, and
   // the question is the same for all of them, so it is asked once for the
   // combined result (AC5).
-  const losesRole =
-    roleId !== undefined &&
-    (roleId === null ||
-      (await prisma.role.count({
-        where: {
-          id: roleId,
-          capabilities: { some: { capability: ORGANIZATION_ADMIN_CAPABILITY } },
-        },
-      })) === 0);
   const stops = (status !== undefined && status !== "ACTIVE") || !!expiresAt;
   const changes = roleId !== undefined || status !== undefined || expiresAt !== undefined;
   const updated = await administratorFloorTransaction(async (tx) => {
+    // The role's row first (#301): an edit of its capabilities holds it, so what
+    // the new role grants is read as it will stand when this commits.
+    if (roleId) await tx.$queryRaw`SELECT 1 FROM "roles" WHERE "id" = ${roleId} FOR KEY SHARE`;
+    const losesRole =
+      roleId !== undefined &&
+      (roleId === null ||
+        (await tx.role.count({
+          where: {
+            id: roleId,
+            capabilities: { some: { capability: ORGANIZATION_ADMIN_CAPABILITY } },
+          },
+        })) === 0);
     // Under the organisation's lock, so a concurrent change to another
     // administrator is counted after it is written, not before (#250).
     if ((losesRole || stops) && (await administersOrganization(organizationId, userId, tx))) {

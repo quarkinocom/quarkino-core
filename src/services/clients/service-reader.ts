@@ -2,6 +2,7 @@ import type { FastifyRequest } from "fastify";
 import { ForbiddenError, type AppError } from "../../utils/app-error.js";
 import { judgeClientKey, refusalError, type AuthenticatedClient } from "./authenticate.js";
 import { defineClientScope } from "./define.js";
+import { rateLimitAddress } from "../security/rate-limit-address.js";
 
 /**
  * A server that reads the public storefront for many people (#286): a
@@ -92,7 +93,9 @@ async function judge(request: FastifyRequest, header: string | string[]): Promis
 /** The limiter's key for an eligible route: the client's, or the address's (a refused key included). */
 export async function serviceAwareKey(request: FastifyRequest): Promise<string> {
   await judgeServiceReader(request);
-  return request.serviceReader ? `client:${request.serviceReader.id}` : `ip:${request.ip}`;
+  return request.serviceReader
+    ? `client:${request.serviceReader.id}`
+    : `ip:${rateLimitAddress(request.ip)}`;
 }
 
 /** The limiter's number for an eligible route. */

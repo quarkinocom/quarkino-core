@@ -8,7 +8,12 @@ import { invalidateUser } from "../authz/capability-resolver.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { invitationListContract } from "../../models/admin/organization.schemas.js";
 import type { ListQueryInput } from "../../utils/list-query.js";
-import { assertMayHandOutRole, assertOutranks, resolveActorAuthorityIn } from "../authz/guards.js";
+import {
+  actorAuthorityIn,
+  assertMayHandOutRole,
+  assertOutranks,
+  type OrganizationActor,
+} from "../authz/guards.js";
 import { listDateContext } from "../settings/report-settings.js";
 import {
   acceptanceOpensDoor,
@@ -142,7 +147,8 @@ export interface InviteParams {
   organizationId: string;
   email: string;
   roleId?: string | null;
-  invitedByUserId: string;
+  /** Who invites, with what they act with (#302): a role they hand out is judged against it. */
+  invitedBy: OrganizationActor;
   /** Where the invitee redeems it. The token is appended as the last path segment. */
   acceptUrlBase?: string;
 }
@@ -203,7 +209,7 @@ export async function inviteToOrganization(
           roleId: params.roleId ?? null,
           tokenHash,
           expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
-          invitedByUserId: params.invitedByUserId,
+          invitedByUserId: params.invitedBy.id,
         },
         select: INVITATION_SELECT,
       });
@@ -258,7 +264,7 @@ async function assertRoleGrantable(roleId: string, params: InviteParams): Promis
     select: { id: true, key: true, level: true, capabilities: { select: { capability: true } } },
   });
   if (!role) throw new NotFoundError({ messageKey: "role.not_found" });
-  const actor = await resolveActorAuthorityIn(params.invitedByUserId, params.organizationId);
+  const actor = await actorAuthorityIn(params.invitedBy, params.organizationId);
   assertOutranks(actor, role.level, role.key);
   // And what it carries must be the inviter's to give (F-026, #249).
   assertMayHandOutRole(actor, role);

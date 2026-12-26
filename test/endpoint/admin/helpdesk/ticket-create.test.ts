@@ -48,7 +48,11 @@ const { inviteToOrganization } =
 /** Invite `email` into `organizationId` as its operator would; the token from the email. */
 async function invited(organizationId: string, email: string, invitedByUserId: string) {
   sent.length = 0;
-  await inviteToOrganization({ organizationId, email, invitedByUserId });
+  await inviteToOrganization({
+    organizationId,
+    email,
+    invitedBy: { id: invitedByUserId, capabilities: new Set() },
+  });
   const call = sent.find((args) => args[0] === "organization.invitation_sent");
   const url = (call?.[1] as { acceptUrl: string }).acceptUrl;
   return url.slice(url.lastIndexOf("/") + 1);

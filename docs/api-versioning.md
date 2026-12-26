@@ -10720,6 +10720,127 @@ Going past an operator's chat limit is for whoever holds `helpdesk:assign`. No s
 | `GET /admin/helpdesk/operators`                  | meaning | No change to the answer: that an assignment accepts every row now holds for `helpdesk:assign`; an agent without it is held to `takesChatNow` on both routes.                                                                                                                                                                                                                                                                                                                                         |
 | `POST /admin/helpdesk/conversations/bulk`        | meaning | None: `assign` asks `helpdesk:assign` for the whole request, as before.                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
+### Access: no write takes an organisation's last administrator away (#301)
+
+Only changing or removing a membership asked whether the organisation keeps an administrator (#250). An
+administrator is also lost by a write to the role they hold or to their account, and those were let
+through: nobody was left who could invite, remove or change the organisation's members. No shape changes.
+The refusal carries `details.organizations` (`id`, `key`, `name`, at most 20) and `details.total`. Not
+counted here: the root organisation, which has the instance's own floor, and an `ARCHIVED` one, so that
+the erasure of a person who alone runs an organisation always has a way on. It is what GitHub does with
+an organisation's only owner: they
+[transfer ownership or delete the organisation before their account can go](https://docs.github.com/en/account-and-profile/reference/personal-account-reference).
+
+| Surface                                                                                                       | Change  | Detail                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /admin/roles/{id}/capabilities`                                                                          | meaning | Taking `memberships:manage` out of a role is 409 `organization.would_leave_no_administrator` when an organisation's only undated administrators hold it (was: saved).            |
+| `DELETE /admin/roles/{id}?reassignTo=`                                                                        | meaning | The same 409 when the target does not carry `memberships:manage` and an organisation would be left with no undated administrator (was: the holders were moved). Nobody is moved. |
+| `POST /admin/users/{id}/deactivate`, `DELETE /admin/users/{id}`, `PATCH /admin/users/{id}/role` to `CUSTOMER` | meaning | The same 409 while the account is an organisation's last undated administrator (was: done). Nothing is written or scrubbed.                                                      |
+| `POST /admin/bulk/users` (`deactivate`, `delete`)                                                             | meaning | The row fails with that `errorKey`, in the rehearsal as in the run.                                                                                                              |
+
+### Access: a role is handed out from what the operator holds where they act (#302)
+
+Handing out a role inside an organisation asked whether the operator holds what it carries globally **or**
+through their role there. The request itself is judged by one of the two, the acting organisation's, so an
+operator could give away there what they could not use there. The two are now the same set: the `capabilities`
+of `GET /admin/me` under the same `X-Organization`. Rank is unchanged. No shape changes.
+
+| Surface                                                                                                                   | Change  | Detail                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/organizations/{id}/members/{userId}` with a `roleId`, `POST /admin/organizations/{id}/invitations` with one | meaning | Acting in the organisation: 403 `role.cannot_grant_capability_you_lack` for a capability held only by a global role (was: taken). Acting for the instance: the same 403 for one held only through the operator's membership role there (was: taken); send `X-Organization` to act there. `instance:manage` counts in both, as before. |
+
+### Access: a refresh token presented twice ends its own session, after thirty seconds (#205, D-014)
+
+A replay of an exchanged refresh token ended every session of the person, at once, and nothing recorded it. A
+refresh whose answer was lost to a 502 did the same. The decision, with RFC 9700 and what Okta, Supabase and
+Auth0 do, is [D-014](decisions/D-014-refresh-token-reuse.md). No shape changes and no new error key.
+
+| Surface                                                                              | Change   | Detail                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setting `auth_refresh_reuse_seconds`                                                 | meaning  | 30 by default (was 0, off). An instance that never chose a value moves to 30 with the next sync, recorded in the setting's history; one that chose keeps its own.                                                                                                          |
+| `POST /auth/refresh`                                                                 | meaning  | Within the window a replay of the token just exchanged is 200 with the same successor refresh token (was, by default: 401 and every session ended). Later, or for an older token, 401 `auth.refresh_reused` ends **that session only** (was: every session of the person). |
+| `POST /auth/refresh`                                                                 | meaning  | Two at one moment are both 200 with the same refresh token (was: one 401 `auth.refresh_invalid`, which is what it still is with the window at 0).                                                                                                                          |
+| `POST /auth/refresh`                                                                 | meaning  | A session ended by a reuse answers its holder 401 `auth.refresh_reused` (was: `auth.refresh_invalid`). The message of that key now says the session was signed out, not all sessions.                                                                                      |
+| Audit log                                                                            | additive | `account.session.reuse_ended` and `account.session.reuse_answered` on the account, with `sessionId`, `ipAddress`, `userAgent`, `rotatedAt`. No token material.                                                                                                             |
+| `GET /me/security/activity`, `GET /admin/users/{id}/activity`                        | additive | An item of type `account.session.reuse_ended`.                                                                                                                                                                                                                             |
+| `DELETE /me/security/sessions/{id}`, `DELETE /admin/users/{id}/sessions/{sessionId}` | meaning  | A session being refreshed at that moment is ended too (was: it could go on under its new token).                                                                                                                                                                           |
+
+### Access: a per-address limit counts an IPv6 client by its /64 (#310)
+
+Every limit by address counted an IPv6 client by its whole address. One person usually holds a /64, so each new
+address was a fresh budget and the limit stopped nobody. The key is now the /64; an IPv4 address counts by itself, and
+an IPv4-mapped one (`::ffff:203.0.113.4`) as the IPv4 address it carries, where it used to be a second budget. It is
+the default of the limiter this uses, [`@fastify/rate-limit`](https://github.com/fastify/fastify-rate-limit#options)
+(`ipv6Subnet: 64`), which our own keys had replaced; [express-rate-limit](https://express-rate-limit.mintlify.app/reference/configuration)
+does the same with a /56. A provider may hand out more than a /64 ([RFC 6177](https://www.rfc-editor.org/rfc/rfc6177.html)),
+and whoever holds more still has more budgets: a wider bucket would count strangers together. No shape changes.
+
+| Surface                                                                                                                                   | Change  | Detail                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every operation, wherever it is limited by address (an anonymous caller, a route with its own number, `POST /orders/lookup` and `/phone`) | meaning | 429 `RATE_LIMITED` after the limit is spent from anywhere in one IPv6 /64 (was: from one IPv6 address). People behind one /64 (a home, a small office) share a budget, as they do behind one IPv4 address. |
+| Stored addresses, address blocks, abuse counters                                                                                          | none    | Still the whole address.                                                                                                                                                                                   |
+
+### Access: the default tax zone is moved, not taken off (#269, F-501)
+
+| Surface                       | Change  | Detail                                                                                                                                                                                                                                                                      |
+| ----------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/tax/zones/{id}` | meaning | `isDefault: false` on the default zone is 409 `tax.default_zone_required` and nothing is written (was: 200, and every address outside the named zones was left with no tax). Make another zone the default, which demotes this one. The default tax class refuses the same. |
+
+### Access: an event that is on keeps a route (#270, F-552)
+
+Only an event of a mandatory group kept its last enabled route. Any other could lose it and stay on, reaching nobody
+and saying nothing; deactivating a channel with the same effect was already refused.
+
+| Surface                                                          | Change  | Detail                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/notifications/events/{key}/channels/{channelKind}` | meaning | `isEnabled: false` on the last enabled route of an event that is on is 409 `notification.event_last_route_cannot_switch_off`, whatever its group (was: only a mandatory one). An event that is off may lose every route. The key's message no longer says "mandatory". |
+| `DELETE /admin/notifications/events/{key}/route-steps/{stepId}`  | meaning | The same 409 when the step is the last enabled one (was: removed).                                                                                                                                                                                                     |
+
+### Access: a variant has a sale window of its own (#266, F-458)
+
+A product is open for sale when any one of its variants is, and nothing said which. The issue expected the basket to
+refuse a size outside its own dates; it did not, it asked the product. Both now ask the variant.
+
+| Surface                                                                                                                          | Change   | Detail                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /catalog/products/{slug}`, `GET /catalog/products/{slug}/variant`, `GET /catalog/products`, `GET /content/{typeKey}/{slug}` | additive | Each variant carries `saleWindow`: `{ open }`, with `reason` (`not_yet`, `ended`) and `on` where it is closed. The product's own is as before.   |
+| `GET /catalog/products/{slug}`                                                                                                   | meaning  | An option value's `available` is false where the only variants in stock with it are out of season (was: true).                                   |
+| `POST /cart/lines`                                                                                                               | meaning  | A variant outside its own window is 409 `cart.sale_not_started` or `cart.sale_ended`, with its date (was: taken while another variant was open). |
+| `GET /cart`, checkout                                                                                                            | meaning  | A line whose variant's window has closed leaves the basket as `out_of_season` (was: only when the whole product's had).                          |
+
+### Access: a batch of counts refused for a unit says which (#267, F-475)
+
+| Surface                                       | Change   | Detail                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /admin/inventory/stocktakes/{id}/counts` | additive | The 422 of a count that is not on the stocktake carries `details.lines`, every such count as `{ productUnitId, inventoryItemId }` (was: `details.fields` only, for the first). `error.key` is `inventory.stocktake_line_not_in_count` (was: `validation.failed`); `details.fields` is as before. Nothing of the batch is kept, as before. |
+
+### Access: an event is not switched on without a route (F-552)
+
+The other way into the state #270 closes: an event that is off may lose every route, and was then switched on again
+reaching nobody.
+
+| Surface                                   | Change  | Detail                                                                                                                                                                                                                                            |
+| ----------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/notifications/events/{key}` | meaning | `isEnabled: true` on an event that is off and has no enabled route is 409 `notification.event_without_route_cannot_switch_on`, and nothing in the request is written (was: 200). Enable a route first. An event already on is answered as before. |
+
+### Access: an organisation set active again gives its members the back office back
+
+A member whose other membership ended while this organisation was suspended lost `/admin`, rightly: nothing reached.
+Setting the organisation active again did not bring it back, and only a change to the membership did.
+
+| Surface                           | Change  | Detail                                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PATCH /admin/organizations/{id}` | meaning | `status: "ACTIVE"` opens `/admin` again for each member whose role there grants something and who lost it meanwhile, where `organization_members_reach_admin` allows it. Audited as `account.admin_reach_granted` with `cause: "organization_reactivated"`, a new value. |
+
+### Access: the sign-in lockout counts an IPv6 client by its /64
+
+As every limit by address does (#310): each new address of one prefix was five more wrong passwords for the same account.
+
+| Surface                                                                                                                        | Change  | Detail                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every door the lockout stands at (the password sign-ins, the second step, and the current password asked by an account action) | meaning | Wrong tries for one identifier are counted from anywhere in one IPv6 /64, and close the door to all of it (was: one IPv6 address). The puzzle asked after a few failures counts the same way. The answers do not change, and the sign-in log keeps the whole address. |
+| Address blocks and the abuse counters that raise them                                                                          | none    | Still the whole address.                                                                                                                                                                                                                                              |
+
 ### Money: a piece another order holds is neither taken nor sold (#337)
 
 Three ways the desk could sell a piece somebody else had. Each is refused now, by name, in the transaction

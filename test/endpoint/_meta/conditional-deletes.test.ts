@@ -81,7 +81,6 @@ const CORE_REMAINING: readonly string[] = [
   "src/repositories/menu/menu.repository.ts :: deleteMenu",
   "src/repositories/menu/menu.repository.ts :: deleteMenuItem",
   "src/repositories/notifications/notification.repository.ts :: deleteChannel",
-  "src/repositories/notifications/notification.repository.ts :: deleteEventChannelRow",
   "src/repositories/notifications/notification.repository.ts :: deletePushSubscription",
   "src/repositories/notifications/notification.repository.ts :: deleteTemplate",
   "src/repositories/order/order-workflow.repository.ts :: deleteOrderState",

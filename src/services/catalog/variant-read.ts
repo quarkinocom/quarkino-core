@@ -24,6 +24,11 @@ import { loadEntityTranslations } from "../i18n/translation-store.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { resolveField, resolveOptionLabels } from "../../i18n/translatable.js";
 import type { AssetDto } from "../../models/media/media-view.js";
+import {
+  resolveSaleWindow,
+  saleWindowToday,
+  toPublicSaleWindow,
+} from "../inventory/sale-window.js";
 import { loadOptionMedia } from "../inventory/option-media.service.js";
 
 /**
@@ -48,7 +53,13 @@ export interface LiveVariant {
   optionValues: Record<string, unknown>;
   availability: string;
   maxPerOrder: number | null;
+  saleFrom: Date | null;
+  saleTo: Date | null;
 }
+
+/** Whether this one variant is in its own sale window today (#266). */
+export const variantSaleWindow = (variant: LiveVariant, today: string) =>
+  resolveSaleWindow([variant], today);
 
 /**
  * The variants on sale of a page of products, in display order, in ONE query
@@ -82,6 +93,7 @@ async function liveUnitsForEntries(
            unit."is_implicit" AS "isImplicit",
            unit."translation_group_id" AS "translationGroupId", unit."code",
            unit."option_values" AS "optionValues", unit."max_per_order" AS "maxPerOrder",
+           unit."sale_from" AS "saleFrom", unit."sale_to" AS "saleTo",
            CASE WHEN unit."availability" = 'in_stock'
                  AND unit."stop_sell_threshold" IS NOT NULL
                  AND unit."quantity" <= unit."stop_sell_threshold"
@@ -116,13 +128,14 @@ export function variantPricedEntries(
  * The options a product varies by, from its variants on sale: each axis the
  * variants use, in the type's field order, and each value at least one of them
  * has, in the option list's order. A value is `available` while a variant that
- * has it is in stock, and its images are the ones an operator gave the value
+ * has it is in stock and in its season, and its images are the ones an operator gave the value
  * (#1347). Labels are the reader's; values are what the cart takes.
  */
 async function variantOptions(
   type: ContentTypeWithFields,
   variants: readonly LiveVariant[],
   locale: string,
+  today: string,
   imagesOf: (option: string, value: string) => AssetDto[],
 ): Promise<PublicVariantOption[]> {
   const used = new Set(variants.flatMap((variant) => Object.keys(variant.optionValues)));
@@ -155,7 +168,10 @@ async function variantOptions(
         .map((value) => ({
           value,
           label: labels[value] ?? value,
-          available: having(value).some((variant) => variant.availability === "in_stock"),
+          available: having(value).some(
+            (variant) =>
+              variant.availability === "in_stock" && variantSaleWindow(variant, today).open,
+          ),
           images: imagesOf(field.key, value),
         })),
     };
@@ -196,8 +212,9 @@ export async function readProductVariants(
   const media = await loadOptionMedia(variants[0]!, input.baseUrl ?? "");
   const imagesOf = (option: string, value: string) =>
     media.find((entry) => entry.option === option && entry.value === value)?.images ?? [];
+  const today = await saleWindowToday();
   return {
-    options: await variantOptions(input.type, variants, input.locale, imagesOf),
+    options: await variantOptions(input.type, variants, input.locale, today, imagesOf),
     variants: variants.map((variant) => {
       const price = prices.get(variantPriceKey(input.entry.id, variant.id));
       return {
@@ -207,6 +224,7 @@ export async function readProductVariants(
         price: price ? toPublicPrice(price) : null,
         availability: variant.availability,
         maxPerOrder: variant.maxPerOrder,
+        saleWindow: toPublicSaleWindow(variantSaleWindow(variant, today)),
       };
     }),
   };

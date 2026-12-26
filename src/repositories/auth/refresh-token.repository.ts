@@ -23,37 +23,87 @@ export function findRefreshTokenByHash(tokenHash: string) {
 }
 
 /**
- * `replacedByTokenId` is only set during rotation (see token.service.ts) —
- * it's what lets us tell "this was cleanly rotated" apart from "this was
- * revoked directly" (logout), which matters for the theft-detection logic.
- */
-/**
- * Take a live token for rotation, once (F-014). True for the one caller whose
- * write found it unrevoked; false for every other.
- */
-export async function claimRefreshToken(id: string): Promise<boolean> {
-  const { count } = await prisma.refreshToken.updateMany({
-    where: { id, revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
-  return count === 1;
-}
-
-/**
- * Name the token that replaced a claimed one: a replay of it is then theft.
+ * Rotate a live token, once and whole (F-014, #205). Null when it was no longer
+ * live: another request rotated it, or it was ended.
+ *
+ * One transaction claims the token, writes its successor and names it on the
+ * old row (`replacedByTokenId`, set by nothing else, is what tells "rotated"
+ * from "signed out"). So whoever finds the token revoked also finds what
+ * replaced it, and whoever ends the chain meanwhile waits on the claimed row and
+ * then reaches the successor (`endRefreshTokenChain`): there is no moment at
+ * which the chain has a live end that nothing names.
  *
  * The session's push registrations move with it (F-064): they belong to the
  * session, and a rotation is the same session going on under a new row.
+ *
+ * `beforeCommit` runs with the successor written and not yet visible: what a
+ * replay will look for must be there before a replay can see the rotation.
  */
-export async function linkReplacement(id: string, replacedByTokenId: string) {
-  const [linked] = await prisma.$transaction([
-    prisma.refreshToken.update({ where: { id }, data: { replacedByTokenId } }),
-    prisma.pushSubscription.updateMany({
+export function rotateRefreshTokenRow(
+  id: string,
+  successor: CreateRefreshTokenData,
+  beforeCommit: (successorId: string) => Promise<void>,
+) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.refreshToken.updateMany({
+      where: { id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (count === 0) return null;
+    const created = await tx.refreshToken.create({ data: successor });
+    await tx.refreshToken.update({ where: { id }, data: { replacedByTokenId: created.id } });
+    await tx.pushSubscription.updateMany({
       where: { sessionId: id },
-      data: { sessionId: replacedByTokenId },
-    }),
-  ]);
-  return linked;
+      data: { sessionId: created.id },
+    });
+    await beforeCommit(created.id);
+    return created;
+  });
+}
+
+/** The reason kept on a session that reuse detection ended (D-014). */
+export const ENDED_BY_REUSE = "reuse";
+
+/**
+ * End the session a token belongs to, whatever it was rotated into since: the
+ * chain is followed forward and its live end is revoked. The id of the token
+ * that was live, or null when the session was over already.
+ *
+ * Of a chain only the last token can be live. A rotation that runs at the same
+ * moment holds that row, so the write below waits for it, finds the row already
+ * revoked and goes on from what replaced it.
+ */
+export async function endRefreshTokenChain(
+  id: string,
+  userId: string,
+  endReason?: string,
+): Promise<string | null> {
+  let from = id;
+  for (;;) {
+    // One statement for a chain of any length. UNION, not UNION ALL: a corrupted cycle ends too.
+    const [end] = await prisma.$queryRaw<{ id: string }[]>`
+      WITH RECURSIVE chain AS (
+        SELECT "id", "replaced_by_token_id" FROM "refresh_tokens"
+         WHERE "id" = ${from} AND "user_id" = ${userId}
+        UNION
+        SELECT next."id", next."replaced_by_token_id" FROM "refresh_tokens" next
+          JOIN chain ON next."id" = chain."replaced_by_token_id"
+         WHERE next."user_id" = ${userId}
+      )
+      SELECT "id" FROM chain WHERE "replaced_by_token_id" IS NULL LIMIT 1`;
+    if (!end) return null;
+    const { count } = await prisma.refreshToken.updateMany({
+      where: { id: end.id, revokedAt: null, expiresAt: { gt: new Date() } },
+      data: { revokedAt: new Date(), ...(endReason ? { endReason } : {}) },
+    });
+    if (count > 0) return end.id;
+    const row = await prisma.refreshToken.findUnique({
+      where: { id: end.id },
+      select: { replacedByTokenId: true },
+    });
+    if (!row?.replacedByTokenId) return null;
+    from = row.replacedByTokenId;
+  }
 }
 
 export function revokeRefreshToken(id: string, replacedByTokenId?: string) {
@@ -70,9 +120,8 @@ export function revokeRefreshToken(id: string, replacedByTokenId?: string) {
  * Close a session that has reached its absolute end (M81 T81.21): its token
  * is made to have expired when the session ended.
  *
- * By its expiry and not by `revokedAt`, on purpose. A revoked token presented
- * again is read as theft and ends every session the account has; a client
- * that retries a refresh after its session lapsed has stolen nothing. Expired,
+ * By its expiry and not by `revokedAt`, on purpose: nobody ended it, it ran
+ * out. Expired,
  * the token answers `auth.refresh_expired` again, its access token is refused
  * (`sessionIsLive`), and raising or removing the maximum afterwards does not
  * bring the session back. Only a live token is touched, and never to a later
@@ -136,29 +185,9 @@ export async function listActiveRefreshTokensForUserPage(
   return { rows, total };
 }
 
-/**
- * Revoke one of the user's own active sessions. Scoped by userId so a user can
- * never revoke another's session; the returned count is 0 when the id isn't
- * theirs (or is already revoked) — the caller maps that to a 404.
- */
-export function revokeRefreshTokenForUser(id: string, userId: string) {
-  return prisma.refreshToken.updateMany({
-    where: { id, userId, revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
-}
-
-/**
- * One row of a chain, whether or not it is still live.
- *
- * The revocation walk needs to READ a row it has just revoked in order to find
- * what replaced it, so this deliberately does not filter on `revokedAt`.
- */
-export function findRefreshTokenForUser(id: string, userId: string) {
-  return prisma.refreshToken.findFirst({
-    where: { id, userId },
-    select: { id: true, revokedAt: true, replacedByTokenId: true },
-  });
+/** Whether this session, live or not, is this user's. */
+export async function isRefreshTokenOfUser(id: string, userId: string): Promise<boolean> {
+  return (await prisma.refreshToken.count({ where: { id, userId } })) > 0;
 }
 
 /** Revoke all of the user's active sessions except the one whose hash is kept. */

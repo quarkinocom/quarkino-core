@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1676 keys.
+1678 keys.
 
-## kernel (756)
+## kernel (757)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -385,6 +385,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `notification.event_channel_unsupported`             | 400      | `BAD_REQUEST`                             |
 | `notification.event_last_route_cannot_switch_off`    | 409      | `CONFLICT`                                |
 | `notification.event_mandatory_cannot_switch_off`     | 409      | `CONFLICT`                                |
+| `notification.event_without_route_cannot_switch_on`  | 409      | `CONFLICT`                                |
 | `notification.inbox_group_invalid`                   | 400      | `BAD_REQUEST`                             |
 | `notification.inbox_item_not_found`                  | 404      | `NOT_FOUND`                               |
 | `notification.no_route_for_audience`                 | 404      | `NOT_FOUND`                               |
@@ -783,7 +784,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (354)
+## commerce (355)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -938,6 +939,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `inventory.serial_not_verified`             | 404           | `NOT_FOUND`                                              |
 | `inventory.serial_taken`                    | 409           | `CONFLICT`                                               |
 | `inventory.stock_below_zero`                | 422           | `VALIDATION_FAILED`                                      |
+| `inventory.stocktake_line_not_in_count`     | 422           | `VALIDATION_FAILED`                                      |
 | `inventory.stocktake_not_found`             | 404           | `NOT_FOUND`                                              |
 | `inventory.stocktake_not_open`              | 409           | `CONFLICT`                                               |
 | `inventory.stocktake_unit_already_counted`  | 409           | `CONFLICT`                                               |

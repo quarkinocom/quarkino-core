@@ -219,7 +219,8 @@ counted for abuse control, except `twofa_required` and `risk_challenged`, which 
 browser [src/services/security/login-attempt.service.ts].
 
 **Order and time.** Lockout, then puzzle, then eligibility, then password, then expiry, then suspicion,
-then second step. Counting is per identifier **and** address: another address is not locked. A
+then second step. Counting is per identifier **and** address: another address is not locked. An IPv6 client
+counts by its /64, here and at every door this lock stands at. A
 challenged sign-in is a success only when its code is answered, so posting the same password again is
 challenged again.
 

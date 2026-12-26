@@ -56,6 +56,8 @@ export const enSecurity: Readonly<Record<string, string>> = {
   "security.activity.password_set": "A password was set",
   "security.activity.password_changed": "Password changed",
   "security.activity.password_removed": "Password removed",
+  "security.activity.session_ended_by_reuse":
+    "A session was signed out because one of its sign-in tokens was used twice",
   "security.activity.support_access_started": "Support signed in to your account",
   "security.activity.support_access_ended": "Support left your account",
   "security.activity.session_ended_by_support": "A sign-in session was ended by support",

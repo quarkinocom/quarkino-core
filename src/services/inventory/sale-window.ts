@@ -75,6 +75,9 @@ function bounds(unit: SaleWindowUnit): { from: string | null; to: string | null 
  * is an entry, and a product with a variant still on sale is still on sale. The
  * refusal then reports the nearest useful date: the earliest opening if
  * anything is still to come, and otherwise the last day it was on sale.
+ *
+ * A chosen VARIANT is asked about on its own, as a list of one (#266): the
+ * product being open says nothing about a size whose own dates are over.
  */
 export function resolveSaleWindow(
   units: readonly SaleWindowUnit[],
@@ -98,6 +101,15 @@ export function resolveSaleWindow(
   // is coming back, and that is the more useful thing to say.
   if (opensNext !== null) return { open: false, reason: "not_yet", on: opensNext };
   return { open: false, reason: "ended", on: closedLast ?? today };
+}
+
+/** A verdict as a storefront reads it: `reason` and `on` only where it is closed. */
+export function toPublicSaleWindow(verdict: SaleWindowVerdict): {
+  open: boolean;
+  reason?: "not_yet" | "ended";
+  on?: string;
+} {
+  return verdict.open ? { open: true } : { open: false, reason: verdict.reason, on: verdict.on };
 }
 
 /** Today, where the shop is. */

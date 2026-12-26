@@ -10,7 +10,11 @@ import { lineKindFor, resolveProductKind, type ProductKind } from "../catalog/pr
 import type { LineKind } from "../../modules/commerce/public/line-kinds.js";
 import type { CartRemovedReason } from "../../models/cart/cart.schemas.js";
 import type { PriceContext } from "../catalog/price-resolver.js";
-import { saleWindowToday, saleWindowsForEntries } from "../inventory/sale-window.js";
+import {
+  resolveSaleWindow,
+  saleWindowToday,
+  saleWindowsForEntries,
+} from "../inventory/sale-window.js";
 
 export interface ResolvedCartLine {
   productId: string;
@@ -134,9 +138,10 @@ export async function resolveActiveLines(
   const byId = new Map(rows.map((r) => [r.id, r]));
   // One query for the whole basket (M55 T55.8). A window is a property of the
   // product, so it is resolved for the page rather than per line.
+  const today = await saleWindowToday();
   const windows = await saleWindowsForEntries(
     rows.map((row) => row.id),
-    await saleWindowToday(),
+    today,
   );
 
   // The unit each line names. A variant's line is its own thing to price, to
@@ -221,7 +226,9 @@ export async function resolveActiveLines(
     // the same treatment a line whose piece was sold already gets, because the
     // alternative is a customer paying for something the shop has decided it is
     // not selling today.
-    if (windows.get(row.id)?.open === false) {
+    // A variant's line asks the variant's own dates (#266).
+    const window = variant ? resolveSaleWindow([variant], today) : windows.get(row.id);
+    if (window?.open === false) {
       drop(line, "out_of_season");
       continue;
     }
