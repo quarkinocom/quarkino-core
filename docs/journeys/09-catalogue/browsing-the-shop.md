@@ -87,14 +87,14 @@ count}` with `id` what `collectionId` takes, and `total`, the products every fil
 **What each price on a card says.** The resolver takes the first of these that exists
 [src/services/catalog/price-resolver.ts]:
 
-| Order | Where the number is from                                                                                                                                                                  | `source`                                                              | What the screen should show                                  |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-| 1     | the person's price lists (their group's, then the ones for everybody), in priority order, in the currency asked for: the first that prices the item                                       | `price_list`, with `priceListId` of the list that won                 | the price                                                    |
-| 2     | the price typed for the product in that currency                                                                                                                                          | `authored`                                                            | the price                                                    |
-| 3     | the price typed for the product, or for the chosen size, in the base currency, converted at the latest rate in force (a list's price is not reached here: see _Seen as a product_, F-148) | `converted`, `approximate: true`, `rateUsedAt`, `transactionCurrency` | "about", and what will really be charged                     |
-| 4     | the product's base price, converted at the latest rate in force                                                                                                                           | `converted`, `approximate: true`, `rateUsedAt`, `transactionCurrency` | "about", and what will really be charged                     |
-| 5     | the base price as it stands, because there is no rate                                                                                                                                     | `base`                                                                | the price in the base currency, though another was asked for |
-| 6     | nothing                                                                                                                                                                                   | no price                                                              | no price and no buy button                                   |
+| Order | Where the number is from                                                                                                                                                                    | `source`                                                                                                      | What the screen should show                                  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 1     | the person's price lists (their group's, then the ones for everybody), in priority order, in the currency asked for: the first that prices the item                                         | `price_list`, with `priceListId` of the list that won                                                         | the price                                                    |
+| 2     | the price typed for the product in that currency                                                                                                                                            | `authored`                                                                                                    | the price                                                    |
+| 3     | the base currency's, converted at the latest rate in force: first the person's price lists in that currency, in priority order, then the price typed for the product or for the chosen size | `converted`, `approximate: true`, `rateUsedAt`, `transactionCurrency`, and `priceListId` where a list gave it | "about", and what will really be charged                     |
+| 4     | the product's base price, converted at the latest rate in force                                                                                                                             | `converted`, `approximate: true`, `rateUsedAt`, `transactionCurrency`                                         | "about", and what will really be charged                     |
+| 5     | the base price as it stands, because there is no rate                                                                                                                                       | `base`                                                                                                        | the price in the base currency, though another was asked for |
+| 6     | nothing                                                                                                                                                                                     | no price                                                                                                      | no price and no buy button                                   |
 
 A campaign then changes the figure and names itself in the reader's language. A product whose variants differ has
 `priceRange` as well, and `pricesVary: true`. Every card carries `priceFrom`, the figure to say "from": the cheapest of
@@ -267,13 +267,11 @@ An unknown collection is an ordinary `404`: collections are announced and not wi
 3. **Fixed (F-257):** the product page, the variant read, and the brand and collection pages look the slug up in the
    instance's default language and no longer in `"en"`, so a shop with no English has product pages
    (`localeOrDefault` in `src/services/content/content-read.service.ts`).
-4. **Partly fixed (F-148):** in another currency the product's or the variant's own price typed in the base currency
-   is now converted before the base price is (`resolveBeforeCampaigns` in `src/services/catalog/price-resolver.ts`).
-   The list half is not reached: only lists in the asked currency are found (`findApplicablePriceLists` in
-   `src/repositories/commerce/customer-group.repository.ts:221`, called from `buildPriceContext` in
-   `src/services/catalog/price.service.ts:89-91`), and a list holds prices in its own currency only
-   (`assertPriceListHoldsCurrency` in `src/services/catalog/price-validation.ts`). So a buyer whose list is in the base
-   currency and who switches currency is still shown the converted retail price. Read in the code; not run.
+4. **Fixed (F-148, #256):** in another currency the person's lists in the base currency are found after those in the
+   asked one, and their price is converted; then the product's or the variant's own price typed in the base currency,
+   then the base price (`buildPriceContext` in `src/services/catalog/price.service.ts`, `resolveBeforeCampaigns` in
+   `src/services/catalog/price-resolver.ts`). A price typed for the product in the asked currency still comes before a
+   converted list price.
 5. **Fixed (F-455):** the facets are counted for the signed-in caller, as the grid is listed, so a member's counts
    include the members-only products their grid shows (`getFacets` in
    `src/controllers/catalog/catalog-public.controller.ts`).

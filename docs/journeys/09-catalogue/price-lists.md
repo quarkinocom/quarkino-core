@@ -48,19 +48,19 @@ validFrom, validTo}` → `201`, active unless said otherwise. Empty, it changes 
 
 **If, and else.**
 
-| What is different                 | The answer                                                                 | What the person sees                 | What they can do next           |
-| --------------------------------- | -------------------------------------------------------------------------- | ------------------------------------ | ------------------------------- |
-| a key with spaces                 | `422` `key`, `customer_group.invalid_key`                                  | a message about a group's key        |                                 |
-| the key exists; a second click    | `409` `price_list.exists`                                                  |                                      | reload                          |
-| a currency unknown or off         | `422` `currencyCode`, `currency.not_found`                                 |                                      |                                 |
-| a group that is not there         | `404` `customer_group.not_found`                                           | a `404` for a field                  |                                 |
-| it ends at or before it begins    | `422` `validTo`, `price_list.window_inverted`                              |                                      |                                 |
-| a date that is none               | `422` on it, `price_list.invalid_date`                                     |                                      |                                 |
-| no exchange rate for the currency | `201`: a list is never converted                                           |                                      |                                 |
-| two people, one key, at once      | one `201`, the other `500`                                                 |                                      | reload                          |
-| `groupId: null`                   | a list for everybody                                                       | visitors' prices change              | say so on the form              |
-| a buyer asks in another currency  | this list is not looked at, nor converted (F-148, see _Seen as a product_) | the converted retail price           | make a list per currency        |
-| a product missing from the list   | the next list's price, else its ordinary price                             | one other price among wholesale ones | the screen cannot show the gaps |
+| What is different                 | The answer                                                                                                                    | What the person sees                 | What they can do next                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------- |
+| a key with spaces                 | `422` `key`, `customer_group.invalid_key`                                                                                     | a message about a group's key        |                                       |
+| the key exists; a second click    | `409` `price_list.exists`                                                                                                     |                                      | reload                                |
+| a currency unknown or off         | `422` `currencyCode`, `currency.not_found`                                                                                    |                                      |                                       |
+| a group that is not there         | `404` `customer_group.not_found`                                                                                              | a `404` for a field                  |                                       |
+| it ends at or before it begins    | `422` `validTo`, `price_list.window_inverted`                                                                                 |                                      |                                       |
+| a date that is none               | `422` on it, `price_list.invalid_date`                                                                                        |                                      |                                       |
+| no exchange rate for the currency | `201`; without a rate a price in the base currency is shown in the base currency                                              |                                      |                                       |
+| two people, one key, at once      | one `201`, the other `500`                                                                                                    |                                      | reload                                |
+| `groupId: null`                   | a list for everybody                                                                                                          | visitors' prices change              | say so on the form                    |
+| a buyer asks in another currency  | this list's price, converted, when it is in the base currency and neither a list nor the product has a price in the asked one | "about" the list's price             | a list per currency, for exact prices |
+| a product missing from the list   | the next list's price, else its ordinary price                                                                                | one other price among wholesale ones | the screen cannot show the gaps       |
 
 **What else changes.** Audit `price_list.write`, target type `price_list`, with the key. `priceListId` on a price
 names the list that won. Order lines that exist keep their price; carts are priced anew.
@@ -116,13 +116,9 @@ the key, `deleted: true` and the number of prices that went, not the prices them
    asked in priority order, and the first that prices the item wins; a short list no longer hides the prices of the
    one beneath it (`findApplicablePriceLists` in `src/repositories/commerce/customer-group.repository.ts`,
    `resolveBeforeCampaigns` in `src/services/catalog/price-resolver.ts`).
-5. **Partly fixed (F-148):** in another currency the product's or the variant's own price in the base currency is
-   converted before the base price is. A list is not: only lists in the asked currency are found
-   (`buildPriceContext` in `src/services/catalog/price.service.ts:89-91`), and a list holds prices in its own currency
-   only (`assertPriceListHoldsCurrency` in `src/services/catalog/price-validation.ts`), so the base-currency list
-   lookup in `resolveBeforeCampaigns` (`src/services/catalog/price-resolver.ts:282-294`) never finds a row. A buyer
-   whose list is in the base currency who switches currency still sees the converted retail price. Read in the code;
-   not run.
+5. **Fixed (F-148, #256):** a buyer whose list is in the base currency and who switches currency sees that list's price
+   converted, not the retail price (`buildPriceContext` in `src/services/catalog/price.service.ts`). A campaign on the
+   list applies to it as in the base currency.
 6. Missing: the prices in a list, seen together; a copy of a list; "price as this customer"; a percentage off instead
    of typing each.
 7. Works well: the group comes from the session and nothing else; dates need no job; the currency cannot drift.

@@ -125,6 +125,81 @@ describe("every price list a person has is consulted in priority order (F-470)",
     expect(prices.get(inNeither)).toMatchObject({ amountMinor: 100_000, source: "base" });
   });
 
+  describe("asked for another currency than the lists' (F-148, #256)", () => {
+    const priced = async (ids: string[]) => {
+      const ctx = await buildPriceContext({ typeKey: "product", userId, currency: "USD" });
+      return resolvePricesFor(
+        ids.map((id) => ({ id, data: { price_cents: 100_000 }, typeKey: "product" })),
+        ctx,
+      );
+    };
+    const usd = () =>
+      prisma.currency.create({ data: { code: "USD", name: "Dollar", symbol: "$" } });
+    const rate = () =>
+      prisma.exchangeRate.create({
+        data: { fromCode: "EUR", toCode: "USD", rate: "2", effectiveAt: new Date(0) },
+      });
+
+    it("🔴 #256: the base-currency lists are found, in their order, and converted", async () => {
+      await usd();
+      await rate();
+      const prices = await priced([inBoth, onlyInSecond, inNeither]);
+      expect(prices.get(inBoth)).toMatchObject({
+        amountMinor: 140_000,
+        currency: { code: "USD" },
+        source: "converted",
+        priceListId: listedFirst,
+        transactionCurrency: { code: "EUR" },
+      });
+      expect(prices.get(onlyInSecond)).toMatchObject({
+        amountMinor: 160_000,
+        priceListId: listedSecond,
+      });
+      expect(prices.get(inNeither)).toMatchObject({ amountMinor: 200_000, source: "converted" });
+    });
+
+    it("a list in the asked currency comes first, whatever its priority", async () => {
+      await usd();
+      await rate();
+      const list = await prisma.priceList.create({
+        data: { key: "usd", name: "Dollars", currencyCode: "USD", priority: 1 },
+      });
+      await prisma.entryPrice.create({
+        data: { entryId: inBoth, currencyCode: "USD", priceListId: list.id, amountMinor: 150_000 },
+      });
+      const prices = await priced([inBoth, onlyInSecond]);
+      expect(prices.get(inBoth)).toMatchObject({ amountMinor: 150_000, source: "price_list" });
+      expect(prices.get(onlyInSecond)).toMatchObject({ amountMinor: 160_000 });
+    });
+
+    it("without a rate the list's price stands in its own currency", async () => {
+      await usd();
+      expect((await priced([inBoth])).get(inBoth)).toMatchObject({
+        amountMinor: 70_000,
+        currency: { code: "EUR" },
+        priceListId: listedFirst,
+      });
+    });
+
+    it("a campaign on the list applies to its converted price", async () => {
+      await usd();
+      await rate();
+      await prisma.campaign.create({
+        data: {
+          key: "staff-sale",
+          name: "Staff sale",
+          discountKind: "PERCENT",
+          value: 1000,
+          scope: "PRICE_LIST",
+          targets: [listedFirst],
+        },
+      });
+      const prices = await priced([inBoth, onlyInSecond]);
+      expect(prices.get(inBoth)).toMatchObject({ amountMinor: 126_000 });
+      expect(prices.get(onlyInSecond)).toMatchObject({ amountMinor: 160_000 });
+    });
+  });
+
   it("F-470: a guest has only the lists that belong to everybody", async () => {
     const ctx = await buildPriceContext({ typeKey: "product" });
     const prices = await resolvePricesFor(
