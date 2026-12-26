@@ -181,6 +181,59 @@ function webhookOf(dialect: Dialect) {
     expect((await app.inject(delivery(dialect, channel, update))).statusCode).toBe(401);
   });
 
+  it("🔴 #341: a registration whose answer is lost leaves both secrets accepted, until one is answered", async () => {
+    const channel = await bot(dialect);
+    const proves = async (secret: string, updateId: number) =>
+      (
+        await app.inject(
+          delivery(dialect, { ...channel, secret }, UPDATES.text(dialect, updateId, 5001, "hi")),
+        )
+      ).statusCode;
+    const register = () =>
+      runInComposition(WITH, () =>
+        setChatWebhook(channel.id, { baseUrl: "https://bot.example.test" }),
+      );
+    const secretTold = () => {
+      const { params } = api.calls("setWebhook").at(-1)!;
+      return dialect === "telegram"
+        ? String(params.secret_token)
+        : String(params.url).split("/").at(-1)!;
+    };
+
+    api.reply("setWebhook", () => new Error("socket hang up"));
+    const calls = api.calls("setWebhook").length;
+    await expect(register()).rejects.toThrow(/did not answer/);
+    expect(api.calls("setWebhook")).toHaveLength(calls + 2);
+    const fresh = secretTold();
+    expect(fresh).not.toBe(channel.secret);
+    // Whichever the messenger holds, its updates come in; a third opens nothing.
+    expect(await proves(channel.secret, 11)).toBe(200);
+    expect(await proves(fresh, 12)).toBe(200);
+    expect(await proves("x".repeat(43), 13)).toBe(401);
+
+    // Lost again: the same new secret is offered, so there are never three.
+    await expect(register()).rejects.toThrow(/did not answer/);
+    expect(secretTold()).toBe(fresh);
+    expect(await proves(channel.secret, 14)).toBe(200);
+
+    // Answered: the old one opens nothing more.
+    api.reply("setWebhook", ANSWERS.done());
+    await register();
+    expect(secretTold()).toBe(fresh);
+    expect(await proves(fresh, 15)).toBe(200);
+    expect(await proves(channel.secret, 16)).toBe(401);
+  });
+
+  it("an answer lost once and given the second time settles it (#341)", async () => {
+    const channel = await bot(dialect);
+    api.reply("setWebhook", () => new Error("timeout"), ANSWERS.done());
+    await runInComposition(WITH, () =>
+      setChatWebhook(channel.id, { baseUrl: "https://bot.example.test" }),
+    );
+    const update = UPDATES.text(dialect, 21, 5001, "hi");
+    expect((await app.inject(delivery(dialect, channel, update))).statusCode).toBe(401);
+  });
+
   it("🔴 review A2: the channel API cannot choose the webhook's secret: a create or an edit that carries one is 422 by field, the secret the messenger holds still proves and the operator's does not; the same requests without it go through", async () => {
     const SYSTEM_OWNED = "Set by the system; it cannot be written here.";
     const KNOWN = "a-secret-the-operator-knows-0000000000000000";
@@ -260,7 +313,7 @@ function webhookOf(dialect: Dialect) {
       (plain.json() as { configFields: { name: string; systemOwned?: boolean }[] }).configFields
         .filter((field) => field.systemOwned)
         .map((field) => field.name),
-    ).toEqual(["webhookSecret", "webhookUrl"]);
+    ).toEqual(["webhookSecret", "webhookSecretBefore", "webhookUrl"]);
   });
 
   it("review A2: re-pointing the bot at the other messenger drops the webhook the system set for the first: nobody is asked for a secret they cannot have, and the old one proves nothing", async () => {

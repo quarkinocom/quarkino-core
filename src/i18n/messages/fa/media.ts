@@ -68,6 +68,9 @@ export const faMedia: Readonly<Record<string, string>> = {
   "media.private_link_case_document": "سند پرونده از خود پرونده و با پیوند یک‌بارمصرف باز می‌شود.",
   "media.private_link_opened_elsewhere": "این فایل از رکوردی که به آن تعلق دارد باز می‌شود.",
   "media.private_link_public_file": "این فایل عمومی است؛ از نشانی معمول آن استفاده کنید.",
+  "media.private_link_being_checked": "این فایل هنوز در حال بررسی است. کمی بعد دوباره تلاش کنید.",
+  "media.private_link_withheld":
+    "این فایل در بررسی پذیرفته نشده یا بررسی آن ممکن نبوده است، برای همین در اختیار کسی گذاشته نمی‌شود.",
   "media.expected_multipart": "انتظار بارگذاری فایل (multipart/form-data) می‌رفت.",
   "media.file_too_large": "فایل بارگذاری‌شده بیش از حد بزرگ است.",
   // پیام‌های پویا (درون‌ریزی‌شده) رسانه (M27 T27.9b).

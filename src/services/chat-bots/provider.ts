@@ -166,6 +166,16 @@ export const chatBotApiProvider = defineChannelProvider({
       systemOwned: true,
     },
     {
+      // The secret before the one being set, held only while the messenger has
+      // not said whether it took the new one (#341): either is accepted then.
+      name: "webhookSecretBefore",
+      labelKey: "chat_bots.channel.webhook_secret_before",
+      type: "string",
+      required: false,
+      secret: true,
+      systemOwned: true,
+    },
+    {
       // Where the messenger was told to post, without the secret: written by
       // the same command, so the channel's detail says the webhook is set.
       name: "webhookUrl",

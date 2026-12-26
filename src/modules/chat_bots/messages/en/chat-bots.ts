@@ -5,6 +5,8 @@ export const enChatBots: Readonly<Record<string, string>> = {
   "chat_bots.channel.token": "Bot token",
   "chat_bots.channel.wallet_token": "Payment token (the bot's wallet token)",
   "chat_bots.channel.webhook_secret": "Webhook secret (set by chat:webhook:set)",
+  "chat_bots.channel.webhook_secret_before":
+    "Earlier webhook secret (kept while the messenger has not answered)",
   "chat_bots.channel.webhook_url": "Webhook address (set by chat:webhook:set)",
   "chat_bots.identity.telegram": "Telegram",
   "chat_bots.identity.bale": "Bale",
@@ -17,6 +19,8 @@ export const enChatBots: Readonly<Record<string, string>> = {
   "chat_bots.webhook.not_configured": "The bot has no messenger or no token yet.",
   "chat_bots.webhook.refused":
     "The messenger did not accept the webhook (code {code}). Nothing was changed.",
+  "chat_bots.webhook.unanswered":
+    "The messenger did not answer, so we don't know whether it took the change. Messages still come in. Try again to finish it.",
   "chat_bots.update.not_found": "No such update.",
   "chat_bots.update.not_retryable":
     "Only a failed or kept update can be tried again (this one is {status}).",

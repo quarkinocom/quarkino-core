@@ -7,7 +7,7 @@ dependsOn:
   - POST /admin/notifications/channels/
 settings: []
 i18n: n/a
-notes: "The request chooses neither the address nor the secret. The messenger is told first and the channel written second, so a refusal leaves both as they were."
+notes: "The request chooses neither the address nor the secret. The channel is written first and the messenger told second; a refusal puts the channel back, and a lost answer leaves both secrets accepted (#341)."
 perf:
   notBenchable: "every request calls the messenger and rotates the bot's secret"
 ---
@@ -26,5 +26,6 @@ anybody, so it is made here and never answered.
 | S6  | a channel that is no bot's; a channel nobody has  | 404                                                                                               | notfound           |
 | S7  | 🔴 the messenger refuses (F-547)                  | 502 `chat_bots.webhook.refused`; the secret is stored first, and the old one is restored          | conflict           |
 | S8  | an admin without `notifications.edit`; no session | 403, 401; the messenger is not called                                                             | unauth             |
+| S9  | 🔴 the messenger's answer is lost, twice (#341)   | 502 `chat_bots.webhook.unanswered`; both secrets prove a delivery until a run is answered         | conflict           |
 
 **Not applicable:** `validation` (a path parameter), `list`, `locale`, `ratelimit`, `pii`.

@@ -12,6 +12,9 @@ export const enMedia: Readonly<Record<string, string>> = {
     "A case document is opened from its case, with a single-use link.",
   "media.private_link_opened_elsewhere": "This file is opened from the record it belongs to.",
   "media.private_link_public_file": "This file is public: use its ordinary address.",
+  "media.private_link_being_checked": "This file is still being checked. Try again in a moment.",
+  "media.private_link_withheld":
+    "This file did not pass its check, or could not be checked, so it is not given out.",
   "media.expected_multipart": "Expected a file upload (multipart/form-data).",
   "media.file_too_large": "The uploaded file is too large.",
   // Storage locations (#158).

@@ -16,6 +16,7 @@ import {
   setChatWebhook,
   WebhookBusyError,
   WebhookNotAcceptedError,
+  WebhookUnansweredError,
   type WebhookSet,
 } from "./webhook-registration.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
@@ -102,6 +103,9 @@ export async function registerChatBotWebhook(
     }
     if (error instanceof ChatBotConfigError) {
       throw new ConflictError({ messageKey: "chat_bots.webhook.not_configured" });
+    }
+    if (error instanceof WebhookUnansweredError) {
+      throw new BadGatewayError(undefined, { messageKey: "chat_bots.webhook.unanswered" });
     }
     if (error instanceof WebhookNotAcceptedError) {
       // The channel is as it was (F-547); the messenger is the one that said no.

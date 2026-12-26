@@ -4,7 +4,13 @@ import { findBotChannel } from "../../repositories/chat-bots/chat-bot-update.rep
 import { updateChannel } from "../../repositories/notifications/notification.repository.js";
 import { apiBaseUrl } from "../notifications/api-base-url.js";
 import { writeSystemChannelConfig } from "../notifications/channel-admin.service.js";
-import { callBot, dialectOf } from "./client.js";
+import {
+  callBot,
+  ChatBotApiError,
+  dialectOf,
+  webhookSecretBeforeOf,
+  webhookSecretOf,
+} from "./client.js";
 import { CHAT_BOT_API_TYPE } from "./provider.js";
 
 /**
@@ -15,9 +21,17 @@ import { CHAT_BOT_API_TYPE } from "./provider.js";
  * rotation. The secret is stored FIRST and the messenger is told second
  * (F-547): updates the messenger posts the moment it has the new secret are
  * checked against a secret the channel already holds, and a write that fails
- * leaves the messenger untouched. If telling the messenger fails, the channel's
- * secret and address are put back as they were, and the caller is told so. The
- * secret is stored secret-boxed in the channel's
+ * leaves the messenger untouched. If the messenger refuses, the channel's
+ * secret and address are put back as they were, and the caller is told so.
+ *
+ * An answer that never came is not a refusal (#341): the messenger may hold the
+ * new secret or the old. It is asked once more, and if that is lost too the
+ * channel accepts BOTH until a registration is answered, and the caller is told
+ * to run it again. That run offers the same new secret, so there are never three.
+ * An overlap of two secrets is how Stripe rolls a webhook endpoint's
+ * (https://docs.stripe.com/webhooks).
+ *
+ * The secret is stored secret-boxed in the channel's
  * configuration, like its token, and is neither printed nor returned; what is
  * returned is the address without it.
  *
@@ -60,6 +74,21 @@ export class WebhookNotAcceptedError extends Error {
   }
 }
 
+/** Nobody knows whether the messenger took the new secret: the channel accepts both (#341). */
+export class WebhookUnansweredError extends Error {
+  constructor(readonly channelId: string) {
+    super(
+      `the messenger did not answer, so it may post to "${channelId}" with the old secret or the ` +
+        "new one; both are accepted until this is run again and answered",
+    );
+    this.name = "WebhookUnansweredError";
+  }
+}
+
+/** A call whose answer was lost, or that broke on the messenger's side: it may have been carried out. */
+const unanswered = (error: unknown): boolean =>
+  error instanceof ChatBotApiError && (error.errorCode === null || error.errorCode >= 500);
+
 export interface WebhookSet {
   readonly channelId: string;
   readonly dialect: string;
@@ -83,29 +112,64 @@ export async function setChatWebhook(
   const turn = await limitsApi.acquire(`chat_bots:webhook:${channel.id}`, { ttlMs: 60_000 });
   if (!turn) throw new WebhookBusyError(channelId);
   try {
-    const secret = newSecret();
     const before = (channel.config ?? {}) as Record<string, unknown>;
-    await writeSystemChannelConfig(channel.id, { webhookSecret: secret, webhookUrl: url });
+    const held = readable(webhookSecretOf, before);
+    const doubted = readable(webhookSecretBeforeOf, before);
+    // The last run was never answered: the secret it made is offered again.
+    const secret = held && doubted ? held : newSecret();
+    const previous = doubted ?? held;
+    await writeSystemChannelConfig(channel.id, {
+      webhookSecret: secret,
+      webhookUrl: url,
+      ...(previous ? { webhookSecretBefore: previous } : {}),
+    });
+    const { params } = dialect.webhookRegistration(url, secret);
+    const tell = () => callBot(channel.config, "setWebhook", params);
     try {
-      await callBot(channel.config, "setWebhook", dialect.webhookRegistration(url, secret).params);
+      await tell();
     } catch (error) {
-      await restoreWebhookFields(channel.id, before);
-      throw new WebhookNotAcceptedError(channel.id, error);
+      if (!unanswered(error)) {
+        await restoreWebhookFields(channel.id, before);
+        throw new WebhookNotAcceptedError(channel.id, error);
+      }
+      // Asked again with the same secret. Only a yes settles it: a refusal of the
+      // second says nothing about what became of the first.
+      await tell().catch(() => {
+        throw new WebhookUnansweredError(channel.id);
+      });
     }
+    await dropPreviousSecret(channel.id);
   } finally {
     await turn.release();
   }
   return { channelId: channel.id, dialect: dialect.key, url, proof: dialect.webhookProof };
 }
 
-/** Put back the two fields this registration wrote, leaving every other field as it is now. */
+/** A stored secret, or null where there is none or it cannot be read. */
+function readable(read: (stored: unknown) => string | null, stored: unknown): string | null {
+  try {
+    return read(stored);
+  } catch {
+    return null;
+  }
+}
+
+/** The messenger said it holds the new secret: the one before it opens nothing more. */
+async function dropPreviousSecret(channelId: string): Promise<void> {
+  const now = { ...((await findBotChannel(channelId))?.config as Record<string, unknown> | null) };
+  if (!("webhookSecretBefore" in now)) return;
+  delete now.webhookSecretBefore;
+  await updateChannel(channelId, { config: now as never });
+}
+
+/** Put back the fields this registration wrote, leaving every other field as it is now. */
 async function restoreWebhookFields(
   channelId: string,
   before: Record<string, unknown>,
 ): Promise<void> {
   const now = ((await findBotChannel(channelId))?.config ?? {}) as Record<string, unknown>;
   const restored = { ...now };
-  for (const field of ["webhookSecret", "webhookUrl"]) {
+  for (const field of ["webhookSecret", "webhookUrl", "webhookSecretBefore"]) {
     if (field in before) restored[field] = before[field];
     else delete restored[field];
   }

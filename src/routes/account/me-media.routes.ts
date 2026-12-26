@@ -30,7 +30,9 @@ export default function meMediaRoutes(fastify: FastifyInstance) {
           "attachment, a claim's evidence, a module's own field), and every record that uses it " +
           "is theirs. Any other file, including one attached to somebody else's record, is 404. " +
           "A submission's file, a payment receipt and a case document are 409: each is opened " +
-          "from its own record. Neither the mint nor the download is audited.",
+          "from its own record. So is a file whose malware check is not done " +
+          "(`media.private_link_being_checked`) or did not pass (`media.private_link_withheld`). " +
+          "Neither the mint nor the download is audited.",
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         body: privateLinkBodySchema,

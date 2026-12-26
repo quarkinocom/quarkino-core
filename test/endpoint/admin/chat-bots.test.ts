@@ -233,6 +233,16 @@ describe("POST /admin/chat-bots/channels/{channelId}/webhook", () => {
     expect(after.config).toEqual(settled.config);
   });
 
+  it("🔴 S9 (#341): a messenger that does not answer is 502 with its own key, not a refusal", async () => {
+    const id = await bot();
+    api.reply("setWebhook", ANSWERS.done());
+    expect((await register(id)).statusCode).toBe(200);
+    api.reply("setWebhook", () => new Error("socket hang up"));
+    const res = await register(id);
+    expect(expectError(res, 502).key).toBe("chat_bots.webhook.unanswered");
+    expect(res.body).not.toMatch(/secret/i);
+  });
+
   it("S8: 403 without the permission and 401 with no session, and the messenger is not called", async () => {
     const id = await bot();
     const weak = await asAdminWithout(app, "notifications:manage");

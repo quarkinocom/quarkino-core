@@ -300,7 +300,8 @@ declares); every response that returns an event does so, the PATCH and route ech
   `notification.test_template_refused`. A channel's test goes to the operator's own address for that
   kind; one they cannot be reached on is 400 `notification.test_send_*`.
 - **Chat bots**, where the opt-in `chat_bots` module runs: a bot's webhook (a rotation each time; 502
-  `chat_bots.webhook.refused` when the messenger refuses, and the old secret stays) and the updates it
+  `chat_bots.webhook.refused` when the messenger refuses, and the old secret stays; 502
+  `chat_bots.webhook.unanswered` when its answer was lost: updates still come in, offer "Try again") and the updates it
   could not place, a payment first among them. Statuses include `UNHANDLED` (no handler for the
   messenger) and `SETTLED`. On a `FAILED` or `KEPT` update offer **Retry** (`POST …/updates/{id}/retry`,
   queued again in the chat's order) and **Settle** (`…/settle`, closed as looked at), both
@@ -791,7 +792,9 @@ or copy it with its countdown. A file still being scanned, or quarantined, gets 
 when opened; the asset read does not say why. A file the operator may not open is 404. A
 public file is 409 `media.private_link_public_file` (use its URL); a case document
 (`media.private_link_case_document`), a submission's file and a payment receipt
-(`media.private_link_opened_elsewhere`) are 409 and open from their own record. Setting a focal point while the asset
+(`media.private_link_opened_elsewhere`) are 409 and open from their own record. A file still being checked
+is 409 `media.private_link_being_checked` (offer "Try again"), one that did not pass
+`media.private_link_withheld`. Setting a focal point while the asset
 moves between locations can be 409 `media.asset_moving`: try again. A variant that is not WebP carries
 its `format`.
 

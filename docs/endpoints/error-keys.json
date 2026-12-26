@@ -1285,6 +1285,12 @@
       "codes": ["BAD_GATEWAY"]
     },
     {
+      "key": "chat_bots.webhook.unanswered",
+      "unit": "chat_bots",
+      "statuses": [502],
+      "codes": ["BAD_GATEWAY"]
+    },
+    {
       "key": "checkout.account_email_required",
       "unit": "commerce",
       "statuses": [422],
@@ -5227,6 +5233,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "media.private_link_being_checked",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "media.private_link_case_document",
       "unit": "kernel",
       "statuses": [409],
@@ -5246,6 +5258,12 @@
     },
     {
       "key": "media.private_link_public_file",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "media.private_link_withheld",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]

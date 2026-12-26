@@ -73,6 +73,10 @@ function secretOf(stored: unknown, name: string): string | null {
 export const webhookSecretOf = (stored: unknown): string | null =>
   secretOf(stored, "webhookSecret");
 
+/** The secret before it, while the messenger has not said which it holds (#341). */
+export const webhookSecretBeforeOf = (stored: unknown): string | null =>
+  secretOf(stored, "webhookSecretBefore");
+
 /** The token an invoice is issued under: the bot's wallet token, or its payment provider's. */
 export const walletTokenOf = (stored: unknown): string | null => secretOf(stored, "walletToken");
 

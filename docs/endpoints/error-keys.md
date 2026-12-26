@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1680 keys.
+1683 keys.
 
-## kernel (758)
+## kernel (760)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -341,10 +341,12 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `media.poster_not_image`                             | 400      | `BAD_REQUEST`                             |
 | `media.poster_not_video`                             | 400      | `BAD_REQUEST`                             |
 | `media.poster_visibility`                            | 400      | `BAD_REQUEST`                             |
+| `media.private_link_being_checked`                   | 409      | `CONFLICT`                                |
 | `media.private_link_case_document`                   | 409      | `CONFLICT`                                |
 | `media.private_link_invalid`                         | 404      | `NOT_FOUND`                               |
 | `media.private_link_opened_elsewhere`                | 409      | `CONFLICT`                                |
 | `media.private_link_public_file`                     | 409      | `CONFLICT`                                |
+| `media.private_link_withheld`                        | 409      | `CONFLICT`                                |
 | `media.private_on_public_location`                   | 409      | `CONFLICT`                                |
 | `media.svg_too_large`                                | 422      | `MEDIA_TOO_LARGE`                         |
 | `media.svg_with_a_doctype_or_entity`                 | 400      | `BAD_REQUEST`                             |
@@ -772,7 +774,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `webhook.url_not_https`                              | 422      | `VALIDATION_FAILED`                       |
 | `webhook.url_private`                                | 422      | `VALIDATION_FAILED`                       |
 
-## chat_bots (8)
+## chat_bots (9)
 
 | Key                                    | Status | Code          |
 | -------------------------------------- | ------ | ------------- |
@@ -784,6 +786,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.busy`               | 409    | `CONFLICT`    |
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
+| `chat_bots.webhook.unanswered`         | 502    | `BAD_GATEWAY` |
 
 ## commerce (355)
 

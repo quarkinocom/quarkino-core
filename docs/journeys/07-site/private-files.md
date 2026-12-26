@@ -70,20 +70,21 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                                       | The answer                                                                   | What the person sees                  | What they can do                                                |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------- |
-| No session                                              | 401 `auth.missing_or_invalid_access_token`                                   | Sign in                               | Sign in                                                         |
-| No `media:private_link`                                 | 403 `auth.you_do_not_have_permission_to`                                     | No button, or a refusal               | Ask an instance operator                                        |
-| The capability, but not the content's permission        | 404 `media.media_not_found`                                                  | "Not found", for a file they can list | Ask for `ugc.view`, `claims.list` or `media.view`               |
-| Another organisation's file, by a one-organisation role | 404 `media.media_not_found`, the body of an unknown id                       | The same                              |                                                                 |
-| A case document                                         | 409 `media.private_link_case_document`                                       | "Open it from its case"               | The case's own document link                                    |
-| A submission's file or a payment receipt                | 409 `media.private_link_opened_elsewhere`                                    | "Open it from its record"             | The submission, or the payment                                  |
-| A public file                                           | 409 `media.private_link_public_file`                                         | "This file is public"                 | Its ordinary address                                            |
-| A cut the file does not have                            | 404 `media.media_variant_not_found`                                          | That choice                           | `original`                                                      |
-| `variant` over 64 characters, or another field          | 400                                                                          |                                       |                                                                 |
-| The file is still being scanned, or was quarantined     | 201 all the same                                                             | A link that answers 404 when opened   | Nothing on screen says why: **dead end** (Seen as a product, 1) |
-| Pressed twice                                           | 201 twice, two links, two audit rows                                         | Both work                             |                                                                 |
-| Another language                                        | The error texts in the request's language; the answer has no text of its own |                                       |                                                                 |
+| What is different                                       | The answer                                                                   | What the person sees                  | What they can do                                  |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------- |
+| No session                                              | 401 `auth.missing_or_invalid_access_token`                                   | Sign in                               | Sign in                                           |
+| No `media:private_link`                                 | 403 `auth.you_do_not_have_permission_to`                                     | No button, or a refusal               | Ask an instance operator                          |
+| The capability, but not the content's permission        | 404 `media.media_not_found`                                                  | "Not found", for a file they can list | Ask for `ugc.view`, `claims.list` or `media.view` |
+| Another organisation's file, by a one-organisation role | 404 `media.media_not_found`, the body of an unknown id                       | The same                              |                                                   |
+| A case document                                         | 409 `media.private_link_case_document`                                       | "Open it from its case"               | The case's own document link                      |
+| A submission's file or a payment receipt                | 409 `media.private_link_opened_elsewhere`                                    | "Open it from its record"             | The submission, or the payment                    |
+| A public file                                           | 409 `media.private_link_public_file`                                         | "This file is public"                 | Its ordinary address                              |
+| A cut the file does not have                            | 404 `media.media_variant_not_found`                                          | That choice                           | `original`                                        |
+| `variant` over 64 characters, or another field          | 400                                                                          |                                       |                                                   |
+| The file is still being scanned                         | 409 `media.private_link_being_checked` (#341)                                | "Still being checked"                 | Try again in a moment                             |
+| It did not pass its scan, or could not be scanned       | 409 `media.private_link_withheld` (#341)                                     | "Not given out"                       | Look at the file's verdict                        |
+| Pressed twice                                           | 201 twice, two links, two audit rows                                         | Both work                             |                                                   |
+| Another language                                        | The error texts in the request's language; the answer has no text of its own |                                       |                                                   |
 
 **What else changes.** An audit row `media.private_link_minted` on the asset, in the operator's name,
 with the variant and the expiry. Nothing else.
@@ -142,10 +143,10 @@ link minted before it. Every failure is the same 404, so the route cannot be ask
 
 ## Seen as a product
 
-1. **Found:** the mint does not read the scan verdict. A file `PENDING`, `INFECTED` or failed gets a 201
-   link that always answers 404 [src/services/media/private-link.service.ts:197-216], while the open checks
-   it [src/services/media/private-link.service.ts:255]. Refusing at the mint, with a key that says
-   "being checked", would tell the operator why.
+1. **Fixed (#341):** the mint reads the scan verdict, as the open does. A file still being checked is 409
+   `media.private_link_being_checked`, one that did not pass or could not be checked 409
+   `media.private_link_withheld` (`assertScanned` in src/services/media/private-link.service.ts); each used
+   to get a 201 link that always answered 404.
 2. **Found:** the download's audit is best effort. `recordAudit` never throws and only logs a failed
    write [src/services/audit/audit.service.ts:1028-1044], and the bytes are sent after it
    [src/controllers/media/media.controller.ts:126-139]. D-010 F says every private download is audited;

@@ -41,15 +41,16 @@ A bot is a chat channel, so **receiving needs both**: a channel cannot be added 
 2. In the back office, add a notification channel of type `CHAT_BOT_API`
    (`POST /admin/notifications/channels`):
 
-   | Field           | What it is                                                                                              |
-   | --------------- | ------------------------------------------------------------------------------------------------------- |
-   | `dialect`       | `telegram` or `bale`. It fixes the API's host, which is a constant and never an operator's to type      |
-   | `token`         | the bot's token. Secret-boxed at rest; the back office shows `hasToken` and never the token             |
-   | `walletToken`   | optional, for [invoices](#taking-a-payment-in-the-chat): Bale's wallet token, Telegram's provider token |
-   | `webhookSecret` | written by the command below. Nobody types one                                                          |
-   | `webhookUrl`    | written by the command below: where the messenger was told to post, without the secret                  |
+   | Field                 | What it is                                                                                                                                    |
+   | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `dialect`             | `telegram` or `bale`. It fixes the API's host, which is a constant and never an operator's to type                                            |
+   | `token`               | the bot's token. Secret-boxed at rest; the back office shows `hasToken` and never the token                                                   |
+   | `walletToken`         | optional, for [invoices](#taking-a-payment-in-the-chat): Bale's wallet token, Telegram's provider token                                       |
+   | `webhookSecret`       | written by the command below. Nobody types one                                                                                                |
+   | `webhookUrl`          | written by the command below: where the messenger was told to post, without the secret                                                        |
+   | `webhookSecretBefore` | written by the command below, and gone again: the earlier secret, accepted beside the new one while the messenger has not said which it holds |
 
-   🔒 `webhookSecret` and `webhookUrl` are **written by the system alone** (the M81 review's A2).
+   🔒 These three are **written by the system alone** (the M81 review's A2).
    A create or an edit through the channel API that would set, replace or clear either is refused,
    `422 VALIDATION_FAILED` with `validation.system_owned` on the field: whoever can choose the
    secret can post updates to the bot as anybody. A request that sends back what the form read

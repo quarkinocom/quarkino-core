@@ -175,10 +175,9 @@ with both addresses, and the activity feed shows "email changed" (`src/services/
 8. Cancelling an email change needs the proof, cancelling a phone change does not, and for the same
    reason the code gives for the phone. Align.
 9. One unanswered required question blocks the language switch. A `PATCH` of language alone should pass.
-10. **Found:** a new email proved by the change link attaches nothing a guest left under that address
-    (orders, deliveries, consent): `verifyEmailToken` returns on `confirmEmailChange` before
-    `linkVerifiedAddressHistory`, which the first verification of an address, a sign-in code and Google
-    do call (`src/services/auth/email-verification.service.ts:72`). Read, not run.
+10. **Fixed (#341):** a new email proved by the change link attaches what a guest left under that address
+    (orders, deliveries, consent), as the first verification of an address, a sign-in code and Google do
+    (`confirmEmailChange` in `src/services/auth/email-change.service.ts`).
 11. The person cannot close or erase the account here
     ([close-reopen-and-erase-an-account.md](close-reopen-and-erase-an-account.md)).
 

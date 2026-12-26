@@ -1,6 +1,7 @@
 import { addresseeOf } from "../user/addressee.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { PENDING_EMAIL_CHANGE_TTL_HOURS } from "../../config/constants.js";
+import { linkVerifiedAddressHistory } from "../notifications/history-linking.js";
 import { notify } from "../notifications/notify.js";
 import {
   applyPendingEmailChange,
@@ -212,5 +213,8 @@ export async function confirmEmailChange(tokenHash: string): Promise<EmailChange
     targetId: user.id,
     metadata: { from: user.email, to: email, confirmedByLink: true },
   });
+  // The address is proved, as by a first verification: what a guest left under it
+  // is the account's now (#341). Best effort, and never a reason to refuse the move.
+  await linkVerifiedAddressHistory(user.id, email);
   return { status: "changed", account: user };
 }

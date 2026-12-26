@@ -64,8 +64,10 @@ export default function adminChatBotRoutes(fastify: FastifyInstance) {
           "What `quarkino chat:webhook:set` does: a new secret is made, the messenger is told, " +
           "and the channel keeps it boxed. The address is the instance's own (`PUBLIC_APP_URL`) " +
           "and the secret is never in the answer. Done again, it rotates the secret. 404 where " +
-          "the channel is not a bot's, 409 where it has no token or the messenger refused; the " +
-          "channel is then as it was.",
+          "the channel is not a bot's, 409 where it has no token, 502 `chat_bots.webhook.refused` " +
+          "where the messenger refused; the channel is then as it was. 502 " +
+          "`chat_bots.webhook.unanswered` where its answer was lost: the old secret and the new " +
+          "are both accepted until this is done again and answered.",
         params: chatBotChannelParamsSchema,
         response: {
           200: chatBotWebhookResponseSchema,
