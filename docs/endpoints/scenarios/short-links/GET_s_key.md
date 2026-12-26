@@ -73,20 +73,21 @@ five keys and looking at nothing else.
 localised by the shared handler and is that handler's contract, not this route's), `feature-gate`
 (short links are not behind a flag).
 
-| #   | Given / When                                                           | Then                                                                                          | Class        |
-| --- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------ |
-| S1  | a link to an allow-listed URL                                          | 302, `location` the stored target                                                             | happy        |
-| S2  | a link to a PUBLISHED entry, and the entry is then renamed             | 302 to the entry's CURRENT path both times — the link survives the rename                     | happy        |
-| S3  | the same link followed twice                                           | 302 both times, never 301: a cached permanent redirect would outlive an expiry                | happy        |
-| S4  | one follow, then the buffer is flushed                                 | `clickCount` 1 and one `ShortLinkClickDay` row at midnight UTC holding 1                      | round-trip   |
-| S5  | 20 follows, watching `prisma.shortLink.update`                         | 20 × 302 with no write at all; 20 clicks pending in the buffer                                | round-trip   |
-| S6  | a key that never existed · disabled · expired · deleted target · draft | five byte-identical 404 envelopes — status, code, message and body length all equal           | notfound     |
-| S7  | a request carrying an address, a user agent, a referrer and a language | 302; no column anywhere on `ShortLinkClickDay` holds any of them                              | pii          |
-| S8  | `/s/` + 65 characters                                                  | 400 `REQUEST_VALIDATION` naming `key` — the one refusal that is not the uniform 404           | validation   |
-| S9  | no cookie and no token at all                                          | 302 — a published short link is public, and asking for auth would break every printed code    | happy        |
-| S10 | 101 follows from one address inside a minute                           | the 101st is 429 `RATE_LIMITED` in the standard envelope                                      | ratelimit    |
-| S11 | a follow carrying `?utm_campaign=spring` and an unrelated `?fbclid=…`  | 302; the campaign reaches the destination and the unknown parameter does not; no 400          | happy · edge |
-| S12 | a miss on a key nobody minted                                          | the path is recorded in the not-found queue, so a dead printed code is visible to an operator | round-trip   |
+| #   | Given / When                                                                                              | Then                                                                                             | Class        |
+| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------ |
+| S1  | a link to an allow-listed URL                                                                             | 302, `location` the stored target                                                                | happy        |
+| S2  | a link to a PUBLISHED entry, and the entry is then renamed                                                | 302 to the entry's CURRENT path both times — the link survives the rename                        | happy        |
+| S3  | the same link followed twice                                                                              | 302 both times, never 301: a cached permanent redirect would outlive an expiry                   | happy        |
+| S4  | one follow, then the buffer is flushed                                                                    | `clickCount` 1 and one `ShortLinkClickDay` row at midnight UTC holding 1                         | round-trip   |
+| S5  | 20 follows, watching `prisma.shortLink.update`                                                            | 20 × 302 with no write at all; 20 clicks pending in the buffer                                   | round-trip   |
+| S6  | a key that never existed · disabled · expired · deleted target · draft                                    | five byte-identical 404 envelopes — status, code, message and body length all equal              | notfound     |
+| S7  | a request carrying an address, a user agent, a referrer and a language                                    | 302; no column anywhere on `ShortLinkClickDay` holds any of them                                 | pii          |
+| S8  | `/s/` + 65 characters                                                                                     | 400 `REQUEST_VALIDATION` naming `key` — the one refusal that is not the uniform 404              | validation   |
+| S9  | no cookie and no token at all                                                                             | 302 — a published short link is public, and asking for auth would break every printed code       | happy        |
+| S10 | 101 follows from one address inside a minute                                                              | the 101st is 429 `RATE_LIMITED` in the standard envelope                                         | ratelimit    |
+| S11 | a follow carrying `?utm_campaign=spring` and an unrelated `?fbclid=…`                                     | 302; the campaign reaches the destination and the unknown parameter does not; no 400             | happy · edge |
+| S13 | 🔴 a link to a page below another in a type with composed URLs, then of a type with a path pattern (#264) | 302 to `/hub/piece`, then to the pattern's address: what the canonical names, not the short path | happy        |
+| S12 | a miss on a key nobody minted                                                                             | the path is recorded in the not-found queue, so a dead printed code is visible to an operator    | round-trip   |
 
 ## 🔴 S6 is the scenario that cannot be proved by one sabotage
 

@@ -10788,3 +10788,9 @@ already written are not rewritten. No shape changes.
 | Surface                                   | Change           | Detail                                                                                                                                                                                                                                 |
 | ----------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DELETE /admin/entries/{id}/rows/{rowId}` | additive (audit) | The audit row `entry_row.write` gains `shape`, `sortOrder` and `destroyed`: every block that went with the row, those in nested rows included, with its type, place, dates, entitlement and data. `blocks` still counts the row's own. |
+
+### Privacy and content: a short link leads to a page's own address (#264)
+
+| Surface        | Change  | Detail                                                                                                                                                                                                                                     |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /s/{key}` | meaning | For an entry of a type with `hierarchy.composedUrls`, or with a `pathPattern`, `Location` is the address the canonical and the sitemap name (`/hub/piece`), was the short path (`/piece`). A canonical path the entry declares still wins. |

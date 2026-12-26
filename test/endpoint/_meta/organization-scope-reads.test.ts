@@ -1935,10 +1935,11 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   // has no members, which is a stronger statement than the prose above and the
   // thing that fails the day a caller comes back.
   "form.repository.ts → findFormById": [],
-  // The sitemap's contributor and the canonical answer both compose an address
-  // from a row's own ancestors; neither reads on behalf of a tenant.
+  // The sitemap's contributor, the canonical answer and a short link (#264) compose
+  // an address from a row's own ancestors; none reads on behalf of a tenant.
   "composed-address.ts → withComposedPaths": [
     "src/services/seo/canonical.service.ts",
+    "src/services/seo/short-link-resolver.ts",
     "src/services/seo/sitemap/contributors.ts",
   ],
   // Found by the rule below rather than by the audit: its reason counts callers
