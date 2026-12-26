@@ -1144,9 +1144,10 @@ export function findDuePublish(now: Date, limit = 100, exceptIds: readonly strin
 }
 
 /** Entries due to be unpublished (`scheduledUnpublishAt <= now`, currently published). */
-export function findDueUnpublish(now: Date, limit = 100) {
+export function findDueUnpublish(now: Date, limit = 100, exceptIds: readonly string[] = []) {
   return prisma.entry.findMany({
     where: {
+      ...(exceptIds.length > 0 ? { id: { notIn: [...exceptIds] } } : {}),
       deletedAt: null,
       status: "PUBLISHED",
       scheduledUnpublishAt: { not: null, lte: now },

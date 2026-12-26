@@ -865,6 +865,8 @@ export const AuditAction = {
   /// window, which ended the session, and inside it, which was answered.
   SessionReuseEnded: "account.session.reuse_ended",
   SessionReuseAnswered: "account.session.reuse_answered",
+  /** #341: a layout template was made, captured from a page, changed or deleted. */
+  LayoutTemplateWrite: "layout_template.write",
 } as const;
 
 /**
@@ -999,6 +1001,8 @@ export const AuditTargetType = {
   Campaign: "campaign",
   /// M38 T38.3a — why stock moved.
   StockReason: "stock_reason",
+  /** #341: a reusable page structure. */
+  LayoutTemplate: "layout_template",
   /// #1280 — one unit of a product: its stock policy.
   ProductUnit: "product_unit",
   /// #1347 — one value of a product's option, as the images it carries.

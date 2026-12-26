@@ -1,3 +1,4 @@
+import { AuditAction, AuditTargetType, recordAudit } from "../../services/audit/audit.service.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   applyTemplateToEntry,
@@ -52,6 +53,7 @@ export async function postTemplate(
     {},
     adminAccess(request.adminUser!, "layout_templates.create"),
   );
+  await audited(request, template, "create");
   return reply.code(201).send({ template: toLayoutTemplateDTO(template) });
 }
 
@@ -67,6 +69,7 @@ export async function patchTemplate(
     request.body,
     adminAccess(request.adminUser!, "layout_templates.edit"),
   );
+  await audited(request, template, "update", { fields: Object.keys(request.body) });
   return reply.code(200).send({ template: toLayoutTemplateDTO(template) });
 }
 
@@ -74,10 +77,11 @@ export async function deleteTemplate(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  await deleteLayoutTemplate(
+  const template = await deleteLayoutTemplate(
     request.params.id,
     adminAccess(request.adminUser!, "layout_templates.destroy"),
   );
+  await audited(request, template, "delete");
   return reply.code(204).send();
 }
 
@@ -109,6 +113,7 @@ export async function postTemplateCapture(
     // The template is what is created, so the reach is the route's own permission.
     adminAccess(request.adminUser!, "layout_templates.create"),
   );
+  await audited(request, template, "capture", { fromEntryId: request.body.entryId });
   return reply.code(201).send({ template: toLayoutTemplateDTO(template) });
 }
 
@@ -128,4 +133,23 @@ export async function postTemplateApply(
   // What HAPPENED is stated rather than inferred (T46.2a AC3): an editor who
   // asked for `replace` should read back how much was discarded.
   return reply.code(200).send({ applied });
+}
+
+/** Who made, changed or deleted a template that every organisation is offered (#341). */
+async function audited(
+  request: FastifyRequest,
+  template: { id: string; key: string; name: string },
+  operation: "create" | "capture" | "update" | "delete",
+  detail: { fields?: string[]; fromEntryId?: string } = {},
+): Promise<void> {
+  await recordAudit(
+    {
+      actorId: request.adminUser!.id,
+      action: AuditAction.LayoutTemplateWrite,
+      targetType: AuditTargetType.LayoutTemplate,
+      targetId: template.id,
+      metadata: { operation, key: template.key, name: template.name, ...detail },
+    },
+    request.log,
+  );
 }

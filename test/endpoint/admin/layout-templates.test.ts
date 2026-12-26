@@ -895,3 +895,51 @@ describe("POST /admin/layout-templates/ — a layout template is the instance's 
     await expectPersisted("layoutTemplate", { id: s.template.id }, { name: "Renamed" });
   });
 });
+
+describe("a write to a layout template is in the audit log (#341)", () => {
+  it("🔴 create, capture, update and delete name the template and who did it; a refusal names nothing", async () => {
+    const type = await laidOutType();
+    const entry = await prisma.entry.create({
+      data: { contentTypeId: type.id, title: "Home", slug: uid(), data: {} },
+    });
+    const made = templateOf(
+      await call("POST", "/admin/layout-templates/", { payload: { key: "hero", name: "Hero" } }),
+    );
+    const captured = templateOf(
+      await call("POST", "/admin/layout-templates/capture", {
+        payload: { entryId: entry.id, key: "home", name: "Home" },
+      }),
+    );
+    await call("PATCH", `/admin/layout-templates/${made.id}`, { payload: { name: "Big hero" } });
+    await call("DELETE", `/admin/layout-templates/${made.id}`);
+    // Taken, and gone: neither writes a row.
+    await call("POST", "/admin/layout-templates/", { payload: { key: "home", name: "Again" } });
+    await call("DELETE", `/admin/layout-templates/${made.id}`);
+
+    const rows = await prisma.auditLog.findMany({
+      where: { action: "layout_template.write" },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(rows.map((row) => [row.actorId, row.targetType, row.targetId, row.metadata])).toEqual([
+      [editor.id, "layout_template", made.id, { operation: "create", key: "hero", name: "Hero" }],
+      [
+        editor.id,
+        "layout_template",
+        captured.id,
+        { operation: "capture", key: "home", name: "Home", fromEntryId: entry.id },
+      ],
+      [
+        editor.id,
+        "layout_template",
+        made.id,
+        { operation: "update", key: "hero", name: "Big hero", fields: ["name"] },
+      ],
+      [
+        editor.id,
+        "layout_template",
+        made.id,
+        { operation: "delete", key: "hero", name: "Big hero" },
+      ],
+    ]);
+  });
+});

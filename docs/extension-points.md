@@ -1672,6 +1672,7 @@ No entries yet.
 | `helpdesk.operator.chat_limit_updated`        | kernel |
 | `account.session.reuse_ended`                 | kernel |
 | `account.session.reuse_answered`              | kernel |
+| `layout_template.write`                       | kernel |
 
 ## `clientScopes`
 
