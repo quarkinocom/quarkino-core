@@ -1,6 +1,6 @@
 # Checkout
 
-The buyer says where, how and that they agree, and the basket becomes an order with every figure frozen. No money moves here unless store credit covers it all; paying is [the next feature](paying-an-order.md).
+The buyer says where, how and that they agree, and the basket becomes an order with every figure frozen. No money moves here unless store credit covers it all, and an order with nothing to pay (a full discount, a free piece) is paid as it is placed: the page reads `paymentStatus`, and offers no payment on `PAID`; paying is [the next feature](paying-an-order.md).
 
 ## Who, and what must be true first
 

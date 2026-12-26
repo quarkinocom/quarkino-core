@@ -307,6 +307,29 @@ describe("POST /checkout/ — turn a cart into an order", () => {
     expect(await ordersForProduct(productId)).toBe(0);
   });
 
+  it("🔴 201 — an order with nothing to pay is paid as it is placed, and its piece is sold", async () => {
+    await setSetting("checkout_guest_enabled", true);
+    const { cookie, productId } = await guestCartWith(app, "gift", 0);
+    const res = await app.inject({
+      method: "POST",
+      url: "/checkout",
+      headers: { cookie },
+      remoteAddress: anIp(),
+      payload: {
+        shippingMethodId: shop.pickupMethodId,
+        email: "gift@example.com",
+        consentAccepted: true,
+      },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    expect((res.json() as { order: unknown }).order).toMatchObject({
+      totalCents: 0,
+      paymentStatus: "PAID",
+    });
+    const entry = await prisma.entry.findUniqueOrThrow({ where: { id: productId } });
+    expect((entry.data as { availability: string }).availability).toBe("sold");
+  });
+
   describe("a download is taxed where the customer is (#1324)", () => {
     // An Italian shop selling a file; France is taxed at 20%, everywhere else at 22%.
     async function downloadCart(values: Record<string, unknown> = {}) {

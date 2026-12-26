@@ -10832,3 +10832,13 @@ sends nothing new until an operator turns one on.
 | Operation                                  | Change  | Detail                                                                                                                                                                                                           |
 | ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DELETE /admin/orders/{id}/lines/{lineId}` | meaning | The piece goes back on sale in the same transaction as the line. One that cannot be returned refuses the whole edit, which can be tried again (was: 200, the line gone and its piece sold for ever, in silence). |
+
+### Money: an order with nothing to pay is paid as it is placed
+
+A payment is more than zero, so an order whose total a code or a price took to zero could be paid by
+nobody, and the sweep cancelled it after 48 hours.
+
+| Operation                                 | Change  | Detail                                                                                                                |
+| ----------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `POST /checkout/`                         | meaning | 201 with `paymentStatus: PAID` where the total is 0 (was: `PENDING` for ever). The storefront skips the payment step. |
+| `POST /admin/orders/drafts/{id}/finalise` | meaning | 200 with the order paid, the same (was: `pending_payment`, and 409 to every payment).                                 |

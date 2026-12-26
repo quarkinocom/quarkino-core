@@ -51,7 +51,7 @@ import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { walletApi } from "../../modules/wallet/public/index.js";
 import { findOrderById } from "../../repositories/order/order.repository.js";
 import { resolveCheckoutWallet, WALLET_FEATURE } from "../../modules/wallet/public/index.js";
-import { resolvePaidTargetState, transitionOrder } from "../order/workflow/transition.service.js";
+import { settleOrderWithNothingToPay } from "../order/order-payment-settlement.service.js";
 import {
   BadRequestError,
   ConflictError,
@@ -785,23 +785,13 @@ async function placePricedOrder(
 
   await notifyOrderPlaced(order);
 
-  // Full wallet coverage: there is nothing to charge, so settle straight through
-  // the workflow — the `settle_payment` transition's `effect.settle_wallet_hold`
-  // turns the hold into a debit and marks the order paid, all with no card step
-  // and no PaymentIntent (AC5). Partial coverage leaves the order PENDING for the
-  // card, and the hold settles when the Stripe webhook drives the same transition.
-  if (walletAppliedCents > 0 && walletAppliedCents >= money.totalMinor) {
-    const paidStateKey = await resolvePaidTargetState(order.stateKey);
-    if (paidStateKey) {
-      await transitionOrder(
-        order.id,
-        paidStateKey,
-        { kind: "system", reason: "wallet-full-coverage" },
-        { messageKey: "order.event.paid_from_store_credit" },
-      );
-      order = (await findOrderById(order.id)) ?? order;
-    }
-  }
+  // Nothing to charge: store credit covered it (M29 T29.17c), or a code or a
+  // price took it to zero. Settled straight through the workflow, with no card
+  // step and no PaymentIntent (AC5): `settle_payment`'s effects turn a wallet hold
+  // into a debit and mark the order paid. Partial coverage leaves the order
+  // PENDING for the card, and the hold settles when the webhook drives the same
+  // transition.
+  if (await settleOrderWithNothingToPay(order)) order = (await findOrderById(order.id)) ?? order;
 
   return order;
 }

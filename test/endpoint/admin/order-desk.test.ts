@@ -18,6 +18,7 @@ const { asAdminWithCapability, asOperatorIn, giveSystemRole } =
 const { expectError, expectValidationError, expectNoPii } =
   await import("../../helpers/contract.js");
 const { makeCoupon } = await import("../../helpers/coupons.js");
+const { seedSellerIdentity } = await import("../../helpers/fiscal.js");
 const { bustCurrencyCache } = await import("../../../src/services/currency/currency.service.js");
 const { bustSaleRules } = await import("../../../src/services/commerce/sale-rules/resolve.js");
 const { DRAFT_ORDER_NUMBER_PREFIX } =
@@ -983,6 +984,49 @@ describe("POST /admin/orders/drafts/{id}/finalise — committing the order", () 
     const after = await orderRow(draft.id);
     expect(after.orderNumber.startsWith(DRAFT_ORDER_NUMBER_PREFIX)).toBe(false);
     expect(after.stateKey).not.toBe(before.stateKey);
+  });
+
+  it("🔴 an order with nothing to pay is paid as it is finalised, its piece sold and its invoice issued", async () => {
+    await seedSellerIdentity();
+    await makeCoupon({
+      data: {
+        code: "GIFT",
+        isActive: true,
+        rules: [
+          { type: "FREE_SHIPPING", config: {} },
+          { type: "PERCENTAGE", config: { percent: 100 } },
+        ],
+      },
+    });
+    const draft = await ready();
+    const applied = await request(
+      "POST",
+      `/admin/orders/drafts/${draft.id}/coupons`,
+      { code: "GIFT" },
+      await M(draft.id),
+    );
+    expect([applied.statusCode, applied.body]).toEqual([200, applied.body]);
+    const res = await request(
+      "POST",
+      `/admin/orders/drafts/${draft.id}/finalise`,
+      CONSENT,
+      await M(draft.id),
+    );
+    expect([res.statusCode, res.body]).toEqual([200, res.body]);
+    expect(res.json().order).toMatchObject({ totalCents: 0, paymentStatus: "PAID" });
+
+    const row = await prisma.order.findUniqueOrThrow({
+      where: { id: draft.id },
+      include: { lines: true, events: true },
+    });
+    expect(row).toMatchObject({ stateKey: "paid", paymentStatus: "PAID", paidCents: 0 });
+    expect(row.events.map((event) => event.messageKey)).toContain("order.event.nothing_to_pay");
+    expect(await stateOf(row.lines[0]!.productEntryId!)).toMatchObject({ availability: "sold" });
+    expect(
+      await prisma.legalDocument.findFirstOrThrow({ where: { orderId: draft.id } }),
+    ).toMatchObject({ kind: "INVOICE", grossMinor: 0 });
+    // No money moved, so none is written.
+    expect(await prisma.paymentTransaction.count({ where: { relatedId: draft.id } })).toBe(0);
   });
 
   it("400s a finalise with no consent — consent is never inferred", async () => {

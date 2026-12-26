@@ -122,7 +122,7 @@ flowchart TD
 4. Then, as a second step, the workflow move → 200 with the order in `pending_payment`.
 5. The operator goes on to [taking the money](taking-the-money.md). **No mail is sent at this moment**; the confirmation comes with the payment.
 
-**Result.** An order like one from the checkout, 48 hours to pay.
+**Result.** An order like one from the checkout, 48 hours to pay. One with nothing to pay (a full discount, a free piece) is paid at once: 200 with `paymentStatus: PAID`, the piece sold, the invoice issued, no payment written.
 
 **If, and else.**
 

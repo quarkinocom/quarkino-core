@@ -87,6 +87,7 @@ import {
 import { findTaxClassByKey } from "../../repositories/commerce/tax.repository.js";
 import { permissionGranted } from "../authz/catalog.js";
 import { permissionsForCapabilities } from "../authz/permission-resolver.js";
+import { settleOrderWithNothingToPay } from "./order-payment-settlement.service.js";
 import { assertTransitionAllowed, transitionOrder } from "./workflow/transition.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import { actorAdminId } from "./workflow/types.js";
@@ -1707,6 +1708,9 @@ export async function finaliseDraftOrder(
     messageKey: "order.event.finalised_at_desk",
   });
   await notifyOrderPlaced(finalised);
+  if (await settleOrderWithNothingToPay(finalised)) {
+    return (await findOrderById(orderId)) ?? finalised;
+  }
   return finalised;
 }
 
