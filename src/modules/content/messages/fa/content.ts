@@ -21,6 +21,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "entry.hierarchy_too_deep": "این نوع محتوا حداکثر {max} سطح تودرتو می‌شود.",
   "entry.template_cannot_publish":
     "این یک الگو است. الگوها نقطه شروعی برای رونوشت‌گرفتن هستند و هرگز منتشر نمی‌شوند.",
+  "entry.restriction_excludes_you":
+    "یکی از نقش‌های خودتان را هم بگنجانید؛ وگرنه دیگر نمی‌توانید این نوشته را باز کنید.",
   "entry.template_needs_unpublish":
     "پیش از تبدیل این محتوا به الگو، آن را از انتشار خارج کنید؛ وگرنه یک صفحه زنده بدون اطلاع کسی ناپدید می‌شود.",
   "entry.pinning_not_enabled": "این نوع محتوا سنجاق‌کردن را ارائه نمی‌کند.",

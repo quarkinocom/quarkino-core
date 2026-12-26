@@ -23,6 +23,7 @@ import { recordAudit, AuditAction } from "../audit/audit.service.js";
 import { contentTranslationQueue } from "../../lib/queue/queues.js";
 import { assertAutomationEnabled, assertCallsWithinAllowance } from "../automation/start-guard.js";
 import {
+  type AppError,
   BadRequestError,
   ConflictError,
   ForbiddenError,
@@ -266,6 +267,22 @@ function assertQuoteStillHolds(input: BulkTranslateInput, estimate: BulkEstimate
 }
 
 /**
+ * Why a start found nothing to do, by what the operator can do about it: wait for
+ * the run that has them, ask somebody who may take a published page down (#258),
+ * or choose others. "Already translated" is said only where it is true.
+ */
+function nothingStarted(skipped: readonly { reason: string }[]): AppError {
+  const reasons = new Set(skipped.map((skip) => skip.reason));
+  if (reasons.has("already_running")) {
+    return new ConflictError({ messageKey: "translation_bulk.already_running" });
+  }
+  if (reasons.has("published_needs_publish")) {
+    return new ForbiddenError({ messageKey: "translation_bulk.published_needs_publish" });
+  }
+  return new BadRequestError({ messageKey: "translation_bulk.nothing_to_do" });
+}
+
+/**
  * Start the run the operator confirmed (AC 1) — after refusing the two ways it
  * could be a mistake: nothing to do, or no provider that can answer (🔴 AC 7).
  *
@@ -296,9 +313,7 @@ export async function startBulkTranslation(
   }
 
   const estimate = await estimateBulkTranslation(input, access);
-  if (estimate.translatable === 0) {
-    throw new BadRequestError({ messageKey: "translation_bulk.nothing_to_do" });
-  }
+  if (estimate.translatable === 0) throw nothingStarted(estimate.skipped);
   assertQuoteStillHolds(input, estimate);
   // F-334: one call per entry per target language; a run the operator's own
   // allowance cannot finish is refused here rather than stopping half way.
@@ -368,10 +383,7 @@ export async function startBulkTranslation(
     // Nothing was started, so there is no run (#349): a second press while the
     // first one's jobs are open was answered 202 with a run of no jobs.
     await prisma.bulkTranslationRun.deleteMany({ where: { id: run.id } });
-    if (raceSkipped.some((skip) => skip.reason === "already_running")) {
-      throw new ConflictError({ messageKey: "translation_bulk.already_running" });
-    }
-    throw new BadRequestError({ messageKey: "translation_bulk.nothing_to_do" });
+    throw nothingStarted([...estimate.skipped, ...raceSkipped]);
   }
   if (raceSkipped.length > 0) {
     await prisma.bulkTranslationRun.update({

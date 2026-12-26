@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1685 keys.
+1687 keys.
 
-## kernel (763)
+## kernel (764)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -696,6 +696,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `translation_bulk.not_found`                         | 404      | `NOT_FOUND`                               |
 | `translation_bulk.nothing_to_do`                     | 400      | `BAD_REQUEST`                             |
 | `translation_bulk.providers_unavailable`             | 400      | `BAD_REQUEST`                             |
+| `translation_bulk.published_needs_publish`           | 403      | `FORBIDDEN`                               |
 | `translation_bulk.quote_expired`                     | 409      | `CONFLICT`                                |
 | `translation_bulk.too_many`                          | 400      | `BAD_REQUEST`                             |
 | `translation_job.already_active`                     | 409      | `CONFLICT`                                |
@@ -1150,7 +1151,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `tax.zone_not_found`                        | 404           | `NOT_FOUND`                                              |
 | `tax.zones_are_the_instances`               | 403           | `FORBIDDEN`                                              |
 
-## content (353)
+## content (354)
 
 | Key                                                    | Status   | Code                               |
 | ------------------------------------------------------ | -------- | ---------------------------------- |
@@ -1382,6 +1383,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `entry.pinning_not_enabled`                            | 400      | `BAD_REQUEST`                      |
 | `entry.purge_in_use`                                   | 409      | `CONFLICT`                         |
 | `entry.purge_needs_trash`                              | 409      | `CONFLICT`                         |
+| `entry.restriction_excludes_you`                       | 422      | `VALIDATION_FAILED`                |
 | `entry.schedule_already_published`                     | 409      | `CONFLICT`                         |
 | `entry.schedule_invalid_datetime`                      | 400      | `BAD_REQUEST`                      |
 | `entry.schedule_must_be_future`                        | 400      | `BAD_REQUEST`                      |

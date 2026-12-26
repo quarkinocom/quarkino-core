@@ -21,6 +21,8 @@ export const enContent: Readonly<Record<string, string>> = {
   "entry.hierarchy_too_deep": "This content type nests at most {max} levels deep.",
   "entry.template_cannot_publish":
     "This is a template. Templates are starting points to duplicate from and can never be published.",
+  "entry.restriction_excludes_you":
+    "Include a role you hold, or you could not open this entry again.",
   "entry.template_needs_unpublish":
     "Unpublish this entry before turning it into a template — otherwise a live page would disappear without anybody saying so.",
   "entry.pinning_not_enabled": "This content type does not offer pinning.",

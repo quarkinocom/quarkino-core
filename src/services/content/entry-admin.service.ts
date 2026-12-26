@@ -2,7 +2,7 @@ import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import { assertRolesExist } from "../authz/role-admin.service.js";
 import type { AdminAccess } from "../authz/admin-access.js";
 import type { ScopedQuery } from "../authz/scope.js";
-import type { Viewer } from "../authz/visibility.js";
+import { mayViewRecord, type Viewer } from "../authz/visibility.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import {
   createEntry,
@@ -344,6 +344,24 @@ export async function getEntryEffectiveForAdmin(id: string, access: AdminAccess)
 }
 
 /**
+ * A restriction names roles that exist, and leaves the entry in its writer's own
+ * sight (#349). Naming only roles they do not hold was saved and then answered 404:
+ * their own entry, out of their reach, with no word of it. Whoever sees every
+ * entry (the install tier) may restrict one to anybody.
+ */
+async function assertRestrictionKeepsWriter(
+  roleIds: readonly string[],
+  access: AdminAccess,
+): Promise<void> {
+  await assertRolesExist(roleIds);
+  if (mayViewRecord(access.viewer, roleIds)) return;
+  throw new ValidationError(
+    { visibleToRoleIds: "entry.restriction_excludes_you" },
+    { messageKey: "entry.restriction_excludes_you" },
+  );
+}
+
+/**
  * An entry may pin its own tax class (M29 T29.6). An unknown key must fail HERE,
  * at save time, rather than at read time — a product whose tax class silently
  * does not exist would be discovered at checkout, on a real order.
@@ -400,7 +418,7 @@ export async function createEntryForAdmin(
   const type = await requireType(body.contentTypeId);
   // No foreign key can back an array column, so the ids are checked here or not
   // at all — an unknown one would hide the entry from everyone (T33.3b).
-  if (body.visibleToRoleIds) await assertRolesExist(body.visibleToRoleIds);
+  if (body.visibleToRoleIds) await assertRestrictionKeepsWriter(body.visibleToRoleIds, access);
   const values = await validateData(type, body.data, access.organizationId, {
     // 🔒 Nothing stored yet, so there is nothing to preserve — but a field this
     // actor may not write is still refused rather than accepted at birth.
@@ -526,7 +544,7 @@ export async function updateEntryForAdmin(
   if (expected && expected.getTime() !== existing.updatedAt.getTime()) {
     throw new ConflictError({ messageKey: "common.changed_since_read" });
   }
-  if (body.visibleToRoleIds) await assertRolesExist(body.visibleToRoleIds);
+  if (body.visibleToRoleIds) await assertRestrictionKeepsWriter(body.visibleToRoleIds, access);
   // M52 T52.8 AC 6 — converting a LIVE entry into a template is refused rather
   // than performed with a silent unpublish. The row cannot be both (the
   // database says so), so the only two implementations are "refuse" and "take

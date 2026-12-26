@@ -3403,6 +3403,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "entry.restriction_excludes_you",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "entry.schedule_already_published",
       "unit": "content",
       "statuses": [409],
@@ -9179,6 +9185,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "translation_bulk.published_needs_publish",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "translation_bulk.quote_expired",

@@ -11159,3 +11159,15 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | Operation                                                                                 | Change   | Detail                                                                     |
 | ----------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
 | the admin answers of an `Asset` (`GET /admin/media/` and of one, upload, confirm, change) | additive | `scan: { status, scannedAt, detail }`; the public answers do not carry it. |
+
+### Panel: a bulk translation stopped by published pages says so (#349, #258)
+
+| Operation                          | Change  | Detail                                                                                                                                                                                                         |
+| ---------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/i18n/bulk-translate/` | meaning | 403 `translation_bulk.published_needs_publish` when nothing is left to translate and a page was left out because the caller may not publish (was: 400 `translation_bulk.nothing_to_do`, "already translated"). |
+
+### Panel: an entry is not hidden from the person who restricts it (#349)
+
+| Operation                                           | Change  | Detail                                                                                                                                                                                                      |
+| --------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/entries/`, `PATCH /admin/entries/{id}` | meaning | 422 `entry.restriction_excludes_you` on `visibleToRoleIds` when it names only roles the caller does not hold, and nothing is saved (was: saved, then 404). A holder of `instance:manage` may name any role. |

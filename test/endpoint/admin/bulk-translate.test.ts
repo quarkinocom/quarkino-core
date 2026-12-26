@@ -1301,6 +1301,16 @@ describe("POST /admin/i18n/bulk-translate/ and /admin/entries/{id}/translate —
     );
     expect(await prisma.translationJob.count()).toBe(0);
 
+    // Nothing but that page: refused in its own words, not "already translated" (#349).
+    const alone = await post(START_URL, translator.cookie, {
+      entryIds: [content.entryA],
+      ...force,
+    });
+    expect(expectError(alone, 403, "FORBIDDEN").key).toBe(
+      "translation_bulk.published_needs_publish",
+    );
+    expect(await prisma.bulkTranslationRun.count()).toBe(0);
+
     // In a selection that page is left out, with its reason, and the rest goes on.
     const both = { entryIds: [content.entryA, content.entryB], ...force };
     const skipped = [{ entryId: content.entryA, reason: "published_needs_publish" }];
