@@ -64,6 +64,7 @@ export const ERROR_KEYS: readonly string[] = [
   "assist.private_asset",
   "assist.provider_cannot_describe",
   "assist.provider_cannot_generate",
+  "assist.published_needs_publish",
   "assist.suggested_term_unknown",
   "attachment.asset_still_attached",
   "attachment.duplicate",

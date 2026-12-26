@@ -373,6 +373,12 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "assist.published_needs_publish",
+      "unit": "content",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "assist.suggested_term_unknown",
       "unit": "content",
       "statuses": [400],

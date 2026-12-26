@@ -5002,7 +5002,7 @@
     },
     "/admin/assist/actions/{action}/accept": {
       "post": {
-        "description": "The value is the EDITOR's: they may edit it before accepting. It is written through the same validated path a typed value takes, so a model's output fails validation exactly as a person's would, and the field is marked machine-assisted. Nothing here publishes.",
+        "description": "The value is the EDITOR's: they may edit it before accepting. It is written through the same validated path a typed value takes, so a model's output fails validation exactly as a person's would, and the field is marked machine-assisted. Nothing here is public: a published entry goes back to a draft with the answer in it (`unpublished: true`), and a person publishes it.",
         "operationId": "acceptAssistAction",
         "parameters": [
           {
@@ -5069,6 +5069,9 @@
                         },
                         "fieldPath": {
                           "type": "string"
+                        },
+                        "unpublished": {
+                          "type": "boolean"
                         }
                       },
                       "type": "object"
@@ -151761,7 +151764,7 @@
     },
     "/admin/storage/locations/{name}": {
       "delete": {
-        "description": "Refused while any stored object's row names it (409 `storage.location_holds_objects`) or while it is the active, private, fallback or mirror location or an upload rule's target (409 `storage.location_in_use`). Audited.",
+        "description": "Refused while any stored object's row names it (409 `storage.location_holds_objects`) or while it is the active, private, fallback or mirror location or an upload rule's target, or while a migration that is not over names it (409 `storage.location_in_use`). Audited.",
         "operationId": "deleteStorageLocation",
         "parameters": [
           {
@@ -153072,7 +153075,7 @@
     },
     "/admin/storage/migrations/{id}/cancel": {
       "post": {
-        "description": "#158 C. The worker stops before its next row; every row already moved stays moved and its files stay at both locations. A migration that is not queued or running is 409 `storage.migration_not_running`. Audited.",
+        "description": "#158 C. A queued migration ends at once. A running one stops before its next row; every row already moved stays moved and its files stay at both locations. A migration that is not queued or running is 409 `storage.migration_not_running`. Audited.",
         "operationId": "cancelStorageMigration",
         "parameters": [
           {
@@ -226478,6 +226481,7 @@
     "assist.private_asset",
     "assist.provider_cannot_describe",
     "assist.provider_cannot_generate",
+    "assist.published_needs_publish",
     "assist.suggested_term_unknown",
     "attachment.asset_still_attached",
     "attachment.duplicate",
