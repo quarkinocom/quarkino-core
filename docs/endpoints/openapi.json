@@ -156045,6 +156045,43 @@
                                   "name": {
                                     "type": "string"
                                   },
+                                  "scan": {
+                                    "additionalProperties": false,
+                                    "description": "What the virus scanner said of the file. Admin answers only.",
+                                    "properties": {
+                                      "detail": {
+                                        "description": "What was found, or why the scan could not be completed.",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "scannedAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "status": {
+                                        "description": "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those three answer 404 at their address and through a signed link.",
+                                        "enum": [
+                                          "PENDING",
+                                          "CLEAN",
+                                          "INFECTED",
+                                          "SKIPPED",
+                                          "FAILED"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "status",
+                                      "scannedAt",
+                                      "detail"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "sizeBytes": {
                                     "type": "integer"
                                   }
@@ -156297,6 +156334,43 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "scan": {
+                                    "additionalProperties": false,
+                                    "description": "What the virus scanner said of the file. Admin answers only.",
+                                    "properties": {
+                                      "detail": {
+                                        "description": "What was found, or why the scan could not be completed.",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "scannedAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "status": {
+                                        "description": "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those three answer 404 at their address and through a signed link.",
+                                        "enum": [
+                                          "PENDING",
+                                          "CLEAN",
+                                          "INFECTED",
+                                          "SKIPPED",
+                                          "FAILED"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "status",
+                                      "scannedAt",
+                                      "detail"
+                                    ],
+                                    "type": "object"
                                   },
                                   "sizeBytes": {
                                     "type": "integer"
@@ -156659,6 +156733,43 @@
                                   "name": {
                                     "type": "string"
                                   },
+                                  "scan": {
+                                    "additionalProperties": false,
+                                    "description": "What the virus scanner said of the file. Admin answers only.",
+                                    "properties": {
+                                      "detail": {
+                                        "description": "What was found, or why the scan could not be completed.",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "scannedAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "status": {
+                                        "description": "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those three answer 404 at their address and through a signed link.",
+                                        "enum": [
+                                          "PENDING",
+                                          "CLEAN",
+                                          "INFECTED",
+                                          "SKIPPED",
+                                          "FAILED"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "status",
+                                      "scannedAt",
+                                      "detail"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "sizeBytes": {
                                     "type": "integer"
                                   }
@@ -156939,6 +157050,43 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "scan": {
+                                    "additionalProperties": false,
+                                    "description": "What the virus scanner said of the file. Admin answers only.",
+                                    "properties": {
+                                      "detail": {
+                                        "description": "What was found, or why the scan could not be completed.",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "scannedAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "status": {
+                                        "description": "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those three answer 404 at their address and through a signed link.",
+                                        "enum": [
+                                          "PENDING",
+                                          "CLEAN",
+                                          "INFECTED",
+                                          "SKIPPED",
+                                          "FAILED"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "status",
+                                      "scannedAt",
+                                      "detail"
+                                    ],
+                                    "type": "object"
                                   },
                                   "sizeBytes": {
                                     "type": "integer"
@@ -227829,6 +227977,7 @@
     "content.field_album_access",
     "content.field_album_asset_kind",
     "content.field_already_attached",
+    "content.field_checksum_invalid",
     "content.field_controls_another",
     "content.field_definitions_are_the_instances",
     "content.field_facet_needs_own_options",
@@ -228027,6 +228176,7 @@
     "entry.pinning_not_enabled",
     "entry.purge_in_use",
     "entry.purge_needs_trash",
+    "entry.restriction_excludes_you",
     "entry.schedule_already_published",
     "entry.schedule_invalid_datetime",
     "entry.schedule_must_be_future",
@@ -228990,6 +229140,7 @@
     "translation_bulk.not_found",
     "translation_bulk.nothing_to_do",
     "translation_bulk.providers_unavailable",
+    "translation_bulk.published_needs_publish",
     "translation_bulk.quote_expired",
     "translation_bulk.too_many",
     "translation_job.already_active",
