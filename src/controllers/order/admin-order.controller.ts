@@ -957,6 +957,7 @@ export async function postAdminPaymentLink(
       link: {
         id: link.id,
         token: link.token,
+        url: link.url,
         expiresAt: link.expiresAt.toISOString(),
         amountCents: link.amountCents,
       },

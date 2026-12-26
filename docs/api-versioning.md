@@ -10936,3 +10936,13 @@ A module gives a new organisation its own rows through `kernel.organization.prov
 The system's own freeze, on the refund of a top-up already spent, now writes a `wallet.status_change` audit row
 with no actor and the deposit's id. `npm run wallet:reconcile` lists the wallets whose balance is not their ledger's sum;
 with `-- --correct` it sets it.
+
+### A payment link comes with its address (#348)
+
+New per-organisation setting: `payment_link_path` (empty; a path with `{token}` once, else 422
+`settings.payment_link_path_invalid`).
+
+| Operation                               | Change   | Detail                                                                                                                                                                                                       |
+| --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/orders/{id}/payment-links` | response | `link.url`: `payment_link_path` under `storefront_url`, with the token. Null while the path is empty.                                                                                                        |
+| the same                                | meaning  | A paid order, or one with nothing left to pay, is 409 `checkout.order_not_payable`; one that has ended is 409 `order_payment.order_ended` (was: 201 with a link that could not be paid). Nothing is revoked. |

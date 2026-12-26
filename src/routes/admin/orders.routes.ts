@@ -977,7 +977,10 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "also empties the order book. Bound to the order's payable amount at mint — an " +
           "operator who edits the order afterwards would otherwise collect the wrong sum and " +
           "never know. A draft is refused with 409 `order_payment.order_draft`: it has no move " +
-          "to paid, so its money would have nowhere to go.",
+          "to paid, so its money would have nowhere to go. So is a paid order, or one with " +
+          "nothing left to pay (`checkout.order_not_payable`), and one that has ended " +
+          "(`order_payment.order_ended`). `url` is the whole address, where the shop has set " +
+          "`payment_link_path`.",
         security: sec,
         params: orderIdParamsSchema,
         body: paymentLinkMintBodySchema,

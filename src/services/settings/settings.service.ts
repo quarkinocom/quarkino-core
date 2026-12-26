@@ -1,3 +1,4 @@
+import { PAYMENT_LINK_PATH_KEY, paymentLinkPathProblem } from "./payment-link-path.js";
 import { TERM_PATH_PATTERN_KEY, termPathPatternProblem } from "./term-path-setting.js";
 import { refusingStale, versionRead } from "../../utils/stale-write.js";
 import type { SettingOverride } from "../../models/settings/setting.mappers.js";
@@ -122,6 +123,16 @@ export interface UpdateSettingBody {
 }
 
 /**
+ * The page a payment link opens (#348), on the instance's value and on an
+ * organisation's own alike. An empty one takes the page away, stored as null.
+ */
+function assertPaymentLinkPath(key: string, value: SettingValue): void {
+  if (key !== PAYMENT_LINK_PATH_KEY || value === null) return;
+  const problem = paymentLinkPathProblem(value);
+  if (problem) throw new ValidationError({ value: problem }, { messageKey: problem });
+}
+
+/**
  * What one setting's value must be beyond its type (M80 T80.12). A value the
  * reader of the setting would ignore is refused where it is written, naming
  * the line, instead of being stored and silently doing nothing.
@@ -140,6 +151,7 @@ function assertKeyRule(key: string, value: SettingValue): void {
     const problem = termPathPatternProblem(value);
     if (problem) throw new ValidationError({ value: problem }, { messageKey: problem });
   }
+  assertPaymentLinkPath(key, value);
   if (key !== CLIENT_VERSIONS_KEY || typeof value !== "string") return;
   const [first] = parseClientVersions(value).problems;
   if (!first) return;
@@ -659,6 +671,7 @@ export async function updateSettingForAdmin(
       (existing.config ?? null) as SettingConfig | null,
       organization.id,
     );
+    assertPaymentLinkPath(key, overrideValue);
     const expected = versionRead(body.version);
     const override = await refusingStale(
       expected

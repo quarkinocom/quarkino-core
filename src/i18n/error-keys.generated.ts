@@ -1329,6 +1329,7 @@ export const ERROR_KEYS: readonly string[] = [
   "settings.locales_not_a_list",
   "settings.locales_unknown",
   "settings.only_the_instance_may_define_settings",
+  "settings.payment_link_path_invalid",
   "settings.setting_not_found",
   "settings.term_path_needs_slug",
   "settings.term_path_not_a_pattern",

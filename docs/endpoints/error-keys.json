@@ -7963,6 +7963,12 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "settings.payment_link_path_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "settings.setting_not_found",
       "unit": "kernel",
       "statuses": [404],

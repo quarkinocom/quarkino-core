@@ -1618,6 +1618,16 @@
       "type": "TEXT",
       "value": "ORD"
     },
+    "payment_link_path": {
+      "config": null,
+      "group": "seo",
+      "isPublic": false,
+      "key": "payment_link_path",
+      "label": "Page of the shop's site that takes a payment link (e.g. /pay/{token})",
+      "sortOrder": 207,
+      "type": "TEXT",
+      "value": ""
+    },
     "payment_term_days": {
       "config": null,
       "group": "commerce",

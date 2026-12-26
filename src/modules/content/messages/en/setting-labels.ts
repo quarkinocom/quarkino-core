@@ -50,6 +50,8 @@ export const enContentSettingLabels: Readonly<Record<string, string>> = {
   "content_setting.slug_transliteration.option.latin":
     "Romanise to Latin (CJK → pinyin, Arabic script → consonants)",
   "content_setting.slug_transliteration.option.strip": "Strip (non-Latin characters are dropped)",
+  "content_setting.payment_link_path.label":
+    "Page of the shop's site that takes a payment link (e.g. /pay/{token})",
   "content_setting.storefront_url.label": "Public storefront address (e.g. https://example.com)",
   "content_setting.storefront_return_origins.label":
     "Other addresses a payer may return to after paying (one origin per line)",

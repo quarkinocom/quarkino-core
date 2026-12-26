@@ -1057,10 +1057,16 @@ export const paymentLinkMintResponseSchema = {
   properties: {
     link: {
       type: "object",
-      required: ["id", "token", "expiresAt", "amountCents"],
+      required: ["id", "token", "url", "expiresAt", "amountCents"],
       properties: {
         id: { type: "string" },
         token: { type: "string" },
+        url: {
+          type: ["string", "null"],
+          description:
+            "The address to send, on the shop's own site (`payment_link_path` under " +
+            "`storefront_url`). Null while the shop has not set the path.",
+        },
         expiresAt: { type: "string" },
         amountCents: { type: "integer" },
       },

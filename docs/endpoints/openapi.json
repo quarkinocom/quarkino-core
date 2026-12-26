@@ -118072,7 +118072,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
-        "description": "The token comes back ONCE and is unrecoverable afterwards: the database holds only its hash, which is the difference between a leaked backup and a leaked backup that also empties the order book. Bound to the order's payable amount at mint — an operator who edits the order afterwards would otherwise collect the wrong sum and never know. A draft is refused with 409 `order_payment.order_draft`: it has no move to paid, so its money would have nowhere to go.",
+        "description": "The token comes back ONCE and is unrecoverable afterwards: the database holds only its hash, which is the difference between a leaked backup and a leaked backup that also empties the order book. Bound to the order's payable amount at mint — an operator who edits the order afterwards would otherwise collect the wrong sum and never know. A draft is refused with 409 `order_payment.order_draft`: it has no move to paid, so its money would have nowhere to go. So is a paid order, or one with nothing left to pay (`checkout.order_not_payable`), and one that has ended (`order_payment.order_ended`). `url` is the whole address, where the shop has set `payment_link_path`.",
         "operationId": "mintOrderPaymentLink",
         "parameters": [
           {
@@ -118133,11 +118133,19 @@
                         },
                         "token": {
                           "type": "string"
+                        },
+                        "url": {
+                          "description": "The address to send, on the shop's own site (`payment_link_path` under `storefront_url`). Null while the shop has not set the path.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
                         "id",
                         "token",
+                        "url",
                         "expiresAt",
                         "amountCents"
                       ],
@@ -228013,6 +228021,7 @@
     "settings.locales_not_a_list",
     "settings.locales_unknown",
     "settings.only_the_instance_may_define_settings",
+    "settings.payment_link_path_invalid",
     "settings.setting_not_found",
     "settings.term_path_needs_slug",
     "settings.term_path_not_a_pattern",

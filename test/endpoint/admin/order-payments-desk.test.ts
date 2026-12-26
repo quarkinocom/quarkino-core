@@ -133,6 +133,54 @@ describe("POST /admin/orders/{id}/payment-links — minting a link the customer 
     expectError(await mint(order.id, { ttlHours: 0 }), 400, "REQUEST_VALIDATION");
   });
 
+  it("🔴 answers the address to send, once the shop has said where its page is (#348)", async () => {
+    const order = await makeOrder();
+    const bare = await mint(order.id);
+    expect(bare.statusCode, bare.body).toBe(201);
+    expect(bare.json().link.url).toBeNull();
+
+    await prisma.setting.createMany({
+      data: [
+        {
+          key: "storefront_url",
+          group: "seo",
+          label: "s",
+          type: "URL",
+          value: "https://shop.example",
+        },
+        {
+          key: "payment_link_path",
+          group: "seo",
+          label: "p",
+          type: "TEXT",
+          value: "/pay/{token}",
+        },
+      ],
+    });
+    const { link } = (await mint(order.id)).json();
+    expect(link.url).toBe(`https://shop.example/pay/${link.token}`);
+    // As the token, it is in no later answer.
+    expect((await listLinks(order.id)).body).not.toContain(link.token);
+  });
+
+  it("🔴 409s an order that is paid or has ended, and leaves its live link alone (#348)", async () => {
+    const paid = await makeOrder();
+    const { id } = (await mint(paid.id)).json().link;
+    await prisma.order.update({
+      where: { id: paid.id },
+      data: { stateKey: "paid", paymentStatus: "PAID", paidCents: 120000 },
+    });
+    const refused = await mint(paid.id, { replaceExisting: true });
+    expect(expectError(refused, 409).key).toBe("checkout.order_not_payable");
+
+    const ended = await makeOrder();
+    await prisma.order.update({ where: { id: ended.id }, data: { stateKey: "cancelled" } });
+    expect(expectError(await mint(ended.id), 409).key).toBe("order_payment.order_ended");
+
+    const links = await prisma.paymentLink.findMany();
+    expect(links.map((link) => [link.id, link.revokedAt])).toEqual([[id, null]]);
+  });
+
   it("404s an order that does not exist, and mints nothing", async () => {
     expectError(await mint("no-such-order"), 404);
     expect(await prisma.paymentLink.count()).toBe(0);

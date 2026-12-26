@@ -1215,6 +1215,17 @@ export function settingSpecs(): SettingSpec[] {
       },
       isPublic: true,
     },
+    // Where the shop's own site takes a payment link (#348), last for the same
+    // reason. Empty: the core serves no page, so a link is answered without an address.
+    {
+      // Beside `storefront_url`, and each organisation's own as that is.
+      key: "payment_link_path",
+      group: "seo",
+      label: "Page of the shop's site that takes a payment link (e.g. /pay/{token})",
+      type: "TEXT",
+      value: "",
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }
