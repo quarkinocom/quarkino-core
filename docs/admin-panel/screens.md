@@ -1300,7 +1300,8 @@ the queue refuses is 503 `broadcast.queue_unavailable` and the broadcast is a dr
 **Nav** `data.reports`. Each report declares its filters, columns and drill-through, so one renderer serves all. Annotations,
 export, schedules with alerts. A `from` after `to` is 422 on `from` (`report.window_reversed`). A
 schedule carries `lastRun` (`status`, `finishedAt`, `errorKey`, `reason`, `delivered`, `refused`, or null
-before the first firing): show a skipped or failed firing from it, not from `lastRunAt`. The CSV of a
+before the first firing): show a skipped or failed firing from it, not from `lastRunAt`. It carries its alert too
+(`anomalyRule`, or null): show it, and send null to remove it; an edit that leaves it out keeps it (#349). The CSV of a
 report is metered (30 an hour per operator, then 429 `report.csv_too_often` with `Retry-After`). A
 schedule's recipient must be an active member of its organisation (400
 `report_schedule.recipient_not_permitted`). Labels, descriptions, columns, series and the catalogue's

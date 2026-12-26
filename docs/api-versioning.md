@@ -10906,3 +10906,13 @@ payment that no gateway confirmed. New key: `payment.gateway_not_confirmed`.
 | ------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every priced read, the cart, checkout, the order desk and a renewal | meaning | Several campaigns that stack take off at most the type's `campaigns_max_discount_percent` together, or what the deepest of them takes alone where that is more (was: two of 60 % took 84 % under a ceiling of 70). `campaign.appliedKeys` still names each one. A campaign that applies alone is unchanged. |
 | `GET /admin/sale-rules/*`                                           | text    | The rule's label and hint say so.                                                                                                                                                                                                                                                                           |
+
+### Panel: a report schedule answers its alert, and an edit keeps it (#349)
+
+`anomalyRule` was declared in every answer and sent in none, and a `PUT` without it removed it: saving a new name
+silently ended the alert.
+
+| Operation                                         | Change   | Detail                                                                                                                     |
+| ------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Every read and write of `/admin/report-schedules` | additive | `anomalyRule` is answered: the rule, or null.                                                                              |
+| `PUT /admin/report-schedules/{id}`                | meaning  | `anomalyRule` left out keeps the stored rule (was: removed it); null removes it. Every other field is still written whole. |

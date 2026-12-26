@@ -29,7 +29,7 @@ flowchart TD
 **Where they are.** A report on screen, "Send this regularly".
 
 1. `POST /admin/report-schedules/` with `name`, `reportKey`, `cadence`, `recipientIds`, and perhaps `filters`, `granularity`, `calendar`, `rangeDays` (1 to 3650), `sendAtMinute` (default 360, six in the morning of `reports_timezone`), `dayOfWeek` (Monday when left out), `dayOfMonth` (1 to 28; 1 when left out), `format` (`CSV`, `XLSX`), `anomalyRule` → `201` with `nextRunAt`.
-2. `GET /admin/report-schedules/` and `GET /admin/report-schedules/{id}` → with who made it and who gets it, and `lastRun` (`status`, `finishedAt`, `errorKey`, `reason`, `delivered`, `refused`) of the newest finished firing, `null` before the first: a skipped or failed firing shows there, where `lastRunAt` does not move.
+2. `GET /admin/report-schedules/` and `GET /admin/report-schedules/{id}` → with who made it and who gets it, and `lastRun` (`status`, `finishedAt`, `errorKey`, `reason`, `delivered`, `refused`) of the newest finished firing, `null` before the first: a skipped or failed firing shows there, where `lastRunAt` does not move. `anomalyRule` is the alert it holds, or `null`.
 
 **Result.** The first run is the next matching moment. The window is relative: the last `rangeDays` days **ending yesterday**.
 
@@ -90,16 +90,16 @@ flowchart TD
 2. `PATCH /admin/report-schedules/{id}/enabled` `{ enabled }` → `200`. Off: "switched off by an operator". On: counted from now.
 3. `DELETE /admin/report-schedules/{id}` → `204`, with its history.
 
-| What is different                            | Answer                                                                  | What happens                                                                 |
-| -------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Another organization, or they may not run it | `404 report_schedule.not_found`                                         | In the cross-organization list it is shown, then 404 (Seen as a product, 10) |
-| A field left out of the PUT                  | `200`, back to its default                                              | A partial edit loses the rest: six in the morning, CSV, no band              |
-| A recipient lost the right meanwhile         | `400 report_schedule.recipient_not_permitted`                           | Nothing else can be edited until they are removed                            |
-| It becomes equal to another                  | `409 report_schedule.duplicate`                                         |                                                                              |
-| The report is no longer installed            | its creator may read, pause and delete; others `404`; enabling is `404` |                                                                              |
-| Two people edit                              | the last wins                                                           | No warning; the creator's rights still carry it                              |
-| A run is in progress                         | that run sends to the old list                                          |                                                                              |
-| Enabled again after a lost right             | `200`                                                                   | The next firing switches it off again                                        |
+| What is different                            | Answer                                                                  | What happens                                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Another organization, or they may not run it | `404 report_schedule.not_found`                                         | In the cross-organization list it is shown, then 404 (Seen as a product, 10)                                |
+| A field left out of the PUT                  | `200`, back to its default                                              | A partial edit loses the rest: six in the morning, CSV. The band stays: only `anomalyRule: null` removes it |
+| A recipient lost the right meanwhile         | `400 report_schedule.recipient_not_permitted`                           | Nothing else can be edited until they are removed                                                           |
+| It becomes equal to another                  | `409 report_schedule.duplicate`                                         |                                                                                                             |
+| The report is no longer installed            | its creator may read, pause and delete; others `404`; enabling is `404` |                                                                                                             |
+| Two people edit                              | the last wins                                                           | No warning; the creator's rights still carry it                                                             |
+| A run is in progress                         | that run sends to the old list                                          |                                                                                                             |
+| Enabled again after a lost right             | `200`                                                                   | The next firing switches it off again                                                                       |
 
 **Can it be taken back.** Pausing, yes. Deleting, no. What was mailed stays mailed; the links die with the files.
 

@@ -298,13 +298,25 @@ export async function createReportSchedule(
   });
 }
 
+/**
+ * Write a schedule whole, but for its anomaly rule: left out, the stored one
+ * stays, and null removes it. An alert that goes must have been taken away by
+ * somebody, not by a client that never knew it was there.
+ */
 export async function updateReportSchedule(
   id: string,
-  input: ScheduleInput,
+  given: Omit<ScheduleInput, "anomalyRule"> & { anomalyRule?: AnomalyRule | null },
   actor: ReportActor,
   now: Date = new Date(),
 ): Promise<ScheduleWithRecipients> {
   const current = await requireOwnSchedule(id, actor);
+  const input: ScheduleInput = {
+    ...given,
+    anomalyRule:
+      given.anomalyRule === undefined
+        ? (current.anomalyRule as unknown as AnomalyRule | null)
+        : given.anomalyRule,
+  };
   await assertWritable(input, actor);
   const signature = scheduleSignature(input);
   const clash = await findScheduleBySignature(actor.organizationId, signature);
