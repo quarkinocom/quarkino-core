@@ -10907,3 +10907,9 @@ A module gives a new organisation its own rows through `kernel.organization.prov
 | Operation                       | Change  | Detail                                                                                                                                                                                                                                                                                        |
 | ------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/orders/{id}/lines` | meaning | `unitPriceCents` other than the catalogue's price for the order's customer today, or where the catalogue has none in the order's currency, takes `order_desk.discounts.create`: else 403 `order_desk.pricing_not_permitted` (was: any price with `orders.edit` alone). The body is unchanged. |
+
+### A piece's cost says its currency (#348)
+
+| Operation                             | Change   | Detail                                                                                                                                              |
+| ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/inventory/items/{serial}` | response | `item.acquisitionCurrencyCode`, beside `acquisitionCostMinor` and absent with it. Null on a cost recorded without one: the instance's own currency. |

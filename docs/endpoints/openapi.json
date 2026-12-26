@@ -83153,6 +83153,12 @@
                             "null"
                           ]
                         },
+                        "acquisitionCurrencyCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "condition": {
                           "type": [
                             "string",

@@ -41,7 +41,7 @@ flowchart TD
 **Where they are.** Inventory, a search box for a serial.
 
 1. They type it → `GET /admin/inventory/items/{serial}` → its state, condition, when it was acquired, the note, its
-   unit, and the order lines that name it, with number and date. What it cost (`acquisitionCostMinor`) is there only
+   unit, and the order lines that name it, with number and date. What it cost (`acquisitionCostMinor`, in `acquisitionCurrencyCode`, #348) is there only
    for a caller who also holds `inventory_cost.view`. A sale made before the line named its piece (F-214) shows no line.
 2. From the order they reach the buyer (11-order-desk).
 3. If the buyer registered cover, `GET /admin/inventory/items/{serial}/warranty` → who registered it (`email`), against

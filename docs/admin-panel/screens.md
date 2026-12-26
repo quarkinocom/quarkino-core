@@ -948,7 +948,7 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 - The reason `transfer`, and `stocktake`, `opening_balance`, `reconciliation` and `cost_correction`, are
   written by documents: leave them out of the hand-written movement's picker (422
   `inventory.reason_written_by_documents` on `reasonKey`).
-- **A piece by serial** shows `acquisitionCostMinor` only with `inventory_cost.view`; a serial held in
+- **A piece by serial** shows `acquisitionCostMinor`, in `acquisitionCurrencyCode` (null: the instance's own), only with `inventory_cost.view`; a serial held in
   several organisations is 409 `inventory.serial_in_several_organizations` (act in one).
 - **A piece's warranty**: `GET /admin/inventory/items/{serial}/warranty`, 404
   `inventory.warranty_not_found` when none is registered.
