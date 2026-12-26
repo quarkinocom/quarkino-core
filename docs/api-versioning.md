@@ -10864,3 +10864,10 @@ New key: `order.refund_one_at_a_time`.
 | Operation                | Change  | Detail                                                                                                                                                                                                                                                           |
 | ------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/tax/resolve` | meaning | `userId` of a customer who has done nothing in the operator's organisation is 404 `user.not_found` (was: 200 with whether they are a business, their VAT id's country and validity, and an exemption). Whoever speaks for the instance names anybody, as before. |
+
+### A placed order's hold is shown as held (#348)
+
+| Operation                  | Change   | Detail                                                                                                                              |
+| -------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/reservations/` | response | `holder.kind` may be `order`: a placed, unpaid order's hold (was: `draft`). Its `remainingSeconds` is null: it ends with the order. |
+| the same                   | meaning  | `status=active` lists such a hold past the date its draft had, and `status=expiring` does not (was: the other way round).           |

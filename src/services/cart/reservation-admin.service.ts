@@ -82,19 +82,34 @@ export interface HoldSummary {
   quantity: number;
   status: string;
   expiresAt: string;
-  /** Seconds left, computed server-side so two clocks cannot disagree. */
-  remainingSeconds: number;
+  /**
+   * Seconds left, computed server-side so two clocks cannot disagree. Null for
+   * a placed order's: it has no clock and ends with the order (F-091).
+   */
+  remainingSeconds: number | null;
   /** Who is holding it, named — never the credential they hold it with. */
   holder: {
-    kind: "customer" | "guest" | "draft" | "orphaned";
+    kind: "customer" | "guest" | "draft" | "order" | "orphaned";
     userId: string | null;
     email: string | null;
     /** The number of an order placed with a phone and no email (#68). */
     phone: string | null;
-    /** The draft this hold belongs to, when an operator is building one. */
+    /** The draft an operator is building, or the placed order, this hold belongs to. */
     orderId: string | null;
   };
 }
+
+/**
+ * Whether a hold ends with its order and on no clock of its own (F-091): a
+ * placed order's does. Only a draft keeps an end, which finalising takes away.
+ */
+const endsWithItsOrder = (order: { expiresAt: Date | null } | null): boolean =>
+  order !== null && order.expiresAt === null;
+
+/** The same, as a filter. */
+const HELD_BY_A_PLACED_ORDER = {
+  order: { is: { expiresAt: null } },
+} satisfies Prisma.ReservationWhereInput;
 
 /** How the holder is described, without ever naming the guest cart token. */
 function describeHolder(
@@ -102,13 +117,20 @@ function describeHolder(
     orderId: string | null;
     cartId: string | null;
     cart: { userId: string | null; user: { email: string | null } | null } | null;
-    order: { id: string; email: string | null; phone: string | null } | null;
+    order: {
+      id: string;
+      email: string | null;
+      phone: string | null;
+      expiresAt: Date | null;
+    } | null;
   },
   emails: ReadonlyMap<string, string | null>,
 ): HoldSummary["holder"] {
   if (row.orderId && row.order) {
     const { id: orderId, email, phone } = row.order;
-    return { kind: "draft", userId: null, email, phone: email ? null : phone, orderId };
+    // A placed order's hold was called a draft's, and read as about to lapse (#348).
+    const kind = endsWithItsOrder(row.order) ? "order" : "draft";
+    return { kind, userId: null, email, phone: email ? null : phone, orderId };
   }
   // A hold whose cart was deleted keeps existing by design — `cartId` is nulled
   // and the hold still expires — so it lists, marked, rather than vanishing
@@ -165,8 +187,15 @@ export async function listHoldsForAdmin(query: HoldListQuery, scope: HoldScope) 
       // "Active" means active AND not past its time: a hold whose expiry has
       // passed but whose sweep has not run yet is not something an operator
       // should be told is still held.
-      ...(filter.expired === false ? [{ expiresAt: { gt: now } }] : []),
-      ...(filter.expired === true ? [{ expiresAt: { lte: now } }] : []),
+      //
+      // Nor the other way round (#348): a placed order's hold keeps the date its
+      // draft had, and holds its piece past it.
+      ...(filter.expired === false
+        ? [{ OR: [{ expiresAt: { gt: now } }, HELD_BY_A_PLACED_ORDER] }]
+        : []),
+      ...(filter.expired === true
+        ? [{ expiresAt: { lte: now }, NOT: HELD_BY_A_PLACED_ORDER }]
+        : []),
       holdOrgWhere(scope.orgScope, scope.organizationId),
     ],
   };
@@ -189,7 +218,7 @@ export async function listHoldsForAdmin(query: HoldListQuery, scope: HoldScope) 
         // bearer credential for that cart, and an admin list is not where it
         // belongs.
         cart: { select: { userId: true, user: { select: { id: true, email: true } } } },
-        order: { select: { id: true, email: true, phone: true } },
+        order: { select: { id: true, email: true, phone: true, expiresAt: true } },
       },
     }),
     prisma.reservation.count({ where }),
@@ -211,7 +240,9 @@ export async function listHoldsForAdmin(query: HoldListQuery, scope: HoldScope) 
       expiresAt: row.expiresAt.toISOString(),
       // Computed here, not by the client: two clocks disagreeing about whether
       // a hold has minutes left is how an operator promises what is not there.
-      remainingSeconds: Math.max(0, Math.floor((row.expiresAt.getTime() - now.getTime()) / 1000)),
+      remainingSeconds: endsWithItsOrder(row.order)
+        ? null
+        : Math.max(0, Math.floor((row.expiresAt.getTime() - now.getTime()) / 1000)),
       holder: describeHolder(row, emails),
     };
   });
@@ -275,7 +306,7 @@ async function orderHoldHasItsOwnEnd(orderId: string): Promise<boolean> {
     where: { id: orderId },
     select: { expiresAt: true },
   });
-  return Boolean(order?.expiresAt);
+  return !endsWithItsOrder(order);
 }
 
 export async function extendHold(

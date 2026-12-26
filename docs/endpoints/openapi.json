@@ -134153,6 +134153,7 @@
                                   "customer",
                                   "guest",
                                   "draft",
+                                  "order",
                                   "orphaned"
                                 ],
                                 "type": "string"
@@ -134197,7 +134198,10 @@
                             ]
                           },
                           "remainingSeconds": {
-                            "type": "integer"
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
                           },
                           "status": {
                             "type": "string"

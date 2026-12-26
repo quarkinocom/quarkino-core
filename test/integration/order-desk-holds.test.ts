@@ -14,7 +14,8 @@ const { buildApp } = await import("../../src/app.js");
 const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
 const { bustCurrencyCache } = await import("../../src/services/currency/currency.service.js");
 const { bustSaleRules } = await import("../../src/services/commerce/sale-rules/resolve.js");
-const { reserveProduct } = await import("../../src/repositories/cart/reservation.repository.js");
+const { reserveManyForOrder, reserveProduct } =
+  await import("../../src/repositories/cart/reservation.repository.js");
 
 /**
  * M39 T39.4a — the operator hold list.
@@ -118,6 +119,40 @@ describe("the operator hold list (M39 T39.4a)", () => {
       "REF-LATER",
       "REF-SOON",
     ]);
+  });
+
+  it("🔴 a placed order's hold is still held past its draft's date, and says it is an order's (#348)", async () => {
+    const past = new Date(Date.now() - 3_600_000);
+    const order = (n: string, expiresAt: Date | null, stateKey: string) =>
+      prisma.order.create({
+        data: {
+          orderNumber: n,
+          email: `${n}@x.com`,
+          subtotalCents: 100,
+          totalCents: 100,
+          netCents: 100,
+          vatCents: 0,
+          stateKey,
+          expiresAt,
+        },
+      });
+    // Finalised and unpaid, and a draft whose time has passed.
+    const placed = await order("O-1", null, "pending_payment");
+    const draft = await order("D-1", past, "draft");
+    const [held, lapsed] = [await makePiece("REF-ORDER"), await makePiece("REF-DRAFT")];
+    await reserveManyForOrder([held], placed.id, past);
+    await reserveManyForOrder([lapsed], draft.id, past);
+
+    const shown = async (status: string) =>
+      (
+        (await list(`?status=${status}`)).json().holds as {
+          reference: string;
+          remainingSeconds: number | null;
+          holder: { kind: string; orderId: string };
+        }[]
+      ).map((hold) => [hold.reference, hold.holder.kind, hold.remainingSeconds]);
+    expect(await shown("active")).toEqual([["REF-ORDER", "order", null]]);
+    expect(await shown("expiring")).toEqual([["REF-DRAFT", "draft", 0]]);
   });
 
   it("AC2 — a guest holder is identified WITHOUT the cart token", async () => {
