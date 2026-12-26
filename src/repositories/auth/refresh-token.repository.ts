@@ -106,16 +106,6 @@ export async function endRefreshTokenChain(
   }
 }
 
-export function revokeRefreshToken(id: string, replacedByTokenId?: string) {
-  return prisma.refreshToken.update({
-    where: { id },
-    data: {
-      revokedAt: new Date(),
-      ...(replacedByTokenId ? { replacedByTokenId } : {}),
-    },
-  });
-}
-
 /**
  * Close a session that has reached its absolute end (M81 T81.21): its token
  * is made to have expired when the session ended.
@@ -134,11 +124,41 @@ export function expireRefreshToken(id: string, endedAt: Date) {
   });
 }
 
-export function revokeAllRefreshTokensForUser(userId: string) {
-  return prisma.refreshToken.updateMany({
-    where: { userId, revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
+/** End every session of a person. `count` is how many were live. */
+export function revokeAllRefreshTokensForUser(userId: string): Promise<{ count: number }> {
+  return endSessionsOf(userId, null);
+}
+
+/**
+ * End a person's sessions but one, however often it was rotated since.
+ *
+ * Until none is left, not once: a rotation under way holds its old row, so the
+ * write waits for it and then finds that row revoked, while the successor was not
+ * there to be seen when the round began. A session that was refreshing went on
+ * after "sign out everywhere". The next round finds the successor.
+ */
+async function endSessionsOf(userId: string, keepId: string | null): Promise<{ count: number }> {
+  let count = 0;
+  for (;;) {
+    // The kept session is kept with whatever it has been rotated into by now.
+    const live = await prisma.$queryRaw<{ id: string }[]>`
+      WITH RECURSIVE kept AS (
+        SELECT "id", "replaced_by_token_id" FROM "refresh_tokens"
+         WHERE "id" = ${keepId}::text AND "user_id" = ${userId}
+        UNION
+        SELECT next."id", next."replaced_by_token_id" FROM "refresh_tokens" next
+          JOIN kept ON next."id" = kept."replaced_by_token_id"
+      )
+      SELECT "id" FROM "refresh_tokens"
+       WHERE "user_id" = ${userId} AND "revoked_at" IS NULL
+         AND NOT EXISTS (SELECT 1 FROM kept WHERE kept."id" = "refresh_tokens"."id")`;
+    if (live.length === 0) return { count };
+    const ended = await prisma.refreshToken.updateMany({
+      where: { id: { in: live.map((row) => row.id) }, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    count += ended.count;
+  }
 }
 
 /** A user's active (non-revoked, unexpired) sessions, newest-first (T20.8). */
@@ -190,12 +210,9 @@ export async function isRefreshTokenOfUser(id: string, userId: string): Promise<
   return (await prisma.refreshToken.count({ where: { id, userId } })) > 0;
 }
 
-/** Revoke all of the user's active sessions except the one whose hash is kept. */
+/** Revoke all of the user's sessions except the one named, whatever that was rotated into since. */
 export function revokeOtherRefreshTokensForUser(userId: string, keepSessionId: string | null) {
-  return prisma.refreshToken.updateMany({
-    where: { userId, revokedAt: null, ...(keepSessionId ? { id: { not: keepSessionId } } : {}) },
-    data: { revokedAt: new Date() },
-  });
+  return endSessionsOf(userId, keepSessionId);
 }
 
 /**

@@ -52,8 +52,12 @@ const { buildApp } = await import("../../../src/app.js");
 const { resetDatabase, prisma } = await import("../../helpers/db.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { hashOpaqueToken } = await import("../../../src/utils/crypto.js");
-const { endRefreshTokenChain, rotateRefreshTokenRow } =
-  await import("../../../src/repositories/auth/refresh-token.repository.js");
+const {
+  endRefreshTokenChain,
+  revokeAllRefreshTokensForUser,
+  revokeOtherRefreshTokensForUser,
+  rotateRefreshTokenRow,
+} = await import("../../../src/repositories/auth/refresh-token.repository.js");
 const { REFRESH_REUSE_SECONDS_DEFAULT } =
   await import("../../../src/services/settings/auth-settings.js");
 const { settingSpecs } = await import("../../../src/services/settings/setting-specs.js");
@@ -365,5 +369,86 @@ describe("POST /auth/refresh — two at one moment", () => {
     );
     expect(await ending).toBe(successor!.id);
     expect(await liveTokens("race@b.com")).toBe(0);
+  });
+
+  /**
+   * Runs `act` while the person's one session is being rotated: the rotation is
+   * written and not committed, and is let go once something waits for it.
+   */
+  async function whileRotating<T>(token: string, act: () => Promise<T>) {
+    const row = await prisma.refreshToken.findUniqueOrThrow({
+      where: { tokenHash: hashOpaqueToken(token) },
+    });
+    let acting!: Promise<T>;
+    const successor = await rotateRefreshTokenRow(
+      row.id,
+      { userId: row.userId, expiresAt: row.expiresAt, tokenHash: `successor-of-${row.id}` },
+      async () => {
+        acting = act();
+        await vi.waitFor(
+          async () => {
+            const [waiting] = await prisma.$queryRaw<{ n: number }[]>`
+              SELECT count(*)::int AS n FROM pg_stat_activity
+               WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+            expect(waiting!.n).toBeGreaterThan(0);
+          },
+          { timeout: 4_000, interval: 20 },
+        );
+      },
+    );
+    return { answer: await acting, successor: successor! };
+  }
+
+  it("🔴 #349: signing out while the session is being refreshed leaves no living session", async () => {
+    const { refresh: token } = await session("out@b.com");
+    const row = await prisma.refreshToken.findUniqueOrThrow({
+      where: { tokenHash: hashOpaqueToken(token) },
+    });
+    // The browser's push registration moves with the rotation, and goes with the sign-out.
+    await prisma.pushSubscription.create({
+      data: {
+        userId: row.userId,
+        sessionId: row.id,
+        endpoint: "https://push.test/out",
+        p256dh: "k",
+        auth: "a",
+      },
+    });
+    const { answer } = await whileRotating(token, async () =>
+      app.inject({
+        method: "POST",
+        url: "/auth/logout",
+        headers: { cookie: `refresh_token=${token}` },
+      }),
+    );
+    expect(answer.statusCode).toBe(200);
+    expect(await liveTokens("out@b.com")).toBe(0);
+    expect(await prisma.pushSubscription.count({ where: { userId: row.userId } })).toBe(0);
+  });
+
+  it("🔴 #349: nor does ending every session of a person", async () => {
+    const { refresh: token } = await session("all@b.com");
+    await session("all@b.com");
+    const { userId } = await prisma.refreshToken.findUniqueOrThrow({
+      where: { tokenHash: hashOpaqueToken(token) },
+    });
+    const { answer } = await whileRotating(token, () => revokeAllRefreshTokensForUser(userId));
+    expect(answer.count).toBe(2);
+    expect(await liveTokens("all@b.com")).toBe(0);
+  });
+
+  it("🔴 #349: ending the others keeps the session that asked, under its new token too", async () => {
+    const { refresh: mine } = await session("keep@b.com");
+    const { refresh: other } = await session("keep@b.com");
+    const kept = await prisma.refreshToken.findUniqueOrThrow({
+      where: { tokenHash: hashOpaqueToken(mine) },
+    });
+    // The asker's own access token still names the row its session has just left.
+    const renewed = cookie(await refresh(mine), "refresh_token")!;
+    await whileRotating(other, () => revokeOtherRefreshTokensForUser(kept.userId, kept.id));
+    const live = await prisma.refreshToken.findMany({
+      where: { userId: kept.userId, revokedAt: null },
+    });
+    expect(live.map((row) => row.tokenHash)).toEqual([hashOpaqueToken(renewed)]);
   });
 });
