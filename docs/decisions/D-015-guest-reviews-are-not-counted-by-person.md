@@ -1,6 +1,6 @@
 # D-015 — A guest's review is not held to one per entry
 
-- **Status:** proposed on 2026-12-26, with the behaviour already in the code
+- **Status:** accepted on 2026-12-26
 - **Author:** Quarkino Core maintainers
 - **Date:** 2026-12-26
 - **Issue:** quarkinocom/quarkino-core#262 (F-376)
