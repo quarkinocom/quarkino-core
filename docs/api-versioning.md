@@ -10879,3 +10879,11 @@ New key: `order_workflow.draft_move_required` (409, `params.move`).
 | Operation                                                                                                                     | Change  | Detail                                                                                                                                                                          |
 | ----------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DELETE /admin/order-workflow/transitions/{key}`, `PUT /admin/order-workflow/transitions`, `PUT /admin/order-workflow/states` | meaning | A write that leaves drafts without the move to the initial state, or without `abandon_draft` to a cancelled one, is 409 (was: 200, and every draft stuck with its pieces held). |
+
+### Money: one default currency (#348)
+
+New key: `currency.default_changed` (409).
+
+| Operation                                                   | Change  | Detail                                                                                                                                                                                                  |
+| ----------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/currencies/`, `PATCH /admin/currencies/{code}` | meaning | Two currencies made the default at the same moment: one is written, the other is 409 `currency.default_changed` (was: both 200, and two defaults). An instance that has two keeps the one it priced in. |

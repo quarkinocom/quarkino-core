@@ -498,6 +498,7 @@ export const ERROR_KEYS: readonly string[] = [
   "coupon.wrong_customer_group",
   "coupon.wrong_destination",
   "currency.already_exists",
+  "currency.default_changed",
   "currency.default_required",
   "currency.in_use",
   "currency.minor_unit_locked",

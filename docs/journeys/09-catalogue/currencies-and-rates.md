@@ -58,8 +58,8 @@ symbolPosition: "AFTER", roundingMode: "HALF_UP"}` → `201`.
 **What else changes.** Audit `currency.create`, with `minorUnit` and `isDefault`. The currency cache is emptied.
 
 **Order and time.** Two of one code at once: the first is `201`, the second `409` `currency.already_exists`, and the
-first one's row stands. Two made default at once may leave two, as no index holds the default to one, and the first in
-order is used _unverified_.
+first one's row stands. Two made the default at once: one stands, and the other is `409` `currency.default_changed`
+with nothing written (#348, the index `currencies_one_default`).
 
 **Can it be taken back.** There is no delete: switch it off.
 

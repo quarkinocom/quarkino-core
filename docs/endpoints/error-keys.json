@@ -2977,6 +2977,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "currency.default_changed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "currency.default_required",
       "unit": "kernel",
       "statuses": [409],

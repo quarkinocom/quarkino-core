@@ -43,11 +43,12 @@ truncate" but "what did this test read that is not in Postgres".
 
 ## Scenarios
 
-| #   | Class  | Scenario                                           | Expect                                   |
-| --- | ------ | -------------------------------------------------- | ---------------------------------------- |
-| 1   | 200    | edit a field                                       | 200, and the row reads back changed      |
-| 2   | 400    | a body naming `code`                               | 400 — the code is not editable           |
-| 3   | 200 🔴 | **AC3** — deactivate, with the registry cache warm | the pricing registry no longer offers it |
-| 4   | 409    | deactivate the default                             | 409                                      |
-| 5   | 404    | an unregistered code                               | 404                                      |
-| 6   | 401    | no cookie                                          | 401                                      |
+| #   | Class  | Scenario                                           | Expect                                                   |
+| --- | ------ | -------------------------------------------------- | -------------------------------------------------------- |
+| 1   | 200    | edit a field                                       | 200, and the row reads back changed                      |
+| 2   | 400    | a body naming `code`                               | 400 — the code is not editable                           |
+| 3   | 200 🔴 | **AC3** — deactivate, with the registry cache warm | the pricing registry no longer offers it                 |
+| 4   | 409    | deactivate the default                             | 409                                                      |
+| 4b  | 409    | 🔴 two made the default at the same moment (#348)  | one 200, one 409 `currency.default_changed`; one default |
+| 5   | 404    | an unregistered code                               | 404                                                      |
+| 6   | 401    | no cookie                                          | 401                                                      |
