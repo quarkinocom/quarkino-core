@@ -13,6 +13,8 @@ import { conversationWhere } from "../../services/helpdesk/core/visibility.js";
 
 /** What one query matches. */
 export interface DeskSearchMatch {
+  /** The digits to look for in a phone (`phoneSearchDigits`); none where the text is no number. */
+  phoneDigits: readonly string[];
   /** The query, trimmed: matched anywhere in the text fields, any case. */
   text: string;
   /** The query read as a ticket number (`12`, `#12`), or null. Matched exactly. */
@@ -44,6 +46,7 @@ export function searchVisibleConversations(
     { requesterName: contains },
     { requesterEmail: contains },
     { requesterPhone: contains },
+    ...match.phoneDigits.map((digits) => ({ requesterPhone: { contains: digits } })),
     { ticket: { is: { subject: contains } } },
   ];
   if (match.number !== null) any.push({ ticket: { is: { number: match.number } } });
@@ -56,6 +59,7 @@ export function searchVisibleConversations(
             { lastName: contains },
             { email: contains },
             { phone: contains },
+            ...match.phoneDigits.map((digits) => ({ phone: { contains: digits } })),
           ],
         },
       },

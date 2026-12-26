@@ -1595,6 +1595,7 @@ export const orderListContract = defineListContract({
   // question; "everything this customer bought" is the support one.
   ownership: { createdBy: "createdByAdminId", ownerId: "userId" },
   search: ["orderNumber", "email", "phone", "trackingCode", "invoiceNumber"],
+  searchPhones: ["phone"],
 });
 
 export const orderAdminListQuerySchema = {

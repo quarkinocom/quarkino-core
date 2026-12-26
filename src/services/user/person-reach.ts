@@ -9,7 +9,8 @@ import {
 } from "../../repositories/user/person-reach.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { NotFoundError } from "../../utils/app-error.js";
-import { completePhoneNumber } from "../../utils/phone.js";
+import { completePhoneNumber, phoneSearchDigits } from "../../utils/phone.js";
+import { otpPolicy } from "../settings/auth-settings.js";
 import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 
 /**
@@ -97,11 +98,18 @@ export async function assertPersonInReach(userId: string, reach: OrgReach): Prom
 }
 
 /** The organisation's people, a page of them, whoever asks. */
-export const peopleOf = (
+export const peopleOf = async (
   organizationId: string,
   query: { q?: string; sort?: PeopleSort; skip?: number; take: number },
 ): Promise<{ rows: PersonRow[]; total: number }> =>
-  listTiedPeople(recordsIn(organizationId), { sort: "name", skip: 0, ...query });
+  listTiedPeople(recordsIn(organizationId), {
+    sort: "name",
+    skip: 0,
+    ...query,
+    ...(query.q
+      ? { phoneDigits: phoneSearchDigits(query.q, (await otpPolicy()).defaultCallingCode) }
+      : {}),
+  });
 
 /** One of the organisation's people, or null. */
 export async function personOf(userId: string, organizationId: string): Promise<PersonRow | null> {

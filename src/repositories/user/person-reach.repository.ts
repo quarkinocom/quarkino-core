@@ -67,11 +67,19 @@ export async function isPersonTied(
  *
  * A search matches the name and the contact details of ANY record here, one
  * that ties nobody included: the organisation holds it already. The account's
- * own are not read, so a search cannot confirm them.
+ * own are not read, so a search cannot confirm them. `phoneDigits` are looked for
+ * among a record's digits alone: a delivery address keeps its number as typed.
  */
 export async function listTiedPeople(
   sources: readonly PersonRecords[],
-  query: { q?: string; id?: string; sort: PeopleSort; skip: number; take: number },
+  query: {
+    q?: string;
+    phoneDigits?: readonly string[];
+    id?: string;
+    sort: PeopleSort;
+    skip: number;
+    take: number;
+  },
 ): Promise<{ rows: PersonRow[]; total: number }> {
   if (sources.length === 0) return { rows: [], total: 0 };
   const like = query.q ? containing(query.q) : null;
@@ -79,8 +87,12 @@ export async function listTiedPeople(
     ? Prisma.sql`AND (u.first_name ILIKE ${like} OR u.last_name ILIKE ${like}
         OR concat_ws(' ', u.first_name, u.last_name) ILIKE ${like} OR p.contact_hit)`
     : Prisma.empty;
+  const byDigits = (query.phoneDigits ?? []).map(
+    (digits) =>
+      Prisma.sql` OR regexp_replace(a.phone, '[^0-9]', '', 'g') LIKE ${containing(digits)}`,
+  );
   const hit = like
-    ? Prisma.sql`bool_or(a.email ILIKE ${like} OR a.phone ILIKE ${like})`
+    ? Prisma.sql`bool_or(a.email ILIKE ${like} OR a.phone ILIKE ${like}${byDigits.length > 0 ? Prisma.join(byDigits, "") : Prisma.empty})`
     : Prisma.sql`false`;
   const one = query.id === undefined ? Prisma.empty : Prisma.sql`WHERE a.user_id = ${query.id}`;
   const matched = Prisma.sql`

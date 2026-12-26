@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completePhoneNumber, normalisePhoneNumber } from "./phone.js";
+import { completePhoneNumber, normalisePhoneNumber, phoneSearchDigits } from "./phone.js";
 import { normalise } from "../services/auth/identifiers.js";
 
 /**
@@ -93,5 +93,28 @@ describe('normalise("phone") (the lookup form) folds the digits too', () => {
     expect(normalise("phone", "۰۹۱۲۱۲۳۴۵۶۷")).toBe("09121234567");
     expect(normalise("phone", "٠٩١٢-١٢٣-٤٥٦٧")).toBe("09121234567");
     expect(normalise("phone", "+۹۸ ۹۱۲ ۱۲۳ ۴۵۶۷")).toBe("+989121234567");
+  });
+});
+
+describe("the digits an operator's search looks for in a stored number", () => {
+  it.each([
+    ["0912 123 4567", "98", ["09121234567", "9121234567"]],
+    ["۰۹۱۲۱۲۳۴۵۶۷", "98", ["09121234567", "9121234567"]],
+    ["+98 912 123 4567", "98", ["989121234567", "9121234567"]],
+    ["00989121234567", "98", ["00989121234567", "9121234567"]],
+    ["9121234567", "98", ["9121234567"]],
+    // A part of one: its own digits, never the calling code's to drop.
+    ["0912 1", "98", ["09121", "9121"]],
+    ["98912", "98", ["98912"]],
+    ["012", "98", ["012"]],
+    // Another country's number, and a shop that has set no code.
+    ["+393401234567", "98", ["393401234567"]],
+    ["0912 123 4567", null, ["09121234567", "9121234567"]],
+  ])("%s with %s", (typed, code, digits) => {
+    expect(phoneSearchDigits(typed, code)).toEqual(digits);
+  });
+
+  it.each(["", "+", "sara", "sara 0912", "INV-2027-1", "a@b.test"])("%j is no number", (typed) => {
+    expect(phoneSearchDigits(typed, "98")).toEqual([]);
   });
 });

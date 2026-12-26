@@ -6,6 +6,8 @@ import {
 import type { AdminSearchHit } from "../../admin-search/types.js";
 import { countConversations } from "../core/conversation.service.js";
 import { auditWideRead } from "../core/cross-org-audit.js";
+import { phoneSearchDigits } from "../../../utils/phone.js";
+import { otpPolicy } from "../../settings/auth-settings.js";
 import { operatorScopeIn, speaksForInstance } from "../core/operator-scope.js";
 
 /**
@@ -86,6 +88,7 @@ export async function searchDeskConversations(input: {
     scope,
     {
       text,
+      phoneDigits: phoneSearchDigits(text, (await otpPolicy()).defaultCallingCode),
       number: numbered ? Number(numbered[1]) : null,
       accountFields: speaksForInstance(scope),
     },

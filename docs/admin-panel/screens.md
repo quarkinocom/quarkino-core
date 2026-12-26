@@ -868,7 +868,8 @@ until it is 0, and prefill the return with it.
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
   two always is (#68). Show whichever there is, in the list, the page, a claim, an invoice's buyer and the
   recent orders of the dashboard; offer "email the customer" only where `email` is set. The list's search
-  finds an order by that phone. `checkout_guest_contact` (settings, commerce) says what a guest is asked for.
+  finds an order by that phone. Send a phone as the operator typed it, here and in every other search (people,
+  users, the desk's customers, the search box, the helpdesk): the core reads `0912…` and Persian digits. `checkout_guest_contact` (settings, commerce) says what a guest is asked for.
 - **The order page.** `availableMoves` (`status`, `label`, `key`) are the moves the reader may make
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
