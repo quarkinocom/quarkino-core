@@ -409,7 +409,8 @@ job then settles. Show "removing" until `sourceDeletedAt` is set, with `sourceOb
 
 **Nav** `system.currencies`. Currencies and rates. A minor unit does not change while amounts depend on it.
 The default must be active (422 on `isDefault`, `currency.default_must_be_active`); a code that exists
-is 409 `currency.already_exists`. A rate is a plain positive decimal (422 on `rate` otherwise).
+is 409 `currency.already_exists`. There is one default: of two made at the same moment the second is 409
+`currency.default_changed`, so read the list again (#348). A rate is a plain positive decimal (422 on `rate` otherwise).
 
 ### `divisions`
 
@@ -528,7 +529,8 @@ link answers 403 `payment.methods_instance_only`. Say that it is worked from the
 ### `tax`
 
 **Nav** `commerce.tax`. Classes, zones, rates, a customer's tax profile, VAT id check; `resolve` shows which rate applies and
-is worth a small calculator. A class, a zone and a rate are each read by id; a rate is retired by `isActive` or an end date;
+is worth a small calculator; its `userId` takes the acting organisation's people, and another is 404 `user.not_found`
+(#348): choose from the customers' list. A class, a zone and a rate are each read by id; a rate is retired by `isActive` or an end date;
 a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 
 - **A class is retired** with `PATCH` and `isActive: false` (the default class cannot be: 409
@@ -557,6 +559,8 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
 Offer a transition only the `effects` the read returns: one the instance does not know is 422
 `order_workflow.unknown_event` on that column. Each of `problems` carries `message`, the problem in the
 viewer's language: show it as it is, and use `code` and `detail` only to point at the state or move (#221).
+Two moves every draft needs cannot be removed or pointed elsewhere (#348): the one to the initial state, and
+`abandon_draft` to a cancelled one. That is 409 `order_workflow.draft_move_required`, naming the `move`.
 See [order-workflow.md](../order-workflow.md).
 
 ### `service-clients`
@@ -894,6 +898,15 @@ until it is 0, and prefill the return with it.
   (`recordedByActorId`, `resolvedByActorId`). A `failed` one shows `failureReason`, and says that the customer is not
   shown it. `outcome: ERROR` is unanswered: link it to its decision by `id` ([transactions](#transactions)). A return
   by hand links to its payment by `transactionId`.
+- **A line put on a placed order.** Its price is the catalogue's. Another price takes
+  `order_desk.discounts.create`, else 403 `order_desk.pricing_not_permitted` (#348): without that right show the
+  price as text and not as a field.
+- **A payment link.** `link.url` is the address to send, made from the organisation's `payment_link_path`
+  (settings, a path with `{token}` once) under `storefront_url`; null while the path is empty: say where to set it,
+  and offer no copy button. An order paid, or with nothing left to pay, is 409 `checkout.order_not_payable`, an
+  ended one 409 `order_payment.order_ended` (#348): offer no link there.
+- **A selection of orders** is never refunded together: a refunded state is not among the bulk move's values, and
+  an order whose move would give money back fails alone with `order.refund_one_at_a_time` (#348). Link to its page.
 - **Refunds.** While a refund attempt is left unanswered, a move that refunds is 409
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
   it. While one may still be answered (15 minutes from its claim) it is 409
@@ -939,7 +952,9 @@ missing is 422 `order_desk.version_required`). Extend and convert take an option
 hold carries its `quantity`. Extending a released hold is 409 `order_desk.hold_not_active`, and a
 finalised order's hold 409 `order_desk.hold_ends_with_order`; a draft's own expiry moves with its hold.
 Converting a hold a draft or an order keeps is 409 `order_desk.hold_belongs_to_order`: offer convert only for a
-basket's hold, and show the message, which names the piece and the order.
+basket's hold, and show the message, which names the piece and the order. `holder.kind` is `order` for a placed,
+unpaid order's hold (#348): it is listed under `active`, never `expiring`, and its `remainingSeconds` is null, as it
+ends with the order. Draw no countdown, and link the order.
 
 ### `claims`
 
@@ -1017,7 +1032,8 @@ number). Use of an allowance is recorded from the customer's page ([customer-gro
 balance is its own capability and is audited. Deposits (experimental) and top-up products. See
 [wallet.md](../wallet.md). An adjustment takes an `Idempotency-Key` header or the body's
 `idempotencyKey`; both, differing, are 422 `wallet.idempotency_key_mismatch`. Creating a wallet that
-exists answers 200 with it (201 is a new one), or 409 `wallet.code_taken_other_currency`. A customer's
+exists answers 200 with it (201 is a new one). `isDefault: true` takes the place of the owner's default in that
+currency (#348): say so before it is sent. A code of another currency is 409 `wallet.code_taken_other_currency`. A customer's
 wallets list is empty until one is made. A ledger entry about an order has `reference.label`, the
 order's number, beside its `type` and `id`: show the number and link it to the order.
 `GET /admin/wallets/` without `userId` browses every wallet, each
