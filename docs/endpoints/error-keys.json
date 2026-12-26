@@ -2215,6 +2215,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "content.field_checksum_invalid",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "content.field_controls_another",
       "unit": "content",
       "statuses": [409],
@@ -3223,6 +3229,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "documents.version_never_in_force",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "documents.version_not_current",
       "unit": "kernel",
       "statuses": [409],
@@ -3395,6 +3407,12 @@
       "unit": "content",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "entry.restriction_excludes_you",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
     },
     {
       "key": "entry.schedule_already_published",
@@ -4826,6 +4844,12 @@
     },
     {
       "key": "ip_block.already_lifted",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "ip_block.must_confirm",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -7465,6 +7489,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "report_schedule.creator_lacks_right",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "report_schedule.duplicate",
       "unit": "kernel",
       "statuses": [409],
@@ -9037,6 +9067,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "transfer.schedule.creator_lacks_right",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "transfer.schedule.duplicate",
       "unit": "kernel",
       "statuses": [409],
@@ -9133,6 +9169,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "translation_bulk.already_running",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "translation_bulk.not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -9149,6 +9191,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "translation_bulk.published_needs_publish",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
     },
     {
       "key": "translation_bulk.quote_expired",

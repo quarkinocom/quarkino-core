@@ -12,7 +12,7 @@ notes: "One endpoint for reorder-within and move-between, because they are the s
 
 # PATCH /admin/entries/{id}/layout/arrange — scenarios
 
-- **Auth:** admin · **Permission:** `content_types.edit` · **Feature:** none
+- **Auth:** admin · **Permission:** `content.*.edit` · **Feature:** none
 - **Depends on:** `GET /admin/entries/{id}/rows`
 - **Test:** `test/endpoint/admin/entry-layout.test.ts`
 

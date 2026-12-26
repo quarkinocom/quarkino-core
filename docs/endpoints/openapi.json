@@ -63,7 +63,7 @@
             "type": "boolean"
           },
           "displayName": {
-            "description": "Never empty. The account's name, or its email local part, or the tombstone for an erased account.",
+            "description": "Never empty. The account's name, or its email local part, or the tombstone for an erased account; a service client's own name where one acted.",
             "type": "string"
           },
           "id": {
@@ -827,6 +827,43 @@
               "object",
               "null"
             ]
+          },
+          "scan": {
+            "additionalProperties": false,
+            "description": "What the virus scanner said of the file. Admin answers only.",
+            "properties": {
+              "detail": {
+                "description": "What was found, or why the scan could not be completed.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "scannedAt": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "description": "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those three answer 404 at their address and through a signed link.",
+                "enum": [
+                  "PENDING",
+                  "CLEAN",
+                  "INFECTED",
+                  "SKIPPED",
+                  "FAILED"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "scannedAt",
+              "detail"
+            ],
+            "type": "object"
           },
           "sizeBytes": {
             "type": "integer"
@@ -4202,6 +4239,10 @@
       },
       "Setting": {
         "properties": {
+          "clearable": {
+            "description": "Of a secret only: whether an empty value may be written. False for one the instance made for itself, which is deleted to have a new one made.",
+            "type": "boolean"
+          },
           "config": {
             "additionalProperties": true,
             "description": "Open by design — a setting's config follows its type (a SELECT's options, a NUMBER's bounds)",
@@ -4217,6 +4258,14 @@
             "description": "Open by design — a setting's value is a string, number, boolean or null"
           },
           "isPublic": {
+            "type": "boolean"
+          },
+          "isSecret": {
+            "description": "The value is a credential: it is written here and never answered. `value` and `instanceValue` are absent; `isSet` says whether there is one. Leave `value` out of a change to keep it.",
+            "type": "boolean"
+          },
+          "isSet": {
+            "description": "Of a secret only: whether a value is stored.",
             "type": "boolean"
           },
           "key": {
@@ -4272,6 +4321,7 @@
           "group",
           "label",
           "type",
+          "isSecret",
           "isPublic",
           "sortOrder",
           "overridable",
@@ -14382,6 +14432,148 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/cases/{id}/assignees": {
+      "get": {
+        "description": "The operators `POST …/assign` accepts for this case: active, and holding `cases.process` in the case's organisation or for every organisation. Asks `cases.view` and `cases.process` (403 without it). Ordered by name; paged.",
+        "operationId": "listCaseAssignees",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "assignees": {
+                      "items": {
+                        "$ref": "#/components/schemas/Actor"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "assignees",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Who this case may be given to",
+        "tags": [
+          "admin-cases"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "cases.view",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/cases/{id}/documents/{docId}/download": {
       "get": {
         "operationId": "downloadCaseDocument",
@@ -15149,7 +15341,9 @@
                 "PENDING",
                 "HANDLED",
                 "FAILED",
-                "KEPT"
+                "KEPT",
+                "UNHANDLED",
+                "SETTLED"
               ],
               "type": "string"
             }
@@ -15260,7 +15454,9 @@
                               "PENDING",
                               "HANDLED",
                               "FAILED",
-                              "KEPT"
+                              "KEPT",
+                              "UNHANDLED",
+                              "SETTLED"
                             ],
                             "type": "string"
                           },
@@ -15465,7 +15661,9 @@
                             "PENDING",
                             "HANDLED",
                             "FAILED",
-                            "KEPT"
+                            "KEPT",
+                            "UNHANDLED",
+                            "SETTLED"
                           ],
                           "type": "string"
                         },
@@ -15685,7 +15883,9 @@
                             "PENDING",
                             "HANDLED",
                             "FAILED",
-                            "KEPT"
+                            "KEPT",
+                            "UNHANDLED",
+                            "SETTLED"
                           ],
                           "type": "string"
                         },
@@ -19213,7 +19413,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Read a collection and its members, in stored order",
+        "summary": "Read a collection, and how many members it has",
         "tags": [
           "admin-collections"
         ],
@@ -27161,6 +27361,404 @@
         ],
         "x-authorization": "permission",
         "x-permission": "content_types.destroy",
+        "x-rate-limit-tier": "authenticated-write"
+      },
+      "patch": {
+        "description": "Whether it is required, its label here, its group, its condition and its two permissions, without detaching it, so also when another field's condition, a computation or a relation names it. What is left out stays as it is and `null` clears. Entries already saved are not judged again: one that lacks a field made required is refused at its next save. The computation and the position are not changed here (`reorder` places the fields). A field that is not attached is a 404.",
+        "operationId": "updateContentTypeField",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "group": {
+                    "maxLength": 80,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "labelOverride": {
+                    "maxLength": 200,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "readPermission": {
+                    "maxLength": 80,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "visibleWhen": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "equals": {
+                        "anyOf": [
+                          {
+                            "maxLength": 500,
+                            "type": "string"
+                          },
+                          {
+                            "maximum": 9007199254740991,
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "items": {
+                              "maxLength": 500,
+                              "type": "string"
+                            },
+                            "maxItems": 64,
+                            "type": "array"
+                          }
+                        ]
+                      },
+                      "field": {
+                        "maxLength": 80,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "equals"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "writePermission": {
+                    "maxLength": 80,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "contentType": {
+                      "properties": {
+                        "config": {
+                          "additionalProperties": true,
+                          "description": "Open by design — each feature reads its own section, validated by that feature on write",
+                          "type": "object"
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "fields": {
+                          "items": {
+                            "properties": {
+                              "computed": {
+                                "$ref": "#/components/schemas/fieldComputation"
+                              },
+                              "config": {
+                                "additionalProperties": true,
+                                "description": "Open by design — a field's config follows its field type, whose own schema validates it on write",
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
+                              "fieldId": {
+                                "type": "string"
+                              },
+                              "group": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "helpText": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labelOverride": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "maxLength": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "minLength": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "placeholder": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "readPermission": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "sortOrder": {
+                                "type": "integer"
+                              },
+                              "type": {
+                                "enum": [
+                                  "TEXT",
+                                  "TEXTAREA",
+                                  "RICHTEXT",
+                                  "NUMBER",
+                                  "BOOLEAN",
+                                  "DATE",
+                                  "SELECT",
+                                  "MULTISELECT",
+                                  "IMAGE",
+                                  "GALLERY",
+                                  "ALBUM",
+                                  "VIDEO",
+                                  "URL",
+                                  "REFERENCE",
+                                  "GROUP",
+                                  "TAXONOMY"
+                                ],
+                                "type": "string"
+                              },
+                              "visibleWhen": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "equals": {
+                                    "anyOf": [
+                                      {
+                                        "maxLength": 500,
+                                        "type": "string"
+                                      },
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      },
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "items": {
+                                          "maxLength": 500,
+                                          "type": "string"
+                                        },
+                                        "maxItems": 64,
+                                        "type": "array"
+                                      }
+                                    ]
+                                  },
+                                  "field": {
+                                    "maxLength": 80,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "field",
+                                  "equals"
+                                ],
+                                "type": [
+                                  "object",
+                                  "null"
+                                ]
+                              },
+                              "writePermission": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "isRoutable": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "COLLECTION",
+                            "SINGLETON",
+                            "BLOCK"
+                          ],
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "searchable": {
+                          "type": "boolean"
+                        },
+                        "version": {
+                          "description": "Send it back with a change, so that a save over somebody else's is refused.",
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Change a field where it is attached",
+        "tags": [
+          "admin-content"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "content_types.edit",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -49999,6 +50597,16 @@
             },
             "description": "Standard error envelope returned by every failing request."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -58327,7 +58935,7 @@
                             "type": "string"
                           },
                           "usedBy": {
-                            "description": "On the single read only: what this instance has stored that asks this form. `content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: its organisation's setting `helpdesk_intake_forms` names it, so its submissions open tickets (`id` and `name` are null). A page of the storefront that shows the form is in the storefront's code and is not named here, so an empty list is not proof that nobody uses it.",
+                            "description": "Answered by `GET /admin/forms/{id}` alone, and absent from a list row and from the answer of a write: what this instance has stored that asks this form. `content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: its organisation's setting `helpdesk_intake_forms` names it, so its submissions open tickets (`id` and `name` are null). A page of the storefront that shows the form is in the storefront's code and is not named here, so an empty list is not proof that nobody uses it.",
                             "items": {
                               "additionalProperties": false,
                               "properties": {
@@ -58811,7 +59419,7 @@
                           "type": "string"
                         },
                         "usedBy": {
-                          "description": "On the single read only: what this instance has stored that asks this form. `content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: its organisation's setting `helpdesk_intake_forms` names it, so its submissions open tickets (`id` and `name` are null). A page of the storefront that shows the form is in the storefront's code and is not named here, so an empty list is not proof that nobody uses it.",
+                          "description": "Answered by `GET /admin/forms/{id}` alone, and absent from a list row and from the answer of a write: what this instance has stored that asks this form. `content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: its organisation's setting `helpdesk_intake_forms` names it, so its submissions open tickets (`id` and `name` are null). A page of the storefront that shows the form is in the storefront's code and is not named here, so an empty list is not proof that nobody uses it.",
                           "items": {
                             "additionalProperties": false,
                             "properties": {
@@ -59242,7 +59850,7 @@
                           "type": "string"
                         },
                         "usedBy": {
-                          "description": "On the single read only: what this instance has stored that asks this form. `content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: its organisation's setting `helpdesk_intake_forms` names it, so its submissions open tickets (`id` and `name` are null). A page of the storefront that shows the form is in the storefront's code and is not named here, so an empty list is not proof that nobody uses it.",
+                          "description": "Answered by `GET /admin/forms/{id}` alone, and absent from a list row and from the answer of a write: what this instance has stored that asks this form. `content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: its organisation's setting `helpdesk_intake_forms` names it, so its submissions open tickets (`id` and `name` are null). A page of the storefront that shows the form is in the storefront's code and is not named here, so an empty list is not proof that nobody uses it.",
                           "items": {
                             "additionalProperties": false,
                             "properties": {
@@ -59743,7 +60351,7 @@
                           "type": "string"
                         },
                         "usedBy": {
-                          "description": "On the single read only: what this instance has stored that asks this form. `content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: its organisation's setting `helpdesk_intake_forms` names it, so its submissions open tickets (`id` and `name` are null). A page of the storefront that shows the form is in the storefront's code and is not named here, so an empty list is not proof that nobody uses it.",
+                          "description": "Answered by `GET /admin/forms/{id}` alone, and absent from a list row and from the answer of a write: what this instance has stored that asks this form. `content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: its organisation's setting `helpdesk_intake_forms` names it, so its submissions open tickets (`id` and `name` are null). A page of the storefront that shows the form is in the storefront's code and is not named here, so an empty list is not proof that nobody uses it.",
                           "items": {
                             "additionalProperties": false,
                             "properties": {
@@ -77206,10 +77814,12 @@
                                 "type": "string"
                               },
                               "reason": {
+                                "description": "`published_needs_publish`: the machine's text would take a published page down, and the caller may not publish. `already_running`: another run is translating it; only on a started run.",
                                 "enum": [
                                   "already_translated",
                                   "nothing_translatable",
-                                  "published_needs_publish"
+                                  "published_needs_publish",
+                                  "already_running"
                                 ],
                                 "type": "string"
                               }
@@ -77442,10 +78052,12 @@
                             "type": "string"
                           },
                           "reason": {
+                            "description": "`published_needs_publish`: the machine's text would take a published page down, and the caller may not publish. `already_running`: another run is translating it; only on a started run.",
                             "enum": [
                               "already_translated",
                               "nothing_translatable",
-                              "published_needs_publish"
+                              "published_needs_publish",
+                              "already_running"
                             ],
                             "type": "string"
                           }
@@ -77685,10 +78297,12 @@
                             "type": "string"
                           },
                           "reason": {
+                            "description": "`published_needs_publish`: the machine's text would take a published page down, and the caller may not publish. `already_running`: another run is translating it; only on a started run.",
                             "enum": [
                               "already_translated",
                               "nothing_translatable",
-                              "published_needs_publish"
+                              "published_needs_publish",
+                              "already_running"
                             ],
                             "type": "string"
                           }
@@ -120345,6 +120959,181 @@
         "x-rate-limit-tier": "authenticated-write"
       }
     },
+    "/admin/organizations/{id}/assignable-roles": {
+      "get": {
+        "description": "What `PATCH …/members/{userId}` and `POST …/invitations` accept as `roleId` from this caller: a role they outrank here that carries nothing they do not hold where they are acting. Send the same `X-Organization` as the write. Empty when there is none. In the roles' own order.",
+        "operationId": "listAssignableRoles",
+        "parameters": [
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "roles": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "description": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "isSystem": {
+                            "type": "boolean"
+                          },
+                          "key": {
+                            "type": "string"
+                          },
+                          "level": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "key",
+                          "name",
+                          "description",
+                          "level",
+                          "isSystem"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "roles",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The roles the caller may give a member or an invitation here",
+        "tags": [
+          "admin-organizations"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "memberships.list",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/organizations/{id}/invitations": {
       "get": {
         "description": "Accepted and revoked invitations are kept as history, so this grows with every invite ever sent. Never carries the token — that leaves the system once, by email.",
@@ -130164,6 +130953,7 @@
                 "properties": {
                   "anomalyRule": {
                     "additionalProperties": false,
+                    "description": "The alert. Left out, the stored one stays; null removes it. Every other field is written whole, and a field left out takes its default.",
                     "properties": {
                       "band": {
                         "additionalProperties": false,
@@ -130872,6 +131662,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -138269,7 +139069,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
-        "description": "An expiry is REQUIRED — there is no permanent block, and the column is not nullable, so one cannot be written even out of band. A permanent block is a support ticket that arrives months later with no context.",
+        "description": "An expiry is REQUIRED — there is no permanent block, and the column is not nullable, so one cannot be written even out of band. A permanent block is a support ticket that arrives months later with no context. A block that holds the caller's own address (`own_address`), or a range wider than /16 of IPv4 or /32 of IPv6 (`very_wide`), is 409 `ip_block.must_confirm` with `details.reasons`, and made when repeated with `confirm: true`.",
         "operationId": "createIpBlock",
         "parameters": [
           {
@@ -138298,6 +139098,10 @@
                     "maxLength": 49,
                     "minLength": 3,
                     "type": "string"
+                  },
+                  "confirm": {
+                    "description": "Send true to repeat a block that was answered 409 `ip_block.must_confirm`.",
+                    "type": "boolean"
                   },
                   "expiresAt": {
                     "format": "date-time",
@@ -138442,6 +139246,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -152149,7 +152963,7 @@
     },
     "/admin/storage/locations/{name}/test": {
       "post": {
-        "description": "Any configured location: the panel's, the environment's or the disk. Each step runs only if the one before succeeded, and says what the store answered when it refused. 200 whether or not the test passed: read `ok`. Audited.",
+        "description": "Any configured location: the panel's, the environment's or the disk. A failed write stops the test; the delete is tried whatever the lookup answered. Each step says what the store answered when it refused. 200 whether or not the test passed: read `ok`. Audited.",
         "operationId": "testStorageLocation",
         "parameters": [
           {
@@ -155231,6 +156045,43 @@
                                   "name": {
                                     "type": "string"
                                   },
+                                  "scan": {
+                                    "additionalProperties": false,
+                                    "description": "What the virus scanner said of the file. Admin answers only.",
+                                    "properties": {
+                                      "detail": {
+                                        "description": "What was found, or why the scan could not be completed.",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "scannedAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "status": {
+                                        "description": "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those three answer 404 at their address and through a signed link.",
+                                        "enum": [
+                                          "PENDING",
+                                          "CLEAN",
+                                          "INFECTED",
+                                          "SKIPPED",
+                                          "FAILED"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "status",
+                                      "scannedAt",
+                                      "detail"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "sizeBytes": {
                                     "type": "integer"
                                   }
@@ -155483,6 +156334,43 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "scan": {
+                                    "additionalProperties": false,
+                                    "description": "What the virus scanner said of the file. Admin answers only.",
+                                    "properties": {
+                                      "detail": {
+                                        "description": "What was found, or why the scan could not be completed.",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "scannedAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "status": {
+                                        "description": "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those three answer 404 at their address and through a signed link.",
+                                        "enum": [
+                                          "PENDING",
+                                          "CLEAN",
+                                          "INFECTED",
+                                          "SKIPPED",
+                                          "FAILED"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "status",
+                                      "scannedAt",
+                                      "detail"
+                                    ],
+                                    "type": "object"
                                   },
                                   "sizeBytes": {
                                     "type": "integer"
@@ -155845,6 +156733,43 @@
                                   "name": {
                                     "type": "string"
                                   },
+                                  "scan": {
+                                    "additionalProperties": false,
+                                    "description": "What the virus scanner said of the file. Admin answers only.",
+                                    "properties": {
+                                      "detail": {
+                                        "description": "What was found, or why the scan could not be completed.",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "scannedAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "status": {
+                                        "description": "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those three answer 404 at their address and through a signed link.",
+                                        "enum": [
+                                          "PENDING",
+                                          "CLEAN",
+                                          "INFECTED",
+                                          "SKIPPED",
+                                          "FAILED"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "status",
+                                      "scannedAt",
+                                      "detail"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "sizeBytes": {
                                     "type": "integer"
                                   }
@@ -156125,6 +157050,43 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "scan": {
+                                    "additionalProperties": false,
+                                    "description": "What the virus scanner said of the file. Admin answers only.",
+                                    "properties": {
+                                      "detail": {
+                                        "description": "What was found, or why the scan could not be completed.",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "scannedAt": {
+                                        "format": "date-time",
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "status": {
+                                        "description": "A file is served when CLEAN, or SKIPPED: no scanner was there when it arrived. PENDING waits for the verdict, FAILED got none, INFECTED is kept as evidence; those three answer 404 at their address and through a signed link.",
+                                        "enum": [
+                                          "PENDING",
+                                          "CLEAN",
+                                          "INFECTED",
+                                          "SKIPPED",
+                                          "FAILED"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "status",
+                                      "scannedAt",
+                                      "detail"
+                                    ],
+                                    "type": "object"
                                   },
                                   "sizeBytes": {
                                     "type": "integer"
@@ -167635,6 +168597,17 @@
             }
           },
           {
+            "description": "A customer group's id: the accounts put in it. The default group has no rows of its own, so whoever falls into it by belonging to none is not listed.",
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "query",
             "name": "page",
             "required": false,
@@ -168133,6 +169106,17 @@
                 "ACTIVE",
                 "DISABLED"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "A customer group's id: the accounts put in it. The default group has no rows of its own, so whoever falls into it by belonging to none is not listed.",
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -226993,6 +227977,7 @@
     "content.field_album_access",
     "content.field_album_asset_kind",
     "content.field_already_attached",
+    "content.field_checksum_invalid",
     "content.field_controls_another",
     "content.field_definitions_are_the_instances",
     "content.field_facet_needs_own_options",
@@ -227161,6 +228146,7 @@
     "documents.key_taken",
     "documents.not_found",
     "documents.version_conflict",
+    "documents.version_never_in_force",
     "documents.version_not_current",
     "documents.version_not_found",
     "documents.version_published",
@@ -227190,6 +228176,7 @@
     "entry.pinning_not_enabled",
     "entry.purge_in_use",
     "entry.purge_needs_trash",
+    "entry.restriction_excludes_you",
     "entry.schedule_already_published",
     "entry.schedule_invalid_datetime",
     "entry.schedule_must_be_future",
@@ -227429,6 +228416,7 @@
     "invoice.nothing_left_to_credit",
     "invoice.snapshot_insufficient",
     "ip_block.already_lifted",
+    "ip_block.must_confirm",
     "ip_block.not_found",
     "label.bulk_requires_label",
     "label.key_exists",
@@ -227868,6 +228856,7 @@
     "report_schedule.anomaly_unknown_field",
     "report_schedule.anomaly_unknown_metric",
     "report_schedule.anomaly_unknown_re_alert",
+    "report_schedule.creator_lacks_right",
     "report_schedule.duplicate",
     "report_schedule.no_recipients",
     "report_schedule.not_found",
@@ -228130,6 +229119,7 @@
     "transfer.saved_view_not_found",
     "transfer.saved_view_query_invalid",
     "transfer.saved_view_wrong_resource",
+    "transfer.schedule.creator_lacks_right",
     "transfer.schedule.duplicate",
     "transfer.schedule.feature_off",
     "transfer.schedule.not_found",
@@ -228146,9 +229136,11 @@
     "translation.option_value_unknown",
     "translation.rows_are_the_instances",
     "translation.value_too_long",
+    "translation_bulk.already_running",
     "translation_bulk.not_found",
     "translation_bulk.nothing_to_do",
     "translation_bulk.providers_unavailable",
+    "translation_bulk.published_needs_publish",
     "translation_bulk.quote_expired",
     "translation_bulk.too_many",
     "translation_job.already_active",

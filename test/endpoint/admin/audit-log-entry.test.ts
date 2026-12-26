@@ -117,6 +117,24 @@ describe("GET /admin/audit-logs/{id} — one entry", () => {
     });
   });
 
+  it("🔴 #349 an entry a service client wrote names the client, not an erased account", async () => {
+    const admin = await asAdmin(app);
+    const client = await prisma.serviceClient.create({
+      data: { key: "warehouse", name: "Warehouse sync", scopes: [], createdById: admin.id },
+    });
+    const row = await entry({ actorId: client.id });
+    const gone = await entry({ actorId: MISSING });
+    const actorOf = async (id: string) =>
+      (await get({ cookie: admin.cookie }, `${BASE}/${id}`)).json().log.actor;
+    expect(await actorOf(row.id)).toEqual({
+      id: client.id,
+      displayName: "Warehouse sync",
+      avatarUrl: null,
+      deleted: false,
+    });
+    expect(await actorOf(gone.id)).toMatchObject({ deleted: true });
+  });
+
   it("S2 an entry with no actor and no metadata answers null for both", async () => {
     const admin = await asAdmin(app);
     const row = await entry({ metadata: undefined });

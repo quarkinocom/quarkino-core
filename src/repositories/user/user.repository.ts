@@ -169,6 +169,8 @@ export interface ListUsersParams {
   q?: string;
   role?: UserRole;
   status?: UserStatus;
+  /** A customer group's id: its members only (#349). */
+  group?: string;
   /** Include soft-deleted tombstones (default false). */
   includeDeleted?: boolean;
   /** The list contract's date-range predicate (#544 T544.3). */
@@ -227,6 +229,7 @@ function toUsersWhere(p: ListUsersParams): Prisma.UserWhereInput {
     ...(p.includeDeleted ? {} : { deletedAt: null }),
     ...(p.role ? { role: p.role } : {}),
     ...(p.status ? { status: p.status } : {}),
+    ...(p.group ? { customerGroups: { some: { groupId: p.group } } } : {}),
     ...(q
       ? {
           OR: [

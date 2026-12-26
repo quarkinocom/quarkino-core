@@ -154,7 +154,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "": 5,
   // M81 T81.12: + one account absorbing another (`/admin/users/:id/absorb`).
   // F-277: + removing a lost second step (`/admin/users/:id/second-factor`).
-  "/admin": 36,
+  "/admin": 37,
   "/admin/assist": 4,
   "/admin/audit-logs": 3,
   "/admin/auth": 6,
@@ -164,14 +164,14 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   // #129: + one campaign by id.
   "/admin/campaigns": 5,
   // F-246: + the documents waiting for review.
-  "/admin/cases": 8,
+  "/admin/cases": 9,
   // D6 of #1470: + a claim opened at the desk, and the four of its reasons.
   "/admin/claims": 10,
   "/admin/collections": 9,
   // #129: + one customer group and one price list by id.
   "/admin/commerce": 16,
   "/admin/content-fields": 6,
-  "/admin/content-types": 10,
+  "/admin/content-types": 11,
   "/admin/coupon-rulebooks": 7,
   // #144: + `/rule-types`, what a rule is made of.
   "/admin/coupons": 6,
@@ -372,9 +372,9 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.
-  content: 195,
+  content: 196,
   // F-246: + the case documents waiting for review.
-  engagement: 75,
+  engagement: 76,
   // M81 T81.12: + the operator's merge of two accounts.
   // M81 T81.13: + the six of the service clients' desk.
   // M81 T81.17: + the eight of a broadcast.
@@ -395,7 +395,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #20 D14: + the system's messages (four).
   // #222: + the two of a broadcast, and the kinds a caller may translate.
   // + the step-up's phone code.
-  kernel: 413,
+  kernel: 414,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

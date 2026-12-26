@@ -15,7 +15,7 @@ notes: "M80 T80.15. `isRequired: false` opens every route guarded by the documen
 - **Tier:** 2 · **Auth:** admin · **Area:** documents
 - **Test:** `test/endpoint/admin/documents.test.ts`
 
-The title and `isRequired` only. The key does not change: it is what a route's guard and a
+The title, `isRequired` and `requiredAtRegistration`. The key does not change: it is what a route's guard and a
 client's code name the document by. Gated by `terms_documents.edit`, which the `settings:manage` grant carries.
 
 | #   | Given / When                                     | Then                                                             | Class              |

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { ReportScheduleCadence, TransferFormat } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
+import { adminAppBase } from "../../utils/admin-app-url.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { noticeTo, permissionsInOrganization } from "../organization/organization-grants.js";
 import { orgScopeFor, type OrgScope } from "../authz/scope.js";
@@ -298,13 +299,25 @@ export async function createReportSchedule(
   });
 }
 
+/**
+ * Write a schedule whole, but for its anomaly rule: left out, the stored one
+ * stays, and null removes it. An alert that goes must have been taken away by
+ * somebody, not by a client that never knew it was there.
+ */
 export async function updateReportSchedule(
   id: string,
-  input: ScheduleInput,
+  given: Omit<ScheduleInput, "anomalyRule"> & { anomalyRule?: AnomalyRule | null },
   actor: ReportActor,
   now: Date = new Date(),
 ): Promise<ScheduleWithRecipients> {
   const current = await requireOwnSchedule(id, actor);
+  const input: ScheduleInput = {
+    ...given,
+    anomalyRule:
+      given.anomalyRule === undefined
+        ? (current.anomalyRule as unknown as AnomalyRule | null)
+        : given.anomalyRule,
+  };
   await assertWritable(input, actor);
   const signature = scheduleSignature(input);
   const clash = await findScheduleBySignature(actor.organizationId, signature);
@@ -349,6 +362,18 @@ export async function setScheduleEnabled(
   // does not exist would queue a run that cannot execute — a worse state than
   // the dangling row, because it looks live.
   const schedule = await requireOwnSchedule(id, actor, enabled ? "refuse" : "creator");
+  if (enabled) {
+    // Asked now, as the firing asks: on, and off again at its first moment, is
+    // an answer nobody would read as "it will not run" (#349).
+    const { permission } = requireReport(schedule.reportKey);
+    const held = await permissionsInOrganization(schedule.createdById, schedule.organizationId);
+    if (!holdsReportPermission(held, permission)) {
+      throw new ConflictError({
+        messageKey: "report_schedule.creator_lacks_right",
+        params: { permission },
+      });
+    }
+  }
   const period = await resolvedReportPeriodOptions(schedule.calendar);
   return writeSchedule(id, {
     isEnabled: enabled,
@@ -532,6 +557,21 @@ export async function scanDueReportSchedules(
   return report;
 }
 
+type PanelAddress = Parameters<typeof adminAppBase>[0];
+
+/**
+ * Where the mail sends a recipient for their file (#349): the panel, which signs
+ * them in, or refreshes a session, and then fetches the file by its token. The
+ * API answers a browser with no live session with a JSON 401 and nothing else.
+ * Without `ADMIN_APP_URL` nothing says where the panel is, so the link is the
+ * API's own, as it was.
+ */
+export function collectLink(token: string, config: PanelAddress): string {
+  return config.ADMIN_APP_URL?.trim()
+    ? `${adminAppBase(config)}/data/exports/download/${token}`
+    : `${config.PUBLIC_APP_URL}/admin/exports/download/${token}`;
+}
+
 /** What one firing did, for the run row and for the tests. */
 export interface FireResult {
   status: "SENT" | "PARTIAL" | "SKIPPED" | "FAILED";
@@ -550,7 +590,10 @@ export interface FireResult {
 export async function fireReportSchedule(
   runId: string,
   now: Date = new Date(),
-  baseUrl: string = process.env.PUBLIC_APP_URL ?? "",
+  config: PanelAddress = {
+    ADMIN_APP_URL: process.env.ADMIN_APP_URL,
+    PUBLIC_APP_URL: process.env.PUBLIC_APP_URL ?? "",
+  },
 ): Promise<FireResult> {
   const run = await findRunById(runId);
   if (!run || run.status !== "PENDING") return { status: "SKIPPED", delivered: 0, refused: 0 };
@@ -688,7 +731,7 @@ export async function fireReportSchedule(
           from: window.from,
           to: window.to,
           rowCount: String(built.rowCount),
-          downloadUrl: `${baseUrl}/admin/exports/download/${built.token}`,
+          downloadUrl: collectLink(built.token, config),
         },
         {
           admin: contactAddressOf(recipient.user),

@@ -139,8 +139,7 @@ the destination. **Can it be taken back.** Remove the row.
 later edit of the template does not reach the page.
 
 **If, and else.** Template of another type → 400 `layout.template_not_applicable`. Template gone → 404.
-Appending over the limit → 200, and a page of more than 50 rows or blocks that then refuses every
-further addition. A second click on append → the template twice; on replace → once, the second replacing
+A page of more than 50 rows after it → 400 `layout.too_many_rows`, nothing added (#349). A second click on append → the template twice; on replace → once, the second replacing
 the first. Network lost → read the rows before deciding.
 
 **What else changes.** Replacing writes an audit row `LayoutReplaced` with the template and the counts,

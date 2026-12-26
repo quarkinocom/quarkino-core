@@ -127,20 +127,20 @@ may leave an entry without its references (a save repairs that). **Can it be tak
 
 **If, and else.** The 422 and 409 of J2, and:
 
-| What is different                                | The answer                                         | What the person sees                                           | What they can do                           |
-| ------------------------------------------------ | -------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------ |
-| Somebody else saved meanwhile, `version` sent    | 409 `common.changed_since_read`                    | "Changed since you opened it"; their text is still in the form | Read again and merge (F-384)               |
-| Somebody else saved meanwhile, no `version` sent | 200: the later save wins whole                     | The other's work is gone, unless the history is looked at      | The screen must send the `version` it read |
-| Out of reach, deleted                            | 404 `entry.not_found`                              | Their text is still in the form                                | Copy it                                    |
-| Published, made a template                       | 400 `entry.template_needs_unpublish`               |                                                                | Unpublish                                  |
-| A parent that inherits from it                   | 400 `content.inherit_cycle`                        | Error at the parent                                            | Another                                    |
-| Changed the address of a published page          | 200; the old address is redirected                 | "The old address leads here"                                   | An operator's own redirect for it wins     |
-| Restricted it to roles they do not hold          | 200, then 404 for themselves                       | They lock themselves out                                       | The screen should warn                     |
-| Fields they may not see                          | Kept as they are                                   | Nothing                                                        |                                            |
-| An override emptied                              | An empty text overrides; null inherits             | "Use the parent's" must send null                              |                                            |
-| Language or type                                 | Cannot be changed                                  |                                                                | Copy                                       |
-| Step-up, expired session                         | 403 `STEP_UP_REQUIRED`, 401                        | The factor; the text must stay                                 |                                            |
-| Lost network                                     | Unknown; saving again is safe if nobody else saved |                                                                | Read first                                 |
+| What is different                                | The answer                                                                       | What the person sees                                           | What they can do                                                                          |
+| ------------------------------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Somebody else saved meanwhile, `version` sent    | 409 `common.changed_since_read`                                                  | "Changed since you opened it"; their text is still in the form | Read again and merge (F-384)                                                              |
+| Somebody else saved meanwhile, no `version` sent | 200: the later save wins whole                                                   | The other's work is gone, unless the history is looked at      | The screen must send the `version` it read                                                |
+| Out of reach, deleted                            | 404 `entry.not_found`                                                            | Their text is still in the form                                | Copy it                                                                                   |
+| Published, made a template                       | 400 `entry.template_needs_unpublish`                                             |                                                                | Unpublish                                                                                 |
+| A parent that inherits from it                   | 400 `content.inherit_cycle`                                                      | Error at the parent                                            | Another                                                                                   |
+| Changed the address of a published page          | 200; the old address is redirected                                               | "The old address leads here"                                   | An operator's own redirect for it wins                                                    |
+| Restricted it to roles they do not hold          | 422 `entry.restriction_excludes_you` on `visibleToRoleIds`, nothing saved (#349) | On the roles: "include a role you hold"                        | Add one of theirs. Whoever holds `instance:manage` sees every entry and may name any role |
+| Fields they may not see                          | Kept as they are                                                                 | Nothing                                                        |                                                                                           |
+| An override emptied                              | An empty text overrides; null inherits                                           | "Use the parent's" must send null                              |                                                                                           |
+| Language or type                                 | Cannot be changed                                                                |                                                                | Copy                                                                                      |
+| Step-up, expired session                         | 403 `STEP_UP_REQUIRED`, 401                                                      | The factor; the text must stay                                 |                                                                                           |
+| Lost network                                     | Unknown; saving again is safe if nobody else saved                               |                                                                | Read first                                                                                |
 
 **What else changes.** Version `SAVE`, change record, shared values in all sisters, machine marks removed
 on the fields that changed (and the `seo` mark when the search strings change) (and, for a declared human edit, the translation memory fed), references,
@@ -191,8 +191,7 @@ one by one or in bulk.
 
 1. **Fixed (F-257):** the panel's list searches `q` in the instance's default language (the service names
    it; the repository no longer assumes `en`), so the search box finds entries on an instance that is not
-   English. The list still has no `locale` parameter, so entries in another language are found by the
-   panel's global search, not by this box. [src/services/content/entry-admin.service.ts;
+   English. `locale` narrows the list to one language, and with `q` it is the language searched. [src/services/content/entry-admin.service.ts;
    src/repositories/content/entry.repository.ts]
 2. **Fixed (F-382):** the raw search branch maps `isTemplate` to the `is_template` column
    (`SEARCHABLE_COLUMNS` in `src/repositories/content/entry.repository.ts`), so `q` with `isTemplate`
@@ -211,7 +210,7 @@ one by one or in bulk.
    `versionRead`). Without `version` the last save still wins: the screen must send it.
 8. A half-done draft cannot be kept. Writers will type "x" in required fields. To decide: lenient
    drafts, strict publishing.
-9. Missing: a language filter on the list.
+9. **Fixed:** the list has a language filter, `locale` (`ADMIN_ENTRY_FILTER_PROPERTIES`, src/models/content/content-entry.schemas.ts).
 10. To decide: templates beside entries by default.
 
 ## Operations told here

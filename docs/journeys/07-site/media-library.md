@@ -49,15 +49,15 @@ flowchart TD
 
 **If, and else.**
 
-| What is different                  | The answer                                                                      | What the person sees                                   | What they can do                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Empty library                      | 200, empty                                                                      | "Drop a file here"                                     | Upload                                                                                             |
-| Folder and unfiled together        | 400 `media.folder_and_unfiled`                                                  | The screen offers one of the two                       |                                                                                                    |
-| Another organisation's id, or none | 404 `media.asset_not_found`                                                     | The same for both                                      |                                                                                                    |
-| Being scanned, infected, or failed | 200                                                                             | A broken picture: the state is **not in the answer**   | Nothing on screen explains it: **dead end**                                                        |
-| A private file                     | 200, `isPrivate: true`, `url` null, and every size's and the cover's too (#178) | No address to show                                     | Open it through a short-lived link, `POST /admin/media/{id}/private-link`, or draw an icon by kind |
-| The same picture twice             | 200                                                                             | One row: identical bytes under one policy are one file |                                                                                                    |
-| Folder names `Team` and `team`     | 200                                                                             | Two folders                                            | J2 one by one                                                                                      |
+| What is different                  | The answer                                                                      | What the person sees                                                             | What they can do                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Empty library                      | 200, empty                                                                      | "Drop a file here"                                                               | Upload                                                                                             |
+| Folder and unfiled together        | 400 `media.folder_and_unfiled`                                                  | The screen offers one of the two                                                 |                                                                                                    |
+| Another organisation's id, or none | 404 `media.asset_not_found`                                                     | The same for both                                                                |                                                                                                    |
+| Being scanned, infected, or failed | 200, `scan.status` `PENDING`, `INFECTED` or `FAILED`, with `scan.detail` (#349) | "Being checked", "A virus was found", "The check failed" in place of the picture | Wait; delete it; upload it again                                                                   |
+| A private file                     | 200, `isPrivate: true`, `url` null, and every size's and the cover's too (#178) | No address to show                                                               | Open it through a short-lived link, `POST /admin/media/{id}/private-link`, or draw an icon by kind |
+| The same picture twice             | 200                                                                             | One row: identical bytes under one policy are one file                           |                                                                                                    |
+| Folder names `Team` and `team`     | 200                                                                             | Two folders                                                                      | J2 one by one                                                                                      |
 
 **What else changes.** Nothing. **Order and time.** A fresh upload is first at once. **Can it be taken
 back.** Reading only.
@@ -180,7 +180,7 @@ through the ordinary deletion, each with its audit row (`reason: orphan_purge`)
 5. **Fixed (F-408):** the search provider also admits `media.list` and the bulk deletion `media.destroy`,
    the permissions of the routes one by one (`src/services/admin-search/media.search.ts`,
    `src/services/admin-bulk/media.bulk.ts`).
-6. Missing: the state of the scan in the answer, and "scan again".
+6. **Fixed in part (#349):** the state of the scan is in the answer (`scan`, `src/models/media/media-view.ts`). Missing: "scan again".
 7. Missing: titles of the places of use; a page of them.
 8. Missing: rename, join and nest folders; put many into one; who uploaded it, as a filter.
 9. Missing: replace the bytes and keep the file and all its places.

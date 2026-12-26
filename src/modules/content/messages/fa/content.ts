@@ -21,6 +21,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "entry.hierarchy_too_deep": "این نوع محتوا حداکثر {max} سطح تودرتو می‌شود.",
   "entry.template_cannot_publish":
     "این یک الگو است. الگوها نقطه شروعی برای رونوشت‌گرفتن هستند و هرگز منتشر نمی‌شوند.",
+  "entry.restriction_excludes_you":
+    "یکی از نقش‌های خودتان را هم بگنجانید؛ وگرنه دیگر نمی‌توانید این نوشته را باز کنید.",
   "entry.template_needs_unpublish":
     "پیش از تبدیل این محتوا به الگو، آن را از انتشار خارج کنید؛ وگرنه یک صفحه زنده بدون اطلاع کسی ناپدید می‌شود.",
   "entry.pinning_not_enabled": "این نوع محتوا سنجاق‌کردن را ارائه نمی‌کند.",
@@ -76,6 +78,8 @@ export const faContent: Readonly<Record<string, string>> = {
   "content.field_option_value_duplicate":
     "دو گزینه مقدار «{value}» را مشترک دارند. دومی هرگز قابل انتخاب نیست و مقدار ذخیره‌شده نمی‌تواند " +
     "بگوید کدام‌یک منظور بوده است.",
+  "content.field_checksum_invalid":
+    "رقم کنترل یکی از {algorithms} است و فقط روی فیلد متنی می‌نشیند.",
   "content.field_range_impossible":
     "کمینه ({min}) از بیشینه ({max}) بزرگ‌تر است، پس هیچ مقداری نمی‌تواند این فیلد را برآورده کند.",
   "content.field_length_range_impossible":

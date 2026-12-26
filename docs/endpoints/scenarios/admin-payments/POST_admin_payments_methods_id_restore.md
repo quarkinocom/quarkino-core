@@ -14,7 +14,7 @@ perf:
 
 # POST /admin/payments/methods/{id}/restore — scenarios
 
-- **Auth:** admin · **Permission:** `payments.create`
+- **Auth:** admin · **Permission:** `payment_methods.create`
 - **Depends on:** `DELETE /admin/payments/methods/{id}`
 - **Test:** `test/endpoint/admin/payments.test.ts`
 

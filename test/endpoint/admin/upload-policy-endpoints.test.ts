@@ -322,9 +322,10 @@ describe("POST /admin/upload-policies/{id}/regenerate — rebuilding what the po
   });
 
   it("S2 202 — 🔴 a second click is the SAME job, not a second pass", async () => {
-    // BullMQ de-duplicates on the job id, and the handler builds it from the
-    // policy. Asserting the id rather than the call count, because two calls
-    // carrying one id is exactly the behaviour and a count cannot see it.
+    // The queue de-duplicates on an id the handler builds from the policy.
+    // Asserting the id rather than the call count, because two calls carrying
+    // one id is exactly the behaviour and a count cannot see it. What the queue
+    // does with it: `queue-job-ids-real-queue.test.ts`, against a real one.
     const { actor, row } = await policy();
     const fire = () =>
       app.inject({
@@ -337,7 +338,7 @@ describe("POST /admin/upload-policies/{id}/regenerate — rebuilding what the po
     expect((await fire()).statusCode).toBe(202);
     const ids = (
       mediaRegenerationQueue.add as unknown as { mock: { calls: unknown[][] } }
-    ).mock.calls.map((call) => (call[2] as { jobId?: string } | undefined)?.jobId);
+    ).mock.calls.map((call) => (call[2] as { deduplication?: { id: string } })?.deduplication?.id);
     expect(ids).toEqual([`regenerate-${row.id}`, `regenerate-${row.id}`]);
   });
 

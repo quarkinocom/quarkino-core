@@ -99,6 +99,10 @@ export const createIpBlockBodySchema = {
     reason: { type: "string", minLength: 1, maxLength: 500 },
     expiresAt: { type: "string", format: "date-time" },
     note: { type: ["string", "null"], maxLength: 1000 },
+    confirm: {
+      type: "boolean",
+      description: "Send true to repeat a block that was answered 409 `ip_block.must_confirm`.",
+    },
   },
   additionalProperties: false,
 } as const;

@@ -32,9 +32,10 @@ reaches one row. Two relations decide that, and they point in opposite direction
   `Order.couponCode` being plain columns, that means deleting a coupon cannot change what anyone was
   charged. S10 in the `PATCH` document asserts the same property from the other side.
 
-What a delete does **not** do is release anything: `timesUsed` is a display counter, the caps derive
-their counts from paid orders carrying the code, and those orders still carry it. So a deleted code's
-history is intact and a re-created code of the same name inherits it.
+🔴 The redemptions of the code **do** go with it: `CouponRedemption.coupon` is `Cascade`, and the limits
+count that ledger. So the uses of a deleted code leave its own limits and those of its promotion, and a
+code of the same name made afterwards starts from none. An order keeps what it was charged and the code
+it names. Switch a code off (`isActive: false`) to keep its uses counted.
 
 ## Not idempotent, and that is the right way round here
 

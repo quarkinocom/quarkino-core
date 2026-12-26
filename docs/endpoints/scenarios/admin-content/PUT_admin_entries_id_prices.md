@@ -8,12 +8,12 @@ dependsOn:
   - GET /admin/entries/{id}/prices
 settings: []
 i18n: error messages only
-notes: "Idempotent per (entry, currency, price list) — a save button, not a create. The authored row is returned verbatim by the public catalog. #868 closed: both references on the body are resolved before the transaction, and a list in another currency is a 422."
+notes: "Idempotent per (entry, currency, price list, unit) — a save button, not a create. The authored row is returned verbatim by the public catalog. #868 closed: both references on the body are resolved before the transaction, and a list in another currency is a 422."
 ---
 
 # PUT /admin/entries/{id}/prices — scenarios
 
-- **Auth:** admin · **Permission:** `content_types.edit`
+- **Auth:** admin · **Permission:** `content.*.edit`
 - **Depends on:** `POST /admin/entries/`, `GET /admin/entries/{id}/prices`
 - **Test:** `test/endpoint/admin/entry-prices-specs-terms-translations.test.ts`
 - **Named references (#932):** `test/endpoint/admin/named-reference-refusals.test.ts` — the 422-with-its-field rows, beside the 404 control
@@ -89,7 +89,7 @@ rule stated in two places.
 | S2   | A second currency on the same entry                                                          | 200; two rows, neither replacing the other                                                       | `happy`                |
 | S3   | The same currency saved twice with different amounts                                         | 200 twice, **one** row, the later amount; an audit row per write                                 | `round-trip`           |
 | S4   | `compareAtMinor` below `amountMinor`                                                         | 422 `VALIDATION_FAILED` naming `compareAtMinor`; nothing persisted                               | `validation`           |
-| S5   | A negative amount, then a fractional one                                                     | 422 each, field named, nothing persisted                                                         | `validation`           |
+| S5   | A negative amount, then a fractional one                                                     | 422 `VALIDATION_FAILED`, then 400 `REQUEST_VALIDATION`; nothing persisted                        | `validation`           |
 | S6   | `validTo` at or before `validFrom`                                                           | 422 naming `validTo`                                                                             | `validation`           |
 | S7   | Body with no `currencyCode`                                                                  | 400 `REQUEST_VALIDATION` with `details.fields`                                                   | `validation`           |
 | S8   | An unknown currency, then an inactive one                                                    | 422 naming `currencyCode` both (#859; was 404)                                                   | `validation`           |

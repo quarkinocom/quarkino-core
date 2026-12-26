@@ -17,6 +17,10 @@ export const enGlossary: Readonly<Record<string, string>> = {
   // --- bulk translation (T61.6) --------------------------------------------
   "translation_bulk.too_many":
     "A bulk translation may select at most {max} entries. Split the selection.",
+  "translation_bulk.already_running":
+    "These entries are being translated already. Wait for that run to end.",
+  "translation_bulk.published_needs_publish":
+    "No page here can be translated by you: a version is on the site, and rewriting it takes it off until it is reviewed. Ask somebody who may publish.",
   "translation_bulk.nothing_to_do":
     "Every selected entry is already translated into the requested locales. Nothing would be bought.",
   "translation_bulk.providers_unavailable":

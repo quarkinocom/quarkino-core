@@ -250,6 +250,12 @@ describe("GET /admin/submissions/{id}/files/{assetId} — F-222: the operator op
         404,
         "NOT_FOUND",
       );
+      // And the lead says why, before the click (#349).
+      const read = await get(`/admin/submissions/${lead.id}`, operator.cookie);
+      expect(read.json().submission.values[0].file).toMatchObject({
+        assetId: asset.id,
+        scan: { status: scanStatus, scannedAt: null, detail: null },
+      });
     }
   });
 });

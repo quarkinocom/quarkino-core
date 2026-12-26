@@ -120,6 +120,7 @@ function present(
     dayOfWeek: schedule.dayOfWeek,
     dayOfMonth: schedule.dayOfMonth,
     format: schedule.format,
+    anomalyRule: schedule.anomalyRule as unknown as AnomalyRule | null,
     isEnabled: schedule.isEnabled,
     disabledAt: schedule.disabledAt?.toISOString() ?? null,
     disabledReason: schedule.disabledReason,
@@ -189,7 +190,9 @@ export async function putReportSchedule(
 ) {
   const schedule = await updateReportSchedule(
     request.params.id,
-    inputFrom(request.body),
+    // Left out is not null here: a client that does not know the rule must not
+    // take it away by saving a new name (#349).
+    { ...inputFrom(request.body), anomalyRule: request.body.anomalyRule },
     actorFrom(request),
   );
   return reply.code(200).send({ schedule: await presentOne(schedule) });

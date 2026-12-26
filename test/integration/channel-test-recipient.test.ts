@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { prisma, resetDatabase } from "../helpers/db.js";
 import { setFeature } from "../helpers/features.js";
 import { testChannelForAdmin } from "../../src/services/notifications/channel-admin.service.js";
+import { testEventForAdmin } from "../../src/services/notifications/event-admin.service.js";
 import { findProvider } from "../../src/services/notifications/providers/registry.js";
 import { encryptSecret } from "../../src/lib/crypto/secret-box.js";
 import { composeFirstParty } from "../helpers/composition.js";
@@ -135,5 +136,60 @@ describe("a channel's test goes where its kind is addressed", () => {
       Object.defineProperty(provider, "renderContract", { value: original, configurable: true });
     }
     expect(smsSend).not.toHaveBeenCalled();
+  });
+});
+
+describe("an event's test goes where its route's kind is addressed (#259)", () => {
+  const KEY = "account.welcome";
+  /** The event routed by this one kind, to this channel. */
+  async function routed(channelKind: string, channelId: string) {
+    await prisma.notificationEvent.create({
+      data: {
+        key: KEY,
+        label: "Welcome",
+        channels: { create: { channelKind, audience: "USER", isEnabled: true, channelId } },
+        templates: {
+          create: {
+            channelKind,
+            audience: "USER",
+            locale: "en",
+            subject: "Welcome",
+            body: "Hello {{firstName}}",
+          },
+        },
+      },
+    });
+  }
+
+  it("🔴 a text goes to the operator's verified phone, and none is refused as the channel's test is", async () => {
+    await routed("sms", (await sms()).id);
+    // No email on the account: a text needs none.
+    const op = await operator({
+      email: null,
+      phone: "+393401234567",
+      phoneVerifiedAt: new Date(),
+    });
+    expect(await testEventForAdmin(KEY, { id: op.id, email: null })).toEqual({
+      ok: true,
+      blockedBy: null,
+    });
+    expect(smsSend.mock.calls[0]![1]).toMatchObject({ to: "+393401234567" });
+
+    const without = await operator();
+    await expect(
+      testEventForAdmin(KEY, { id: without.id, email: without.email }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      messageKey: "notification.test_send_phone_unverified",
+    });
+  });
+
+  it("🔴 an inbox message goes to the account", async () => {
+    await routed("inbox", (await inbox()).id);
+    const op = await operator();
+    expect(await testEventForAdmin(KEY, { id: op.id, email: op.email })).toMatchObject({
+      ok: true,
+    });
+    expect(inboxSend.mock.calls[0]![1]).toMatchObject({ to: op.id });
   });
 });

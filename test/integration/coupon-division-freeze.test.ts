@@ -213,6 +213,34 @@ describe("a destination promotion, frozen (M54 T54.7)", () => {
     expect(await prisma.division.findUnique({ where: { id: tehran.id } })).not.toBeNull();
   });
 
+  it("🔴 #349 — published again without the place, the promotion lets it go; until then it is named", async () => {
+    const { tehran, isfahan, city } = await tree();
+    const { rulebook } = await campaign([tehran.id]);
+    await deleteDivisionForAdmin(city.id);
+    await expect(deleteDivisionForAdmin(tehran.id)).rejects.toMatchObject({
+      messageKey: "geo.named_by_promotion",
+      messageParams: { promotions: rulebook.name },
+      details: { promotions: [{ id: rulebook.id, name: rulebook.name }] },
+    });
+
+    // The older version still names it, and nothing can change that.
+    await updateRulebookDraftForAdmin(
+      rulebook.id,
+      {
+        draftRules: [
+          { type: "SHIP_TO_DIVISION", config: { divisionIds: [isfahan.id] } },
+          { type: "PERCENTAGE", config: { percent: 10 } },
+        ],
+      },
+      ORG,
+    );
+    await publishRulebookForAdmin(rulebook.id, ORG, null);
+    await expect(deleteDivisionForAdmin(tehran.id)).resolves.toBeUndefined();
+    await expect(deleteDivisionForAdmin(isfahan.id)).rejects.toMatchObject({
+      messageKey: "geo.named_by_promotion",
+    });
+  });
+
   it("AC5 — a place NO published promotion names deletes normally", async () => {
     const { tehran, isfahan, city } = await tree();
     await campaign([tehran.id]);

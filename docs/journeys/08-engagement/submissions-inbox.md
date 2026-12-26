@@ -74,7 +74,9 @@ and without the earlier states [src/services/admin/bulk.service.ts:154].
 **A file the person attached.** `GET /admin/submissions/{id}/files/{assetId}` downloads it as an
 attachment, private upload policy or not. Each request checks the session, `submissions.view`, the
 submission's organisation, that the file is one of this submission's answers and that the scan has
-cleared it; anything else is 404 `form.submission_file_not_found`. Each download is in the audit log
+cleared it; anything else is 404 `form.submission_file_not_found`. The lead says beforehand what the scan
+found (`file.scan.status`, #349): offer the download for `CLEAN` and `SKIPPED`, and say "being checked", "a
+virus was found" or "the check failed" for the rest. Each download is in the audit log
 as `form_submission.file_downloaded` with the asset id.
 
 ### J2. Answer the person

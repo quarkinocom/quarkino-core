@@ -13,7 +13,7 @@ notes: "The editor's fill view: the RESOLVED form (term's first, then the type d
 
 # GET /admin/entries/{id}/specs — scenarios
 
-- **Auth:** admin · **Permission:** `content_types.edit`
+- **Auth:** admin · **Permission:** `content.*.view`
 - **Depends on:** `POST /admin/entries/`, `PUT /admin/entries/{id}/terms`
 - **Test:** `test/endpoint/admin/entry-prices-specs-terms-translations.test.ts`
 - **Tenancy (#866):** `test/endpoint/admin/entry-subresource-tenancy.test.ts` — the 🔒 rows below
@@ -34,12 +34,9 @@ what the editor greys out. The write path never consults them — see **#869** �
 the PUT's disagree about how much they mean. That disagreement is the defect, and it is written down
 in both places rather than smoothed over in either.
 
-## A read behind a write permission
+## A read behind the read permission
 
-This is `content_types.edit`, not `.view`, which is the same shape recorded on **#865** for the
-field deactivate endpoint. Nothing is reachable today that the coarse `content:manage` capability
-does not already grant, so it changes no outcome and is not filed again; it is noted because the
-moment fine-grained grants become reachable, a read-only operator loses the spec sheet.
+`content.*.view`. It was `content_types.edit`, so a role that only reads could not open the spec sheet.
 
 ## Not applicable
 

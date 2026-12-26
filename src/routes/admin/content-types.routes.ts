@@ -3,6 +3,7 @@ import { TYPES_ARE_THE_INSTANCES } from "../../services/content/content-type-adm
 import type { FastifyInstance } from "fastify";
 import {
   deleteTypeField,
+  patchTypeField,
   getContentTypeById,
   getContentTypes,
   patchContentType,
@@ -12,6 +13,7 @@ import {
 } from "../../controllers/content/content-admin.controller.js";
 import {
   attachFieldBodySchema,
+  updateAttachedFieldBodySchema,
   contentTypeListResponseSchema,
   listContentTypesQuerySchema,
   contentTypeResponseSchema,
@@ -26,6 +28,7 @@ import { errorRef } from "../../models/common.schemas.js";
 import type { ContentTypeKind } from "../../generated/prisma/enums.js";
 import type {
   AttachFieldBody,
+  UpdateAttachedFieldBody,
   CreateContentTypeBody,
   ReorderFieldsBody,
   UpdateContentTypeBody,
@@ -191,6 +194,37 @@ export default function adminContentTypeRoutes(fastify: FastifyInstance) {
       },
     },
     patchTypeFieldOrder,
+  );
+
+  fastify.patch<{ Params: { id: string; fieldId: string }; Body: UpdateAttachedFieldBody }>(
+    "/:id/fields/:fieldId",
+    {
+      onRequest: can_edit,
+      schema: {
+        tags: ["admin-content"],
+        summary: "Change a field where it is attached",
+        operationId: "updateContentTypeField",
+        description:
+          "Whether it is required, its label here, its group, its condition and its two " +
+          "permissions, without detaching it, so also when another field's condition, a " +
+          "computation or a relation names it. What is left out stays as it is and `null` clears. " +
+          "Entries already saved are not judged again: one that lacks a field made required is " +
+          "refused at its next save. The computation and the position are not changed here " +
+          "(`reorder` places the fields). A field that is not attached is a 404.",
+        security: [{ cookieAuth: [] }],
+        params: typeFieldParamsSchema,
+        body: updateAttachedFieldBodySchema,
+        response: {
+          200: contentTypeResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          422: errorRef,
+        },
+      },
+    },
+    patchTypeField,
   );
 
   fastify.delete<{ Params: { id: string; fieldId: string } }>(

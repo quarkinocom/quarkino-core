@@ -208,6 +208,14 @@ export const listUsersQuerySchema = {
     q: { type: "string" },
     role: { type: "string", enum: ["CUSTOMER", "ADMIN"] },
     status: { type: "string", enum: ["ACTIVE", "DISABLED"] },
+    group: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description:
+        "A customer group's id: the accounts put in it. The default group has no rows of its " +
+        "own, so whoever falls into it by belonging to none is not listed.",
+    },
     page: { type: "integer", minimum: 1, default: 1 },
     pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
   },

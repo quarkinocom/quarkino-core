@@ -95,6 +95,33 @@ describe("admin security observability (T30.64)", () => {
       expect(res.body).not.toContain("203.0.113.7");
     });
 
+    it("🔴 #349 409 — one's own address and a very wide range are asked about once more", async () => {
+      const cookie = await superAdmin();
+      const common = { reason: "test", expiresAt: soon() };
+      // `inject` speaks from 127.0.0.1.
+      for (const [target, reasons] of [
+        [{ address: "127.0.0.1" }, ["own_address"]],
+        [{ address: "::ffff:127.0.0.1" }, ["own_address"]],
+        [{ cidr: "127.0.0.0/24" }, ["own_address"]],
+        [{ cidr: "0.0.0.0/0" }, ["own_address", "very_wide"]],
+        [{ cidr: "203.0.0.0/15" }, ["very_wide"]],
+        [{ cidr: "2001:db8::/31" }, ["very_wide"]],
+      ] as const) {
+        const res = await block(cookie, { ...common, ...target });
+        expect(res.statusCode, JSON.stringify(target)).toBe(409);
+        expect(res.json().error).toMatchObject({
+          key: "ip_block.must_confirm",
+          details: { reasons },
+        });
+      }
+      expect(await prisma.ipBlock.count()).toBe(0);
+
+      expect((await block(cookie, { ...common, cidr: "203.0.0.0/16" })).statusCode).toBe(201);
+      expect((await block(cookie, { ...common, cidr: "2001:db8::/32" })).statusCode).toBe(201);
+      const wide = await block(cookie, { ...common, cidr: "203.0.0.0/15", confirm: true });
+      expect(wide.statusCode, wide.body).toBe(201);
+    });
+
     it("S2 201 — a CIDR is stored in the CLEAR, and that is the deliberate asymmetry", async () => {
       // `ip-address.ts` states it: a hash cannot be range-matched, so hashing a
       // CIDR would make range blocks impossible, and a range identifies a
@@ -152,21 +179,15 @@ describe("admin security observability (T30.64)", () => {
       await expectRowCount("ipBlock", {}, 0);
     });
 
-    it("S6 201 — an explicit `/0` IS accepted, and that is the parser's stated line", async () => {
-      // Measured, and worth recording because the parser guards the neighbouring
-      // case so carefully. Its comment calls an EMPTY prefix "the most dangerous
-      // typo this parser can meet" and refuses it — a trailing slash somebody
-      // typed by accident. An explicit `0.0.0.0/0` is a different thing: it is
-      // unambiguous, it still requires `security.edit`, and an expiry is
-      // mandatory, so it is a time-bounded emergency lever rather than a typo.
-      //
-      // Not filed. Recorded here so that if it is ever meant to be refused, the
-      // decision is made rather than discovered.
+    it("S6 201 — an explicit `/0` is accepted once it is confirmed (#349)", async () => {
+      // An empty prefix is refused as a typo. A written `/0` still asks for
+      // `security.edit` and an expiry, so it is a time-bounded emergency lever.
       const cookie = await superAdmin();
       const res = await block(cookie, {
         cidr: "0.0.0.0/0",
         reason: "emergency",
         expiresAt: soon(),
+        confirm: true,
       });
       expect(res.statusCode).toBe(201);
       await expectPersisted("ipBlock", { cidr: "0.0.0.0/0" }, {});

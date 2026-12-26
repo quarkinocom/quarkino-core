@@ -851,15 +851,12 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "context that does not exist would mean choosing one arbitrarily inside a sweep — and " +
     "choosing wrong would make a legitimate nightly delivery silently stop rather than deliver " +
     "somewhere it should not.",
-  "export-destination.repository.ts → countSchedulesForDestination":
-    "counts how many schedules would be orphaned by deleting ONE destination, so the refusal " +
-    "can name a number. The destination was resolved through an organisation-narrowed read one " +
-    "line above; narrowing the count as well would report zero for a schedule filed elsewhere " +
-    "and let the delete proceed into a foreign-key violation — a guard that reports it is safe " +
-    "to remove something that is still in use. Same shape as the delete-guards over " +
-    "instance-wide objects below: a guard over a shared object has to see everything the " +
-    "object is shared with. It returns an integer.",
 
+  "export-schedule.repository.ts → listSchedulesOfDestination":
+    "every schedule that holds ONE destination, which was resolved inside the acting organisation " +
+    "one line above, for the refusal to delete it (#349). `schedulesHolding` names only those the " +
+    "caller may open and counts the rest; narrowed here, a schedule filed elsewhere would be " +
+    "missed and the delete would meet the foreign key.",
   "export-schedule.repository.ts → findExportScheduleById":
     "reads ONE schedule by primary key so the caller can compare its organisation against the " +
     "acting one and answer 404 — the comparison is `requireOwnExportSchedule`, and it has to " +
@@ -1924,6 +1921,12 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
  * evidence that they were checked.
  */
 const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
+  // `requireOwnExportSchedule`, which compares the row's organisation, and the worker's record of a
+  // run it made itself.
+  "export-schedule.repository.ts → findExportScheduleById": [
+    "src/services/export/schedule-access.ts",
+    "src/services/export/schedule.service.ts",
+  ],
   // The panel's save, which reached the product through its scoped read, and the price import,
   // which matched the row inside its organisation's rows: each names a product it already holds.
   "entry-price.repository.ts → statePriceChanged": [

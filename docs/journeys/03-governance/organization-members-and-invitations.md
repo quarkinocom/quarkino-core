@@ -58,8 +58,8 @@ flowchart TD
    declared and effective status, end date, `expired`.
 2. Who has been asked → `GET /admin/organizations/{id}/invitations` → `PENDING`, `ACCEPTED`, `REVOKED`, `EXPIRED` each worked out
    from dates.
-3. _Invite_: an address, perhaps a role (the list of roles is [roles](roles.md), which needs `users:manage`: an organisation
-   administrator without it cannot read the list they must choose from).
+3. _Invite_: an address, perhaps a role → `GET /admin/organizations/{id}/assignable-roles` with the same `X-Organization` →
+   the roles this person may give here, and no other (#349); [roles](roles.md) needs `users:manage`, which they may not hold.
 4. Press → `POST /admin/organizations/{id}/invitations` `{ email, roleId? }` → 201 `{ invitation }`, without the token.
 
 **Result.** A letter `organization.invitation_sent` goes to that address with the link and the date it dies.
@@ -268,8 +268,10 @@ check, which is not under a lock (checked by reading).
 12. The letter about a role gives its key, not its name, and is not in the recipient's language for that word (checked).
 13. Nobody can leave an organisation, or decline an invitation, by themselves (checked).
 
-Open questions: should an organisation administrator be able to read the roles they may give? Should an expired invitation be renewed in
-place?
+14. **Fixed (#349):** an organisation administrator reads the roles they may give (`GET /admin/organizations/{id}/assignable-roles`,
+    `listAssignableRoles`, `src/services/organization/membership-admin.service.ts`).
+
+Open question: should an expired invitation be renewed in place?
 
 ## Operations told here
 
@@ -277,6 +279,7 @@ place?
 | ------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/organizations/{id}/members`                       | J1      | [scenario](../../endpoints/scenarios/admin-memberships/GET_admin_organizations_id_members.md)                     |
 | `GET /admin/organizations/{id}/invitations`                   | J1      | [scenario](../../endpoints/scenarios/admin-memberships/GET_admin_organizations_id_invitations.md)                 |
+| `GET /admin/organizations/{id}/assignable-roles`              | J1, J4  | [scenario](../../endpoints/scenarios/admin-memberships/GET_admin_organizations_id_assignable_roles.md)            |
 | `POST /admin/organizations/{id}/invitations`                  | J1      | [scenario](../../endpoints/scenarios/admin-memberships/POST_admin_organizations_id_invitations.md)                |
 | `DELETE /admin/organizations/{id}/invitations/{invitationId}` | J2      | [scenario](../../endpoints/scenarios/admin-memberships/DELETE_admin_organizations_id_invitations_invitationId.md) |
 | `POST /me/organizations/invitations/{token}/accept`           | J3      | [scenario](../../endpoints/scenarios/admin-memberships/POST_me_organizations_invitations_token_accept.md)         |

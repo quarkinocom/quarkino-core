@@ -19,9 +19,8 @@ import {
   type ScheduleWithDestination,
 } from "../../repositories/export/export-schedule.repository.js";
 import { findTransferJobById } from "../../repositories/transfer/transfer-job.repository.js";
-import { BadRequestError, ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { BadRequestError, ConflictError } from "../../utils/app-error.js";
 import { noticeTo, permissionsInOrganization } from "../organization/organization-grants.js";
-import { orgScopeFor } from "../authz/scope.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { notify } from "../notifications/notify.js";
 import { resolvedReportPeriodOptions } from "../settings/report-settings.js";
@@ -38,9 +37,16 @@ import {
 import { requestExport, requireExporter, runExport } from "./export.service.js";
 import { resolveExportFilters } from "./filters.js";
 import { getExporter, mayExportPersonal } from "./registry.js";
+import {
+  requireOwnExportSchedule,
+  requireOwnExportScheduleToWrite,
+  scheduleOrgScope,
+  type ScheduleActor,
+} from "./schedule-access.js";
 import { resolvePresetColumns } from "./presets.js";
 import type { ExportFormat } from "./types.js";
 import type { ExportActor } from "./gate.js";
+import type { ExporterDefinition } from "./types.js";
 import type {
   ExportScheduleCadence,
   Prisma,
@@ -102,13 +108,6 @@ export const EXPORT_RUN_HISTORY_LIMIT = 50;
 const FAILURE_ALERT_AFTER = 3;
 
 export const SCHEDULED_EXPORTS_FEATURE = "scheduled_exports";
-
-export interface ScheduleActor {
-  id: string;
-  organizationId: string;
-  grants: readonly string[];
-  roleIds: readonly string[];
-}
 
 export interface ExportScheduleInput {
   name: string;
@@ -289,55 +288,6 @@ export async function createSchedule(
   });
 }
 
-/**
- * How far this actor's reach goes across organisations, for the list AND the
- * open — one rule, so a schedule the list shows is one the open answers (F-566).
- */
-function scheduleOrgScope(actor: ScheduleActor) {
-  return orgScopeFor(actor.grants, "export_destinations.list");
-}
-
-/** One schedule this actor may see, or a 404 — never a 403. */
-export async function requireOwnExportSchedule(
-  id: string,
-  actor: ScheduleActor,
-): Promise<ScheduleWithDestination> {
-  const schedule = await findExportScheduleById(id);
-  if (
-    !schedule ||
-    (schedule.organizationId !== actor.organizationId && scheduleOrgScope(actor) !== "all_orgs")
-  ) {
-    throw new NotFoundError({ messageKey: "transfer.schedule.not_found" });
-  }
-  // A schedule for an exporter this caller may not run is one they may not read
-  // either: its filters and its column set describe a file they have no access
-  // to. The same 404, so the surface does not confirm what the catalogue
-  // withheld.
-  const definition = requireExporter(schedule.exporterKey);
-  try {
-    assertMayExport(definition, actorOf(actor));
-  } catch {
-    throw new NotFoundError({ messageKey: "transfer.schedule.not_found" });
-  }
-  return schedule;
-}
-
-/**
- * The same open, for a write: the reach of a LIST grant is for reading, so
- * switching a schedule on or off and deleting it stay inside the actor's own
- * organisation.
- */
-async function requireOwnExportScheduleToWrite(
-  id: string,
-  actor: ScheduleActor,
-): Promise<ScheduleWithDestination> {
-  const schedule = await requireOwnExportSchedule(id, actor);
-  if (schedule.organizationId !== actor.organizationId) {
-    throw new NotFoundError({ messageKey: "transfer.schedule.not_found" });
-  }
-  return schedule;
-}
-
 export async function listSchedulesFor(actor: ScheduleActor): Promise<ScheduleWithDestination[]> {
   const rows = await listExportSchedules(scheduleOrgScope(actor), actor.organizationId);
   return rows.filter((row) => {
@@ -355,6 +305,50 @@ export async function listSchedulesFor(actor: ScheduleActor): Promise<ScheduleWi
   });
 }
 
+/** A schedule's creator, with what they hold NOW in its organisation. */
+async function creatorOf(schedule: ScheduleWithDestination): Promise<ScheduleActor> {
+  return {
+    id: schedule.createdById,
+    organizationId: schedule.organizationId,
+    grants: await permissionsInOrganization(schedule.createdById, schedule.organizationId),
+    roleIds: [],
+  };
+}
+
+/** What its creator no longer holds of what the schedule needs, or null when it may run. */
+async function creatorLost(
+  schedule: ScheduleWithDestination,
+  definition: ExporterDefinition,
+  creator?: ScheduleActor,
+): Promise<{ permission: string; reason: string } | null> {
+  const who = creator ?? (await creatorOf(schedule));
+  const without = (permission: string) => ({
+    permission,
+    reason: `its creator no longer holds ${permission}`,
+  });
+  try {
+    assertMayExport(definition, actorOf(who));
+  } catch {
+    return without(definition.permission);
+  }
+  try {
+    resolveExportScope(definition, actorOf(who));
+  } catch {
+    // The rows are the ones they could list: with that right gone, every firing would fail.
+    return without(definition.scope.listPermission);
+  }
+  if (schedule.includesPersonal && !mayExportPersonal(who.grants, definition)) {
+    // NOT narrowed to the impersonal subset. An operator who believes the
+    // nightly file carries addresses and it silently does not will act on
+    // incomplete data, and nothing in the file says a column is missing.
+    return {
+      permission: definition.personalColumnPermission ?? definition.permission,
+      reason: "its creator no longer holds the personal-column capability",
+    };
+  }
+  return null;
+}
+
 export async function setScheduleEnabled(
   id: string,
   enabled: boolean,
@@ -362,7 +356,18 @@ export async function setScheduleEnabled(
   now: Date = new Date(),
 ): Promise<ScheduleWithDestination> {
   const schedule = await requireOwnExportScheduleToWrite(id, actor);
-  if (enabled) await assertScheduledExportsOn();
+  if (enabled) {
+    await assertScheduledExportsOn();
+    // Asked now, as the firing asks: on, and off again at its first moment, is
+    // an answer nobody would read as "it will not run" (#349).
+    const lost = await creatorLost(schedule, requireExporter(schedule.exporterKey));
+    if (lost) {
+      throw new ConflictError({
+        messageKey: "transfer.schedule.creator_lacks_right",
+        params: { permission: lost.permission },
+      });
+    }
+  }
   const period = await resolvedReportPeriodOptions();
   return updateExportSchedule(id, {
     isEnabled: enabled,
@@ -527,35 +532,11 @@ export async function fireExportSchedule(
 
   // AC2 / AC3 — the creator's authority in the schedule's organisation, re-resolved. Both refusals DISABLE
   // rather than narrow, and both say why on the row.
-  const grants = await permissionsInOrganization(schedule.createdById, schedule.organizationId);
-  const creator: ScheduleActor = {
-    id: schedule.createdById,
-    organizationId: schedule.organizationId,
-    grants,
-    roleIds: [],
-  };
-  try {
-    assertMayExport(definition, actorOf(creator));
-  } catch {
-    const reason = `its creator no longer holds ${definition.permission}`;
-    await disable(schedule, reason, now, definition.permission);
-    return finish(runId, now, { status: "SKIPPED", reason });
-  }
-  try {
-    resolveExportScope(definition, actorOf(creator));
-  } catch {
-    // The rows are the ones they could list: with that right gone, every firing would fail.
-    const reason = `its creator no longer holds ${definition.scope.listPermission}`;
-    await disable(schedule, reason, now, definition.permission);
-    return finish(runId, now, { status: "SKIPPED", reason });
-  }
-  if (schedule.includesPersonal && !mayExportPersonal(grants, definition)) {
-    // NOT narrowed to the impersonal subset. An operator who believes the
-    // nightly file carries addresses and it silently does not will act on
-    // incomplete data, and nothing in the file says a column is missing.
-    const reason = "its creator no longer holds the personal-column capability";
-    await disable(schedule, reason, now, definition.permission);
-    return finish(runId, now, { status: "SKIPPED", reason });
+  const creator = await creatorOf(schedule);
+  const lost = await creatorLost(schedule, definition, creator);
+  if (lost) {
+    await disable(schedule, lost.reason, now, definition.permission);
+    return finish(runId, now, { status: "SKIPPED", reason: lost.reason });
   }
 
   try {

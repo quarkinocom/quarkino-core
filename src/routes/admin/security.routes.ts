@@ -106,7 +106,9 @@ export default function adminSecurityRoutes(fastify: FastifyInstance) {
         description:
           "An expiry is REQUIRED — there is no permanent block, and the column is not nullable, " +
           "so one cannot be written even out of band. A permanent block is a support ticket " +
-          "that arrives months later with no context.",
+          "that arrives months later with no context. A block that holds the caller's own address " +
+          "(`own_address`), or a range wider than /16 of IPv4 or /32 of IPv6 (`very_wide`), is 409 " +
+          "`ip_block.must_confirm` with `details.reasons`, and made when repeated with `confirm: true`.",
         security: [{ cookieAuth: [] }],
         body: createIpBlockBodySchema,
         response: {
@@ -114,6 +116,7 @@ export default function adminSecurityRoutes(fastify: FastifyInstance) {
           400: errorRef,
           401: errorRef,
           403: errorRef,
+          409: errorRef,
           422: errorRef,
         },
       },

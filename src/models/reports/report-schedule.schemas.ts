@@ -169,7 +169,15 @@ export const updateReportScheduleBodySchema = {
   type: "object",
   additionalProperties: false,
   required: ["name", "reportKey", "cadence", "recipientIds"],
-  properties: scheduleBodyProperties,
+  properties: {
+    ...scheduleBodyProperties,
+    anomalyRule: {
+      ...anomalyRuleSchema,
+      description:
+        "The alert. Left out, the stored one stays; null removes it. Every other field is " +
+        "written whole, and a field left out takes its default.",
+    },
+  },
 } as const;
 
 export const toggleReportScheduleBodySchema = {

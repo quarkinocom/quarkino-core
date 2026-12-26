@@ -281,6 +281,9 @@ describe("POST /admin/chat-bots/updates/{id}/retry and /settle — F-545", () =>
     expect(expectError(await act("retry", row.id), 409).key).toBe("chat_bots.update.not_retryable");
     const listed = (await list("?status=KEPT")).json() as { updates: unknown[] };
     expect(listed.updates).toHaveLength(0);
+    // #349: and it is found among those closed, as an unhandled one is among its own.
+    expect(idsOf(await list("?status=SETTLED"))).toEqual([row.id]);
+    expect(idsOf(await list("?status=UNHANDLED"))).toEqual([]);
   });
 
   it("only a failed or kept update: a handled one is 409, a stranger's id 404, and the permission is held", async () => {

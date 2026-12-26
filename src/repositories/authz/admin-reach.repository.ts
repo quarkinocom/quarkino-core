@@ -61,6 +61,40 @@ export function findOperatorsOfOrganization(organizationId: string, now: Date = 
   });
 }
 
+/**
+ * The active operators who hold any role at the root or in this organisation, by
+ * name: who might work a row of it. What each may do there is the caller's
+ * question.
+ */
+export async function findOperatorCandidates(
+  organizationId: string,
+  now: Date = new Date(),
+): Promise<string[]> {
+  const rows = await prisma.user.findMany({
+    where: {
+      role: "ADMIN",
+      status: "ACTIVE",
+      deletedAt: null,
+      OR: [
+        { roleAssignments: { some: liveGrantFilter(now) } },
+        {
+          memberships: {
+            some: {
+              organizationId,
+              status: "ACTIVE",
+              ...liveGrantFilter(now),
+              role: { capabilities: { some: {} } },
+            },
+          },
+        },
+      ],
+    },
+    select: { id: true },
+    orderBy: [{ firstName: "asc" }, { lastName: "asc" }, { id: "asc" }],
+  });
+  return rows.map((row) => row.id);
+}
+
 /** The customers whose membership of this organisation would reach the back office. */
 export async function findMembersWithoutTheDoor(
   organizationId: string,

@@ -278,12 +278,6 @@ const BY_EXEMPTION: Record<string, Row> = {
     reason:
       "found by a 256-bit digest and then bound to the requester in `resolveDownload`; a forwarded link is useless to anybody else.",
   },
-  "export-destination.repository.ts → countSchedulesForDestination": {
-    control: "access-check",
-    via: "findDestination",
-    reason:
-      "counts schedules pointing at ONE destination, which `findDestination` resolved inside the acting organisation first; it returns an integer.",
-  },
   "form-submission.repository.ts → countSubmissionsForForm": {
     control: "access-check",
     via: "findFormByIdForOrg",

@@ -208,6 +208,37 @@ export const memberListResponseSchema = {
   required: ["members", "total", "page", "pageSize"],
 } as const;
 
+export const assignableRoleListQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: { ...paginationQueryProperties },
+} as const;
+
+export const assignableRoleListResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    roles: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "key", "name", "description", "level", "isSystem"],
+        properties: {
+          id: { type: "string" },
+          key: { type: "string" },
+          name: { type: "string" },
+          description: { type: ["string", "null"] },
+          level: { type: "integer" },
+          isSystem: { type: "boolean" },
+        },
+      },
+    },
+    ...paginationMetaProperties,
+  },
+  required: ["roles", "total", "page", "pageSize"],
+} as const;
+
 export const memberResponseSchema = {
   type: "object",
   additionalProperties: false,

@@ -960,6 +960,86 @@ describe("POST /admin/content-types/{id}/fields — the best-guarded write in th
 
 // ---------------------------------------------------------------------------
 
+describe("PATCH /admin/content-types/{id}/fields/{fieldId} — #349: edited where it is attached", () => {
+  const edit = (cookie: string, typeId: string, fieldId: string, payload: object) =>
+    app.inject({
+      method: "PATCH",
+      url: `/admin/content-types/${typeId}/fields/${fieldId}`,
+      headers: { cookie },
+      payload,
+    });
+
+  it("🔴 changes what is sent and keeps the rest, also on a field another one's condition names", async () => {
+    const { cookie } = await asAdmin(app);
+    const [typeId, [alpha]] = await typeWithFields(cookie, ["alpha"]);
+    const beta = await makeField(cookie, "beta");
+    await attach({ cookie }, typeId, {
+      fieldId: beta,
+      visibleWhen: { field: "alpha", equals: "yes" },
+      group: "seo",
+    });
+    const before = await positions(typeId);
+
+    // A detach is a 409 here, so there was no way to change it at all.
+    const res = await edit(cookie, typeId, alpha!, { required: true, labelOverride: "First" });
+    expect(res.statusCode, res.body).toBe(200);
+    const where = (fieldId: string) => ({
+      contentTypeId_fieldId: { contentTypeId: typeId, fieldId },
+    });
+    expect(await prisma.contentTypeField.findUniqueOrThrow({ where: where(alpha!) })).toMatchObject(
+      { required: true, labelOverride: "First", group: null },
+    );
+    expect(await positions(typeId)).toEqual(before);
+
+    expect((await edit(cookie, typeId, beta, { labelOverride: "Second" })).statusCode).toBe(200);
+    expect(await prisma.contentTypeField.findUniqueOrThrow({ where: where(beta) })).toMatchObject({
+      group: "seo",
+      visibleWhen: { field: "alpha", equals: "yes" },
+    });
+    expect((await edit(cookie, typeId, beta, { visibleWhen: null })).statusCode).toBe(200);
+    expect(await prisma.contentTypeField.findUniqueOrThrow({ where: where(beta) })).toMatchObject({
+      group: "seo",
+      visibleWhen: null,
+    });
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "content_type.config_update", targetId: typeId },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(audit.metadata).toMatchObject({ field: "beta", changed: ["visibleWhen"] });
+  });
+
+  it("holds a condition and a permission to what an attach holds them to", async () => {
+    const { cookie } = await asAdmin(app);
+    const [typeId, [alpha, beta]] = await typeWithFields(cookie, ["alpha", "beta"]);
+    expect(
+      (await edit(cookie, typeId, beta!, { visibleWhen: { field: "alpha", equals: 1 } }))
+        .statusCode,
+    ).toBe(200);
+    for (const [body, key] of [
+      [{ visibleWhen: { field: "beta", equals: 1 } }, "field.condition_cycle"],
+      [{ visibleWhen: { field: "nowhere", equals: 1 } }, "field.condition_unknown_field"],
+      [{ readPermission: "no_such.permission" }, "field.permission_unknown"],
+    ] as const) {
+      const res = await edit(cookie, typeId, alpha!, body);
+      expect(res.statusCode, res.body).toBe(422);
+      expect(res.body).toContain(key);
+    }
+    expect(
+      (await edit(cookie, typeId, alpha!, {})).statusCode,
+      "an empty change is no change",
+    ).toBe(400);
+  });
+
+  it("is a 404 for a field that is not attached, and needs content_types.edit from the root", async () => {
+    const { cookie } = await asAdmin(app);
+    const [typeId] = await typeWithFields(cookie, ["alpha"]);
+    const loose = await makeField(cookie, "loose");
+    expectError(await edit(cookie, typeId, loose, { required: true }), 404, "NOT_FOUND");
+    const other = await otherCapabilityAdmin();
+    expectError(await edit(other.cookie, typeId, loose, { required: true }), 403, "FORBIDDEN");
+  });
+});
+
 describe("DELETE /admin/content-types/{id}/fields/{fieldId} — one guard, about the wrong subject", () => {
   it("S1/S2 detaches a field and leaves its neighbour alone", async () => {
     const { cookie } = await asAdmin(app);

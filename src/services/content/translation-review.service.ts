@@ -83,9 +83,14 @@ export async function reviewQueue(query: {
     AND: [whereFor(query.viewer)],
     fieldOrigins: { some: { origin: "MACHINE" } },
   };
-  const [rows, total] = await Promise.all([
+  // What nobody has refused first, then the refused, each oldest first (#261): a
+  // refused page kept its place, and the next reviewer met it before any other.
+  const refusedMark = { origin: "MACHINE" as const, rejectedAt: { not: null } };
+  const waiting = { AND: [where, { fieldOrigins: { none: refusedMark } }] };
+  const refused = { AND: [where, { fieldOrigins: { some: refusedMark } }] };
+  const read = (of: typeof waiting | typeof refused, skip: number, take: number) =>
     prisma.entry.findMany({
-      where,
+      where: of,
       select: {
         id: true,
         title: true,
@@ -96,12 +101,19 @@ export async function reviewQueue(query: {
           select: { providerKey: true, rejectedAt: true, rejectionReason: true },
         },
       },
-      orderBy: { updatedAt: "asc" },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }),
+      orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
+      skip,
+      take,
+    });
+  const skip = (page - 1) * pageSize;
+  const [waitingTotal, total] = await Promise.all([
+    prisma.entry.count({ where: waiting }),
     prisma.entry.count({ where }),
   ]);
+  const rows = skip < waitingTotal ? await read(waiting, skip, pageSize) : [];
+  if (rows.length < pageSize && total > waitingTotal) {
+    rows.push(...(await read(refused, Math.max(0, skip - waitingTotal), pageSize - rows.length)));
+  }
   return {
     entries: rows.map((row) => ({
       id: row.id,

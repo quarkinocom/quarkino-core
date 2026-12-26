@@ -101,3 +101,53 @@ describe("GET /admin/report-schedules/{id} — #134: how the last run went", () 
     expect(row.lastRun).toMatchObject({ status: "SENT", errorKey: null, delivered: 1 });
   });
 });
+
+describe("PUT /admin/report-schedules/{id} — #349: an edit does not take the alert away", () => {
+  const RULE = {
+    metric: "windowNetMinor",
+    comparison: "previous_period",
+    band: { belowPercent: 20 },
+    reAlert: "once_until_recovered",
+  };
+  const base = {
+    name: "Revenue, daily",
+    reportKey: "commerce.revenue_over_time",
+    cadence: "DAILY",
+  };
+
+  async function watched() {
+    const operator = await asAdminWithCapability(app, ["orders:manage"]);
+    const send = (method: "GET" | "POST" | "PUT", url: string, payload?: object) =>
+      app.inject({
+        method,
+        url,
+        headers: { cookie: operator.cookie },
+        ...(payload ? { payload: { ...base, recipientIds: [operator.id], ...payload } } : {}),
+      });
+    const made = await send("POST", URL, { anomalyRule: RULE });
+    expect(made.statusCode, made.body).toBe(201);
+    const { id, anomalyRule } = made.json().schedule;
+    expect(anomalyRule).toEqual(RULE);
+    return { id: id as string, send };
+  }
+  const stored = async (id: string) =>
+    (await prisma.reportSchedule.findUniqueOrThrow({ where: { id } })).anomalyRule;
+
+  it("🔴 the rule is answered by every read, and stays when a client that left it out saves", async () => {
+    const { id, send } = await watched();
+    expect((await send("GET", `${URL}${id}`)).json().schedule.anomalyRule).toEqual(RULE);
+    expect((await send("GET", URL)).json().schedules[0].anomalyRule).toEqual(RULE);
+
+    const renamed = await send("PUT", `${URL}${id}`, { name: "Renamed" });
+    expect(renamed.statusCode, renamed.body).toBe(200);
+    expect(renamed.json().schedule).toMatchObject({ name: "Renamed", anomalyRule: RULE });
+    expect(await stored(id)).toEqual(RULE);
+  });
+
+  it("null removes it", async () => {
+    const { id, send } = await watched();
+    const res = await send("PUT", `${URL}${id}`, { anomalyRule: null });
+    expect(res.json().schedule.anomalyRule).toBeNull();
+    expect(await stored(id)).toBeNull();
+  });
+});

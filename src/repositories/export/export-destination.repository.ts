@@ -105,8 +105,3 @@ export async function deleteDestination(
   });
   return result.count;
 }
-
-/** How many schedules would be orphaned by deleting this destination. */
-export function countSchedulesForDestination(destinationId: string): Promise<number> {
-  return prisma.exportSchedule.count({ where: { destinationId } });
-}

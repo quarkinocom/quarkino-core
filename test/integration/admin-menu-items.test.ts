@@ -184,4 +184,26 @@ describe("admin menu item CRUD (T12.3)", () => {
       ).statusCode,
     ).toBe(403);
   });
+
+  it("🔴 #349: a new label is not refused for an address stored under an older rule", async () => {
+    const old = await prisma.menuItem.create({
+      data: { menuId, label: "Old", linkType: "EXTERNAL", href: "http//typo.example" },
+    });
+    const patch = (payload: object) =>
+      app.inject({
+        method: "PATCH",
+        url: `/admin/menus/${menuId}/items/${old.id}`,
+        headers: H(),
+        payload,
+      });
+    const renamed = await patch({ label: "New" });
+    expect(renamed.statusCode, renamed.body).toBe(200);
+    expect(renamed.json().item).toMatchObject({ label: "New", href: "http//typo.example" });
+    // The whole form sent back is no change of the address either.
+    const form = { label: "Newer", linkType: "EXTERNAL", href: "http//typo.example" };
+    expect((await patch(form)).statusCode).toBe(200);
+    // A change of it is judged, and so is a change of what it is read as.
+    expect((await patch({ href: "http//other.example" })).statusCode).toBe(422);
+    expect((await patch({ linkType: "INTERNAL" })).statusCode).toBe(422);
+  });
 });

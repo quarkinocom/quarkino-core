@@ -93,7 +93,16 @@ const skippedEntriesSchema = {
       entryId: { type: "string" },
       reason: {
         type: "string",
-        enum: ["already_translated", "nothing_translatable", "published_needs_publish"],
+        enum: [
+          "already_translated",
+          "nothing_translatable",
+          "published_needs_publish",
+          "already_running",
+        ],
+        description:
+          "`published_needs_publish`: the machine's text would take a published page down, and the " +
+          "caller may not publish. `already_running`: another run is translating it; only on a " +
+          "started run.",
       },
     },
   },

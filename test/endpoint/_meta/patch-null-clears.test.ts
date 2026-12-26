@@ -85,6 +85,8 @@ import { withoutComments } from "./org-scope-predicates.js";
 
 /** `<file>::<function>::<binding>.<column>` → why an explicit null cannot reach it. */
 const SAFE: Record<string, string> = {
+  "src/services/auth/auth.service.ts::logout::existing.id":
+    "no column and no body: the id of the session that ended, or of the one presented when it had ended already",
   "src/services/account/address.service.ts::editAddress::existing.countryCode":
     "The STORED country, read to check a new `divisionId` against it when the patch names no " +
     "country. The update schema types `countryCode` as a string with a pattern, so an explicit " +
