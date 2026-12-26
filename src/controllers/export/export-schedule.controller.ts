@@ -1,11 +1,14 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { disabledReasonFields, reasonFields } from "../../services/export/schedule-reason.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { AuditTargetType, recordAudit, AuditAction } from "../../services/audit/audit.service.js";
 import {
   createSchedule,
   deleteSchedule,
   listScheduleRuns,
   listSchedulesFor,
-  setScheduleEnabled,
+  changeSchedule,
+  type ExportScheduleChange,
   type ExportScheduleInput,
 } from "../../services/export/schedule.service.js";
 import {
@@ -44,9 +47,17 @@ function actorFrom(request: FastifyRequest): ScheduleActor {
   };
 }
 
+const presented = <T extends { disabledReason: string | null }>(schedule: T, locale: string) => ({
+  ...schedule,
+  ...disabledReasonFields(schedule.disabledReason, locale),
+});
+
 export async function listExportSchedulesHandler(request: FastifyRequest, reply: FastifyReply) {
   const schedules = await listSchedulesFor(actorFrom(request));
-  return reply.code(200).send({ schedules });
+  const locale = await resolveRequestLocale(request);
+  return reply
+    .code(200)
+    .send({ schedules: schedules.map((schedule) => presented(schedule, locale)) });
 }
 
 export async function getExportScheduleHandler(
@@ -54,7 +65,9 @@ export async function getExportScheduleHandler(
   reply: FastifyReply,
 ) {
   const schedule = await requireOwnExportSchedule(request.params.id, actorFrom(request));
-  return reply.code(200).send({ schedule });
+  return reply
+    .code(200)
+    .send({ schedule: presented(schedule, await resolveRequestLocale(request)) });
 }
 
 export interface CreateExportScheduleBody {
@@ -113,26 +126,39 @@ export async function createExportScheduleHandler(
     },
     request.log,
   );
-  return reply.code(201).send({ schedule });
+  return reply
+    .code(201)
+    .send({ schedule: presented(schedule, await resolveRequestLocale(request)) });
 }
 
 export async function updateExportScheduleHandler(
-  request: FastifyRequest<{ Params: { id: string }; Body: { isEnabled: boolean } }>,
+  request: FastifyRequest<{ Params: { id: string }; Body: ExportScheduleChange }>,
   reply: FastifyReply,
 ) {
   const actor = actorFrom(request);
-  const schedule = await setScheduleEnabled(request.params.id, request.body.isEnabled, actor);
-  await recordAudit(
-    {
-      actorId: actor.id,
-      action: request.body.isEnabled ? "export_schedule.enable" : "export_schedule.disable",
-      targetType: AuditTargetType.ExportSchedule,
-      targetId: schedule.id,
-      organizationId: actor.organizationId,
-    },
-    request.log,
-  );
-  return reply.code(200).send({ schedule });
+  const { isEnabled, destinationId } = request.body;
+  const schedule = await changeSchedule(request.params.id, request.body, actor);
+  const about = {
+    actorId: actor.id,
+    targetType: AuditTargetType.ExportSchedule,
+    targetId: schedule.id,
+    organizationId: actor.organizationId,
+  };
+  if (destinationId !== undefined) {
+    await recordAudit(
+      { ...about, action: AuditAction.ExportScheduleRetarget, metadata: { destinationId } },
+      request.log,
+    );
+  }
+  if (isEnabled !== undefined) {
+    await recordAudit(
+      { ...about, action: isEnabled ? "export_schedule.enable" : "export_schedule.disable" },
+      request.log,
+    );
+  }
+  return reply
+    .code(200)
+    .send({ schedule: presented(schedule, await resolveRequestLocale(request)) });
 }
 
 export async function deleteExportScheduleHandler(
@@ -159,5 +185,8 @@ export async function listExportScheduleRunsHandler(
   reply: FastifyReply,
 ) {
   const runs = await listScheduleRuns(request.params.id, actorFrom(request));
-  return reply.code(200).send({ runs });
+  const locale = await resolveRequestLocale(request);
+  return reply
+    .code(200)
+    .send({ runs: runs.map((run) => ({ ...run, ...reasonFields(run.reason, locale) })) });
 }

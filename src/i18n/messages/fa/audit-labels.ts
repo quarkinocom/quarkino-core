@@ -102,6 +102,7 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.export_schedule.create": "ساخت زمان‌بندی خروجی",
   "kernel_audit.export_schedule.delete": "حذف زمان‌بندی خروجی",
   "kernel_audit.export_schedule.disable": "خاموش کردن زمان‌بندی خروجی",
+  "kernel_audit.export_schedule.retarget": "تغییر مقصد زمان‌بندی خروجی",
   "kernel_audit.export_schedule.enable": "روشن کردن زمان‌بندی خروجی",
   "kernel_audit.feature.disabled": "خاموش شدن قابلیت",
   "kernel_audit.feature.enabled": "روشن شدن قابلیت",

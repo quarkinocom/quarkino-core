@@ -481,6 +481,25 @@ export const updateExportDestinationBodySchema = {
   },
 } as const;
 
+const reasonKey = {
+  type: ["string", "null"],
+  description:
+    "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the " +
+    "reader's language.",
+} as const;
+const reasonParams = {
+  type: ["object", "null"],
+  additionalProperties: { type: "string" },
+  description: "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+} as const;
+
+/** The key and the params beside a schedule's reason (#349). */
+export const disabledReasonKeyProperties = {
+  disabledReasonKey: reasonKey,
+  disabledReasonParams: reasonParams,
+} as const;
+export const reasonKeyProperties = { reasonKey, reasonParams } as const;
+
 /**
  * A recurring export, as every endpoint returns it (M57 T57.10, #370).
  *
@@ -515,6 +534,7 @@ export const exportScheduleSchema = {
     isEnabled: { type: "boolean" },
     disabledAt: { type: ["string", "null"], format: "date-time" },
     disabledReason: { type: ["string", "null"] },
+    ...disabledReasonKeyProperties,
     lastRunAt: { type: ["string", "null"], format: "date-time" },
     nextRunAt: { type: "string", format: "date-time" },
     destination: {
@@ -544,6 +564,7 @@ export const exportScheduleRunSchema = {
     dueAt: { type: "string", format: "date-time" },
     status: { type: "string" },
     reason: { type: ["string", "null"] },
+    ...reasonKeyProperties,
     transferJobId: { type: ["string", "null"] },
     bytes: { type: ["integer", "null"] },
     objectKey: { type: ["string", "null"] },
@@ -611,20 +632,23 @@ export const createExportScheduleBodySchema = {
 } as const;
 
 /**
- * Switching one off, and nothing else.
+ * Switching one off or on, and where it delivers. Nothing else.
  *
- * There is no edit here on purpose. Everything a schedule delivers — the
- * exporter, the filters, the columns, the destination — was resolved once under
- * its creator's authority, and re-opening any of it would mean re-resolving all
- * of it against whoever happens to be editing. Changing what a standing
- * disclosure sends is a new standing disclosure: delete and create, so the
- * signature and the audit trail both say what actually happened.
+ * What a schedule sends (the exporter, the filters, the columns) was resolved
+ * once under its creator's authority and is not edited: changing it is a new
+ * standing disclosure, so delete and create. The destination may move (#349),
+ * because a destination in use cannot be deleted, and replacing a bucket would
+ * otherwise mean making every schedule again; the move is asked all that
+ * creating was, and has its own audit row.
  */
 export const updateExportScheduleBodySchema = {
   type: "object",
   additionalProperties: false,
-  required: ["isEnabled"],
-  properties: { isEnabled: { type: "boolean" } },
+  minProperties: 1,
+  properties: {
+    isEnabled: { type: "boolean" },
+    destinationId: { type: "string", minLength: 1, maxLength: 64 },
+  },
 } as const;
 
 /**

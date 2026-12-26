@@ -25,6 +25,7 @@ import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { notify } from "../notifications/notify.js";
 import { resolvedReportPeriodOptions } from "../settings/report-settings.js";
 import { nextRunAfter, type CadenceSpec } from "../reports/schedule-cadence.js";
+import { scheduleReason } from "./schedule-reason.js";
 import { getExportDestination, resolveDestinationForDelivery } from "./destination.service.js";
 import { getDestinationDriver } from "./destinations/registry.js";
 import { deliveryKey } from "./destinations/types.js";
@@ -252,16 +253,7 @@ export async function createSchedule(
   });
 
   const signature = exportScheduleSignature(input, columnKeys);
-  const existing = await findExportScheduleBySignature(actor.organizationId, signature);
-  if (existing) {
-    // Naming the existing one is the part that matters: "already exists" with
-    // no id leaves an operator hunting through a list for something they cannot
-    // describe.
-    throw new ConflictError({
-      messageKey: "transfer.schedule.duplicate",
-      params: { schedule: existing.id },
-    });
-  }
+  await assertNoTwin(actor.organizationId, signature);
 
   // An export schedule has no calendar of its own; its monthly boundary
   // follows the instance's resolved chain, the same one the report schedules
@@ -324,7 +316,7 @@ async function creatorLost(
   const who = creator ?? (await creatorOf(schedule));
   const without = (permission: string) => ({
     permission,
-    reason: `its creator no longer holds ${permission}`,
+    reason: scheduleReason("transfer.schedule.reason.creator_lost_right", { permission }),
   });
   try {
     assertMayExport(definition, actorOf(who));
@@ -343,19 +335,37 @@ async function creatorLost(
     // incomplete data, and nothing in the file says a column is missing.
     return {
       permission: definition.personalColumnPermission ?? definition.permission,
-      reason: "its creator no longer holds the personal-column capability",
+      reason: scheduleReason("transfer.schedule.reason.creator_lost_personal_right"),
     };
   }
   return null;
 }
 
-export async function setScheduleEnabled(
+export interface ExportScheduleChange {
+  isEnabled?: boolean;
+  destinationId?: string;
+}
+
+/**
+ * Switch a schedule on or off, or point it at another destination (#349).
+ *
+ * Where it delivers is half of what a standing disclosure is, so moving it is
+ * asked everything creating it was: the feature, the exporter with the same
+ * columns (the personal ones too), and a destination this operator may see. What
+ * it sends stays as it is; for that, it is deleted and made again.
+ */
+export async function changeSchedule(
   id: string,
-  enabled: boolean,
+  change: ExportScheduleChange,
   actor: ScheduleActor,
   now: Date = new Date(),
 ): Promise<ScheduleWithDestination> {
   const schedule = await requireOwnExportScheduleToWrite(id, actor);
+  const { isEnabled: enabled, destinationId } = change;
+  const moved =
+    destinationId !== undefined && destinationId !== schedule.destinationId
+      ? await destinationChange(schedule, destinationId, actor)
+      : {};
   if (enabled) {
     await assertScheduledExportsOn();
     // Asked now, as the firing asks: on, and off again at its first moment, is
@@ -368,12 +378,65 @@ export async function setScheduleEnabled(
       });
     }
   }
+  if (enabled === undefined) return updateExportSchedule(id, moved);
   const period = await resolvedReportPeriodOptions();
   return updateExportSchedule(id, {
+    ...moved,
     isEnabled: enabled,
     disabledAt: enabled ? null : now,
-    disabledReason: enabled ? null : "switched off by an operator",
+    disabledReason: enabled ? null : scheduleReason("transfer.schedule.reason.switched_off"),
     ...(enabled ? { nextRunAt: nextRunAfter(cadenceOf(schedule), now, period) } : {}),
+  });
+}
+
+async function destinationChange(
+  schedule: ScheduleWithDestination,
+  destinationId: string,
+  actor: ScheduleActor,
+): Promise<Prisma.ExportScheduleUpdateInput> {
+  await assertScheduledExportsOn();
+  const columns = schedule.columnKeys as string[] | null;
+  const filters = (schedule.filters ?? {}) as Record<string, unknown>;
+  // Asked for the answer it refuses with: the stored columns stay the ones sent.
+  await resolveScheduleColumns(
+    { exporterKey: schedule.exporterKey, filters, presetId: null, columns },
+    actor,
+  );
+  await getExportDestination(destinationId, {
+    id: actor.id,
+    organizationId: actor.organizationId,
+    grants: [...actor.grants],
+  });
+  const signature = exportScheduleSignature(
+    {
+      name: schedule.name,
+      exporterKey: schedule.exporterKey,
+      filters,
+      presetId: null,
+      columns,
+      format: schedule.format.toLowerCase() as ExportFormat,
+      ...cadenceOf(schedule),
+      dayOfWeek: schedule.dayOfWeek,
+      dayOfMonth: schedule.dayOfMonth,
+      destinationId,
+      reason: schedule.reason,
+    },
+    columns,
+  );
+  await assertNoTwin(schedule.organizationId, signature);
+  return { destination: { connect: { id: destinationId } }, signature };
+}
+
+/** Refused where a schedule already delivers this file to this place, naming it. */
+async function assertNoTwin(organizationId: string, signature: string): Promise<void> {
+  const existing = await findExportScheduleBySignature(organizationId, signature);
+  if (!existing) return;
+  // Naming the existing one is the part that matters: "already exists" with no
+  // id leaves an operator hunting through a list for something they cannot
+  // describe.
+  throw new ConflictError({
+    messageKey: "transfer.schedule.duplicate",
+    params: { schedule: existing.id },
   });
 }
 
@@ -503,16 +566,19 @@ export async function fireExportSchedule(
   if (!schedule) {
     return finish(runId, now, {
       status: "SKIPPED",
-      reason: "the schedule was deleted between the claim and the delivery",
+      reason: scheduleReason("transfer.schedule.reason.deleted"),
     });
   }
   if (!schedule.isEnabled) {
-    return finish(runId, now, { status: "SKIPPED", reason: "the schedule was switched off" });
+    return finish(runId, now, {
+      status: "SKIPPED",
+      reason: scheduleReason("transfer.schedule.reason.was_off"),
+    });
   }
   if (!(await isFeatureEnabled(SCHEDULED_EXPORTS_FEATURE))) {
     return finish(runId, now, {
       status: "SKIPPED",
-      reason: "the scheduled_exports feature is off",
+      reason: scheduleReason("transfer.schedule.reason.feature_off"),
     });
   }
 
@@ -524,9 +590,9 @@ export async function fireExportSchedule(
   if (!definition) {
     return finish(runId, now, {
       status: "SKIPPED",
-      reason:
-        `the exporter "${schedule.exporterKey}" is not installed on this instance: its module ` +
-        "is not enabled, or the exporter was removed",
+      reason: scheduleReason("transfer.schedule.reason.exporter_missing", {
+        exporter: schedule.exporterKey,
+      }),
     });
   }
 

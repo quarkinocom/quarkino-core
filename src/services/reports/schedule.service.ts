@@ -1,3 +1,4 @@
+import { scheduleReason } from "../export/schedule-reason.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import { createHash } from "node:crypto";
 import { Prisma } from "../../generated/prisma/client.js";
@@ -378,7 +379,7 @@ export async function setScheduleEnabled(
   return writeSchedule(id, {
     isEnabled: enabled,
     disabledAt: enabled ? null : now,
-    disabledReason: enabled ? null : "switched off by an operator",
+    disabledReason: enabled ? null : scheduleReason("transfer.schedule.reason.switched_off"),
     ...(enabled ? { nextRunAt: nextRunAfter(cadenceOf(schedule), now, period) } : {}),
   });
 }
@@ -605,7 +606,7 @@ export async function fireReportSchedule(
       status: "SKIPPED",
       delivered: 0,
       refused: 0,
-      reason: "the schedule was deleted between the claim and the send",
+      reason: scheduleReason("transfer.schedule.reason.deleted"),
     });
   // Switched off between the sweep and the send: an already-queued firing
   // becomes a no-op rather than the last delivery of a schedule somebody
@@ -615,7 +616,7 @@ export async function fireReportSchedule(
       status: "SKIPPED",
       delivered: 0,
       refused: 0,
-      reason: "the schedule was switched off",
+      reason: scheduleReason("transfer.schedule.reason.was_off"),
     });
   }
 
@@ -632,7 +633,9 @@ export async function fireReportSchedule(
   // recreate afterwards is a worse answer than one that skipped a firing.
   const def = getReport(schedule.reportKey);
   if (!def) {
-    const reason = `the report "${schedule.reportKey}" is no longer registered`;
+    const reason = scheduleReason("transfer.schedule.reason.report_missing", {
+      report: schedule.reportKey,
+    });
     await updateRun(runId, {
       ...(schedule.anomalyRule ? { anomalyOutcome: "REPORT_GONE" satisfies AnomalyOutcome } : {}),
     });
@@ -647,7 +650,9 @@ export async function fireReportSchedule(
     schedule.organizationId,
   );
   if (!holdsReportPermission(creatorGrants, def.permission)) {
-    const reason = `its creator no longer holds ${def.permission}`;
+    const reason = scheduleReason("transfer.schedule.reason.creator_lost_right", {
+      permission: def.permission,
+    });
     await writeSchedule(schedule.id, {
       isEnabled: false,
       disabledAt: now,

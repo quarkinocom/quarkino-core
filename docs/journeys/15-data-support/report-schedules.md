@@ -62,7 +62,7 @@ flowchart TD
 1. The sweep claims the due moment once and moves `nextRunAt`. The creator's right is asked again, in the schedule's organization: gone, or no longer a member there → the schedule is **switched off** and `report_schedule.disabled` goes to the organization's ops inbox (the instance's where it has none) and to its people who hold the report's permission; at the root, to the ops inbox.
 2. For each recipient: their right is asked in the schedule's organization; their own export is built by the firing itself, with the report's impersonal columns only; `report_schedule.delivered` goes to their address in their language, with a download link.
 3. They click: the link is the panel's page `<ADMIN_APP_URL>/data/exports/download/<token>` (#349). The panel signs them in, or refreshes their session, and fetches `GET /admin/exports/download/{token}`, for that person only and for the retention days. Without `ADMIN_APP_URL` the link is the API's own, `<PUBLIC_APP_URL>/admin/exports/download/<token>`, and works only in a browser already signed in to the back office.
-4. `GET /admin/report-schedules/{id}/runs` → the last 50, paged: `SENT`, `PARTIAL`, `FAILED`, `SKIPPED`, how many delivered and refused, and why.
+4. `GET /admin/report-schedules/{id}/runs` → the last 50, paged: `SENT`, `PARTIAL`, `FAILED`, `SKIPPED`, how many delivered and refused, and why: `reason` in the reader's language with its `reasonKey` and `reasonParams` (#349).
 
 **If, and else.**
 
@@ -112,7 +112,7 @@ flowchart TD
 5. **Fixed (F-082):** the alert goes only to recipients for whom `reachesCreatorsFigure` holds, so a narrower scope is not sent the creator's figure (`src/services/reports/schedule.service.ts`, `evaluateAndAlert`).
 6. **Fixed (#349):** the link goes to the panel where `ADMIN_APP_URL` says where it is (`src/services/reports/schedule.service.ts` `collectLink`); without it, to the API itself, where a person not signed in gets an error body.
 7. No audit for creating, changing or deleting a standing disclosure, while export schedules write it. Checked: no `recordAudit` in the service or controller.
-8. Reasons of runs and of disabling are English sentences and hold recipients' email addresses. Checked.
+8. **Fixed in part (#349):** why a schedule stopped and why a run was skipped are keys with params and a text in the reader's language. What went wrong per recipient is still one English sentence with their addresses (`transfer.schedule.reason.other`, `detail`).
 9. Nobody learns they were added, and a recipient cannot unsubscribe: they must ask someone with the report's right. Checked: no such operation.
 10. **Found:** the list takes the cross-organization reach (`orgScopeFor` … `all_orgs`, src/services/reports/schedule.service.ts:456) while `requireOwnSchedule` refuses every schedule outside the acting organization (src/services/reports/schedule.service.ts:427), so a listed schedule of another organization opens as `404`: the export schedules' F-566, left here. Checked.
 

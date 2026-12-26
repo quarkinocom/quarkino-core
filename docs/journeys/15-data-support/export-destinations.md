@@ -76,11 +76,11 @@ flowchart TD
 
 1. `DELETE /admin/export-destinations/{id}` → `204`.
 
-| What is different                                                                | Answer                                                                                                                                                            | What they can do next                                                                                                                          |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Any schedule uses it, even a disabled one                                        | `400 transfer.destination.in_use`; `details`: `total`, the `schedules` they may open (`id`, `name`, `exporterKey`, `installed`), and how many are `hidden` (#349) | Delete the schedules. They cannot be pointed elsewhere: a schedule is not editable. A hidden one is deleted by somebody who may run its export |
-| Those schedules belong to a module that is off, or to exporters they may not run | same `400`                                                                                                                                                        | They cannot see or delete them: **dead end** (see [export schedules](export-schedules.md))                                                     |
-| Already gone                                                                     | `404 transfer.destination.not_found`                                                                                                                              |                                                                                                                                                |
+| What is different                                                                | Answer                                                                                                                                                            | What they can do next                                                                                                                  |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Any schedule uses it, even a disabled one                                        | `400 transfer.destination.in_use`; `details`: `total`, the `schedules` they may open (`id`, `name`, `exporterKey`, `installed`), and how many are `hidden` (#349) | Point each at another destination (`PATCH` its `destinationId`, #349) or delete it. A hidden one takes somebody who may run its export |
+| Those schedules belong to a module that is off, or to exporters they may not run | same `400`                                                                                                                                                        | They cannot see or delete them: **dead end** (see [export schedules](export-schedules.md))                                             |
+| Already gone                                                                     | `404 transfer.destination.not_found`                                                                                                                              |                                                                                                                                        |
 
 **What else changes.** Audit. Files already in the bucket stay there. **Can it be taken back.** No; make it again with the secret.
 
@@ -88,7 +88,7 @@ flowchart TD
 
 1. No connection test; a wrong key shows itself after the first night. Checked: no such operation in the manifest.
 2. The address is checked by name when saved; a name that later resolves to a private address is not checked again at delivery. Checked by reading [src/services/export/destination.service.ts, destinations/].
-3. The refusal for "in use" tells people to "point them somewhere else", which no operation can do: `PATCH /admin/export-schedules/{id}` takes only `isEnabled` (src/models/export/export.schemas.ts:568). Checked.
+3. **Fixed (#349):** a schedule in the way is pointed at another destination with `PATCH /admin/export-schedules/{id}` `{ destinationId }` (`src/services/export/schedule.service.ts` `changeSchedule`).
 4. Editing a destination silently redirects every standing disclosure that uses it, although a schedule's own content was made uneditable for exactly that reason. An open question.
 
 ## Operations told here

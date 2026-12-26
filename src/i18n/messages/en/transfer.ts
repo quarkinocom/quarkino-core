@@ -192,11 +192,23 @@ export const enTransfer: Readonly<Record<string, string>> = {
   "transfer.destination.credential_half":
     "Change both halves of the credential or neither — a new key id with an old secret fails at the first delivery.",
   "transfer.destination.in_use":
-    "{count} schedule(s) still deliver here. Delete them before removing this destination; those you may not see, somebody who may run their export can delete.",
+    "{count} schedule(s) still deliver here. Point them at another destination or delete them first; those you may not see, somebody who may run their export can change.",
   "transfer.destination.duplicate_label":
     "Another destination in this organisation is already called “{label}”.",
 
   // --- scheduled exports (M57 T57.10) ----------------------------------------
+  "transfer.schedule.reason.switched_off": "An operator switched it off.",
+  "transfer.schedule.reason.creator_lost_personal_right":
+    "The person who set it up may no longer export personal columns.",
+  "transfer.schedule.reason.creator_lost_right":
+    "The person who set it up no longer has the permission {permission}.",
+  "transfer.schedule.reason.deleted": "The schedule was deleted before the file went out.",
+  "transfer.schedule.reason.was_off": "The schedule was off.",
+  "transfer.schedule.reason.feature_off": "Scheduled exports are switched off on this instance.",
+  "transfer.schedule.reason.exporter_missing":
+    "The export {exporter} is not available: its module is off, or it was removed.",
+  "transfer.schedule.reason.report_missing": "The report {report} is no longer available.",
+  "transfer.schedule.reason.other": "{detail}",
   "transfer.schedule.not_found": "That export schedule does not exist.",
   "transfer.schedule.feature_off":
     "Scheduled exports are switched off for this instance. An administrator can enable them under features.",

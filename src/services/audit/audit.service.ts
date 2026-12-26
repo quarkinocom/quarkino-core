@@ -515,6 +515,7 @@ export const AuditAction = {
   UgcAttachmentUploaded: "ugc.attachment_uploaded",
   // Reached through a ternary rather than a literal property, which is why the
   // first sweep for `action: "…"` did not see them. The TYPE does.
+  ExportScheduleRetarget: "export_schedule.retarget",
   ExportScheduleEnable: "export_schedule.enable",
   ExportScheduleDisable: "export_schedule.disable",
   FeatureEnabled: "feature.enabled",
