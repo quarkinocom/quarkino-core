@@ -284,6 +284,27 @@ describe("bulk actions (M21 T21.5)", () => {
       ).find((action) => action.action === "advance")!;
       expect(advance.params[0]!.values).toContain("shipped");
       expect(advance.params[0]!.values).not.toContain("refunded");
+      // Only what an operator may pick (#349): a payment settles an order, and a
+      // draft is finalised at the order desk.
+      expect(advance.params[0]!.values).toEqual([
+        "handed_to_courier",
+        "shipped",
+        "out_for_delivery",
+        "delivered",
+        "cancelled",
+      ]);
+      // It follows the workflow: an owner who lets staff pick "paid" is offered it.
+      await prisma.orderTransition.updateMany({
+        where: { toKey: "paid" },
+        data: { allowAdmin: true },
+      });
+      await bustWorkflowCache();
+      const again = await app.inject({
+        method: "GET",
+        url: "/admin/bulk/orders/actions",
+        headers: { cookie },
+      });
+      expect(again.body).toContain('"paid"');
 
       const ids = [(await paid("ORD-R1")).id, (await paid("ORD-R2")).id];
       for (const dryRun of [true, false]) {
