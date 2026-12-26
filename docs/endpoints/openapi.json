@@ -228002,6 +228002,7 @@
     "content.field_option_value_duplicate",
     "content.field_option_value_empty",
     "content.field_options_with_source",
+    "content.field_pattern_invalid",
     "content.field_range_impossible",
     "content.field_reference_requires_type",
     "content.field_reference_unknown",

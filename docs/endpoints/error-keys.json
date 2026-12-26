@@ -2365,6 +2365,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "content.field_pattern_invalid",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "content.field_range_impossible",
       "unit": "content",
       "statuses": [422],

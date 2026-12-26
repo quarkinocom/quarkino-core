@@ -1,5 +1,7 @@
 import type { ContentFieldType } from "../../generated/prisma/enums.js";
 import { CHECKSUM_ALGORITHMS, isChecksumAlgorithm } from "../../utils/check-digit.js";
+import { MAX_REPEATS } from "../../utils/safe-regex.js";
+import { isValidPattern, MAX_PATTERN_LENGTH } from "../fields/types/helpers.js";
 import { toRegistryKey } from "../fields/legacy.js";
 import { getFieldType } from "../fields/registry.js";
 import { isDefinedOptionSource } from "../fields/option-sources.js";
@@ -18,7 +20,7 @@ import { MAX_ITEM_DEPTH, itemDepthExceeded } from "../fields/capabilities/repeat
  *   REFERENCE          → a refContentTypeKey
  *   GROUP              → at least one sub-field, nesting ≤ 2 levels
  *   IMAGE/NUMBER       → optional accept / min·max
- *   TEXT/TEXTAREA      → optional checksum
+ *   TEXT/TEXTAREA      → optional checksum and pattern
  *   everything else    → no config
  */
 
@@ -272,25 +274,41 @@ function variantOptionFlag(
 }
 
 /**
- * The check digit a value must end in (#349), kept where the registry's type
- * declares the setting and refused anywhere else, as a profile field's is. It was
- * dropped with a 201: the author read a rule that nothing asked.
+ * What a text field's value is held to beside its length (#349): the check digit
+ * it ends in and the expression it matches. Kept where the registry's type
+ * declares the setting and refused anywhere else, as a profile field's are. They
+ * were dropped with a 201: the author read a rule that nothing asked.
+ *
+ * The expression is an operator's, run on what others type, so `isValidPattern`
+ * holds it to the length and the shapes that cannot backtrack for long
+ * (`utils/safe-regex.ts`), and the type runs it on a bounded value only.
  */
-function checksumSetting(
+function textSettings(
   type: ContentFieldType,
   config: ContentFieldConfig | null | undefined,
   path: string,
 ): ContentFieldConfig {
-  const checksum: unknown = config?.checksum;
-  if (checksum === undefined || checksum === null) return {};
-  const settings = getFieldType(toRegistryKey(type))?.configSchema?.properties as
-    Record<string, unknown> | undefined;
-  if (!settings || !("checksum" in settings) || !isChecksumAlgorithm(checksum)) {
+  const settings = (getFieldType(toRegistryKey(type))?.configSchema?.properties ?? {}) as Record<
+    string,
+    unknown
+  >;
+  const checksum: unknown = config?.checksum ?? undefined;
+  const pattern: unknown = config?.pattern ?? undefined;
+  if (checksum !== undefined && !("checksum" in settings && isChecksumAlgorithm(checksum))) {
     refuse(`${path}.checksum`, "content.field_checksum_invalid", {
       algorithms: CHECKSUM_ALGORITHMS.join(", "),
     });
   }
-  return { checksum };
+  if (pattern !== undefined && !("pattern" in settings && isValidPattern(pattern))) {
+    refuse(`${path}.pattern`, "content.field_pattern_invalid", {
+      max: MAX_PATTERN_LENGTH,
+      repeats: MAX_REPEATS,
+    });
+  }
+  return {
+    ...(checksum !== undefined ? { checksum } : {}),
+    ...(pattern !== undefined ? { pattern } : {}),
+  };
 }
 
 export function validateFieldConfig(
@@ -302,7 +320,7 @@ export function validateFieldConfig(
 ): ContentFieldConfig | null {
   const cross = {
     ...crossTypeKeys(config, depth, path),
-    ...checksumSetting(type, config, path),
+    ...textSettings(type, config, path),
   };
   const typed = validateTypeConfig(type, config, depth, path);
   if (Object.keys(cross).length === 0) return typed;
@@ -499,7 +517,7 @@ function validateTypeConfig(
       return Object.keys(out).length ? out : null;
     }
     default:
-      // TEXT / TEXTAREA (but `checksumSetting`) / RICHTEXT / URL / BOOLEAN / DATE — no config.
+      // TEXT / TEXTAREA (but `textSettings`) / RICHTEXT / URL / BOOLEAN / DATE — no config.
       return null;
   }
 }

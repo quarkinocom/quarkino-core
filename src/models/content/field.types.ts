@@ -33,6 +33,8 @@ export interface ContentFieldConfig {
   max?: number;
   /** TEXT/TEXTAREA only: the check digit the value ends in (`utils/check-digit.ts`). */
   checksum?: ChecksumAlgorithm;
+  /** TEXT/TEXTAREA only: the expression the value matches, unanchored (`utils/safe-regex.ts`). */
+  pattern?: string;
   /** GALLERY/ALBUM only: which kind of asset it holds (IMAGE|VIDEO|RAW; default IMAGE). */
   assetKind?: AssetKind;
   /** TAXONOMY only: the vocabulary `key` whose terms this field selects. */

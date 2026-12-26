@@ -78,6 +78,8 @@ export const enContent: Readonly<Record<string, string>> = {
     'Two options share the value "{value}". The second can never be selected and a stored value ' +
     "cannot say which was meant.",
   "content.field_checksum_invalid": "A check digit is one of {algorithms}, on a text field.",
+  "content.field_pattern_invalid":
+    "A pattern is a regular expression of at most {max} characters, on a text field. It may not repeat a group that repeats or offers alternatives, refer back to a group, or hold more than {repeats} open repeats.",
   "content.field_range_impossible":
     "The minimum ({min}) is greater than the maximum ({max}), so no value can satisfy the field.",
   "content.field_length_range_impossible":

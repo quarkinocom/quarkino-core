@@ -628,6 +628,10 @@ Send the type's `version` with a change (409 `common.changed_since_read`). A cho
 options from a list with `config.optionsFrom`: offer the sources of
 `GET /admin/field-metadata/option-sources` ([form-kit](#form-kit)).
 
+- A text or long-text field takes `config.pattern` (at most 200 characters; `^` and `$` ask for the
+  whole value) and `config.checksum` (`luhn` or `mod11_descending`, offered as a choice). One that is
+  not valid, or on another type, is 422 on its own setting: `content.field_pattern_invalid`,
+  `content.field_checksum_invalid`.
 - Sale rules have their own endpoint: a `config.sale` that differs from the stored one is 422
   `content.sale_rules_have_their_own_endpoint` (use `PUT /admin/content-types/{key}/sale-rules`, where
   `null` returns a rule to inheriting and a withheld panel is 403 `sale_rules.panel_forbidden`).

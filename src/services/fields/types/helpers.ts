@@ -53,7 +53,7 @@ export function patternOption(value: unknown): RegExp | undefined {
 }
 
 /** Whether a `pattern` setting is a string that compiles, within the length cap. */
-export function isValidPattern(value: unknown): boolean {
+export function isValidPattern(value: unknown): value is string {
   return patternOption(value) !== undefined;
 }
 
