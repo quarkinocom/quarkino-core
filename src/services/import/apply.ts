@@ -2,6 +2,7 @@ import { AppError } from "../../utils/app-error.js";
 import { ERROR_CODES } from "../../i18n/error-codes.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { ImportCancelled } from "./cancel.js";
 import type { ResolvedImporter } from "./define.js";
 import { captureImportChange, readHistoryBefore } from "./ledger.js";
 import type { ParsedFile, ParsedRow } from "./parse-file.js";
@@ -106,6 +107,8 @@ export interface ApplyResult {
   appliedThroughRow: number;
   /** True when all-or-nothing aborted and nothing was written. */
   abortedWithoutWriting: boolean;
+  /** Set when a best-effort run was asked to stop with rows left (#274). */
+  cancelled?: true;
 }
 
 /**
@@ -180,7 +183,11 @@ export interface ApplyOptions {
   mode?: ApplyMode;
   /** Resume point: rows at or below this were applied by an earlier run. */
   resumeAfterRow?: number;
-  /** Called with a whole-number percentage, at most once per PROGRESS_BATCH. */
+  /**
+   * Called with a whole-number percentage, at most once per PROGRESS_BATCH. An
+   * {@link ImportCancelled} it throws stops the run: all-or-nothing rolls back
+   * and throws it on, best-effort answers with the rows it had applied.
+   */
   onProgress?: (percent: number) => Promise<void>;
   /** The all-or-nothing transaction's bounds. Default {@link IMPORT_TRANSACTION_OPTIONS}. */
   transaction?: ImportTransactionOptions;
@@ -325,7 +332,14 @@ async function applyBestEffort(
 
     record(result, row, outcome, options.maxSkipsPerReason);
     if (outcome.kind !== "failed") result.appliedThroughRow = row.rowNumber;
-    await reportProgress(options, index + 1, rows.length);
+    try {
+      await reportProgress(options, index + 1, rows.length);
+    } catch (error) {
+      if (!(error instanceof ImportCancelled)) throw error;
+      // Asked on the last row, there is nothing left to stop.
+      if (index + 1 < rows.length) result.cancelled = true;
+      break;
+    }
   }
 
   return result;

@@ -120,18 +120,18 @@ flowchart TD
 
 ### J3. Change one's mind while it runs
 
-1. `POST /admin/exports/jobs/{id}/cancel` → `200 { cancelled: true }` for a job `QUEUED`, `RUNNING` or `PREVIEWED`; `200 { cancelled: false }` for one already finished.
+1. `POST /admin/exports/jobs/{id}/cancel` → `200 { cancelled: true }` for a job `QUEUED` or `RUNNING`; `200 { cancelled: false }` for one already finished.
 2. The flag is read by the worker between pages. The job turns `CANCELLED`; no object was ever stored, because the partial file lived on scratch disk.
 
 **If, and else.**
 
-| What is different                         | Answer                   | What happens                                                                                                |
-| ----------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Somebody else's job                       | `404 transfer.not_found` |                                                                                                             |
-| Cancelled after the last page was written | `cancelled: true`        | The job may still end `READY`; `true` means "asked", not "stopped"                                          |
-| A `RUNNING` job with no living worker     | `cancelled: true`        | Nobody reads the flag; the hourly sweep ends it `FAILED` (`transfer.failed_stalled`) after two hours        |
-| A previewed import                        | `cancelled: true`        | Apply does not read the flag: the import can still be applied [src/controllers/import/import.controller.ts] |
-| Second click                              | `200` again              | Nothing more                                                                                                |
+| What is different                         | Answer                                  | What happens                                                                                                              |
+| ----------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Somebody else's job                       | `404 transfer.not_found`                |                                                                                                                           |
+| Cancelled after the last page was written | `cancelled: true`                       | The job may still end `READY`; `true` means "asked", not "stopped"                                                        |
+| A `RUNNING` job with no living worker     | `cancelled: true`                       | Nobody reads the flag; the hourly sweep ends it `FAILED` (`transfer.failed_stalled`) after two hours                      |
+| An import, from the same list             | as [its own cancel](imports.md) answers | A running one is stopped as an import is; an uploaded or a previewed one is `cancelled: false` and stays as it was (#274) |
+| Second click                              | `200` again                             | Nothing more                                                                                                              |
 
 **Can it be taken back.** No. Ask again; the rows will be today's.
 

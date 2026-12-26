@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1688 keys.
+1690 keys.
 
-## kernel (760)
+## kernel (762)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -204,6 +204,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `documents.version_not_found`                        | 404      | `NOT_FOUND`                               |
 | `documents.version_published`                        | 409      | `CONFLICT`                                |
 | `error.bad_request`                                  | 400      | `BAD_REQUEST`                             |
+| `error.conflict`                                     | 409      | `CONFLICT`                                |
 | `error.internal`                                     | 500      | `INTERNAL_SERVER_ERROR`                   |
 | `error.not_found`                                    | 404      | `NOT_FOUND`                               |
 | `error.otp_invalid`                                  | 400      | `OTP_INVALID`                             |
@@ -645,6 +646,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `transfer.export_forbidden`                          | 403      | `FORBIDDEN`                               |
 | `transfer.export_scope_unsupported`                  | 403      | `FORBIDDEN`                               |
 | `transfer.filters_and_saved_view`                    | 400      | `BAD_REQUEST`                             |
+| `transfer.import.cancelled`                          | 409      | `CONFLICT`                                |
 | `transfer.import.division.blocking_apply`            | 409      | `CONFLICT`                                |
 | `transfer.import.expected_multipart`                 | 400      | `BAD_REQUEST`                             |
 | `transfer.import.file.purged`                        | 400      | `BAD_REQUEST`                             |

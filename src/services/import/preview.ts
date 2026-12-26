@@ -371,6 +371,8 @@ export async function recordPreview(
       failedCount: summary.counts.error,
       progress: 100,
       finishedAt: now,
+      // What an earlier run said of itself: that it failed, or was stopped.
+      errorKey: null,
     },
   });
   if (recorded.count === 0) {

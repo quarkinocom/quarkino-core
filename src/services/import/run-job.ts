@@ -15,6 +15,7 @@ import {
   type ApplyMode,
   type ApplyResult,
 } from "./apply.js";
+import { IMPORT_CANCELLED_KEY, ImportCancelled } from "./cancel.js";
 import type { ResolvedImporter } from "./define.js";
 import { resolveImportColumns } from "./dynamic-columns.js";
 import { storeRowFailures } from "./failure-report.js";
@@ -122,12 +123,19 @@ async function parsedFor(job: TransferJob, importer: ResolvedImporter) {
   return parseImportFile(await readImportInput(job), importFormatOf(job.format), importer);
 }
 
-// At least 1 once the worker has the job: 0 is what `claimInWorker` takes.
+/**
+ * Write how far the run is, and stop it if somebody asked (#274): the row is
+ * being written anyway, so the question costs no query of its own.
+ *
+ * At least 1 once the worker has the job: 0 is what `claimInWorker` takes.
+ */
 const progressOf = (jobId: string) => async (percent: number) => {
-  await prisma.transferJob.update({
+  const { cancelRequestedAt } = await prisma.transferJob.update({
     where: { id: jobId },
     data: { progress: Math.max(1, percent) },
+    select: { cancelRequestedAt: true },
   });
+  if (cancelRequestedAt) throw new ImportCancelled();
 };
 
 /**
@@ -145,6 +153,7 @@ async function claimInWorker(jobId: string): Promise<boolean> {
 
 /** Why a background run ended, as its requester reads it: a lost right can be asked for back. */
 function backgroundFailureKey(job: TransferJob, actor: ExportActor, error: unknown): string {
+  if (error instanceof ImportCancelled) return IMPORT_CANCELLED_KEY;
   const importer = getImporter(job.definitionKey);
   const lost = importer !== undefined && !mayImport(actor, importer);
   return lost || error instanceof ForbiddenError
@@ -158,6 +167,8 @@ export async function previewJob(
   actor: ExportActor,
   background = false,
 ): Promise<PreviewSummary> {
+  // Asked to stop while it waited in the queue: nothing is read.
+  if (background) await progressOf(job.id)(1);
   const importer = await importerForJob(actor, job);
   const parsed = await parsedFor(job, importer);
   return previewImport(
@@ -187,6 +198,8 @@ export async function startBackgroundPreview(job: TransferJob): Promise<{ previe
       progress: 0,
       startedAt: new Date(),
       finishedAt: null,
+      cancelRequestedAt: null,
+      errorKey: null,
     },
   });
   if (started.count === 0) {
@@ -224,6 +237,8 @@ export interface ImportOutcome {
   abortedWithoutWriting: boolean;
   skips: ApplyResult["skips"];
   skipCounts: ApplyResult["skipCounts"];
+  /** Only on a best-effort run that was stopped: the rows after the last one counted were not tried. */
+  cancelled?: true;
 }
 
 /**
@@ -241,13 +256,17 @@ export async function applyClaimedJob(
   // Everything up to the final status is inside the `try`: a throw after the
   // rows were written (the ledger, the failures) must not leave the job RUNNING.
   try {
+    // Asked to stop before the first row, in either mode: nothing is written.
+    await progressOf(job.id)(1);
     const importer = await importerForJob(actor, job);
     const parsed = await parsedFor(job, importer);
     const batchId = await beginImportHistoryBatch(job.id);
     const result = await withImportAttribution(job.requestedById, batchId, () =>
       applyImport(importer, parsed, runContextFor(actor, job), {
         ...(options.mode ? { mode: options.mode } : {}),
-        ...(options.background ? { ...IMPORT_WORKER_LIMITS, onProgress: progressOf(job.id) } : {}),
+        ...(options.background ? IMPORT_WORKER_LIMITS : {}),
+        // In a request too, so that one can be stopped from another tab.
+        onProgress: progressOf(job.id),
       }),
     );
     await recordTouchedRecords(job.id, result.touched);
@@ -259,6 +278,7 @@ export async function applyClaimedJob(
       abortedWithoutWriting: result.abortedWithoutWriting,
       skips: result.skips,
       skipCounts: result.skipCounts,
+      ...(result.cancelled ? { cancelled: true as const } : {}),
     };
     await prisma.transferJob.update({
       where: { id: job.id },
@@ -275,7 +295,12 @@ export async function applyClaimedJob(
         action: AuditAction.ImportApply,
         targetType: "transfer_job",
         targetId: job.id,
-        metadata: { definitionKey: job.definitionKey, mode: result.mode, ...result.counts },
+        metadata: {
+          definitionKey: job.definitionKey,
+          mode: result.mode,
+          ...result.counts,
+          ...(result.cancelled ? { cancelled: true } : {}),
+        },
       },
       options.log ?? logger,
     );
@@ -286,7 +311,9 @@ export async function applyClaimedJob(
       data: {
         status: "FAILED",
         finishedAt: new Date(),
-        ...(options.background ? { errorKey: backgroundFailureKey(job, actor, error) } : {}),
+        ...(options.background || error instanceof ImportCancelled
+          ? { errorKey: backgroundFailureKey(job, actor, error) }
+          : {}),
       },
     });
     throw error;
@@ -304,6 +331,12 @@ export async function enqueueImportPhase(data: ImportPhaseJob): Promise<void> {
     removeOnComplete: true,
     removeOnFail: true,
   });
+}
+
+/** A run its operator stopped did not fail: it is logged, and the queue hears nothing. */
+function stoppedOnRequest(job: TransferJob, data: ImportPhaseJob, error: unknown): void {
+  if (!(error instanceof ImportCancelled)) throw error;
+  logger.info({ jobId: job.id, phase: data.phase }, "import stopped at its operator's request");
 }
 
 /** The worker's side of an import job. */
@@ -330,12 +363,16 @@ export async function runImportPhase(
           progress: 0,
         },
       });
-      throw error;
+      stoppedOnRequest(job, data, error);
     }
     return;
   }
-  await applyClaimedJob(job, actor, {
-    ...(data.mode ? { mode: data.mode } : {}),
-    background: true,
-  });
+  try {
+    await applyClaimedJob(job, actor, {
+      ...(data.mode ? { mode: data.mode } : {}),
+      background: true,
+    });
+  } catch (error) {
+    stoppedOnRequest(job, data, error);
+  }
 }

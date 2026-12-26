@@ -65,6 +65,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
   "transfer.import.file.jsonl_line_not_object":
     "سطر {detail} این پرونده یک شیء JSON نیست. هر سطر باید یک ردیف باشد.",
   "transfer.import.file.empty": "این پرونده هیچ سطری ندارد.",
+  "transfer.import.cancelled": "درون‌ریزی متوقف شد. چیزی نوشته نشد.",
   "transfer.import.params_malformed":
     "پارامترهای درون‌ریزی باید یک شیء JSON باشند که مقادیر مورد نیاز این درون‌ریز را نام ببرد. " +
     "فهرست آن‌ها در کاتالوگ آمده است.",

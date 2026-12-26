@@ -204,7 +204,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/i18n/glossary": 5,
   "/admin/i18n/review": 4,
   "/admin/i18n/translation-memory": 2,
-  "/admin/imports": 7,
+  "/admin/imports": 8,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // #133: + the labels on one record, and a rename.
   "/admin/inventory": 29,
@@ -395,7 +395,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #20 D14: + the system's messages (four).
   // #222: + the two of a broadcast, and the kinds a caller may translate.
   // + the step-up's phone code.
-  kernel: 413,
+  kernel: 414,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

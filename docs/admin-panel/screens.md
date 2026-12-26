@@ -1359,6 +1359,11 @@ the translated one where the operator prepares a file.
   token; the summary is the job's `importPreview` once it is `PREVIEWED`. The apply's outcome is
   the job's `importResult` once it is `READY` (or `FAILED`). Offer it whenever the file has more
   than a few thousand rows: the request path stops at two minutes.
+- **Stop** while `status` is `RUNNING`: `POST /admin/imports/jobs/{id}/cancel`. `cancelled: true` means asked;
+  keep polling for how it ended, within the next 200 rows. A preview is `QUEUED` again. An all-or-nothing
+  apply is `FAILED` with `errorKey` `transfer.import.cancelled`: say that nothing was written. A best-effort
+  one is `READY` with `importResult.cancelled`: say how many rows were applied, that they stay, and that
+  the rest of the file was not tried. Say which of the two before the operator confirms.
 - **A big places file, all-or-nothing** (more than 2,000 rows): the apply answers
   `409 transfer.import.division.blocking_apply` and the preview stays usable. Say what it blocks:
   while it runs, edits to places wait, and so does a customer saving an address in a place it

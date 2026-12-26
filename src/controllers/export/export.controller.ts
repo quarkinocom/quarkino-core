@@ -12,6 +12,7 @@ import {
   resolveDownloadByJob,
   type ResolvedDownload,
 } from "../../services/export/export.service.js";
+import { cancelImport } from "../../services/import/cancel.js";
 import { exporterCatalog } from "../../services/export/registry.js";
 import { EXPORT_REQUEST_LIMIT } from "../../config/rate-limit-tiers.js";
 import { savedViewsOf } from "../../services/export/filters.js";
@@ -201,7 +202,12 @@ export async function cancelExportJob(
 ) {
   const actor = actorFrom(request);
   const job = await requireOwnTransferJob(request.params.id, actor);
-  const cancelled = await cancelExport(job.id);
+  // One job list shows both directions, so an import named here is stopped as an
+  // import is, rather than marked and left running (#274).
+  const cancelled =
+    job.direction === "IMPORT"
+      ? await cancelImport(job, actor.id, request.log)
+      : await cancelExport(job.id);
   // 200 either way, with the flag. Cancelling a job that has already finished
   // is not an error — the operator asked for a state the system is already in,
   // and a 409 would make an idempotent retry look like a failure.

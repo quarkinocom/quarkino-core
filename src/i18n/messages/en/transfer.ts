@@ -106,6 +106,7 @@ export const enTransfer: Readonly<Record<string, string>> = {
   "transfer.import.file.jsonl_line_not_object":
     "Line {detail} of that file is not a JSON object. Every line must be one row.",
   "transfer.import.file.empty": "That file has no rows in it.",
+  "transfer.import.cancelled": "The import was stopped. Nothing was written.",
   "transfer.import.params_malformed":
     "The import parameters must be a JSON object naming the values this importer accepts. " +
     "The catalogue lists them.",

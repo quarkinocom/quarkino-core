@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 397 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 398 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -277,8 +277,10 @@ describe("the kernel's registry, through the slot", () => {
     // #341: + `stock_location.write`, appended.
     //
     // #190: + `account.password_reset.console`, appended.
-    expect(values).toHaveLength(397);
-    expect(new Set(values).size).toBe(397);
+    //
+    // #274: + `import.cancel`, appended.
+    expect(values).toHaveLength(398);
+    expect(new Set(values).size).toBe(398);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -435,8 +437,11 @@ describe("the kernel's registry, through the slot", () => {
     expect(createHash("sha256").update(values.slice(0, 396).join("\n")).digest("hex")).toBe(
       "b9a0b82a7914ee2a5505bbfb22c76f35b56d5f3af2f46e2c325719699ae9415d",
     );
-    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+    expect(createHash("sha256").update(values.slice(0, 397).join("\n")).digest("hex")).toBe(
       "bf8cc8ff0ca05d45366a7daabcec7da40f0e5ea968d1f9c9149a40fecf24cc5c",
+    );
+    expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
+      "662a45a9dabc534e29d571467d9e6e05300b7c1f25f3cd6c1047b6fd22e15c5b",
     );
   });
 

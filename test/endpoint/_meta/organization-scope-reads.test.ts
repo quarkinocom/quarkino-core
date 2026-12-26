@@ -615,6 +615,9 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "one boolean about one job, read by the RUNNER between batches. The caller has already " +
     "established ownership; re-narrowing here would mean the runner needs an acting " +
     "organisation, which a worker on a timer does not have.",
+  "transfer-job.repository.ts → requestImportCancel":
+    "one job by primary key, marked to stop (#274). `requireOwnTransferJob` has already refused it " +
+    "unless the caller is the operator who REQUESTED it, a stronger narrowing than a tenant filter.",
   "transfer-job.repository.ts → findTransferJobByTokenHash":
     "the download credential IS the address (M42 T42.1c). The row is found by a 256-bit digest " +
     "and then bound to the requester, which is what makes a forwarded link useless to whoever " +

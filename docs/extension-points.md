@@ -1675,6 +1675,7 @@ No entries yet.
 | `layout_template.write`                       | kernel |
 | `stock_location.write`                        | kernel |
 | `account.password_reset.console`              | kernel |
+| `import.cancel`                               | kernel |
 
 ## `clientScopes`
 

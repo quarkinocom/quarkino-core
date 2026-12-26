@@ -1,11 +1,11 @@
 meta {
-  name: What this file would do, without doing any of it
+  name: Stop a running import
   type: http
   seq: 7
 }
 
 post {
-  url: {{baseUrl}}/admin/imports/jobs/:id/preview
+  url: {{baseUrl}}/admin/imports/jobs/:id/cancel
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/imports/jobs/{id}/preview
+  POST /admin/imports/jobs/{id}/cancel
   Tier: authenticated-write · Auth: admin
 }

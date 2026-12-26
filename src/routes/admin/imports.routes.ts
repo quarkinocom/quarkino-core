@@ -3,6 +3,7 @@ import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import {
   applyImportJob,
+  cancelImportJob,
   createImportJob,
   downloadImportFailures,
   downloadImportTemplate,
@@ -13,6 +14,7 @@ import {
 import {
   applyImportBodySchema,
   applyImportResponseSchema,
+  cancelImportResponseSchema,
   createImportResponseSchema,
   importerCatalogResponseSchema,
   listTouchedRecordsQuerySchema,
@@ -285,6 +287,33 @@ export default function adminImportRoutes(fastify: FastifyInstance) {
       },
     },
     applyImportJob,
+  );
+
+  fastify.post<{ Params: { id: string } }>(
+    "/jobs/:id/cancel",
+    {
+      schema: {
+        tags,
+        summary: "Stop a running import",
+        operationId: "cancelImportJob",
+        description:
+          "The run looks for this every 200 rows. A preview goes back to QUEUED, to be previewed " +
+          "again. An all-or-nothing apply rolls back: nothing is written, the job is FAILED with " +
+          "`errorKey` `transfer.import.cancelled`, and its token stays spent. A best-effort apply " +
+          "keeps the rows it had applied: the job is READY and its `importResult` has " +
+          "`cancelled: true`. The answer says `cancelled: true` when the run was asked to stop, " +
+          "which one past its last look no longer does, so read the job; and `cancelled: false`, " +
+          "with 200, when nothing of it is running.",
+        security: [secured],
+        params: {
+          type: "object",
+          required: ["id"],
+          properties: { id: { type: "string" } },
+        },
+        response: { 200: cancelImportResponseSchema, 401: errorRef, 403: errorRef, 404: errorRef },
+      },
+    },
+    cancelImportJob,
   );
 
   fastify.get<{ Params: { id: string }; Querystring: PageRequest }>(

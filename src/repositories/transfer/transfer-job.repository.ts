@@ -132,6 +132,25 @@ export async function requestTransferCancel(id: string, at: Date): Promise<boole
   return marked.count === 1;
 }
 
+/**
+ * Ask a running import to stop (#274). Only while it runs: an uploaded or a
+ * previewed one has nothing to stop, and a mark left on it would stop its next run.
+ */
+export async function requestImportCancel(
+  id: string,
+  at: Date,
+): Promise<"asked" | "asked_before" | "not_running"> {
+  const running = { id, direction: "IMPORT", status: "RUNNING" } as const;
+  const marked = await prisma.transferJob.updateMany({
+    where: { ...running, cancelRequestedAt: null },
+    data: { cancelRequestedAt: at },
+  });
+  if (marked.count === 1) return "asked";
+  return (await prisma.transferJob.count({ where: running })) === 1
+    ? "asked_before"
+    : "not_running";
+}
+
 /** Is a cancellation pending? Read between batches by the runner. */
 export async function isTransferCancelRequested(id: string): Promise<boolean> {
   const job = await prisma.transferJob.findUnique({

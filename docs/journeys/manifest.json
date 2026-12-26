@@ -1045,6 +1045,7 @@
       "GET /admin/exports/quota",
       "GET /admin/imports/",
       "POST /admin/imports/jobs/{id}/apply",
+      "POST /admin/imports/jobs/{id}/cancel",
       "POST /admin/imports/jobs/{id}/preview",
       "GET /admin/imports/jobs/{id}/records",
       "POST /admin/imports/{key}",

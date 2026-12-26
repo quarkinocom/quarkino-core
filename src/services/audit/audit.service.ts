@@ -871,6 +871,8 @@ export const AuditAction = {
   StockLocationWrite: "stock_location.write",
   /** #190: an administrator was given a one-time password from the server's console. */
   AccountPasswordResetConsole: "account.password_reset.console",
+  /** #274: an operator stopped a running import. */
+  ImportCancel: "import.cancel",
 } as const;
 
 /**

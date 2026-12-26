@@ -51562,6 +51562,10 @@
                             "abortedWithoutWriting": {
                               "type": "boolean"
                             },
+                            "cancelled": {
+                              "description": "Present, and true, only on a best-effort apply that was stopped: the counted rows stay, the rest of the file was not tried.",
+                              "type": "boolean"
+                            },
                             "counts": {
                               "additionalProperties": false,
                               "properties": {
@@ -81861,6 +81865,10 @@
                     "abortedWithoutWriting": {
                       "type": "boolean"
                     },
+                    "cancelled": {
+                      "description": "Present, and true, only on a best-effort apply that was stopped: the counted rows stay, the rest of the file was not tried.",
+                      "type": "boolean"
+                    },
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
@@ -82012,6 +82020,96 @@
         ],
         "x-authorization": "target",
         "x-rate-limit-route-managed": true,
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
+    "/admin/imports/jobs/{id}/cancel": {
+      "post": {
+        "description": "The run looks for this every 200 rows. A preview goes back to QUEUED, to be previewed again. An all-or-nothing apply rolls back: nothing is written, the job is FAILED with `errorKey` `transfer.import.cancelled`, and its token stays spent. A best-effort apply keeps the rows it had applied: the job is READY and its `importResult` has `cancelled: true`. The answer says `cancelled: true` when the run was asked to stop, which one past its last look no longer does, so read the job; and `cancelled: false`, with 200, when nothing of it is running.",
+        "operationId": "cancelImportJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cancelled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "cancelled"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Stop a running import",
+        "tags": [
+          "admin-imports"
+        ],
+        "x-authorization": "target",
         "x-rate-limit-tier": "authenticated-write"
       }
     },
@@ -227573,6 +227671,7 @@
     "entry.unpublish_after_publish",
     "entry.version_not_found",
     "error.bad_request",
+    "error.conflict",
     "error.internal",
     "error.not_found",
     "error.otp_invalid",
@@ -228475,6 +228574,7 @@
     "transfer.export_forbidden",
     "transfer.export_scope_unsupported",
     "transfer.filters_and_saved_view",
+    "transfer.import.cancelled",
     "transfer.import.division.blocking_apply",
     "transfer.import.expected_multipart",
     "transfer.import.file.purged",

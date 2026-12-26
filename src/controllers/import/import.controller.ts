@@ -8,6 +8,7 @@ import { loadPolicyByKey } from "../../services/media/policy-resolution.js";
 import { streamCeilingFor } from "../../services/media/policy-enforcement.js";
 import { getExporter } from "../../services/export/registry.js";
 import { resolveExportScope } from "../../services/export/gate.js";
+import { cancelImport } from "../../services/import/cancel.js";
 import { createImport } from "../../services/import/import.service.js";
 import { buildFailureReport } from "../../services/import/failure-report.js";
 import {
@@ -268,6 +269,9 @@ export async function applyImportJob(
       previewExpiresAt: null,
       progress: 0,
       startedAt: new Date(),
+      // A stop asked of the preview is not asked of this run.
+      cancelRequestedAt: null,
+      errorKey: null,
     },
   });
   if (claimed.count === 0) {
@@ -291,6 +295,22 @@ export async function applyImportJob(
     log: request.log,
   });
   return reply.code(200).send(outcome);
+}
+
+/**
+ * Stop a running import (#274).
+ *
+ * Their own job, and nothing more is asked: an operator who has lost the right
+ * to import may still stop what they started. 200 with the flag either way, as
+ * the export's cancel answers.
+ */
+export async function cancelImportJob(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  const actor = actorFrom(request);
+  const job = await requireOwnTransferJob(request.params.id, actor);
+  return reply.code(200).send({ cancelled: await cancelImport(job, actor.id, request.log) });
 }
 
 /**

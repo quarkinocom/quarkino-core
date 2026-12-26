@@ -11036,3 +11036,12 @@ already written are not rewritten. No shape changes.
 | `GET /admin/inventory/locations`            | additive                | Each location has `retiredAt`; a retired one is left out unless `includeRetired=true`.                                                    |
 | `GET /admin/inventory/units/{id}/locations` | additive                | Each has `retiredAt`; a retired one is left out unless it holds stock of the unit.                                                        |
 | `POST /admin/inventory/transfers`           | new refusal             | A retired destination is 409 `inventory.location_retired`. An import row that names a retired location is refused as one that names none. |
+
+### A running import can be stopped (#274)
+
+| Surface                                | Change                | Detail                                                                                                                                                                                                                                  |
+| -------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/imports/jobs/{id}/cancel` | additive              | Asks the caller's own running import to stop: 200 `{ cancelled }`. A preview returns to `QUEUED`; an all-or-nothing apply writes nothing and is `FAILED` with `transfer.import.cancelled`; a best-effort one keeps what it had applied. |
+| `POST /admin/imports/jobs/{id}/apply`  | additive, new refusal | 409 `transfer.import.cancelled` when the run is stopped from elsewhere. A stopped best-effort run answers `cancelled: true`. The job's `progress` moves during an apply in the request too.                                             |
+| `GET /admin/exports/jobs/{id}`         | additive              | `importResult` may carry `cancelled: true`. `errorKey` is cleared when a job is previewed or applied again.                                                                                                                             |
+| `POST /admin/exports/jobs/{id}/cancel` | behaviour             | On an import it does what the import's own cancel does. An uploaded or previewed import answers `cancelled: false` (was `true`, with no effect).                                                                                        |
