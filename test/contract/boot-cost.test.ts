@@ -370,7 +370,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // + `GET /cart/suggestions`, what goes with the basket.
   // + `POST /orders/lookup/phone`, a guest's order by its number and delivery phone.
   // #348: + the deliveries booked in a range of days.
-  commerce: 270,
+  commerce: 271,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.

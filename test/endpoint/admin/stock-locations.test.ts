@@ -16,7 +16,7 @@ Object.assign(queues, makeQueueMocks());
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdminWithCapability, asAdminWithout, asOperatorIn } =
+const { asAdmin, asAdminWithCapability, asAdminWithout, asOperatorIn } =
   await import("../../helpers/actors.js");
 
 let app: FastifyInstance;
@@ -146,6 +146,31 @@ describe("POST and PATCH /admin/inventory/locations — #341", () => {
       targetId: location.id,
       metadata: { operation: "create", key: "store-room" },
     });
+  });
+
+  it("🔴 S10 — a new organisation has its default location; its operator adds others beside it and cannot take it away", async () => {
+    const root = await asAdmin(app);
+    const made = await app.inject({
+      method: "POST",
+      url: "/admin/organizations",
+      headers: { cookie: root.cookie },
+      payload: { key: "fresh", name: "Fresh" },
+    });
+    expect(made.statusCode, made.body).toBe(201);
+    const fresh = await prisma.organization.findUniqueOrThrow({ where: { key: "fresh" } });
+    const theirs = (await asOperatorIn(app, fresh, ["settings:manage"])).headers as never;
+    const [first, ...none] = (await list(theirs)).json().locations;
+    expect(none).toEqual([]);
+    expect(first).toMatchObject({ key: "default", isDefault: true, retiredAt: null });
+
+    expect(keyOf(await add({ key: "default", name: "Mine" }, theirs))).toBe(
+      "inventory.location_key_taken",
+    );
+    expect(keyOf(await change(first.id, { retired: true }, theirs))).toBe(
+      "inventory.location_is_the_default",
+    );
+    const shop = await add({ key: "shop", name: "Shop" }, theirs);
+    expect(shop.json().location).toMatchObject({ organizationId: fresh.id, isDefault: false });
   });
 
   it("S5 409, 400 — a key the organisation has, two at once included; a key that is no key; another organisation's own", async () => {
