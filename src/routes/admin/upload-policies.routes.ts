@@ -15,6 +15,7 @@ import {
   updateUploadPolicyBodySchema,
   uploadPolicyIdParamsSchema,
   uploadPolicyListResponseSchema,
+  uploadPolicyReadResponseSchema,
   uploadPolicyResponseSchema,
   regenerationAcceptedSchema,
   simulateUploadBodySchema,
@@ -102,7 +103,7 @@ export default function adminUploadPolicyRoutes(fastify: FastifyInstance) {
         security: [{ cookieAuth: [] }],
         params: uploadPolicyIdParamsSchema,
         response: {
-          200: uploadPolicyResponseSchema,
+          200: uploadPolicyReadResponseSchema,
           401: errorRef,
           403: errorRef,
           404: errorRef,

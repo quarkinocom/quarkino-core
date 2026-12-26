@@ -123,7 +123,11 @@ the audit row.
    under another key [src/services/media/regeneration.service.ts `variantsMatch`]. A size kept under its
    name but made in another encoding than the policy now declares is out of date: it is made again, and
    the object it replaces is deleted.
-3. At the end a message goes to the operators, with how many were made, left and failed.
+3. Meanwhile `GET /admin/upload-policies/{id}` answers `regeneration` (#349): `status` (`queued`, `running`,
+   `done`, `failed`), `requestedAt`, `startedAt`, `finishedAt`, and, when done, `counts` (`processed`,
+   `skipped`, `failed`). It is what the queue remembers: null before the first, a day after one that
+   finished and seven after one that failed. Like `assetCount`, only for who speaks for the instance.
+4. At the end a message goes to the operators, with how many were made, left and failed.
 
 **If, and else.**
 
@@ -178,7 +182,7 @@ be taken back.** Make it again with the same key; the files do not come back und
    every size whose key changed, the old shared one included, although a twin in another organisation or
    under another policy may still name it: the twin's size then has no bytes
    (src/services/media/regeneration.service.ts:222-230). Read, not run.
-7. Missing: progress of a rebuild, and a run started by hand for one picture.
+7. Missing: how far a running rebuild is, and a run started by hand for one picture.
 8. **Done:** the list of places to store is `GET /admin/storage/status` and `GET /admin/storage/locations` ([storage locations](storage-locations.md)).
 9. **Done (#222):** one organisation's holder of `media.config` no longer changes the rules of all.
 10. To decide: `fromVideoAtSec` is accepted in a size and no code takes a frame from a video (_unverified_

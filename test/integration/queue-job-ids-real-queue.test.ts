@@ -10,6 +10,7 @@ import {
   scheduleStaleScanSweep,
   STALE_SCAN_SWEEP_JOB,
 } from "../../src/lib/queue/queues.js";
+import { regenerationStatus } from "../../src/services/media/regeneration-status.js";
 import { postUploadPolicyRegeneration } from "../../src/controllers/media/upload-policy.controller.js";
 import { ROOT_ORGANIZATION_ID } from "../../src/services/organization/constants.js";
 import { requeueStalePendingScans } from "../../src/services/media/scan/scan.service.js";
@@ -161,6 +162,46 @@ describe("Q2 F-197: a policy's regeneration", () => {
       expect(await waitingFor()).toEqual([]);
       await press();
       expect(await waitingFor()).toEqual([policyId]);
+    } finally {
+      await worker.close();
+    }
+  });
+});
+
+describe("#349: how a policy's rebuild stands is read off the queue", () => {
+  it("🔴 none, queued, running, done with its counts, failed; and never another policy's", async () => {
+    const add = (policyId: string) =>
+      mediaRegenerationQueue.add("regenerate", { policyId }, { attempts: 1 });
+    const worker = new Worker(mediaRegenerationQueue.name, null, {
+      connection: { url: process.env.REDIS_URL!, maxRetriesPerRequest: null },
+    });
+    try {
+      expect(await regenerationStatus("p1")).toBeNull();
+      await add("p1");
+      expect(await regenerationStatus("p1")).toMatchObject({
+        status: "queued",
+        startedAt: null,
+        finishedAt: null,
+        counts: null,
+      });
+      expect(await regenerationStatus("p2")).toBeNull();
+
+      const first = (await worker.getNextJob("token"))!;
+      const running = await regenerationStatus("p1");
+      expect(running).toMatchObject({ status: "running", finishedAt: null, counts: null });
+      expect(running!.startedAt).not.toBeNull();
+
+      const counts = { processed: 3, skipped: 1, failed: 0 };
+      await first.moveToCompleted(counts, "token", false);
+      const done = await regenerationStatus("p1");
+      expect(done).toMatchObject({ status: "done", counts });
+      expect(done!.finishedAt).not.toBeNull();
+
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await add("p1");
+      const second = (await worker.getNextJob("token"))!;
+      await second.moveToFailed(new Error("no storage"), "token", false);
+      expect(await regenerationStatus("p1")).toMatchObject({ status: "failed", counts: null });
     } finally {
       await worker.close();
     }
