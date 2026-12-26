@@ -305,6 +305,11 @@ describe("the payment gateways before a live shop (#338)", () => {
       expect(await flagOf(deposit.transactionId)).toBe("payments.dispute_lost");
       await dispute("created", "needs_response");
       expect(await flagOf(deposit.transactionId)).toBe("payments.dispute_lost");
+      // Told that it opened and that it was lost, and not again by the late notice.
+      expect(told("payments.needs_review").map((sent) => (sent as { flag: string }).flag)).toEqual([
+        "payments.disputed",
+        "payments.dispute_lost",
+      ]);
       expect(await gw.balanceOf(deposit.walletId)).toBe(125_000);
     });
 
