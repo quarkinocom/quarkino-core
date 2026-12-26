@@ -32,7 +32,7 @@ export async function postIpBlock(
   request: FastifyRequest<{ Body: ManualBlockInput }>,
   reply: FastifyReply,
 ) {
-  const block = await createManualBlock(actor(request), request.body);
+  const block = await createManualBlock(actor(request), request.body, request.ip);
   // A new block must bite immediately rather than after the snapshot's TTL: an
   // operator blocking an address during an incident is not going to wait.
   invalidateBlockSnapshot();

@@ -55,6 +55,26 @@ describe("GET /admin/users — #144: the ids filter", () => {
     expect(all.json().total).toBeGreaterThanOrEqual(3);
   });
 
+  it("🔴 #349: `group` is the members of one customer group, on the list and in its file", async () => {
+    const { admin, people } = await three();
+    const group = await prisma.customerGroup.create({ data: { key: "wholesale", name: "W" } });
+    await prisma.userCustomerGroup.create({
+      data: { userId: people[1]!.id, groupId: group.id },
+    });
+    const res = await list(admin.cookie, `group=${group.id}`);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(emails(res.json())).toEqual(["b-ids@x.test"]);
+    expect(res.json().total).toBe(1);
+    const file = await app.inject({
+      method: "GET",
+      url: `/admin/users/export?group=${group.id}`,
+      headers: { cookie: admin.cookie },
+    });
+    expect(file.body).toContain("b-ids@x.test");
+    expect(file.body).not.toContain("a-ids@x.test");
+    expect(emails((await list(admin.cookie, "group=nobody")).json())).toEqual([]);
+  });
+
   it("F-144.6: more than 100 ids is a 400 naming the limit, not a truncated page", async () => {
     const { admin } = await three();
     const ids = Array.from({ length: 101 }, (_, i) => `id${i}`);

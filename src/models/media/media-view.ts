@@ -5,7 +5,7 @@
  * (config.PUBLIC_APP_URL).
  */
 import type { Asset } from "../../generated/prisma/client.js";
-import type { AssetKind } from "../../generated/prisma/enums.js";
+import type { AssetKind, AssetScanStatus } from "../../generated/prisma/enums.js";
 import { focalPointOf, type ImageVariant } from "../../services/media/image-pipeline.js";
 import { mediaPath } from "../../lib/storage/keys.js";
 
@@ -35,6 +35,21 @@ export interface AssetPosterDto {
 /** An asset with its poster loaded, which is what {@link toAssetDto} needs (#1129). */
 export type AssetWithPoster = Asset & { poster: Asset | null };
 
+export interface AssetScanDto {
+  status: AssetScanStatus;
+  scannedAt: string | null;
+  detail: string | null;
+}
+
+/** What the scanner said of a file, for an operator. */
+export function scanOf(asset: Asset): AssetScanDto {
+  return {
+    status: asset.scanStatus,
+    scannedAt: asset.scannedAt?.toISOString() ?? null,
+    detail: asset.scanDetail,
+  };
+}
+
 export interface AssetDto {
   id: string;
   kind: AssetKind;
@@ -54,6 +69,11 @@ export interface AssetDto {
    * admin API answers: it is how the library is organised, not content.
    */
   folder?: string | null;
+  /**
+   * What the virus scanner said of the file (#349), on the admin API only. It is
+   * served when `CLEAN` or `SKIPPED` (`services/media/scan/resolution.ts`).
+   */
+  scan?: AssetScanDto;
   /**
    * Whether the file is private (#178). A private file is never served at an
    * address: `GET /media/{id}` refuses it, so its `url` and every variant's are
@@ -149,7 +169,12 @@ export function toAssetDto(
     altText: textMap(asset.altText),
     title: textMap(asset.title),
     caption: textMap(asset.caption),
-    ...(options.admin ? { folder: asset.folder } : {}),
+    ...(options.admin
+      ? {
+          folder: asset.folder,
+          scan: scanOf(asset),
+        }
+      : {}),
     isPrivate,
     url,
     variants,

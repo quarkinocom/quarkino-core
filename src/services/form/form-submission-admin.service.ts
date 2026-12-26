@@ -1,3 +1,4 @@
+import { scanOf } from "../../models/media/media-view.js";
 import type { FormFieldType } from "../../generated/prisma/enums.js";
 import { findFormBySlugForOrg } from "../../repositories/form/form.repository.js";
 import {
@@ -127,6 +128,7 @@ async function toDetail(
           mimeType: asset.mimeType,
           sizeBytes: asset.sizeBytes,
           downloadUrl: downloadUrlOf(row.id, asset.id),
+          scan: scanOf(asset),
         }
       : null;
   }

@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { labelsVisibleOn, withLabelFilter } from "../../services/labels/label.service.js";
 import { AuditAction, recordAudit } from "../../services/audit/audit.service.js";
+import { permissionGranted } from "../../services/authz/catalog.js";
 import { adminAccess } from "../../services/authz/admin-access.js";
 import {
   mintDownloadToken,
@@ -11,6 +12,7 @@ import {
   assignCaseToAdmin,
   changeCaseStatus,
   getCaseForAdminView,
+  listCaseAssignees,
   listCasesForAdminView,
   listPendingDocumentsForAdminView,
 } from "../../services/case/case-admin.service.js";
@@ -95,6 +97,27 @@ export async function patchAdminCaseStatus(
 }
 
 /** Assign / unassign a case to a case-managing admin (cases:manage). */
+export async function getAdminCaseAssignees(
+  request: FastifyRequest<{
+    Params: { id: string };
+    Querystring: { page: number; pageSize: number };
+  }>,
+  reply: FastifyReply,
+) {
+  const admin = request.adminUser!;
+  return reply.code(200).send(
+    await listCaseAssignees(
+      {
+        id: admin.id,
+        reach: adminAccess(admin, "cases.view"),
+        mayAssign: permissionGranted(admin.grants, "cases.process"),
+      },
+      request.params.id,
+      request.query,
+    ),
+  );
+}
+
 export async function postAdminCaseAssign(
   request: FastifyRequest<{ Params: { id: string }; Body: { assigneeId: string | null } }>,
   reply: FastifyReply,

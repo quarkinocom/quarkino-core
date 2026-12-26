@@ -76,11 +76,11 @@ flowchart TD
 
 1. `DELETE /admin/export-destinations/{id}` → `204`.
 
-| What is different                                                                | Answer                                           | What they can do next                                                                      |
-| -------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Any schedule uses it, even a disabled one                                        | `400 transfer.destination.in_use` with the count | Delete the schedules. They cannot be pointed elsewhere: a schedule is not editable         |
-| Those schedules belong to a module that is off, or to exporters they may not run | same `400`                                       | They cannot see or delete them: **dead end** (see [export schedules](export-schedules.md)) |
-| Already gone                                                                     | `404 transfer.destination.not_found`             |                                                                                            |
+| What is different                                                                | Answer                                                                                                                                                            | What they can do next                                                                                                                          |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any schedule uses it, even a disabled one                                        | `400 transfer.destination.in_use`; `details`: `total`, the `schedules` they may open (`id`, `name`, `exporterKey`, `installed`), and how many are `hidden` (#349) | Delete the schedules. They cannot be pointed elsewhere: a schedule is not editable. A hidden one is deleted by somebody who may run its export |
+| Those schedules belong to a module that is off, or to exporters they may not run | same `400`                                                                                                                                                        | They cannot see or delete them: **dead end** (see [export schedules](export-schedules.md))                                                     |
+| Already gone                                                                     | `404 transfer.destination.not_found`                                                                                                                              |                                                                                                                                                |
 
 **What else changes.** Audit. Files already in the bucket stay there. **Can it be taken back.** No; make it again with the secret.
 

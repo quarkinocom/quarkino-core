@@ -10008,10 +10008,10 @@ one place in [helpdesk-operator-api.md](helpdesk-operator-api.md).
 
 ### Additive: a text field's check digit
 
-| Surface                                                                                                                                         | Change   | Detail                                                                                                                                                                                                                                             |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` and `PATCH /admin/profile-fields` (`config.checksum` of `text` and `textarea`)                                                           | additive | A text field takes a `checksum`: `luhn` or `mod11_descending`, generic check-digit algorithms. Another value, or one on a type without the setting, is 422 `profile_field.checksum_invalid` at `config.checksum`.                                  |
-| Every surface that answers a `text` or `textarea` field with a `checksum` (`PATCH /me/profile` `metadata`, the operator's form, content, forms) | additive | A value whose last digit does not check is 422 `field.text.checksum`. Persian and Arabic digits are read as ASCII, and the value is stored in ASCII digits; the length and the pattern are checked on it. A field with no `checksum` is unchanged. |
+| Surface                                                                                                                                          | Change   | Detail                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` and `PATCH /admin/profile-fields` (`config.checksum` of `text` and `textarea`)                                                            | additive | A text field takes a `checksum`: `luhn` or `mod11_descending`, generic check-digit algorithms. Another value, or one on a type without the setting, is 422 `profile_field.checksum_invalid` at `config.checksum`.                                  |
+| Every surface that answers a `text` or `textarea` field with a `checksum` (`PATCH /me/profile` `metadata`, the operator's form, a content entry) | additive | A value whose last digit does not check is 422 `field.text.checksum`. Persian and Arabic digits are read as ASCII, and the value is stored in ASCII digits; the length and the pattern are checked on it. A field with no `checksum` is unchanged. |
 
 ### Additive and behaviour: a step-up by a code to the account's own phone
 
@@ -11002,6 +11002,188 @@ already written are not rewritten. No shape changes.
 | `GET /content/{typeKey}/{slug}`, `/by-url/{urlEncode}`, `/page`, `/content/singletons/{key}` | meaning                | `availableLocales`, and `details.availableLocales` of a 404 `content.locale_not_available`, name only the languages this reader may open.                                                                                                                                                           |
 | `GET /seo/sitemap`, `.xml`, `.html`                                                          | meaning                | An entry in early access is absent until its window opens, and is listed within minutes of it. `hreflang` alternates name no entry the public may not open.                                                                                                                                         |
 | `content.search.provider` (strategy, experimental)                                           | breaking for an engine | `SearchQuery.entitlementKeys` is replaced by `reader`; see the upgrade note `search-engine-is-given-the-reader`.                                                                                                                                                                                    |
+
+### Panel: a report schedule answers its alert, and an edit keeps it (#349)
+
+`anomalyRule` was declared in every answer and sent in none, and a `PUT` without it removed it: saving a new name
+silently ended the alert.
+
+| Operation                                         | Change   | Detail                                                                                                                     |
+| ------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Every read and write of `/admin/report-schedules` | additive | `anomalyRule` is answered: the rule, or null.                                                                              |
+| `PUT /admin/report-schedules/{id}`                | meaning  | `anomalyRule` left out keeps the stored rule (was: removed it); null removes it. Every other field is still written whole. |
+
+### Panel: the mail of a scheduled report links to the panel (#349)
+
+| Surface                               | Change  | Detail                                                                                                                                                                                                                                                          |
+| ------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The email `report_schedule.delivered` | meaning | With `ADMIN_APP_URL` set, `downloadUrl` is the panel's page `{ADMIN_APP_URL}/data/exports/download/{token}` (was: the API's own address, a JSON 401 for whoever's session had lapsed). The panel must serve that page. Without `ADMIN_APP_URL` nothing changes. |
+
+### Panel: a sign-out ends the session that is being refreshed (#349)
+
+A refresh at the same moment wrote the session's next token before the sign-out could see it, and the session lived on.
+
+| Surface                                                                                                | Change  | Detail                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /auth/logout`, `POST /admin/auth/logout`                                                         | meaning | The whole session of the presented refresh token ends, also when the token was already exchanged (was: only a token still current).                                                  |
+| `POST /auth/logout-all`, ending every or every other session, a password reset, an account deactivated | meaning | A session being refreshed at that moment ends too. "Every other" keeps the asker's own session after a refresh of it (was: ended it, where the access token named the token before). |
+
+### Panel: a second rebuild of renditions runs (#349)
+
+| Operation                                     | Change  | Detail                                                                                                                                                                                                                             |
+| --------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/upload-policies/{id}/regenerate` | meaning | Asked for again after the last pass ended, it runs again (was: 202, and nothing ran for 24 hours, or for seven days after a failure). Pressed while a pass waits it is the same pass; pressed while one runs, one more follows it. |
+
+### Panel: a schedule that holds a destination can be found and ended (#349)
+
+| Operation                                                                      | Change   | Detail                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DELETE /admin/export-destinations/{id}`                                       | additive | 400 `transfer.destination.in_use` carries `details`: `total`, `schedules` (`id`, `name`, `exporterKey`, `installed`; at most 20, those the caller may open) and `hidden`. The message no longer says to point them elsewhere: nothing does that. |
+| `GET`, `PATCH` (off), `DELETE /admin/export-schedules/{id}`, `GET …/{id}/runs` | meaning  | A schedule whose exporter is not installed (its module is off) answers its creator, and whoever may delete destinations in its organisation (was: 404 `transfer.unknown_definition` for everybody). The list still leaves it out.                |
+| `PATCH /admin/export-schedules/{id}` with `isEnabled: true`                    | meaning  | 409 `transfer.schedule.creator_lacks_right` while its creator no longer holds what it needs (was: 200, and off again at the next firing).                                                                                                        |
+| `PATCH /admin/report-schedules/{id}/enabled` with `enabled: true`              | meaning  | The same, 409 `report_schedule.creator_lacks_right`.                                                                                                                                                                                             |
+
+### Panel: a version that could never be in force is not published (#349)
+
+| Operation                                                | Change  | Detail                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/documents/{key}/versions/{version}/publish` | meaning | 409 `documents.version_never_in_force` when the draft's `effectiveAt` is past and another version took effect after it (was: 200, published for good and never in force). The draft stays a draft. A past date with no later version in force is taken as before. An edit in the same moment is 409 `documents.version_conflict` (was: the edit was published or lost without a word). |
+
+### Panel: "redirect this address" is one write (#349)
+
+| Operation                                   | Change  | Detail                                                                                                                                                                                     |
+| ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/links/not-found/{id}/redirect` | meaning | The rule and the dismissal are written together: after a 500 neither stands, and the same request works (was: the rule could stand alone, and the retry was 409 `redirect.source_exists`). |
+
+### Panel: a menu item's address is checked when it changes (#349)
+
+| Operation                                | Change  | Detail                                                                                                                                               |
+| ---------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/menus/{id}/items/{itemId}` | meaning | `href` is judged only when it or `linkType` differs from what is stored (was: at every patch, so a new label was 422 for an address nobody touched). |
+
+### Panel: a place only an old promotion version names can be deleted (#349)
+
+| Operation                      | Change  | Detail                                                                                                                                                                                                                   |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DELETE /admin/divisions/{id}` | meaning | 400 `geo.named_by_promotion` only where the version a promotion publishes now names the place (was: any version ever published, which nothing can change). It names the promotions: `details.promotions` (`id`, `name`). |
+
+### Panel: the chat-bot updates filter by every status (#349)
+
+| Operation                      | Change   | Detail                                                                                                                                                                    |
+| ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/chat-bots/updates` | additive | `status` takes `UNHANDLED` and `SETTLED` too (was: 400), and the row's `status` declares both, which rows already carried. A generated client's type grows by two values. |
+
+### Panel: a service client is named where it acted (#349)
+
+| Surface                                                                       | Change  | Detail                                                                                                                                  |
+| ----------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Every `Actor` of a back-office answer (`GET /admin/audit-logs/` and the rest) | meaning | An act of a service client answers `displayName` with the client's name and `deleted: false` (was: "Deleted account", `deleted: true`). |
+
+### Panel: a spam verdict sends no mail (#349)
+
+| Operation                                              | Change  | Detail                                                                                                    |
+| ------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/ugc/{id}/moderate` with `status: "SPAM"` | meaning | Sends the author nothing (was: `ugc.rejected`, with the moderator's note). A rejection is told as before. |
+
+### Panel: a template does not take a page past its rows (#349)
+
+| Operation                               | Change  | Detail                                                                                                                                                                              |
+| --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/entries/{id}/layout/apply` | meaning | 400 `layout.too_many_rows` when the page would hold more than 50 rows, nested ones included, and nothing is added (was: 200, and a page that then refused every row added by hand). |
+
+### Panel: a second bulk translation of the same entries starts nothing (#349)
+
+| Operation                             | Change   | Detail                                                                                                                                                          |
+| ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/i18n/bulk-translate/`    | meaning  | 409 `translation_bulk.already_running` when every entry is being translated by another run, and no run is recorded (was: 202 with `jobs: 0`, and an empty run). |
+| `GET /admin/i18n/bulk-translate/{id}` | additive | A skip's `reason` declares `already_running`, which rows already carried.                                                                                       |
+
+### Panel: a rejected translation goes behind the ones that wait (#261, F-336)
+
+| Operation                 | Change  | Detail                                                                                                                |
+| ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/i18n/review/` | meaning | Pages nobody has rejected come first, then the rejected ones, each oldest first (was: oldest first, rejected or not). |
+
+### Panel: an event's test goes where its route reaches the operator (#259, F-239)
+
+| Operation                                     | Change  | Detail                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/notifications/events/{key}/test` | meaning | A text goes to the operator's verified phone, a push to their registered browser, an inbox message to their account (was: all to their email, which could only fail). An email is asked for only by an email route. New 400s here: `notification.test_send_phone_unverified`, `notification.test_send_no_push_device`. A switched-off event or route is now answered before a missing address. |
+
+### Panel: an import that wrote nothing is previewed again (#349)
+
+| Operation                               | Change  | Detail                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/imports/jobs/{id}/preview` | meaning | A `FAILED` job that wrote nothing (an all-or-nothing run undone by a bad row, refused for its size or cut short) is previewed again: 200 with a new token, and its last outcome and row failures are cleared (was: 409, and a new upload). One that had begun to write is still 409 `transfer.import.preview.not_previewable`. |
+
+### Panel: the roles a manager of members may give (#349)
+
+| Operation                                        | Change | Detail                                                                                                                      |
+| ------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/organizations/{id}/assignable-roles` | new    | The roles an invitation or a member's `roleId` accepts from the caller, by the writes' own rule. `memberships.list`; paged. |
+
+### Panel: who a case may be given to (#349)
+
+| Operation                         | Change  | Detail                                                                                                                                                                                     |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /admin/cases/{id}/assignees` | new     | Whoever the assignment accepts for this case, by its own test. `cases.view` and `cases.process`; paged.                                                                                    |
+| `POST /admin/cases/{id}/assign`   | meaning | A disabled account, an erased one and one that is no operator are 400 `case.the_assignee_must_be_an_admin` like anybody who may not work cases (was: accepted while its old grants stood). |
+
+### Panel: the accounts of one customer group (#349)
+
+| Operation                                      | Change   | Detail                                            |
+| ---------------------------------------------- | -------- | ------------------------------------------------- |
+| `GET /admin/users/`, `GET /admin/users/export` | additive | `group`: a customer group's id; its members only. |
+
+### Panel: an attached field is edited where it stands (#349)
+
+| Operation                                          | Change | Detail                                                                                                                                                                |
+| -------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/content-types/{id}/fields/{fieldId}` | new    | `required`, `labelOverride`, `group`, `visibleWhen`, `readPermission`, `writePermission`; what is left out stays, `null` clears. `content_types.edit`, from the root. |
+
+### Panel: a secret setting says so and is not answered (#349)
+
+| Operation                                                | Change   | Detail                                                                                                                                                                       |
+| -------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/settings/`, `GET`, `POST` and `PATCH` of one | additive | `isSecret` on every setting; on a secret also `isSet` and `clearable`.                                                                                                       |
+| the same                                                 | meaning  | A secret has no `value` and no `instanceValue` (was: the stored envelope, or a bare key written before it was encrypted). A change that leaves `value` out keeps the secret. |
+
+### Panel: a block that would lock out its operator is asked about twice (#349)
+
+| Operation                        | Change  | Detail                                                                                                                                                                                                                                          |
+| -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/security/ip-blocks` | meaning | 409 `ip_block.must_confirm` with `details.reasons` for the caller's own address or a range holding it (`own_address`), and for a range wider than /16 of IPv4 or /32 of IPv6 (`very_wide`); made when repeated with `confirm: true` (was: 201). |
+
+### Panel: an asset says what the virus scanner found (#349)
+
+| Operation                                                                                 | Change   | Detail                                                                     |
+| ----------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
+| the admin answers of an `Asset` (`GET /admin/media/` and of one, upload, confirm, change) | additive | `scan: { status, scannedAt, detail }`; the public answers do not carry it. |
+
+### Panel: a bulk translation stopped by published pages says so (#349, #258)
+
+| Operation                          | Change  | Detail                                                                                                                                                                                                         |
+| ---------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/i18n/bulk-translate/` | meaning | 403 `translation_bulk.published_needs_publish` when nothing is left to translate and a page was left out because the caller may not publish (was: 400 `translation_bulk.nothing_to_do`, "already translated"). |
+
+### Panel: an entry is not hidden from the person who restricts it (#349)
+
+| Operation                                           | Change  | Detail                                                                                                                                                                                                      |
+| --------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/entries/`, `PATCH /admin/entries/{id}` | meaning | 422 `entry.restriction_excludes_you` on `visibleToRoleIds` when it names only roles the caller does not hold, and nothing is saved (was: saved, then 404). A holder of `instance:manage` may name any role. |
+
+### Panel: a content text field keeps its check digit (#349)
+
+| Operation                                                         | Change  | Detail                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/content-fields/`, `PATCH /admin/content-fields/{id}` | meaning | `config.checksum` (`luhn`, `mod11_descending`) of a TEXT or TEXTAREA field, and of one inside a group, is kept and asked of each value: an entry whose value's last digit does not check is refused with `field.text.checksum`, and the digits are stored in ASCII (was: dropped, with a 201). Another value, or one on another type, is 422 `content.field_checksum_invalid` on `config.checksum`. |
+| `PATCH /admin/entries/{id}`                                       | meaning | A shared value is claimed and copied to the translations as it is stored, as on creation (was: as it was typed).                                                                                                                                                                                                                                                                                    |
+
+### Panel: a lead's file says what the virus scanner found (#349)
+
+| Operation                                                         | Change   | Detail                                                                                                                                |
+| ----------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/submissions/{id}` and the writes that answer the lead | additive | `values[].file.scan`: `{ status, scannedAt, detail }`, as on an asset. The download is 404 unless the status is `CLEAN` or `SKIPPED`. |
 
 ### An order may have a phone and no email (#68)
 

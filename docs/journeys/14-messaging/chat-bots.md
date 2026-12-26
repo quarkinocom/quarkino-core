@@ -68,16 +68,16 @@ sequenceDiagram
 
 **If, and else.**
 
-| What is different                        | Answer                                                                       | What the person sees           | What next                                                       |
-| ---------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------- |
-| Nothing kept                             | Empty list                                                                   | The good case                  | —                                                               |
-| `FAILED`                                 | Five tries (2, 4, 8, 16 s; 30 s each)                                        | The update is not retried      | Retry or settle it (J3)                                         |
-| `PENDING` long                           | An earlier update of the same chat is running or retrying: one turn per chat | A queue of one person          | Wait; at most a few minutes (_unverified_ if the queue is down) |
-| The same update twice from the messenger | One row per channel and update id                                            | —                              | —                                                               |
-| Nobody handles this messenger            | `UNHANDLED`, with the reason that no handler is composed (F-546)             | Received by nobody             | A deployment                                                    |
-| `?status=UNHANDLED` or `?status=SETTLED` | 400: the filter's list does not hold them                                    | No way to list those rows only | Read the whole list; see "Seen as a product"                    |
-| In another organisation                  | 403 `chat_bots.bots_are_the_instances`                                       | Hide the screen                | —                                                               |
-| After 30 days                            | Purged                                                                       | —                              | Export what matters                                             |
+| What is different                        | Answer                                                                       | What the person sees                     | What next                                                       |
+| ---------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
+| Nothing kept                             | Empty list                                                                   | The good case                            | —                                                               |
+| `FAILED`                                 | Five tries (2, 4, 8, 16 s; 30 s each)                                        | The update is not retried                | Retry or settle it (J3)                                         |
+| `PENDING` long                           | An earlier update of the same chat is running or retrying: one turn per chat | A queue of one person                    | Wait; at most a few minutes (_unverified_ if the queue is down) |
+| The same update twice from the messenger | One row per channel and update id                                            | —                                        | —                                                               |
+| Nobody handles this messenger            | `UNHANDLED`, with the reason that no handler is composed (F-546)             | Received by nobody                       | A deployment                                                    |
+| `?status=UNHANDLED` or `?status=SETTLED` | 200, those rows only (#349)                                                  | What nobody received, or what was closed |                                                                 |
+| In another organisation                  | 403 `chat_bots.bots_are_the_instances`                                       | Hide the screen                          | —                                                               |
+| After 30 days                            | Purged                                                                       | —                                        | Export what matters                                             |
 
 **What else changes.** Nothing; reading only. **Order and time.** Messages of one chat pass a 75 ms window and then one at a time, in order. The question before a payment is answered inside the request, because the messenger waits for it. **Can it be taken back.** —
 
@@ -119,7 +119,7 @@ sequenceDiagram
 4. **Fixed (F-547):** the secret is stored before the messenger is told, and put back when the messenger refuses.
 5. **Found:** any error of the call to the messenger puts the old secret back [src/services/chat-bots/webhook-registration.ts:89-94], a lost answer or a timeout included. A messenger that took the new secret is then refused on every update, and the answer is 502 as if it had said no.
 6. Setting a webhook rotates a credential and asks no step-up, while an outbound webhook's does.
-7. **Found:** the list of statuses the schemas know is `PENDING`, `HANDLED`, `FAILED`, `KEPT` [src/models/chat-bots/chat-bot-admin.schemas.ts:13], used by the list's filter and by the row of every answer. `?status=UNHANDLED` and `?status=SETTLED` are refused with 400 although the filter's own description names them, and the answer to a settle carries `SETTLED`, outside the declared enum (it is served: test/endpoint/admin/chat-bots.test.ts:276), so the contract does not describe what is sent.
+7. **Fixed (#349):** the schemas name every status a row can have, `UNHANDLED` and `SETTLED` among them, for the filter and for the row (src/models/chat-bots/chat-bot-admin.schemas.ts).
 8. **Found:** a retry changes the row before it asks the queue for the chat's turn [src/services/chat-bots/chat-bot-admin.service.ts:162-169]; when the queue cannot be reached the row is `PENDING` with no job, the answer is 500 and a second retry is 409.
 9. **Found:** the webhook route's description says 409 where the messenger refused [src/routes/admin/chat-bots.routes.ts:66-68]; the answer is 502 [src/services/chat-bots/chat-bot-admin.service.ts:112].
 10. A settle is final. An operator who closed the wrong row has no way back; "reopen" would be the retry, and it refuses a settled row.

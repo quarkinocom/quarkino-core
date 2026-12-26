@@ -531,6 +531,38 @@ describe("POST /admin/cases/{id}/assign — who is working this", () => {
     expect(timeline.filter((e) => e.type === "assigned").length).toBeGreaterThanOrEqual(2);
   });
 
+  it("🔴 #349 — the picker names whoever the assignment accepts, and nobody it refuses", async () => {
+    const staff = await officer();
+    const other = await officer();
+    const gone = await officer();
+    const outsider = await asAdminWithCapability(app, ["content:manage"]);
+    const kase = await aCase((await customer()).id);
+    await prisma.user.update({ where: { id: gone.id }, data: { status: "DISABLED" } });
+    await prisma.user.update({ where: { id: other.id }, data: { firstName: "Ana" } });
+    await prisma.user.update({ where: { id: staff.id }, data: { firstName: "Zoe" } });
+
+    const url = `/admin/cases/${kase.id}/assignees`;
+    const res = await get(staff.H, url);
+    expect(res.statusCode, res.body).toBe(200);
+    const listed = (res.json().assignees as { id: string }[]).map((person) => person.id);
+    expect(listed).toEqual([other.id, staff.id]);
+    expect((await get(staff.H, `${url}?pageSize=1&page=2`)).json()).toMatchObject({
+      total: 2,
+      assignees: [{ id: staff.id }],
+    });
+
+    for (const id of [staff.id, other.id, gone.id, outsider.user.id]) {
+      const assigned = await post(staff.H, `/admin/cases/${kase.id}/assign`, { assigneeId: id });
+      expect(assigned.statusCode, id).toBe(listed.includes(id) ? 200 : 400);
+    }
+
+    expectError(await get(staff.H, `/admin/cases/${MISSING}/assignees`), 404);
+    expectError(await get(await otherAdmin(), url), 403);
+    // Reading cases is not handing them out.
+    const reader = await asAdminWithCapability(app, ["cases:author"]);
+    expectError(await get({ cookie: reader.cookie }, url), 403);
+  });
+
   it("S4/S5/S6/S8/S9 refuses an assignee who cannot work cases, and is closed", async () => {
     const staff = await officer();
     const cust = await customer();

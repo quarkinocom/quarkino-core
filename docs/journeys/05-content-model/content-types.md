@@ -30,7 +30,7 @@ flowchart TD
   shaped -->|"isActive false"| off["Inactive: still readable,<br/>entries still public"]
   off -->|"isActive true"| shaped
   shaped -->|"delete"| none["no such route: dead end"]
-  shaped -->|"edit one attached field's settings"| none2["no such route:<br/>detach and attach again"]
+  shaped -->|"edit one attached field's settings"| shaped
 ```
 
 ## Journeys
@@ -98,7 +98,7 @@ flowchart TD
 | A permission nobody could hold, or that does not exist                            | 422 `field.permission_unreachable` or `field.permission_unknown`                                                      | on the permission     | choose from the catalogue                                                                                           |
 | A computation that is circular, names itself, an unattached field, or sums a text | 422 `field.computed_cycle`, `field.computed_self`, `field.computed_unknown_input`, `field.computed_input_not_numeric` | on the computation    | correct the inputs; more than 4 levels or 64 inputs answers `field.computed_too_deep` or `field.computed_too_large` |
 | A position another field holds                                                    | 200, placed last instead                                                                                              | not where they put it | reorder                                                                                                             |
-| A group the product does not know                                                 | 200; metadata shows the field under "general"                                                                         | in the wrong tab      | detach and attach again                                                                                             |
+| A group the product does not know                                                 | 200; metadata shows the field under "general"                                                                         | in the wrong tab      | change it (J3)                                                                                                      |
 | The reorder misses one, repeats one or names a stranger                           | 400 `content.field_reorder_not_a_permutation`                                                                         | the list snaps back   | reload: a colleague attached one meanwhile                                                                          |
 | More than 500 fields                                                              | 400 on the list                                                                                                       | —                     | not reachable by a sane model                                                                                       |
 
@@ -117,29 +117,31 @@ entries, fields or layout templates pinned to it (F-353).
 
 **Where they are.** The field row of a type. They want "Headline" to stop being required.
 
-1. There is no edit. They detach → `DELETE /admin/content-types/{id}/fields/{fieldId}` → 200, with
-   `orphanedValues: 340`: how many live entries of this type hold a value under that key.
-2. They attach it again → `POST /admin/content-types/{id}/fields` with the new settings and the
-   position it had, which is now free → 200. The values are read again.
+1. They change it → `PATCH /admin/content-types/{id}/fields/{fieldId}` with only what changed of
+   `required`, `labelOverride`, `group`, `visibleWhen`, `readPermission`, `writePermission` (`null`
+   clears) → 200 with the type (#349).
 
-**Result.** The field has its new settings.
+**Result.** The field has its new settings, in its place; no value is touched.
 
 **If, and else.**
 
-| What is different                                                   | The answer                                                    | What the person sees              | What they can do next                                                                        |
-| ------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------- |
-| Another field's condition names it                                  | 409 `content.field_controls_another` with the names           | which fields stand in the way     | detach those first, too, and re-create them with all their settings                          |
-| A computation, inheritance, breadcrumb or reverse relation names it | 409 `content.field_referenced_by_type` with the places        | which settings stand in the way   | change those first; this is the one-step edit the type lacks, so it costs more steps         |
-| An author saves an entry between the two calls                      | the save drops the value of a field the type no longer has    | the value is gone from that entry | restore the entry's previous version (06-editorial)                                          |
-| A visitor opens a page between them                                 | the page without the field, cached                            | the field missing                 | it returns with the re-attach's refresh                                                      |
-| The second call fails                                               | the field is off the type                                     | an unexplained gap                | the panel must keep the old settings on screen until the second answer, and offer "put back" |
-| The field was a TAXONOMY                                            | terms are un-assigned by the next save of an entry in between | classification lost there         | assign again                                                                                 |
+| What is different                                                             | The answer                                             | What the person sees | What they can do next                                |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------- | ---------------------------------------------------- |
+| Another field's condition, a computation or a relation names it               | 200: it stays attached                                 | —                    | —                                                    |
+| A new condition names the field itself, one not attached, or goes in a circle | 422 as on attach (J2)                                  | on the condition     | choose another field                                 |
+| A permission nobody could hold, or that does not exist                        | 422 as on attach (J2). Only one that is sent is judged | on the permission    | choose from the catalogue                            |
+| It was detached meanwhile                                                     | 404 `content.field_not_attached`                       | —                    | reload                                               |
+| Nothing in the body                                                           | 400 `REQUEST_VALIDATION`                               | —                    | —                                                    |
+| The computation, or the position                                              | not taken here                                         | —                    | detach and attach for the one; reorder for the other |
+| Entries saved without a field now required                                    | 200; each is refused at its next save                  | —                    | say so before the click                              |
 
-**What else changes.** Two page refreshes; nothing audited.
+**What else changes.** The type's composed pages are refreshed. One audit row,
+`content_type.config_update`, with the field and which settings changed.
 
-**Order and time.** The two calls are not one transaction. Do it when nobody is writing.
+**Order and time.** At once. Of two edits of one setting the last wins; edits of different settings
+both stand.
 
-**Can it be taken back.** Yes, the same way, minus what was saved in the gap.
+**Can it be taken back.** Yes, the same way.
 
 ### J4. Take a field off a type
 
@@ -164,7 +166,7 @@ save drops them.
 
 **What else changes.** Pages of the type are refreshed. Other types with the same field are untouched.
 
-**Order and time.** See J3.
+**Order and time.** At once.
 
 **Can it be taken back.** Re-attach. Entries saved in between have lost the value except in their
 versions.
@@ -267,8 +269,7 @@ mention the type's `isActive`. So public pages stay up and authors can still add
    breadcrumb parent or another type's reverse relation names: 409 `content.field_referenced_by_type`
    with the places (`src/services/content/content-type-admin.service.ts` `placesNamingField`). A facet
    or a variant axis is not among the places checked.
-5. No way to edit an attachment, so a checkbox costs two calls and a window in which values can be
-   lost (J3). The most valuable single addition here.
+5. **Fixed (#349):** an attached field is edited where it stands (J3).
 6. `isActive` promises more than it does (J6). Checked by reading; to decide: should it stop new
    entries, hide public pages, or be renamed.
 7. **Fixed (F-345):** attach chooses the position inside the transaction that inserts, under the
@@ -290,4 +291,5 @@ mention the type's `isActive`. So public pages stay up and authors can still add
 | `PATCH /admin/content-types/{id}`                   | J5, J6  | [scenario](../../endpoints/scenarios/admin-content/PATCH_admin_content_types_id.md)                 |
 | `POST /admin/content-types/{id}/fields`             | J2, J3  | [scenario](../../endpoints/scenarios/admin-content/POST_admin_content_types_id_fields.md)           |
 | `PATCH /admin/content-types/{id}/fields/reorder`    | J2      | [scenario](../../endpoints/scenarios/admin-content/PATCH_admin_content_types_id_fields_reorder.md)  |
-| `DELETE /admin/content-types/{id}/fields/{fieldId}` | J3, J4  | [scenario](../../endpoints/scenarios/admin-content/DELETE_admin_content_types_id_fields_fieldId.md) |
+| `PATCH /admin/content-types/{id}/fields/{fieldId}`  | J3      | [scenario](../../endpoints/scenarios/admin-content/PATCH_admin_content_types_id_fields_fieldId.md)  |
+| `DELETE /admin/content-types/{id}/fields/{fieldId}` | J4      | [scenario](../../endpoints/scenarios/admin-content/DELETE_admin_content_types_id_fields_fieldId.md) |

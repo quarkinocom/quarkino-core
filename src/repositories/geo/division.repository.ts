@@ -203,7 +203,7 @@ export function deleteDivision(id: string) {
  * zone of any organisation that names one is a reason not to remove it.
  */
 export async function findZoneNamesNamingDivision(divisionId: string): Promise<string[]> {
-  // Raw SQL, as `isNamedByPublishedPromotion` reads the promotions: the tree is
+  // Raw SQL, as `findPromotionsNamingDivision` reads the promotions: the tree is
   // the kernel's and the zones are the shipping module's, and a client read of
   // its table from here is a boundary the dependency check does not let grow.
   const zones = await prisma.$queryRaw<{ name: string }[]>`
@@ -412,27 +412,31 @@ export async function searchDivisionsPage(params: {
 }
 
 /**
- * Is this place named by a PUBLISHED promotion (M54 T54.7 AC 5)?
+ * The promotions whose PUBLISHED rules name this place (M54 T54.7 AC 5).
  *
  * The declared answer to "what happens when somebody deletes a division a live
  * rulebook gates on" is: they cannot. The alternative is worse and it is silent
- * — the frozen rule keeps the id, the id resolves to nothing, and every code
- * behind that promotion stops applying with no error anywhere and nothing for
- * an operator to read.
+ * — the rule keeps the id, the id resolves to nothing, and every code behind
+ * that promotion stops applying with no error anywhere and nothing for an
+ * operator to read.
  *
- * Every `coupon_rulebook_versions` row IS published (it is written at publish
- * time), so there is no status to filter on. The scan is over the frozen rules
- * rather than the draft: a draft naming a place nobody has published is not yet
- * a promise to anybody.
+ * The version a promotion publishes NOW, not every one it ever did (#349): the
+ * older ones cannot be edited or deleted, so a place one of them named could
+ * never be removed, whatever the operator did to the promotion. A basket still
+ * held to an older version reads the place as gone, as it does when a place is
+ * moved: its buyer is outside it. A draft is a promise to nobody.
  */
-export async function isNamedByPublishedPromotion(divisionId: string): Promise<boolean> {
-  const rows = await prisma.$queryRaw<{ one: number }[]>`
-    SELECT 1 AS one
-      FROM "coupon_rulebook_versions" v,
-           LATERAL jsonb_array_elements(v."rules") AS r
-     WHERE r->>'type' = 'SHIP_TO_DIVISION'
-       AND jsonb_exists(r->'config'->'divisionIds', ${divisionId})
-     LIMIT 1
-  `;
-  return rows.length > 0;
+export async function findPromotionsNamingDivision(
+  divisionId: string,
+): Promise<{ id: string; name: string }[]> {
+  return prisma.$queryRaw<{ id: string; name: string }[]>`
+    SELECT b."id", b."name"
+      FROM "coupon_rulebooks" b
+      JOIN "coupon_rulebook_versions" v ON v."id" = b."published_version_id"
+     WHERE EXISTS (
+       SELECT 1 FROM jsonb_array_elements(v."rules") AS r
+        WHERE r->>'type' = 'SHIP_TO_DIVISION'
+          AND jsonb_exists(r->'config'->'divisionIds', ${divisionId})
+     )
+     ORDER BY b."name", b."id"`;
 }

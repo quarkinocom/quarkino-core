@@ -194,6 +194,8 @@ const READS: Readonly<Record<string, string>> = {
     "a person and pieces of the organisation.",
   "/admin/orders/drafts/lookup/pieces": "a person and pieces of the organisation.",
   "/admin/organizations/{id}": "their own organisation (`organization-access.ts`).",
+  "/admin/organizations/{id}/assignable-roles":
+    "the roles they may give in their own organisation (#349), and no other.",
   "/admin/organizations/{id}/invitations": "their own organisation (`organization-access.ts`).",
   "/admin/organizations/{id}/members": "their own organisation (`organization-access.ts`).",
   "/admin/organizations/{id}/storefront-keys": "their own organisation (`organization-access.ts`).",

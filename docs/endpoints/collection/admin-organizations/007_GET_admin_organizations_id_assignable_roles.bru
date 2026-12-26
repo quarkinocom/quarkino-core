@@ -1,0 +1,24 @@
+meta {
+  name: The roles the caller may give a member or an invitation here
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin/organizations/:id/assignable-roles
+  body: none
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+docs {
+  GET /admin/organizations/{id}/assignable-roles
+  Tier: authenticated-read · Auth: admin
+}

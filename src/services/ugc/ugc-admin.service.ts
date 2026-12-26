@@ -222,7 +222,12 @@ export async function moderateUgc(
   // moment the decision was recorded, so approve, reject, approve is three
   // different notices rather than the third being swallowed as a repeat of the
   // first.
-  if (opts.notifyAuthor !== false && post.status !== input.status) {
+  //
+  // A spam verdict is told to nobody (#349): the author's own list shows it as
+  // waiting, so that a spammer does not learn they were caught, and a mail with
+  // the moderator's note told them.
+  const told = input.status !== "SPAM" && post.status !== input.status;
+  if (opts.notifyAuthor !== false && told) {
     const email = await authorEmailOf(post);
     if (email) {
       const ctx = {

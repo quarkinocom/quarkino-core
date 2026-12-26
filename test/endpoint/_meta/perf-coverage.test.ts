@@ -56,6 +56,12 @@ const { buildApp } = await import("../../../src/app.js");
  * its reason.
  */
 const VOLUME_NOT_BENCHABLE: Readonly<Record<string, string>> = {
+  "GET /admin/cases/{id}/assignees":
+    "a dialog's feed (#349): one cached permission read for each operator, and what it costs follows " +
+    "how many operators an instance has, which a benchmark's row-count fixture does not shape.",
+  "GET /admin/organizations/{id}/assignable-roles":
+    "a dialog's feed (#349) over the roles of the instance, a handful of rows read once and judged " +
+    "in memory: there is no volume to seed.",
   "GET /admin/system/queues/{queue}/failed":
     "reads BullMQ's failed set from Redis and no table: a seeded volume would measure Redis, and " +
     "the set holds seven days of failures",

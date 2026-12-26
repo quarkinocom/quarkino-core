@@ -121,7 +121,13 @@ export async function updateItemForAdmin(
   // Resulting link shape (merge patch over current).
   const linkType = input.linkType ?? item.linkType;
   const mergedHref = input.href !== undefined ? input.href : item.href;
-  const href = resolveLinkHref(linkType, mergedHref);
+  // Judged only when the request changes it (#349), as a redirect's target is: an
+  // address stored under an older rule must not refuse a new label, and a form
+  // that sends every field back has changed nothing.
+  const href =
+    linkType === item.linkType && mergedHref === item.href
+      ? item.href
+      : resolveLinkHref(linkType, mergedHref);
 
   const iconSlug = input.iconSlug !== undefined ? input.iconSlug : item.iconSlug;
   const iconAssetId = input.iconAssetId !== undefined ? input.iconAssetId : item.iconAssetId;

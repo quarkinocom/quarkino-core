@@ -134,7 +134,7 @@ the audit row.
 | A picture moved to another location during the pass | 202                           | It is cut again where it went, once; a second move counts it among the failures |                            |
 | No worker                                           | 202                           | Silence                                                                         | The operator of the server |
 | A picture's source is gone                          | 202                           | One among the failures                                                          |                            |
-| Second click                                        | meant to be the same job      |                                                                                 |                            |
+| Second click                                        | 202                           | The same pass while it waits; one more after it when it already runs (#349)     |                            |
 
 **Result.** Old pictures have the new sizes. **What else changes.** Storage grows and shrinks; a size is
 asked again by browsers and proxies on every view, so the new cut is shown
@@ -164,7 +164,7 @@ be taken back.** Make it again with the same key; the files do not come back und
 ## Seen as a product
 
 1. Works well: "try" answers with the uploader's own sentence, and says what it did not judge. Checked.
-2. **Fixed (F-197):** the rebuild is queued as `regenerate-<policy>`, with a dash (`src/controllers/media/upload-policy.controller.ts:104`), which the queue library accepts.
+2. **Fixed (F-197, #349):** the rebuild is queued, one waiting per policy, and again as often as it is asked for after it ran: its job id was fixed, and a finished job is kept for a day (`src/controllers/media/upload-policy.controller.ts` `postUploadPolicyRegeneration`).
 3. **Fixed (F-427):** an upload grant holds its policy with `onDelete: Cascade`, so deleting a policy
    removes its grants and the deletion no longer ends in a database refusal
    (`prisma/schema/kernel/media.prisma`). The staging objects of those grants are left behind.

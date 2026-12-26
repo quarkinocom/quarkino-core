@@ -81,13 +81,13 @@ transaction.
 
 **If, and else.**
 
-| What is different                                 | The answer                              | What the person sees                                                      | What they can do             |
-| ------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------- | ---------------------------- |
-| Link to heading without emptying the address      | 422 `menu.a_none_heading_item_must_not` | An address error on a form that hides the address                         | The screen sends null itself |
-| Only the label changes, the stored address is old | 422 as in J1                            | An error about a field not touched: every patch checks the stored address | Correct the address too      |
-| Nothing in the patch                              | 400, field `_`                          | Nothing to save                                                           |                              |
-| Item of another menu, or gone                     | 404 `menu.menu_item_not_found`          | Reload                                                                    |                              |
-| A colleague changed it                            | 200                                     | Last writer wins, per field                                               |                              |
+| What is different                                 | The answer                              | What the person sees                                             | What they can do             |
+| ------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- | ---------------------------- |
+| Link to heading without emptying the address      | 422 `menu.a_none_heading_item_must_not` | An address error on a form that hides the address                | The screen sends null itself |
+| Only the label changes, the stored address is old | 200                                     | The address is checked only when it, or its kind, changes (#349) |                              |
+| Nothing in the patch                              | 400, field `_`                          | Nothing to save                                                  |                              |
+| Item of another menu, or gone                     | 404 `menu.menu_item_not_found`          | Reload                                                           |                              |
+| A colleague changed it                            | 200                                     | Last writer wins, per field                                      |                              |
 
 **What else changes.** Audit row, cache dropped.
 

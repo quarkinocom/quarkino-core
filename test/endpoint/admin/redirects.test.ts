@@ -526,6 +526,32 @@ describe("admin redirects", () => {
   };
 
   describe("POST /admin/links/not-found/{id}/redirect — fix one from the queue", () => {
+    it("🔴 #349: a dismissal that fails takes the rule back with it, and the retry is a 201", async () => {
+      const admin = await operator();
+      const row = await collect("/half-done");
+      const fix = () =>
+        post(`/admin/links/not-found/${row.id}/redirect`, admin.cookie!, { target: "/new" });
+
+      await prisma.$executeRawUnsafe(`
+        CREATE FUNCTION refuse_dismissal() RETURNS trigger AS $$
+        BEGIN RAISE EXCEPTION 'the dismissal fails'; END $$ LANGUAGE plpgsql`);
+      await prisma.$executeRawUnsafe(`
+        CREATE TRIGGER refuse_dismissal BEFORE UPDATE ON "not_found_paths"
+        FOR EACH ROW EXECUTE FUNCTION refuse_dismissal()`);
+      try {
+        expect((await fix()).statusCode).toBe(500);
+      } finally {
+        await prisma.$executeRawUnsafe(`DROP TRIGGER refuse_dismissal ON "not_found_paths"`);
+        await prisma.$executeRawUnsafe(`DROP FUNCTION refuse_dismissal()`);
+      }
+      expect(await prisma.redirect.count()).toBe(0);
+
+      const res = await fix();
+      expect(res.statusCode, res.body).toBe(201);
+      const stored = await prisma.notFoundPath.findUniqueOrThrow({ where: { id: row.id } });
+      expect(stored.dismissedAt).not.toBeNull();
+    });
+
     async function collect(url: string): Promise<{ id: string; path: string }> {
       await notFound.recordNotFound({ url, method: "GET" });
       const row = await prisma.notFoundPath.findFirstOrThrow();

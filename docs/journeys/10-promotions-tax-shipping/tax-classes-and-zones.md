@@ -148,7 +148,7 @@ flowchart TD
 3. **Fixed (F-213):** a rate can be deleted (`DELETE /admin/tax/rates/{id}`), so a zone that had one can go.
 4. **Fixed (F-502):** two writes of one zone key let the unique key decide: the loser is `409` `tax.zone_exists` (`src/services/commerce/tax/tax-admin.service.ts`, `zoneWriteError`). A zone deleted between the look and the write of a change is still a bare `500`: only a unique violation is mapped (`src/services/commerce/tax/tax-admin.service.ts:399-409`).
 5. **Fixed (F-212):** a class of kind `ZERO` or `EXEMPT` holds no rate that charges: such a rate is refused (422), and so is changing the kind while an active rate charges (409 `tax.class_still_charges`).
-6. A zone asks for the instance's voice on every write (#97); a class only on deletion: making a class or moving the default class asks for nothing.
+6. **Fixed:** the writes of zones, classes and rates all ask for the instance's voice (`src/routes/admin/tax.routes.ts`).
 7. A shipping zone without a place is refused, a tax zone is not. One rule would be better.
 8. The log's "no tax rate is configured for this destination" is the only sign of an untaxed sale [src/services/commerce/tax/tax-context.service.ts:310]; a bookkeeper never sees it.
 9. **Found:** deleting a class counts only products out of the trash [src/repositories/commerce/tax.repository.ts:150-152], and a product or a method saved with the class while it is being deleted is not caught (only a rate has a key in the database, src/services/commerce/tax/tax-admin.service.ts:232-239). Such a product, restored or saved, names a class that is gone, and working out its tax is then `404` `tax.class_not_found` [src/services/commerce/tax/tax.service.ts:46-51]; what a basket holding it shows is _unverified_.

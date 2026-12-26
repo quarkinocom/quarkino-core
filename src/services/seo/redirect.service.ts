@@ -257,6 +257,8 @@ export async function createRedirect(
   input: RedirectInput,
   publicWebUrl: string,
   provenance: RedirectProvenance = "MANUAL",
+  /** Written in the same transaction as the rule: what is only right beside it. */
+  alongside?: (tx: Prisma.TransactionClient) => Promise<unknown>,
 ) {
   const sourcePath = checkSource(input.sourcePath);
   const verdict = await checkTarget(input.target, publicWebUrl);
@@ -284,19 +286,23 @@ export async function createRedirect(
   const existing = await prisma.redirect.findUnique({ where: { sourcePath } });
   if (existing) throw new ConflictError({ messageKey: "redirect.source_exists" });
 
-  const created = await prisma.redirect.create({
-    data: {
-      sourcePath,
-      target: verdict.target,
-      targetKind: verdict.kind,
-      statusCode,
-      enabled: input.enabled ?? true,
-      matchKind,
-      sortOrder: input.sortOrder ?? 0,
-      provenance,
-      note: input.note ?? null,
-      createdById: actor?.id ?? null,
-    },
+  const created = await prisma.$transaction(async (tx) => {
+    const row = await tx.redirect.create({
+      data: {
+        sourcePath,
+        target: verdict.target,
+        targetKind: verdict.kind,
+        statusCode,
+        enabled: input.enabled ?? true,
+        matchKind,
+        sortOrder: input.sortOrder ?? 0,
+        provenance,
+        note: input.note ?? null,
+        createdById: actor?.id ?? null,
+      },
+    });
+    await alongside?.(tx);
+    return row;
   });
   await bustRedirects();
   await audit(actor, AuditAction.RedirectCreate, created.id, {
@@ -427,7 +433,9 @@ export async function listRedirects(query: RedirectListQuery = {}) {
  * The two halves happen together on purpose. An operator who creates the
  * redirect and then has to go and dismiss the collected path would eventually
  * not, and the queue would fill with entries that are already fixed — which is
- * how a queue stops being read.
+ * how a queue stops being read. In one transaction (#349): with the rule written
+ * and the dismissal lost, the path stayed in the queue and a retry was refused
+ * for the rule it had just made.
  */
 export async function createRedirectFromNotFound(
   actor: RedirectActor,
@@ -440,11 +448,14 @@ export async function createRedirectFromNotFound(
     actor,
     { ...input, sourcePath: collected.path },
     publicWebUrl,
+    "MANUAL",
+    // Many, not one: a row evicted from the queue meanwhile needs no dismissal.
+    (tx) =>
+      tx.notFoundPath.updateMany({
+        where: { id: collected.id },
+        data: { dismissedAt: new Date(), dismissedAtHitCount: collected.hitCount },
+      }),
   );
-  await prisma.notFoundPath.update({
-    where: { id: collected.id },
-    data: { dismissedAt: new Date(), dismissedAtHitCount: collected.hitCount },
-  });
   // Filed under the NOT-FOUND PATH, as `dismissNotFoundPath` files it (#1023):
   // its id is what `targetId` holds. Through the local `audit` helper, whose
   // purpose is to stamp `Redirect` on redirect writes, the row was typed as a

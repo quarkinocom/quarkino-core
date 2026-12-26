@@ -22,6 +22,7 @@ import {
   assertOutranks,
   assertOutranksEveryRoleOf,
   actorAuthorityIn,
+  mayGiveRole,
   resolveActorLevelIn,
   type OrganizationActor,
 } from "../authz/guards.js";
@@ -431,4 +432,51 @@ async function organizationName(organizationId: string): Promise<string> {
     select: { name: true },
   });
   return row?.name ?? "";
+}
+
+export interface AssignableRole {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  level: number;
+  isSystem: boolean;
+}
+
+/**
+ * The roles this operator may give a member or an invitation here (#349): those
+ * the two writes accept from them, asked with the writes' own rule. A manager of
+ * members does not hold `roles.list`, and that list would offer them roles the
+ * write then refuses.
+ */
+export async function listAssignableRoles(
+  organizationId: string,
+  by: OrganizationActor,
+  query: { page: number; pageSize: number },
+) {
+  const [actor, roles] = await Promise.all([
+    actorAuthorityIn(by, organizationId),
+    prisma.role.findMany({
+      select: {
+        id: true,
+        key: true,
+        name: true,
+        description: true,
+        level: true,
+        isSystem: true,
+        capabilities: { select: { capability: true } },
+      },
+      orderBy: [{ sortOrder: "asc" }, { key: "asc" }],
+    }),
+  ]);
+  const offered = roles.filter((role) => mayGiveRole(actor, role));
+  const start = (query.page - 1) * query.pageSize;
+  return {
+    roles: offered
+      .slice(start, start + query.pageSize)
+      .map(({ capabilities: _capabilities, ...role }): AssignableRole => role),
+    total: offered.length,
+    page: query.page,
+    pageSize: query.pageSize,
+  };
 }

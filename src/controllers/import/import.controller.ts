@@ -16,7 +16,7 @@ import {
   resolveImportParams,
 } from "../../services/import/dynamic-columns.js";
 import type { ResolvedImporter } from "../../services/import/define.js";
-import { checkPreview, PREVIEWABLE, recordPreview } from "../../services/import/preview.js";
+import { checkPreview, isPreviewable, recordPreview } from "../../services/import/preview.js";
 import { getImporter, importerCatalog, mayImport } from "../../services/import/registry.js";
 import {
   applyClaimedJob,
@@ -206,7 +206,7 @@ export async function previewImportJob(
   const job = await requireOwnTransferJob(request.params.id, actor);
   // Refused before the file is read (F-079); `recordPreview` asks again in its
   // write, which is what holds against a race.
-  if (!(PREVIEWABLE as readonly string[]).includes(job.status)) {
+  if (!isPreviewable(job)) {
     throw new ConflictError({ messageKey: "transfer.import.preview.not_previewable" });
   }
   runnableImporter(actor, job);
@@ -280,7 +280,8 @@ export async function applyImportJob(
   // ⚠️ The claim is NOT given back if what follows fails, here or in the
   // worker: `applyImport` may have written part of the file, and re-running it
   // against data it no longer describes is the damage the nonce prevents
-  // (#882). A failure leaves the job FAILED, to be previewed again.
+  // (#882). A failure leaves the job FAILED: to be previewed again where nothing
+  // was written, and otherwise to be uploaded again (`isPreviewable`).
   const mode = request.body.mode;
   if (request.query.background) {
     await enqueueImportPhase({ jobId: job.id, phase: "apply", ...(mode ? { mode } : {}) });

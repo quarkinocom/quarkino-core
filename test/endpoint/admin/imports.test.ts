@@ -815,7 +815,8 @@ describe("POST /admin/imports/jobs/{id}/preview — what this file would do", ()
     for (const status of ["RUNNING", "READY", "FAILED"] as const) {
       await prisma.transferJob.update({
         where: { id: jobId },
-        data: { status, previewTokenHash: null, previewExpiresAt: null },
+        // `historyBatchId`: a run that had begun to write.
+        data: { status, previewTokenHash: null, previewExpiresAt: null, historyBatchId: "begun" },
       });
 
       const res = await app.inject({
@@ -1073,6 +1074,45 @@ describe("POST /admin/imports/jobs/{id}/apply — apply the file that was previe
     expect(res.statusCode).toBe(200);
     expect(res.json().abortedWithoutWriting).toBe(true);
     expect(await prisma.redirect.count(), "the good row went back with the bad one").toBe(0);
+  });
+
+  it("🔴 #349: a run undone by one bad row is previewed again and applied best effort, with no second upload", async () => {
+    const { cookie } = await asAdminWithCapability(app, [CAPABILITY]);
+    const { jobId, previewToken } = await uploadAndPreview(
+      cookie,
+      csvFor([
+        redirectRow("/good-one", "/new-one"),
+        redirectRow("/bad-one", "javascript:alert(1)"),
+      ]),
+    );
+    const act = (what: string, payload?: object) =>
+      app.inject({
+        method: "POST",
+        url: `/admin/imports/jobs/${jobId}/${what}`,
+        headers: { cookie },
+        ...(payload ? { payload } : {}),
+      });
+    expect((await act("apply", { previewToken })).json().abortedWithoutWriting).toBe(true);
+    const failed = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect(failed.status).toBe("FAILED");
+    expect(await prisma.transferRowError.count({ where: { jobId } })).toBe(1);
+
+    const again = await act("preview");
+    expect(again.statusCode, again.body).toBe(200);
+    const job = await prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect(job, "nothing of the run before is left on it").toMatchObject({
+      status: "PREVIEWED",
+      importResult: null,
+      errorKey: null,
+    });
+    expect(await prisma.transferRowError.count({ where: { jobId } })).toBe(0);
+
+    const token = again.json().previewToken as string;
+    const applied = await act("apply", { previewToken: token, mode: "best_effort" });
+    expect(applied.json()).toMatchObject({ counts: { created: 1, failed: 1 } });
+    expect(await prisma.redirect.count()).toBe(1);
+    // It has written: not again.
+    expect((await act("preview")).statusCode).toBe(409);
   });
 
   it("refuses a missing token and a wrong one, and applies nothing", async () => {

@@ -1,4 +1,5 @@
 import { isOverridable } from "../../services/settings/setting-overrides.js";
+import { isSecretSetting, mayClearSecret } from "../../services/settings/secret-settings.js";
 import { isPubliclyReadable } from "../../services/settings/public-settings.js";
 import type { Setting } from "../../generated/prisma/client.js";
 import type { SettingConfig, SettingDTO, SettingValue } from "./setting.types.js";
@@ -18,7 +19,7 @@ export function toSettingDTO(s: Setting): SettingDTO {
     group: s.group,
     label: s.label,
     type: s.type,
-    value,
+    ...answeredValue(s.key, value),
     config: (s.config ?? null) as SettingConfig | null,
     isPublic: s.isPublic,
     sortOrder: s.sortOrder,
@@ -26,7 +27,23 @@ export function toSettingDTO(s: Setting): SettingDTO {
     publishable: isPubliclyReadable(s.key),
     overridden: false,
     version: s.updatedAt.toISOString(),
-    instanceValue: value,
+  };
+}
+
+/**
+ * What a reader is told of the value. Of a secret, whether there is one (#349):
+ * the stored envelope is of no use to a form, which drew it as text, and a
+ * secret of before #1108 is stored bare.
+ */
+function answeredValue(
+  key: string,
+  value: SettingValue,
+): Pick<SettingDTO, "value" | "instanceValue" | "isSecret" | "isSet" | "clearable"> {
+  if (!isSecretSetting(key)) return { value, instanceValue: value, isSecret: false };
+  return {
+    isSecret: true,
+    isSet: value !== null && value !== "",
+    clearable: mayClearSecret(key),
   };
 }
 
@@ -44,5 +61,12 @@ export interface SettingOverride {
  * other than a leap of faith.
  */
 export function withOverride(dto: SettingDTO, override: SettingOverride): SettingDTO {
-  return { ...dto, value: override.value, overridden: true, version: override.version };
+  const answered = answeredValue(dto.key, override.value);
+  return {
+    ...dto,
+    ...answered,
+    ...(dto.isSecret ? {} : { instanceValue: dto.instanceValue }),
+    overridden: true,
+    version: override.version,
+  };
 }

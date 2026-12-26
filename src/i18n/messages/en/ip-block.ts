@@ -17,6 +17,8 @@ export const enIpBlock: Readonly<Record<string, string>> = {
   // rate-limit response and says nothing about why or for how long. These are
   // operator-facing, on the surface where blocks are managed.
   "ip_block.not_found": "That block does not exist.",
+  "ip_block.must_confirm":
+    "This block covers your own address or a very wide range. Confirm it to go on.",
   "ip_block.already_lifted": "That block has already been lifted.",
   "ip_block.target_exactly_one": "Block either one address or one range, not both and not neither.",
   "ip_block.address_invalid": "That is not a valid IP address.",

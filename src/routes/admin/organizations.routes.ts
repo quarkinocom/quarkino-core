@@ -29,12 +29,15 @@ import {
   assertMayAdministerOrganization,
   assertPlatformAdmin,
 } from "../../services/organization/organization-access.js";
+import { getAssignableRoles } from "../../controllers/admin/organization-role.controller.js";
 import {
   deleteStorefrontKey,
   getStorefrontKeys,
   postStorefrontKey,
 } from "../../controllers/admin/storefront-key.controller.js";
 import {
+  assignableRoleListQuerySchema,
+  assignableRoleListResponseSchema,
   createInvitationBodySchema,
   createOrganizationBodySchema,
   deletedResponseSchema,
@@ -344,6 +347,42 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
       assertMayAdministerOrganization(request.adminUser!, request.params.id);
       return reply.code(200).send(await listMembers(request.params.id, request.query));
     },
+  );
+
+  fastify.get<{ Params: { id: string }; Querystring: { page: number; pageSize: number } }>(
+    "/organizations/:id/assignable-roles",
+    {
+      onRequest: memberList,
+      preHandler: (
+        request: FastifyRequest<{ Params: { id: string } }>,
+        _reply: FastifyReply,
+        done: HookHandlerDoneFunction,
+      ) => {
+        assertMayAdministerOrganization(request.adminUser!, request.params.id);
+        done();
+      },
+      schema: {
+        tags: [tag],
+        summary: "The roles the caller may give a member or an invitation here",
+        operationId: "listAssignableRoles",
+        description:
+          "What `PATCH …/members/{userId}` and `POST …/invitations` accept as `roleId` from this " +
+          "caller: a role they outrank here that carries nothing they do not hold where they are " +
+          "acting. Send the same `X-Organization` as the write. Empty when there is none. In the " +
+          "roles' own order.",
+        security: sec,
+        params: organizationIdParamsSchema,
+        querystring: assignableRoleListQuerySchema,
+        response: {
+          200: assignableRoleListResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+        },
+      },
+    },
+    getAssignableRoles,
   );
 
   fastify.patch<{

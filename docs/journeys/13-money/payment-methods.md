@@ -34,7 +34,7 @@ stateDiagram-v2
 
 **Where they are.** "Payment methods", empty or with a few rows: key, title, provider, offline mark, enabled mark, currencies, order, and how many payments.
 
-1. The screen opens: `GET /admin/payments/methods` with `page`, `pageSize`, perhaps `search` (key and title), `sort` (`sortOrder` or `createdAt`). It also brings `providers`, so the form can offer a list instead of a free text: each with `labelKey`, `localizedLabel` in the request's language, and the `credentialFields` and `settingFields` a method of it holds (`key`, `labelKey`, `label`, `required`, `type`), `null` where it declares none; and `registrations`: what the gateway must be told first, `server_ip` (this server's address) or `callback_domain` (where a payer comes back), `null` where its documentation does not say.
+1. The screen opens: `GET /admin/payments/methods` with `page`, `pageSize`, perhaps `q` (key and title), `sort` (`sortOrder` or `createdAt`). It also brings `providers`, so the form can offer a list instead of a free text: each with `labelKey`, `localizedLabel` in the request's language, and the `credentialFields` and `settingFields` a method of it holds (`key`, `labelKey`, `label`, `required`, `type`), `null` where it declares none; and `registrations`: what the gateway must be told first, `server_ip` (this server's address) or `callback_domain` (where a payer comes back), `null` where its documentation does not say.
 2. They press "New", choose the provider "offline" ("offline" follows the provider), type the key `bank-transfer`, the title, and in the description the account and the reference a payer must write. The description is what a payer reads as instructions, so it is written for them, not for the desk.
 3. They choose currencies. Leaving them empty means every currency the provider supports.
 4. `POST /admin/payments/methods` → 201 with the method. Left out: `isOffline` follows the provider (true only for "offline"), `enabled` true, `currencyCodes` empty. Currency codes are stored in capitals, each once.
@@ -110,7 +110,7 @@ stateDiagram-v2
 | ----------------------------------------------------------- | ---------------------------------------------------------- | -------------------- | --------- |
 | A payer has an open transfer and the method is **disabled** | Receipt accepted                                           | Nothing changes      | —         |
 | A payer has an open transfer and the method is **trashed**  | Receipt accepted; the payment still shows the instructions | Nothing changes      | —         |
-| Filter "offline" in the trash                               | Ignored                                                    | All trashed methods  | —         |
+| Filter "offline" in the trash                               | 200: the offline ones among the trashed                    | Those                | —         |
 | Restore when nothing was trashed                            | 200, unchanged                                             | —                    | —         |
 | Restore without `payment_methods.destroy`                   | 403 (restoring needs what trashing needs, #97)             | No such button       | Ask       |
 
@@ -153,7 +153,7 @@ stateDiagram-v2
 2. **Fixed (F-528):** a method is offline exactly when its provider is the offline one: a create or edit that says otherwise is 422 `payment.offline_provider_mismatch` naming `isOffline`, and a create without `isOffline` follows the provider (`src/services/payments/payment-method.service.ts` `assertOfflineMatchesProvider`).
 3. **Fixed (F-529):** currency codes are upper-cased and de-duplicated on write, and one that is not among the instance's currencies is 422 `currency.not_found` naming `currencyCodes` (`src/services/payments/payment-method.service.ts` `normaliseCurrencyCodes`).
 4. **Fixed (F-530):** `transactionCount` counts the payments made through the method's own key, so two methods of one provider show their own numbers (`src/services/payments/payment-method.service.ts`, `countTransactionsForMethod`).
-5. The trash ignores the `offline` filter (checked). Small; either honour it or refuse it.
+5. **Fixed:** the trash honours the `offline` filter (`src/repositories/payments/payment-method.repository.ts`).
 6. No way to remove one stored credential (checked). An operator handing the shop over needs it.
 7. No "test this method". A wrong merchant number is discovered by a customer. Proposal: a check that asks the provider something harmless.
 8. Title and instructions have one language (checked: plain columns, no translation map). On an instance in several languages the bank instructions are in one of them.

@@ -291,6 +291,27 @@ export function attachFieldAtFreePosition(
   });
 }
 
+function storedCondition(condition: ContentFieldAssignment["visibleWhen"]) {
+  return condition == null ? Prisma.DbNull : { field: condition.field, equals: condition.equals };
+}
+
+/** Change an attached field where it stands (#349); false when it is not attached any more. */
+export async function updateAttachedField(
+  contentTypeId: string,
+  fieldId: string,
+  change: Partial<Omit<ContentFieldAssignment, "fieldId" | "sortOrder" | "computed">>,
+): Promise<boolean> {
+  const { visibleWhen, ...rest } = change;
+  const { count } = await prisma.contentTypeField.updateMany({
+    where: { contentTypeId, fieldId },
+    data: {
+      ...rest,
+      ...(visibleWhen !== undefined ? { visibleWhen: storedCondition(visibleWhen) } : {}),
+    },
+  });
+  return count > 0;
+}
+
 export function attachField(
   contentTypeId: string,
   assignment: ContentFieldAssignment,
@@ -306,10 +327,7 @@ export function attachField(
       // nullable Json column takes two different nulls in Prisma, and the JS
       // one means "the JSON value null", which would store a condition whose
       // every key is missing rather than no condition at all.
-      visibleWhen:
-        visibleWhen == null
-          ? Prisma.DbNull
-          : { field: visibleWhen.field, equals: visibleWhen.equals },
+      visibleWhen: storedCondition(visibleWhen),
       // Serialised through `JSON.parse(JSON.stringify(...))` rather than spread:
       // a computation is a recursive tree, and writing it key by key would mean
       // a second implementation of its shape here.

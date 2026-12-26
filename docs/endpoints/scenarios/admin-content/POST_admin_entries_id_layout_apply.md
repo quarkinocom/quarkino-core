@@ -12,7 +12,7 @@ notes: "Absent `mode` is a REFUSAL, not a default — both behaviours are defens
 
 # POST /admin/entries/{id}/layout/apply — scenarios
 
-- **Auth:** admin · **Permission:** `content_types.edit` · **Feature:** none
+- **Auth:** admin · **Permission:** `content.*.edit` · **Feature:** none
 - **Depends on:** `GET /admin/entries/{id}/rows`
 - **Test:** `test/endpoint/admin/entry-layout.test.ts`
 

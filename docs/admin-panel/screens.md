@@ -182,6 +182,8 @@ group with another guard 422 `settings.key_belongs_to_its_group`; `i18n_active_l
 The list answers `groups`, the headings to show, in the request's language; a label, an option's label
 and a heading carry `labelKey`, null for the operator's own words (#20 D14). Send `label` only when the
 operator edits it: a label sent back as read is not written.
+A setting with `isSecret` has no value to show: draw "set" or "not set" from `isSet`, an empty box to
+type a new one, and "clear" only where `clearable`; leave `value` out of the change to keep it (#349).
 
 ### `features`
 
@@ -192,7 +194,8 @@ Labels, descriptions and `groups` (the headings, in order) come in the request's
 
 ### `roles`
 
-**Nav** `people.roles`. Roles, their capabilities, which accounts hold them and until when (a grant may end). `level` ranks
+**Nav** `people.roles`. Roles, their capabilities, and how many accounts hold each (`userCount`); which accounts is not
+answered, and an account's own page shows its roles and until when (a grant may end). `level` ranks
 them; a system role is marked. `permissions/explain` is a good "why can't they?" tool here. A system
 role's name and description are editable, its `level`, `sortOrder` and grants are not (409
 `role.system_role_edit_would_be_undone`): disable those controls. A role still held is deleted with
@@ -212,8 +215,8 @@ role there. An organisation's `key` and `status` are changed by a platform admin
 `organization.platform_admin_required`): show them read only to an organisation's own administrator.
 `status`, `expiresAt` and `roleId` of a member are written together or not at all. Giving a member a role,
 or inviting into one, is also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability
-the operator does not hold where they are acting (`params.capabilities` names them): offer only roles within the
-`capabilities` of `GET /admin/me`, read with the same `X-Organization` as the change (#249, #302).
+the operator does not hold where they are acting (`params.capabilities` names them): fill the role picker from
+`GET /admin/organizations/{id}/assignable-roles`, read with the same `X-Organization` as the change (#249, #302, #349).
 Removing, suspending, demoting or dating the organisation's last **undated** administrator is 409
 `organization.would_leave_no_administrator`, even while another holds the role until a date: an administrator
 with an end date does not count (#250). Say so beside an end date set on an administrator. The same key answers
@@ -329,13 +332,15 @@ never be sent again. Experimental.
 operator acting for one organisation, and every operation here is 403 `security.instance_only` to them. Show the
 page only when the menu has the item, and read the menu again after a switch of organisation.
 Sign-in attempts, sensitive actions, address blocks (a chart of `daily` from the overview). A block
-needs an expiry; show the address before confirming. An address that is not IPv4 or IPv6 is 422 on
+needs an expiry; show the address before confirming. 409 `ip_block.must_confirm` is a second question:
+ask it in the words of `details.reasons` (`own_address`, `very_wide`) and repeat with `confirm: true` (#349). An address that is not IPv4 or IPv6 is 422 on
 `address`; a block lifted twice at once is 200 and 409.
 
 ### `documents`
 
 **Nav** `system.documents`. Versioned legal texts with publish. A published version is not edited:
-make another. A version carries its `id`, which an order's `agreedTerms.versionId` names: the order page
+make another. Publishing one dated before a version that already took effect is 409
+`documents.version_never_in_force` (#349): ask for a later date or none. A version carries its `id`, which an order's `agreedTerms.versionId` names: the order page
 opens the text it was placed under from here. The setting `checkout_terms_document` names the document
 a checkout agrees to.
 
@@ -630,7 +635,8 @@ saved sentence reaches every reader within two seconds. Journey:
 ### `content-types`
 
 **Nav** `content.types`. Types, reusable fields, field sets, order of fields, and a type's sale rules.
-Everything later renders from this, so build the field editor with the same `form-kit`. A field in
+Everything later renders from this, so build the field editor with the same `form-kit`. An attached
+field is edited in place with `PATCH …/fields/{fieldId}` (what is left out stays). A field in
 use is deactivated, not deleted: `isActive: false` on a type, and there is no hard delete of a type.
 Send the type's `version` with a change (409 `common.changed_since_read`). A choice field takes its
 options from a list with `config.optionsFrom`: offer the sources of
@@ -703,14 +709,15 @@ page per person. There is nothing to edit.
 - `email` and `phone` are what this organisation's own records hold, and are null where none holds one: say "no address here", not
   "no address". They may differ from the account's, which is never answered here.
 - `relations` says how each is related, by key, with the first and last time. Words for a key are the panel's; show the key where you have none.
-- A person without a name reads "Unnamed account" and a short reference in every list of an organisation's operator: it is not an id and opens nothing.
+- A person without a name reads "Unnamed account" and a short reference wherever an answer carries `displayName` to an organisation's
+  operator: it is not an id and opens nothing. `/admin/people` answers `firstName` and `lastName` null instead: write "Unnamed account" yourself.
 - **Not yet for one organisation:** taking its people out as a file, bringing some in, saved views of them
   (quarkinocom/quarkino-core#296), and writing to them together.
 
 ### `users`
 
 **Nav** `people.users`, there only for an operator who speaks for the instance; everything here is 403 `user.instance_only` to anyone else, and
-[`people`](#people) is their page. List with search and export; a page per person with roles, sessions, activity,
+[`people`](#people) is their page. List with search, filters (`group`: a customer group's id) and export; a page per person with roles, sessions, activity,
 addresses, orders by way of the orders list, wallet and groups. Deactivate, merge (`absorb`: cannot
 be undone), change email, impersonate. Deletion erases personal data: ask twice.
 Deactivating, erasing and demoting are 409 `organization.would_leave_no_administrator` while the account is an
@@ -802,7 +809,7 @@ content), with an optional `variant` (`original` by default, or one of the file'
 201 `{ url, expiresAt, expiresInSeconds, variant }`, good for a few minutes (the setting
 `media_private_link_ttl_seconds`, 120 by default). Open `url` (a path on the API: see [the desk's files](#helpdesk-desk)) in a new tab without the session cookie,
 or copy it with its countdown. A file still being scanned, or quarantined, gets a link that answers 404
-when opened; the asset read does not say why. A file the operator may not open is 404. A
+when opened: read `scan.status` of the asset first (`CLEAN` and `SKIPPED` are served) and say which it is (#349). A file the operator may not open is 404. A
 public file is 409 `media.private_link_public_file` (use its URL); a case document
 (`media.private_link_case_document`), a submission's file and a payment receipt
 (`media.private_link_opened_elsewhere`) are 409 and open from their own record. Setting a focal point while the asset
@@ -1050,7 +1057,8 @@ with `:all_orgs`): anyone else is 403 `wallet.instance_only` and has no menu ite
 ### `submissions`
 
 **Nav** `engagement.leads`. Read, status, reply, export. A FILE answer carries `file` (`assetId`,
-`name`, `mimeType`, `sizeBytes`, `downloadUrl`; null when the file is gone): download it with
+`name`, `mimeType`, `sizeBytes`, `downloadUrl`, `scan`; null when the file is gone): when `scan.status` is
+`CLEAN` or `SKIPPED` download it, and otherwise say which it is; the address is
 `GET /admin/submissions/{id}/files/{assetId}` (`submissions.view`, an attachment, audited), never by the
 public media address, which answers 404 for a private file. `formSlug` of another organisation's form is
 404 `form.form_not_found`. A lead whose sender gave only a phone has `contactEmail: null` and
@@ -1088,7 +1096,7 @@ documents. A download goes through a short token: never a permanent link. The re
 `GET /admin/cases/documents` (experimental, `cases.list`, `?label=`), `status` `pending` by default,
 `approved`, `rejected` or `any`. The download token needs `cases.edit`, the permission that reviews a
 document; status moves and assignment stay `cases.process`. An assignee must hold it in the case's organisation, or for
-every organisation: offer that organisation's operators. An infected file is 404. A case carries
+every organisation: fill the picker from `GET /admin/cases/{id}/assignees`, which lists whoever the assignment accepts. An infected file is 404. A case carries
 `ownerUserId` beside `ownerEmail`.
 
 ### `helpdesk-desk`
@@ -1288,7 +1296,8 @@ that a widget with none answers no page); the teams it offers (active teams only
 (`anonymous`, `instance_session`, `jwt`); the offline mode; the look, the texts per locale, the
 pre-chat form and the feature switches of `config`. A 422 `helpdesk.widget_config_invalid` names
 each refused entry by index (`allowedOrigins.2`, `departmentIds.0`, `config.preChat.fields.1.key`):
-mark that line. Show the `key` with the embed snippet to copy. **Switch off** is `PATCH { isActive:
+mark that line. Show the `key` to copy, for whoever sets up the client on the site; the core serves no embed
+snippet (`docs/helpdesk/widget-example/README.md` shows the calls a client makes). **Switch off** is `PATCH { isActive:
 false }`, reversible. **Revoke** is `DELETE …/{id}`, final: confirm it, and show a revoked widget read
 only (a write is 409 `helpdesk.widget_revoked`). **Signing secret** (for `jwt`): `POST
 …/{id}/rotate-secret` behind a fresh step-up answers `secret` once; show it in a copy-once dialog and
@@ -1351,7 +1360,8 @@ the queue refuses is 503 `broadcast.queue_unavailable` and the broadcast is a dr
 **Nav** `data.reports`. Each report declares its filters, columns and drill-through, so one renderer serves all. Annotations,
 export, schedules with alerts. A `from` after `to` is 422 on `from` (`report.window_reversed`). A
 schedule carries `lastRun` (`status`, `finishedAt`, `errorKey`, `reason`, `delivered`, `refused`, or null
-before the first firing): show a skipped or failed firing from it, not from `lastRunAt`. The CSV of a
+before the first firing): show a skipped or failed firing from it, not from `lastRunAt`. It carries its alert too
+(`anomalyRule`, or null): show it, and send null to remove it; an edit that leaves it out keeps it (#349). The CSV of a
 report is metered (30 an hour per operator, then 429 `report.csv_too_often` with `Retry-After`). A
 schedule's recipient must be an active member of its organisation (400
 `report_schedule.recipient_not_permitted`). Labels, descriptions, columns, series and the catalogue's
@@ -1359,6 +1369,17 @@ schedule's recipient must be an active member of its organisation (400
 or `descriptionKey` of null marks a literal.
 
 ### `exports`
+
+**A destination in use** (400 `transfer.destination.in_use`) names in `details.schedules` the schedules this operator may
+open and delete, by id; `installed: false` marks one whose module is off, which the list leaves out and only its link
+opens. `details.hidden` counts those a colleague must delete (#349). Switching a schedule on, of an export or a report,
+is 409 `transfer.schedule.creator_lacks_right` / `report_schedule.creator_lacks_right` while the person who made it no
+longer holds the right: offer to make a new one.
+
+**The page `/data/exports/download/{token}`** (#349): the mail of a scheduled report links here when the instance sets
+`ADMIN_APP_URL`. Sign the person in or refresh their session, keeping the address, then fetch
+`GET /admin/exports/download/{token}` and hand over the file. 403 `transfer.download_refused`: the file was made for
+another account; 404 `transfer.download_expired`: it is gone.
 
 **Nav** `data.exports`, `data.export_destinations`. Every export is a job. Presets, destinations, schedules, quota (rows taken, and `requestLimit`: how many requests an hour are accepted). A job made from a saved view links back to it (`savedView`; a null `name` means it is gone). Personal columns are marked: ask for
 the reason where the API does. Collect a finished file with

@@ -11,6 +11,7 @@ import {
 } from "../../services/content/content-field-admin.service.js";
 import {
   attachFieldToType,
+  updateFieldOnType,
   createContentTypeDef,
   detachFieldFromType,
   editContentTypeDef,
@@ -21,6 +22,7 @@ import {
 import type { ContentTypeKind } from "../../generated/prisma/enums.js";
 import type {
   AttachFieldBody,
+  UpdateAttachedFieldBody,
   CreateContentFieldBody,
   CreateContentTypeBody,
   ReorderFieldsBody,
@@ -162,6 +164,37 @@ export async function postTypeField(
       adminAccess(request.adminUser!, "content_types.edit"),
     ),
   });
+}
+
+export async function patchTypeField(
+  request: FastifyRequest<{
+    Params: { id: string; fieldId: string };
+    Body: UpdateAttachedFieldBody;
+  }>,
+  reply: FastifyReply,
+) {
+  const { contentType, fieldKey } = await updateFieldOnType(
+    request.params.id,
+    request.params.fieldId,
+    request.body,
+    adminAccess(request.adminUser!, "content_types.edit"),
+  );
+  // Who may read a field, and whether one must be filled in, are the type's rules.
+  await recordAudit(
+    {
+      actorId: request.user.userId,
+      action: AuditAction.ContentTypeConfigUpdate,
+      targetType: AuditTargetType.ContentType,
+      targetId: contentType.id,
+      metadata: {
+        key: contentType.key,
+        field: fieldKey,
+        changed: Object.keys(request.body).sort(),
+      },
+    },
+    request.log,
+  );
+  return reply.code(200).send({ contentType });
 }
 
 export async function deleteTypeField(

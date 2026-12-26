@@ -12,7 +12,7 @@ notes: "AC3 — the refuse-then-force shape, except this one has no force. A res
 
 # PATCH /admin/entries/{id}/rows/{rowId} — scenarios
 
-- **Auth:** admin · **Permission:** `content_types.edit` · **Feature:** none
+- **Auth:** admin · **Permission:** `content.*.edit` · **Feature:** none
 - **Depends on:** `GET /admin/entries/{id}/rows`
 - **Test:** `test/endpoint/admin/entry-layout.test.ts`
 

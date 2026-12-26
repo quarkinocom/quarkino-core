@@ -44,6 +44,15 @@ export function listExportSchedules(
   });
 }
 
+/** Every schedule that delivers to a destination, whoever's: what stops its deletion. */
+export function listSchedulesOfDestination(destinationId: string) {
+  return prisma.exportSchedule.findMany({
+    where: { destinationId },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, name: true, exporterKey: true, organizationId: true, createdById: true },
+  });
+}
+
 export function createExportSchedule(
   data: Prisma.ExportScheduleCreateInput,
 ): Promise<ScheduleWithDestination> {

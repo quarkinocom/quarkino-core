@@ -699,6 +699,35 @@ describe("the sweep claims each firing exactly once", () => {
   });
 });
 
+describe("switching a schedule on (#349)", () => {
+  it("🔴 is refused while its creator no longer holds the report's right, and it stays off", async () => {
+    const who = await operator(["orders:manage"]);
+    const colleague = await operator(["orders:manage"]);
+    const created = await post(who.cookie, body({ recipientIds: [who.id] }));
+    const id = created.json().schedule.id as string;
+    const enable = (enabled: boolean) =>
+      app.inject({
+        method: "PATCH",
+        url: `/admin/report-schedules/${id}/enabled`,
+        headers: { cookie: colleague.cookie },
+        payload: { enabled },
+      });
+    expect((await enable(false)).statusCode).toBe(200);
+    expect((await enable(true)).statusCode).toBe(200);
+    expect((await enable(false)).statusCode).toBe(200);
+
+    await prisma.roleAssignment.deleteMany({ where: { userId: who.id } });
+    await invalidateUser(who.id);
+    const res = await enable(true);
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json().error.key).toBe("report_schedule.creator_lacks_right");
+    const row = await prisma.reportSchedule.findUniqueOrThrow({ where: { id } });
+    expect(row.isEnabled).toBe(false);
+  });
+});
+
+const API_ONLY = { PUBLIC_APP_URL: "https://api.test" };
+
 describe("delivering a firing", () => {
   async function due(recipients: string[], creator: { cookie: string }) {
     const created = await post(creator.cookie, body({ recipientIds: recipients }));
@@ -712,7 +741,7 @@ describe("delivering a firing", () => {
     const who = await operator(["orders:manage"]);
     const { runId } = await due([who.id], who);
 
-    const result = await fireReportSchedule(runId, new Date(), "https://api.test");
+    const result = await fireReportSchedule(runId, new Date(), API_ONLY);
     expect(result).toMatchObject({ status: "SENT", delivered: 1, refused: 0 });
 
     // A real export job, requested BY the recipient so the link works for them.
@@ -737,10 +766,33 @@ describe("delivering a firing", () => {
     expect(JSON.stringify(rendered)).not.toContain("42");
   });
 
+  it("🔴 #349: the link lands on the panel where the instance says where it is", async () => {
+    const who = await operator(["orders:manage"]);
+    const { runId } = await due([who.id], who);
+    await fireReportSchedule(runId, new Date(), {
+      ...API_ONLY,
+      ADMIN_APP_URL: "https://panel.test/",
+    });
+    const [, context] = notifySpy.mock.calls.find(
+      (call) => call[0] === "report_schedule.delivered",
+    )!;
+    const link = /^https:\/\/panel\.test\/data\/exports\/download\/([^/]+)$/.exec(
+      String(context.downloadUrl),
+    );
+    expect(link, String(context.downloadUrl)).not.toBeNull();
+    // The page has all it needs: the token collects the recipient's own file.
+    const file = await app.inject({
+      method: "GET",
+      url: `/admin/exports/download/${link![1]}`,
+      headers: { cookie: who.cookie },
+    });
+    expect(file.statusCode).toBe(200);
+  });
+
   it("records the firing so a missed delivery is answerable later", async () => {
     const who = await operator(["orders:manage"]);
     const { runId } = await due([who.id], who);
-    await fireReportSchedule(runId, new Date(), "https://api.test");
+    await fireReportSchedule(runId, new Date(), API_ONLY);
 
     const run = await prisma.reportScheduleRun.findUniqueOrThrow({ where: { id: runId } });
     expect(run).toMatchObject({ status: "SENT", delivered: 1, refused: 0 });
@@ -766,7 +818,7 @@ describe("the standing-disclosure controls (AC2, AC3, AC5)", () => {
     await prisma.roleCapability.deleteMany({ where: { roleId: creator.roleId } });
     await invalidateUser(creator.id);
 
-    const result = await fireReportSchedule(runId, new Date(), "https://api.test");
+    const result = await fireReportSchedule(runId, new Date(), API_ONLY);
     expect(result.status).toBe("SKIPPED");
     expect(result.delivered).toBe(0);
 
@@ -792,7 +844,7 @@ describe("the standing-disclosure controls (AC2, AC3, AC5)", () => {
     await prisma.roleCapability.deleteMany({ where: { roleId: demoted.roleId } });
     await invalidateUser(demoted.id);
 
-    const result = await fireReportSchedule(runId, new Date(), "https://api.test");
+    const result = await fireReportSchedule(runId, new Date(), API_ONLY);
     expect(result).toMatchObject({ status: "PARTIAL", delivered: 1, refused: 1 });
 
     // Exactly one export was built, for the recipient who may still see it.
@@ -813,7 +865,7 @@ describe("the standing-disclosure controls (AC2, AC3, AC5)", () => {
     await prisma.roleCapability.deleteMany({ where: { roleId: demoted.roleId } });
     await invalidateUser(demoted.id);
 
-    const result = await fireReportSchedule(runId, new Date(), "https://api.test");
+    const result = await fireReportSchedule(runId, new Date(), API_ONLY);
     expect(result.status).toBe("FAILED");
 
     const after = await prisma.reportSchedule.findUniqueOrThrow({ where: { id: scheduleId } });
@@ -831,7 +883,7 @@ describe("the standing-disclosure controls (AC2, AC3, AC5)", () => {
       data: { isEnabled: false },
     });
 
-    const result = await fireReportSchedule(runId, new Date(), "https://api.test");
+    const result = await fireReportSchedule(runId, new Date(), API_ONLY);
     expect(result.status).toBe("SKIPPED");
     expect(await prisma.transferJob.count()).toBe(0);
   });
@@ -880,7 +932,7 @@ describe("editing and switching off", () => {
       .id as string;
     await makeDue(id);
     const { enqueued } = await sweep();
-    await fireReportSchedule(enqueued[0]!, new Date(), "https://api.test");
+    await fireReportSchedule(enqueued[0]!, new Date(), API_ONLY);
 
     const runs = await app.inject({
       method: "GET",

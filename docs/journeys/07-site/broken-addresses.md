@@ -77,8 +77,8 @@ oldest first.
 | The answer is lost                                             | the rule exists                        | The row may be there or not     | Reload; a repeat answers 409                              |
 | A whole family is broken                                       | 201 for one                            | Only one is solved              | A pattern, in the rules; then dismiss the rest one by one |
 
-**What else changes.** Audit of the redirect and of the resolved address, which names the redirect; the
-redirect cache is dropped.
+**What else changes.** The rule and the dismissal are written together or not at all (#349). Audit of the redirect and
+of the resolved address, which names the redirect; the redirect cache is dropped.
 
 **Order and time.** Rule first, dismissal second, not one transaction: between them a failure leaves a rule
 and a waiting row. Harmless: dismiss it.
