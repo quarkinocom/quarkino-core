@@ -128,7 +128,7 @@
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "argon2": "^0.45.1",
-    "bullmq": "^6.2.0",
+    "bullmq": "^6.9.0",
     "dotenv": "^18.0.10",
     "env-schema": "^8.0.2",
     "fast-jwt": "^6.3.8",
@@ -180,7 +180,16 @@
     "yaml": "^2.9.0"
   },
   "overrides": {
-    "deepmerge-ts": "^8.0.1"
+    "prisma": {
+      "mysql2": "3.27.0"
+    },
+    "@prisma/config": {
+      "effect": "3.22.6"
+    },
+    "@hey-api/shared": {
+      "cross-spawn": "7.1.2",
+      "semver": "7.8.6"
+    }
   },
   "repository": {
     "type": "git",

@@ -167,6 +167,22 @@ cosign verify-attestation --key cosign.pub --insecure-ignore-tlog=true --type cy
 (below); the check is that the holder of the private key signed this digest. The predicate has the
 same content as the release's `sbom.cdx.json` asset.
 
+## Overrides
+
+`package.json` → `overrides` lifts a transitive package only where its parent pins an exact version
+with a published advisory and has no release that moves it. Each entry names that parent, and
+`test/unit/dependency-overrides.test.ts` fails when the parent changes its pin, so the entry is read
+again then. A package the parent takes as a range needs no override: move it in the lockfile.
+
+| Parent (version)        | Package                 | From, to                     | Ships                                                                                                                              |
+| ----------------------- | ----------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `prisma` 7.10.1         | `mysql2`                | 3.24.4 → 3.27.0              | yes, with the CLI; only Prisma Studio loads it, for a MySQL URL                                                                    |
+| `@prisma/config` 7.10.1 | `effect`                | 3.20.0 → 3.22.6              | yes; the CLI validates `prisma.config.ts` with its `Schema`                                                                        |
+| `@hey-api/shared` 0.5.0 | `cross-spawn`, `semver` | 7.0.6 → 7.1.2, 7.8.4 → 7.8.6 | the parent does not, but its exact pins held back the one hoisted copy that `fastify`, `argon2` and the Prisma CLI's tree also use |
+
+The Prisma entries go away with Prisma 8, which is a migration of its own: the CLI, the client and
+the adapter move together (`test/unit/prisma-pin.test.ts`).
+
 ## Decisions, and what they rest on
 
 **The generator is CycloneDX's own `@cyclonedx/cyclonedx-npm`**, version 6.0.1 (published
@@ -178,7 +194,7 @@ same content as the release's `sbom.cdx.json` asset.
   dependency and a development one both reach. `dotenv`, a direct dependency that `prisma`'s
   configuration loader also uses, was missing; so were `ajv`, `yaml` and `semver`. An SBOM that
   omits shipped packages is worse than none.
-- **The CycloneDX generator lists every shipped package** (302 of 302 when this was measured, 457
+- **The CycloneDX generator lists every shipped package** (302 of 302 when this was measured, 454
   since the Prisma CLI and tsx became production dependencies). Asked for the tree without `dev` from the
   lockfile, it also lists development packages that npm installs as peers (the Prisma CLI was one
   until #1447), and it marks each of those
