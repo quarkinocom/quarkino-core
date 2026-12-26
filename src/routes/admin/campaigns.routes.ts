@@ -101,7 +101,7 @@ export default function adminCampaignRoutes(fastify: FastifyInstance) {
         operationId: "createCampaign",
         description:
           "A PERCENT campaign's `value` is in basis points (1500 = 15%) and is refused above " +
-          "the shop's `campaigns_max_discount_percent` rule. FIXED and PRICE_OVERRIDE are minor " +
+          "the shop's `campaigns_max_discount_percent` rule; campaigns that stack never take off more than it together. FIXED and PRICE_OVERRIDE are minor " +
           "units and must name a currency. A targeted scope needs at least one target.",
         security: sec,
         body: createCampaignBodySchema,

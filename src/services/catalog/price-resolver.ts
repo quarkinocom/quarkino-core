@@ -1,5 +1,10 @@
 import { Money, type MoneyCurrency } from "../../lib/money/money.js";
-import { applyCampaigns, type CampaignEffect, type ResolvedCampaign } from "./campaign.js";
+import {
+  applyCampaigns,
+  maxCampaignDiscount,
+  type CampaignEffect,
+  type ResolvedCampaign,
+} from "./campaign.js";
 import type { EntryPrice } from "../../generated/prisma/client.js";
 import { PRICE_ADJUST } from "../../modules/commerce/public/filter-points.js";
 import { applyValueFilters, hasValueFilters } from "../value-filters/registry.js";
@@ -83,6 +88,8 @@ export interface PriceContext {
   group?: { key: string; taxExempt: boolean; priceDisplayMode: "INCLUSIVE" | "EXCLUSIVE" };
   /** Campaigns in force right now, loaded once for the whole page (T29.11). */
   campaigns?: ResolvedCampaign[];
+  /** The most stacked campaigns may take off together, in basis points (#268). */
+  maxCampaignDiscountBps?: number;
   /** Term ids per entry, for TERM-scoped campaigns — one batched query. */
   termsByEntry?: Map<string, string[]>;
   /**
@@ -241,6 +248,7 @@ function withCampaigns(
     },
     price.currency,
     ctx.at,
+    ctx.maxCampaignDiscountBps ?? maxCampaignDiscount({}),
   );
   if (!effect || effect.amountMinor === price.amountMinor) return price;
 

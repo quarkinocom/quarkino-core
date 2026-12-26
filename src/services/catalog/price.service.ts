@@ -8,6 +8,7 @@ import {
 } from "../../repositories/catalog/campaign.repository.js";
 import { getCurrency, getDefaultCurrency } from "../currency/currency.service.js";
 import { resolveSaleRules } from "../commerce/sale-rules/resolve.js";
+import { maxCampaignDiscount } from "./campaign.js";
 import {
   resolveCustomerGroup,
   type ResolvedCustomerGroup,
@@ -120,6 +121,7 @@ export async function buildPriceContext(input: PriceContextInput = {}): Promise<
     ...(priceListId ? { priceListId, priceListIds } : {}),
     group,
     campaigns,
+    maxCampaignDiscountBps: maxCampaignDiscount(values),
     at,
     pricingEnabled: values.pricing_enabled !== false,
     saleEnabled: rules.enabled,

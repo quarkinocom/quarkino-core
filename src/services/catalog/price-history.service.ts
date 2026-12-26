@@ -1,4 +1,4 @@
-import { applyCampaigns, type ResolvedCampaign } from "./campaign.js";
+import { applyCampaigns, maxCampaignDiscount, type ResolvedCampaign } from "./campaign.js";
 import {
   foldPriceObservation,
   loadActiveCampaigns,
@@ -11,6 +11,7 @@ import { prisma } from "../../database/prisma.js";
 import { civilDayKey } from "../reports/period.js";
 import { getReportTimeZone } from "../settings/report-settings.js";
 import { logger } from "../../lib/logger.js";
+import { resolveSaleRules } from "../commerce/sale-rules/resolve.js";
 import type { MoneyCurrency } from "../../lib/money/money.js";
 
 /**
@@ -78,6 +79,7 @@ export function effectivePriceMinor(
   subject: PriceSubject,
   currency: MoneyCurrency,
   at: Date,
+  maxDiscountBps: number,
 ): number {
   const effect = applyCampaigns(
     listMinor,
@@ -85,8 +87,24 @@ export function effectivePriceMinor(
     { entryId: subject.entryId, typeKey: subject.typeKey, termIds: subject.termIds },
     currency,
     at,
+    maxDiscountBps,
   );
   return effect ? effect.amountMinor : listMinor;
+}
+
+/**
+ * The most stacked campaigns may take off a thing of each type, read once per
+ * type for a pass over the catalogue (#268).
+ */
+export function maxDiscountByType(): (typeKey: string) => Promise<number> {
+  const read = new Map<string, Promise<number>>();
+  return (typeKey) => {
+    const known =
+      read.get(typeKey) ??
+      resolveSaleRules(typeKey).then(({ values }) => maxCampaignDiscount(values));
+    read.set(typeKey, known);
+    return known;
+  };
 }
 
 /** Everything the fold needs that the caller already has in hand. */
@@ -147,7 +165,14 @@ export async function observePrice(
     typeKey: entry.contentType.key,
     termIds: terms.map((t) => t.termId),
   };
-  const effectiveMinor = effectivePriceMinor(input.listMinor, campaigns, subject, currency, at);
+  const effectiveMinor = effectivePriceMinor(
+    input.listMinor,
+    campaigns,
+    subject,
+    currency,
+    at,
+    await maxDiscountByType()(subject.typeKey),
+  );
 
   await foldPriceObservation(client, {
     entryId: input.entryId,
@@ -212,6 +237,8 @@ export async function samplePricesForDay(at: Date = new Date()): Promise<PriceSa
   ]);
   const currencyByCode = new Map(currencies.map((c) => [c.code, c]));
 
+  const maxDiscount = maxDiscountByType();
+
   let observed = 0;
   for await (const row of eachPublicPrice(at)) {
     const currency = currencyByCode.get(row.currencyCode);
@@ -221,7 +248,14 @@ export async function samplePricesForDay(at: Date = new Date()): Promise<PriceSa
       typeKey: row.typeKey,
       termIds: row.termIds,
     };
-    const effectiveMinor = effectivePriceMinor(row.amountMinor, campaigns, subject, currency, at);
+    const effectiveMinor = effectivePriceMinor(
+      row.amountMinor,
+      campaigns,
+      subject,
+      currency,
+      at,
+      await maxDiscount(row.typeKey),
+    );
     try {
       await foldPriceObservation(prisma, {
         entryId: row.entryId,

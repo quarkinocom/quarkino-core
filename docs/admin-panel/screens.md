@@ -957,7 +957,8 @@ its publisher in `publishedVersion.publishedBy`; its codes are `GET /admin/coupo
 ### `campaigns`
 
 **Nav** `commerce.campaigns`. Timed price changes. One campaign is read by id (experimental). A per-cent
-campaign naming an unknown currency is 422 `campaign.currency_unknown` on `currencyCode`.
+campaign naming an unknown currency is 422 `campaign.currency_unknown` on `currencyCode`. Beside `stackable`, say that campaigns that stack
+together take off at most the type's `campaigns_max_discount_percent` (#268).
 
 ### `membership-plans`
 
