@@ -357,6 +357,14 @@ export async function updateEntry(
   data: EntryScalarData,
   /** The version the edit is based on; an entry that has moved since is not written (#95). */
   expected?: Date,
+  opts: {
+    /**
+     * Take the entry off the site in the same write, if it is on it: the save of
+     * words no person has published (#258). In one transaction, so the new text
+     * is never on a live row, and a save that is refused leaves the page up.
+     */
+    offline?: boolean;
+  } = {},
 ): Promise<EntryWithComposition> {
   let pathMoved = false;
   const after = await prisma.$transaction(async (tx) => {
@@ -368,12 +376,19 @@ export async function updateEntry(
         }),
       );
     }
+    // Held, so that a publish at the same moment is either seen here or waits.
+    if (opts.offline) await tx.$queryRaw`SELECT id FROM entries WHERE id = ${id} FOR UPDATE`;
     const before = await tx.entry.findUnique({ where: { id } });
+    const leaves = opts.offline === true && before?.status === "PUBLISHED";
     const after = await tx.entry.update({
       where: { id },
-      data: toScalarWrite(data),
+      data: {
+        ...toScalarWrite(data),
+        ...(leaves ? UNPUBLISHED : {}),
+      },
       include: entryDetailInclude,
     });
+    if (leaves) await emit(tx, ENTRY_UNPUBLISHED, await entryAddress(tx, after));
     await captureChange(tx, "entry", { before, after });
     // What a module keeps beside the entry follows the edit here, inside the
     // write's own transaction (`content.entry.afterSave`): commerce's units
@@ -382,7 +397,7 @@ export async function updateEntry(
     await decorated(ENTRY_AFTER_SAVE, nothingFollows)({ tx, entryId: id, before, after });
     // The fact a receiver rebuilds a page on: a save of an entry that is live,
     // or was until this save. A draft's saves have no page, and are not told.
-    if (before?.status === "PUBLISHED" || after.status === "PUBLISHED") {
+    if (!leaves && (before?.status === "PUBLISHED" || after.status === "PUBLISHED")) {
       const address = await entryAddress(tx, after);
       await emit(tx, ENTRY_UPDATED, {
         ...address,
@@ -1039,16 +1054,15 @@ function refuseIfAModuleRefuses(
   }
 }
 
+/** What taking an entry off the site writes. */
+const UNPUBLISHED = { status: "DRAFT", publishedAt: null, scheduledUnpublishAt: null } as const;
+
 export function unpublishEntry(id: string): Promise<EntryWithComposition> {
   // "Who unpublished this, and when" is the question this milestone exists to
   // answer for content, and it is the one an editor asks first.
   return writeEntryTracked(
     id,
-    {
-      status: "DRAFT",
-      publishedAt: null,
-      scheduledUnpublishAt: null,
-    },
+    UNPUBLISHED,
     // The fact, with the status: both doors that unpublish (the editor and the
     // schedule) come here. Only a move off a live page is one: unpublishing a
     // draft changes nothing a reader saw.

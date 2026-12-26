@@ -143,9 +143,8 @@ time.** At once. **Can it be taken back.** Approve.
 
 ## Seen as a product
 
-1. **Partly fixed (F-187):** a forced translation of a published sister now takes it back to a
-   draft, so it reaches this queue. An accepted assist suggestion still writes to a published entry
-   ([assist](assist.md), Found 3).
+1. **Fixed (F-187, #258):** a forced translation of a published sister and an accepted assist answer on a
+   published entry both take it back to a draft, so it reaches this queue ([assist](assist.md), 3).
 2. **Fixed (F-335):** the sheet carries `version` (the draft's `updatedAt`), and an approval that sends it is claimed in one conditional write: a draft changed since answers 409 `common.changed_since_read` and releases nothing (`approveTranslation`, `src/services/content/translation-review.service.ts`). Without `version` the last approval wins.
 3. **Partly fixed (F-336):** a rejection takes an optional `reason` and is recorded on the machine marks (`rejected_at`, `rejected_by_id`, `rejection_reason`), shown as `rejectedAt` / `rejectionReason` on the queue and the sheet; a fresh machine write clears it (`rejectTranslation`, `src/services/content/translation-review.service.ts`). Still open: the queue's order does not change, so a rejected page keeps its place at the top for the next reviewer.
 4. **Fixed (F-337):** a person's change of the search strings clears the `seo` mark (`src/services/content/entry-admin.service.ts`), and a change of the term assignment clears the `terms` mark (`src/services/taxonomy/entry-term.service.ts`); a write that changes nothing leaves the mark.

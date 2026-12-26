@@ -204,11 +204,11 @@ and time.** As J4. **Can it be taken back.** Delete the draft.
 
 ## Seen as a product
 
-1. **Partly fixed (F-187):** a forced run that rewrites a **published** sister takes it back to a draft after the
+1. **Fixed (F-187):** a forced run that rewrites a **published** sister takes it back to a draft after the
    write (the unpublish is audited as a version), so the machine text is in the review queue, which lists
    drafts with a machine field, and a person publishes it. The page is offline from then until they do.
-   The window between the write and the unpublish is the length of one call. A new sister is a draft. Still
-   open: an accepted assist answer written to a published entry stays public ([assist](assist.md), Found 3).
+   The window between the write and the unpublish is the length of one call. A new sister is a draft. An
+   accepted assist answer does the same (#258, [assist](assist.md), 3).
 2. **Fixed (F-188):** everything after the claim runs under one guard: a throw ends the job FAILED with a
    `job_error` row, and the error still reaches the queue. A sweep on the content schedule fails jobs
    RUNNING for over an hour or QUEUED for over a day (`job_stalled`) and sends the failure notice. The

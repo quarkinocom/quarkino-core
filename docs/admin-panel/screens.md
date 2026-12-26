@@ -127,7 +127,10 @@ Assist (suggestions) is experimental and needs a model vendor. **Model vendors**
 only once every credential its adapter declares is present. `GET /admin/automation/suggestion-quality`
 shows, per action, calls, answers kept, edited, discarded and ignored, and the spend per kept answer. A
 vendor that fails answers 502 `automation.provider_failed` (`details.errorClass`, never the vendor's
-words): show it as "the service did not answer", and keep what was typed.
+words): show it as "the service did not answer", and keep what was typed. Accepting an answer on a
+**published** entry takes the page off the site until a person approves it in the review queue and publishes it (`accepted.unpublished`,
+#258): say so before the press, and show the entry as a draft after it. Without `content.*.publish` it is 403
+`assist.published_needs_publish` there: offer the text to copy instead.
 
 ## Phase 3: Dashboard
 
