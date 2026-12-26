@@ -9157,6 +9157,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "translation_job.published_needs_publish",
+      "unit": "kernel",
+      "statuses": [403],
+      "codes": ["FORBIDDEN"]
+    },
+    {
       "key": "translation_review.nothing_to_review",
       "unit": "kernel",
       "statuses": [400],

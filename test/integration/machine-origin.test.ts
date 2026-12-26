@@ -114,6 +114,7 @@ describe("machine-written fields and the human-publish rule", () => {
       { targetLocales: ["fa"] },
       authorId,
       rootAccess(),
+      rootAccess(),
     );
     await job.runTranslationJob(created.id);
     return prisma.entry.findFirstOrThrow({ where: { locale: "fa", contentTypeId: typeId } });

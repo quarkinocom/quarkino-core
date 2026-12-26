@@ -750,7 +750,9 @@ left or the plan has none), experimental.
 4. terms, specs, prices;
 5. blocks, rows and layout;
 6. versions with rollback, incoming references before a delete, a preview token;
-7. translations: link, coverage, machine translate.
+7. translations: link, coverage, machine translate. `force` or `staleOnly` over a **published** version
+   takes it off the site and needs `content.*.publish` (403 `translation_job.published_needs_publish`,
+   #258): say so before the press.
 
 `effective` shows the inherited result. Pricing and specs appear only where the type has them, and specs
 only where the `specs` feature is on (404 otherwise). Send the entry's `version`, and the sheet's for

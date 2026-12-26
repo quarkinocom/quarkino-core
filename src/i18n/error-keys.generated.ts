@@ -1528,6 +1528,7 @@ export const ERROR_KEYS: readonly string[] = [
   "translation_job.not_found",
   "translation_job.nothing_stale",
   "translation_job.nothing_translated_yet",
+  "translation_job.published_needs_publish",
   "translation_review.nothing_to_review",
   "ugc.a_moderation_decision_must_be_approved",
   "ugc.a_reply_body_is_required",
