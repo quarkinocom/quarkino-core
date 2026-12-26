@@ -117,10 +117,12 @@ export async function postUploadPolicyRegeneration(
   await mediaRegenerationQueue.add(
     "regenerate",
     { policyId: policy.id, actorId: request.user?.userId },
-    // One in flight per policy: BullMQ de-duplicates on the job id, so a second
-    // click while the first is still queued is the same job rather than a
-    // second pass over the same library.
-    { jobId: `regenerate-${policy.id}` },
+    // One waiting per policy, and one more after it if the press comes while it
+    // runs: a rule changed since may not be the one that pass read. Not a fixed
+    // job id: a finished job is kept for a day (a failed one for a week), and an
+    // `add` under a kept id adds nothing, so the second rebuild of a day was
+    // answered 202 and never ran (#349).
+    { deduplication: { id: `regenerate-${policy.id}`, keepLastIfActive: true } },
   );
   return reply.code(202).send({ policyId: policy.id, assetCount: policy.assetCount ?? 0 });
 }

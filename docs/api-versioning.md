@@ -10931,3 +10931,9 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | ------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `POST /auth/logout`, `POST /admin/auth/logout`                                                         | meaning | The whole session of the presented refresh token ends, also when the token was already exchanged (was: only a token still current).                                                  |
 | `POST /auth/logout-all`, ending every or every other session, a password reset, an account deactivated | meaning | A session being refreshed at that moment ends too. "Every other" keeps the asker's own session after a refresh of it (was: ended it, where the access token named the token before). |
+
+### Panel: a second rebuild of renditions runs (#349)
+
+| Operation                                     | Change  | Detail                                                                                                                                                                                                                             |
+| --------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/upload-policies/{id}/regenerate` | meaning | Asked for again after the last pass ended, it runs again (was: 202, and nothing ran for 24 hours, or for seven days after a failure). Pressed while a pass waits it is the same pass; pressed while one runs, one more follows it. |
