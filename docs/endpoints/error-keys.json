@@ -4699,6 +4699,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "inventory.stocktake_line_not_in_count",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "inventory.stocktake_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -5750,6 +5756,12 @@
     },
     {
       "key": "notification.event_mandatory_cannot_switch_off",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "notification.event_without_route_cannot_switch_on",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]

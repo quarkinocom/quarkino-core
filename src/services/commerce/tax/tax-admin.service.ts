@@ -398,11 +398,18 @@ function zoneWriteError(error: unknown, key: string | undefined): unknown {
 
 export async function updateTaxZoneForAdmin(id: string, body: TaxZoneBody, reach: OrgReach) {
   assertSpeaksForTheInstance(reach, "tax.zones_are_the_instances");
-  if (!(await findTaxZoneById(id))) {
-    throw new NotFoundError({ messageKey: "tax.zone_not_found", params: { key: id } });
+  const existing = await findTaxZoneById(id);
+  if (!existing) throw new NotFoundError({ messageKey: "tax.zone_not_found", params: { key: id } });
+  if (body.isDefault === false && existing.isDefault) {
+    // Without a default zone an address no zone names has no tax at all (F-501). Another
+    // zone is made the default instead, which demotes this one.
+    throw new ConflictError({ messageKey: "tax.default_zone_required" });
   }
   try {
-    return await updateTaxZone(id, body);
+    // `isDefault: false` on a zone that is not the default says nothing new, so it is not
+    // written: made the default since it was read, it would be unset by it.
+    const { isDefault, ...rest } = body;
+    return await updateTaxZone(id, isDefault ? body : rest);
   } catch (error) {
     throw zoneWriteError(error, body.key);
   }

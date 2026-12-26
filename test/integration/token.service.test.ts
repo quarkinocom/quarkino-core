@@ -61,7 +61,11 @@ describe("token.service", () => {
     const first = await issueTokenPair(app, userId, {});
     const { tokens: rotated } = await rotateRefreshToken(app, first.refreshToken, {});
 
-    // Replaying the old (revoked) token is a theft signal.
+    // Replaying the old (revoked) token, once its window is over, is a theft signal.
+    await prisma.refreshToken.update({
+      where: { tokenHash: hashOpaqueToken(first.refreshToken) },
+      data: { revokedAt: new Date(Date.now() - 31_000) },
+    });
     await expect(rotateRefreshToken(app, first.refreshToken, {})).rejects.toMatchObject({
       messageKey: "auth.refresh_reused",
     });

@@ -155,6 +155,7 @@ export interface ProductCardVariant {
   price: ReturnType<typeof toPublicPrice> | null;
   availability: string;
   maxPerOrder: number | null;
+  saleWindow: { open: boolean; reason?: "not_yet" | "ended"; on?: string };
 }
 
 export function toProductCard(

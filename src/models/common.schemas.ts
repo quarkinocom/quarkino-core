@@ -381,3 +381,26 @@ export const paginationMetaProperties = {
   page: { type: "integer", description: "The page actually returned." },
   pageSize: { type: "integer", description: "The page size actually applied." },
 } as const;
+
+/** A variant's own sale window (#266), on the product's page and on a card alike. */
+export const variantSaleWindowSchema = {
+  type: "object",
+  required: ["open"],
+  description:
+    "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen " +
+    "variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+  properties: {
+    open: { type: "boolean", description: "Whether this variant can be bought today." },
+    reason: {
+      type: "string",
+      enum: ["not_yet", "ended"],
+      description: "Why not, when `open` is false.",
+    },
+    on: {
+      type: "string",
+      description:
+        "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day " +
+        "it was on sale for `ended`.",
+    },
+  },
+} as const;

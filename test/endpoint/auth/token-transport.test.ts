@@ -212,9 +212,13 @@ describe("X-Session-Transport: token", () => {
       expect(live.deviceId, "the rotation forgot the device").toBe("device-rotate-01");
     });
 
-    it("AC3: a rotated refresh token replayed revokes the family, and answers `auth.refresh_reused`", async () => {
+    it("AC3: a rotated refresh token replayed after its window revokes the family, and answers `auth.refresh_reused`", async () => {
       const session = await tokenSession("reuse@b.com");
       const next = (await refresh(session.refreshToken)).json();
+      await prisma.refreshToken.updateMany({
+        where: { replacedByTokenId: { not: null } },
+        data: { revokedAt: new Date(Date.now() - 31_000) },
+      });
 
       const replay = await refresh(session.refreshToken);
       expectError(replay, 401, "UNAUTHORIZED");

@@ -61,6 +61,26 @@ export function findOperatorsOfOrganization(organizationId: string, now: Date = 
   });
 }
 
+/** The customers whose membership of this organisation would reach the back office. */
+export async function findMembersWithoutTheDoor(
+  organizationId: string,
+  now: Date = new Date(),
+): Promise<string[]> {
+  const rows = await prisma.membership.findMany({
+    where: {
+      organizationId,
+      status: "ACTIVE",
+      ...liveGrantFilter(now),
+      organization: { isRoot: false, status: "ACTIVE" },
+      role: { capabilities: { some: {} } },
+      user: { role: "CUSTOMER", deletedAt: null },
+    },
+    select: { userId: true },
+    orderBy: { userId: "asc" },
+  });
+  return rows.map((row) => row.userId);
+}
+
 /** Whether this role grants at least one capability. */
 export async function roleGrantsAnything(
   roleId: string,

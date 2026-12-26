@@ -227,7 +227,11 @@ describe("auth routes", () => {
       const newRt = cookie(refreshed, "refresh_token")!;
       expect(newRt).not.toBe(oldRt);
 
-      // Replaying the old token is refused...
+      // Replaying the old token, once its reuse window is over, is refused...
+      await prisma.refreshToken.updateMany({
+        where: { replacedByTokenId: { not: null } },
+        data: { revokedAt: new Date(Date.now() - 31_000) },
+      });
       const replay = await app.inject({
         method: "POST",
         url: "/auth/refresh",

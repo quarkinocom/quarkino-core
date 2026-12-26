@@ -58,6 +58,8 @@ const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/c
 const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
 const { getImporter } = await import("../../src/services/import/registry.js");
 const { assertApplyNotBlocking } = await import("../../src/services/import/run-job.js");
+const { failStuckTransfers, TRANSFER_RUNNING_STALE_MS } =
+  await import("../../src/services/export/stuck-transfers.js");
 const { runTransferJob } = await import("../../src/lib/queue/workers/transfer-run.worker.js");
 const { transferRunQueue } = await import("../../src/lib/queue/queues.js");
 const { getExporter } = await import("../../src/services/export/registry.js");
@@ -1052,5 +1054,61 @@ describe("an all-or-nothing apply that would make customers wait", () => {
       expect(message).toContain("{rows}");
       expect(message).toContain("{limit}");
     }
+  });
+});
+
+describe("#271, F-567: an import whose server stopped in the middle", () => {
+  const post = (url: string, payload?: object) =>
+    app.inject({
+      method: "POST",
+      url,
+      headers: { cookie: who.cookie },
+      ...(payload ? { payload } : {}),
+    });
+
+  async function uploaded(): Promise<string> {
+    const boundary = "----divisions";
+    const created = await app.inject({
+      method: "POST",
+      url: `/admin/imports/${KEY}`,
+      headers: { "content-type": `multipart/form-data; boundary=${boundary}`, cookie: who.cookie },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="places.csv"\r\n` +
+            "Content-Type: text/csv\r\n\r\n",
+        ),
+        await readFile(SAMPLE),
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    return created.json().job.id as string;
+  }
+
+  /** Left as the claim left it: the worker never ran. The clock moves, not the row. */
+  async function endsAfterTheCeiling(jobId: string) {
+    const job = () => prisma.transferJob.findUniqueOrThrow({ where: { id: jobId } });
+    expect((await job()).status).toBe("RUNNING");
+    const at = (ms: number) => new Date(Date.now() + ms);
+    expect((await failStuckTransfers(at(TRANSFER_RUNNING_STALE_MS - 60_000))).failed).toBe(0);
+    expect((await failStuckTransfers(at(TRANSFER_RUNNING_STALE_MS + 60_000))).failed).toBe(1);
+    expect(await job()).toMatchObject({ status: "FAILED", errorKey: "transfer.failed_stalled" });
+  }
+
+  it("🔴 claimed by an apply and left, is failed by the sweep after the ceiling", async () => {
+    const jobId = await uploaded();
+    const { previewToken } = (await post(`/admin/imports/jobs/${jobId}/preview`)).json();
+    const applying = await post(`/admin/imports/jobs/${jobId}/apply?background=true`, {
+      previewToken,
+      mode: "best_effort",
+    });
+    expect(applying.statusCode, applying.body.slice(0, 300)).toBe(202);
+    await endsAfterTheCeiling(jobId);
+  });
+
+  it("🔴 claimed by a background preview and left, too", async () => {
+    const jobId = await uploaded();
+    const previewing = await post(`/admin/imports/jobs/${jobId}/preview?background=true`);
+    expect(previewing.statusCode, previewing.body.slice(0, 300)).toBe(202);
+    await endsAfterTheCeiling(jobId);
   });
 });

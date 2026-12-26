@@ -25,7 +25,9 @@ import {
   priceRangeOf,
   variantPriceKey,
   variantPricedEntries,
+  variantSaleWindow,
 } from "./variant-read.js";
+import { saleWindowToday, toPublicSaleWindow } from "../inventory/sale-window.js";
 
 /**
  * Public-facing catalog orchestration: turns a query into product cards (with
@@ -191,6 +193,7 @@ async function cardsFor(
 
   // The variants a card offers, priced in the pass above (#248): what the
   // product's page lists, so a list can add a size without another read.
+  const today = await saleWindowToday();
   const variantsOf = (entryId: string) =>
     (variantsByEntry.get(entryId) ?? []).map((variant) => {
       const price = prices.get(variantPriceKey(entryId, variant.id));
@@ -201,6 +204,7 @@ async function cardsFor(
         price: price ? toPublicPrice(price) : null,
         availability: variant.availability,
         maxPerOrder: variant.maxPerOrder,
+        saleWindow: toPublicSaleWindow(variantSaleWindow(variant, today)),
       };
     });
 

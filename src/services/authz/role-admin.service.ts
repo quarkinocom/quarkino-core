@@ -35,6 +35,11 @@ import {
   assertOutranks,
   resolveActorAuthority,
 } from "./guards.js";
+import {
+  assertOrganizationsKeepAnAdmin,
+  lockOrganizationsOfRole,
+  ORGANIZATION_ADMIN_CAPABILITY,
+} from "../organization/last-administrator.js";
 import { listDateContext } from "../settings/report-settings.js";
 
 /**
@@ -420,6 +425,11 @@ export async function setRoleCapabilities(
       // callers revoking the last two grants each saw the other's holder still
       // standing and both committed.
       await lockAdministratorFloor(tx);
+      // #301: taking `memberships:manage` out of a role takes it from everybody
+      // who administers an organisation through it.
+      const administered = wantedNames.includes(ORGANIZATION_ADMIN_CAPABILITY)
+        ? []
+        : await lockOrganizationsOfRole(tx, id);
       // After the floor's lock, which every writer of grants takes first. The
       // grants are rows of their own, so the role's version is moved by hand:
       // whoever read the old grants must find that it did (#95).
@@ -475,6 +485,7 @@ export async function setRoleCapabilities(
       // Checked after the write, inside the transaction: a simulation would have
       // to model every way the last holder can vanish and would one day miss one.
       await assertFloorSurvives(tx, holdersBefore);
+      await assertOrganizationsKeepAnAdmin(tx, administered);
     }),
   );
   await invalidateRole(id);
@@ -580,6 +591,9 @@ export async function deleteRoleForAdmin(
     // callers revoking the last two grants each saw the other's holder still
     // standing and both committed.
     await lockAdministratorFloor(tx);
+    // #301: where the role they are moved to does not administer, the
+    // organisations its holders administer may be left with nobody.
+    const administered = await lockOrganizationsOfRole(tx, id);
     const holdersBefore = await countFloorHolders(tx);
     if (moveTo) {
       // F-033: the move is in the floor's transaction, so it and the deletion
@@ -609,6 +623,7 @@ export async function deleteRoleForAdmin(
     }
     await tx.role.delete({ where: { id } });
     await assertFloorSurvives(tx, holdersBefore);
+    await assertOrganizationsKeepAnAdmin(tx, administered);
   });
   for (const a of affected) await invalidateUser(a.userId);
   for (const m of affectedMembers) await invalidateUser(m.userId);

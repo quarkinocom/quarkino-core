@@ -1,3 +1,4 @@
+import { rateLimitAddress } from "../../services/security/rate-limit-address.js";
 import { multipartBody } from "../../models/openapi-extensions.js";
 import type { FastifyInstance } from "fastify";
 import {
@@ -50,7 +51,7 @@ import type { PageRequest } from "../../utils/pagination.js";
  * key is the account. The IP ceiling still applies underneath, unchanged.
  */
 function perOperator(request: { adminUser?: { id: string } | null; ip: string }): string {
-  return request.adminUser?.id ?? request.ip;
+  return request.adminUser?.id ?? rateLimitAddress(request.ip);
 }
 
 export default function adminImportRoutes(fastify: FastifyInstance) {

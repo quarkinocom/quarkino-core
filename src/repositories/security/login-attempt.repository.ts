@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
 import type { LoginAttempt, Prisma } from "../../generated/prisma/client.js";
+import { rateLimitAddress } from "../../services/security/rate-limit-address.js";
 
 /**
  * Persistence for the M20 login-attempt log — a durable, generic trail of every
@@ -70,7 +71,6 @@ export async function listLoginAttempts(
   return { rows, total };
 }
 
-/** Count failed attempts for an (email, IP) since `since` — the lockout counter. */
 /**
  * 🔒 The failure reasons the soft lockout must NOT count (M64 T64.5 AC 8).
  *
@@ -107,15 +107,27 @@ export const NOT_COUNTED_BY_LOCKOUT: readonly string[] = [
  */
 export const NOT_A_WRONG_ANSWER: readonly string[] = ["twofa_required", "risk_challenged"];
 
-export function countRecentFailures(
+/**
+ * Count failed attempts for an (email, client) since `since`: the lockout's
+ * counter. The client is what every per-address limit counts by (#310), an IPv6
+ * address by its /64, so a new address of the same prefix is not five more tries.
+ * The rows keep the whole address: the grouping is this read's, not the log's.
+ */
+export async function countRecentFailures(
   email: string,
   ipAddress: string,
   since: Date,
 ): Promise<number> {
-  return prisma.loginAttempt.count({
+  const client = rateLimitAddress(ipAddress);
+  const rows = await prisma.loginAttempt.groupBy({
+    by: ["ipAddress"],
     where: {
       email: email.trim().toLowerCase(),
-      ipAddress,
+      // Narrowed in the database to what can be this client, decided below. An
+      // IPv4 client is also its IPv4-mapped spelling.
+      ipAddress: client.endsWith("::/64")
+        ? { contains: ":" }
+        : { in: [ipAddress, client, `::ffff:${client}`] },
       success: false,
       // 🔴 `notIn` alone would have been a silent hole, and the M20 fixture
       // caught it: `failure_reason` is nullable, and SQL's `NULL NOT IN (…)`
@@ -125,7 +137,11 @@ export function countRecentFailures(
       OR: [{ failureReason: null }, { failureReason: { notIn: [...NOT_COUNTED_BY_LOCKOUT] } }],
       createdAt: { gte: since },
     },
+    _count: { _all: true },
   });
+  return rows
+    .filter((row) => row.ipAddress !== null && rateLimitAddress(row.ipAddress) === client)
+    .reduce((sum, row) => sum + row._count._all, 0);
 }
 
 /** Prune the log for GDPR retention — removes attempts strictly older than `cutoff`. */

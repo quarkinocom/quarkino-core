@@ -266,3 +266,175 @@ describe("PATCH /admin/notifications/events/{key} — F-649: the audit says from
     expect(row.metadata).toEqual({ isEnabled: { before: true, after: false } });
   });
 });
+
+describe("#270, F-552: an event that is on keeps an enabled route, whatever its group", () => {
+  const routes = () =>
+    prisma.notificationEventChannel.findMany({ where: { eventKey: KEY, isEnabled: true } });
+  const route = (cookie: string, payload: object) =>
+    app.inject({
+      method: "PATCH",
+      url: `${ROOT}/${KEY}/channels/email`,
+      headers: { cookie },
+      payload: { audience: "USER", ...payload },
+    });
+  /** A fallback step of the event's one route: its second enabled row. */
+  async function withStep(cookie: string) {
+    const channel = await seedChannel("fallback");
+    const res = await app.inject({
+      method: "POST",
+      url: `${ROOT}/${KEY}/channels/email/steps`,
+      headers: { cookie },
+      payload: { audience: "USER", channelId: channel.id },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    return (await routes()).find((row) => row.position === 1)!;
+  }
+
+  it("🔴 the last one is a 409 that names the event, and stays on", async () => {
+    const actor = await admin();
+    expect(await routes()).toHaveLength(1);
+    const res = await route(actor.cookie!, { isEnabled: false });
+    expectError(res, 409);
+    expect(res.json().error.key).toBe("notification.event_last_route_cannot_switch_off");
+    expect(res.json().error.message).toContain(KEY);
+    expect(await routes()).toHaveLength(1);
+  });
+
+  it("switched off with the event itself, or while another stays, it is not refused", async () => {
+    const actor = await admin();
+    await withStep(actor.cookie!);
+    expect((await route(actor.cookie!, { isEnabled: false })).statusCode).toBe(200);
+
+    await prisma.notificationEvent.update({ where: { key: KEY }, data: { isEnabled: false } });
+    const step = await route(actor.cookie!, { isEnabled: false, position: 1 });
+    expect(step.statusCode, step.body).toBe(200);
+    expect(await routes()).toEqual([]);
+  });
+
+  const switchOn = (cookie: string, payload: object = {}) =>
+    app.inject({
+      method: "PATCH",
+      url: `${ROOT}/${KEY}`,
+      headers: { cookie },
+      payload: { isEnabled: true, ...payload },
+    });
+  const stored = () => prisma.notificationEvent.findUniqueOrThrow({ where: { key: KEY } });
+
+  it("🔴 an event that is off is not switched on with no route to go by, and is once it has one", async () => {
+    const actor = await admin();
+    await prisma.notificationEvent.update({ where: { key: KEY }, data: { isEnabled: false } });
+    expect((await route(actor.cookie!, { isEnabled: false })).statusCode).toBe(200);
+    const before = await stored();
+    const form = before.smsForm === "text" ? "pattern" : "text";
+
+    const res = await switchOn(actor.cookie!, { smsForm: form });
+    expectError(res, 409);
+    expect(res.json().error.key).toBe("notification.event_without_route_cannot_switch_on");
+    expect(res.json().error.message).toContain(KEY);
+    expect(await stored()).toMatchObject({ isEnabled: false, smsForm: before.smsForm });
+
+    expect((await route(actor.cookie!, { isEnabled: true })).statusCode).toBe(200);
+    expect((await switchOn(actor.cookie!)).statusCode).toBe(200);
+    expect((await stored()).isEnabled).toBe(true);
+  });
+
+  it("🔴 switching it on while its last route is being switched off does not leave it on with none", async () => {
+    const actor = await admin();
+    await prisma.notificationEvent.update({ where: { key: KEY }, data: { isEnabled: false } });
+    // The route's transaction holds the event's row and has not committed yet.
+    let asked!: Promise<Awaited<ReturnType<typeof switchOn>>>;
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "notification_events" WHERE "key" = ${KEY} FOR UPDATE`;
+      await tx.notificationEventChannel.updateMany({
+        where: { eventKey: KEY },
+        data: { isEnabled: false },
+      });
+      asked = Promise.resolve(switchOn(actor.cookie!));
+      await vi.waitFor(
+        async () => {
+          const waiting = await prisma.$queryRaw<{ n: number }[]>`
+            SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+              AND query LIKE '%notification_events%'`;
+          expect(waiting[0]!.n).toBeGreaterThan(0);
+        },
+        { timeout: 4000, interval: 20 },
+      );
+    });
+    expectError(await asked, 409);
+    expect((await stored()).isEnabled).toBe(false);
+  });
+
+  it("🔴 nor is the last enabled step removed", async () => {
+    const actor = await admin();
+    const step = await withStep(actor.cookie!);
+    expect((await route(actor.cookie!, { isEnabled: false })).statusCode).toBe(200);
+    const res = await app.inject({
+      method: "DELETE",
+      url: `${ROOT}/${KEY}/route-steps/${step.id}`,
+      headers: { cookie: actor.cookie! },
+    });
+    expectError(res, 409);
+    expect(res.json().error.key).toBe("notification.event_last_route_cannot_switch_off");
+    expect((await routes()).map((row) => row.id)).toEqual([step.id]);
+  });
+
+  it("🔴 the loser of two removals of one step is a 404, not a 500", async () => {
+    const actor = await admin();
+    const step = await withStep(actor.cookie!);
+    // Another removal holds the event's row, and commits after this one has read the step.
+    let asked!: Promise<Awaited<ReturnType<typeof route>>>;
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "notification_events" WHERE "key" = ${KEY} FOR UPDATE`;
+      await tx.notificationEventChannel.delete({ where: { id: step.id } });
+      asked = Promise.resolve(
+        app.inject({
+          method: "DELETE",
+          url: `${ROOT}/${KEY}/route-steps/${step.id}`,
+          headers: { cookie: actor.cookie! },
+        }),
+      );
+      await vi.waitFor(
+        async () => {
+          const waiting = await prisma.$queryRaw<{ n: number }[]>`
+            SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+              AND query LIKE '%notification_events%'`;
+          expect(waiting[0]!.n).toBeGreaterThan(0);
+        },
+        { timeout: 4000, interval: 20 },
+      );
+    });
+    const res = await asked;
+    expectError(res, 404);
+    expect(res.json().error.key).toBe("notification.route_step_not_found");
+  });
+
+  it("🔴 two requests that each take one of the last two do not both pass", async () => {
+    const actor = await admin();
+    await withStep(actor.cookie!);
+    // Both wait at the event's row, held here, before either may count.
+    let both: Promise<{ statusCode: number }[]> | undefined;
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM "notification_events" WHERE "key" = ${KEY} FOR UPDATE`;
+        both = Promise.all([
+          route(actor.cookie!, { isEnabled: false }),
+          route(actor.cookie!, { isEnabled: false, position: 1 }),
+        ]);
+        await vi.waitFor(
+          async () => {
+            const [waiting] = await prisma.$queryRaw<{ n: number }[]>`
+              SELECT count(*)::int AS n FROM pg_stat_activity
+               WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+            expect(waiting!.n).toBe(2);
+          },
+          { timeout: 10_000, interval: 20 },
+        );
+      },
+      { timeout: 20_000 },
+    );
+    expect((await both!).map((res) => res.statusCode).sort()).toEqual([200, 409]);
+    expect(await routes()).toHaveLength(1);
+  });
+});
