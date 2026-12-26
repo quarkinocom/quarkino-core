@@ -26,6 +26,8 @@ import {
   postStockTransfer,
   getProductUnitLocations,
   getStockLocations,
+  patchStockLocation,
+  postStockLocation,
   postProductUnitRetire,
   postProductVariant,
   getProductOptionImages,
@@ -42,7 +44,11 @@ import {
   adminWarrantyResponseSchema,
   serialParamsSchema,
   movementKindListResponseSchema,
+  createStockLocationBodySchema,
+  stockLocationListQuerySchema,
   stockLocationListResponseSchema,
+  stockLocationResponseSchema,
+  updateStockLocationBodySchema,
   stockReasonIdParamsSchema,
   stockReasonListQuerySchema,
   stockReasonListResponseSchema,
@@ -108,7 +114,7 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
     async (_request, reply) => reply.code(200).send({ kinds: listMovementKinds() }),
   );
 
-  fastify.get(
+  fastify.get<{ Querystring: { includeRetired?: boolean } }>(
     "/locations",
     {
       onRequest: [fastify.authenticateAdmin, read],
@@ -120,12 +126,78 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
         description:
           "The locations of the operator's organisations, the default first: what " +
           "`POST /admin/inventory/transfers` takes as `fromLocationId` and `toLocationId`. A " +
-          "location of another organisation is not listed, as a transfer refuses it.",
+          "location of another organisation is not listed, as a transfer refuses it, and neither " +
+          "is a retired one unless `includeRetired` asks.",
         security: sec,
-        response: { 200: stockLocationListResponseSchema, 401: errorRef, 403: errorRef },
+        querystring: stockLocationListQuerySchema,
+        response: {
+          200: stockLocationListResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+        },
       },
     },
     getStockLocations,
+  );
+
+  fastify.post<{ Body: { key: string; name: string } }>(
+    "/locations",
+    {
+      onRequest: config,
+      schema: {
+        tags: [tag],
+        summary: "Add a stock location",
+        operationId: "createStockLocation",
+        "x-stability": "experimental",
+        description:
+          "A place to keep stock, in the organisation the operator acts in: what a transfer moves " +
+          "into and an import names by `key`, which is chosen once. It is never the default one, " +
+          "which the install gives. 409 `inventory.location_key_taken` for a key the organisation " +
+          "has, a retired location's included.",
+        security: sec,
+        body: createStockLocationBodySchema,
+        response: {
+          201: stockLocationResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    postStockLocation,
+  );
+
+  fastify.patch<{ Params: { id: string }; Body: { name?: string; retired?: boolean } }>(
+    "/locations/:id",
+    {
+      onRequest: config,
+      schema: {
+        tags: [tag],
+        summary: "Rename a stock location, retire it or bring it back",
+        operationId: "updateStockLocation",
+        "x-stability": "experimental",
+        description:
+          "`retired: true` takes it out of the list, and nothing is moved into it; the movements " +
+          "that name it keep saying where stock was, so it is not deleted. 409 for the default " +
+          "one (`inventory.location_is_the_default`), one that still holds stock " +
+          "(`inventory.location_holds_stock`, with how many units in `details.units`) and one " +
+          "being counted (`inventory.location_being_counted`). `retired: false` brings it back.",
+        security: sec,
+        params: productUnitIdParamsSchema,
+        body: updateStockLocationBodySchema,
+        response: {
+          200: stockLocationResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+        },
+      },
+    },
+    patchStockLocation,
   );
 
   fastify.get<{ Querystring: { kind?: string; includeInactive?: boolean } }>(

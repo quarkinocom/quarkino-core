@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1683 keys.
+1688 keys.
 
 ## kernel (760)
 
@@ -788,7 +788,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 | `chat_bots.webhook.unanswered`         | 502    | `BAD_GATEWAY` |
 
-## commerce (355)
+## commerce (360)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -924,7 +924,12 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `inventory.item_not_found`                  | 404           | `NOT_FOUND`                                              |
 | `inventory.item_not_holdable`               | 409           | `CONFLICT`                                               |
 | `inventory.item_state_unchanged`            | 409           | `CONFLICT`                                               |
+| `inventory.location_being_counted`          | 409           | `CONFLICT`                                               |
+| `inventory.location_holds_stock`            | 409           | `CONFLICT`                                               |
+| `inventory.location_is_the_default`         | 409           | `CONFLICT`                                               |
+| `inventory.location_key_taken`              | 409           | `CONFLICT`                                               |
 | `inventory.location_not_found`              | 404           | `NOT_FOUND`                                              |
+| `inventory.location_retired`                | 409           | `CONFLICT`                                               |
 | `inventory.movement_not_found`              | 404           | `NOT_FOUND`                                              |
 | `inventory.no_default_location`             | 409           | `CONFLICT`                                               |
 | `inventory.option_image_invalid`            | 422           | `VALIDATION_FAILED`                                      |

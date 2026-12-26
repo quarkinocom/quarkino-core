@@ -207,7 +207,7 @@ const ROUTES_BY_PREFIX: Record<string, number> = {
   "/admin/imports": 7,
   // D5 of #1470: + stock across products, and the seven of a stocktake.
   // #133: + the labels on one record, and a rename.
-  "/admin/inventory": 27,
+  "/admin/inventory": 29,
   "/admin/labels": 9,
   "/admin/layout-templates": 6,
   "/admin/links": 20,
@@ -368,7 +368,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // + `GET /catalog/suggest`, the shop's search box.
   // + `GET /cart/suggestions`, what goes with the basket.
   // + `POST /orders/lookup/phone`, a guest's order by its number and delivery phone.
-  commerce: 267,
+  commerce: 269,
   // M76 T76.2: `/me/onboarding`'s two routes, the kernel's until the tour moved
   // into content; and content's and engagement's surfaces, which left the kernel (#1288).
   // #222: + the terms of every vocabulary.

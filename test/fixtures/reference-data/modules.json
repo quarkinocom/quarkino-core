@@ -2111,7 +2111,8 @@
       "isDefault": true,
       "key": "default",
       "name": "Default location",
-      "organizationId": "org_root"
+      "organizationId": "org_root",
+      "retiredAt": null
     }
   },
   "stockReasons": {

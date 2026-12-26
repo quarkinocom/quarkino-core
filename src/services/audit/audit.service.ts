@@ -867,6 +867,8 @@ export const AuditAction = {
   SessionReuseAnswered: "account.session.reuse_answered",
   /** #341: a layout template was made, captured from a page, changed or deleted. */
   LayoutTemplateWrite: "layout_template.write",
+  /** #341: a stock location was added, renamed, retired or brought back. */
+  StockLocationWrite: "stock_location.write",
 } as const;
 
 /**
@@ -1001,6 +1003,8 @@ export const AuditTargetType = {
   Campaign: "campaign",
   /// M38 T38.3a — why stock moved.
   StockReason: "stock_reason",
+  /** #341: a place an organisation keeps stock. */
+  StockLocation: "stock_location",
   /** #341: a reusable page structure. */
   LayoutTemplate: "layout_template",
   /// #1280 — one unit of a product: its stock policy.

@@ -165,7 +165,6 @@ const READS: Readonly<Record<string, string>> = {
   "/admin/imports/": "what the caller may import.",
   "/admin/imports/{key}/template": "what the caller may import.",
   "/admin/inventory/kinds": "a list the code declares.",
-  "/admin/inventory/locations": "the organisation's own locations.",
   "/admin/inventory/reasons": "to move stock.",
   "/admin/labels/": "to put one on a record.",
   "/admin/layout-templates/": "to write an entry.",

@@ -75,6 +75,13 @@ export const enInventory: Readonly<Record<string, string>> = {
   "inventory.reason_system_required":
     "This reason is one the system writes; it can be renamed but not removed.",
   "inventory.transfer_same_location": "A transfer needs two different locations.",
+  "inventory.location_key_taken": 'Another location already uses the key "{key}".',
+  "inventory.location_is_the_default":
+    "Stock that names no location is kept at the default one, so it stays in use.",
+  "inventory.location_holds_stock":
+    "This location still holds stock of {units} item(s). Move it to another location first.",
+  "inventory.location_being_counted": "This location is being counted. Close the count first.",
+  "inventory.location_retired": "That location is no longer used. Choose another.",
   "inventory.location_not_found": "That stock location does not exist in this organisation.",
   "inventory.no_default_location": "This organisation has no default stock location.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------

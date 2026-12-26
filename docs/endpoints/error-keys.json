@@ -4591,10 +4591,40 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.location_being_counted",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "inventory.location_holds_stock",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "inventory.location_is_the_default",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "inventory.location_key_taken",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "inventory.location_not_found",
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "inventory.location_retired",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "inventory.movement_not_found",

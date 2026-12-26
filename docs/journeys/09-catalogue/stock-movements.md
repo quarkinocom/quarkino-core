@@ -9,7 +9,7 @@ decides what the reasons are called.
 
 - **Making, changing or removing a reason is only for an operator who speaks for the instance (#222):** acting in its own organisation, or holding the permission for every one. Anyone else is 403 `organization.instance_only`; reading stays open.
 - **Actors.** An operator with `inventory.view` to look (the locations included); `inventory.config` to record stock,
-  move it between locations, set thresholds and edit reasons. The system: each sale, cancelled sale, claim, stocktake and import writes its own lines.
+  move it between locations, set thresholds and edit reasons and locations. The system: each sale, cancelled sale, claim, stocktake and import writes its own lines.
 - **Records.** A unit ([variants and units](variants-and-units.md)); an active reason; a default stock location, which
   the install gives every organisation [src/services/inventory/reference-data.ts]. A transfer needs a second location of
   the same organisation, and no operation makes one: J5.
@@ -225,24 +225,25 @@ do not change.
 
 **If, and else.**
 
-| What is different                                                    | The answer                                                                                                              | What the person sees          | What they can do next                              |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------- |
-| the same location twice                                              | `422` `toLocationId`, `inventory.transfer_same_location`; nothing is read                                               | "two different locations"     | pick another                                       |
-| the source holds less than the quantity                              | `422` `quantity`, `inventory.stock_below_zero`, `details.units` with the shortfall; nothing written                     | "there are only 3 here"       | move less, or record the stock there first (J2)    |
-| the unit has ten, all of them at another location than the source    | the same `422`: the source's balance is the sum of its own lines, not the unit's total                                  |                               | pick the location that holds them                  |
-| only the defaults exist                                              | one per organisation: the same one twice is `422`, two organisations' defaults are `404` `inventory.location_not_found` | nothing to move to            | **dead end**: no operation makes a second location |
-| nought, a fraction, over a million, a note over 500, a field missing | `400`                                                                                                                   | the field                     |                                                    |
-| a unit that is unknown or of an organisation out of reach            | `404` `inventory.unit_not_found`                                                                                        |                               | reload                                             |
-| a location that is unknown, or not of the unit's own organisation    | `404` `inventory.location_not_found`, also where the operator reaches that other organisation                           | "not found"                   | reload the pickers                                 |
-| a retired unit                                                       | `201`: nothing checks it                                                                                                |                               |                                                    |
-| a unit whose pieces are counted one by one (serials)                 | `201`; the two lines name no piece                                                                                      | which piece moved is not said | _unverified_ what a piece's own location then says |
-| a second click, or a retry after a lost answer, with the same key    | the first answer, `Idempotent-Replayed: true`; nothing moves again                                                      | one move                      |                                                    |
-| the same key with another body                                       | `422` `idempotency.key_reused`                                                                                          |                               | a new key for a new move                           |
-| the repeat arrives while the first is still running                  | it waits up to 2 s for the first answer, else `409` `idempotency.in_progress`                                           |                               | try again in a moment                              |
-| a key under 16 or over 128 characters                                | `400` `idempotency.key_invalid`                                                                                         |                               |                                                    |
-| no key, pressed twice                                                | `201` twice: **eight moved**                                                                                            | the balances say so           | a transfer of four back                            |
-| no `inventory.config`; no `inventory.view` for the list              | `403`                                                                                                                   | hide the button               |                                                    |
-| session gone                                                         | `401`                                                                                                                   |                               | sign in                                            |
+| What is different                                                    | The answer                                                                                          | What the person sees          | What they can do next                              |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------- |
+| the same location twice                                              | `422` `toLocationId`, `inventory.transfer_same_location`; nothing is read                           | "two different locations"     | pick another                                       |
+| the source holds less than the quantity                              | `422` `quantity`, `inventory.stock_below_zero`, `details.units` with the shortfall; nothing written | "there are only 3 here"       | move less, or record the stock there first (J2)    |
+| the unit has ten, all of them at another location than the source    | the same `422`: the source's balance is the sum of its own lines, not the unit's total              |                               | pick the location that holds them                  |
+| only the default exists                                              | the same one twice is `422`, two organisations' defaults are `404` `inventory.location_not_found`   | nothing to move to            | add a location first (J6)                          |
+| the destination is retired                                           | `409` `inventory.location_retired`; stock may still leave a retired one                             | "no longer used"              | pick another, or bring it back (J6)                |
+| nought, a fraction, over a million, a note over 500, a field missing | `400`                                                                                               | the field                     |                                                    |
+| a unit that is unknown or of an organisation out of reach            | `404` `inventory.unit_not_found`                                                                    |                               | reload                                             |
+| a location that is unknown, or not of the unit's own organisation    | `404` `inventory.location_not_found`, also where the operator reaches that other organisation       | "not found"                   | reload the pickers                                 |
+| a retired unit                                                       | `201`: nothing checks it                                                                            |                               |                                                    |
+| a unit whose pieces are counted one by one (serials)                 | `201`; the two lines name no piece                                                                  | which piece moved is not said | _unverified_ what a piece's own location then says |
+| a second click, or a retry after a lost answer, with the same key    | the first answer, `Idempotent-Replayed: true`; nothing moves again                                  | one move                      |                                                    |
+| the same key with another body                                       | `422` `idempotency.key_reused`                                                                      |                               | a new key for a new move                           |
+| the repeat arrives while the first is still running                  | it waits up to 2 s for the first answer, else `409` `idempotency.in_progress`                       |                               | try again in a moment                              |
+| a key under 16 or over 128 characters                                | `400` `idempotency.key_invalid`                                                                     |                               |                                                    |
+| no key, pressed twice                                                | `201` twice: **eight moved**                                                                        | the balances say so           | a transfer of four back                            |
+| no `inventory.config`; no `inventory.view` for the list              | `403`                                                                                               | hide the button               |                                                    |
+| session gone                                                         | `401`                                                                                               |                               | sign in                                            |
 
 **What else changes.** Audit `stock.transfer` on the unit, with the transfer's id, both locations and the quantity. It
 is written after the transaction, and a failed audit write is not answered: the transfer passes no logger, so the
@@ -256,6 +257,40 @@ A kept `Idempotency-Key` is remembered `security_idempotency_retention_days` (7 
 again.
 
 **Can it be taken back.** A transfer the other way. No line is edited; both pairs stay, under two document ids.
+
+### J6. Add a place to keep stock, rename it, stop using it
+
+**Where they are.** The stock settings of the organisation they act in, "Locations".
+
+1. A store room → `POST /admin/inventory/locations` `{key: "store-room", name: "Store room"}` → `201` `{location}`.
+   The key is what an import names it by, and is chosen once.
+2. A better name → `PATCH /admin/inventory/locations/{id}` `{name}` → `200`.
+3. It closes → the same with `{retired: true}` → `200`, `retiredAt` set. It leaves the pickers; the list shows it with
+   `?includeRetired=true`. `{retired: false}` brings it back.
+
+**Result.** A location a transfer moves stock into, or no longer. Every line that names it says so still: a location
+is never deleted [src/services/inventory/stock-location.service.ts].
+
+**If, and else.**
+
+| What is different                                           | The answer                                                       | What the person sees      | What they can do next               |
+| ----------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------- | ----------------------------------- |
+| The organisation has the key, a retired location's included | `409` `inventory.location_key_taken`                             | on the key                | another key, or bring that one back |
+| A key with capitals or spaces, an empty name                | `400`                                                            | on the field              | correct it                          |
+| It still holds stock of any unit                            | `409` `inventory.location_holds_stock`, `details.units` how many | "3 items are still there" | move them first (J5)                |
+| It is being counted                                         | `409` `inventory.location_being_counted`                         | refused                   | close the count                     |
+| It is the default one                                       | `409` `inventory.location_is_the_default`                        | refused                   | it may be renamed                   |
+| Another organisation's                                      | `404` `inventory.location_not_found`                             | not found                 | -                                   |
+| No `inventory.config`                                       | `403`                                                            | hide the buttons          | -                                   |
+
+**What else changes.** Audit `stock_location.write` on the location: `operation`, and for a change what it was and
+what it is. A change that changes nothing writes none.
+
+**Order and time.** Stock being written into a location as it is retired is waited for, and then refuses the
+retirement. A correction of an old line may put stock back in a retired location: it is shown among the unit's
+locations then, and may be moved out.
+
+**Can it be taken back.** A retirement, yes. A location cannot be removed, and its key cannot change.
 
 ## Seen as a product
 
@@ -281,11 +316,9 @@ again.
    statement.
 10. To decide: a threshold per product or type (one unit at a time today); who is told of low stock, and for which
     organisation.
-11. **Found:** no operation makes, renames or removes a stock location. The install gives each organisation its
-    default [src/services/inventory/reference-data.ts:171-203], the import names locations by key and makes none
-    [src/services/import/definitions/stock-movements.import.ts:171-185], so on an instance nobody edited by hand
-    `GET /admin/inventory/locations` lists one per organisation and no transfer can succeed: within one organisation
-    it is `422`, between two `404`.
+11. **Fixed (#341):** an operator adds a stock location, renames it, retires it and brings it back (J6); an
+    instance had only the default one of each organisation, so no transfer could succeed. An import still names a
+    location by key and makes none [src/services/import/definitions/stock-movements.import.ts:171-185].
 12. **Found:** a line that names no location is filed at the default one [src/services/inventory/ledger.ts:136-137],
     and a delivery, write-off or correction recorded on the unit's row (J2) names none
     [src/services/inventory/stock-adjust.service.ts:87-94]. Stock moved out of the default and then written off is
@@ -312,5 +345,7 @@ again.
 | `PATCH /admin/inventory/reasons/{id}`          | J4      | [scenario](../../endpoints/scenarios/admin-inventory/PATCH_admin_inventory_reasons_id.md)          |
 | `DELETE /admin/inventory/reasons/{id}`         | J4      | [scenario](../../endpoints/scenarios/admin-inventory/DELETE_admin_inventory_reasons_id.md)         |
 | `GET /admin/inventory/locations`               | J5      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_locations.md)             |
+| `POST /admin/inventory/locations`              | J6      | [scenario](../../endpoints/scenarios/admin-inventory/POST_admin_inventory_locations.md)            |
+| `PATCH /admin/inventory/locations/{id}`        | J6      | [scenario](../../endpoints/scenarios/admin-inventory/PATCH_admin_inventory_locations_id.md)        |
 | `GET /admin/inventory/units/{id}/locations`    | J5      | [scenario](../../endpoints/scenarios/admin-inventory/GET_admin_inventory_units_id_locations.md)    |
 | `POST /admin/inventory/transfers`              | J5      | [scenario](../../endpoints/scenarios/admin-inventory/POST_admin_inventory_transfers.md)            |

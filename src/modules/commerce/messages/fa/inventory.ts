@@ -65,6 +65,13 @@ export const faInventory: Readonly<Record<string, string>> = {
   "inventory.reason_system_required":
     "این دلیل را سامانه ثبت می‌کند؛ می‌توان نامش را تغییر داد اما حذفش نمی‌شود.",
   "inventory.transfer_same_location": "انتقال به دو مکان متفاوت نیاز دارد.",
+  "inventory.location_key_taken": "مکان دیگری از کلید «{key}» استفاده می‌کند.",
+  "inventory.location_is_the_default":
+    "موجودی‌ای که مکانی برایش تعیین نشده در مکان پیش‌فرض نگه داشته می‌شود؛ پس این مکان باید در کار بماند.",
+  "inventory.location_holds_stock":
+    "این مکان هنوز از {units} قلم موجودی دارد. ابتدا آن را به مکان دیگری منتقل کنید.",
+  "inventory.location_being_counted": "شمارش این مکان باز است. ابتدا شمارش را ببندید.",
+  "inventory.location_retired": "این مکان دیگر استفاده نمی‌شود. مکان دیگری انتخاب کنید.",
   "inventory.location_not_found": "این مکان انبار در این سازمان وجود ندارد.",
   "inventory.no_default_location": "این سازمان مکان انبار پیش‌فرض ندارد.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------

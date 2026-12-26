@@ -1,11 +1,11 @@
 meta {
-  name: Close a stocktake and adjust the stock
+  name: Rename a stock location, retire it or bring it back
   type: http
-  seq: 22
+  seq: 15
 }
 
-post {
-  url: {{baseUrl}}/admin/inventory/stocktakes/:id/complete
+patch {
+  url: {{baseUrl}}/admin/inventory/locations/:id
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/inventory/stocktakes/{id}/complete
+  PATCH /admin/inventory/locations/{id}
   Tier: authenticated-write · Auth: admin
 }

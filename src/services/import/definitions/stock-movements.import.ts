@@ -173,9 +173,10 @@ async function resolveRefs(
   if (locationKey && unit) {
     const location = await context.tx.stockLocation.findUnique({
       where: { organizationId_key: { organizationId: unit.organizationId, key: locationKey } },
-      select: { id: true },
+      select: { id: true, retiredAt: true },
     });
-    if (!location) {
+    // A retired one takes no new line (#341).
+    if (!location || location.retiredAt !== null) {
       errors.push({
         column: "location",
         key: "transfer.import.stock_movement.unknown_location",

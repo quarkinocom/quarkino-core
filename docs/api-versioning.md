@@ -11026,3 +11026,13 @@ already written are not rewritten. No shape changes.
 | `POST /forms/{slug}/submissions`                     | behaviour             | `message`, and the greeting, subject and body of the thank-you mail where the form has none of its own, are in the request's language (were always English).                                     |
 | `POST /ugc/{id}/report`                              | behaviour             | A post approved and held a second time sends the operators' mail again.                                                                                                                          |
 | `POST /admin/content-types/{key}/sale-rules/preview` | additive, new refusal | `before` and `after` carry `enabled`, and switching the type is one of `changes`. Sending `enabled` without `settings:manage` is 403 `sale_rules.panel_forbidden`, as the save is (was ignored). |
+
+### Small findings: stock locations are managed (#341)
+
+| Surface                                     | Change                  | Detail                                                                                                                                    |
+| ------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/inventory/locations`           | additive (experimental) | Adds a location to the acting organisation: `{key, name}`, 201. 409 `inventory.location_key_taken`.                                       |
+| `PATCH /admin/inventory/locations/{id}`     | additive (experimental) | Renames, retires (`retired: true`) and brings back. 409 for the default one, one that holds stock and one being counted.                  |
+| `GET /admin/inventory/locations`            | additive                | Each location has `retiredAt`; a retired one is left out unless `includeRetired=true`.                                                    |
+| `GET /admin/inventory/units/{id}/locations` | additive                | Each has `retiredAt`; a retired one is left out unless it holds stock of the unit.                                                        |
+| `POST /admin/inventory/transfers`           | new refusal             | A retired destination is 409 `inventory.location_retired`. An import row that names a retired location is refused as one that names none. |

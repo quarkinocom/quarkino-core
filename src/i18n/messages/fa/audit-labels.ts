@@ -25,6 +25,7 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.broadcast.created": "ساخت پیام همگانی",
   "kernel_audit.broadcast.deleted": "حذف پیام همگانی",
   "kernel_audit.layout_template.write": "تغییر قالب چیدمان",
+  "kernel_audit.stock_location.write": "تغییر مکان انبار",
   "kernel_audit.user.phone_override": "ثبت شمارهٔ تلفن به دست پشتیبانی",
   "kernel_audit.broadcast.previewed": "پیش‌نمایش پیام همگانی",
   "kernel_audit.broadcast.sent": "ارسال پیام همگانی",

@@ -944,8 +944,14 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 - **A unit's ledger**: `GET /admin/inventory/units/{id}/movements` (experimental), newest first, each
   with reason, who recorded it (null for the system) and the document; `balance` is the total whatever
   the filter.
+- **Stock locations** (experimental, `inventory.config`): the list with `?includeRetired=true`, retired ones
+  greyed. Add with a key and a name (`POST /admin/inventory/locations`; the key is chosen once: say so),
+  rename, retire and bring back (`PATCH …/locations/{id}`). Retiring is 409 for the default one (offer no
+  button), one that holds stock (`inventory.location_holds_stock`, `details.units`: link to the transfer
+  form) and one being counted.
 - **Move stock between locations**: a form with unit, from, to and quantity, the locations from
   `GET /admin/inventory/locations` (experimental, the default first), narrowed to the unit's `organizationId`.
+  With only the default there, offer "Add a location" instead.
   `GET /admin/inventory/units/{id}/locations` (experimental) says what each of them holds of the unit: show it beside
   the source, and offer no more. `POST /admin/inventory/transfers`
   (`inventory.config`) writes the movement out and the movement in at once (reason `transfer`); the

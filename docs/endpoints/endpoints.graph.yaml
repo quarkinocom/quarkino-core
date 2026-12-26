@@ -6596,6 +6596,26 @@ endpoints:
     featureFlag: —
     dependsOn: []
     settings: []
+  - id: POST /admin/inventory/locations
+    method: POST
+    path: /admin/inventory/locations
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/inventory/locations
+    settings: []
+  - id: PATCH /admin/inventory/locations/{id}
+    method: PATCH
+    path: /admin/inventory/locations/{id}
+    tier: 4
+    area: admin-inventory
+    auth: admin
+    featureFlag: —
+    dependsOn:
+      - GET /admin/inventory/locations
+    settings: []
   - id: GET /admin/inventory/products/{entryId}/option-images
     method: GET
     path: /admin/inventory/products/{entryId}/option-images

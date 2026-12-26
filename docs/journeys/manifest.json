@@ -649,6 +649,8 @@
       "POST /inventory/warranty/register",
       "GET /admin/inventory/items/{serial}/warranty",
       "GET /admin/inventory/locations",
+      "POST /admin/inventory/locations",
+      "PATCH /admin/inventory/locations/{id}",
       "GET /admin/inventory/units/{id}/locations",
       "POST /admin/inventory/transfers"
     ]

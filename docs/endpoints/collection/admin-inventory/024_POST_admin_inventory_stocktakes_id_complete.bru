@@ -1,11 +1,11 @@
 meta {
-  name: Set a unit's low-stock and stop-sell thresholds
+  name: Close a stocktake and adjust the stock
   type: http
-  seq: 17
+  seq: 24
 }
 
-patch {
-  url: {{baseUrl}}/admin/inventory/units/:id/thresholds
+post {
+  url: {{baseUrl}}/admin/inventory/stocktakes/:id/complete
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  PATCH /admin/inventory/units/{id}/thresholds
+  POST /admin/inventory/stocktakes/{id}/complete
   Tier: authenticated-write · Auth: admin
 }

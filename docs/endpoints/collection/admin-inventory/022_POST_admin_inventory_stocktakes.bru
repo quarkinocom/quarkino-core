@@ -1,17 +1,13 @@
 meta {
-  name: Record stock for a unit
+  name: Open a stocktake
   type: http
-  seq: 24
+  seq: 22
 }
 
 post {
-  url: {{baseUrl}}/admin/inventory/units/:id/movements
+  url: {{baseUrl}}/admin/inventory/stocktakes
   body: json
   auth: none
-}
-
-params:path {
-  id: replace-me-id
 }
 
 headers {
@@ -23,6 +19,6 @@ body:json {
 }
 
 docs {
-  POST /admin/inventory/units/{id}/movements
+  POST /admin/inventory/stocktakes
   Tier: authenticated-write · Auth: admin
 }

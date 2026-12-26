@@ -1673,6 +1673,7 @@ No entries yet.
 | `account.session.reuse_ended`                 | kernel |
 | `account.session.reuse_answered`              | kernel |
 | `layout_template.write`                       | kernel |
+| `stock_location.write`                        | kernel |
 
 ## `clientScopes`
 
