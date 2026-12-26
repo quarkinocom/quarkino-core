@@ -31,12 +31,6 @@
       "src/services/account/preferences.service.ts",
       "src/services/notifications/notify.ts"
     ],
-    [
-      "src/services/payments/payment-method.service.ts",
-      "src/services/payments/providers/index.ts",
-      "src/services/payments/providers/registry.ts",
-      "src/services/payments/providers/zarinpal.provider.ts"
-    ],
     ["src/database/prisma.ts", "src/services/security/support-visit-recording.ts"],
     ["src/services/export/export.service.ts", "src/services/export/presets.ts"],
     ["src/services/membership/grant.service.ts", "src/services/membership/subscription.service.ts"],
