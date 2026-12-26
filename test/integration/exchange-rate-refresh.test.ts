@@ -127,8 +127,9 @@ describe("exchange-rate refresh (M29 T29.5)", () => {
 
   it("crosses through the feed's base when the instance prices in something else", async () => {
     await addCurrency("USD");
-    await prisma.currency.update({ where: { code: "USD" }, data: { isDefault: true } });
+    // One default at a time, held by the database: the old one steps down first.
     await prisma.currency.update({ where: { code: "EUR" }, data: { isDefault: false } });
+    await prisma.currency.update({ where: { code: "USD" }, data: { isDefault: true } });
     await bustCurrencyCache();
     await useProvider("ecb");
     vi.stubGlobal(
