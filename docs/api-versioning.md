@@ -10964,3 +10964,9 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | Operation                                | Change  | Detail                                                                                                                                               |
 | ---------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PATCH /admin/menus/{id}/items/{itemId}` | meaning | `href` is judged only when it or `linkType` differs from what is stored (was: at every patch, so a new label was 422 for an address nobody touched). |
+
+### Panel: a place only an old promotion version names can be deleted (#349)
+
+| Operation                      | Change  | Detail                                                                                                                                                                                                                   |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DELETE /admin/divisions/{id}` | meaning | 400 `geo.named_by_promotion` only where the version a promotion publishes now names the place (was: any version ever published, which nothing can change). It names the promotions: `details.promotions` (`id`, `name`). |

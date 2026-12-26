@@ -177,14 +177,14 @@ back.** Only by writing another name: a **dead end** for removing it.
 
 **If, and else.**
 
-| What is different              | Answer                           | What they see                        | What next                                                                                                                            |
-| ------------------------------ | -------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Something below                | 400 `geo.has_children`           | —                                    | Delete or move them first, one by one                                                                                                |
-| A published promotion names it | 400 `geo.named_by_promotion`     | No word on which                     | Retire it (10-promotions). **Every** version ever published counts: for a promotion that ran once it may be a **dead end** (checked) |
-| A shipping zone names it       | 409 `geo.named_by_shipping_zone` | The zones, by name                   | Edit the zones first, or retire the place instead (J7). Fixed, F-323                                                                 |
-| Addresses use it               | 204                              | They keep their words, lose the link | Those addresses match zones by code or postcode only                                                                                 |
-| Pressed twice                  | 204, then 404                    | —                                    | —                                                                                                                                    |
-| Two people at the same moment  | 204 and possibly 500             | —                                    | Read, not reproduced                                                                                                                 |
+| What is different              | Answer                           | What they see                         | What next                                                                                        |
+| ------------------------------ | -------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Something below                | 400 `geo.has_children`           | —                                     | Delete or move them first, one by one                                                            |
+| A published promotion names it | 400 `geo.named_by_promotion`     | Which, by name (`details.promotions`) | Publish it again without the place (10-promotions). Only the version published now counts (#349) |
+| A shipping zone names it       | 409 `geo.named_by_shipping_zone` | The zones, by name                    | Edit the zones first, or retire the place instead (J7). Fixed, F-323                             |
+| Addresses use it               | 204                              | They keep their words, lose the link  | Those addresses match zones by code or postcode only                                             |
+| Pressed twice                  | 204, then 404                    | —                                     | —                                                                                                |
+| Two people at the same moment  | 204 and possibly 500             | —                                     | Read, not reproduced                                                                             |
 
 **Result.** It is gone. **What else changes.** Audit `DivisionDelete`; addresses lose the link; its
 translated names are deleted with it, in one transaction, and their cache is dropped (F-325). **Order and time.** The site may offer a
