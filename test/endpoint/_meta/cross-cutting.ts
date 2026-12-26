@@ -214,6 +214,13 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "guard; the endpoints are instruments.",
   },
 
+  "payments/gateways/before-live.test.ts": {
+    methods: ["GET", "POST"],
+    reason:
+      "one rule over every way a gateway payment can end (#338): only the gateway's own word settles or " +
+      "closes it, whether it comes by a return, the scheduled re-check, an operator's confirm or a " +
+      "Stripe dispute. Each route's own scenarios are in its own file.",
+  },
   "payments/gateways/kit.test.ts": {
     methods: ["GET", "POST"],
     reason:

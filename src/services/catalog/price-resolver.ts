@@ -1,5 +1,10 @@
 import { Money, type MoneyCurrency } from "../../lib/money/money.js";
-import { applyCampaigns, type CampaignEffect, type ResolvedCampaign } from "./campaign.js";
+import {
+  applyCampaigns,
+  maxCampaignDiscount,
+  type CampaignEffect,
+  type ResolvedCampaign,
+} from "./campaign.js";
 import type { EntryPrice } from "../../generated/prisma/client.js";
 import { PRICE_ADJUST } from "../../modules/commerce/public/filter-points.js";
 import { applyValueFilters, hasValueFilters } from "../value-filters/registry.js";
@@ -83,6 +88,8 @@ export interface PriceContext {
   group?: { key: string; taxExempt: boolean; priceDisplayMode: "INCLUSIVE" | "EXCLUSIVE" };
   /** Campaigns in force right now, loaded once for the whole page (T29.11). */
   campaigns?: ResolvedCampaign[];
+  /** The most stacked campaigns may take off together, in basis points (#268). */
+  maxCampaignDiscountBps?: number;
   /** Term ids per entry, for TERM-scoped campaigns — one batched query. */
   termsByEntry?: Map<string, string[]>;
   /**
@@ -241,6 +248,7 @@ function withCampaigns(
     },
     price.currency,
     ctx.at,
+    ctx.maxCampaignDiscountBps ?? maxCampaignDiscount({}),
   );
   if (!effect || effect.amountMinor === price.amountMinor) return price;
 
@@ -282,17 +290,17 @@ function resolveBeforeCampaigns(
   // 3. The same two in the BASE currency, before the shelf price is converted
   // (F-148): a buyer with a price list who switched currency was shown the
   // retail price, converted, and lost the price their list gives them.
-  const baseAuthored =
-    lists
-      .map((listId) => pick(authored, ctx.baseCurrency.code, listId, ctx.at, ctx.productUnitId))
-      .find((row) => row !== undefined) ??
-    pick(authored, ctx.baseCurrency.code, null, ctx.at, ctx.productUnitId);
-  if (baseAuthored) {
-    return convertOrKeep(
-      Money.of(baseAuthored.amountMinor, ctx.baseCurrency),
-      baseAuthored.compareAtMinor,
+  for (const listId of [...lists, null]) {
+    const row = pick(authored, ctx.baseCurrency.code, listId, ctx.at, ctx.productUnitId);
+    if (!row) continue;
+    const price = convertOrKeep(
+      Money.of(row.amountMinor, ctx.baseCurrency),
+      row.compareAtMinor,
       ctx,
     );
+    // Still the list's price, so a campaign on that list applies to it as it
+    // does in the base currency.
+    return listId === null ? price : { ...price, priceListId: listId };
   }
 
   const base = readBasePrice(data);

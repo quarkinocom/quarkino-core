@@ -27,7 +27,7 @@ another amount, another currency or no amount at all settles nothing, flags the 
 never told "paid" for a payment that was not settled.
 
 The answer is a 303 to the kind's own `returnUrl`, or to `/payments/result` on the storefront, with
-`payment` and `status=paid|failed|cancelled`.
+`payment` and `status=paid|failed|cancelled|pending`: `pending` when the gateway did not answer (#338).
 
 | #   | Given / When                                                     | Then                                                                       | Class        |
 | --- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------ |
@@ -94,3 +94,13 @@ result page. The return request is never read for an address.
 | O1  | a paid order of a second organisation with its own `storefront_url`                         | 303 to that address                                                         | `test/integration/payment-return-organization.test.ts` |
 | O2  | an order of the root organisation                                                           | the instance's address                                                      | `test/integration/payment-return-organization.test.ts` |
 | O4  | an order of a second organisation, `returnUrl` on the instance's address                    | 422 at the start; its own address passes                                    | `test/integration/payment-return-organization.test.ts` |
+
+## The gateway's word, and no other (#338)
+
+| #   | When                                                                         | Then                                                                                               | Held in                                                   |
+| --- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| G1  | 🔴 the gateway does not answer                                               | 303 `status=pending`, naming the payment; `PENDING`, nothing written (was: 502 as JSON)            | `test/endpoint/payments/gateways/before-live.test.ts`     |
+| G2  | 🔴 the return says "not paid", and the gateway can be asked by our reference | its word closes the attempt, or pays it; no answer: `status=cancelled`, the attempt stays open     | each gateway's file in `test/endpoint/payments/gateways/` |
+| G3  | 🔴 the same, and only a receipt finds the payment                            | nobody is asked; `status=cancelled`; the attempt stays open and the payer pays again               | `test/endpoint/payments/gateways/checkout.test.ts`        |
+| G4  | 🔴 the gateway's own verification names another amount                       | `FAILED`, `payments.amount_mismatch`, ops told once, and once more when the money was not returned | `test/endpoint/payments/gateways/before-live.test.ts`     |
+| G5  | 🔴 the method was switched off or trashed since the start                    | verified with its own terminal, never another method's; gone for good: `status=pending`            | `test/endpoint/payments/gateways/before-live.test.ts`     |

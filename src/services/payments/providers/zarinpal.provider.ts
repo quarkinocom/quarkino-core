@@ -1,8 +1,16 @@
-import { listActivePaymentMethods } from "../../../repositories/payments/payment-method.repository.js";
-import { decryptMethodCredentials } from "../payment-method.service.js";
-import { BadRequestError } from "../../../utils/app-error.js";
+import type { PaymentTransaction } from "../../../generated/prisma/client.js";
+import { AppError, BadRequestError } from "../../../utils/app-error.js";
 import { logger } from "../../../lib/logger.js";
-import { CALLBACK_URL_FIELD, SANDBOX_FIELD, credential } from "./iran/config.js";
+import { findAttemptById, findGatewayAttempt } from "./iran/attempt.js";
+import {
+  CALLBACK_URL_FIELD,
+  SANDBOX_FIELD,
+  credential,
+  resolveGatewayMethod,
+  startedMethod,
+  type GatewayMethod,
+} from "./iran/config.js";
+import { unreachable } from "./iran/transport.js";
 import type {
   PaymentProvider,
   PaymentRefundInput,
@@ -100,7 +108,14 @@ export function toRials(amountMinor: number, currencyCode: string): number {
 
 /** The gateway's response envelope. `data` on success, `errors` on refusal. */
 interface ZarinpalEnvelope {
-  data?: { code?: number; authority?: string; ref_id?: number | string; message?: string } | null;
+  data?: {
+    code?: number;
+    authority?: string;
+    ref_id?: number | string;
+    /** The inquiry's answer: a payment's state. */
+    status?: string;
+    message?: string;
+  } | null;
   errors?: { code?: number; message?: string } | unknown[] | null;
 }
 
@@ -152,33 +167,20 @@ interface ZarinpalConfig {
   host: string;
 }
 
-/**
- * The configuration of the enabled ZarinPal method, or a refusal.
- *
- * Resolved here rather than injected through `PaymentStartInput`, because that
- * is what Stripe does with its own environment and because widening the port so
- * one provider can be handed a credential would make every other provider's
- * signature carry a field it has no use for. The parts were already exported
- * and joined by nothing; this is the joining.
- */
-async function resolveConfig(): Promise<ZarinpalConfig> {
-  const methods = await listActivePaymentMethods();
-  const method = methods.find((m) => m.providerKey === ZARINPAL_PROVIDER_KEY);
-  if (!method) throw new BadRequestError({ messageKey: "payment_gateway.not_configured" });
+const DECLARED = {
+  key: ZARINPAL_PROVIDER_KEY,
+  // The callback is required here, as this gateway has always required it.
+  credentialFields: [credential("merchant_id")],
+  settingFields: [{ ...CALLBACK_URL_FIELD, required: true }, SANDBOX_FIELD],
+};
 
-  const credentials = decryptMethodCredentials(method);
-  const settings = (method.settings ?? {}) as Record<string, unknown>;
-  const merchantId = (credentials["merchant_id"] ?? "").trim();
-  const callbackUrl =
-    typeof settings["callback_url"] === "string" ? settings["callback_url"].trim() : "";
-  if (!merchantId || !callbackUrl) {
-    throw new BadRequestError({ messageKey: "payment_gateway.not_configured" });
-  }
-  // Sandbox is opt-IN. An instance that has not said which one it is talking to
-  // is talking to the real gateway, because the reverse default would let a
-  // misconfigured production instance take payments nobody ever receives.
-  const sandbox = settings["sandbox"] === true || settings["sandbox"] === "true";
-  return { merchantId, callbackUrl, host: sandbox ? SANDBOX_HOST : LIVE_HOST };
+/** What a call needs of the method, read as every redirect gateway's is (`iran/config.ts`). */
+function configOf(method: GatewayMethod): ZarinpalConfig {
+  return {
+    merchantId: method.value("merchant_id"),
+    callbackUrl: method.callbackUrl,
+    host: method.sandbox ? SANDBOX_HOST : LIVE_HOST,
+  };
 }
 
 /** One JSON call. A transport failure is an error, never a silent refusal. */
@@ -187,18 +189,25 @@ async function call(
   path: string,
   payload: Record<string, unknown>,
 ): Promise<ZarinpalEnvelope> {
-  const response = await fetch(`${host}${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  // A non-2xx still carries the envelope on this gateway, so the body is read
-  // either way; only an unparseable one is a transport failure.
-  const body = (await response.json()) as ZarinpalEnvelope;
-  if (typeof body !== "object" || body === null) {
-    throw new Error("zarinpal: unreadable response envelope");
+  let body: unknown;
+  try {
+    const response = await fetch(`${host}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    // A non-2xx still carries the envelope on this gateway, so the body is read
+    // either way; only an unparseable one is a transport failure.
+    body = await response.json();
+  } catch (error) {
+    logger.warn(
+      { path, timeout: error instanceof Error && error.name === "TimeoutError" },
+      "zarinpal: no answer",
+    );
+    throw unreachable();
   }
+  if (typeof body !== "object" || body === null) throw unreachable();
   return body;
 }
 
@@ -206,11 +215,9 @@ export const zarinpalPaymentProvider: PaymentProvider = {
   key: ZARINPAL_PROVIDER_KEY,
   label: "ZarinPal",
   labelKey: "payment.provider.zarinpal",
-  // What `resolveConfig` reads, declared for the panel (#157). The callback is
-  // required here, as `resolveConfig` has always required it.
   registrations: ["server_ip", "callback_domain"],
-  credentialFields: [credential("merchant_id")],
-  settingFields: [{ ...CALLBACK_URL_FIELD, required: true }, SANDBOX_FIELD],
+  credentialFields: DECLARED.credentialFields,
+  settingFields: DECLARED.settingFields,
 
   /**
    * No mandates (AC 6). Nothing in the protocol holds an off-session
@@ -241,7 +248,9 @@ export const zarinpalPaymentProvider: PaymentProvider = {
       throw new BadRequestError({ messageKey: "payment_gateway.amount_out_of_range" });
     }
 
-    const config = await resolveConfig();
+    const started = await findAttemptById(input.reference);
+    const method = await resolveGatewayMethod(DECLARED, started?.methodKey);
+    const config = configOf(method);
     const body = await call(config.host, "/pg/v4/payment/request.json", {
       merchant_id: config.merchantId,
       amount,
@@ -262,6 +271,7 @@ export const zarinpalPaymentProvider: PaymentProvider = {
       redirectUrl: `${config.host}/pg/StartPay/${authority}`,
       providerRef: authority,
       status: "pending",
+      methodKey: method.key,
     };
   },
 
@@ -284,67 +294,63 @@ export const zarinpalPaymentProvider: PaymentProvider = {
       return { kind: "unattributable", reason: "the return carried no authority" };
     }
 
-    const attempt = await findAttempt(authority);
+    const attempt = await findGatewayAttempt(ZARINPAL_PROVIDER_KEY, authority);
     if (!attempt) {
       // Not "failed": we do not know whose payment this is, so nothing may be
       // recorded against anybody. The route answers the same either way, so a
       // caller cannot tell a forged authority from an unknown one.
       return { kind: "unattributable", reason: "no attempt matches that authority" };
     }
+    try {
+      return await verify(attempt, authority);
+    } catch (error) {
+      // No answer, or no method left to ask with: nobody knows yet, and the
+      // re-check asks again (#338). A fault of ours goes on.
+      if (!(error instanceof AppError)) throw error;
+      logger.warn(
+        { transactionId: attempt.id, key: error.messageKey },
+        "zarinpal: a return left for the re-check",
+      );
+      return { kind: "pending", providerRef: authority };
+    }
+  },
 
-    const config = await resolveConfig();
-    const body = await call(config.host, "/pg/v4/payment/verify.json", {
+  /**
+   * Ask again about a payer who never came back (#338).
+   *
+   * 🔒 The inquiry first, and `verify` only for a payment it reports as made.
+   * ZarinPal documents both rules: the inquiry only answers a state and must
+   * never be taken as the verification, and `verify` is for a payment that was
+   * paid. The states are its own list (`docs/payments-zarinpal.md`, "Inquiry").
+   */
+  async recheck(attempt: PaymentTransaction): Promise<PaymentReturnOutcome | null> {
+    const authority = attempt.providerRef;
+    if (attempt.providerKey !== ZARINPAL_PROVIDER_KEY || !authority) return null;
+    if (attempt.status !== "PENDING") return null;
+    const config = configOf(await startedMethod(DECLARED, attempt.methodKey));
+    const body = await call(config.host, "/pg/v4/payment/inquiry.json", {
       merchant_id: config.merchantId,
-      amount: toRials(attempt.amountMinor, attempt.currencyCode),
       authority,
     });
-
-    const code = codeOf(body);
-    if (code !== null && VERIFY_SUCCESS.has(code)) {
-      const refId = body.data?.ref_id;
-      return {
-        kind: "confirmed",
-        providerRef: authority,
-        // 100 = settled now, 101 = settled by an earlier call. Both are money
-        // in the account, and the ledger records which so a support question
-        // about a double-click has an answer.
-        status: code === 100 ? "verified" : "already_verified",
-        // `verify` was GIVEN the attempt's amount and answers 100 only where
-        // the gateway took exactly that (`-50` otherwise, below), so the
-        // comparison is the gateway's own and this is what it confirmed.
-        amountMinor: attempt.amountMinor,
-        currencyCode: attempt.currencyCode,
-        ...(refId !== undefined && refId !== null ? { bankRef: String(refId) } : {}),
-      };
+    const state = body.data?.status;
+    switch (state) {
+      case "PAID":
+      case "VERIFIED":
+        return verify(attempt, authority);
+      case "IN_BANK":
+        return { kind: "pending", providerRef: authority };
+      case "FAILED":
+      case "REVERSED":
+        return { kind: "failed", providerRef: authority, reason: "declined", status: state };
+      default: {
+        const code = codeOf(body);
+        if (code === INVALID_AUTHORITY_CODE) {
+          return { kind: "unattributable", reason: "the gateway does not know that authority" };
+        }
+        logger.error({ code }, "zarinpal: the inquiry answered no state");
+        throw unreachable();
+      }
     }
-
-    if (code === ABANDONED_CODE) {
-      return { kind: "cancelled", providerRef: authority, status: "not_paid" };
-    }
-    if (code === AMOUNT_MISMATCH_CODE) {
-      // 🔒 Never settle. Either the unit is wrong or somebody moved the amount,
-      // and both are things an operator must see rather than absorb.
-      logger.error({ authority, code }, "zarinpal: verify reported an amount mismatch");
-      return { kind: "failed", providerRef: authority, reason: "amount_mismatch", status: "-50" };
-    }
-    if (code !== null && code in CONFIGURATION_CODES) {
-      logger.error({ code, meaning: CONFIGURATION_CODES[code] }, "zarinpal: configuration refused");
-      return {
-        kind: "failed",
-        providerRef: authority,
-        reason: "configuration",
-        status: String(code),
-      };
-    }
-    if (code === INVALID_AUTHORITY_CODE) {
-      return { kind: "unattributable", reason: "the gateway does not know that authority" };
-    }
-    return {
-      kind: "failed",
-      providerRef: authority,
-      reason: "declined",
-      ...(code !== null ? { status: String(code) } : {}),
-    };
   },
 
   /**
@@ -409,21 +415,64 @@ export const zarinpalPaymentProvider: PaymentProvider = {
   },
 };
 
-/**
- * Our own attempt for this authority, for the amount `verify` must be given.
- *
- * Imported lazily so the provider module stays loadable in a unit test that
- * only exercises the code table — the repository pulls in Prisma, and a code
- * table should not need a database to be asserted.
- */
-async function findAttempt(
+/** Verify one attempt with the amount it was started for, on the terminal that started it. */
+async function verify(
+  attempt: PaymentTransaction,
   authority: string,
-): Promise<{ amountMinor: number; currencyCode: string } | null> {
-  const { findPaymentTransactionByProviderRef } =
-    await import("../../../repositories/payments/payment-transaction.repository.js");
-  const row = await findPaymentTransactionByProviderRef(authority);
-  if (!row) return null;
-  return { amountMinor: row.amountMinor, currencyCode: row.currencyCode };
+): Promise<PaymentReturnOutcome> {
+  const config = configOf(await startedMethod(DECLARED, attempt.methodKey));
+  const body = await call(config.host, "/pg/v4/payment/verify.json", {
+    merchant_id: config.merchantId,
+    amount: toRials(attempt.amountMinor, attempt.currencyCode),
+    authority,
+  });
+
+  const code = codeOf(body);
+  if (code !== null && VERIFY_SUCCESS.has(code)) {
+    const refId = body.data?.ref_id;
+    return {
+      kind: "confirmed",
+      providerRef: authority,
+      // 100 = settled now, 101 = settled by an earlier call. Both are money
+      // in the account, and the ledger records which so a support question
+      // about a double-click has an answer.
+      status: code === 100 ? "verified" : "already_verified",
+      // `verify` was GIVEN the attempt's amount and answers 100 only where
+      // the gateway took exactly that (`-50` otherwise, below), so the
+      // comparison is the gateway's own and this is what it confirmed.
+      amountMinor: attempt.amountMinor,
+      currencyCode: attempt.currencyCode,
+      ...(refId !== undefined && refId !== null ? { bankRef: String(refId) } : {}),
+    };
+  }
+
+  if (code === ABANDONED_CODE) {
+    return { kind: "cancelled", providerRef: authority, status: "not_paid" };
+  }
+  if (code === AMOUNT_MISMATCH_CODE) {
+    // 🔒 Never settle. Either the unit is wrong or somebody moved the amount,
+    // and both are things an operator must see rather than absorb.
+    logger.error({ authority, code }, "zarinpal: verify reported an amount mismatch");
+    return { kind: "failed", providerRef: authority, reason: "amount_mismatch", status: "-50" };
+  }
+  if (code !== null && code in CONFIGURATION_CODES) {
+    logger.error({ code, meaning: CONFIGURATION_CODES[code] }, "zarinpal: configuration refused");
+    return {
+      kind: "failed",
+      providerRef: authority,
+      reason: "configuration",
+      status: String(code),
+    };
+  }
+  if (code === INVALID_AUTHORITY_CODE) {
+    return { kind: "unattributable", reason: "the gateway does not know that authority" };
+  }
+  return {
+    kind: "failed",
+    providerRef: authority,
+    reason: "declined",
+    ...(code !== null ? { status: String(code) } : {}),
+  };
 }
 
 /**

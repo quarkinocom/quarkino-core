@@ -110,16 +110,15 @@ export const samanPaymentProvider = defineIranGateway({
   // The receipt number verify is asked with exists only in the return (#174).
   keepFromReturn: (query) => pickReturnFields(query, "RefNum", "Status"),
 
+  // SEP sends an empty RefNum for every payment that did not go through, and
+  // there is nothing to verify.
+  unpaid(query) {
+    if (queryValue(query, "RefNum", "refnum", "REFNUM")) return null;
+    return PAYER_LEFT.has(queryValue(query, "Status", "status")) ? "cancelled" : "failed";
+  },
+
   async verify(context): Promise<VerifyAnswer> {
     const refNum = queryValue(context.query, "RefNum", "refnum", "REFNUM");
-    const status = queryValue(context.query, "Status", "status");
-    // No receipt means no money moved: SEP sends an empty RefNum for every
-    // payment that did not go through, and there is nothing to verify.
-    if (!refNum) {
-      return PAYER_LEFT.has(status)
-        ? { kind: "cancelled", status: `state_${status}` }
-        : { kind: "failed", reason: "declined", ...(status ? { status: `state_${status}` } : {}) };
-    }
     const body = await receiptCall(context, "VerifyTransaction", "verify");
     const code = typeof body.ResultCode === "number" ? body.ResultCode : null;
     const detail = body.TransactionDetail ?? null;

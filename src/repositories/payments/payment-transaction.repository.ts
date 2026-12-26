@@ -147,9 +147,19 @@ export async function renameMethodKeyInTx(
   });
 }
 
-/** Record the gateway's own reference once the payment has been started. */
-export function attachProviderRef(id: string, providerRef: string): Promise<PaymentTransaction> {
-  return prisma.paymentTransaction.update({ where: { id }, data: { providerRef } });
+/**
+ * Record the gateway's own reference once the payment has been started, and
+ * the method that took it where the payer named none and the provider chose.
+ */
+export function attachProviderRef(
+  id: string,
+  providerRef: string,
+  methodKey?: string,
+): Promise<PaymentTransaction> {
+  return prisma.paymentTransaction.update({
+    where: { id },
+    data: { providerRef, ...(methodKey ? { methodKey } : {}) },
+  });
 }
 
 export function findPaymentTransactionById(id: string): Promise<PaymentTransaction | null> {

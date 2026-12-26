@@ -92,3 +92,10 @@ is written, and recorded on the line, so taking the line off returns that unit. 
 | --- | ---------------------------------------------------- | ---------------------------------------------------------------------------- | ---------- |
 | V8  | 🔴 a product sold by variant, and no `productUnitId` | 422 naming `productUnitId`; the order's lines and total are what they were   | validation |
 | V9  | size L named; then the line removed                  | 201, the line carries L and L is sold, M stands; removed, L is back in stock | round-trip |
+
+## The piece comes with the line (#337)
+
+The line, the money and the piece are one transaction. A piece somebody else holds or bought is **409**
+`order_desk.piece_taken` with its `reference`, and the order keeps its lines and its total. An unpaid order
+holds the piece until its payment sells it; a paid order buys it at once. Tested in
+`test/integration/order-desk-piece-ownership.test.ts`.

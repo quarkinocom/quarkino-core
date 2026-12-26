@@ -193,7 +193,10 @@ async function act(
   if (!last) return answer.kind === "nothing" ? "skipped" : "waiting";
 
   // The window has ended without a payment.
-  const unresolved = answer.kind === "unreachable";
+  // A gateway that says the payer is still at the bank has not said "not paid".
+  const unresolved =
+    answer.kind === "unreachable" ||
+    (answer.kind === "outcome" && answer.outcome.kind === "pending");
   const reason = unresolved ? RECHECK_REASON.unresolved : RECHECK_REASON.windowEnded;
   const { transaction, changed } = await settle(attempt.id, "FAILED", { source, reason });
   if (

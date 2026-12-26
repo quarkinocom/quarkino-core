@@ -128,13 +128,24 @@ describe("POST /payments/return/{providerKey} — Sadad (Bank Melli), start to r
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
-  it("a payer who cancels is not verified", async () => {
+  it("🔴 #338: a return that says 'not paid' closes the attempt only by the gateway's word", async () => {
     const { deposit, orderId } = await started();
-    const calls = gw.gatewaySays(verified(250_000, orderId));
-
+    // Nobody could be asked: the payer is told what their return says, and nothing is written.
+    gw.gatewaySays({ timeout: true });
     expect(gw.resultOf(await back(orderId, { ResCode: "-1" }))).toBe("cancelled");
-    expect(calls).toEqual([]);
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
+
+    const calls = gw.gatewaySays({ body: { ResCode: 1105 } });
+    expect(gw.resultOf(await back(orderId, { ResCode: "-1" }))).toBe("cancelled");
+    expect(calls.length).toBeGreaterThan(0);
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
+  });
+
+  it("🔴 #338: a paid payment is credited whatever a return says of it", async () => {
+    const { deposit, orderId } = await started();
+    gw.gatewaySays(verified(250_000, orderId));
+    expect(gw.resultOf(await back(orderId, { ResCode: "-1" }))).toBe("paid");
+    expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
   it("a verify refused as final (reversed, 1105) fails the attempt", async () => {
@@ -149,7 +160,7 @@ describe("POST /payments/return/{providerKey} — Sadad (Bank Melli), start to r
     const { deposit, orderId } = await started();
     gw.gatewaySays({ timeout: true });
 
-    expect((await back(orderId)).statusCode).toBe(502);
+    expect(gw.resultOf(await back(orderId))).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
@@ -159,7 +170,7 @@ describe("POST /payments/return/{providerKey} — Sadad (Bank Melli), start to r
     const { deposit, orderId } = await started();
     gw.gatewaySays({ body: { ResCode: -1, Description: "error" } });
 
-    expect((await back(orderId)).statusCode).toBe(502);
+    expect(gw.resultOf(await back(orderId))).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 

@@ -62,6 +62,12 @@ export interface PaymentStartResult {
   providerRef: string;
   /** The gateway's raw status string, for the record. */
   status: string;
+  /**
+   * The payment method whose terminal took it, where the provider chose one
+   * itself (#338): kept on an attempt that named none, so it is verified with
+   * the same terminal whatever is switched off meanwhile.
+   */
+  methodKey?: string;
 }
 
 export interface PaymentRefundInput {
@@ -168,8 +174,24 @@ export type PaymentReturnOutcome =
        */
       chargeId?: string;
     }
-  | { kind: "failed"; providerRef?: string; reason: string; status?: string }
+  | {
+      kind: "failed";
+      providerRef?: string;
+      reason: string;
+      status?: string;
+      /** With `amount_mismatch`: what the gateway took, in the attempt's minor units, where it says. */
+      reportedMinor?: number;
+      /** With `amount_mismatch`: the money was to be given back and the gateway did not do it. */
+      reversalFailed?: true;
+    }
   | { kind: "cancelled"; providerRef?: string; status?: string }
+  /**
+   * Nobody knows yet: the gateway did not answer, or only the browser says the
+   * payment was not made and the gateway could not be asked (#338). The
+   * attempt is left as it is. `says` is what the browser carried, which its
+   * own page is told and nothing else is.
+   */
+  | { kind: "pending"; providerRef: string; says?: "cancelled" | "failed" }
   | { kind: "unattributable"; reason: string };
 
 /** Where a payer's browser POSTs, and what (#157). */

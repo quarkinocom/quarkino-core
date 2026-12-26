@@ -842,8 +842,9 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
 - **Payments at the desk.** An order with nothing owed is 409 `checkout.order_not_payable`; more than the
   balance is 422 `order_desk.payment_exceeds_owed`. A draft, an ended or a closed order takes no money
   (409 `order_payment.order_draft`, `…order_ended`, `…order_closed`); `effectiveAt` in the future or past
-  `order_backdate_max_days` is 422. A payment without `idempotencyKey` is always a new one: send a key
-  per attempt; a key of another order is 409 `order_payment.key_reused`. A payment link for a draft is
+  `order_backdate_max_days` is 422. A payment without `idempotencyKey` is a new one while something is owed: send a key
+  per attempt; a key of another order is 409 `order_payment.key_reused`. When recording failed after
+  the money was written (the order shows it as received and is not paid), send the same amount and method again. A payment link for a draft is
   409 `order_payment.order_draft`.
 - **What came back.** `refunds` on the order page's read, oldest first, `[]` when there is none; the list of orders
   has none. Draw amount, date, `method.label` (or the wallet) and `status`: these are what the customer reads, the
@@ -854,7 +855,8 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   by hand links to its payment by `transactionId`.
 - **Refunds.** While a refund attempt is left unanswered, a move that refunds is 409
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
-  it.
+  it. While one may still be answered (15 minutes from its claim) it is 409
+  `refund_resolution.attempt_in_flight`, from the refund and from deciding it: say "wait", offer no decision.
 - **Lines.** Show `lineTotalCents` in the total column, on an order and on a draft: a line with an agreed price is not
   `unitPriceCents` times `quantity`. A line with `origin: "gift_packaging"` is the wrapping the
   customer chose, by its name (`title`) and key (`reference`); at 0 it is a free one, still to be wrapped.
@@ -866,7 +868,9 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
   address routes refuse a draft (409 `order_desk.edit_draft`): edit a draft with the draft routes. A
   stale `If-Match` is 409 `order_desk.version_stale`. Fill the courier picker from
   `GET /admin/orders/drafts/{id}/shipping-options` (experimental), asked again after the address or a line changes, and
-  send the option's `methodId` and `methodKey`: any other method is refused.
+  send the option's `methodId` and `methodKey`: any other method is refused. Finalising, and adding a
+  line to a placed order, are 409 `order_desk.piece_taken` when somebody else has the piece (the message
+  names it; nothing was written), and finalising a draft whose time is over is 409 `order_desk.draft_expired`.
 - **Retries.** Opening a draft, adding a line or a free line, setting a line's price, adding a line to
   a placed order, a refund and a status move take an optional `Idempotency-Key`: send one per attempt
   and repeat with it after a timeout (`Idempotent-Replayed: true` on the replay).
@@ -877,12 +881,14 @@ An operator acting in one organisation is given its payments and their counts (#
 for them. For whoever speaks for the instance a row's `organizationId` says whose it is, null for a wallet's top-up;
 a column there tells the desks apart.
 
-**Nav** `commerce.payment_transactions`, `commerce.refund_attempts`. Offline payments with a receipt to confirm or reject; refund attempts to resolve by hand.
+**Nav** `commerce.payment_transactions`, `commerce.refund_attempts`. Offline payments with a receipt to confirm or reject; refund attempts to resolve by hand (the unanswered, and by default a `PENDING` older than 15 minutes).
 The list filters by `orderId` (one order's payments, for the order page) and `relatedId` with `kind`
-(one payable's). Confirming an outgoing attempt is 409 `payment.outgoing_not_confirmable`. A rejection's
+(one payable's). Confirming an outgoing attempt is 409 `payment.outgoing_not_confirmable`, and an open online one its gateway has not
+confirmed is 409 `payment.gateway_not_confirmed`: offer Confirm for a receipt (`CLAIMED`, or an offline method's `PENDING`) and
+for a row flagged `payments.amount_mismatch` or `payments.apply_refused` that is still open. A rejection's
 reason is in `reason`; `bankRef` is what the payer gave. Every read of a receipt is audited (`payment_receipt.opened`). An attempt a reused
 gateway receipt tried to confirm carries `opsFlag: "payments.charge_reused"`: show `opsFlag` for review.
-A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an operator's own words, or, for a gateway attempt the scheduled re-check closed (#174), a sentence already in the operator's language. A filter on `opsFlag=payments.recheck_unresolved` is the list to work: attempts the bank never answered for, to look up in the gateway's panel and confirm here or return there.
+A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an operator's own words, or, for a gateway attempt the scheduled re-check closed (#174), a sentence already in the operator's language. A filter on `opsFlag=payments.recheck_unresolved` is the list to work: attempts the bank never answered for, to look up in the gateway's panel and return there, or to record by hand (they are `FAILED`, which Confirm refuses). `payments.disputed` is a card payment its payer disputes, to answer at the gateway, and `payments.dispute_lost` one the payer's bank took back.
 
 ### `reservations`
 
@@ -890,6 +896,8 @@ A row's `reason` is shown as `GET /admin/payments/transactions` gives it: an ope
 missing is 422 `order_desk.version_required`). Extend and convert take an optional `Idempotency-Key`. A
 hold carries its `quantity`. Extending a released hold is 409 `order_desk.hold_not_active`, and a
 finalised order's hold 409 `order_desk.hold_ends_with_order`; a draft's own expiry moves with its hold.
+Converting a hold a draft or an order keeps is 409 `order_desk.hold_belongs_to_order`: offer convert only for a
+basket's hold, and show the message, which names the piece and the order.
 
 ### `claims`
 
@@ -949,7 +957,8 @@ its publisher in `publishedVersion.publishedBy`; its codes are `GET /admin/coupo
 ### `campaigns`
 
 **Nav** `commerce.campaigns`. Timed price changes. One campaign is read by id (experimental). A per-cent
-campaign naming an unknown currency is 422 `campaign.currency_unknown` on `currencyCode`.
+campaign naming an unknown currency is 422 `campaign.currency_unknown` on `currencyCode`. Beside `stackable`, say that campaigns that stack
+together take off at most the type's `campaigns_max_discount_percent` (#268).
 
 ### `membership-plans`
 

@@ -8,7 +8,12 @@ import { NotFoundError } from "../../utils/app-error.js";
 import { allowedReturnUrl, getStorefrontUrl } from "../settings/storefront-url.js";
 import { organizationById } from "../settings/setting-resolution.js";
 import { payableKind } from "./payable-registry.js";
-import { isApplied, isRecordRefusal, settle } from "./payment-settlement.service.js";
+import {
+  isApplied,
+  isRecordRefusal,
+  reportTakenMismatch,
+  settle,
+} from "./payment-settlement.service.js";
 import { getPaymentProvider } from "./providers/registry.js";
 import type { PaymentReturnOutcome } from "./providers/types.js";
 
@@ -52,7 +57,12 @@ import type { PaymentReturnOutcome } from "./providers/types.js";
  */
 
 export interface GatewayReturn {
-  status: "confirmed" | "cancelled" | "failed";
+  /**
+   * `pending`: the gateway did not answer, and the attempt waits for the
+   * re-check. `cancelled` and `failed` are what the payer's own page says; an
+   * attempt is closed only where the gateway said so (#338).
+   */
+  status: "confirmed" | "cancelled" | "failed" | "pending";
   /** The attempt the gateway's answer was about, where it named one of ours. */
   transaction: PaymentTransaction | null;
 }
@@ -105,10 +115,16 @@ export async function settleGatewayOutcome(
   // The answer is the gateway's, as it was before the ledger was asked.
   if (!attempt) {
     if (outcome.kind === "failed") warnNotConfirmed(provider.key, outcome);
-    return { status: outcome.kind, transaction: null };
+    return {
+      status: outcome.kind === "pending" ? (outcome.says ?? "pending") : outcome.kind,
+      transaction: null,
+    };
   }
 
   switch (outcome.kind) {
+    case "pending":
+      // Nothing is written: the gateway has not said (#338).
+      return { status: outcome.says ?? "pending", transaction: attempt };
     case "confirmed": {
       const settled = await settle(attempt.id, "CONFIRMED", {
         by: { kind: "gateway" },
@@ -147,6 +163,16 @@ export async function settleGatewayOutcome(
     case "failed": {
       warnNotConfirmed(provider.key, outcome);
       const settled = await settle(attempt.id, "FAILED", { source });
+      if (outcome.reason === "amount_mismatch" && settled.transaction.status !== "CONFIRMED") {
+        // The money may have moved and settled nothing: an operator is told, as
+        // for a notice that names another amount (#338).
+        const transaction = await reportTakenMismatch(settled.transaction, {
+          amountMinor: outcome.reportedMinor ?? null,
+          reversalFailed: outcome.reversalFailed ?? false,
+          source,
+        });
+        return { status: "failed", transaction };
+      }
       return { status: "failed", transaction: settled.transaction };
     }
   }
@@ -162,7 +188,12 @@ function warnNotConfirmed(provider: string, outcome: { reason: string; status?: 
 /** Where the instance sends a returning browser when the kind names no page of its own. */
 export const DEFAULT_RETURN_PATH = "/payments/result";
 
-const KIND_STATUS = { confirmed: "paid", failed: "failed", cancelled: "cancelled" } as const;
+const KIND_STATUS = {
+  confirmed: "paid",
+  failed: "failed",
+  cancelled: "cancelled",
+  pending: "pending",
+} as const;
 
 /**
  * Where the browser goes after a return, with `payment` and `status` set over

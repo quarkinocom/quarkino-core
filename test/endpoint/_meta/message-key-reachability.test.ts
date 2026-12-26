@@ -125,7 +125,8 @@ function dynamicPrefixes(text: string): string[] {
 }
 
 /**
- * Keys nothing names. **Empty, and it is meant to stay empty** (#1100, #997).
+ * Keys nothing names. **Meant to stay empty** (#1100, #997) but for a key that
+ * stored rows still carry, which says so.
  *
  * It held 59 on 2026-09-19. Nine were never unreachable at all — the detector
  * above could not see a prefix built with `_${...}` — and the remaining fifty
@@ -147,7 +148,11 @@ function dynamicPrefixes(text: string): string[] {
  * from parts (`"a." + b`), or a key referenced and then SHADOWED at runtime,
  * which is #968 and needs rule 2 below.
  */
-const UNREACHABLE: string[] = [];
+const UNREACHABLE: string[] = [
+  // Written on orders' timelines by v1.0.0-rc.3 and by nothing since #337. The
+  // rows keep the key and are read through the catalogue, so it stays.
+  "order.event.added_piece_unavailable",
+];
 
 describe("a refusal the code wrote is a refusal a request can reach (#968)", () => {
   const text = nameableText();

@@ -104,3 +104,11 @@ resolved through the standard envelope, asserted in `_conformance`), `pii` over 
 (the payment's `providerRef` and idempotency key are absent, asserted on the queue which serves the
 same projection), `ratelimit` (app default; not metered — recording a decision about a refund that
 already happened reaches no gateway and spends nothing).
+
+## A `PENDING` attempt is decided once no call can answer it (#254)
+
+A process that died at the gateway leaves its attempt `PENDING`, and it is decided here like an `ERROR`.
+Younger than 15 minutes it is **409** `refund_resolution.attempt_in_flight`: the call may still be running,
+and an amount given back meanwhile could be refunded twice. An answer that still comes after the decision
+writes nothing. Tested in `test/endpoint/admin/refund-attempts.test.ts` and
+`test/integration/order-refund-concurrency.test.ts`.

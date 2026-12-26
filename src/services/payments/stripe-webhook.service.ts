@@ -6,7 +6,7 @@ import {
 } from "../../modules/payments/public/points.js";
 import { decorated } from "../decoration/registry.js";
 import { logger } from "../../lib/logger.js";
-import { recordDecline, settle } from "./payment-settlement.service.js";
+import { recordDecline, recordDispute, settle } from "./payment-settlement.service.js";
 
 /**
  * What a verified Stripe event does (M6 T6.6; the payments module's since M81
@@ -147,6 +147,42 @@ async function onPaymentCanceled(intent: Record<string, unknown>): Promise<void>
 }
 
 /**
+ * A payer disputed a charge with their bank (`charge.dispute.created`), or the
+ * dispute ended (`charge.dispute.closed`) (#338). Stripe takes the disputed
+ * amount from the shop's balance when it opens and gives it back when it is won
+ * (https://docs.stripe.com/disputes/how-disputes-work); it is no refund, and
+ * nothing here moves an order, a credit or a wallet: an operator is told.
+ *
+ * A dispute may open already `lost`, so the status decides and not the event
+ * (https://docs.stripe.com/api/disputes/object).
+ */
+async function onDispute(dispute: Record<string, unknown>): Promise<void> {
+  const intentId = str(dispute.payment_intent);
+  const transaction = intentId ? await findPaymentTransactionByProviderRef(intentId) : null;
+  if (!transaction) {
+    logger.error(
+      { providerKey: PROVIDER_KEY, providerRef: intentId, disputeId: str(dispute.id) },
+      "a card payment the ledger has no attempt for was disputed: answer it at the gateway",
+    );
+    return;
+  }
+  const status = str(dispute.status);
+  await recordDispute(transaction, {
+    state:
+      status === "lost"
+        ? "lost"
+        : status === "won" || status === "warning_closed" || status === "prevented"
+          ? "over"
+          : "open",
+    amountMinor: minor(dispute.amount),
+    currencyCode: str(dispute.currency),
+    // Stripe's category (`fraudulent`), one of a fixed list: never the payer's words.
+    category: str(dispute.reason),
+    source: STRIPE_WEBHOOK_SOURCE,
+  });
+}
+
+/**
  * Applies a verified Stripe event. Unknown event types are ignored
  * (acknowledged).
  *
@@ -171,9 +207,13 @@ export async function handleStripeEvent(event: StripeEvent): Promise<void> {
       await onPaymentCanceled(event.data.object);
       break;
     case "charge.refunded":
-      // A refund that happened AT STRIPE (from their dashboard, or a dispute)
+      // A refund that happened AT STRIPE (from their dashboard)
       // is no attempt of this ledger's: what it reverses is told who owns it.
       await unrecorded("refunded", event.data.object);
+      break;
+    case "charge.dispute.created":
+    case "charge.dispute.closed":
+      await onDispute(event.data.object);
       break;
     default:
       break;

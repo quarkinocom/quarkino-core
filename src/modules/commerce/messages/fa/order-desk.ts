@@ -66,6 +66,12 @@ export const faOrderDesk = {
   "order_desk.customer_not_found": "مشتری‌ای با این شناسه وجود ندارد.",
   "order_desk.piece_unavailable": "{reference} دیگر در دسترس نیست، بنابراین پیش‌نویس تغییری نکرد.",
   "order_desk.piece_not_sellable": "{reference} قابل فروش نیست.",
+  "order_desk.piece_taken":
+    "{reference} برای شخص دیگری نگه داشته شده یا فروخته شده است، بنابراین چیزی تغییر نکرد.",
+  "order_desk.draft_expired":
+    "مهلت این پیش‌نویس تمام شده و دیگر سفارش نمی‌شود. پیش‌نویس تازه‌ای باز کنید.",
+  "order_desk.hold_belongs_to_order":
+    "{reference} را {orderNumber} نگه داشته است، نه یک سبد خرید. ابتدا آن را از همان سفارش بردارید.",
   // Handover — who received the goods, and when (M50 T50.7, #280).
   "order_desk.handover_not_placed": "سفارشی که ثبت نشده نمی‌تواند تحویل داده شده باشد.",
   "order_desk.handover_recipient_required": "مشخص کنید کالا را چه کسی تحویل گرفته است.",

@@ -1,4 +1,8 @@
-import { listActivePaymentMethods } from "../../../../repositories/payments/payment-method.repository.js";
+import type { PaymentMethod } from "../../../../generated/prisma/client.js";
+import {
+  findPaymentMethodsByKeys,
+  listActivePaymentMethods,
+} from "../../../../repositories/payments/payment-method.repository.js";
 import { BadRequestError } from "../../../../utils/app-error.js";
 import { apiBaseUrl } from "../../../notifications/api-base-url.js";
 import { decryptMethodCredentials, isMethodConfigured } from "../../method-credentials.js";
@@ -39,6 +43,8 @@ export function setting(key: string, type: PaymentProviderField["type"] = "text"
 }
 
 export interface GatewayMethod {
+  /** The payment method's own key. */
+  key: string;
   /** Decrypted. Never logged, never returned. */
   credentials: Readonly<Record<string, string>>;
   settings: Readonly<Record<string, unknown>>;
@@ -53,8 +59,8 @@ type Declared = Pick<PaymentProvider, "key" | "credentialFields" | "settingField
 const notConfigured = () => new BadRequestError({ messageKey: "payment_gateway.not_configured" });
 
 /**
- * The enabled, configured method of this provider: the one the attempt names
- * where it names one, or else the first in the operator's order. A refusal
+ * The enabled, configured method a START goes through: the one the attempt
+ * names, or the first in the operator's order where it names none. A refusal
  * where there is none, before anything is sent anywhere.
  */
 export async function resolveGatewayMethod(
@@ -64,9 +70,32 @@ export async function resolveGatewayMethod(
   const candidates = (await listActivePaymentMethods()).filter(
     (m) => m.providerKey === provider.key && isMethodConfigured(m, provider as PaymentProvider),
   );
-  const method = candidates.find((m) => m.key === methodKey) ?? candidates[0];
+  const method = methodKey ? candidates.find((m) => m.key === methodKey) : candidates[0];
   if (!method) throw notConfigured();
+  return readMethod(provider, method);
+}
 
+/**
+ * The method an attempt was STARTED on, to ask about it (#338): whether it has
+ * since been switched off or put in the trash, because the payer is at the
+ * bank or has paid. 🔒 Never another method of the provider: its terminal does
+ * not know the payment, and "not known" from it would read as "not paid". One
+ * that is gone is a refusal, and the attempt waits.
+ *
+ * An attempt from before the start recorded its method (#338) names none, and
+ * is asked about as it always was.
+ */
+export async function startedMethod(
+  provider: Declared,
+  methodKey: string | null,
+): Promise<GatewayMethod> {
+  if (!methodKey) return resolveGatewayMethod(provider);
+  const [method] = await findPaymentMethodsByKeys([methodKey]);
+  if (!method || method.providerKey !== provider.key) throw notConfigured();
+  return readMethod(provider, method);
+}
+
+function readMethod(provider: Declared, method: PaymentMethod): GatewayMethod {
   const credentials = decryptMethodCredentials(method);
   const settings = (method.settings ?? {}) as Record<string, unknown>;
   const value = (key: string): string => {
@@ -81,6 +110,7 @@ export async function resolveGatewayMethod(
   }
   const configured = value(CALLBACK_URL_FIELD.key);
   return {
+    key: method.key,
     credentials,
     settings,
     callbackUrl: configured || `${apiBaseUrl()}/payments/return/${provider.key}`,

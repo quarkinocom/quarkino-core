@@ -61,3 +61,10 @@ the hold one.
 Converting a hold onto a draft goes through the same check as adding the line: if the held product is not
 `PUBLISHED` the answer is 422 `order_desk.piece_not_sellable` and the hold stays where it was, unless the operator
 holds `order_desk.unpublished.create`. Held in `test/endpoint/admin/order-desk-lookups.test.ts`.
+
+## A hold another order keeps (#337)
+
+Only a basket's hold is converted, or one whose owner was deleted. A hold under another draft or an
+unpaid order is **409** `order_desk.hold_belongs_to_order` (`reference`, `orderNumber`), and two drafts
+converting one hold at the same moment are one 200 and one 409. Tested in
+`test/integration/order-desk-piece-ownership.test.ts`.

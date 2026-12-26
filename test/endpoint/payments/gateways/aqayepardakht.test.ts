@@ -93,13 +93,24 @@ describe("GET /payments/return/{providerKey} — Aqayepardakht, start to return"
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
-  it("a payer who cancels is not verified", async () => {
+  it("🔴 #338: a return that says 'not paid' closes the attempt only by the gateway's word", async () => {
     const { deposit } = await started();
-    const calls = gw.gatewaySays({ body: { code: "1" } });
-
+    // Nobody could be asked: the payer is told what their return says, and nothing is written.
+    gw.gatewaySays({ timeout: true });
     expect(gw.resultOf(await back({ status: "0" }))).toBe("cancelled");
-    expect(calls).toEqual([]);
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
+
+    const calls = gw.gatewaySays({ body: { status: "error", code: "-1" } });
+    expect(gw.resultOf(await back({ status: "0" }))).toBe("cancelled");
+    expect(calls.length).toBeGreaterThan(0);
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
+  });
+
+  it("🔴 #338: a paid payment is credited whatever a return says of it", async () => {
+    const { deposit } = await started();
+    gw.gatewaySays({ body: { code: "1" } });
+    expect(gw.resultOf(await back({ status: "0" }))).toBe("paid");
+    expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
   it("a verify refused fails the attempt", async () => {
@@ -114,7 +125,7 @@ describe("GET /payments/return/{providerKey} — Aqayepardakht, start to return"
     const { deposit } = await started();
     gw.gatewaySays({ timeout: true });
 
-    expect((await back()).statusCode).toBe(502);
+    expect(gw.resultOf(await back())).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 

@@ -95,14 +95,14 @@ describe("POST /payments/return/{providerKey} — PayPing, start to return", () 
     expect(await gw.balanceOf(deposit.walletId)).toBe(125_000);
   });
 
-  it("a payer who cancels is not verified", async () => {
+  it("🔴 #338: a return that says 'not paid' is told so, asks nobody and leaves the attempt open", async () => {
     const { deposit } = await started();
     const calls = gw.gatewaySays({ body: {} });
     expect(gw.resultOf(await gw.returnByPost(app, "payping", callback(null, "0")))).toBe(
       "cancelled",
     );
     expect(calls).toEqual([]);
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("a verify refused fails the attempt", async () => {
@@ -115,9 +115,9 @@ describe("POST /payments/return/{providerKey} — PayPing, start to return", () 
   it("🔴 a verify still processing (202) or timing out leaves the attempt pending", async () => {
     const { deposit } = await started();
     gw.gatewaySays({ status: 202, body: {} });
-    expect((await gw.returnByPost(app, "payping", callback("555"))).statusCode).toBe(502);
+    expect(gw.resultOf(await gw.returnByPost(app, "payping", callback("555")))).toBe("pending");
     gw.gatewaySays({ timeout: true });
-    expect((await gw.returnByPost(app, "payping", callback("555"))).statusCode).toBe(502);
+    expect(gw.resultOf(await gw.returnByPost(app, "payping", callback("555")))).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 

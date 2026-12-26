@@ -71,11 +71,13 @@ export const bitpayIrPaymentProvider = defineIranGateway({
   // The transaction id verify is asked with exists only in the return (#174).
   keepFromReturn: (query) => pickReturnFields(query, "id_get", "trans_id"),
 
+  unpaid(query) {
+    const transId = queryValue(query, "trans_id");
+    return /^\d+$/.test(transId) && transId !== "0" ? null : "cancelled";
+  },
+
   async verify({ method, query, providerRef }): Promise<VerifyAnswer> {
     const transId = queryValue(query, "trans_id");
-    if (!/^\d+$/.test(transId) || transId === "0") {
-      return { kind: "cancelled", status: "not_paid" };
-    }
     const body = await callGatewayJson<{ status?: number | string; amount?: number | string }>({
       gateway: BITPAY_IR_PROVIDER_KEY,
       stage: "verify",

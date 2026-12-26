@@ -126,12 +126,16 @@ describe("GET /payments/return/{providerKey} — Pasargad (PEP), start to return
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
-  it("a payer who cancels is not looked up", async () => {
+  it("🔴 #338: a return that says 'not paid' closes the attempt only by the gateway's word", async () => {
     const { deposit } = await started();
-    const calls = gw.gatewaySays(signedIn);
-
+    // Nobody could be asked: the payer is told what their return says, and nothing is written.
+    gw.gatewaySays({ timeout: true });
     expect(gw.resultOf(await back(deposit.providerRef, { status: "cancel" }))).toBe("cancelled");
-    expect(calls).toEqual([]);
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
+
+    const calls = gw.gatewaySays(signedIn, inquiry(250_000, 13025));
+    expect(gw.resultOf(await back(deposit.providerRef, { status: "cancel" }))).toBe("cancelled");
+    expect(calls.length).toBeGreaterThan(0);
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
   });
 
@@ -148,14 +152,14 @@ describe("GET /payments/return/{providerKey} — Pasargad (PEP), start to return
     const { deposit } = await started();
     gw.gatewaySays(signedIn, { timeout: true });
 
-    expect((await back(deposit.providerRef)).statusCode).toBe(502);
+    expect(gw.resultOf(await back(deposit.providerRef))).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("🔴 a confirm that times out is finished by the next return (13029)", async () => {
     const { deposit } = await started();
     gw.gatewaySays(signedIn, inquiry(250_000), done(), { timeout: true });
-    expect((await back(deposit.providerRef)).statusCode).toBe(502);
+    expect(gw.resultOf(await back(deposit.providerRef))).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
 
     gw.gatewaySays(signedIn, inquiry(250_000, 13034), done(), done(13029));

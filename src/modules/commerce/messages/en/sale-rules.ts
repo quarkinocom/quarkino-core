@@ -141,9 +141,9 @@ export const enSaleRules: Readonly<Record<string, string>> = {
   "sale_rules.campaigns.stackable_default": "Let sales combine by default",
   "sale_rules.campaigns.stackable_default_hint":
     "Off is the safe answer: two overlapping sales would otherwise compound.",
-  "sale_rules.campaigns.max_discount": "Most a single sale may take off",
+  "sale_rules.campaigns.max_discount": "Most the sales on a product may take off",
   "sale_rules.campaigns.max_discount_hint":
-    "A guard against a mistyped percentage reaching the storefront.",
+    "No percentage above it can be saved, and sales that stack never take off more than it together. A single sale to a fixed price may go lower.",
   // Coupons (T29.12)
   "sale_rules.coupons.title": "Discount codes",
   "sale_rules.coupons.description":

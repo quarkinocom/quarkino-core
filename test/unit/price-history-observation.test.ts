@@ -63,41 +63,43 @@ describe("M55 T55.1b — what a campaign makes the price (AC5)", () => {
     // Not null, and not zero: "no sale" is a price equal to the list price, and
     // a missing figure here would leave the effective series full of holes that
     // a chart would read as gaps in trading.
-    expect(effectivePriceMinor(1200, [], SUBJECT, EUR, new Date())).toBe(1200);
+    expect(effectivePriceMinor(1200, [], SUBJECT, EUR, new Date(), 9000)).toBe(1200);
   });
 
   it("applies a percentage campaign in basis points, with no float anywhere", () => {
     // 12.5% of 1200 is exactly 150. A float would make this 1049.9999…
     const at = new Date("2026-09-03T10:00:00.000Z");
-    expect(effectivePriceMinor(1200, [campaign({ value: 1250 })], SUBJECT, EUR, at)).toBe(1050);
+    expect(effectivePriceMinor(1200, [campaign({ value: 1250 })], SUBJECT, EUR, at, 9000)).toBe(
+      1050,
+    );
   });
 
   it("ignores a campaign that has not started and one that has ended", () => {
     const at = new Date("2026-09-03T10:00:00.000Z");
     const future = campaign({ key: "future", startsAt: new Date("2026-10-01T00:00:00.000Z") });
     const past = campaign({ key: "past", endsAt: new Date("2026-09-01T00:00:00.000Z") });
-    expect(effectivePriceMinor(1200, [future, past], SUBJECT, EUR, at)).toBe(1200);
+    expect(effectivePriceMinor(1200, [future, past], SUBJECT, EUR, at, 9000)).toBe(1200);
   });
 
   it("ignores a campaign scoped to a content type the entry is not", () => {
     const at = new Date("2026-09-03T10:00:00.000Z");
     const other = campaign({ scope: "CONTENT_TYPE", targets: ["article"] });
-    expect(effectivePriceMinor(1200, [other], SUBJECT, EUR, at)).toBe(1200);
+    expect(effectivePriceMinor(1200, [other], SUBJECT, EUR, at, 9000)).toBe(1200);
   });
 
   it("applies a campaign scoped to a term the entry carries", () => {
     const at = new Date("2026-09-03T10:00:00.000Z");
     const onTerm = campaign({ scope: "TERM", targets: ["t1"], value: 5000 });
-    expect(effectivePriceMinor(1200, [onTerm], SUBJECT, EUR, at)).toBe(600);
+    expect(effectivePriceMinor(1200, [onTerm], SUBJECT, EUR, at, 9000)).toBe(600);
   });
 
   it("never goes below zero: a sum larger than the price is ignored, not taken to nothing (F-481)", () => {
     const at = new Date("2026-09-03T10:00:00.000Z");
     const huge = campaign({ discountKind: "FIXED", value: 99_999, currencyCode: "EUR" });
-    expect(effectivePriceMinor(1200, [huge], SUBJECT, EUR, at)).toBe(1200);
+    expect(effectivePriceMinor(1200, [huge], SUBJECT, EUR, at, 9000)).toBe(1200);
     const exact = campaign({ discountKind: "FIXED", value: 1200, currencyCode: "EUR" });
     expect(
-      effectivePriceMinor(1200, [exact], SUBJECT, EUR, at),
+      effectivePriceMinor(1200, [exact], SUBJECT, EUR, at, 9000),
       "landing on zero is a free sale",
     ).toBe(0);
   });

@@ -8,6 +8,7 @@ import {
 } from "../../repositories/catalog/campaign.repository.js";
 import { getCurrency, getDefaultCurrency } from "../currency/currency.service.js";
 import { resolveSaleRules } from "../commerce/sale-rules/resolve.js";
+import { maxCampaignDiscount } from "./campaign.js";
 import {
   resolveCustomerGroup,
   type ResolvedCustomerGroup,
@@ -85,10 +86,17 @@ export async function buildPriceContext(input: PriceContextInput = {}): Promise<
   const group = input.group ?? (await resolveCustomerGroup(input.userId));
   // Every list that applies, best first (F-470): the one a caller names, or all
   // the buyer's. The first prices an entry where it can, and the ones beneath
-  // it price what the first does not.
-  const priceListIds: string[] = input.priceListId
-    ? [input.priceListId]
-    : (await findApplicablePriceLists(group.id, currency.code, at)).map((list) => list.id);
+  // it price what the first does not. The base currency's come after the asked
+  // one's (F-148): a list holds prices in its own currency only, so looked up in
+  // the asked one alone, the buyer's base-currency list was never found and
+  // they were shown the retail price, converted.
+  const priceListIds: string[] = input.priceListId ? [input.priceListId] : [];
+  if (!input.priceListId) {
+    for (const code of new Set([currency.code, baseCurrency.code])) {
+      const lists = await findApplicablePriceLists(group.id, code, at);
+      priceListIds.push(...lists.map((list) => list.id));
+    }
+  }
   const priceListId = priceListIds[0];
 
   // Campaigns in force right now, read ONCE — resolution itself is pure, so a
@@ -113,6 +121,7 @@ export async function buildPriceContext(input: PriceContextInput = {}): Promise<
     ...(priceListId ? { priceListId, priceListIds } : {}),
     group,
     campaigns,
+    maxCampaignDiscountBps: maxCampaignDiscount(values),
     at,
     pricingEnabled: values.pricing_enabled !== false,
     saleEnabled: rules.enabled,

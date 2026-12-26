@@ -260,6 +260,32 @@ describe("POST /me/payments/{id}/receipt — the claim that an offline payment w
     expect(second.body).not.toContain("TRX-99813");
   });
 
+  it("🔴 #257: proof sent in two steps is kept whole, in either order; a half given again replaces its own", async () => {
+    const { owner, payment } = await awaitingReceipt();
+    const send = async (body: Record<string, unknown>) =>
+      expect((await claim(owner.cookie, payment.transactionId, body)).statusCode).toBe(200);
+    const upload = async () =>
+      (
+        (await uploadReceipt(app, owner.cookie, payment.transactionId)).json() as {
+          assetId: string;
+        }
+      ).assetId;
+    const kept = async () => {
+      const row = await prisma.paymentTransaction.findUniqueOrThrow({
+        where: { id: payment.transactionId },
+      });
+      return [row.bankRef, row.receiptAssetId];
+    };
+
+    await send({ reference: "TRX-1" });
+    const first = await upload();
+    await send({ receiptAssetId: first });
+    expect(await kept()).toEqual(["TRX-1", first]);
+
+    await send({ reference: "TRX-2" });
+    expect(await kept()).toEqual(["TRX-2", first]);
+  });
+
   it("no proof at all is a 422, and the payment stays PENDING", async () => {
     const { owner, payment } = await awaitingReceipt();
     const res = await claim(owner.cookie, payment.transactionId, {});

@@ -105,7 +105,7 @@ describe("POST /payments/return/{providerKey} — Saman (SEP), start to return",
     expect(row).toMatchObject({ providerChargeId: "RN-1", bankRef: "77001" });
   });
 
-  it("a payer who cancels is not verified and nothing is credited", async () => {
+  it("🔴 #338: a return that says 'not paid' is told so, asks nobody and leaves the attempt open", async () => {
     const { deposit } = await started();
     const calls = gw.gatewaySays(verified(125_000));
 
@@ -117,7 +117,7 @@ describe("POST /payments/return/{providerKey} — Saman (SEP), start to return",
 
     expect(gw.resultOf(res)).toBe("cancelled");
     expect(calls, "no receipt, nothing to ask about").toEqual([]);
-    expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
     expect(await gw.balanceOf(deposit.walletId)).toBe(0);
   });
 
@@ -138,7 +138,7 @@ describe("POST /payments/return/{providerKey} — Saman (SEP), start to return",
 
     const res = await gw.returnByPost(app, "saman", paidForm());
 
-    expect(res.statusCode).toBe(502);
+    expect(gw.resultOf(res)).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
 
     gw.gatewaySays(verified(125_000, "RN-1", 2));

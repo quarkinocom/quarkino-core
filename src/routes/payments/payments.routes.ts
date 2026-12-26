@@ -73,7 +73,9 @@ export default function paymentsRoutes(fastify: FastifyInstance) {
           "the gateway is asked what happened, its answer is compared with the attempt's " +
           "amount, and the attempt is settled once. The browser is then redirected (303) to " +
           "the page the payable kind names, or to the storefront's `/payments/result`, with " +
-          "`?payment=<id>&status=paid|failed|cancelled`. A forged or unknown reference " +
+          "`?payment=<id>&status=paid|failed|cancelled|pending`. `pending`: the gateway did not " +
+          "answer, and the payment is asked about again on a schedule. A return that says it was " +
+          "not paid closes the attempt only when the gateway says so too. A forged or unknown reference " +
           "settles nothing and is redirected as a cancelled payment is, naming no payment. " +
           "An unknown provider, or one that does not finish on a return, is 404.",
         params: gatewayReturnParamsSchema,
