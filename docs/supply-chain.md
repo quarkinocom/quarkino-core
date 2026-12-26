@@ -186,8 +186,8 @@ the adapter move together (`test/unit/prisma-pin.test.ts`).
 
 ## Decisions, and what they rest on
 
-**The generator is CycloneDX's own `@cyclonedx/cyclonedx-npm`**, version 6.0.1 (published
-2026-08-11), Apache-2.0, pinned with its whole tree in `scripts/sbom/tool/package-lock.json`.
+**The generator is CycloneDX's own `@cyclonedx/cyclonedx-npm`**, version 7.0.1 (published
+2026-11-13), Apache-2.0, pinned with its whole tree in `scripts/sbom/tool/package-lock.json`.
 
 - **`npm sbom` was measured and refused.** npm ships it since v10 and it writes CycloneDX
   ([docs](https://docs.npmjs.com/cli/v11/commands/npm-sbom)). On this lockfile, with
@@ -201,18 +201,22 @@ the adapter move together (`test/unit/prisma-pin.test.ts`).
   until #1447), and it marks each of those
   `cdx:npm:package:development`. `npm run sbom` takes the marked ones out, which leaves exactly the
   `licences:check` tree. It validates the document against the CycloneDX schema itself, and
-  `npm run sbom` refuses a run whose output does not say it did (the tool skips the validation
-  silently when its validator is missing)
+  `npm run sbom` refuses a run whose output does not say it did (before 7.0 the tool skipped the
+  validation silently when its validator was missing; now it fails)
   ([README](https://github.com/CycloneDX/cyclonedx-node-npm)).
-- **Not a dependency of the project.** Added to `devDependencies`, it brings 103 packages into the
-  root lockfile, among them an optional native XML validator whose install script builds or
-  downloads a binary in every `npm ci` of every test job. In a lockfile of its own it costs nothing
-  until `npm run sbom` runs, and it is installed with `--ignore-scripts` (the JSON validator needs
-  none). Its 176 packages are permissive by the rules `licences:check` holds a shipped package to
-  (`test/unit/sbom.test.ts`).
+- **Not a dependency of the project.** Added to `devDependencies`, version 6 brought 103 packages
+  into the root lockfile. In a lockfile of its own it costs nothing until `npm run sbom` runs, and it
+  is installed with `--ignore-scripts`. Its 34 packages are permissive by the rules `licences:check`
+  holds a shipped package to (`test/unit/sbom.test.ts`).
+- **The tool's manifest names the JSON validator** (`ajv`, `ajv-formats`, `ajv-formats-draft2019`).
+  From 7.0 the generator installs none
+  ([release notes](https://github.com/CycloneDX/cyclonedx-node-npm/releases/tag/v7.0.0)), so a bump
+  of the generator alone stops the release at its SBOM. The XML validator, `libxmljs2`, is left out:
+  the document is JSON, and that native module brought `node-gyp`, `tar`, `glob` and `cross-spawn`.
 - **The file name** follows the CycloneDX convention for JSON documents, `*.cdx.json`
-  ([specification overview](https://cyclonedx.org/specification/overview/)). CycloneDX 1.6 is the
-  newest version the pinned generator writes.
+  ([specification overview](https://cyclonedx.org/specification/overview/)). The document
+  stays at CycloneDX 1.6, asked for by name: the generator also writes 1.7, its default since 7.0,
+  and moving the release's asset to it is a decision about who reads it.
 
 **The release asset is the SBOM of the package tree, and the image has an SBOM of its own.** The
 GitLab pipeline could not make an image SBOM: it needs a scanner that reads the image (syft is the
