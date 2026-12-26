@@ -156,7 +156,7 @@ export const faNotification: Readonly<Record<string, string>> = {
   "notification.event_mandatory_cannot_switch_off":
     "این رویداد اجباری است: خاموش‌کردنش پیامی را که مردم باید دریافت کنند ساکت می‌کند ({event}).",
   "notification.event_last_route_cannot_switch_off":
-    "این آخرین مسیر فعال یک رویداد اجباری است ({event}); خاموش‌کردنش رویداد را بی‌مقصد می‌کند.",
+    "این آخرین مسیر فعال رویداد {event} است و خاموش‌کردن آن یعنی رویداد روشن می‌ماند و به کسی نمی‌رسد. نخست مسیر دیگری را فعال کنید یا خود رویداد را خاموش کنید.",
   "notification.route_changed_concurrently":
     "مسیر هم‌زمان توسط کس دیگری تغییر کرد. دوباره بارگیری کنید و دوباره تلاش کنید.",
   "notification.route_order_duplicate_step": "یک گام بیش از یک‌بار در ترتیب جدید آمده است.",

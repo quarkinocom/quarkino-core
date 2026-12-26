@@ -94,6 +94,19 @@ describe("admin notification events (T30.60)", () => {
   const outsider = () => asAdminWithCapability(app, OTHER as never);
 
   /** An active default EMAIL_SMTP channel, so a route has something to resolve to. */
+  /** An enabled route to operators, whom these sends do not address: the event's last enabled route is not switched off (#270). */
+  async function anotherRoute() {
+    await prisma.notificationEventChannel.create({
+      data: {
+        eventKey: KEY,
+        channelKind: "email",
+        audience: "ADMIN",
+        position: 0,
+        isEnabled: true,
+      },
+    });
+  }
+
   async function seedChannel() {
     return prisma.notificationChannel.create({
       data: {
@@ -354,6 +367,7 @@ describe("admin notification events (T30.60)", () => {
     it("S1 200 — disabling a kind stops that kind's delivery (AC3)", async () => {
       const actor = await admin();
       await seedChannel();
+      await anotherRoute();
 
       expect(await triggerAndCountDeliveries()).toBe(1);
 
@@ -378,6 +392,7 @@ describe("admin notification events (T30.60)", () => {
       // reading real problems, not their own configuration.
       const actor = await admin();
       await seedChannel();
+      await anotherRoute();
       await app.inject({
         method: "PATCH",
         url: `${ROOT}/${KEY}/channels/email`,
@@ -395,6 +410,7 @@ describe("admin notification events (T30.60)", () => {
     it("S3 200 — re-enabling restores it, so the toggle is a toggle", async () => {
       const actor = await admin();
       await seedChannel();
+      await anotherRoute();
       const off = { audience: "USER", isEnabled: false };
       const on = { audience: "USER", isEnabled: true };
       const url = `${ROOT}/${KEY}/channels/email`;
@@ -579,6 +595,7 @@ describe("admin notification events (T30.60)", () => {
     it("🔴 S4 200 — a DISABLED route is the second switch, and it is named separately (#931)", async () => {
       const actor = await admin();
       await seedChannel();
+      await anotherRoute();
       await app.inject({
         method: "PATCH",
         url: `${ROOT}/${KEY}/channels/email`,

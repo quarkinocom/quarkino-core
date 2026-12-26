@@ -288,8 +288,9 @@ declares); every response that returns an event does so, the PATCH and route ech
   to send free text." The form is `pattern` because a free text refused by a pattern gateway is the
   more expensive mistake, and the route stays off until an operator turns it on.
 
-- **Refusals to expect**: switching off an event of a mandatory group, or its last enabled route, is 409
-  (`notification.event_mandatory_cannot_switch_off`, `…event_last_route_cannot_switch_off`); removing
+- **Refusals to expect**: switching off an event of a mandatory group, or the last enabled route of any event that is on, is 409
+  (`notification.event_mandatory_cannot_switch_off`, `…event_last_route_cannot_switch_off`). Where the group is not
+  mandatory, offer to switch the event itself off instead (#270). Removing
   the last pattern of an event sent by pattern is 409 `notification.pattern_last_of_pattern_event`; a
   repeated step is 422 and two appends at once 409; a test of a template the contract refuses is 422
   `notification.test_template_refused`. A channel's test goes to the operator's own address for that

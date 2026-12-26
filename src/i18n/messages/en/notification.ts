@@ -170,7 +170,7 @@ export const enNotification: Readonly<Record<string, string>> = {
   "notification.event_mandatory_cannot_switch_off":
     "This event is mandatory: switching it off would silence a message people must get ({event}).",
   "notification.event_last_route_cannot_switch_off":
-    "This is the last enabled route of a mandatory event ({event}); switching it off would leave the event unreachable.",
+    "This is the last enabled route of {event}; switching it off would leave the event on and reaching nobody. Enable another route first, or switch the event off.",
   "notification.route_changed_concurrently":
     "The route was changed by someone else at the same moment. Reload it and try again.",
   "notification.route_order_duplicate_step": "A step is listed more than once in the new order.",

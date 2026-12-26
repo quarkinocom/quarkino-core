@@ -4,7 +4,7 @@ import { DEFAULT_SMS_FORM, isSmsForm, type SmsForm } from "./render/contracts.js
 import type { NotificationAudience } from "../../generated/prisma/enums.js";
 import {
   createEventChannelRow,
-  deleteEventChannelRow,
+  deleteRouteStepUnlessLast,
   findChannelById,
   findEventChannelRow,
   findEventWithRoutes,
@@ -15,6 +15,7 @@ import {
   reorderRouteSteps,
   setEventEnabled,
   setEventSmsForm,
+  switchOffRouteUnlessLast,
   updateEventChannelRow,
 } from "../../repositories/notifications/notification.repository.js";
 import {
@@ -321,24 +322,35 @@ export async function setEventChannelForAdmin(
     }
   }
 
-  // F-552: the last enabled route of a mandatory event is not switched off.
-  if (input.isEnabled === false && row.isEnabled && NOTIFICATION_GROUPS[groupOf(key)].mandatory) {
-    const event = await loadOr404(key);
-    const others = event.channels.filter((c) => c.id !== row.id && c.isEnabled);
-    if (event.isEnabled && others.length === 0) {
-      throw new ConflictError({
-        messageKey: "notification.event_last_route_cannot_switch_off",
-        params: { event: key },
-      });
-    }
-  }
-
   const data: { isEnabled?: boolean; channelId?: string | null } = {};
   if (input.isEnabled !== undefined) data.isEnabled = input.isEnabled;
   if (input.channelId !== undefined) data.channelId = input.channelId;
-  await updateEventChannelRow(row.id, data);
+  if (input.isEnabled === false && row.isEnabled) {
+    const taken = await switchOffRouteUnlessLast(key, row.id, data);
+    if (taken === "last") throw lastRoute(key);
+    if (taken === "gone") throw stepNotFound();
+  } else {
+    await updateEventChannelRow(row.id, data);
+  }
 
   return toDTO(await loadOr404(key));
+}
+
+/**
+ * F-552, #270: an event that is on keeps an enabled route. With none it is sent
+ * to nobody and says so to nobody, which is what deactivating a channel is
+ * refused for (`assertNothingLosesItsRoute`). Switching the EVENT off is the
+ * operator's plain choice, and the way to stop one that may be stopped.
+ */
+function lastRoute(key: string): ConflictError {
+  return new ConflictError({
+    messageKey: "notification.event_last_route_cannot_switch_off",
+    params: { event: key },
+  });
+}
+
+function stepNotFound(): NotFoundError {
+  return new NotFoundError({ messageKey: "notification.route_step_not_found" });
 }
 
 /**
@@ -386,14 +398,16 @@ export async function addRouteStepForAdmin(
 export async function removeRouteStepForAdmin(key: string, stepId: string): Promise<EventDTO> {
   const event = await loadOr404(key);
   const step = event.channels.find((c) => c.id === stepId);
-  if (!step) throw new NotFoundError({ messageKey: "notification.route_step_not_found" });
+  if (!step) throw stepNotFound();
   if (step.position === 0) {
     // Removing the primary would leave the route with a first step at position
     // 1, which reads as "there is a fallback but no primary". Disabling it is
     // the operation somebody actually wants.
     throw new BadRequestError({ messageKey: "notification.route_primary_not_removable" });
   }
-  await deleteEventChannelRow(stepId);
+  const taken = await deleteRouteStepUnlessLast(key, stepId);
+  if (taken === "last") throw lastRoute(key);
+  if (taken === "gone") throw stepNotFound();
   return toDTO(await loadOr404(key));
 }
 

@@ -10785,3 +10785,13 @@ and whoever holds more still has more budgets: a wider bucket would count strang
 | Surface                       | Change  | Detail                                                                                                                                                                                                                                                                      |
 | ----------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PATCH /admin/tax/zones/{id}` | meaning | `isDefault: false` on the default zone is 409 `tax.default_zone_required` and nothing is written (was: 200, and every address outside the named zones was left with no tax). Make another zone the default, which demotes this one. The default tax class refuses the same. |
+
+### Access: an event that is on keeps a route (#270, F-552)
+
+Only an event of a mandatory group kept its last enabled route. Any other could lose it and stay on, reaching nobody
+and saying nothing; deactivating a channel with the same effect was already refused.
+
+| Surface                                                          | Change  | Detail                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/notifications/events/{key}/channels/{channelKind}` | meaning | `isEnabled: false` on the last enabled route of an event that is on is 409 `notification.event_last_route_cannot_switch_off`, whatever its group (was: only a mandatory one). An event that is off may lose every route. The key's message no longer says "mandatory". |
+| `DELETE /admin/notifications/events/{key}/route-steps/{stepId}`  | meaning | The same 409 when the step is the last enabled one (was: removed).                                                                                                                                                                                                     |
