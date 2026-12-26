@@ -295,3 +295,29 @@ describe("PATCH /admin/tax/classes/{id} — what a class's kind promises", () =>
     expectError(await send("PATCH", `/admin/tax/rates/${rate.id}`, { isActive: true }), 422);
   });
 });
+
+describe("PATCH /admin/tax/zones/{id} — the default is moved, not taken off (#269, F-501)", () => {
+  const patch = (id: string, payload: object) =>
+    app.inject({ method: "PATCH", url: `/admin/tax/zones/${id}`, headers: { cookie }, payload });
+
+  it("🔴 `isDefault: false` on the default zone is a 409, and nothing of the body is written", async () => {
+    const zone = await aZone({ isDefault: true });
+    const res = await patch(zone.id, { isDefault: false, name: "Renamed" });
+    expect(expectError(res, 409).key).toBe("tax.default_zone_required");
+    expect(await prisma.taxZone.findUniqueOrThrow({ where: { id: zone.id } })).toMatchObject({
+      isDefault: true,
+      name: "Germany",
+    });
+  });
+
+  it("making another the default demotes it, and `isDefault: false` on one that is not is no refusal", async () => {
+    const zone = await aZone({ isDefault: true });
+    const other = await aZone({ key: "at", name: "Austria", countryCodes: ["AT"] });
+    expect((await patch(other.id, { isDefault: false, name: "Oesterreich" })).statusCode).toBe(200);
+    expect((await patch(other.id, { isDefault: true })).statusCode).toBe(200);
+    expect((await patch(zone.id, { isDefault: false })).statusCode).toBe(200);
+    expect(
+      await prisma.taxZone.findMany({ where: { isDefault: true }, select: { name: true } }),
+    ).toEqual([{ name: "Oesterreich" }]);
+  });
+});

@@ -526,7 +526,8 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
   `tax.rate_overlap`.
 - Writing a zone and deleting a rate are the instance's: an operator acting for one organisation is
   403 (`tax.zones_are_the_instances`, `tax.rates_are_the_instances`). One zone is the default; making
-  another one the default demotes it.
+  another one the default demotes it, and taking it off with nothing in its place is 409
+  `tax.default_zone_required` (#269): offer "make another the default", not a switch to turn off.
 - A customer's exemption (`taxExempt` and its reference, date and note) needs `users.tax_confirm.create`
   beside `users.edit`: 403 `tax.exemption_needs_confirm_capability` otherwise. Show those fields read
   only without it.
