@@ -757,9 +757,7 @@
       ],
       "key": "refund",
       "label": "Order refunded",
-      "postEffectKeys": [
-        "post.notify:order.refunded"
-      ],
+      "postEffectKeys": [],
       "preEffectKeys": [
         "pre.refund_payment"
       ],

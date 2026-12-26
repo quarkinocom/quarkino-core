@@ -11218,7 +11218,7 @@ sends nothing new until an operator turns one on.
 | --------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/notifications/events` | additive | Two events: `order.placed` (`orderNumber`, `formattedTotal`), sent when a buyer places an order or an operator finalises a draft, and `order.refunded` (`orderNumber`), sent by the workflow's `refund` move. Email, text and inbox, all off. |
 | the same                          | additive | `claim.raised`, `claim.received`, `claim.finalised`, `claim.rejected` and `timeline.node_confirmed` may be routed to a text, off. It goes to the order's phone, or to the account's own where the order has only an email.                    |
-| `GET /admin/order-workflow/`      | meaning  | The `refund` move has `post.notify:order.refunded`, on an existing instance too where the move had no notice of its own.                                                                                                                      |
+| `GET /admin/order-workflow/`      | none     | The `refund` move's `postEffectKeys` stay as they were. The code announces `order.refunded` where the move has no `post.notify:` of its own; one an operator puts there replaces it.                                                          |
 
 ### Money: two desk payments at the same moment never record more than is owed
 
