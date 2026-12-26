@@ -10970,3 +10970,9 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | Operation                      | Change  | Detail                                                                                                                                                                                                                   |
 | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `DELETE /admin/divisions/{id}` | meaning | 400 `geo.named_by_promotion` only where the version a promotion publishes now names the place (was: any version ever published, which nothing can change). It names the promotions: `details.promotions` (`id`, `name`). |
+
+### Panel: the chat-bot updates filter by every status (#349)
+
+| Operation                      | Change   | Detail                                                                                                                                                                    |
+| ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/chat-bots/updates` | additive | `status` takes `UNHANDLED` and `SETTLED` too (was: 400), and the row's `status` declares both, which rows already carried. A generated client's type grows by two values. |
