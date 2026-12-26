@@ -41,8 +41,12 @@ import {
   reserveManyForOrder,
   transferHoldToOrder,
 } from "../../repositories/cart/reservation.repository.js";
-import { findUserByEmail, findUserById } from "../../repositories/user/user.repository.js";
-import { createUserForAdmin } from "../user/admin-user.service.js";
+import {
+  findUserByEmail,
+  findUserById,
+  findUserByPhone,
+} from "../../repositories/user/user.repository.js";
+import { accountPhone, createUserForAdmin } from "../user/admin-user.service.js";
 import { saveCustomerTaxProfile } from "../commerce/tax/customer-tax.service.js";
 import type { MoneyCurrency } from "../../lib/money/money.js";
 import { deleteIfPresent } from "../../database/claim.js";
@@ -2162,7 +2166,8 @@ export async function setLineOverride(
 /* -------------------------------------------------------------------------- */
 
 export interface DeskCustomerInput {
-  email: string;
+  /** Which of the two must be there is the instance's `auth_required_identifiers`. */
+  email?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   phone?: string | null;
@@ -2179,7 +2184,7 @@ const NEW_CUSTOMERS_PER_WINDOW = 30;
 const NEW_CUSTOMERS_WINDOW_SECONDS = 3600;
 
 /**
- * "This address has an account" is an answer about somebody the organisation may
+ * "This address (or number) has an account" is an answer about somebody the organisation may
  * never have dealt with, so an operator of one may not ask it address after address.
  */
 async function assertMayAskAgain(operatorId: string): Promise<void> {
@@ -2216,13 +2221,20 @@ async function assertMayAskAgain(operatorId: string): Promise<void> {
  * about, discovered when they try to register and find the address taken. The
  * decision is recorded here rather than left to be inferred from the absence of
  * a suppression flag.
+ *
+ * ## A customer with a phone and no email
+ *
+ * Who may be made is the instance's `auth_required_identifiers`, asked by that
+ * same service, as sign-up and the customers import ask it. The number is kept
+ * unproved: a code sent to it is the only way in, and proves it.
  */
 export async function createDeskCustomer(
   input: DeskCustomerInput,
   baseUrl: string,
   operator: { id: string; reach: OrgReach },
-): Promise<{ userId: string; email: string | null }> {
-  const email = input.email.trim().toLowerCase();
+): Promise<{ userId: string; email: string | null; phone: string | null }> {
+  const email = input.email?.trim().toLowerCase() || null;
+  const phone = await accountPhone(input.phone);
   const forInstance = speaksForTheInstance(operator.reach);
   // A tax profile is the account's in every organisation it buys from.
   if (input.tax) assertSpeaksForTheInstance(operator.reach, "user.instance_only");
@@ -2230,13 +2242,18 @@ export async function createDeskCustomer(
 
   // A duplicate is not an error to be swallowed: the operator is told the
   // customer exists, so they look them up rather than being stuck (AC6). A second user is never created.
-  const existing = await findUserByEmail(email);
-  if (existing) {
+  if (email && (await findUserByEmail(email))) {
     throw new ConflictError({
       // An operator of one organisation may not see the account, so is not told
       // to attach the order to it.
       messageKey: forInstance ? "order_desk.customer_exists" : "order_desk.address_has_account",
       params: { email },
+    });
+  }
+  if (phone && (await findUserByPhone(phone))) {
+    throw new ConflictError({
+      messageKey: forInstance ? "order_desk.phone_customer_exists" : "order_desk.phone_has_account",
+      params: { phone },
     });
   }
 
@@ -2245,7 +2262,7 @@ export async function createDeskCustomer(
       email,
       firstName: input.firstName ?? null,
       lastName: input.lastName ?? null,
-      phone: input.phone ?? null,
+      phone,
       ...(input.locale ? { locale: input.locale } : {}),
     },
     baseUrl,
@@ -2266,7 +2283,7 @@ export async function createDeskCustomer(
     });
   }
 
-  return { userId: created.id, email: created.email };
+  return { userId: created.id, email: created.email, phone: created.phone };
 }
 
 /* -------------------------------------------------------------------------- */

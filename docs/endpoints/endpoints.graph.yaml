@@ -8348,7 +8348,9 @@ endpoints:
     auth: admin
     featureFlag: —
     dependsOn: []
-    settings: []
+    settings:
+      - auth_required_identifiers
+      - auth_default_calling_code
   - id: GET /admin/orders/drafts/lookup/customers
     method: GET
     path: /admin/orders/drafts/lookup/customers

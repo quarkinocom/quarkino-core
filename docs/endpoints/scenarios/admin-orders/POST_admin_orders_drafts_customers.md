@@ -4,9 +4,9 @@ auth: admin
 feature: "—"
 test: test/endpoint/admin/order-desk.test.ts
 dependsOn: []
-settings: []
+settings: [auth_required_identifiers, auth_default_calling_code]
 i18n: error messages only
-notes: "The response schema is the disclosure decision: an id and an email, `additionalProperties: false`. Asserted by enumerating the keys, not by searching for absent ones."
+notes: "The response schema is the disclosure decision: an id, an email and a phone, `additionalProperties: false`. Asserted by enumerating the keys, not by searching for absent ones."
 ---
 
 # POST /admin/orders/drafts/customers — creating a customer at the desk
@@ -22,7 +22,7 @@ it passes for a body that never had a token whatever the mapper does, and it is 
 made two shipped credential checks inert in T30.42 and one more in T30.49.
 
 S1 instead enumerates the keys — the envelope is `{ customer }` and the customer is exactly
-`{ userId, email }` — and then reads the created user back to assert `passwordHash` is null. A leak
+`{ userId, email, phone }` — and then reads the created user back to assert `passwordHash` is null. A leak
 has to add a key, and an enumeration notices a key. A search for a string only notices the string
 somebody thought of.
 
@@ -45,12 +45,17 @@ S4 refuses `orders:manage`. Pointing `deskCreate` at `orders.create` turns this 
 `POST /admin/orders/drafts` with it — which is how the two are shown to be one gate rather than two
 that happen to agree.
 
-| #   | Given / When                                | Then                                                                  | Class                    |
-| --- | ------------------------------------------- | --------------------------------------------------------------------- | ------------------------ |
-| S1  | a new email and a first name                | 201; body is exactly `{customer:{userId,email}}`; `passwordHash` null | happy + round-trip + pii |
-| S2  | the same email twice                        | one user row exists afterwards                                        | conflict                 |
-| S3  | `email: "nope"`; `role: "ADMIN"` added      | 400 naming `email`; 400 for the undeclared property                   | validation               |
-| S4  | no cookie; a garbage token; `orders:manage` | 401, 401, 403                                                         | unauth + forbidden       |
+| #   | Given / When                                     | Then                                                                                      | Class                    |
+| --- | ------------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------ |
+| S1  | a new email and a first name                     | 201; body is exactly `{customer:{userId,email,phone}}`; `passwordHash` null               | happy + round-trip + pii |
+| S2  | the same email twice                             | one user row exists afterwards                                                            | conflict                 |
+| S3  | `email: "nope"`; `role: "ADMIN"` added           | 400 naming `email`; 400 for the undeclared property                                       | validation               |
+| S4  | no cookie; a garbage token; `orders:manage`      | 401, 401, 403                                                                             | unauth + forbidden       |
+| S5  | a shop that requires a phone; `0912 123 4567`    | 201; stored `+98912…`, unproved; the first code finds this account                        | happy + round-trip       |
+| S6  | the same number again, written another way       | 409 `order_desk.phone_customer_exists`; in one organisation `…phone_has_account`, audited | conflict                 |
+| S7  | what the instance requires is missing; no number | 422 `account.*_required`; 422 `account.phone_invalid`                                     | validation               |
+
+S5 to S7 are in `test/integration/order-desk-phone-customers.test.ts`: they need the sign-in code.
 
 **Not applicable:** `notfound` (nothing is looked up by id), `list`, `ownership`, `feature-gate`,
 `locale`, `ratelimit` (the customer LOOKUP is rate-limited, and is T30.86's; creation is not).

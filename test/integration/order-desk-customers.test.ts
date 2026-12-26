@@ -112,7 +112,7 @@ describe("customers at the order desk (M39 T39.1e)", () => {
     for (const forbidden of ["token", "password", "access_token", "secret", "session"]) {
       expect(body.toLowerCase()).not.toContain(forbidden);
     }
-    expect(Object.keys(res.json().customer).sort()).toEqual(["email", "userId"]);
+    expect(Object.keys(res.json().customer).sort()).toEqual(["email", "phone", "userId"]);
     expect(res.cookies).toHaveLength(0);
 
     const user = await prisma.user.findUniqueOrThrow({

@@ -1194,7 +1194,7 @@ describe("POST /admin/orders/drafts/{id}/abandon — giving up on a draft", () =
 // --- POST /admin/orders/drafts/customers ------------------------------------
 
 describe("POST /admin/orders/drafts/customers — creating a customer at the desk", () => {
-  it("creates the account and returns an id and an email, and nothing else", async () => {
+  it("creates the account and returns an id, an email and a phone, and nothing else", async () => {
     const res = await request(
       "POST",
       "/admin/orders/drafts/customers",
@@ -1204,7 +1204,7 @@ describe("POST /admin/orders/drafts/customers — creating a customer at the des
     expect([res.statusCode, res.body]).toEqual([201, res.body]);
     const body = res.json();
     expect(Object.keys(body)).toEqual(["customer"]);
-    expect(Object.keys(body.customer).sort()).toEqual(["email", "userId"]);
+    expect(Object.keys(body.customer).sort()).toEqual(["email", "phone", "userId"]);
 
     const user = await prisma.user.findUniqueOrThrow({ where: { id: body.customer.userId } });
     expect(user.email).toBe("phone-order@example.test");

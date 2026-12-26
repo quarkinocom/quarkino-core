@@ -1092,6 +1092,8 @@ export const ERROR_KEYS: readonly string[] = [
   "order_desk.override_negative",
   "order_desk.payment_amount_invalid",
   "order_desk.payment_exceeds_owed",
+  "order_desk.phone_customer_exists",
+  "order_desk.phone_has_account",
   "order_desk.piece_already_on_draft",
   "order_desk.piece_not_sellable",
   "order_desk.piece_taken",
