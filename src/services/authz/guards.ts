@@ -75,7 +75,7 @@ export async function resolveActorAuthority(userId: string): Promise<ActorAuthor
 }
 
 /**
- * The actor's authority for an act INSIDE one organisation (#978).
+ * The actor's rank for an act INSIDE one organisation (#978).
  *
  * `resolveActorAuthority` above reads `RoleAssignment` rows, which are the
  * GLOBAL grant table. A membership's role is not one of them, so an operator
@@ -104,11 +104,8 @@ export async function resolveActorAuthority(userId: string): Promise<ActorAuthor
  * `Role.level` is global and therefore comparable across organisations — the
  * property `scoped-tables.test.ts` pins for exactly this reason.
  */
-export async function resolveActorAuthorityIn(
-  userId: string,
-  organizationId: string,
-): Promise<ActorAuthority> {
-  const global = await resolveActorAuthority(userId);
+export async function resolveActorLevelIn(userId: string, organizationId: string): Promise<number> {
+  const global = (await resolveActorAuthority(userId)).level;
   if (organizationId === ROOT_ORGANIZATION_ID) return global;
 
   const membership = await prisma.membership.findFirst({
@@ -116,20 +113,35 @@ export async function resolveActorAuthorityIn(
     // narrowed by the same mechanism every other scoped read uses — and so the
     // tenancy registry can see that it is. It caught this one on the way in.
     where: { userId, ...whereForOrg("own_org", organizationId), ...liveGrantFilter() },
-    select: {
-      role: { select: { level: true, capabilities: { select: { capability: true } } } },
-    },
+    select: { role: { select: { level: true } } },
   });
-  const level = Math.max(global.level, membership?.role?.level ?? 0);
-  // What the membership's role grants is held here too (#249): inside an
-  // organisation that role is where an administrator's power comes from, as
-  // `scopedCapabilitiesForContext` reads it, so "only what you hold" must see
-  // it. By bare name, as `assertMayGrant` asks.
-  const capabilities = new Set<AnyCapability>(global.capabilities);
-  for (const row of membership?.role?.capabilities ?? []) {
-    capabilities.add(parseScopedCapability(row.capability).capability as AnyCapability);
-  }
-  return { ...global, level, capabilities };
+  return Math.max(global, membership?.role?.level ?? 0);
+}
+
+/**
+ * Whoever acts on an organisation's members, as the request resolved them.
+ *
+ * `capabilities` is the set the acting organisation gives them
+ * (`request.adminUser.capabilities`, from `scopedCapabilitiesForContext`), and
+ * it is passed rather than looked up again (#302). Read from their global roles
+ * and their membership together, it let an operator hand out here, through a
+ * role, what they could not use here themselves.
+ */
+export interface OrganizationActor {
+  id: string;
+  capabilities: ReadonlySet<string>;
+}
+
+/** That actor's authority over one organisation's members: what they act with, and their rank there. */
+export async function actorAuthorityIn(
+  actor: OrganizationActor,
+  organizationId: string,
+): Promise<ActorAuthority> {
+  return {
+    userId: actor.id,
+    capabilities: actor.capabilities as ReadonlySet<AnyCapability>,
+    level: await resolveActorLevelIn(actor.id, organizationId),
+  };
 }
 
 const UNASSIGNED: ReadonlySet<string> = new Set(UNASSIGNED_BY_DEFAULT);
@@ -218,7 +230,11 @@ export function assertMayChangeGrants(
  * to somebody. Also applies to the level an actor sets when creating a role,
  * which is the same escalation wearing a different verb.
  */
-export function assertOutranks(actor: ActorAuthority, targetLevel: number, roleKey?: string): void {
+export function assertOutranks(
+  actor: Pick<ActorAuthority, "level">,
+  targetLevel: number,
+  roleKey?: string,
+): void {
   if (actor.level <= targetLevel) {
     throw new ForbiddenError({
       messageKey: "role.cannot_act_on_role_at_or_above_your_level",

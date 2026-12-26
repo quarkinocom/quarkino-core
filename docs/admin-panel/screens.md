@@ -209,7 +209,8 @@ role there. An organisation's `key` and `status` are changed by a platform admin
 `organization.platform_admin_required`): show them read only to an organisation's own administrator.
 `status`, `expiresAt` and `roleId` of a member are written together or not at all. Giving a member a role,
 or inviting into one, is also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability
-the operator does not hold (`params.capabilities` names them): offer only roles within what they hold (#249).
+the operator does not hold where they are acting (`params.capabilities` names them): offer only roles within the
+`capabilities` of `GET /admin/me`, read with the same `X-Organization` as the change (#249, #302).
 Removing, suspending, demoting or dating the organisation's last **undated** administrator is 409
 `organization.would_leave_no_administrator`, even while another holds the role until a date: an administrator
 with an end date does not count (#250). Say so beside an end date set on an administrator. The same key answers

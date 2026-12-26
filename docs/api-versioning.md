@@ -10737,3 +10737,14 @@ an organisation's only owner: they
 | `DELETE /admin/roles/{id}?reassignTo=`                                                                        | meaning | The same 409 when the target does not carry `memberships:manage` and an organisation would be left with no undated administrator (was: the holders were moved). Nobody is moved. |
 | `POST /admin/users/{id}/deactivate`, `DELETE /admin/users/{id}`, `PATCH /admin/users/{id}/role` to `CUSTOMER` | meaning | The same 409 while the account is an organisation's last undated administrator (was: done). Nothing is written or scrubbed.                                                      |
 | `POST /admin/bulk/users` (`deactivate`, `delete`)                                                             | meaning | The row fails with that `errorKey`, in the rehearsal as in the run.                                                                                                              |
+
+### Access: a role is handed out from what the operator holds where they act (#302)
+
+Handing out a role inside an organisation asked whether the operator holds what it carries globally **or**
+through their role there. The request itself is judged by one of the two, the acting organisation's, so an
+operator could give away there what they could not use there. The two are now the same set: the `capabilities`
+of `GET /admin/me` under the same `X-Organization`. Rank is unchanged. No shape changes.
+
+| Surface                                                                                                                   | Change  | Detail                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/organizations/{id}/members/{userId}` with a `roleId`, `POST /admin/organizations/{id}/invitations` with one | meaning | Acting in the organisation: 403 `role.cannot_grant_capability_you_lack` for a capability held only by a global role (was: taken). Acting for the instance: the same 403 for one held only through the operator's membership role there (was: taken); send `X-Organization` to act there. `instance:manage` counts in both, as before. |

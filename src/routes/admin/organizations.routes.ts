@@ -383,7 +383,7 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
             : {}),
           ...(roleId !== undefined ? { roleId } : {}),
         },
-        request.user.userId,
+        request.adminUser!,
       );
       const result = { member };
       if (status !== undefined) {
@@ -487,7 +487,7 @@ export default function adminOrganizationRoutes(fastify: FastifyInstance) {
         organizationId: request.params.id,
         email: request.body.email,
         roleId: request.body.roleId ?? null,
-        invitedByUserId: request.adminUser!.id,
+        invitedBy: request.adminUser!,
         acceptUrlBase: `${fastify.config.PUBLIC_APP_URL}/organizations/invitations`,
       });
       await recordAudit(

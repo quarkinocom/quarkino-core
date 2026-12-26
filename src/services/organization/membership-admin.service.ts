@@ -21,7 +21,9 @@ import {
   assertMayHandOutRole,
   assertOutranks,
   assertOutranksEveryRoleOf,
-  resolveActorAuthorityIn,
+  actorAuthorityIn,
+  resolveActorLevelIn,
+  type OrganizationActor,
 } from "../authz/guards.js";
 import { ROOT_ORGANIZATION_ID } from "./constants.js";
 import {
@@ -205,8 +207,10 @@ async function assertMayActOnMember(
   selfMay = true,
 ): Promise<void> {
   if (selfMay && member.userId === actorId) return;
-  const actor = await resolveActorAuthorityIn(actorId, organizationId);
-  if (member.role) assertOutranks(actor, member.role.level, member.role.key);
+  if (member.role) {
+    const level = await resolveActorLevelIn(actorId, organizationId);
+    assertOutranks({ level }, member.role.level, member.role.key);
+  }
   if (organizationId === ROOT_ORGANIZATION_ID) {
     await assertOutranksEveryRoleOf(member.userId, actorId);
   }
@@ -243,8 +247,9 @@ export async function updateMember(
   organizationId: string,
   userId: string,
   change: MemberChange,
-  actorId: string,
+  by: OrganizationActor,
 ): Promise<{ member: MemberView; before: { roleId: string | null } }> {
+  const actorId = by.id;
   const existing = await memberOrThrow(organizationId, userId);
   const { roleId, status, expiresAt } = change;
 
@@ -284,7 +289,7 @@ export async function updateMember(
     // Resolved after the lookups, so that an unknown role is still a 404
     // rather than a 403: an actor who may not act on a role must not be able to
     // tell it apart from one that does not exist.
-    const actor = await resolveActorAuthorityIn(actorId, organizationId);
+    const actor = await actorAuthorityIn(by, organizationId);
     if (role) {
       assertOutranks(actor, role.level, role.key);
       // The rank says whose role it may be; what the role carries must also be
