@@ -4,14 +4,17 @@ import { generateOpaqueToken, hashOpaqueToken } from "../../utils/crypto.js";
 import { UnauthorizedError } from "../../utils/app-error.js";
 import { currentSessionOrigin, type SessionOrigin } from "../../lib/request-context.js";
 import { refreshReuseSeconds, sessionLifetime } from "../settings/auth-settings.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { keepSuccessor, keptSuccessorOf } from "./refresh-reuse.js";
 import {
   createRefreshToken,
+  endRefreshTokenChain,
+  ENDED_BY_REUSE,
   expireRefreshToken,
   findRefreshTokenByHash,
-  claimRefreshToken,
-  linkReplacement,
   revokeAllRefreshTokensForUser,
+  rotateRefreshTokenRow,
+  type CreateRefreshTokenData,
 } from "../../repositories/auth/refresh-token.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 
@@ -73,6 +76,19 @@ export async function issueTokenPair(
   userId: string,
   meta: TokenMeta,
 ): Promise<IssuedTokenPair> {
+  return (await mintTokenPair(fastify, userId, meta, createRefreshToken))!;
+}
+
+/**
+ * A new pair, its refresh row written by `store`: on its own for a sign-in, or
+ * as the successor of another for a rotation. Null when `store` wrote none.
+ */
+async function mintTokenPair(
+  fastify: FastifyInstance,
+  userId: string,
+  meta: TokenMeta,
+  store: (row: CreateRefreshTokenData, raw: string) => Promise<{ id: string } | null>,
+): Promise<IssuedTokenPair | null> {
   const accessTokenTtl = fastify.config.ACCESS_TOKEN_TTL;
 
   const refreshTokenRaw = generateOpaqueToken();
@@ -89,16 +105,20 @@ export async function issueTokenPair(
   // 🔴 The refresh row is created FIRST, because the access token now carries
   // its id (#864). The order used to be the other way round and nothing
   // depended on it.
-  const refreshTokenRow = await createRefreshToken({
-    userId,
-    tokenHash: refreshTokenHash,
-    expiresAt,
-    familyStartedAt,
-    ipAddress: meta.ipAddress,
-    userAgent: meta.userAgent,
-    transport: origin.transport,
-    deviceId: origin.deviceId,
-  });
+  const refreshTokenRow = await store(
+    {
+      userId,
+      tokenHash: refreshTokenHash,
+      expiresAt,
+      familyStartedAt,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      transport: origin.transport,
+      deviceId: origin.deviceId,
+    },
+    refreshTokenRaw,
+  );
+  if (!refreshTokenRow) return null;
 
   /**
    * 🔴 `sid` is what makes revocation mean something (#864).
@@ -134,16 +154,13 @@ export async function issueTokenPair(
  * Rotates a refresh token: the presented token is revoked (chained via
  * replacedByTokenId) and a brand new pair is issued.
  *
- * If the presented token hashes to a row that was already ROTATED (it names
- * the token that replaced it), that's a strong signal of theft: a
- * previously-rotated token being replayed by someone who intercepted it
- * earlier. Every active refresh token for that user is revoked immediately as
- * a precaution, forcing a fresh login on every device.
+ * A token that was already ROTATED (it names the token that replaced it) and
+ * is presented again is a sign of theft: `answerSpentToken` decides, and ends
+ * the session it belongs to, never the person's others (#205, D-014).
  *
  * A token that was ENDED rather than rotated (its owner signed that device
- * out, or it lost a race to a concurrent refresh) is only refused (F-013).
- * Read as theft, a signed-out laptop waking up and refreshing signed its owner
- * out everywhere.
+ * out) is only refused (F-013). Read as theft, a signed-out laptop waking up
+ * and refreshing signed its owner out.
  */
 export async function rotateRefreshToken(
   fastify: FastifyInstance,
@@ -157,17 +174,7 @@ export async function rotateRefreshToken(
     throw new UnauthorizedError({ messageKey: "auth.refresh_invalid" });
   }
 
-  if (existing.revokedAt) {
-    if (existing.replacedByTokenId === null) {
-      throw new UnauthorizedError({ messageKey: "auth.refresh_invalid" });
-    }
-    // Inside the reuse interval (off unless the owner sets one), a replay of
-    // the token just rotated is answered with its successor (`refresh-reuse.ts`).
-    const again = await successorWithinReuse(fastify, existing);
-    if (again) return again;
-    await revokeAllRefreshTokensForUser(existing.userId);
-    throw new UnauthorizedError({ messageKey: "auth.refresh_reused" });
-  }
+  if (existing.revokedAt) return answerSpentToken(fastify, existing, meta);
 
   const now = new Date();
   if (existing.expiresAt < now) {
@@ -213,41 +220,110 @@ export async function rotateRefreshToken(
     throw new UnauthorizedError({ messageKey: "auth.refresh_invalid" });
   }
 
-  // F-014: the presented token is claimed BEFORE a pair is issued, by one
-  // conditional write. Checked and then revoked unconditionally, two refreshes
-  // at one moment both passed the check and left two living chains. The loser
-  // finds the token taken and is refused as an ended token is: two tabs
-  // refreshing together is not theft.
-  if (!(await claimRefreshToken(existing.id))) {
-    throw new UnauthorizedError({ messageKey: "auth.refresh_invalid" });
-  }
+  // F-014: the token is claimed and its successor written in one transaction.
+  // Checked and then revoked unconditionally, two refreshes at one moment both
+  // passed the check and left two living chains.
+  const reuse = await refreshReuseSeconds();
+  const tokens = await mintTokenPair(
+    fastify,
+    existing.userId,
+    {
+      ...meta,
+      // The session goes on; it does not begin again.
+      familyStartedAt,
+      // The device is the one the session was opened on, unless the client names it again.
+      origin: {
+        transport: presented.transport,
+        deviceId: presented.deviceId ?? existing.deviceId ?? undefined,
+      },
+    },
+    (row, refreshToken) =>
+      // The successor is kept before the rotation can be seen, so that a replay
+      // is never read as theft for want of it.
+      rotateRefreshTokenRow(existing.id, row, (refreshTokenId) =>
+        keepSuccessor(existing.id, { refreshToken, refreshTokenId }, reuse),
+      ),
+  );
+  if (tokens) return { userId: existing.userId, tokens };
 
-  const tokens = await issueTokenPair(fastify, existing.userId, {
-    ...meta,
-    // The session goes on; it does not begin again.
-    familyStartedAt,
-    // The device is the one the session was opened on, unless the client names it again.
-    origin: {
-      transport: presented.transport,
-      deviceId: presented.deviceId ?? existing.deviceId ?? undefined,
+  // Another refresh of the same token won. Two tabs refreshing together is not
+  // theft: inside the window this one gets the same successor, and with no
+  // window it is refused and nothing is ended.
+  const spent = await findRefreshTokenByHash(presentedHash);
+  const answered = spent ? await answerWithSuccessor(fastify, spent, meta) : null;
+  if (answered) return answered;
+  throw new UnauthorizedError({ messageKey: "auth.refresh_invalid" });
+}
+
+type RefreshTokenRow = NonNullable<Awaited<ReturnType<typeof findRefreshTokenByHash>>>;
+
+/**
+ * A token that is no longer live was presented.
+ *
+ * Ended by reuse detection: said so, because this is the session's holder (or
+ * the thief) finding out (#205). Ended otherwise: invalid. Rotated: answered
+ * inside the reuse interval, and after it the session ends (RFC 9700 §4.14.2:
+ * the server cannot tell which party presented it, so it revokes the active
+ * token). Of the chain, not of the person: their other sessions were signed in
+ * by themselves and share no token with this one.
+ */
+async function answerSpentToken(
+  fastify: FastifyInstance,
+  spent: RefreshTokenRow,
+  meta: TokenMeta,
+): Promise<{ userId: string; tokens: IssuedTokenPair }> {
+  if (spent.replacedByTokenId === null) {
+    throw new UnauthorizedError({
+      messageKey:
+        spent.endReason === ENDED_BY_REUSE ? "auth.refresh_reused" : "auth.refresh_invalid",
+    });
+  }
+  const answered = await answerWithSuccessor(fastify, spent, meta);
+  if (answered) return answered;
+  const endedId = await endRefreshTokenChain(spent.id, spent.userId, ENDED_BY_REUSE);
+  // Once per session: a replay that finds it over already ends nothing, and a
+  // client that keeps asking would fill the log.
+  if (endedId) await auditReuse(AuditAction.SessionReuseEnded, spent, endedId, meta);
+  throw new UnauthorizedError({ messageKey: "auth.refresh_reused" });
+}
+
+/** `successorWithinReuse`, recorded: a thief inside the window is answered too, and must leave a trace. */
+async function answerWithSuccessor(
+  fastify: FastifyInstance,
+  spent: RefreshTokenRow,
+  meta: TokenMeta,
+): Promise<{ userId: string; tokens: IssuedTokenPair } | null> {
+  const answered = await successorWithinReuse(fastify, spent);
+  if (answered) {
+    await auditReuse(AuditAction.SessionReuseAnswered, spent, answered.tokens.refreshTokenId, meta);
+  }
+  return answered;
+}
+
+const USER_AGENT_MAX = 500;
+
+/**
+ * No actor: whoever presented the token proved nothing about who they are. The
+ * session is named by its row's id. Never a token, nor its hash.
+ */
+async function auditReuse(
+  action: typeof AuditAction.SessionReuseEnded | typeof AuditAction.SessionReuseAnswered,
+  spent: RefreshTokenRow,
+  sessionId: string,
+  meta: TokenMeta,
+): Promise<void> {
+  await recordAudit({
+    actorId: null,
+    action,
+    targetType: AuditTargetType.User,
+    targetId: spent.userId,
+    metadata: {
+      sessionId,
+      ipAddress: meta.ipAddress ?? null,
+      userAgent: meta.userAgent?.slice(0, USER_AGENT_MAX) ?? null,
+      rotatedAt: spent.revokedAt?.toISOString() ?? null,
     },
   });
-  // The successor is kept for the reuse interval BEFORE the link: a replay
-  // that lands between the two finds no link and is refused as an ended
-  // token, never read as theft for want of a kept successor.
-  const reuse = await refreshReuseSeconds();
-  if (reuse > 0) {
-    await keepSuccessor(
-      existing.id,
-      { refreshToken: tokens.refreshToken, refreshTokenId: tokens.refreshTokenId },
-      reuse,
-    );
-  }
-  // Only now does the claimed token name its successor, which is what makes a
-  // later replay of it read as theft.
-  await linkReplacement(existing.id, tokens.refreshTokenId);
-
-  return { userId: existing.userId, tokens };
 }
 
 /**

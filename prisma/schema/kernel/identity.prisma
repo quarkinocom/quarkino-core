@@ -667,9 +667,12 @@ model RefreshToken {
   /// When the session this token belongs to began (M81 T81.21): the sign-in that issued its first token. A rotation copies it to the token it issues, so every token of a family carries the same moment, and the longest a session may last (`auth_session_max_days`) is measured from it. Null on a token issued before the column existed and rotated since; such a token is held to its own creation time.
   familyStartedAt DateTime? @map("family_started_at")
 
+  /// Why the session was ended, where its holder should be told (#205, D-014): `reuse` when an older token of its chain was presented again after its window. Null for a token that was rotated, signed out or ended otherwise.
+  endReason String? @map("end_reason")
+
   // When a token is rotated, the new token's id goes here on the old row —
-  // if a revoked token is ever presented again, that's a strong signal of
-  // token theft and every token in the chain should be revoked.
+  // if a rotated token is ever presented again, that's a strong signal of
+  // token theft and the chain it belongs to is ended (D-014).
   replacedByTokenId String? @map("replaced_by_token_id")
 
   createdAt DateTime @default(now()) @map("created_at")

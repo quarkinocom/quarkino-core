@@ -18,7 +18,7 @@ flowchart TD
   E --> R["POST /auth/refresh"]
   R -->|"200: new pair, old row revoked"| L
   R -->|"401 auth.refresh_expired"| O["Sign-in page"]
-  R -->|"401 auth.refresh_reused: an exchanged token replayed"| X["Every session revoked"]
+  R -->|"401 auth.refresh_reused: an exchanged token replayed after its window"| X["This session ended"]
   X --> O
   L -->|"POST /auth/logout"| O
   L -->|"POST /auth/logout-all"| X2["Every session revoked"]
@@ -45,29 +45,33 @@ even if it has minutes left, because its row was revoked.
 
 **If, and else.**
 
-| What is different                                                                                               | Answer                                                                                                                                             | What the person sees                       | Next                                                      |
-| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------- |
-| No token                                                                                                        | 401 `auth.refresh_missing`                                                                                                                         | Sign-in page, with the way back remembered | Sign in                                                   |
-| Unknown token, or a cookie token sent in a body (or the reverse)                                                | 401 `auth.refresh_invalid`; nothing is spent                                                                                                       | The same                                   | Sign in                                                   |
-| Unused longer than the idle lifetime, or past the maximum                                                       | 401 `auth.refresh_expired`                                                                                                                         | "You were signed out for safety"           | Sign in                                                   |
-| The token was already exchanged                                                                                 | 401 `auth.refresh_reused`, **all** sessions revoked                                                                                                | Out on every device                        | Sign in everywhere; look at [history](account-history.md) |
-| The token was ended (signed out, or ended in J4)                                                                | 401 `auth.refresh_invalid`; nothing else is touched                                                                                                | Sign-in page on this device only           | Sign in                                                   |
-| The answer was lost and the client repeats it, with `auth_refresh_reuse_seconds` 0 (the default)                | 401 `auth.refresh_reused`                                                                                                                          | Out on every device, with no theft         | The same: the repeat cannot be told from a thief          |
-| The same repeat within `auth_refresh_reuse_seconds` (the owner chose a window, at most 60)                      | 200 with the same successor refresh token the exchange issued, and a fresh access token for that session; no new row                               | Nothing                                    | —                                                         |
-| A repeat after that window, of an older token of the chain, or of one whose successor was signed out or ran out | 401 `auth.refresh_reused`, **all** sessions revoked                                                                                                | Out on every device                        | As above                                                  |
-| Two tabs at once, no lock                                                                                       | one 200; the other 401 `auth.refresh_invalid` at the same moment, or `auth.refresh_reused` and everything revoked when it comes after the exchange | Random sign-outs                           | The client needs the lock                                 |
-| During a support visit                                                                                          | 401 `auth.impersonated_session_cannot_be_refreshed`                                                                                                | "The visit is over"                        | J6                                                        |
-| Account disabled or erased since                                                                                | 401 `auth.refresh_invalid`, and every chain of the account is revoked                                                                              | Sign-in page                               | **Dead end** by design                                    |
-| More than sixty in ten minutes from one address                                                                 | 429 `RATE_LIMITED`                                                                                                                                 | Wait; a whole office shares it             | Wait                                                      |
-| Offline                                                                                                         | none                                                                                                                                               | Must **not** be signed out: keep the page  | Refresh when back                                         |
-| Under a proxy prefix                                                                                            | 401 `auth.refresh_missing`: the cookie's path is `/auth`                                                                                           | Out every fifteen minutes                  | Serve the API at its host's root                          |
+| What is different                                                                                                                                                  | Answer                                                                                                                     | What the person sees                                         | Next                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------- |
+| No token                                                                                                                                                           | 401 `auth.refresh_missing`                                                                                                 | Sign-in page, with the way back remembered                   | Sign in                                        |
+| Unknown token, or a cookie token sent in a body (or the reverse)                                                                                                   | 401 `auth.refresh_invalid`; nothing is spent                                                                               | The same                                                     | Sign in                                        |
+| Unused longer than the idle lifetime, or past the maximum                                                                                                          | 401 `auth.refresh_expired`                                                                                                 | "You were signed out for safety"                             | Sign in                                        |
+| The token was already exchanged, more than `auth_refresh_reuse_seconds` ago (30 by default), or it is an older token of the chain, or its successor was signed out | 401 `auth.refresh_reused`; **this** session is over, on whichever device holds it; the others go on (#205)                 | "Signed out as a precaution: a sign-in token was used twice" | Sign in; look at [history](account-history.md) |
+| This session was ended that way, by somebody else's replay                                                                                                         | 401 `auth.refresh_reused`, on its next refresh                                                                             | The same words, so they know why                             | The same                                       |
+| The token was ended (signed out, or ended in J4)                                                                                                                   | 401 `auth.refresh_invalid`; nothing else is touched                                                                        | Sign-in page on this device only                             | Sign in                                        |
+| The answer was lost and the client repeats it within the window                                                                                                    | 200 with the same successor refresh token the exchange issued, and a fresh access token for that session; no new row       | Nothing                                                      | —                                              |
+| The same with the window set to 0                                                                                                                                  | 401 `auth.refresh_reused`; this session is over                                                                            | Out on this device, with no theft                            | Sign in                                        |
+| Two tabs at once, no lock                                                                                                                                          | both 200, with one and the same refresh token; with the window at 0 one is 401 `auth.refresh_invalid` and nothing is ended | Nothing                                                      | The lock still saves a request                 |
+| During a support visit                                                                                                                                             | 401 `auth.impersonated_session_cannot_be_refreshed`                                                                        | "The visit is over"                                          | J6                                             |
+| Account disabled or erased since                                                                                                                                   | 401 `auth.refresh_invalid`, and every chain of the account is revoked                                                      | Sign-in page                                                 | **Dead end** by design                         |
+| More than sixty in ten minutes from one address                                                                                                                    | 429 `RATE_LIMITED`                                                                                                         | Wait; a whole office shares it                               | Wait                                           |
+| Offline                                                                                                                                                            | none                                                                                                                       | Must **not** be signed out: keep the page                    | Refresh when back                              |
+| Under a proxy prefix                                                                                                                                               | 401 `auth.refresh_missing`: the cookie's path is `/auth`                                                                   | Out every fifteen minutes                                    | Serve the API at its host's root               |
 
 **What else changes.** One more row in the chain, with address, browser and device id; the old one
 points to it.
 
-**Order and time.** The presented row is claimed (revoked) first, by one conditional write; only the
-winner is issued a new pair, which is then linked to the old row. Two refreshes at one moment leave
-one living chain.
+A replay of an exchanged token is in the audit log: `account.session.reuse_ended` when it ended the session
+(also in the person's activity), `account.session.reuse_answered` when it was answered inside the window. Both name
+the session, the address and the browser, never a token.
+
+**Order and time.** The presented row is claimed (revoked), its successor written and the two linked in one
+transaction. Two refreshes at one moment leave one living chain, and a session ended while it is being
+refreshed does not go on under the new token.
 
 **Can it be taken back.** No.
 
@@ -169,13 +173,13 @@ finishes.
 
 **If, and else.**
 
-| What is different                                 | Answer                                                                                                                   | What the person sees           | Next                      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ------------------------- |
-| A web view that also carries the access cookie    | 400 `auth.two_transports`                                                                                                | An error on every page         | The app clears the cookie |
-| Two processes of the app refresh at once          | one 200; the other 401 `auth.refresh_invalid`, or `auth.refresh_reused` and all revoked when it comes after the exchange | Out, or out everywhere         | One process refreshes     |
-| A refresh token got as a cookie is sent in a body | 401 `auth.refresh_invalid`; nothing spent                                                                                | Sign-in page                   | Sign in on this transport |
-| A device id outside the rule                      | accepted, ignored                                                                                                        | No device name in the list     | Fix the app               |
-| Reinstalled                                       | nothing is sent                                                                                                          | An orphan row until it expires | End it in J4              |
+| What is different                                 | Answer                                                                                                                     | What the person sees           | Next                      |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------- |
+| A web view that also carries the access cookie    | 400 `auth.two_transports`                                                                                                  | An error on every page         | The app clears the cookie |
+| Two processes of the app refresh at once          | both 200 with the same refresh token, within the window; later than it, 401 `auth.refresh_reused` and this session is over | Nothing, or out on this device | One process refreshes     |
+| A refresh token got as a cookie is sent in a body | 401 `auth.refresh_invalid`; nothing spent                                                                                  | Sign-in page                   | Sign in on this transport |
+| A device id outside the rule                      | accepted, ignored                                                                                                          | No device name in the list     | Fix the app               |
+| Reinstalled                                       | nothing is sent                                                                                                            | An orphan row until it expires | End it in J4              |
 
 **What else changes.** As J1: the device id is kept with the chain.
 
@@ -221,10 +225,11 @@ leaves the visit open.
 ## Seen as a product
 
 1. **Fixed (F-011):** the visit's token is read the way the guards read it, from the `Authorization` header or the cookie, so the deny list and the read-only rule bind a visit that sends `Bearer` too (`src/plugins/impersonation-denylist.ts`, the `jwtVerify` in the hook).
-2. **Fixed (F-013):** a token that was ended, not exchanged (`replacedByTokenId` empty), is only refused as invalid; only a rotated token that is replayed revokes every session (`rotateRefreshToken` in `src/services/auth/token.service.ts`).
-3. Recorded in the scenario and still true: a client that repeats a refresh after a timeout is signed
-   out everywhere. A short grace for the immediately previous token would end most of it.
-4. **Fixed (F-014):** `rotateRefreshToken` claims the presented token with one conditional write (`claimRefreshToken`) before issuing a pair, so the loser of two refreshes at one moment is refused and only one chain lives.
+2. **Fixed (F-013):** a token that was ended, not exchanged (`replacedByTokenId` empty), is only refused as invalid; only a rotated token that is replayed ends a session, its own (#205) (`rotateRefreshToken` in `src/services/auth/token.service.ts`).
+3. **Fixed (#205):** a client that repeats a refresh after a timeout is answered with the same successor for
+   thirty seconds, and a replay after that ends its own session and no other
+   ([D-014](../../decisions/D-014-refresh-token-reuse.md)).
+4. **Fixed (F-014):** `rotateRefreshToken` claims the presented token and writes its successor in one transaction (`rotateRefreshTokenRow`), so of two refreshes at one moment one rotates, the other is given the same successor, and only one chain lives.
 5. **Fixed (F-015):** in `authenticateOptional` (`src/plugins/auth.plugin.ts`) only `jwtVerify` is forgiven, the live-session check (`sessionIsLive`) is asked, and the refusal of an ended visit (`assertImpersonationStillLive`) is outside any `catch`.
 6. **Fixed (F-016):** `rotateRefreshToken` reads the account and, when it is missing, deleted or not `ACTIVE`, revokes the chain and refuses the refresh (`src/services/auth/token.service.ts`).
 7. The denylist names `/me/security`, `/me/identities` and `/me/profile` (F-010), and leaves

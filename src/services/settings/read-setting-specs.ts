@@ -198,14 +198,14 @@ export function readSettingSpecs(): Declared[] {
       label: "Days a session lasts whatever the activity (0, or 1 to 3650; empty is no end)",
       type: "NUMBER",
     },
-    // Off: a replayed refresh token is theft unless the owner chooses a window.
+    // D-014: long enough for a client that lost the answer to ask again.
     {
       key: "auth_refresh_reuse_seconds",
       group: "auth",
       label:
         "Seconds a rotated refresh token may be replayed for the same successor (0 to 60; 0 is off)",
       type: "NUMBER",
-      value: 0,
+      value: 30,
       config: whole(0, 60),
     },
 
