@@ -406,6 +406,28 @@ describe("POST /admin/documents/{key}/versions/{version}/publish", () => {
     expect((await call("GET", "/terms")).json().currentVersion).toBe(1);
   });
 
+  it("🔴 #349 409 — a date past which another version took effect: it would never be in force", async () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    await create();
+    // The first text, agreed on paper long ago: its past date is taken.
+    await draft("terms", { en: "The first." }, daysAgo(30));
+    const first = await call("POST", "/terms/versions/1/publish");
+    expect(first.json()).toMatchObject({ version: 1, isCurrent: true });
+
+    await draft("terms", { en: "The late one." }, daysAgo(40));
+    const res = await call("POST", "/terms/versions/2/publish");
+    expect(expectError(res, 409).key).toBe("documents.version_never_in_force");
+    const row = await prisma.termsDocumentVersion.findFirstOrThrow({ where: { version: 2 } });
+    expect(row.publishedAt).toBeNull();
+
+    // The draft is still one: another date, still past but after the first's, and it is in force.
+    await call("PATCH", "/terms/versions/2", { effectiveAt: daysAgo(1) });
+    expect((await call("POST", "/terms/versions/2/publish")).json()).toMatchObject({
+      state: "effective",
+      isCurrent: true,
+    });
+  });
+
   it("S3 409 — a version already published is not published again, and its dates stand", async () => {
     await create();
     await draft("terms");

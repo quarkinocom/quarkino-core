@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1680 keys.
+1681 keys.
 
-## kernel (759)
+## kernel (760)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -200,6 +200,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `documents.key_taken`                                | 409      | `CONFLICT`                                |
 | `documents.not_found`                                | 404      | `NOT_FOUND`                               |
 | `documents.version_conflict`                         | 409      | `CONFLICT`                                |
+| `documents.version_never_in_force`                   | 409      | `CONFLICT`                                |
 | `documents.version_not_current`                      | 409      | `CONFLICT`                                |
 | `documents.version_not_found`                        | 404      | `NOT_FOUND`                               |
 | `documents.version_published`                        | 409      | `CONFLICT`                                |

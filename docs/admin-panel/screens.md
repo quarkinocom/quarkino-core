@@ -322,7 +322,8 @@ needs an expiry; show the address before confirming. An address that is not IPv4
 ### `documents`
 
 **Nav** `system.documents`. Versioned legal texts with publish. A published version is not edited:
-make another. A version carries its `id`, which an order's `agreedTerms.versionId` names: the order page
+make another. Publishing one dated before a version that already took effect is 409
+`documents.version_never_in_force` (#349): ask for a later date or none. A version carries its `id`, which an order's `agreedTerms.versionId` names: the order page
 opens the text it was placed under from here. The setting `checkout_terms_document` names the document
 a checkout agrees to.
 

@@ -538,6 +538,7 @@ export const ERROR_KEYS: readonly string[] = [
   "documents.key_taken",
   "documents.not_found",
   "documents.version_conflict",
+  "documents.version_never_in_force",
   "documents.version_not_current",
   "documents.version_not_found",
   "documents.version_published",

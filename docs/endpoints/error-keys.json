@@ -3217,6 +3217,12 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "documents.version_never_in_force",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "documents.version_not_current",
       "unit": "kernel",
       "statuses": [409],
