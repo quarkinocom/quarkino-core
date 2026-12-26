@@ -61,3 +61,11 @@ the reason this endpoint needs no idempotency key of its own.
 | S6  | no cookie; a garbage token; `orders:manage`    | 401, 401, 403                                  | unauth + forbidden    |
 
 **Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `pii`, `ratelimit`.
+
+## The draft holds what it sells (#337)
+
+In the transaction that writes the order, every stock-holding line must be held by this draft, by its
+whole quantity. A hold let go since is taken again where the piece is free; where somebody else has it the
+answer is **409** `order_desk.piece_taken` with the piece's `reference`, and nothing is written. A draft
+past its `expiresAt` that the sweep has not reached is **409** `order_desk.draft_expired`. Tested in
+`test/integration/order-desk-piece-ownership.test.ts`.

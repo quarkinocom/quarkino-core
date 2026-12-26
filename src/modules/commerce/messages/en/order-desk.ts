@@ -75,6 +75,12 @@ export const enOrderDesk = {
   "order_desk.piece_unavailable":
     "{reference} is no longer available, so the draft was not changed.",
   "order_desk.piece_not_sellable": "{reference} cannot be sold.",
+  "order_desk.piece_taken":
+    "{reference} is held for somebody else or already sold, so nothing was changed.",
+  "order_desk.draft_expired":
+    "This draft's time is over, so it can no longer become an order. Start a new one.",
+  "order_desk.hold_belongs_to_order":
+    "{reference} is held by {orderNumber}, not by a basket. Take it off that order first.",
   // Handover — who received the goods, and when (M50 T50.7, #280).
   "order_desk.handover_not_placed":
     "An order that has not been placed cannot have been handed over.",

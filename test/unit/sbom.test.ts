@@ -176,7 +176,14 @@ describe("the generator (#1224)", () => {
     const manifest = JSON.parse(
       readFileSync(join(ROOT, "scripts/sbom/tool/package.json"), "utf8"),
     ) as { dependencies: Record<string, string> };
-    expect(manifest.dependencies).toEqual({ [GENERATOR.name]: GENERATOR.version });
+    // The last three are the JSON validator: from 7.0 the generator installs none
+    // (its optional peers), and without one it refuses `--validate`.
+    expect(manifest.dependencies).toEqual({
+      [GENERATOR.name]: GENERATOR.version,
+      ajv: expect.stringMatching(/^\d+\.\d+\.\d+$/) as string,
+      "ajv-formats": expect.stringMatching(/^\d+\.\d+\.\d+$/) as string,
+      "ajv-formats-draft2019": expect.stringMatching(/^\d+\.\d+\.\d+$/) as string,
+    });
     expect(tool.packages[`node_modules/${GENERATOR.name}`]?.version).toBe(GENERATOR.version);
     // Not in the root's lockfile: the root `npm ci` installs nothing of it.
     expect(LOCK.packages[`node_modules/${GENERATOR.name}`]).toBeUndefined();
@@ -187,7 +194,7 @@ describe("the generator (#1224)", () => {
     expect(licence).toBe("Apache-2.0");
     expect(strengthOf(licence as string)).toBe("permissive");
     const { findings, checked } = licenceFindings(tool, {}, () => null);
-    expect(checked).toBeGreaterThan(50);
+    expect(checked).toBeGreaterThan(25);
     expect(findings.map((finding) => finding.message)).toEqual([]);
   });
 

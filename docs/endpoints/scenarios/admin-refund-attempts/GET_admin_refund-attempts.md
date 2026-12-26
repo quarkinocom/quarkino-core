@@ -25,10 +25,11 @@ It spans orders on purpose. An operator working from a provider's statement has 
 unexplained refunds, not one order they already suspect — hanging this off `/admin/orders/{id}`
 would mean knowing the answer before asking the question.
 
-## The absent default is the design
+## The default is the time a call can still be answered (#254)
 
-`stalePendingMinutes` has no default, and when it is omitted `PENDING` is **excluded entirely**
-rather than included wholesale. A refund claimed seconds ago is a call still in flight, and putting
+With `stalePendingMinutes` omitted, a `PENDING` attempt is listed once it is **15 minutes** old and a
+younger one never is. It had no default and hid every `PENDING`; since a stuck one holds its order's
+refunds back, an operator has to see it. A refund claimed seconds ago is a call still in flight, and putting
 it in front of an operator invites them to settle something that is about to answer for itself —
 which then produces exactly the state this whole surface exists to clean up.
 
@@ -64,7 +65,7 @@ not where they belong.
 | #   | Given / When                                                     | Then                                                                                    | Class     |
 | --- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------- |
 | S1  | several `ERROR` attempts                                         | 200; all of them, oldest first — what has sat longest is what is at risk                | happy     |
-| S2  | 🔴 a freshly claimed `PENDING` attempt, no `stalePendingMinutes` | absent — the omitted parameter excludes PENDING rather than including it — AC 5         | list      |
+| S2  | 🔴 a freshly claimed `PENDING` attempt, no `stalePendingMinutes` | absent — the omitted parameter excludes what may still be answered — AC 5               | list      |
 | S3  | the same attempt, with a threshold it now exceeds                | present                                                                                 | list      |
 | S4  | an attempt the gateway did answer                                | never offered — it is not a decision anybody has to take                                | list      |
 | S5  | 🔴 an attempt with a gateway reference                           | the gateway's refund reference is served; `providerRef` and the idempotency key are not | pii       |

@@ -24,5 +24,7 @@ export const enPayment: Readonly<Record<string, string>> = {
   "payment.not_confirmable": "This payment can no longer be confirmed.",
   "payment.outgoing_not_confirmable":
     "This is money going out, not a receipt. It is settled by its refund, not confirmed here.",
+  "payment.gateway_not_confirmed":
+    "The payment provider has not confirmed this payment, so it cannot be confirmed here. Look it up at the provider.",
   "payment.not_rejectable": "This payment can no longer be rejected.",
 };

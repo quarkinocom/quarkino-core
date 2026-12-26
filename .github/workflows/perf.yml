@@ -55,7 +55,7 @@ jobs:
       S3_PUBLIC_BASE_URL: ""
       S3_UPLOAD_URL: ""
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: head
           fetch-depth: 0
@@ -80,7 +80,7 @@ jobs:
             echo "ROUNDS=$rounds"
           } >> "$GITHUB_ENV"
           git worktree add --detach ../base "$base_sha"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: head/.nvmrc
           cache: npm
@@ -131,7 +131,7 @@ jobs:
         if: always()
         run: |
           if [ -f perf-compare/summary.md ]; then cat perf-compare/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: perf-compare

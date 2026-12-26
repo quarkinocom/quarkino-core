@@ -117,14 +117,16 @@ export const mellatPaymentProvider = defineIranGateway({
   keepFromReturn: (query) =>
     pickReturnFields(query, "SaleOrderId", "RefId", "ResCode", "SaleReferenceId"),
 
-  async verify({ method, query, providerRef }): Promise<VerifyAnswer> {
+  unpaid(query) {
     const resCode = queryValue(query, "ResCode", "resCode");
-    const saleReferenceId = queryValue(query, "SaleReferenceId", "saleReferenceId");
-    if (resCode !== "0" || !/^\d+$/.test(saleReferenceId)) {
-      return resCode === "17" || resCode === "" || resCode === "0"
-        ? { kind: "cancelled", status: resCode || "not_paid" }
-        : { kind: "failed", reason: "declined", status: resCode };
+    if (resCode === "0" && /^\d+$/.test(queryValue(query, "SaleReferenceId", "saleReferenceId"))) {
+      return null;
     }
+    return resCode === "17" || resCode === "" || resCode === "0" ? "cancelled" : "failed";
+  },
+
+  async verify({ method, query, providerRef }): Promise<VerifyAnswer> {
+    const saleReferenceId = queryValue(query, "SaleReferenceId", "saleReferenceId");
     const { orderId } = splitRef(providerRef);
 
     const verified = await operation(

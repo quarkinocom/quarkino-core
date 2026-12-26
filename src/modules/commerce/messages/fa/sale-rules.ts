@@ -134,8 +134,9 @@ export const faSaleRules: Readonly<Record<string, string>> = {
   "sale_rules.campaigns.stackable_default": "ترکیب‌شدن فروش‌ها به‌صورت پیش‌فرض",
   "sale_rules.campaigns.stackable_default_hint":
     "خاموش امن‌تر است: دو فروش هم‌پوشان وگرنه روی هم ضرب می‌شوند.",
-  "sale_rules.campaigns.max_discount": "بیشترین تخفیف یک فروش",
-  "sale_rules.campaigns.max_discount_hint": "محافظی در برابر درصدی که اشتباه تایپ شده باشد.",
+  "sale_rules.campaigns.max_discount": "بیشترین تخفیف فروش‌های یک محصول",
+  "sale_rules.campaigns.max_discount_hint":
+    "درصدی بالاتر از این ذخیره نمی‌شود، و فروش‌هایی که با هم جمع می‌شوند روی هم بیشتر از این کم نمی‌کنند. یک فروش تنها با قیمت ثابت می‌تواند پایین‌تر برود.",
   // کدهای تخفیف (T29.12)
   "sale_rules.coupons.title": "کدهای تخفیف",
   "sale_rules.coupons.description":

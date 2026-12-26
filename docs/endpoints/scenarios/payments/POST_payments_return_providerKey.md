@@ -28,18 +28,18 @@ It carries `config.crossSiteForm`: the cross-site write guard in `cors.plugin.ts
 that names a foreign origin and carries a cookie. A bank's page is a foreign origin by design, and
 this route reads no cookie, so it has nothing to lend.
 
-| #   | Given / When                                                 | Then                                                                    | Class       |
-| --- | ------------------------------------------------------------ | ----------------------------------------------------------------------- | ----------- |
-| S1  | the bank posts a paid receipt and verify confirms our amount | `CONFIRMED`; the wallet or record credited once; 303 with `status=paid` | happy       |
-| S2  | 🔴 the same form posted twice                                | settles once; the second asks the gateway nothing                       | idempotency |
-| S3  | the payer cancelled (no receipt)                             | `CANCELLED`; no verify call; `status=cancelled`                         | happy       |
-| S4  | verify refused                                               | `FAILED`; `status=failed`                                               | happy       |
-| S5  | 🔴 verify times out                                          | 502; the attempt stays `PENDING`; the next return settles it            | validation  |
-| S6  | 🔴 verify reports another amount                             | never confirmed; reversed where the gateway can; `status=failed`        | conflict    |
-| S7  | 🔒 a receipt that already paid another attempt               | settles nothing; never reversed                                         | conflict    |
-| S8  | 🔒 a token nobody holds, or one another provider started     | no gateway call; `status=cancelled`, naming no payment                  | notfound    |
-| S9  | posted from the bank's origin with a cookie attached         | read as any return; the cross-site write guard does not refuse it       | happy       |
-| S10 | an unknown provider; one that does not finish on a return    | the same 404                                                            | notfound    |
+| #   | Given / When                                                 | Then                                                                                                                                              | Class       |
+| --- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| S1  | the bank posts a paid receipt and verify confirms our amount | `CONFIRMED`; the wallet or record credited once; 303 with `status=paid`                                                                           | happy       |
+| S2  | 🔴 the same form posted twice                                | settles once; the second asks the gateway nothing                                                                                                 | idempotency |
+| S3  | the return says the payer cancelled (no receipt)             | nothing is closed by the form alone: asked by our reference where the gateway can be, else the attempt stays `PENDING` (#338); `status=cancelled` | happy       |
+| S4  | verify refused                                               | `FAILED`; `status=failed`                                                                                                                         | happy       |
+| S5  | 🔴 verify times out                                          | 303 `status=pending` (#338); the attempt stays `PENDING`; the next return or the re-check settles it                                              | validation  |
+| S6  | 🔴 verify reports another amount                             | never confirmed; reversed where the gateway can; flag `payments.amount_mismatch`, ops told (#338); `status=failed`                                | conflict    |
+| S7  | 🔒 a receipt that already paid another attempt               | settles nothing; never reversed                                                                                                                   | conflict    |
+| S8  | 🔒 a token nobody holds, or one another provider started     | no gateway call; `status=cancelled`, naming no payment                                                                                            | notfound    |
+| S9  | posted from the bank's origin with a cookie attached         | read as any return; the cross-site write guard does not refuse it                                                                                 | happy       |
+| S10 | an unknown provider; one that does not finish on a return    | the same 404                                                                                                                                      | notfound    |
 
 **Not applicable:** `unauth`, `forbidden`, `ownership` (the gateway's verification is the
 credential), `list`, `locale`.

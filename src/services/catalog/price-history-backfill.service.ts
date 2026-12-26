@@ -6,6 +6,7 @@ import {
 import {
   eachPublicPrice,
   effectivePriceMinor,
+  maxDiscountByType,
   priceDayKey,
   PRICE_PASS_BATCH_SIZE,
   type PriceSubject,
@@ -112,6 +113,7 @@ export async function backfillOpeningBars(
     dryRun,
   };
 
+  const maxDiscount = maxDiscountByType();
   for await (const row of eachPublicPrice(at, options.batchSize ?? PRICE_PASS_BATCH_SIZE)) {
     result.scanned += 1;
     const currency = currencyByCode.get(row.currencyCode);
@@ -127,7 +129,14 @@ export async function backfillOpeningBars(
       typeKey: row.typeKey,
       termIds: row.termIds,
     };
-    const effectiveMinor = effectivePriceMinor(row.amountMinor, campaigns, subject, currency, at);
+    const effectiveMinor = effectivePriceMinor(
+      row.amountMinor,
+      campaigns,
+      subject,
+      currency,
+      at,
+      await maxDiscount(row.typeKey),
+    );
 
     if (dryRun) {
       // A dry run cannot know whether the insert would conflict without asking,

@@ -11,7 +11,12 @@ import { resolveSaleRules, saleTypeKeys } from "./sale-rules/resolve.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { isUniqueViolation } from "../../database/unique-violation.js";
 import { isRecordNotFound } from "../../database/record-not-found.js";
-import { campaignActiveAt, campaignPercent, type ResolvedCampaign } from "../catalog/campaign.js";
+import {
+  campaignActiveAt,
+  campaignPercent,
+  maxCampaignDiscount,
+  type ResolvedCampaign,
+} from "../catalog/campaign.js";
 import type { CampaignDiscountKind, CampaignScope } from "../../generated/prisma/enums.js";
 import { pageMeta } from "../../utils/pagination.js";
 import { patchedValue } from "../../utils/patch.js";
@@ -177,12 +182,7 @@ async function rulesInReach(scope: CampaignScope, targets: string[]) {
 
 /** The lowest ceiling among the types it reaches, as basis points. */
 async function maxDiscountBasisPoints(scope: CampaignScope, targets: string[]): Promise<number> {
-  const percents = (await rulesInReach(scope, targets)).map((values) =>
-    typeof values.campaigns_max_discount_percent === "number"
-      ? values.campaigns_max_discount_percent
-      : 90,
-  );
-  return Math.round(Math.min(...percents) * 100);
+  return Math.min(...(await rulesInReach(scope, targets)).map(maxCampaignDiscount));
 }
 
 /** Whether a campaign that does not say stacks: only when every type it reaches says so. */

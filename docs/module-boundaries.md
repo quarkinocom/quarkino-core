@@ -7,7 +7,7 @@ reads of another module's tables without an import (#1310). `npm run deps:check`
 any of it grows, and when this page or the ratchet holds more than the tree does.
 Ownership is D70.1's table plus what each manifest imports (`scripts/deps/owners.ts`).
 
-## Runtime cycles (9, 35 files)
+## Runtime cycles (8, 31 files)
 
 Cycles of value imports only: one closed by an `import type` is erased by the compiler.
 
@@ -15,11 +15,10 @@ Cycles of value imports only: one closed by an `import type` is erased by the co
 2. 6 files: `src/services/fields/capabilities/repeatable.ts`, `src/services/fields/registry.ts`, `src/services/fields/types/index.ts`, `src/services/fields/types/media.types.ts`, `src/services/fields/types/structured.types.ts`, `src/services/fields/validate.ts`
 3. 4 files: `src/models/content/content-entry.schemas.ts`, `src/services/content/entry-admin.service.ts`, `src/services/content/entry-duplicate.service.ts`, `src/services/content/entry-version.service.ts`
 4. 4 files: `src/repositories/user/user.repository.ts`, `src/services/account/notification-preferences.service.ts`, `src/services/account/preferences.service.ts`, `src/services/notifications/notify.ts`
-5. 4 files: `src/services/payments/payment-method.service.ts`, `src/services/payments/providers/index.ts`, `src/services/payments/providers/registry.ts`, `src/services/payments/providers/zarinpal.provider.ts`
-6. 2 files: `src/database/prisma.ts`, `src/services/security/support-visit-recording.ts`
-7. 2 files: `src/services/export/export.service.ts`, `src/services/export/presets.ts`
-8. 2 files: `src/services/membership/grant.service.ts`, `src/services/membership/subscription.service.ts`
-9. 2 files: `src/services/remarks/mentions.ts`, `src/services/remarks/remark.service.ts`
+5. 2 files: `src/database/prisma.ts`, `src/services/security/support-visit-recording.ts`
+6. 2 files: `src/services/export/export.service.ts`, `src/services/export/presets.ts`
+7. 2 files: `src/services/membership/grant.service.ts`, `src/services/membership/subscription.service.ts`
+8. 2 files: `src/services/remarks/mentions.ts`, `src/services/remarks/remark.service.ts`
 
 ## The kernel importing a module
 
@@ -27,7 +26,7 @@ None, and none is allowed (M76 T76.8). The rule is hard: `deps:check` fails on t
 import, and the ratchet has no list to write one into. The kernel reaches a module's behaviour
 through a slot the module fills ([`docs/extension-points.md`](extension-points.md)).
 
-## A module importing another's internals (80)
+## A module importing another's internals (76)
 
 ### `controllers/content` (2)
 
@@ -102,12 +101,10 @@ through a slot the module fills ([`docs/extension-points.md`](extension-points.m
 - `src/services/commerce/sale-rules/resolve.ts` → `src/models/content/content-relations.config.ts`
 - `src/services/commerce/sale-rules/resolve.ts` → `src/repositories/content/content-type.repository.ts`
 
-### `services/content` (20)
+### `services/content` (18)
 
 - `src/services/content/album-download.service.ts` → `src/services/membership/content-gate.ts`
 - `src/services/content/album-download.service.ts` → `src/services/membership/entitlement.service.ts`
-- `src/services/content/collection-read.service.ts` → `src/services/membership/content-gate.ts`
-- `src/services/content/collection-read.service.ts` → `src/services/membership/entitlement.service.ts`
 - `src/services/content/content-page.service.ts` → `src/repositories/ugc/ugc-post.repository.ts`
 - `src/services/content/content-page.service.ts` → `src/services/ugc/display-gate.ts`
 - `src/services/content/content-page.service.ts` → `src/services/ugc/ugc-config.service.ts`
@@ -144,11 +141,6 @@ through a slot the module fills ([`docs/extension-points.md`](extension-points.m
 - `src/services/order/order-downloads.service.ts` → `src/repositories/content/download-grant.repository.ts`
 - `src/services/order/order-downloads.service.ts` → `src/repositories/content/entry.repository.ts`
 - `src/services/order/order-downloads.service.ts` → `src/services/content/entry-mappers.ts`
-
-### `services/search` (2)
-
-- `src/services/search/search.service.ts` → `src/services/membership/content-gate.ts`
-- `src/services/search/search.service.ts` → `src/services/membership/entitlement.service.ts`
 
 ### `services/seo` (3)
 

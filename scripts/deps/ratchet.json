@@ -31,12 +31,6 @@
       "src/services/account/preferences.service.ts",
       "src/services/notifications/notify.ts"
     ],
-    [
-      "src/services/payments/payment-method.service.ts",
-      "src/services/payments/providers/index.ts",
-      "src/services/payments/providers/registry.ts",
-      "src/services/payments/providers/zarinpal.provider.ts"
-    ],
     ["src/database/prisma.ts", "src/services/security/support-visit-recording.ts"],
     ["src/services/export/export.service.ts", "src/services/export/presets.ts"],
     ["src/services/membership/grant.service.ts", "src/services/membership/subscription.service.ts"],
@@ -79,8 +73,6 @@
     "src/services/commerce/sale-rules/resolve.ts -> src/repositories/content/content-type.repository.ts",
     "src/services/content/album-download.service.ts -> src/services/membership/content-gate.ts",
     "src/services/content/album-download.service.ts -> src/services/membership/entitlement.service.ts",
-    "src/services/content/collection-read.service.ts -> src/services/membership/content-gate.ts",
-    "src/services/content/collection-read.service.ts -> src/services/membership/entitlement.service.ts",
     "src/services/content/content-page.service.ts -> src/repositories/ugc/ugc-post.repository.ts",
     "src/services/content/content-page.service.ts -> src/services/ugc/display-gate.ts",
     "src/services/content/content-page.service.ts -> src/services/ugc/ugc-config.service.ts",
@@ -105,8 +97,6 @@
     "src/services/order/order-downloads.service.ts -> src/repositories/content/download-grant.repository.ts",
     "src/services/order/order-downloads.service.ts -> src/repositories/content/entry.repository.ts",
     "src/services/order/order-downloads.service.ts -> src/services/content/entry-mappers.ts",
-    "src/services/search/search.service.ts -> src/services/membership/content-gate.ts",
-    "src/services/search/search.service.ts -> src/services/membership/entitlement.service.ts",
     "src/services/seo/canonical.service.ts -> src/services/membership/content-gate.ts",
     "src/services/seo/canonical.service.ts -> src/services/membership/entitlement.service.ts",
     "src/services/seo/sitemap/contributors.ts -> src/services/membership/content-gate.ts",

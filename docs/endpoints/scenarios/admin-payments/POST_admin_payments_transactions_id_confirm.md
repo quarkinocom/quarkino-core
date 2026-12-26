@@ -134,3 +134,10 @@ Both are held in `test/integration/payments-offline.test.ts`.
 A payment of another organisation, or of none (a wallet's top-up) for an operator of one organisation, is 404
 `payment.transaction_not_found`, as an id that never was is, and nothing is written. Tests:
 `test/endpoint/admin/payment-review.test.ts` and `test/endpoint/_meta/other-organisation-walk.test.ts`.
+
+## An online payment is the gateway's to confirm (#338)
+
+An open attempt of a gateway, with no receipt to judge, is 409 `payment.gateway_not_confirmed`: the
+record would be paid with no money. The desk still confirms a receipt method's attempt, and one the
+gateway spoke of and nothing settled (`payments.amount_mismatch`, `payments.apply_refused`). Held in
+`test/endpoint/payments/gateways/before-live.test.ts`.

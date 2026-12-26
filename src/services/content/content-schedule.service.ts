@@ -1,6 +1,5 @@
 import { sweepStaleTranslationJobs } from "./translate-job.service.js";
 import {
-  earlyAccessOpenedBetween,
   findDuePublish,
   findDueUnpublish,
   publishEntry,
@@ -11,6 +10,7 @@ import { resolveMessage } from "../../i18n/message-catalog.js";
 import { findContentTypeById } from "../../repositories/content/content-type.repository.js";
 import { assertReferencesPublishable } from "./reference.service.js";
 import { snapshotEntry } from "./entry-version.service.js";
+import { earlyAccessOpenedBetween } from "./content-read.service.js";
 import { bustContentPagesForEntry } from "./content-page.service.js";
 import { alertIfMissingDefaultLocale } from "./content-i18n-alert.service.js";
 import { createHash } from "node:crypto";

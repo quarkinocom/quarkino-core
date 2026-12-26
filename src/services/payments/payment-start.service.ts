@@ -228,7 +228,11 @@ export async function startPayment(input: StartPaymentInput): Promise<PaymentSes
   const withRef =
     transaction.providerRef === started.providerRef
       ? transaction
-      : await attachProviderRef(transaction.id, started.providerRef);
+      : await attachProviderRef(
+          transaction.id,
+          started.providerRef,
+          transaction.methodKey ? undefined : started.methodKey,
+        );
   await kind.onStarted?.(input.payable.id, {
     transactionId: withRef.id,
     providerKey: provider.key,

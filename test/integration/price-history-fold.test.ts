@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { composeFirstParty } from "../helpers/composition.js";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import { foldPriceObservation } from "../../src/repositories/catalog/price-history.repository.js";
 import {
@@ -15,6 +16,7 @@ import {
  * because this database has thirteen triggers and five of them fire on DELETE.
  */
 
+beforeAll(composeFirstParty);
 beforeEach(resetDatabase);
 
 const DAY = "2026-09-03";

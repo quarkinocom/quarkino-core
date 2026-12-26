@@ -795,6 +795,48 @@ describe("assisted-sale payment (M39 T39.5)", () => {
     expect(await transactionsOf(order.id), "the money is recorded once").toBe(1);
   });
 
+  it("🔴 the same payment again with no key finishes the order, and records nothing (#255)", async () => {
+    const order = await makeOrder();
+    const body = { amountCents: 120000, method: "cash" };
+    settlement.failNext = true;
+    expect((await record(order.id, body)).statusCode).toBe(500);
+    const [first] = await prisma.paymentTransaction.findMany({ where: { relatedId: order.id } });
+
+    // Money the order never received is not what was recorded: refused as before.
+    for (const other of [
+      { amountCents: 50000, method: "cash" },
+      { amountCents: 120000, method: "card_machine" },
+    ]) {
+      const res = await record(order.id, other);
+      expect([res.statusCode, res.json().error.key]).toEqual([409, "checkout.order_not_payable"]);
+    }
+
+    const retry = await record(order.id, body);
+    expect([retry.statusCode, retry.json()]).toEqual([
+      201,
+      { transactionId: first!.id, paidCents: 120000, status: "PAID" },
+    ]);
+    const settled = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect([settled.paymentStatus, settled.stateKey]).toEqual(["PAID", "paid"]);
+    expect(await transactionsOf(order.id), "the money is recorded once").toBe(1);
+
+    // A paid order takes no more, however the request is worded.
+    expect((await record(order.id, body)).statusCode).toBe(409);
+  });
+
+  it("🔴 a first request that died before the order counted its money is not paid twice (#255)", async () => {
+    const order = await makeOrder();
+    const body = { amountCents: 120000, method: "cash" };
+    settlement.failNext = true;
+    await record(order.id, body);
+    await prisma.order.update({ where: { id: order.id }, data: { paidCents: 0 } });
+
+    expect((await record(order.id, body)).statusCode).toBe(201);
+    const settled = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect([settled.paymentStatus, settled.paidCents]).toEqual(["PAID", 120000]);
+    expect(await transactionsOf(order.id)).toBe(1);
+  });
+
   it("🔴 a draft and an order that has ended take no recorded money (F-108)", async () => {
     for (const [stateKey, key] of [
       ["draft", "order_payment.order_draft"],

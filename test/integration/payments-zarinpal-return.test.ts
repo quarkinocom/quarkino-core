@@ -227,6 +227,18 @@ describe("returning from a redirect gateway (T62.4)", () => {
     ).toBe(1);
   });
 
+  it("#338: a gateway that does not answer is a 502 here, and settles nothing", async () => {
+    const { txn } = await orderAwaitingReturn("S_silent", "silent@x.com");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("timed out")));
+    const res = await ret("Authority=S_silent&Status=OK");
+    expect([res.statusCode, res.json().error.key]).toEqual([
+      502,
+      "payment_gateway.gateway_unavailable",
+    ]);
+    const row = await prisma.paymentTransaction.findUniqueOrThrow({ where: { id: txn.id } });
+    expect(row.status).toBe("PENDING");
+  });
+
   it("🔒 an authority nobody holds is indistinguishable from a cancelled payment", async () => {
     await orderAwaitingReturn("S_real", "real@x.com");
     gatewaySays(refused(-51));

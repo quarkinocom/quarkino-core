@@ -103,6 +103,10 @@ S4–S9 live in `test/integration/order-payments.test.ts`, beside the M39 scenar
   the move to paid, so a move that failed left the money recorded and the order unpaid, and the
   retry returned at the key without driving anything. The replay now drives the move (asking the
   operator's capability first) when the recorded money covers the order and it is not yet paid.
+- **With no key as well (#255).** When nothing is owed any more and the order is still payable, a
+  request naming the amount and the method of a payment recorded on it finishes the order and answers
+  that payment's `transactionId`; it was 409 `checkout.order_not_payable`, a dead end. Another amount
+  or method still is.
 - **What the order is decides (F-108).** A draft has no move to paid and holds no stock; an order
   in a terminal state (delivered, cancelled, refunded) has no paid state to go to. Both took money
   that then had nowhere to go. They are refused before anything is written.

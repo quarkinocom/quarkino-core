@@ -30,6 +30,7 @@ import {
   type LineUnit,
 } from "../../repositories/catalog/product-unit.repository.js";
 import {
+  ensureOrderHolds,
   releaseOrderReservationForProduct,
   reserveManyForOrder,
   transferHoldToOrder,
@@ -1489,6 +1490,11 @@ export async function finaliseDraftOrder(
   assertDraftVersion(order, expectedVersion);
 
   // --- guards, in the order an operator would meet them -------------------
+  // Its time is over and the sweep has not come yet (#337): the same answer as
+  // five minutes later, when the draft is gone.
+  if (order.expiresAt && order.expiresAt.getTime() <= Date.now()) {
+    refuseFinalisation("order_desk.draft_expired");
+  }
   if (order.lines.length === 0) {
     refuseFinalisation("order_desk.lines_required");
   }
@@ -1558,6 +1564,32 @@ export async function finaliseDraftOrder(
     // The version is claimed here too: a colleague's change that lands after the
     // read above, or a second click, loses or wins whole.
     await claimDraftVersion(tx, order);
+    // 🔒 The draft still holds what it sells (#337). A hold let go since is
+    // taken again where the piece is free; where somebody else has it, their
+    // customer gets it and this one is not asked to pay for it.
+    const stock = order.lines.filter(
+      (line) => line.productEntryId !== null && requireLineKind(line.kind).holdsStock,
+    );
+    const taken = await ensureOrderHolds(
+      stock.map((line) => ({
+        productEntryId: line.productEntryId!,
+        productUnitId: line.productUnitId,
+        quantity: line.quantity,
+      })),
+      orderId,
+      order.expiresAt ?? new Date(Date.now() + 60 * 60 * 1000),
+      tx,
+    );
+    if (taken) {
+      const line = stock.find(
+        (candidate) =>
+          candidate.productEntryId === taken.productEntryId &&
+          candidate.productUnitId === taken.productUnitId,
+      );
+      refuseFinalisation("order_desk.piece_taken", {
+        reference: line?.reference ?? line?.title ?? taken.productEntryId,
+      });
+    }
     await tx.order.update({
       where: { id: orderId },
       data: {
@@ -2450,10 +2482,29 @@ export async function convertHoldToDraft(
     });
   }
 
+  // 🔒 A hold another draft or an unpaid order keeps is not this one's to take
+  // (#337): its customer would go on paying for a piece they no longer had.
+  const refuseIfOrders = async (tx: Prisma.TransactionClient) => {
+    const now = await tx.reservation.findUnique({
+      where: { id: holdId },
+      select: { status: true, order: { select: { orderNumber: true } } },
+    });
+    if (now?.status !== "ACTIVE" || !now.order) return;
+    throw new ConflictError({
+      messageKey: "order_desk.hold_belongs_to_order",
+      params: {
+        reference: resolved.reference ?? resolved.title,
+        orderNumber: now.order.orderNumber,
+      },
+    });
+  };
+  await refuseIfOrders(prisma);
+
   return changeDraft(order, withNewLine(order, catalogueLineOf(resolved)), async (tx) => {
     const moved = await transferHoldToOrder(holdId, orderId, tx);
     if (!moved) {
-      // Somebody released or converted it between the read above and here.
+      // Somebody converted or released it between the read above and here.
+      await refuseIfOrders(tx);
       throw new ConflictError({ messageKey: "order_desk.hold_not_active" });
     }
     const { id } = await tx.orderLine.create({

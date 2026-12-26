@@ -17,7 +17,6 @@ import { applyValueFilters, hasValueFilters } from "../../services/value-filters
 import { mirrorEntryPathChange } from "../../services/seo/entry-redirect.service.js";
 import { bustRedirects } from "../../lib/cache/redirect-cache.js";
 import { mintShortLinkForEntry } from "../../services/seo/short-link.service.js";
-import { windowOpenedBetweenSql } from "../../services/membership/content-gate.js";
 import { requestSitemapRegeneration } from "../../services/seo/sitemap/shards.js";
 import {
   ENTRY_AFTER_SAVE,
@@ -251,12 +250,12 @@ export function findReadableSisters(
   `);
 }
 
-/** Whether a published entry's early-access window opened after `since` and by `now` (#336). */
-export async function earlyAccessOpenedBetween(since: Date, now: Date): Promise<boolean> {
+/** Whether any published entry matches `predicate`, over `e`: a yes or a no, and never a row. */
+export async function publishedEntryExists(predicate: Prisma.Sql): Promise<boolean> {
   const rows = await prisma.$queryRaw<unknown[]>(Prisma.sql`
     SELECT 1 FROM entries e
     WHERE e.status = 'PUBLISHED' AND e.deleted_at IS NULL
-      AND ${windowOpenedBetweenSql("e", since, now)}
+      AND ${predicate}
     LIMIT 1
   `);
   return rows.length > 0;

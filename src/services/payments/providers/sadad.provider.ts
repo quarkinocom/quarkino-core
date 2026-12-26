@@ -132,12 +132,10 @@ export const sadadPaymentProvider = defineIranGateway({
     return orderId && token ? `${orderId}:${token}` : null;
   },
 
-  async verify(context): Promise<VerifyAnswer> {
-    const returned = codeOf(queryValue(context.query, "ResCode", "rescode", "resCode"));
-    if (returned !== 0) return { kind: "cancelled", status: String(returned ?? "not_paid") };
-    return ask(context);
-  },
+  unpaid: (query) =>
+    codeOf(queryValue(query, "ResCode", "rescode", "resCode")) === 0 ? null : "cancelled",
 
+  verify: ask,
   // The same question by our reference alone, for the re-check (#174).
   lookup: ask,
 });

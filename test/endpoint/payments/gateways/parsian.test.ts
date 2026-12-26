@@ -111,13 +111,24 @@ describe("POST /payments/return/{providerKey} — Parsian (PEC), start to return
     expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
-  it("a payer who cancels (-138) is not confirmed", async () => {
+  it("🔴 #338: a return that says 'not paid' closes the attempt only by the gateway's word", async () => {
     const { deposit } = await started();
-    const calls = gw.gatewaySays(confirmed(0));
-
+    // Nobody could be asked: the payer is told what their return says, and nothing is written.
+    gw.gatewaySays({ timeout: true });
     expect(gw.resultOf(await back({ status: "-138" }))).toBe("cancelled");
-    expect(calls).toEqual([]);
+    expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
+
+    const calls = gw.gatewaySays(confirmed(-1, "0"));
+    expect(gw.resultOf(await back({ status: "-138" }))).toBe("cancelled");
+    expect(calls.length).toBeGreaterThan(0);
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("CANCELLED");
+  });
+
+  it("🔴 #338: a paid payment is credited whatever a return says of it", async () => {
+    const { deposit } = await started();
+    gw.gatewaySays(confirmed(0));
+    expect(gw.resultOf(await back({ status: "-138" }))).toBe("paid");
+    expect(await gw.balanceOf(deposit.walletId)).toBe(250_000);
   });
 
   it("a confirm refused fails the attempt", async () => {
@@ -132,7 +143,7 @@ describe("POST /payments/return/{providerKey} — Parsian (PEC), start to return
     const { deposit } = await started();
     gw.gatewaySays({ timeout: true });
 
-    expect((await back()).statusCode).toBe(502);
+    expect(gw.resultOf(await back())).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
@@ -140,14 +151,14 @@ describe("POST /payments/return/{providerKey} — Parsian (PEC), start to return
     const { deposit } = await started();
     gw.gatewaySays(confirmed(0, "0"));
 
-    expect((await back()).statusCode).toBe(502);
+    expect(gw.resultOf(await back())).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 
   it("🔴 'already confirmed' (-1533) after a timed-out confirm is success", async () => {
     const { deposit } = await started();
     gw.gatewaySays({ timeout: true });
-    expect((await back()).statusCode).toBe(502);
+    expect(gw.resultOf(await back())).toBe("pending");
     gw.gatewaySays(confirmed(-1533, "0"));
 
     expect(gw.resultOf(await back())).toBe("paid");

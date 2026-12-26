@@ -141,7 +141,7 @@ describe("POST /payments/return/{providerKey} — Asan Pardakht (AP), start to r
   it("🔴 a verify that times out leaves the attempt pending; the next one passes 'verified before'", async () => {
     const { deposit } = await started();
     gw.gatewaySays(result(250_000), { timeout: true });
-    expect((await back(deposit.transactionId)).statusCode).toBe(502);
+    expect(gw.resultOf(await back(deposit.transactionId))).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
 
     gw.gatewaySays(result(250_000), status(475), status(474));
@@ -153,7 +153,7 @@ describe("POST /payments/return/{providerKey} — Asan Pardakht (AP), start to r
     const { deposit } = await started();
     gw.gatewaySays(status(500));
 
-    expect((await back(deposit.transactionId)).statusCode).toBe(502);
+    expect(gw.resultOf(await back(deposit.transactionId))).toBe("pending");
     expect(await gw.attemptStatus(deposit.transactionId)).toBe("PENDING");
   });
 

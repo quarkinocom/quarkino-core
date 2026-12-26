@@ -7,7 +7,7 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1674 keys.
+1678 keys.
 
 ## kernel (757)
 
@@ -784,7 +784,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |
 
-## commerce (351)
+## commerce (354)
 
 | Key                                         | Status        | Code                                                     |
 | ------------------------------------------- | ------------- | -------------------------------------------------------- |
@@ -1020,6 +1020,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_desk.coupon_lost`                    | 409           | `CONFLICT`                                               |
 | `order_desk.customer_exists`                | 409           | `CONFLICT`                                               |
 | `order_desk.customer_not_found`             | 404           | `NOT_FOUND`                                              |
+| `order_desk.draft_expired`                  | 409           | `CONFLICT`                                               |
 | `order_desk.draft_not_found`                | 404           | `NOT_FOUND`                                              |
 | `order_desk.edit_address_frozen`            | 409           | `CONFLICT`                                               |
 | `order_desk.edit_draft`                     | 409           | `CONFLICT`                                               |
@@ -1041,6 +1042,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_desk.handover_not_placed`            | 409           | `CONFLICT`                                               |
 | `order_desk.handover_recipient_required`    | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.hold_already_expired`           | 409           | `CONFLICT`                                               |
+| `order_desk.hold_belongs_to_order`          | 409           | `CONFLICT`                                               |
 | `order_desk.hold_ends_with_order`           | 409           | `CONFLICT`                                               |
 | `order_desk.hold_extension_invalid`         | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.hold_extension_over_bound`      | 422           | `VALIDATION_FAILED`                                      |
@@ -1055,6 +1057,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `order_desk.payment_exceeds_owed`           | 422           | `VALIDATION_FAILED`                                      |
 | `order_desk.piece_already_on_draft`         | 409           | `CONFLICT`                                               |
 | `order_desk.piece_not_sellable`             | 404, 422      | `NOT_FOUND`, `VALIDATION_FAILED`                         |
+| `order_desk.piece_taken`                    | 409           | `CONFLICT`                                               |
 | `order_desk.piece_unavailable`              | 409           | `CONFLICT`                                               |
 | `order_desk.pricing_not_permitted`          | 403           | `FORBIDDEN`                                              |
 | `order_desk.query_too_short`                | 422           | `VALIDATION_FAILED`                                      |
@@ -1636,10 +1639,11 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `helpdesk.widget_not_found`            | 404    | `NOT_FOUND`           |
 | `helpdesk.widget_revoked`              | 409    | `CONFLICT`            |
 
-## payments (31)
+## payments (32)
 
 | Key                                      | Status        | Code                                                    |
 | ---------------------------------------- | ------------- | ------------------------------------------------------- |
+| `payment.gateway_not_confirmed`          | 409           | `CONFLICT`                                              |
 | `payment.method_key_exists`              | 409           | `CONFLICT`                                              |
 | `payment.method_not_found`               | 404           | `NOT_FOUND`                                             |
 | `payment.method_not_offline`             | 422           | `VALIDATION_FAILED`                                     |

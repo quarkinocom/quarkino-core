@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { composeFirstParty } from "../helpers/composition.js";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import { backfillOpeningBars } from "../../src/services/catalog/price-history-backfill.service.js";
 import { foldPriceObservation } from "../../src/repositories/catalog/price-history.repository.js";
@@ -14,6 +15,7 @@ import { foldPriceObservation } from "../../src/repositories/catalog/price-histo
  * tell "the backfill wrote nothing" from "something else wrote one".
  */
 
+beforeAll(composeFirstParty);
 beforeEach(resetDatabase);
 
 const AT = new Date("2026-09-03T09:00:00.000Z");

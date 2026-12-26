@@ -12,6 +12,7 @@ import {
   findPublishedGroupIdBySlug,
   findPublishedGroupIdByUrlEncode,
   findReadableSisters,
+  publishedEntryExists,
   listEntries,
   type EntryWithComposition,
   type PublicEntrySummary,
@@ -63,6 +64,7 @@ import {
   requiredEntitlement,
   teaserSafeKeys,
   toTeaser,
+  windowOpenedBetweenSql,
 } from "../membership/content-gate.js";
 import { ERROR_CODES } from "../../i18n/error-codes.js";
 import {
@@ -1375,3 +1377,8 @@ export const PREVIEW_GATE: EntryReaderGate = {
   allows: () => true,
   fingerprint: [],
 };
+
+/** Whether a published entry's early-access window opened after `since` and by `now` (#336). */
+export function earlyAccessOpenedBetween(since: Date, now: Date): Promise<boolean> {
+  return publishedEntryExists(windowOpenedBetweenSql("e", since, now));
+}

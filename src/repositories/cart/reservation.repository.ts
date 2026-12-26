@@ -872,6 +872,47 @@ export async function reserveManyForOrder(
 }
 
 /**
+ * Makes sure an order holds every piece named, in the caller's transaction
+ * (#337): what it already holds is kept, what it lost is taken again where it
+ * is free. Returns the first piece somebody else has, or `null` when the order
+ * holds them all; on a refusal the caller rolls back.
+ *
+ * The holds are read under a lock, so a release that comes at the same moment
+ * is either seen here (and the piece taken again, or refused) or waits.
+ */
+export async function ensureOrderHolds(
+  refs: readonly PieceRef[],
+  orderId: string,
+  expiresAt: Date,
+  tx: Prisma.TransactionClient,
+): Promise<Piece | null> {
+  const needs = new Map<string, { piece: Piece; exclusive: boolean; quantity: number }>();
+  for (const piece of refs.map(pieceOf)) {
+    const unit = await unitOf(tx, piece);
+    const known = needs.get(unit.id);
+    if (known) known.quantity += countOf(piece);
+    else needs.set(unit.id, { piece, exclusive: unit.exclusive, quantity: countOf(piece) });
+  }
+  for (const [unitId, need] of [...needs].sort(([a], [b]) => a.localeCompare(b))) {
+    // Every path that ends a counted unit's hold takes the unit's lock first.
+    if (!need.exclusive) await lockCountedUnit(tx, unitId);
+    const held = await tx.$queryRaw<{ quantity: number }[]>`
+      SELECT "quantity" FROM "reservations"
+       WHERE "order_id" = ${orderId} AND "product_unit_id" = ${unitId} AND "status" = 'ACTIVE'
+       ORDER BY "id" FOR UPDATE`;
+    const missing = need.exclusive
+      ? held.length > 0
+        ? 0
+        : 1
+      : need.quantity - held.reduce((sum, hold) => sum + hold.quantity, 0);
+    if (missing <= 0) continue;
+    const lost = { ...need.piece, productUnitId: unitId, quantity: missing };
+    if ((await reserveManyForOrder([lost], orderId, expiresAt, tx)) !== null) return need.piece;
+  }
+  return null;
+}
+
+/**
  * Releases every hold a draft order is keeping, and puts its pieces back on the
  * shelf. Idempotent — a second call finds nothing ACTIVE — which is what lets
  * the expiry job run twice and change nothing further (AC4).
@@ -972,7 +1013,16 @@ export async function transferHoldToOrder(
       // ACTIVE across the transfer, so the second would win it away from the
       // first order. With it, the second finds `cartId` already null and gets
       // nothing, which is what makes the storefront checkout a claim.
-      where: { id: holdId, status: "ACTIVE", ...(fromCartId ? { cartId: fromCartId } : {}) },
+      //
+      // 🔒 And never a hold an ORDER keeps (#337): it stays ACTIVE under its
+      // draft or its unpaid order, so without this one draft took another's
+      // piece, and two drafts converting one hold both won.
+      where: {
+        id: holdId,
+        status: "ACTIVE",
+        orderId: null,
+        ...(fromCartId ? { cartId: fromCartId } : {}),
+      },
       data: { orderId, cartId: null },
     });
     return count === 1;

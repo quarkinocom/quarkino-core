@@ -12417,7 +12417,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
-        "description": "A PERCENT campaign's `value` is in basis points (1500 = 15%) and is refused above the shop's `campaigns_max_discount_percent` rule. FIXED and PRICE_OVERRIDE are minor units and must name a currency. A targeted scope needs at least one target.",
+        "description": "A PERCENT campaign's `value` is in basis points (1500 = 15%) and is refused above the shop's `campaigns_max_discount_percent` rule; campaigns that stack never take off more than it together. FIXED and PRICE_OVERRIDE are minor units and must name a currency. A targeted scope needs at least one target.",
         "operationId": "createCampaign",
         "parameters": [
           {
@@ -45895,7 +45895,7 @@
     },
     "/admin/entries/{id}/translate": {
       "post": {
-        "description": "Runs on a worker and answers on the job record. Every sister is written COMPLETE or not at all, always as a DRAFT, and nothing on this path can publish one (D45.1). `force` overwrites an existing sister; `only` limits the run to named field paths. `staleOnly` re-translates just the machine-written fields the source has moved past, in the locales that have a sister — it does NOT need `force`, because a sister is its prerequisite rather than an obstacle, and it can only rewrite fields no person has touched (#993). Its two refusals are distinct: nothing translated yet, and nothing stale. There is no prompt parameter and never will be.",
+        "description": "Runs on a worker and answers on the job record. Every sister is written COMPLETE or not at all, always as a DRAFT, and nothing on this path can publish one (D45.1). `force` overwrites an existing sister, and one that is on the site goes back to a draft, so it also asks for `content.*.publish`; `only` limits the run to named field paths. `staleOnly` re-translates just the machine-written fields the source has moved past, in the locales that have a sister — it does NOT need `force`, because a sister is its prerequisite rather than an obstacle, and it can only rewrite fields no person has touched (#993). Its two refusals are distinct: nothing translated yet, and nothing stale. There is no prompt parameter and never will be.",
         "operationId": "translateEntry",
         "parameters": [
           {
@@ -77182,7 +77182,8 @@
                               "reason": {
                                 "enum": [
                                   "already_translated",
-                                  "nothing_translatable"
+                                  "nothing_translatable",
+                                  "published_needs_publish"
                                 ],
                                 "type": "string"
                               }
@@ -77417,7 +77418,8 @@
                           "reason": {
                             "enum": [
                               "already_translated",
-                              "nothing_translatable"
+                              "nothing_translatable",
+                              "published_needs_publish"
                             ],
                             "type": "string"
                           }
@@ -77659,7 +77661,8 @@
                           "reason": {
                             "enum": [
                               "already_translated",
-                              "nothing_translatable"
+                              "nothing_translatable",
+                              "published_needs_publish"
                             ],
                             "type": "string"
                           }
@@ -114113,7 +114116,7 @@
     },
     "/admin/orders/drafts/{id}/finalise": {
       "post": {
-        "description": "Re-composes with the shipping requirement back on, freezes the rules from the values in force NOW rather than at draft creation, books the delivery slot in the same transaction, takes its number from the same sequence a storefront order draws from, and enters the workflow at the same state through the graph's own edge. Consent is required and never inferred, and it is recorded as OPERATOR-RECORDED — a distinct value from consent the customer gave themselves (M39 D39.4).",
+        "description": "Re-composes with the shipping requirement back on, freezes the rules from the values in force NOW rather than at draft creation, books the delivery slot in the same transaction, takes its number from the same sequence a storefront order draws from, and enters the workflow at the same state through the graph's own edge. Consent is required and never inferred, and it is recorded as OPERATOR-RECORDED — a distinct value from consent the customer gave themselves (M39 D39.4). A piece whose hold was let go is held again where it is free; where somebody else has it, 409 `order_desk.piece_taken` names it and nothing is written. A draft whose time is over is 409 `order_desk.draft_expired`.",
         "operationId": "finaliseOrderDraft",
         "parameters": [
           {
@@ -117502,7 +117505,7 @@
     },
     "/admin/orders/{id}/lines": {
       "post": {
-        "description": "Refused once the goods have left us, and refused once an invoice has been issued — the credit-note path is M40's, and until it exists a blocked operator is better than an invoice that no longer matches its order. When the state says the stock is committed, the piece is marked sold through the same movement path a settled order uses. The response carries what the change leaves OWED or REFUNDABLE; neither is collected or paid out here.",
+        "description": "Refused once the goods have left us, and refused once an invoice has been issued — the credit-note path is M40's, and until it exists a blocked operator is better than an invoice that no longer matches its order. When the state says the stock is committed, the piece is taken with the line: sold through the same movement path a settled order uses where the order is paid, held for the order where it is not. A piece somebody else holds or bought is 409 `order_desk.piece_taken` and no line is written. The response carries what the change leaves OWED or REFUNDABLE; neither is collected or paid out here.",
         "operationId": "addOrderLine",
         "parameters": [
           {
@@ -124226,7 +124229,7 @@
     },
     "/admin/payments/transactions/{id}/confirm": {
       "post": {
-        "description": "Confirms a submitted offline receipt; what it paid for is told in the same transaction (an order moves to paid through the same workflow the Stripe webhook uses, a top-up is credited). Idempotent — confirming twice settles once. A terminal (failed/cancelled) attempt → 409, and so is an outgoing one (`payment.outgoing_not_confirmable`); unknown → 404. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
+        "description": "Confirms a submitted offline receipt; what it paid for is told in the same transaction (an order moves to paid through the same workflow the Stripe webhook uses, a top-up is credited). Idempotent — confirming twice settles once. A terminal (failed/cancelled) attempt → 409, and so is an outgoing one (`payment.outgoing_not_confirmable`) and an open online one its gateway has not confirmed (`payment.gateway_not_confirmed`); unknown → 404. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
         "operationId": "confirmPaymentTransaction",
         "parameters": [
           {
@@ -127536,7 +127539,7 @@
     },
     "/admin/refund-attempts/": {
       "get": {
-        "description": "Every attempt the gateway never answered: ERROR always, and PENDING once it is older than `stalePendingMinutes`. PENDING is EXCLUDED when that is omitted rather than included wholesale — a refund claimed seconds ago is a call still in flight, and offering it for resolution invites an operator to settle something about to answer for itself. Oldest first: what has been sitting longest is what is at risk.",
+        "description": "Every attempt the gateway never answered: ERROR always, and PENDING once it is older than `stalePendingMinutes`, or than 15 minutes when that is omitted. Never younger ones wholesale — a refund claimed seconds ago is a call still in flight, and offering it for resolution invites an operator to settle something about to answer for itself. Oldest first: what has been sitting longest is what is at risk.",
         "operationId": "listRefundAttempts",
         "parameters": [
           {
@@ -134241,7 +134244,7 @@
     },
     "/admin/reservations/{id}/convert": {
       "post": {
-        "description": "The piece goes from held-by-cart to held-by-draft without ever becoming available in between. The hold row is MOVED rather than released and re-taken: the obvious implementation puts the unit back to `in_stock` for the length of a transaction, and a concurrent buyer racing that window takes the piece the operator was holding for somebody on the phone. The price is resolved at conversion time by the normal pipeline, not carried from the cart.",
+        "description": "The piece goes from held-by-cart to held-by-draft without ever becoming available in between. The hold row is MOVED rather than released and re-taken: the obvious implementation puts the unit back to `in_stock` for the length of a transaction, and a concurrent buyer racing that window takes the piece the operator was holding for somebody on the phone. The price is resolved at conversion time by the normal pipeline, not carried from the cart. A hold that another draft or an unpaid order keeps is 409 `order_desk.hold_belongs_to_order`, naming the piece and the order.",
         "operationId": "convertReservation",
         "parameters": [
           {
@@ -183673,7 +183676,7 @@
     },
     "/checkout/return/{providerKey}": {
       "get": {
-        "description": "Where a redirect gateway sends the customer's browser back. The query parameters are NOT trusted: the provider makes its own server-to-server verify call and only the gateway's answer settles the attempt. Idempotent — a double-click or a browser Back settles nothing a second time. An unknown or forged authority is indistinguishable from a cancelled payment.",
+        "description": "Where a redirect gateway sends the customer's browser back. The query parameters are NOT trusted: the provider makes its own server-to-server verify call and only the gateway's answer settles the attempt. Idempotent — a double-click or a browser Back settles nothing a second time. An unknown or forged authority is indistinguishable from a cancelled payment. A gateway that did not answer is 502: nothing is settled, and the payment is asked about again on a schedule.",
         "operationId": "returnFromPaymentGateway",
         "parameters": [
           {
@@ -183757,6 +183760,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "summary": "Return from a redirect payment gateway (T62.4)",
@@ -219508,7 +219521,7 @@
     },
     "/payments/return/{providerKey}": {
       "get": {
-        "description": "Where a redirect gateway sends the browser back. Nothing in the query is believed: the gateway is asked what happened, its answer is compared with the attempt's amount, and the attempt is settled once. The browser is then redirected (303) to the page the payable kind names, or to the storefront's `/payments/result`, with `?payment=<id>&status=paid|failed|cancelled`. A forged or unknown reference settles nothing and is redirected as a cancelled payment is, naming no payment. An unknown provider, or one that does not finish on a return, is 404.",
+        "description": "Where a redirect gateway sends the browser back. Nothing in the query is believed: the gateway is asked what happened, its answer is compared with the attempt's amount, and the attempt is settled once. The browser is then redirected (303) to the page the payable kind names, or to the storefront's `/payments/result`, with `?payment=<id>&status=paid|failed|cancelled|pending`. `pending`: the gateway did not answer, and the payment is asked about again on a schedule. A return that says it was not paid closes the attempt only when the gateway says so too. A forged or unknown reference settles nothing and is redirected as a cancelled payment is, naming no payment. An unknown provider, or one that does not finish on a return, is 404.",
         "operationId": "returnFromGateway",
         "parameters": [
           {
@@ -227462,6 +227475,7 @@
     "order_desk.coupon_lost",
     "order_desk.customer_exists",
     "order_desk.customer_not_found",
+    "order_desk.draft_expired",
     "order_desk.draft_not_found",
     "order_desk.edit_address_frozen",
     "order_desk.edit_draft",
@@ -227483,6 +227497,7 @@
     "order_desk.handover_not_placed",
     "order_desk.handover_recipient_required",
     "order_desk.hold_already_expired",
+    "order_desk.hold_belongs_to_order",
     "order_desk.hold_ends_with_order",
     "order_desk.hold_extension_invalid",
     "order_desk.hold_extension_over_bound",
@@ -227497,6 +227512,7 @@
     "order_desk.payment_exceeds_owed",
     "order_desk.piece_already_on_draft",
     "order_desk.piece_not_sellable",
+    "order_desk.piece_taken",
     "order_desk.piece_unavailable",
     "order_desk.pricing_not_permitted",
     "order_desk.query_too_short",
@@ -227552,6 +227568,7 @@
     "organization.suspend_before_deleting",
     "organization.would_leave_no_administrator",
     "pagination.invalid_cursor",
+    "payment.gateway_not_confirmed",
     "payment.method_key_exists",
     "payment.method_not_found",
     "payment.method_not_offline",
@@ -227945,6 +227962,7 @@
     "translation_job.not_found",
     "translation_job.nothing_stale",
     "translation_job.nothing_translated_yet",
+    "translation_job.published_needs_publish",
     "translation_review.nothing_to_review",
     "ugc.a_moderation_decision_must_be_approved",
     "ugc.a_reply_body_is_required",
