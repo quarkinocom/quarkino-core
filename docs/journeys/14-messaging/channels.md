@@ -152,7 +152,7 @@ stateDiagram-v2
 
 1. The form from `configFields`, the masked secrets and the "re-type the secret when you re-point" rule are right. Say why in the screen, or it reads as a bug.
 2. Verify is free and cannot embarrass; test is not. Put verify first and automatic after each save.
-3. **Partly fixed (F-239):** the channel test goes to the operator's destination of the channel's kind (`testDestinationFor`, `src/services/notifications/channel-admin.service.ts`), and a refused render is `{ok: false, error: "notification.test_render_refused"}` inside the `try`. The event test does not share the fix: it still asks for the operator's email and passes it as the recipient of every kind but chat (`src/services/notifications/event-admin.service.ts:440`, `:513`); see [events](events-and-routing.md).
+3. **Fixed (F-239, #259):** the channel test and the event test go to the operator's destination of the channel's kind (`testDestinationFor`, `src/services/notifications/channel-admin.service.ts`), and a refused render is an answer: `{ok: false, error: "notification.test_render_refused"}` for a channel, 422 `notification.test_template_refused` for an event.
 4. **Fixed (F-542):** only an email test needs the operator's email (`testDestinationFor`, channel-admin.service.ts).
 5. A pattern-only gateway still cannot be tested here: `testPatternRef` is read from the channel's config and no provider declares it, so the render refuses and the answer is `test_render_refused` (channel-admin.service.ts, `testChannelForAdmin`).
 6. **Fixed (F-647):** the route's summary says deletion is blocked while the channel is the only route of an event (`src/routes/admin/notification-channels.routes.ts:135`).

@@ -103,9 +103,9 @@ This needs care: kinds are **parallel** routes, steps are **fallbacks inside** o
 
 1. `POST /admin/notifications/events/{key}/test` → 200 `{ok, blockedBy, error}`. Variables are filled with `[name]`.
 
-**Result.** The first reason that stops it, in the order the real send meets them: `event_disabled`, `feature_off`, `no_route`, `route_disabled`, the kind's `feature_off` or `kill_switch`, `channel_inactive`, `no_template`, `no_provider`; else it is sent to the operator's email (or their own chat). An SMS route is tested with the event's pattern and `smsForm`, as the real send carries it (F-538).
+**Result.** The first reason that stops it, in the order the real send meets them: `event_disabled`, `feature_off`, `no_route`, `route_disabled`, the kind's `feature_off` or `kill_switch`, `channel_inactive`, `no_template`, `no_provider`; else it is sent to the operator. An SMS route is tested with the event's pattern and `smsForm`, as the real send carries it (F-538).
 
-**If, and else.** No email on the account: 400 `notification.the_acting_admin_has_no_email`, whatever the kind. A disabled event: `{ok: false, blockedBy: "event_disabled", error: "notification.test_event_disabled"}` (F-648). An event with several kinds: only the **first USER route** is tested, and which that is is not chosen. An SMS, push or inbox route: the operator's email is still passed as the recipient, so the transport says no, `ok: false` (see Found below). A template the contract refuses with the sample values, a button whose address is the sample `[url]` among them: 422 `notification.test_template_refused` on `template` (F-551). `blockedBy: null` with `ok: false` means it was tried and the transport said no.
+**If, and else.** It goes to the operator where the route's kind reaches them, as the channel's test does (#259): their email, verified phone, account, registered browser or chat. Where it does not reach them: 400, `notification.the_acting_admin_has_no_email`, `notification.test_send_phone_unverified`, `notification.test_send_no_push_device` or `notification.test_no_chat_identity`. A disabled event: `{ok: false, blockedBy: "event_disabled", error: "notification.test_event_disabled"}` (F-648). An event with several kinds: only the **first USER route** is tested, and which that is is not chosen. A template the contract refuses with the sample values, a button whose address is the sample `[url]` among them: 422 `notification.test_template_refused` on `template` (F-551). `blockedBy: null` with `ok: false` means it was tried and the transport said no.
 
 **What else changes.** Audit. No delivery row. **Order and time.** Immediate, outside queue and rate. **Can it be taken back.** It really sends.
 
@@ -119,7 +119,7 @@ This needs care: kinds are **parallel** routes, steps are **fallbacks inside** o
 6. **Fixed (F-551):** the render is inside the `try`; a template the contract refuses is 422 `notification.test_template_refused` (event-admin.service.ts `templateRefusal`).
 7. **Fixed (F-649):** the audit of a patch carries `{ field: { before, after } }` (`src/controllers/notifications/admin-notification-event.controller.ts` `patchEvent`).
 8. **Fixed (F-552):** an event of a mandatory group cannot be switched off (409, event-admin.service.ts `assertMandatoryEventStaysOn`), and no event that is on loses its last enabled route (409, `lastRoute`, #270) or is switched on without one (409, `switchEvent`), as deactivating a channel with the same effect is refused. Any other event may still be switched off: that is a plain choice.
-9. **Found:** the event test still asks for the operator's email for every kind and passes it as the recipient of an SMS, push or inbox route (`src/services/notifications/event-admin.service.ts:440`, `:513`), so such a test can only fail; the channel test was fixed for this (F-239), this one was not.
+9. **Fixed (F-239, #259):** the event test picks its destination by the route's kind, as the channel test does (`testDestinationFor`, `src/services/notifications/channel-admin.service.ts`).
 10. Open: should a disabled event be remembered as a counter ("42 not sent")?
 
 ## Operations told here

@@ -277,7 +277,7 @@ describe("an operator's test send meets the same switches an ordinary send does"
 
   it("refuses an event's test through a switched-off kind", async () => {
     await gateway();
-    expect(await testEventForAdmin(EVENT, PHONE)).toMatchObject({
+    expect(await testEventForAdmin(EVENT, OPERATOR)).toMatchObject({
       ok: false,
       blockedBy: "feature_off",
       error: "notification.test_kind_feature_off",
@@ -287,7 +287,7 @@ describe("an operator's test send meets the same switches an ordinary send does"
 
   it("refuses an event's test while the feature the event belongs to is off", async () => {
     await setFeature("public_profiles", false);
-    expect(await testEventForAdmin("profile.approved", "admin@example.com")).toEqual({
+    expect(await testEventForAdmin("profile.approved", OPERATOR)).toEqual({
       ok: false,
       blockedBy: "feature_off",
       error: "notification.test_event_feature_off",
