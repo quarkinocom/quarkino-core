@@ -31,6 +31,14 @@ export interface ThrowSite {
   readonly expression: string | null;
   /** The key may be `undefined` when this runs, so the class's default answers too. */
   readonly mayDefault: boolean;
+  /**
+   * The keys this site can send on a field (`details.fields`, which a client
+   * reads as `details.fieldKeys`), as far as they can be read (#349). A value may
+   * be a sentence as well: whoever builds the list knows which strings are keys.
+   */
+  readonly fieldKeys?: readonly string[];
+  /** The source text of each part of the field map that could not be read. */
+  readonly fieldsUnread?: readonly string[];
 }
 
 export interface ScanResult {
@@ -46,6 +54,9 @@ interface ClassInfo {
 }
 
 const MAX_DEPTH = 8;
+
+/** The functions that turn a key into the reader's sentence: what they return names no key. */
+const RENDERERS: ReadonlySet<string> = new Set(["fieldMessage", "resolveMessage"]);
 
 /** Every non-test `.ts` file under `directory`, absolute. */
 function sourcesUnder(directory: string): string[] {
@@ -166,9 +177,40 @@ export function scanErrorKeys(
   const callsOf = new Map<ts.Symbol, Array<ts.CallExpression | ts.NewExpression>>();
   const constructions: ts.NewExpression[] = [];
   const superCalls: ts.CallExpression[] = [];
+  // What is written into a map after it is made: `errors[path] = "a.key"`, by the
+  // variable, the parameter or the property that holds the map.
+  const writesOf = new Map<ts.Symbol, ts.Expression[]>();
+  const mergesOf = new Map<ts.Symbol, ts.Expression[]>();
+  const push = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
+    map.set(key, [...(map.get(key) ?? []), value]);
+  };
+  const noteWrite = (node: ts.Node): void => {
+    if (
+      ts.isBinaryExpression(node) &&
+      (node.operatorToken.kind === ts.SyntaxKind.EqualsToken ||
+        node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionEqualsToken)
+    ) {
+      const target = node.left;
+      if (ts.isIdentifier(target)) {
+        const symbol = checker.getSymbolAtLocation(target);
+        if (symbol) push(mergesOf, symbol, node.right);
+      } else if (ts.isElementAccessExpression(target) || ts.isPropertyAccessExpression(target)) {
+        const symbol = checker.getSymbolAtLocation(target.expression);
+        if (symbol) push(writesOf, symbol, node.right);
+      }
+    } else if (
+      ts.isCallExpression(node) &&
+      node.expression.getText() === "Object.assign" &&
+      node.arguments[0]
+    ) {
+      const symbol = checker.getSymbolAtLocation(node.arguments[0]);
+      if (symbol) for (const from of node.arguments.slice(1)) push(mergesOf, symbol, from);
+    }
+  };
   const classes: ts.ClassDeclaration[] = [];
   for (const file of files) {
     const visit = (node: ts.Node): void => {
+      noteWrite(node);
       if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
         if (node.expression.kind === ts.SyntaxKind.SuperKeyword) {
           superCalls.push(node as ts.CallExpression);
@@ -383,7 +425,7 @@ export function scanErrorKeys(
   }
 
   /** What a function can return. */
-  function returnsOf(fn: FunctionWithBody): ts.Expression[] | null {
+  function returnsOf(fn: FunctionWithBody | ts.MethodDeclaration): ts.Expression[] | null {
     if (!fn.body) return null;
     if (!ts.isBlock(fn.body)) return [fn.body];
     const returned: ts.Expression[] = [];
@@ -494,15 +536,295 @@ export function scanErrorKeys(
     return { found: null, opaque: null };
   };
 
+  /** The fixed text of a template, without what it interpolates. */
+  const textOf = (template: ts.TemplateExpression): string =>
+    template.head.text + template.templateSpans.map((span) => span.literal.text).join("");
+
+  const bare = (node: ts.Expression): ts.Expression => {
+    let at = node;
+    while (
+      ts.isParenthesizedExpression(at) ||
+      ts.isAsExpression(at) ||
+      ts.isNonNullExpression(at) ||
+      ts.isSatisfiesExpression(at) ||
+      ts.isAwaitExpression(at)
+    ) {
+      at = at.expression;
+    }
+    return at;
+  };
+
+  /**
+   * The keys a map of rejected fields holds, `{ [field]: key }`: written out, or
+   * gathered in a variable the code fills (`errors[path] = "a.key"`), here or in
+   * a function it is handed to. What cannot be read is named in `unread`, and the
+   * rest is still answered.
+   */
+  function fieldKeysOf(
+    node: ts.Expression,
+    path: readonly string[],
+  ): { keys: Set<string>; unread: Set<string> } {
+    const keys = new Set<string>();
+    const unread = new Set<string>();
+    const seen = new Set<ts.Node | ts.Symbol>();
+
+    const value = (given: ts.Expression): void => {
+      const expression = bare(given);
+      if (ts.isCallExpression(expression) && RENDERERS.has(expression.expression.getText())) return;
+      // Text joined by a space is a sentence; a key built from parts holds none.
+      if (ts.isTemplateExpression(expression) && /\s/.test(textOf(expression))) return;
+      if (ts.isConditionalExpression(expression)) {
+        value(expression.whenTrue);
+        value(expression.whenFalse);
+        return;
+      }
+      const read = keysOf(expression, 0);
+      if (read) for (const key of read) keys.add(key);
+      else unread.add(expression.getText());
+    };
+
+    /** What the functions a call can reach return, or null when their source is not read here. */
+    const returnedBy = (call: ts.CallExpression): ts.Expression[] | null => {
+      const callee = checker.getResolvedSignature(call)?.declaration;
+      const body =
+        callee &&
+        inScope(callee.getSourceFile().fileName) &&
+        (ts.isFunctionDeclaration(callee) ||
+          ts.isMethodDeclaration(callee) ||
+          ts.isArrowFunction(callee) ||
+          ts.isFunctionExpression(callee))
+          ? callee
+          : null;
+      return body ? returnsOf(body) : null;
+    };
+
+    /**
+     * Hands `then` every value the property `name` of `given` can have, and says
+     * whether all of them were found: `const { errors } = validate(…)`, or the
+     * `details` of an init a helper was handed. None at all is an answer too.
+     */
+    const property = (
+      given: ts.Expression,
+      name: string,
+      then: (value: ts.Expression) => void,
+      depth = 0,
+    ): boolean => {
+      const expression = bare(given);
+      const again = (next: ts.Expression): boolean => property(next, name, then, depth + 1);
+      if (depth > MAX_DEPTH) return false;
+      if (ts.isObjectLiteralExpression(expression)) {
+        const written = expression.properties.find((each) => each.name?.getText() === name);
+        if (written && ts.isPropertyAssignment(written)) then(written.initializer);
+        else if (written && ts.isShorthandPropertyAssignment(written)) then(written.name);
+        if (written) return true;
+        return expression.properties
+          .filter(ts.isSpreadAssignment)
+          .filter((each) => mayCarry(each.expression, name))
+          .map((each) => again(each.expression))
+          .every(Boolean);
+      }
+      if (!mayCarry(expression, name)) return true;
+      if (ts.isConditionalExpression(expression)) {
+        return [expression.whenTrue, expression.whenFalse].map(again).every(Boolean);
+      }
+      if (ts.isCallExpression(expression)) {
+        return returnedBy(expression)?.map(again).every(Boolean) ?? false;
+      }
+      if (!ts.isIdentifier(expression)) return false;
+      const declaration = symbolOf(expression)?.declarations?.[0];
+      if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer) {
+        return again(declaration.initializer);
+      }
+      if (declaration && ts.isParameter(declaration)) {
+        const callable = callableOf(declaration);
+        const index = declaration.parent.parameters.indexOf(declaration);
+        const calls = callable ? (callsOf.get(callable) ?? []) : [];
+        const handed = calls.flatMap((call) => call.arguments?.[index] ?? []);
+        return calls.length > 0 && handed.map(again).every(Boolean);
+      }
+      return false;
+    };
+
+    /** Whether a value's type leaves room for the property at all. */
+    const mayCarry = (expression: ts.Expression, name: string): boolean => {
+      const type = checker.getTypeAtLocation(expression);
+      return (type.isUnion() ? type.types : [type]).some(
+        (each) =>
+          Boolean(each.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) ||
+          (Boolean(each.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)) &&
+            (each.getProperty(name) !== undefined || each.getStringIndexType() !== undefined)),
+      );
+    };
+
+    /** In `{ errors }` the map is the variable of that name. */
+    const symbolOf = (name: ts.Identifier): ts.Symbol | undefined =>
+      ts.isShorthandPropertyAssignment(name.parent) && name.parent.name === name
+        ? checker.getShorthandAssignmentValueSymbol(name.parent)
+        : checker.getSymbolAtLocation(name);
+
+    /** What is written into the map `symbol` holds, wherever that is done. */
+    const filled = (symbol: ts.Symbol): void => {
+      for (const written of writesOf.get(symbol) ?? []) value(written);
+      for (const merged of mergesOf.get(symbol) ?? []) map(merged);
+      for (const declaration of symbol.declarations ?? []) {
+        const uses = (at: ts.Node): void => {
+          if (
+            ts.isIdentifier(at) &&
+            ts.isCallExpression(at.parent) &&
+            at.parent.arguments.includes(at) &&
+            checker.getSymbolAtLocation(at) === symbol
+          ) {
+            const index = at.parent.arguments.indexOf(at);
+            const callee = checker.getResolvedSignature(at.parent)?.declaration;
+            const parameter = callee && "parameters" in callee ? callee.parameters[index] : null;
+            if (
+              parameter &&
+              ts.isParameter(parameter) &&
+              inScope(callee!.getSourceFile().fileName)
+            ) {
+              const handed = checker.getSymbolAtLocation(parameter.name);
+              if (handed && !seen.has(handed)) {
+                seen.add(handed);
+                filled(handed);
+              }
+            }
+          }
+          ts.forEachChild(at, uses);
+        };
+        let scope: ts.Node = declaration;
+        while (scope.parent && !ts.isFunctionLike(scope)) scope = scope.parent;
+        uses(scope);
+      }
+    };
+
+    const map = (given: ts.Expression): void => {
+      const expression = bare(given);
+      if (seen.has(expression)) return;
+      seen.add(expression);
+      if (ts.isObjectLiteralExpression(expression)) {
+        for (const each of expression.properties) {
+          if (ts.isPropertyAssignment(each)) value(each.initializer);
+          else if (ts.isShorthandPropertyAssignment(each)) value(each.name);
+          else if (ts.isSpreadAssignment(each)) map(each.expression);
+        }
+        return;
+      }
+      if (ts.isConditionalExpression(expression)) {
+        map(expression.whenTrue);
+        map(expression.whenFalse);
+        return;
+      }
+      if (
+        ts.isBinaryExpression(expression) &&
+        (expression.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
+          expression.operatorToken.kind === ts.SyntaxKind.BarBarToken)
+      ) {
+        map(expression.left);
+        map(expression.right);
+        return;
+      }
+      if (ts.isIdentifier(expression)) {
+        const symbol = symbolOf(expression);
+        if (symbol) return held(symbol, expression);
+      }
+      if (ts.isPropertyAccessExpression(expression)) {
+        if (property(expression.expression, expression.name.text, map)) return;
+      }
+      if (ts.isCallExpression(expression)) {
+        // `Object.fromEntries(names.map((name) => [name, "a.key"]))`
+        const [entries] = expression.arguments;
+        const each =
+          expression.expression.getText() === "Object.fromEntries" &&
+          entries &&
+          ts.isCallExpression(entries) &&
+          entries.arguments[0];
+        if (each && ts.isArrowFunction(each) && !ts.isBlock(each.body)) {
+          const pair = bare(each.body);
+          if (ts.isArrayLiteralExpression(pair) && pair.elements[1]) return value(pair.elements[1]);
+        }
+        const returned = returnedBy(expression);
+        if (returned) {
+          for (const one of returned) map(one);
+          return;
+        }
+      }
+      unread.add(expression.getText());
+    };
+
+    /** The map a variable or a parameter holds: what it starts as, and what is written to it. */
+    const held = (symbol: ts.Symbol, name: ts.Node): void => {
+      if (seen.has(symbol)) return;
+      seen.add(symbol);
+      const declaration = symbol.declarations?.[0];
+      if (declaration && ts.isVariableDeclaration(declaration)) {
+        filled(symbol);
+        if (declaration.initializer) map(declaration.initializer);
+        return;
+      }
+      if (declaration && ts.isBindingElement(declaration)) {
+        filled(symbol);
+        const from = declaration.parent.parent;
+        const name = (declaration.propertyName ?? declaration.name).getText();
+        if (
+          ts.isVariableDeclaration(from) &&
+          from.initializer &&
+          property(from.initializer, name, map)
+        )
+          return;
+      }
+      if (declaration && ts.isParameter(declaration)) {
+        filled(symbol);
+        const callable = callableOf(declaration);
+        const index = declaration.parent.parameters.indexOf(declaration);
+        const calls = callable ? (callsOf.get(callable) ?? []) : [];
+        for (const call of calls) if (call.arguments?.[index]) map(call.arguments[index]);
+        if (calls.length > 0) return;
+      }
+      unread.add(name.getText());
+    };
+    /** Down to the map: nothing for a refusal itself, `fields` for its `details`. */
+    const down = (at: ts.Expression, [name, ...rest]: readonly string[]): void => {
+      if (name === undefined) return map(at);
+      if (!property(at, name, (next) => down(next, rest))) unread.add(at.getText());
+    };
+    down(node, path);
+    return { keys, unread };
+  }
+
+  /**
+   * Where a constructor's arguments can carry the map of refused fields: the
+   * first of a `ValidationError`, the fourth of an `AppError` (its details), and
+   * the `details` of an init.
+   */
+  const fieldMaps = (
+    built: ts.ClassDeclaration,
+    args: readonly ts.Expression[],
+  ): Array<{ keys: Set<string>; unread: Set<string> }> => {
+    const [first, , , fourth] = args;
+    if (isAppError(built)) return fourth ? [fieldKeysOf(fourth, ["fields"])] : [];
+    let base: ts.ClassDeclaration | undefined = built;
+    while (base && base.name?.text !== "ValidationError") base = baseOf(base);
+    if (base) return first ? [fieldKeysOf(first, [])] : [];
+    // A cause handed on (`unknown`) is nobody's init.
+    const typed = args.filter(
+      (each) =>
+        !(checker.getTypeAtLocation(each).flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)),
+    );
+    return typed.map((argument) => fieldKeysOf(argument, ["details", "fields"]));
+  };
+
   const sites: ThrowSite[] = [];
   const record = (
-    node: ts.Node,
+    node: ts.NewExpression | ts.CallExpression,
+    /** The class these arguments are handed to: the one built, or a `super`'s. */
+    built: ts.ClassDeclaration,
     className: string,
     info: ClassInfo,
     args: readonly ts.Expression[],
     positional: ts.Expression | undefined,
   ): void => {
     const source = node.getSourceFile();
+    const fields = fieldMaps(built, node.arguments ?? []);
     const { found, opaque } = positional
       ? { found: positional, opaque: null }
       : keyExpression(args);
@@ -537,6 +859,8 @@ export function scanErrorKeys(
           (checker.getTypeAtLocation(found) as ts.UnionType).types.some(
             (member) => member.flags & ts.TypeFlags.Undefined,
           )),
+      fieldKeys: [...new Set(fields.flatMap((map) => [...map.keys]))].sort(),
+      fieldsUnread: [...new Set(fields.flatMap((map) => [...map.unread]))].sort(),
     });
   };
 
@@ -547,11 +871,12 @@ export function scanErrorKeys(
     if (isAppError(declaration)) {
       // The base class is built positionally: (status, code, message, details, key).
       const info = statusAndCode(args);
-      if (info) record(node, "AppError", info, [], args[4] ?? undefined);
+      if (info) record(node, declaration, "AppError", info, [], args[4] ?? undefined);
       continue;
     }
     const info = infoOf(declaration);
-    if (info) record(node, declaration.name?.text ?? "(anonymous)", info, args, undefined);
+    if (info)
+      record(node, declaration, declaration.name?.text ?? "(anonymous)", info, args, undefined);
   }
 
   // A subclass that fixes its key in its own constructor names it in `super(…)`.
@@ -566,9 +891,14 @@ export function scanErrorKeys(
         );
     if (!owner || !derives(owner)) continue;
     const info = infoOf(owner);
+    const base = baseOf(owner);
+    if (!info || !base) continue;
     const { found, opaque } = keyExpression(call.arguments);
-    if (info && (found || opaque)) {
-      record(call, owner.name?.text ?? "(anonymous)", info, call.arguments, undefined);
+    // What it puts on a field is written there too, its key beside it by position.
+    const fields = fieldMaps(base, call.arguments);
+    if (found || opaque || fields.some((map) => map.keys.size + map.unread.size > 0)) {
+      const positional = isAppError(base) && !found && !opaque ? call.arguments[4] : undefined;
+      record(call, base, owner.name?.text ?? "(anonymous)", info, call.arguments, positional);
     }
   }
 

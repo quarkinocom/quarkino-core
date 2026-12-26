@@ -398,9 +398,11 @@ describe("POST /admin/campaigns/ — scheduling a sale", () => {
     // reads as "the campaign was not found" and that no panel would render
     // against the currency input, one line below a `ValidationError` naming
     // `currencyCode`. The helper decided the status, not the validator.
-    expect(expectError(res, 422, "VALIDATION_FAILED").details?.fields).toHaveProperty(
-      "currencyCode",
-    );
+    // In words, with its key beside it: the key had no message and was shown as one (#349).
+    expect(expectError(res, 422, "VALIDATION_FAILED").details).toMatchObject({
+      fields: { currencyCode: "That currency does not exist." },
+      fieldKeys: { currencyCode: "campaign.currency_unknown" },
+    });
     await expectRowCount("campaign", {}, 0);
 
     // The same on the update path, which shares `validate` and was never

@@ -57,6 +57,7 @@ Never guess a path, a field or a status. Look the operation up, in this order:
 | Question                                   | Where                                                                                    |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | What can `error.key` be?                   | [error-keys.md](../endpoints/error-keys.md), and `x-error-keys` in the instance document |
+| Which keys arrive on a field?              | [error-keys.md](../endpoints/error-keys.md), the rows marked `field`                     |
 | How often may I call it?                   | [RATE-LIMITS.md](../endpoints/RATE-LIMITS.md)                                            |
 | What does it depend on, which setting?     | [INVENTORY.md](../endpoints/INVENTORY.md)                                                |
 | Why is the operator refused?               | [authorization.md](../authorization.md), and `GET /admin/permissions/explain`            |

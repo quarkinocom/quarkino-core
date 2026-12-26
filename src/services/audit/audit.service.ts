@@ -875,6 +875,8 @@ export const AuditAction = {
   AccountPasswordResetConsole: "account.password_reset.console",
   /** #274: an operator stopped a running import. */
   ImportCancel: "import.cancel",
+  /** #349 — an export schedule was pointed at another destination. */
+  ExportScheduleRetarget: "export_schedule.retarget",
 } as const;
 
 /**

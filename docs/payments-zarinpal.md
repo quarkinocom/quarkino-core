@@ -25,6 +25,9 @@ JSON in, JSON out. `Content-Type: application/json`, `Accept: application/json`.
 | `referrer_id`                              | string     | no       |                                                             |
 | `metadata.mobile` / `.email` / `.order_id` | string     | no       |                                                             |
 
+The gateway wants `callback_url` in each request, and the core always sends one. The payment method's own
+`callback_url` is optional: left empty, this instance's `/payments/return/zarinpal` is sent (#349).
+
 Success returns `data.code = 100`, `data.authority` (36 chars, starts with `A`), `data.fee_type`,
 `data.fee`.
 

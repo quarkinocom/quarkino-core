@@ -1117,3 +1117,11 @@ export async function phoneChangedSince(userId: string, since: Date): Promise<bo
   });
   return change !== null;
 }
+
+/** What each of these accounts calls itself, for a record that holds no name of its own (#349). */
+export function findAccountContactsByIds(ids: readonly string[]) {
+  return prisma.user.findMany({
+    where: { id: { in: [...new Set(ids)] } },
+    select: { id: true, email: true, phone: true, firstName: true, lastName: true },
+  });
+}

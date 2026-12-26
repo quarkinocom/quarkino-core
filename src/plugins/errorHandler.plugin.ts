@@ -374,6 +374,20 @@ export const HANDLER_ERROR_KEYS: ReadonlyArray<{ key: string; status: number; co
   },
 ];
 
+/**
+ * The keys this module puts on a field on its own account (`details.fieldKeys`,
+ * #349): what the request schema refused it for, and the key of a field whose
+ * throw site wrote a sentence.
+ */
+export const HANDLER_FIELD_KEYS: ReadonlyArray<{ key: string; status: number; code: string }> = [
+  ...[...Object.values(AJV_KEYWORD_KEY), INVALID_FIELD_KEY].map((key) => ({
+    key,
+    status: 400,
+    code: ERROR_CODES.REQUEST_VALIDATION,
+  })),
+  { key: INVALID_FIELD_KEY, status: 422, code: ERROR_CODES.VALIDATION_FAILED },
+];
+
 /** The statuses `CODE_FOR_STATUS` names, for the coverage guard. */
 export const CODED_STATUSES = Object.keys(CODE_FOR_STATUS).map(Number);
 

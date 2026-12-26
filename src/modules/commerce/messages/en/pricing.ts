@@ -96,6 +96,7 @@ export const enPricing: Readonly<Record<string, string>> = {
   "campaign.invalid_date": "That is not a valid date.",
   "campaign.window_inverted": "The end of the sale must come after its start.",
   "campaign.currency_required": "An amount-based sale must say which currency it is in.",
+  "campaign.currency_unknown": "That currency does not exist.",
   "campaign.value_negative": "A sale's value cannot be negative.",
   "campaign.percent_too_high": "That is more than the {max}% a single sale may take off.",
   "campaign.targets_required": "This scope needs at least one target.",

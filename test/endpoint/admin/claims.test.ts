@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { Prisma } from "../../../src/generated/prisma/client.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,8 +48,14 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase, seedClaimWorkflowForTest, seedOrderWorkflowForTest } =
   await import("../../helpers/db.js");
 const { makeFiscalOrder, seedSellerIdentity } = await import("../../helpers/fiscal.js");
-const { asAdmin, asAdminWithCapability, asUser, capabilitiesOfSystemRole, roleGranting } =
-  await import("../../helpers/actors.js");
+const {
+  asAdmin,
+  asOperatorIn,
+  asAdminWithCapability,
+  asUser,
+  capabilitiesOfSystemRole,
+  roleGranting,
+} = await import("../../helpers/actors.js");
 
 let app: FastifyInstance;
 
@@ -421,6 +428,61 @@ describe("GET /admin/claims/{id} — one return and every reason recorded about 
     // The queue's rows say the same.
     const queued = (await get(operator.cookie, "/admin/claims/")).json().claims[0];
     expect(queued).toMatchObject({ currency: "USD", customerUserId: customer.id });
+  });
+
+  it("🔴 #349: names the customer, on the page, in the queue and after a write, and not to the customer", async () => {
+    const operator = await operatorActor();
+    const { claim, order, customer, items } = await aClaim();
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { shipTo: { firstName: "Lea", lastName: "Conti", city: "Milano" } },
+    });
+    await prisma.claim.update({ where: { id: claim.id }, data: { phone: "+390200000001" } });
+    const who = { name: "Lea Conti", email: customer.email, phone: "+390200000001" };
+
+    expect((await get(operator.cookie, `/admin/claims/${claim.id}`)).json().claim.customer).toEqual(
+      who,
+    );
+    expect((await get(operator.cookie, "/admin/claims/")).json().claims[0].customer).toEqual(who);
+    const moved = await post(operator.cookie, claim.id, "transition", { toStateKey: "received" });
+    expect(moved.json().claim.customer).toEqual(who);
+    const inspected = await post(operator.cookie, claim.id, "inspect", {
+      claimItemId: items[0]!.id,
+      inspectedReason: "a scuff",
+    });
+    expect(inspected.json().claim.customer).toEqual(who);
+    const own = await get(customer.cookie, `/me/returns/${claim.id}`);
+    expect(own.statusCode, own.body).toBe(200);
+    expect(own.json().claim).not.toHaveProperty("customer");
+  });
+
+  it("🔒 #349: a collected order has no name of its own: the account's, for its own people only", async () => {
+    const operator = await operatorActor();
+    const { claim, order, customer } = await aClaim();
+    await prisma.order.update({ where: { id: order.id }, data: { shipTo: Prisma.DbNull } });
+    await prisma.user.update({
+      where: { id: customer.id },
+      data: { firstName: "Sara", lastName: "Neri" },
+    });
+    const read = async (cookie: string, headers: Record<string, string> = {}) =>
+      (
+        await app.inject({
+          method: "GET",
+          url: `/admin/claims/${claim.id}`,
+          headers: { cookie, ...headers },
+        })
+      ).json().claim.customer.name;
+    expect(await read(operator.cookie)).toBe("Sara Neri");
+
+    // Another organisation's order, written at its desk for an account that has
+    // done nothing there itself.
+    const other = await prisma.organization.create({ data: { key: "other-shop", name: "Other" } });
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { organizationId: other.id, customerActedAt: null },
+    });
+    const there = await asOperatorIn(app, other, ["claims:manage"]);
+    expect(await read(there.cookie, there.headers)).toBeNull();
   });
 
   it("🔴 keeps the customer's words, the inspector's finding and the rejection apart through finalisation", async () => {

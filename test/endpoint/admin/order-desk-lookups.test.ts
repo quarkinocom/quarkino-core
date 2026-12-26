@@ -406,6 +406,7 @@ describe("GET /admin/reservations/ — the pieces currently being held", () => {
     expect(Object.keys(hold.holder).sort()).toEqual([
       "email",
       "kind",
+      "name",
       "orderId",
       "phone",
       "userId",

@@ -2112,3 +2112,81 @@ describe("config.checksum of a content text field (#349)", () => {
     expect(await prisma.contentFieldDefinition.count()).toBe(0);
   });
 });
+
+describe("config.pattern of a content text field (#349)", () => {
+  // The sentence of `field.text.pattern`: a content value is refused in words, not by key.
+  const PATTERN_REFUSED = "Does not match the required format.";
+  const define = (cookie: string, config: object, type = "TEXT") =>
+    post({ cookie }, { key: `f_${unique()}`, label: "F", type, config });
+
+  it("🔴 is kept, and asked of an entry's value, in a group too; it was dropped with a 201", async () => {
+    const { cookie } = await asAdmin(app);
+    const code = await define(cookie, { pattern: "^[A-Z]{2}-\\d{4}$" });
+    expect(code.statusCode, code.body).toBe(201);
+    const field = code.json().field as { id: string; key: string; config: unknown };
+    expect(field.config).toEqual({ pattern: "^[A-Z]{2}-\\d{4}$" });
+    const group = await define(
+      cookie,
+      { subFields: [{ key: "ref", label: "R", type: "TEXT", config: { pattern: "^R\\d$" } }] },
+      "GROUP",
+    );
+    expect(group.statusCode, group.body).toBe(201);
+    const inner = group.json().field as { id: string; key: string };
+
+    const { contentType } = await typeWithEntry(field.id, {});
+    await prisma.contentTypeField.create({
+      data: { contentTypeId: contentType.id, fieldId: inner.id, required: false, sortOrder: 1 },
+    });
+    const save = (value: string, ref: string) =>
+      app.inject({
+        method: "POST",
+        url: "/admin/entries",
+        headers: { cookie },
+        payload: {
+          contentTypeId: contentType.id,
+          title: "E",
+          slug: unique(),
+          data: { [field.key]: value, [inner.key]: [{ ref }] },
+        },
+      });
+    const right = await save("AB-1234", "R1");
+    expect(right.statusCode, right.body).toBe(201);
+    const wrong = await save("ab-12", "R1");
+    expect(wrong.statusCode, wrong.body).toBe(422);
+    expect(wrong.json().error.details.fields).toEqual({ [field.key]: PATTERN_REFUSED });
+    const nested = await save("AB-1234", "x");
+    expect(nested.statusCode, nested.body).toBe(422);
+    expect(nested.json().error.details.fields).toEqual({
+      [`${inner.key}[0].ref`]: PATTERN_REFUSED,
+    });
+    // Matched on a bounded value only.
+    expect((await save("A".repeat(1001), "R1")).statusCode).toBe(422);
+  });
+
+  it("🔒 refuses what could backtrack without end, what does not compile, and another type", async () => {
+    const { cookie } = await asAdmin(app);
+    for (const [pattern, type] of [
+      ["^(a+)+$", "TEXT"],
+      ["(a|a)*b", "TEXTAREA"],
+      ["(a)\\1", "TEXT"],
+      ["\\d*\\d*\\d*\\d*x", "TEXT"],
+      ["([a-z", "TEXT"],
+      ["a".repeat(201), "TEXT"],
+      ["", "TEXT"],
+      ["^a$", "RICHTEXT"],
+    ] as const) {
+      const res = await define(cookie, { pattern }, type);
+      expect(res.statusCode, `${type} ${pattern}: ${res.body}`).toBe(422);
+      expectFieldValidationError(res, "config.pattern");
+    }
+    expect(await prisma.contentFieldDefinition.count()).toBe(0);
+
+    // The edit holds it to the same.
+    const id = (await define(cookie, { pattern: "^a$" })).json().field.id as string;
+    const refused = await patch({ cookie }, id, { config: { pattern: "^(a+)+$" } });
+    expect(refused.statusCode, refused.body).toBe(422);
+    expectFieldValidationError(refused, "config.pattern");
+    const kept = await patch({ cookie }, id, { config: { pattern: "^b$" } });
+    expect(kept.json().field.config).toEqual({ pattern: "^b$" });
+  });
+});

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALL_SALE_PANELS } from "./panels.js";
 import { DEFAULT_SALE_CAPABILITY, allSalePanels, visibleSalePanels } from "./registry.js";
+import { COMMERCE_CATALOGUES } from "../../../modules/commerce/messages/index.js";
 import type { Capability } from "../../authz/capabilities.js";
 
 /**
@@ -83,5 +84,30 @@ describe("sale-rule panel suite (T29.16)", () => {
     // Group "checkout" sorts before fulfillment/general/money; within it the
     // sortOrders are payment(1) → customer(2) → invoice(3).
     expect(keys.slice(0, 3)).toEqual(["payment", "customer", "invoice"]);
+  });
+
+  it("🔴 has every title, label and hint of every panel in both languages (#349)", () => {
+    const keys = new Set<string>();
+    const collect = (value: unknown): void => {
+      if (typeof value !== "object" || value === null) return;
+      for (const [name, inner] of Object.entries(value)) {
+        if (/^(title|description|label|hint)Key$/.test(name) && typeof inner === "string") {
+          keys.add(inner);
+        } else collect(inner);
+      }
+    };
+    ALL_SALE_PANELS.forEach(collect);
+    expect(keys.size).toBeGreaterThan(ALL_SALE_PANELS.length);
+    for (const locale of ["en", "fa"]) {
+      const named = new Set(
+        COMMERCE_CATALOGUES.filter((each) => each.locale === locale).flatMap((each) =>
+          Object.keys(each.messages),
+        ),
+      );
+      expect(
+        [...keys].filter((key) => !named.has(key)),
+        locale,
+      ).toEqual([]);
+    }
   });
 });

@@ -32,6 +32,7 @@ export const faField: Readonly<Record<string, string>> = {
   "field.computed_input_not_numeric":
     "فیلد «{key}» مقدار «{input}» را جمع می‌زند که فیلدی از نوع «{type}» است و عددی در خود ندارد.",
   "field.required": "تکمیل این فیلد الزامی است.",
+  "field.invalid": "این مقدار معتبر نیست.",
   "field.unknown_key": "فیلد ناشناخته.",
   "field.type_deprecated":
     "نوع فیلد «{type}» در حال بازنشستگی است و برای فیلد جدید قابل استفاده نیست. {reason} فیلدهای موجود از این نوع همچنان کار می‌کنند.",

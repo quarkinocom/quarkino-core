@@ -16,19 +16,22 @@
       "key": "account.email_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "account.email_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "account.email_unchanged",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "account.export_already_collected",
@@ -64,7 +67,8 @@
       "key": "account.identifier_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "account.merge_blocked",
@@ -94,7 +98,8 @@
       "key": "account.phone_code_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "account.phone_in_use",
@@ -106,7 +111,8 @@
       "key": "account.phone_invalid",
       "unit": "kernel",
       "statuses": [400, 422],
-      "codes": ["BAD_REQUEST", "VALIDATION_FAILED"]
+      "codes": ["BAD_REQUEST", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "account.phone_override_is_the_instances",
@@ -124,25 +130,42 @@
       "key": "account.phone_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "account.phone_unchanged",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "account.phone_verification_unavailable",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "account.preference_invalid",
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "account.preference_type",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "account.preference_unknown",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "address.not_found",
@@ -215,6 +238,13 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "admin.saved_view_report_unknown",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "admin.selection_not_visible",
@@ -385,6 +415,13 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "assist.value_required",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "attachment.asset_still_attached",
       "unit": "kernel",
       "statuses": [409],
@@ -400,13 +437,15 @@
       "key": "attachment.field_set_missing",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "attachment.group_undeclared",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "attachment.metadata_invalid",
@@ -418,7 +457,8 @@
       "key": "attachment.owner_type_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "audit.log_not_found",
@@ -454,7 +494,8 @@
       "key": "auth.current_password_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.google_credential_is_missing_required_profile",
@@ -496,7 +537,8 @@
       "key": "auth.new_password_must_differ",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.operator_password_is_changed_in_the_panel",
@@ -520,7 +562,8 @@
       "key": "auth.otp.code_length",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.otp.expired",
@@ -532,13 +575,15 @@
       "key": "auth.otp.identifier_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.otp.identifier_not_allowed",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.otp.too_many_attempts",
@@ -580,7 +625,8 @@
       "key": "auth.password_is_known_to_be_breached",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.password_is_the_only_way_in",
@@ -592,25 +638,29 @@
       "key": "auth.password_needs_a_digit",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.password_needs_a_symbol",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.password_needs_lower_case",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.password_needs_upper_case",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.password_reset_invalid",
@@ -628,19 +678,22 @@
       "key": "auth.password_too_long",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.password_too_short",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.password_was_used_recently",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "auth.refresh_expired",
@@ -760,7 +813,8 @@
       "key": "automation.provider_credentials_missing",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "automation.provider_failed",
@@ -790,13 +844,15 @@
       "key": "automation.provider_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "automation.provider_wrong_purpose",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "automation.providers_are_the_instances",
@@ -814,7 +870,8 @@
       "key": "automation.run_exceeds_hourly_limit",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "automation.usage_not_found",
@@ -862,37 +919,43 @@
       "key": "broadcast.asset_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.audience_params_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.audience_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.buttons_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.channel_unusable",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.class_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.class_switched_off",
@@ -904,13 +967,15 @@
       "key": "broadcast.content_not_for_kind",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.default_locale_missing",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.instance_only",
@@ -934,7 +999,8 @@
       "key": "broadcast.locale_not_enabled",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.not_a_draft",
@@ -964,31 +1030,63 @@
       "key": "broadcast.schedule_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.service_needs_confirmation",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.subject_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "broadcast.text_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "campaign.currency_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "campaign.currency_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "campaign.exists",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "campaign.invalid_date",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "campaign.invalid_key",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "campaign.not_found",
@@ -1000,13 +1098,36 @@
       "key": "campaign.percent_too_high",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "campaign.targets_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "campaign.value_negative",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "campaign.window_inverted",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "cart.currency_mismatch",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "cart.empty",
@@ -1018,7 +1139,8 @@
       "key": "cart.gift_packaging_unavailable",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "cart.line_not_found",
@@ -1030,7 +1152,8 @@
       "key": "cart.max_per_order",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "cart.not_found",
@@ -1072,7 +1195,8 @@
       "key": "cart.pricing_disabled",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "cart.product_not_found",
@@ -1108,7 +1232,8 @@
       "key": "cart.variant_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "cart.variant_retired",
@@ -1294,13 +1419,22 @@
       "key": "checkout.account_email_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "checkout.billing_country_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "checkout.contact_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "checkout.delivery_date_unavailable",
@@ -1366,7 +1500,15 @@
       "key": "checkout.email_required_for_download",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "checkout.field_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "checkout.in_progress",
@@ -1390,7 +1532,8 @@
       "key": "checkout.phone_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "checkout.piece_unavailable",
@@ -1426,7 +1569,8 @@
       "key": "checkout.shipping_service_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "checkout.signin_required",
@@ -1444,7 +1588,8 @@
       "key": "claim.cancel_must_confirm",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "claim.capability_required",
@@ -1463,6 +1608,20 @@
       "unit": "commerce",
       "statuses": [500],
       "codes": ["INTERNAL_SERVER_ERROR"]
+    },
+    {
+      "key": "claim.evidence_not_usable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "claim.evidence_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "claim.invalid_transition",
@@ -1492,7 +1651,8 @@
       "key": "claim.item_undecided",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "claim.line_not_on_order",
@@ -1504,7 +1664,8 @@
       "key": "claim.move_rejection_reason_required",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "claim.no_initial_state",
@@ -1513,16 +1674,25 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "claim.no_items",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "claim.not_delivered",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "claim.not_eligible",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "claim.not_found",
@@ -1534,7 +1704,15 @@
       "key": "claim.order_not_paid",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "claim.quantity_exceeds_ordered",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "claim.quantity_exceeds_unclaimed",
@@ -1543,10 +1721,24 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "claim.quantity_positive",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "claim.reason_in_use",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "claim.reason_key_invalid",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "claim.reason_key_taken",
@@ -1571,6 +1763,13 @@
       "unit": "commerce",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "claim.rejection_reason_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "claim.state_moved",
@@ -1612,13 +1811,15 @@
       "key": "claim.transition_refused",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "claim.window_closed",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "client.address_not_allowed",
@@ -1654,7 +1855,8 @@
       "key": "clients.invalid_versions",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "collection.arrangement_duplicate",
@@ -1696,7 +1898,8 @@
       "key": "collection.member_not_found",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "collection.not_found",
@@ -1732,391 +1935,456 @@
       "key": "config.auto_short_link_not_boolean",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.card_field_duplicate",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.card_field_invalid_key",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.card_must_be_an_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.card_too_many_fields",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_awaits_customer_status_unknown",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_doc_type_duplicate",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_doc_type_invalid_key",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_doc_type_not_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_form_slug_invalid",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_initial_status_unknown",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_status_duplicate",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_status_invalid",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_terminal_status_unknown",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_transition_not_array",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_transition_unknown_from",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.case_transition_unknown_to",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_case_awaitscustomerstatuses_must_be_an",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_case_guesttracking_must_be_a",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_case_label_must_be_a",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_case_must_be_an_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_case_requireddoctypes_must_be_an",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_case_statuses_must_be_a",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_case_terminalstatuses_must_be_an",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_case_transitions_must_be_an",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_engagement_must_be_an_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_hierarchy_must_be_an_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_inheritsfrom_must_be_an_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_layout_must_be_an_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_must_be_an_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_reverserelations_must_be_an_array",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_sale_must_be_an_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_sale_values_must_be_an_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_ugc_attachmentmime_must_be_an",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_ugc_editwindowminutes_must_be_a",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_ugc_fields_must_be_an",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_ugc_maxdepth_must_be_an",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_ugc_must_be_an_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_ugc_notify_must_be_an",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_ugc_rating_must_be_an",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.config_ugc_rating_scale_must_be",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.engagement_flag_not_boolean",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.engagement_negative_needs_reactions",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.field_required",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.hierarchy_composed_urls_not_boolean",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.hierarchy_enabled_not_boolean",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.hierarchy_max_depth_out_of_range",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.hierarchy_urls_need_hierarchy",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.path_pattern_not_a_pattern",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.path_pattern_slug_last",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.path_pattern_unknown_placeholder",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.path_pattern_with_composed_urls",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.reverse_relation_duplicate_key",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.reverse_relation_invalid_key",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.reverse_relation_label_not_string",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.reverse_relation_not_object",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.sale_enabled_not_boolean",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.sale_invalid_key",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.sale_invalid_value",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.spec_form_key_invalid",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.ugc_field_invalid_value",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.ugc_field_text_not_off",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.ugc_field_unknown",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.ugc_flag_not_boolean",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "config.ugc_moderation_enum",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "contact.phone_duplicate",
@@ -2128,7 +2396,8 @@
       "key": "contact.phone_malformed",
       "unit": "kernel",
       "statuses": [400, 422],
-      "codes": ["BAD_REQUEST", "VALIDATION_FAILED"]
+      "codes": ["BAD_REQUEST", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "contact.phone_not_found",
@@ -2158,7 +2427,8 @@
       "key": "content.breadcrumb_parent_not_reference",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.breadcrumb_via_entry_unknown",
@@ -2200,37 +2470,43 @@
       "key": "content.card_field_not_public",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.card_field_type_not_allowed",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.card_field_unknown",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.case_form_slug_unpublished",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_album_access",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_album_asset_kind",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_already_attached",
@@ -2242,7 +2518,8 @@
       "key": "content.field_checksum_invalid",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_controls_another",
@@ -2260,49 +2537,57 @@
       "key": "content.field_facet_needs_own_options",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_facet_nested",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_facet_not_boolean",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_facet_single_choice",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_gallery_asset_kind",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_group_requires_subfield",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_group_too_deep",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_id_unknown",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_in_use",
@@ -2314,13 +2599,15 @@
       "key": "content.field_inactive",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_item_fields_invalid",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_key_exists",
@@ -2338,19 +2625,22 @@
       "key": "content.field_lead_form_slug_context",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_lead_form_slug_empty",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_length_range_impossible",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_not_attached",
@@ -2368,43 +2658,57 @@
       "key": "content.field_option_source_unknown",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_option_value_duplicate",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_option_value_empty",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_options_with_source",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "content.field_pattern_invalid",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_range_impossible",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_reference_requires_type",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_reference_unknown",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_referenced_by_type",
@@ -2422,19 +2726,22 @@
       "key": "content.field_requires_option",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_shared_nested",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_taxonomy_requires_key",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_type_has_values",
@@ -2446,31 +2753,36 @@
       "key": "content.field_unique_requires_shared",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_variant_needs_own_options",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_variant_nested",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_variant_not_boolean",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_variant_single_choice",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.field_widen_with_rename",
@@ -2602,7 +2914,8 @@
       "key": "content.inherits_from_not_reference",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.item_field_has_values",
@@ -2614,7 +2927,8 @@
       "key": "content.lead_form_slug_unpublished",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.locale_not_available",
@@ -2692,19 +3006,22 @@
       "key": "content.reverse_relation_not_reference",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.reverse_relation_unknown_type",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.sale_rules_have_their_own_endpoint",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.sort_with_search",
@@ -2716,19 +3033,22 @@
       "key": "content.spec_form_key_unknown",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.subfield_key_duplicate",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.subfield_key_invalid",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.surface_unknown",
@@ -2752,7 +3072,8 @@
       "key": "content.type_not_found",
       "unit": "content",
       "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "content.types_are_the_instances",
@@ -2764,13 +3085,15 @@
       "key": "coupon.already_applied",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.already_used",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.audience_view_not_found",
@@ -2800,79 +3123,92 @@
       "key": "coupon.code_invalid",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.codes_disabled",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.destination_unknown",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.expired",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.first_orders_only",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.max_per_cart",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.members_only",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.min_items",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.min_subtotal",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.no_eligible_items",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.no_longer_available",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.not_active_yet",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.not_eligible_cart",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.not_found",
@@ -2884,13 +3220,15 @@
       "key": "coupon.not_in_audience",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.not_on_account",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.not_on_order",
@@ -2909,6 +3247,167 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "coupon.rule_config_invalid",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_config_malformed",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_country_empty",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_currency_empty",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_gift_not_added",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_group_empty",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_limit_empty",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_malformed",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_scope_empty",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_setting_date",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_setting_one_of",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_setting_required",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_setting_rows",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_setting_text",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_setting_text_list",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_setting_unknown",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_setting_whole",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_setting_whole_at_least",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_setting_whole_between",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_takes_no_settings",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_tier_empty",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_type_unknown",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
+      "key": "coupon.rule_window_inverted",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
     },
     {
       "key": "coupon.rulebook_audience_invalid",
@@ -2953,40 +3452,53 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "coupon.rules_not_a_list",
+      "unit": "commerce",
+      "statuses": [400],
+      "codes": ["BAD_REQUEST"],
+      "in": ["field"]
+    },
+    {
       "key": "coupon.signin_to_use",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.usage_limit_reached",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.usage_limit_reached_customer",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.wrong_currency",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.wrong_customer_group",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "coupon.wrong_destination",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "currency.already_exists",
@@ -3001,6 +3513,13 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "currency.default_must_be_active",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "currency.default_required",
       "unit": "kernel",
       "statuses": [409],
@@ -3011,6 +3530,34 @@
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "currency.invalid_code",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "currency.invalid_effective_at",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "currency.invalid_minor_unit",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "currency.invalid_rate",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "currency.minor_unit_locked",
@@ -3028,7 +3575,15 @@
       "key": "currency.not_found",
       "unit": "kernel",
       "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "currency.rate_same_pair",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "customer_group.default_conflict",
@@ -3046,7 +3601,8 @@
       "key": "customer_group.exists",
       "unit": "commerce",
       "statuses": [409],
-      "codes": ["CONFLICT"]
+      "codes": ["CONFLICT"],
+      "in": ["key", "field"]
     },
     {
       "key": "customer_group.in_use",
@@ -3055,10 +3611,18 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "customer_group.invalid_key",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "customer_group.not_found",
       "unit": "commerce",
-      "statuses": [404],
-      "codes": ["NOT_FOUND"]
+      "statuses": [404, 422],
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "dashboard.invalid_config_expected_a_json_object",
@@ -3076,7 +3640,8 @@
       "key": "dashboard.unknown_widget",
       "unit": "kernel",
       "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "dashboard.widget_config_invalid",
@@ -3166,7 +3731,8 @@
       "key": "department.member_not_in_organization",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "department.not_found",
@@ -3178,7 +3744,8 @@
       "key": "department.reassign_target_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "division_packs.busy",
@@ -3232,7 +3799,22 @@
       "key": "documents.acceptance_required_at_registration",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "documents.body_required",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "documents.body_too_long",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "documents.invalid_version",
@@ -3245,6 +3827,13 @@
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "documents.locale_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "documents.not_found",
@@ -3310,7 +3899,8 @@
       "key": "entry.duplicate_count_out_of_range",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "entry.duplicate_name_taken_concurrently",
@@ -3442,7 +4032,8 @@
       "key": "entry.restriction_excludes_you",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "entry.schedule_already_published",
@@ -3463,10 +4054,31 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "entry.schedule_template",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "entry.seo_fields_invalid",
       "unit": "content",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "entry.seo_keyword_too_long",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "entry.seo_path_not_rooted",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "entry.shared_field_value_taken",
@@ -3484,13 +4096,15 @@
       "key": "entry.slug_needs_alnum",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "entry.slug_reserved",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "entry.template_cannot_publish",
@@ -3520,7 +4134,8 @@
       "key": "entry.translation_type_mismatch",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "entry.unpublish_after_publish",
@@ -3637,94 +4252,319 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "field.boolean.invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "field.computed_cycle",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.computed_input_not_numeric",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.computed_self",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.computed_too_deep",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.computed_too_large",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.computed_unknown_input",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.condition_cycle",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.condition_self",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.condition_unknown_field",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "field.date.invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.email.invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.file.invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.hidden_not_writable",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.media.invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.media.not_found",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.media.wrong_kind",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.multiselect.duplicate",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.multiselect.invalid_option",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.multiselect.not_a_list",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "field.not_on_surface",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "field.not_writable",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.number.invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.number.must_be_integer",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.number.must_be_number",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.number.too_large",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.number.too_small",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "field.permission_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.permission_unreachable",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "field.phone.invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.reference.not_found",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.reference.wrong_type",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.required",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.select.invalid_option",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.taxonomy.single_only",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.text.checksum",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.text.must_be_text",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.text.pattern",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.text.too_long",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "field.text.too_short",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "field.type_deprecated",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.type_deprecated_use",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field.unknown_type",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "field.url.invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "field_set.both_sources",
@@ -3760,31 +4600,36 @@
       "key": "field_set.member_key_duplicate",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field_set.member_key_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field_set.member_not_on_surface",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field_set.member_retyped",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field_set.not_found",
       "unit": "kernel",
       "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "field_set.sets_are_the_instances",
@@ -3802,7 +4647,8 @@
       "key": "form.a_field_can_only_be_added",
       "unit": "engagement",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "form.a_field_with_that_key_already",
@@ -3832,7 +4678,8 @@
       "key": "form.field_inactive",
       "unit": "engagement",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "form.field_key_in_use",
@@ -3862,19 +4709,22 @@
       "key": "form.honeypot_is_a_question",
       "unit": "engagement",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "form.invalid_email",
       "unit": "engagement",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "form.one_or_more_field_ids_do",
       "unit": "engagement",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "form.questions_are_the_instances",
@@ -3907,6 +4757,13 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "form.uploaded_file_not_found",
+      "unit": "engagement",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "geo.country_code_not_allowed",
       "unit": "kernel",
       "statuses": [400],
@@ -3934,7 +4791,8 @@
       "key": "geo.division_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "geo.has_children",
@@ -3964,13 +4822,15 @@
       "key": "geo.not_found",
       "unit": "kernel",
       "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "geo.outside_country",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "geo.parent_not_found",
@@ -3988,7 +4848,8 @@
       "key": "geo.retired",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "geo.search_scope_required",
@@ -4012,7 +4873,8 @@
       "key": "geo.too_shallow",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "geo.within_outside_country",
@@ -4021,16 +4883,31 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "gift_packaging.currency_repeated",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "gift_packaging.currency_unknown",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "gift_packaging.key_taken",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "gift_packaging.name_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "gift_packaging.not_found",
@@ -4054,7 +4931,8 @@
       "key": "glossary.target_locale_not_enabled",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "glossary.term_exists",
@@ -4084,7 +4962,36 @@
       "key": "helpdesk.assignee_not_eligible",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "helpdesk.attachment_not_usable",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "helpdesk.ban_address_needs_end",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "helpdesk.ban_address_unknown",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "helpdesk.ban_expiry_past",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "helpdesk.ban_invalid",
@@ -4102,7 +5009,8 @@
       "key": "helpdesk.bulk_params_invalid",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "helpdesk.canned_reply_not_found",
@@ -4114,7 +5022,8 @@
       "key": "helpdesk.canned_reply_too_long",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "helpdesk.canned_shortcut_taken",
@@ -4126,7 +5035,8 @@
       "key": "helpdesk.canned_team_needs_shared",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "helpdesk.chat_already_open",
@@ -4192,7 +5102,8 @@
       "key": "helpdesk.department_inactive",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "helpdesk.guest_link_invalid",
@@ -4252,7 +5163,8 @@
       "key": "helpdesk.not_a_guest_ticket",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "helpdesk.not_assigned_to_you",
@@ -4276,7 +5188,15 @@
       "key": "helpdesk.office_hours_invalid",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "helpdesk.offline_email_required",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "helpdesk.operator_not_found",
@@ -4306,13 +5226,15 @@
       "key": "helpdesk.requester_not_found",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "helpdesk.routing_strategy_unknown",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "helpdesk.stale_reply",
@@ -4336,7 +5258,8 @@
       "key": "helpdesk.transcript_account_no_email",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "helpdesk.transcript_address_fixed",
@@ -4351,6 +5274,13 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "helpdesk.transcript_email_required",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "helpdesk.transfer_not_allowed",
       "unit": "helpdesk",
       "statuses": [403],
@@ -4360,13 +5290,15 @@
       "key": "helpdesk.transfer_note_required",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "helpdesk.transfer_target_unavailable",
       "unit": "helpdesk",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "helpdesk.typing_too_frequent",
@@ -4405,16 +5337,51 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "helpdesk.widget_department_invalid",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "helpdesk.widget_feature_off",
       "unit": "helpdesk",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "helpdesk.widget_field_duplicate",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "helpdesk.widget_field_options",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "helpdesk.widget_name_blank",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "helpdesk.widget_not_found",
       "unit": "helpdesk",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "helpdesk.widget_origin_invalid",
+      "unit": "helpdesk",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "helpdesk.widget_revoked",
@@ -4516,7 +5483,8 @@
       "key": "idempotency.key_reused",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "identity.account_creation_closed",
@@ -4591,10 +5559,24 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.component_quantity_positive",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "inventory.component_too_deep",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "inventory.cost_amount_invalid",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "inventory.cost_correction_needs_receipt",
@@ -4603,10 +5585,38 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.cost_not_on_outbound",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "inventory.cost_rate_missing",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "inventory.costing_method_backdated",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "inventory.costing_method_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "inventory.costing_window_unordered",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "inventory.item_cost_disagrees",
@@ -4642,7 +5652,8 @@
       "key": "inventory.location_holds_less",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "inventory.location_holds_stock",
@@ -4675,10 +5686,24 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.movement_kind_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "inventory.movement_not_found",
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "inventory.movement_sign_mismatch",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "inventory.no_default_location",
@@ -4690,13 +5715,15 @@
       "key": "inventory.option_image_invalid",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "inventory.option_not_declared",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "inventory.quantity_not_a_number",
@@ -4709,6 +5736,13 @@
       "unit": "commerce",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "inventory.quantity_not_whole",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "inventory.quantity_out_of_range",
@@ -4735,6 +5769,13 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.reason_key_invalid",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "inventory.reason_key_taken",
       "unit": "commerce",
       "statuses": [409],
@@ -4747,6 +5788,27 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.reason_kind_mismatch",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "inventory.reason_not_an_operators",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "inventory.reason_not_declared",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "inventory.reason_not_found",
       "unit": "commerce",
       "statuses": [404],
@@ -4757,6 +5819,20 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "inventory.reason_written_by_documents",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "inventory.sale_window_inverted",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "inventory.serial_in_several_organizations",
@@ -4780,13 +5856,29 @@
       "key": "inventory.stock_below_zero",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "inventory.stocktake_count_invalid",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "inventory.stocktake_counted_at_out_of_range",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "inventory.stocktake_line_not_in_count",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "inventory.stocktake_not_found",
@@ -4801,6 +5893,20 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "inventory.stocktake_nothing_to_count",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "inventory.stocktake_too_many",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "inventory.stocktake_unit_already_counted",
       "unit": "commerce",
       "statuses": [409],
@@ -4810,7 +5916,22 @@
       "key": "inventory.stocktake_units_not_countable",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "inventory.stop_sell_above_low_stock",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "inventory.transfer_same_location",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "inventory.unit_concept_mismatch",
@@ -4827,8 +5948,9 @@
     {
       "key": "inventory.unit_not_a_variant",
       "unit": "commerce",
-      "statuses": [409],
-      "codes": ["CONFLICT"]
+      "statuses": [409, 422],
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "inventory.unit_not_found",
@@ -4841,6 +5963,13 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "inventory.variant_axis_fixed",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "inventory.variant_exists",
@@ -4858,7 +5987,15 @@
       "key": "inventory.variant_limit",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "inventory.variant_needs_option",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "inventory.variant_required",
@@ -4870,13 +6007,15 @@
       "key": "inventory.variant_too_many_axes",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "inventory.waitlist_email_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "inventory.warranty_not_found",
@@ -4885,10 +6024,31 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "inventory.warranty_not_verified",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "inventory.warranty_too_many_attempts",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "invoice.credit_exceeds_invoice",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "invoice.credit_reference_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "invoice.document_not_found",
@@ -4909,10 +6069,45 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "ip_block.action_unknown",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "ip_block.address_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "ip_block.already_lifted",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "ip_block.cidr_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "ip_block.expiry_in_past",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "ip_block.expiry_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "ip_block.must_confirm",
@@ -4927,6 +6122,20 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "ip_block.reason_required",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "ip_block.target_exactly_one",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "label.bulk_requires_label",
       "unit": "kernel",
       "statuses": [400],
@@ -4937,6 +6146,20 @@
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "label.key_must_be_snake_case",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "label.not_applicable",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "label.not_applicable_to",
@@ -4981,6 +6204,20 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "label.unknown_operator",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "label.unknown_owner_type",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "layout.arrangement_mismatch",
       "unit": "content",
       "statuses": [400],
@@ -5014,7 +6251,8 @@
       "key": "layout.not_enabled",
       "unit": "content",
       "statuses": [400, 422],
-      "codes": ["BAD_REQUEST", "VALIDATION_FAILED"]
+      "codes": ["BAD_REQUEST", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "layout.rearrangement_conflict",
@@ -5194,7 +6432,8 @@
       "key": "locale.default_not_enabled",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "locale.instance_only",
@@ -5206,7 +6445,8 @@
       "key": "locale.not_enabled",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "media.asset_moving",
@@ -5291,6 +6531,13 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "media.metadata_locale_not_enabled",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "media.poster_not_found",
@@ -5425,10 +6672,46 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "membership.customer_group_not_found",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "membership.entitlement_unknown",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "membership.grant_ends_in_past",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.grant_reason_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.grant_user_deleted",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.key_malformed",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "membership.mandate_not_chargeable",
@@ -5453,6 +6736,13 @@
       "unit": "commerce",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "membership.name_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "membership.not_active",
@@ -5491,10 +6781,45 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "membership.product_not_a_service",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.product_not_found",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "membership.quantity_must_be_one",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "membership.quota_amount_integer",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.quota_amount_positive",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.quota_consume_positive",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "membership.quota_exhausted",
@@ -5503,10 +6828,45 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "membership.quota_not_allowed",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "membership.quota_not_metered",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "membership.quota_reason_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.quota_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.quota_unit_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.revoke_reason_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "membership.subscription_moved",
@@ -5521,6 +6881,41 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "membership.term_count_integer",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.term_count_positive",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.term_not_allowed",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.term_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "membership.volume_type_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "menu.a_menu_with_that_slug_already",
       "unit": "content",
       "statuses": [409],
@@ -5530,7 +6925,8 @@
       "key": "menu.a_none_heading_item_must_not",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.all_ids_must_be_existing_siblings",
@@ -5554,61 +6950,71 @@
       "key": "menu.href_empty",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.href_has_userinfo",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.href_malformed",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.href_must_be_external",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.href_must_be_internal",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.href_not_a_path",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.href_scheme_not_allowed",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.href_too_long",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.iconassetid_does_not_reference_a_known",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.link_requires_href",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.menu_item_not_found",
@@ -5632,7 +7038,8 @@
       "key": "menu.provide_either_iconslug_or_iconassetid_not",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "menu.too_deep",
@@ -5650,7 +7057,8 @@
       "key": "message_override.blank",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "message_override.instance_only",
@@ -5662,13 +7070,15 @@
       "key": "message_override.limit",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "message_override.markup",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "message_override.not_found",
@@ -5680,31 +7090,36 @@
       "key": "message_override.placeholders",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "message_override.too_long",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "message_override.unknown_key",
       "unit": "kernel",
       "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "message_override.unknown_locale",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "money.amount_too_large",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "money.currency_mismatch",
@@ -5764,13 +7179,15 @@
       "key": "notification.buttons_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.buttons_not_supported_for_kind",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.channel_config_invalid",
@@ -5812,7 +7229,8 @@
       "key": "notification.channel_rebind_needs_secret",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.channel_sends_no_patterns",
@@ -5908,19 +7326,22 @@
       "key": "notification.pattern_args_undeclared",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.pattern_audience_not_of_event",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.pattern_event_has_no_sms",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.pattern_last_of_pattern_event",
@@ -5932,43 +7353,84 @@
       "key": "notification.pattern_locale_not_enabled",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.pattern_not_supported_for_kind",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.pattern_params_mismatch",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.pattern_params_repeated",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.pattern_ref_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.pattern_unknown_at_gateway",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.preference_invalid",
       "unit": "kernel",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
+    },
+    {
+      "key": "notification.preference_mandatory",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "notification.preference_not_digestible",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "notification.preference_unknown_cadence",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "notification.preference_unknown_channel",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "notification.preference_unknown_group",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "notification.push_config_incomplete",
@@ -5995,10 +7457,31 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "notification.reminder_needs_an_offset",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "notification.reminder_not_found",
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "notification.reminder_offsets_not_used",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "notification.reminder_offsets_repeat",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "notification.route_changed_concurrently",
@@ -6010,7 +7493,8 @@
       "key": "notification.route_order_duplicate_step",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.route_order_must_list_every_step",
@@ -6076,13 +7560,15 @@
       "key": "notification.template_audience_not_of_event",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.template_needs_unsubscribe",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.template_undeclared_vars",
@@ -6118,7 +7604,8 @@
       "key": "notification.test_template_refused",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "notification.the_acting_admin_has_no_email",
@@ -6151,6 +7638,13 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "numbering.void_reason_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "onboarding.step_unknown",
       "unit": "content",
       "statuses": [404],
@@ -6172,31 +7666,36 @@
       "key": "order.already_dispatched",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.already_paid",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.already_refunded",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.cancel_deposit_held",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.cancel_must_confirm",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.cancel_not_available",
@@ -6208,19 +7707,22 @@
       "key": "order.cancel_reason_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.cancel_receipt_waiting",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.deliveries_range_invalid",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.invalid_eta",
@@ -6250,7 +7752,8 @@
       "key": "order.line_kind_unknown",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.not_found",
@@ -6262,7 +7765,8 @@
       "key": "order.only_paid_refundable",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.refund_one_at_a_time",
@@ -6274,7 +7778,8 @@
       "key": "order.refund_return_by_hand_first",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order.state_moved",
@@ -6310,7 +7815,8 @@
       "key": "order.transition_refused",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_close.already_closed",
@@ -6340,7 +7846,8 @@
       "key": "order_close.reopen_reason_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_close.state_unknown",
@@ -6358,7 +7865,8 @@
       "key": "order_desk.adjustment_one_of",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.consent_required",
@@ -6436,19 +7944,22 @@
       "key": "order_desk.effective_at_future",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.effective_at_invalid",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.effective_at_too_old",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.email_required",
@@ -6466,37 +7977,43 @@
       "key": "order_desk.free_line_negative",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.free_line_over_bound",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.free_line_title_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.handed_over_at_future",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.handed_over_at_invalid",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.handed_over_at_too_old",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.handover_not_placed",
@@ -6508,7 +8025,8 @@
       "key": "order_desk.handover_recipient_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.hold_already_expired",
@@ -6532,13 +8050,15 @@
       "key": "order_desk.hold_extension_invalid",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.hold_extension_over_bound",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.hold_not_active",
@@ -6580,19 +8100,22 @@
       "key": "order_desk.override_negative",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.payment_amount_invalid",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.payment_exceeds_owed",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.phone_customer_exists",
@@ -6616,7 +8139,8 @@
       "key": "order_desk.piece_not_sellable",
       "unit": "commerce",
       "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.piece_taken",
@@ -6640,19 +8164,22 @@
       "key": "order_desk.query_too_short",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.reason_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.referrer_unknown",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.suppression_not_permitted",
@@ -6664,19 +8191,22 @@
       "key": "order_desk.tax_class_not_applicable",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.tax_class_unknown",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.version_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_desk.version_stale",
@@ -6688,13 +8218,15 @@
       "key": "order_payment.effective_at_future",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_payment.effective_at_too_old",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_payment.key_reused",
@@ -6724,7 +8256,8 @@
       "key": "order_payment.return_exceeds_held",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_workflow.draft_move_required",
@@ -6742,13 +8275,15 @@
       "key": "order_workflow.effect_wrong_kind",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_workflow.invalid_category",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_workflow.invalid_graph",
@@ -6760,7 +8295,8 @@
       "key": "order_workflow.invalid_key",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_workflow.multiple_initial_states",
@@ -6796,25 +8332,29 @@
       "key": "order_workflow.unbacked_meaning",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_workflow.unknown_capability",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_workflow.unknown_effect",
       "unit": "commerce",
       "statuses": [409, 422, 500],
-      "codes": ["CONFLICT", "INTERNAL_SERVER_ERROR", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "INTERNAL_SERVER_ERROR", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_workflow.unknown_event",
       "unit": "commerce",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "order_workflow.unreachable_state",
@@ -6982,7 +8522,8 @@
       "key": "payment.method_not_offline",
       "unit": "payments",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "payment.methods_instance_only",
@@ -7012,7 +8553,8 @@
       "key": "payment.offline_provider_mismatch",
       "unit": "payments",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "payment.outgoing_not_confirmable",
@@ -7021,22 +8563,32 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "payment.provider_not_registered",
+      "unit": "payments",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "payment.provider_unknown",
       "unit": "payments",
       "statuses": [404, 422, 503],
-      "codes": ["NOT_FOUND", "SERVICE_UNAVAILABLE", "VALIDATION_FAILED"]
+      "codes": ["NOT_FOUND", "SERVICE_UNAVAILABLE", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "payment.receipt_asset_not_found",
       "unit": "payments",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "payment.receipt_required",
       "unit": "payments",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "payment.transaction_not_found",
@@ -7108,13 +8660,15 @@
       "key": "payments.currency_not_supported",
       "unit": "payments",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "payments.method_unavailable",
       "unit": "payments",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "payments.not_awaiting_receipt",
@@ -7156,19 +8710,50 @@
       "key": "payments.reject_reason_required",
       "unit": "payments",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "payments.return_url_not_allowed",
       "unit": "payments",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "price.compare_at_below_price",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "price.invalid_date",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "price.list_currency_mismatch",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "price.negative",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "price.not_a_number",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "price.not_found",
@@ -7177,10 +8762,25 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "price.not_integer",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "price.window_inverted",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "price_list.exists",
       "unit": "commerce",
       "statuses": [409],
-      "codes": ["CONFLICT"]
+      "codes": ["CONFLICT"],
+      "in": ["key", "field"]
     },
     {
       "key": "price_list.has_prices",
@@ -7189,10 +8789,24 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "price_list.invalid_date",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "price_list.not_found",
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "price_list.window_inverted",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "privacy.requests_instance_only",
@@ -7204,31 +8818,36 @@
       "key": "profile_field.checksum_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "profile_field.config_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "profile_field.config_invalid_at",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "profile_field.config_not_supported",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "profile_field.config_presentation_key",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "profile_field.existing_values_collide",
@@ -7243,6 +8862,13 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "profile_field.not_asked",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "profile_field.not_found",
       "unit": "kernel",
       "statuses": [404],
@@ -7252,7 +8878,8 @@
       "key": "profile_field.pattern_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "profile_field.still_answered",
@@ -7357,6 +8984,13 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "redirect.exact_source_has_wildcard",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "redirect.not_found",
       "unit": "content",
       "statuses": [404],
@@ -7369,16 +9003,128 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "redirect.pattern_capture_reference",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.pattern_limit_reached",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.pattern_many_wildcards",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.pattern_metacharacter",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.pattern_no_wildcard",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "redirect.pattern_self_match",
       "unit": "content",
       "statuses": [409],
       "codes": ["CONFLICT"]
     },
     {
+      "key": "redirect.pattern_target_wildcard_unmatched",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.pattern_wildcard_in_host",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "redirect.source_exists",
       "unit": "content",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "redirect.source_not_a_path",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.status_code_not_allowed",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.target_empty",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.target_has_userinfo",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.target_host_not_allowed",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.target_malformed",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.target_not_a_path",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.target_scheme_not_allowed",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "redirect.target_too_long",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "redirect.would_loop",
@@ -7391,6 +9137,13 @@
       "unit": "content",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "reference.entries_not_published",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "reference.has_incoming",
@@ -7432,7 +9185,8 @@
       "key": "refund_resolution.note_required",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "remark.not_found",
@@ -7463,6 +9217,27 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "report.annotation_period_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "report.annotation_period_misaligned",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "report.annotation_period_reversed",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "report.csv_too_often",
@@ -7546,7 +9321,8 @@
       "key": "report.window_reversed",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "report_schedule.anomaly_band_empty",
@@ -7672,7 +9448,8 @@
       "key": "role.capability_granted_twice",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "role.key_already_exists",
@@ -7720,19 +9497,105 @@
       "key": "role.unknown_capability",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "role.unknown_role",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "role.would_lock_the_instance_out",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "sale_rules.field_duplicate_item",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_invalid_format",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_invalid_option",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_invalid_type",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_not_integer",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_not_writable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_out_of_range",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_too_long",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_too_many_items",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_unavailable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "sale_rules.field_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "sale_rules.not_enabled",
@@ -7745,6 +9608,13 @@
       "unit": "commerce",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "sale_rules.panel_unavailable",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "sale_rules.rules_are_the_instances",
@@ -7780,31 +9650,36 @@
       "key": "saved_view.columns_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "saved_view.filter_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "saved_view.filter_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "saved_view.filters_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "saved_view.sort_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "search.query_required",
@@ -7981,16 +9856,32 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "seo.canonical.not_a_path",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "seo.canonical.one_address_required",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "service_client.address_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "service_client.expiry_in_past",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "service_client.key_limit",
@@ -8020,7 +9911,8 @@
       "key": "service_client.scope_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.a_setting_with_that_key_already",
@@ -8032,49 +9924,57 @@
       "key": "settings.a_value_is_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.group_cannot_change",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.image_asset_not_found",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.key_belongs_to_its_group",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.locales_empty",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.locales_missing_default",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.locales_not_a_list",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.locales_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.only_the_instance_may_define_settings",
@@ -8086,7 +9986,8 @@
       "key": "settings.payment_link_path_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.setting_not_found",
@@ -8098,19 +9999,22 @@
       "key": "settings.term_path_needs_slug",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.term_path_not_a_pattern",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.term_path_unknown_placeholder",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.there_is_no_override_at_the_instance",
@@ -8134,19 +10038,22 @@
       "key": "settings.this_setting_holds_a_secret",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.this_setting_is_not_on_the_public",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.value_out_of_bounds",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.you_do_not_have_permission_to",
@@ -8170,13 +10077,29 @@
       "key": "shipping.carrier_provider_unknown",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "shipping.form_not_found",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "shipping.inactive",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "shipping.media_asset_not_found",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "shipping.method_booked",
@@ -8194,13 +10117,28 @@
       "key": "shipping.method_not_allowed",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "shipping.method_not_found",
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "shipping.rate_currency_unconvertible",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.rate_currency_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "shipping.rate_exists",
@@ -8215,16 +10153,107 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "shipping.rule_config_invalid",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.rule_config_malformed",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.rule_field_not_whole",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.rule_field_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.rule_field_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.rule_malformed",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.rule_one_of_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.rule_positive_integer",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.rule_tiers_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.rule_type_unknown",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "shipping.rules_invalid",
       "unit": "commerce",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "shipping.rules_not_a_list",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "shipping.slot_booked",
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "shipping.slot_capacity",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.slot_ends_before_start",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "shipping.slot_invalid",
@@ -8239,22 +10268,114 @@
       "codes": ["NOT_FOUND"]
     },
     {
+      "key": "shipping.slot_weekdays",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.tax_class_not_found",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.time_malformed",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.window_holidays",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "shipping.window_invalid",
       "unit": "commerce",
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "shipping.window_lead_days",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.window_max_advance_days",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.window_never_opens",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.window_timezone",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "shipping.window_weekdays",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "shipping.zone_key_exists",
       "unit": "commerce",
       "statuses": [409],
-      "codes": ["CONFLICT"]
+      "codes": ["CONFLICT"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "shipping.zone_matches_nothing",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "shipping.zone_not_found",
       "unit": "commerce",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "short_link.bad_expiry",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "short_link.expiry_in_past",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "short_link.key_charset",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "short_link.key_exists",
@@ -8269,10 +10390,32 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "short_link.key_length",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "short_link.key_manual_private_target",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "short_link.key_reserved",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "short_link.key_too_short_for_private_target",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "short_link.not_found",
@@ -8296,7 +10439,22 @@
       "key": "short_link.target_ambiguous",
       "unit": "content",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "short_link.target_entry_missing",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "short_link.target_required",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "spec.a_key_with_that_machine_key",
@@ -8650,7 +10808,8 @@
       "key": "tax.class_filter_unknown",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "tax.class_in_use",
@@ -8659,10 +10818,25 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "tax.class_inactive",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.class_is_untaxed",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "tax.class_not_found",
       "unit": "commerce",
-      "statuses": [404],
-      "codes": ["NOT_FOUND"]
+      "statuses": [404, 422],
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "tax.class_still_charges",
@@ -8675,6 +10849,34 @@
       "unit": "commerce",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "tax.component_duplicate",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.component_invalid",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.component_percent_range",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.components_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "tax.default_class_required",
@@ -8699,6 +10901,27 @@
       "unit": "commerce",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "tax.exemption_reference_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.invalid_date",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.invalid_key",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "tax.no_default_class",
@@ -8731,6 +10954,48 @@
       "codes": ["CONFLICT"]
     },
     {
+      "key": "tax.vat_id_bad_checksum",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.vat_id_bad_format",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.vat_id_empty",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.vat_id_invalid",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.vat_id_unknown_country",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "tax.window_inverted",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "tax.zone_exists",
       "unit": "commerce",
       "statuses": [409],
@@ -8740,7 +11005,8 @@
       "key": "tax.zone_filter_unknown",
       "unit": "commerce",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "tax.zone_not_found",
@@ -8811,8 +11077,16 @@
     {
       "key": "term.not_found",
       "unit": "content",
-      "statuses": [404],
-      "codes": ["NOT_FOUND"]
+      "statuses": [404, 422],
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "term.of_another_taxonomy",
+      "unit": "content",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "term.parent_other_taxonomy",
@@ -9250,31 +11524,36 @@
       "key": "translation.entity_type_not_translatable",
       "unit": "kernel",
       "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "translation.field_not_translatable",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "translation.invalid_labels",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "translation.invalid_value",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "translation.option_value_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "translation.rows_are_the_instances",
@@ -9286,7 +11565,8 @@
       "key": "translation.value_too_long",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "translation_bulk.already_running",
@@ -9385,6 +11665,13 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "ugc.attachment_required",
+      "unit": "engagement",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "ugc.attachment_type_not_allowed",
       "unit": "engagement",
       "statuses": [422],
@@ -9406,7 +11693,15 @@
       "key": "ugc.avatar_must_be_your_own_or_a_public_image",
       "unit": "engagement",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "ugc.email_malformed",
+      "unit": "engagement",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "ugc.handle_must_be_3_30_lowercase",
@@ -9463,10 +11758,25 @@
       "codes": ["FORBIDDEN"]
     },
     {
+      "key": "ugc.rating_not_accepted",
+      "unit": "engagement",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "ugc.rating_out_of_range",
       "unit": "engagement",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "ugc.rating_required",
+      "unit": "engagement",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "ugc.replies_are_disabled_here",
@@ -9592,7 +11902,8 @@
       "key": "upload.too_few_files",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload.too_large",
@@ -9616,7 +11927,8 @@
       "key": "upload.too_many_files",
       "unit": "kernel",
       "statuses": [413, 422],
-      "codes": ["PAYLOAD_TOO_LARGE", "VALIDATION_FAILED"]
+      "codes": ["PAYLOAD_TOO_LARGE", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload.too_many_parts",
@@ -9628,7 +11940,8 @@
       "key": "upload.too_small",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload.type_not_allowed",
@@ -9688,25 +12001,29 @@
       "key": "upload_policy.bytes_range_inverted",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.config_not_supported",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.extension_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.files_range_inverted",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.in_use_by_fields",
@@ -9718,7 +12035,8 @@
       "key": "upload_policy.key_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.key_taken",
@@ -9730,43 +12048,50 @@
       "key": "upload_policy.kind_max_bytes_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.kind_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.max_bytes_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.max_bytes_too_small",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.max_files_too_small",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.mime_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.name_required",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.not_found",
@@ -9778,49 +12103,57 @@
       "key": "upload_policy.private_on_public_target",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.rendition_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.rendition_name_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.rendition_set_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.rendition_too_large",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.size_not_integer",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.storage_target_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.storage_target_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.system_policy_undeletable",
@@ -9832,13 +12165,15 @@
       "key": "upload_policy.too_many_renditions",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "upload_policy.unknown_key",
       "unit": "kernel",
       "statuses": [404, 422],
-      "codes": ["NOT_FOUND", "VALIDATION_FAILED"]
+      "codes": ["NOT_FOUND", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "user.instance_only",
@@ -9895,10 +12230,25 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "validation.additionalProperties",
+      "unit": "kernel",
+      "statuses": [400, 422],
+      "codes": ["REQUEST_VALIDATION", "VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "validation.credential_in_plaintext_settings",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "validation.enum",
+      "unit": "kernel",
+      "statuses": [400, 422],
+      "codes": ["REQUEST_VALIDATION", "VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "validation.failed",
@@ -9907,16 +12257,95 @@
       "codes": ["REQUEST_VALIDATION", "VALIDATION_FAILED"]
     },
     {
+      "key": "validation.format",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["REQUEST_VALIDATION"],
+      "in": ["field"]
+    },
+    {
+      "key": "validation.invalid",
+      "unit": "kernel",
+      "statuses": [400, 422],
+      "codes": ["REQUEST_VALIDATION", "VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "validation.maxItems",
+      "unit": "kernel",
+      "statuses": [400, 422],
+      "codes": ["REQUEST_VALIDATION", "VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "validation.maxLength",
+      "unit": "kernel",
+      "statuses": [400, 422],
+      "codes": ["REQUEST_VALIDATION", "VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "validation.maximum",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["REQUEST_VALIDATION"],
+      "in": ["field"]
+    },
+    {
+      "key": "validation.minItems",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["REQUEST_VALIDATION"],
+      "in": ["field"]
+    },
+    {
+      "key": "validation.minLength",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["REQUEST_VALIDATION"],
+      "in": ["field"]
+    },
+    {
+      "key": "validation.minimum",
+      "unit": "kernel",
+      "statuses": [400],
+      "codes": ["REQUEST_VALIDATION"],
+      "in": ["field"]
+    },
+    {
+      "key": "validation.pattern",
+      "unit": "kernel",
+      "statuses": [400, 422],
+      "codes": ["REQUEST_VALIDATION", "VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
       "key": "validation.required",
       "unit": "kernel",
+      "statuses": [400, 422],
+      "codes": ["REQUEST_VALIDATION", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
+      "key": "validation.system_owned",
+      "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["field"]
+    },
+    {
+      "key": "validation.type",
+      "unit": "kernel",
+      "statuses": [400, 422],
+      "codes": ["REQUEST_VALIDATION", "VALIDATION_FAILED"],
+      "in": ["field"]
     },
     {
       "key": "wallet.amount_too_large",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.balance_drift",
@@ -9958,13 +12387,15 @@
       "key": "wallet.currency_mismatch",
       "unit": "wallet",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.deposit_amount_unavailable",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.deposit_choose_one",
@@ -9982,7 +12413,8 @@
       "key": "wallet.deposit_not_by_receipt",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.deposit_not_found",
@@ -9994,7 +12426,8 @@
       "key": "wallet.deposit_products_unavailable",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.entry_not_found",
@@ -10006,7 +12439,8 @@
       "key": "wallet.frozen",
       "unit": "wallet",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.hold_not_active",
@@ -10024,7 +12458,8 @@
       "key": "wallet.idempotency_key_mismatch",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.idempotency_key_required",
@@ -10078,7 +12513,8 @@
       "key": "wallet.no_exchange_rate",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.no_wallet",
@@ -10108,19 +12544,22 @@
       "key": "wallet.receipt_mismatch",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.receipt_provider_unavailable",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.receipt_refunded",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.reference_required",
@@ -10132,25 +12571,29 @@
       "key": "wallet.top_up_method_required",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.top_up_method_unavailable",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.top_up_price_below_minimum",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.top_up_product_currency",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.top_up_product_key_taken",
@@ -10168,19 +12611,22 @@
       "key": "wallet.top_up_product_unsellable",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.top_up_store_incomplete",
       "unit": "wallet",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.transfer_same_wallet",
       "unit": "wallet",
       "statuses": [409, 422],
-      "codes": ["CONFLICT", "VALIDATION_FAILED"]
+      "codes": ["CONFLICT", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "wallet.unknown_kind",
@@ -10204,7 +12650,8 @@
       "key": "webhook.event_unknown",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "webhook.not_found",
@@ -10234,19 +12681,22 @@
       "key": "webhook.url_invalid",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "webhook.url_not_https",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "webhook.url_private",
       "unit": "kernel",
       "statuses": [422],
-      "codes": ["VALIDATION_FAILED"]
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     }
   ]
 }

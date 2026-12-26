@@ -1,4 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { disabledReasonFields, reasonFields } from "../../services/export/schedule-reason.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import type { ReportScheduleCadence, TransferFormat } from "../../generated/prisma/client.js";
 import { resolveAdminActors, type ActorRef } from "../../services/actor/actor.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
@@ -106,7 +108,9 @@ function present(
   schedule: ScheduleWithRecipients,
   actors: Map<string, ActorRef>,
   lastRuns: Map<string, ScheduleLastRun>,
+  locale: string,
 ) {
+  const lastRun = lastRuns.get(schedule.id);
   return {
     id: schedule.id,
     name: schedule.name,
@@ -123,11 +127,11 @@ function present(
     anomalyRule: schedule.anomalyRule as unknown as AnomalyRule | null,
     isEnabled: schedule.isEnabled,
     disabledAt: schedule.disabledAt?.toISOString() ?? null,
-    disabledReason: schedule.disabledReason,
+    ...disabledReasonFields(schedule.disabledReason, locale),
     createdById: schedule.createdById,
     createdBy: actors.get(schedule.createdById) ?? null,
     lastRunAt: schedule.lastRunAt?.toISOString() ?? null,
-    lastRun: lastRuns.get(schedule.id) ?? null,
+    lastRun: lastRun ? { ...lastRun, ...reasonFields(lastRun.reason, locale) } : null,
     nextRunAt: schedule.nextRunAt.toISOString(),
     recipients: schedule.recipients.map((recipient) => ({
       userId: recipient.userId,
@@ -137,12 +141,12 @@ function present(
 }
 
 /** One schedule, with the actor and the last run it needs. */
-async function presentOne(schedule: ScheduleWithRecipients) {
+async function presentOne(request: FastifyRequest, schedule: ScheduleWithRecipients) {
   const [actors, lastRuns] = await Promise.all([
     resolveAdminActors([schedule.createdById]),
     lastRunsFor([schedule.id]),
   ]);
-  return present(schedule, actors, lastRuns);
+  return present(schedule, actors, lastRuns, await resolveRequestLocale(request));
 }
 
 export async function listReportSchedules(
@@ -160,8 +164,9 @@ export async function listReportSchedules(
   const schedules = all.slice(resolved.skip, resolved.skip + resolved.take);
   const actors = await resolveAdminActors(schedules.map((schedule) => schedule.createdById));
   const lastRuns = await lastRunsFor(schedules.map((schedule) => schedule.id));
+  const locale = await resolveRequestLocale(request);
   return reply.code(200).send({
-    schedules: schedules.map((schedule) => present(schedule, actors, lastRuns)),
+    schedules: schedules.map((schedule) => present(schedule, actors, lastRuns, locale)),
     ...pageMeta(all.length, resolved),
   });
 }
@@ -173,7 +178,7 @@ export async function getReportSchedule(
   // A dangling schedule is readable by its creator, so they can see what they
   // are about to switch off or delete (#737).
   const schedule = await requireOwnSchedule(request.params.id, actorFrom(request), "creator");
-  return reply.code(200).send({ schedule: await presentOne(schedule) });
+  return reply.code(200).send({ schedule: await presentOne(request, schedule) });
 }
 
 export async function postReportSchedule(
@@ -181,7 +186,7 @@ export async function postReportSchedule(
   reply: FastifyReply,
 ) {
   const schedule = await createReportSchedule(inputFrom(request.body), actorFrom(request));
-  return reply.code(201).send({ schedule: await presentOne(schedule) });
+  return reply.code(201).send({ schedule: await presentOne(request, schedule) });
 }
 
 export async function putReportSchedule(
@@ -195,7 +200,7 @@ export async function putReportSchedule(
     { ...inputFrom(request.body), anomalyRule: request.body.anomalyRule },
     actorFrom(request),
   );
-  return reply.code(200).send({ schedule: await presentOne(schedule) });
+  return reply.code(200).send({ schedule: await presentOne(request, schedule) });
 }
 
 export async function patchReportScheduleEnabled(
@@ -207,7 +212,7 @@ export async function patchReportScheduleEnabled(
     request.body.enabled,
     actorFrom(request),
   );
-  return reply.code(200).send({ schedule: await presentOne(schedule) });
+  return reply.code(200).send({ schedule: await presentOne(request, schedule) });
 }
 
 export async function deleteReportScheduleEndpoint(
@@ -225,13 +230,14 @@ export async function getReportScheduleRuns(
   const all = await listScheduleRuns(request.params.id, actorFrom(request));
   const resolved = resolvePage(request.query);
   const runs = all.slice(resolved.skip, resolved.skip + resolved.take);
+  const locale = await resolveRequestLocale(request);
   return reply.code(200).send({
     ...pageMeta(all.length, resolved),
     runs: runs.map((run) => ({
       id: run.id,
       dueAt: run.dueAt.toISOString(),
       status: run.status,
-      reason: run.reason,
+      ...reasonFields(run.reason, locale),
       delivered: run.delivered,
       refused: run.refused,
       startedAt: run.startedAt?.toISOString() ?? null,

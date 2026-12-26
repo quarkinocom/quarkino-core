@@ -41,6 +41,7 @@ export const enField: Readonly<Record<string, string>> = {
   "field.computed_input_not_numeric":
     'The field "{key}" adds up "{input}", which is a "{type}" field and holds no number.',
   "field.required": "This field is required.",
+  "field.invalid": "This value is not valid.",
   "field.unknown_key": "Unknown field.",
   "field.type_deprecated":
     'The "{type}" field type is being retired and cannot be used for new fields. {reason} Existing fields of this type keep working.',

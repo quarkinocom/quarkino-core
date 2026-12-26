@@ -16415,6 +16415,36 @@
                           "currency": {
                             "type": "string"
                           },
+                          "customer": {
+                            "additionalProperties": false,
+                            "description": "Who the return is for: the name on the order's address, and the order's email address and number when the claim was raised, one of which is always there. For an order with no address `name` is the account's own, which an operator of one organisation reads only for that organisation's people; null where there is none to show.",
+                            "properties": {
+                              "email": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "phone": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "email",
+                              "phone"
+                            ],
+                            "type": "object"
+                          },
                           "customerUserId": {
                             "type": [
                               "string",
@@ -16581,7 +16611,8 @@
                           "reasonKey",
                           "stateKey",
                           "raisedAt",
-                          "items"
+                          "items",
+                          "customer"
                         ],
                         "type": "object"
                       },
@@ -16775,6 +16806,36 @@
                         "currency": {
                           "type": "string"
                         },
+                        "customer": {
+                          "additionalProperties": false,
+                          "description": "Who the return is for: the name on the order's address, and the order's email address and number when the claim was raised, one of which is always there. For an order with no address `name` is the account's own, which an operator of one organisation reads only for that organisation's people; null where there is none to show.",
+                          "properties": {
+                            "email": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "phone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "email",
+                            "phone"
+                          ],
+                          "type": "object"
+                        },
                         "customerUserId": {
                           "type": [
                             "string",
@@ -16941,7 +17002,8 @@
                         "reasonKey",
                         "stateKey",
                         "raisedAt",
-                        "items"
+                        "items",
+                        "customer"
                       ],
                       "type": "object"
                     }
@@ -17693,6 +17755,36 @@
                         "currency": {
                           "type": "string"
                         },
+                        "customer": {
+                          "additionalProperties": false,
+                          "description": "Who the return is for: the name on the order's address, and the order's email address and number when the claim was raised, one of which is always there. For an order with no address `name` is the account's own, which an operator of one organisation reads only for that organisation's people; null where there is none to show.",
+                          "properties": {
+                            "email": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "phone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "email",
+                            "phone"
+                          ],
+                          "type": "object"
+                        },
                         "customerUserId": {
                           "type": [
                             "string",
@@ -17905,6 +17997,7 @@
                         "stateKey",
                         "raisedAt",
                         "items",
+                        "customer",
                         "refundIfAccepted"
                       ],
                       "type": "object"
@@ -18066,6 +18159,36 @@
                         },
                         "currency": {
                           "type": "string"
+                        },
+                        "customer": {
+                          "additionalProperties": false,
+                          "description": "Who the return is for: the name on the order's address, and the order's email address and number when the claim was raised, one of which is always there. For an order with no address `name` is the account's own, which an operator of one organisation reads only for that organisation's people; null where there is none to show.",
+                          "properties": {
+                            "email": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "phone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "email",
+                            "phone"
+                          ],
+                          "type": "object"
                         },
                         "customerUserId": {
                           "type": [
@@ -18233,7 +18356,8 @@
                         "reasonKey",
                         "stateKey",
                         "raisedAt",
-                        "items"
+                        "items",
+                        "customer"
                       ],
                       "type": "object"
                     }
@@ -18403,6 +18527,36 @@
                         "currency": {
                           "type": "string"
                         },
+                        "customer": {
+                          "additionalProperties": false,
+                          "description": "Who the return is for: the name on the order's address, and the order's email address and number when the claim was raised, one of which is always there. For an order with no address `name` is the account's own, which an operator of one organisation reads only for that organisation's people; null where there is none to show.",
+                          "properties": {
+                            "email": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "phone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "email",
+                            "phone"
+                          ],
+                          "type": "object"
+                        },
                         "customerUserId": {
                           "type": [
                             "string",
@@ -18569,7 +18723,8 @@
                         "reasonKey",
                         "stateKey",
                         "raisedAt",
-                        "items"
+                        "items",
+                        "customer"
                       ],
                       "type": "object"
                     }
@@ -18734,6 +18889,36 @@
                         "currency": {
                           "type": "string"
                         },
+                        "customer": {
+                          "additionalProperties": false,
+                          "description": "Who the return is for: the name on the order's address, and the order's email address and number when the claim was raised, one of which is always there. For an order with no address `name` is the account's own, which an operator of one organisation reads only for that organisation's people; null where there is none to show.",
+                          "properties": {
+                            "email": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "phone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "email",
+                            "phone"
+                          ],
+                          "type": "object"
+                        },
                         "customerUserId": {
                           "type": [
                             "string",
@@ -18900,7 +19085,8 @@
                         "reasonKey",
                         "stateKey",
                         "raisedAt",
-                        "items"
+                        "items",
+                        "customer"
                       ],
                       "type": "object"
                     }
@@ -49871,6 +50057,23 @@
                               "null"
                             ]
                           },
+                          "disabledReasonKey": {
+                            "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "disabledReasonParams": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "exporterKey": {
                             "type": "string"
                           },
@@ -50199,6 +50402,23 @@
                             "null"
                           ]
                         },
+                        "disabledReasonKey": {
+                          "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledReasonParams": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "exporterKey": {
                           "type": "string"
                         },
@@ -50501,6 +50721,23 @@
                             "null"
                           ]
                         },
+                        "disabledReasonKey": {
+                          "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledReasonParams": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "exporterKey": {
                           "type": "string"
                         },
@@ -50618,7 +50855,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "patch": {
-        "description": "Switching one back on recomputes its next firing from now, so a schedule that was off for a week does not fire seven times when it returns.",
+        "description": "Switching one back on recomputes its next firing from now, so a schedule that was off for a week does not fire seven times when it returns. `destinationId` moves the deliveries to another destination and asks everything creating the schedule asked: the right to the exporter and its personal columns, and a destination this caller may see. What is sent, and when, does not change: delete and create for that.",
         "operationId": "updateExportSchedule",
         "parameters": [
           {
@@ -50642,14 +50879,28 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "isEnabled"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "destinationId"
+                    ]
+                  }
+                ],
                 "properties": {
+                  "destinationId": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
                   "isEnabled": {
                     "type": "boolean"
                   }
                 },
-                "required": [
-                  "isEnabled"
-                ],
                 "type": "object"
               }
             }
@@ -50724,6 +50975,23 @@
                         "disabledReason": {
                           "type": [
                             "string",
+                            "null"
+                          ]
+                        },
+                        "disabledReasonKey": {
+                          "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledReasonParams": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                          "type": [
+                            "object",
                             "null"
                           ]
                         },
@@ -50846,7 +51114,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Switch a recurring export off, or back on",
+        "summary": "Switch a recurring export off or on, or point it at another destination",
         "tags": [
           "admin-export-schedules"
         ],
@@ -50915,6 +51183,23 @@
                           "reason": {
                             "type": [
                               "string",
+                              "null"
+                            ]
+                          },
+                          "reasonKey": {
+                            "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reasonParams": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                            "type": [
+                              "object",
                               "null"
                             ]
                           },
@@ -130931,6 +131216,23 @@
                               "null"
                             ]
                           },
+                          "disabledReasonKey": {
+                            "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "disabledReasonParams": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
                           "filters": {
                             "additionalProperties": true,
                             "description": "Open by design — filters follow the filter schema its report or exporter declares",
@@ -130969,6 +131271,23 @@
                               "reason": {
                                 "type": [
                                   "string",
+                                  "null"
+                                ]
+                              },
+                              "reasonKey": {
+                                "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reasonParams": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                                "type": [
+                                  "object",
                                   "null"
                                 ]
                               },
@@ -131370,6 +131689,23 @@
                             "null"
                           ]
                         },
+                        "disabledReasonKey": {
+                          "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledReasonParams": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "filters": {
                           "additionalProperties": true,
                           "description": "Open by design — filters follow the filter schema its report or exporter declares",
@@ -131408,6 +131744,23 @@
                             "reason": {
                               "type": [
                                 "string",
+                                "null"
+                              ]
+                            },
+                            "reasonKey": {
+                              "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reasonParams": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                              "type": [
+                                "object",
                                 "null"
                               ]
                             },
@@ -131735,6 +132088,23 @@
                             "null"
                           ]
                         },
+                        "disabledReasonKey": {
+                          "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledReasonParams": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "filters": {
                           "additionalProperties": true,
                           "description": "Open by design — filters follow the filter schema its report or exporter declares",
@@ -131773,6 +132143,23 @@
                             "reason": {
                               "type": [
                                 "string",
+                                "null"
+                              ]
+                            },
+                            "reasonKey": {
+                              "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reasonParams": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                              "type": [
+                                "object",
                                 "null"
                               ]
                             },
@@ -132177,6 +132564,23 @@
                             "null"
                           ]
                         },
+                        "disabledReasonKey": {
+                          "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledReasonParams": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "filters": {
                           "additionalProperties": true,
                           "description": "Open by design — filters follow the filter schema its report or exporter declares",
@@ -132215,6 +132619,23 @@
                             "reason": {
                               "type": [
                                 "string",
+                                "null"
+                              ]
+                            },
+                            "reasonKey": {
+                              "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reasonParams": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                              "type": [
+                                "object",
                                 "null"
                               ]
                             },
@@ -132489,6 +132910,23 @@
                             "null"
                           ]
                         },
+                        "disabledReasonKey": {
+                          "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disabledReasonParams": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
                         "filters": {
                           "additionalProperties": true,
                           "description": "Open by design — filters follow the filter schema its report or exporter declares",
@@ -132527,6 +132965,23 @@
                             "reason": {
                               "type": [
                                 "string",
+                                "null"
+                              ]
+                            },
+                            "reasonKey": {
+                              "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "reasonParams": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                              "type": [
+                                "object",
                                 "null"
                               ]
                             },
@@ -132741,6 +133196,23 @@
                           "reason": {
                             "type": [
                               "string",
+                              "null"
+                            ]
+                          },
+                          "reasonKey": {
+                            "description": "Which reason it is, `transfer.schedule.reason.*`. The text beside it is that key's, in the reader's language.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reasonParams": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "What the reason names: `permission`, `exporter`, `report` or `detail`.",
+                            "type": [
+                              "object",
                               "null"
                             ]
                           },
@@ -135890,6 +136362,15 @@
                           "expiresAt": {
                             "type": "string"
                           },
+                          "extensionCount": {
+                            "description": "How many times its end was moved by hand.",
+                            "type": "integer"
+                          },
+                          "heldSince": {
+                            "description": "When the piece was first kept. A hold moved from a basket to a draft keeps it, so this is how long the piece has been off the shelf.",
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "holder": {
                             "additionalProperties": false,
                             "properties": {
@@ -135908,6 +136389,13 @@
                                   "orphaned"
                                 ],
                                 "type": "string"
+                              },
+                              "name": {
+                                "description": "The name on the order's address; else the customer's own, which an operator of one organisation reads only for that organisation's people.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "orderId": {
                                 "type": [
@@ -168671,6 +169159,72 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "regeneration": {
+                          "description": "The last rebuild of the policy's renditions, as the queue remembers it: a finished one for a day, a failed one for seven. Null when it remembers none. Left out of an answer to an operator of one organisation, and when the queue does not answer.",
+                          "properties": {
+                            "counts": {
+                              "description": "Files rebuilt, files that already had what the policy declares, and files that could not be rebuilt. Null until the rebuild is done.",
+                              "properties": {
+                                "failed": {
+                                  "type": "integer"
+                                },
+                                "processed": {
+                                  "type": "integer"
+                                },
+                                "skipped": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "processed",
+                                "skipped",
+                                "failed"
+                              ],
+                              "type": [
+                                "object",
+                                "null"
+                              ]
+                            },
+                            "finishedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "requestedAt": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "startedAt": {
+                              "format": "date-time",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "status": {
+                              "enum": [
+                                "queued",
+                                "running",
+                                "done",
+                                "failed"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "requestedAt",
+                            "startedAt",
+                            "finishedAt",
+                            "counts"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
                         },
                         "renditionSet": {
                           "additionalProperties": {
@@ -229134,6 +229688,7 @@
     "content.field_option_value_duplicate",
     "content.field_option_value_empty",
     "content.field_options_with_source",
+    "content.field_pattern_invalid",
     "content.field_range_impossible",
     "content.field_reference_requires_type",
     "content.field_reference_unknown",

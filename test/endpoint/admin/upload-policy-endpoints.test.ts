@@ -26,7 +26,7 @@ vi.mock("../../../src/lib/queue/queues.js", async () => {
 
 const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
-const { asAdmin, asAdminWithout } = await import("../../helpers/actors.js");
+const { asOperatorIn, asAdmin, asAdminWithout } = await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { expectGone } = await import("../../helpers/round-trip.js");
 const { snapshotDatabase, snapshotDiff } = await import("../../helpers/db-snapshot.js");
@@ -130,6 +130,48 @@ describe("GET /admin/upload-policies/ — the policies an instance declares", ()
     expect(countOf(unused.id)).toBe(0);
     const single = await get(`/admin/upload-policies/${used.id}`);
     expect(single.json().policy.assetCount).toBe(countOf(used.id));
+  });
+
+  it("🔴 #349: the single read says how the last rebuild stands, to whoever speaks for the instance", async () => {
+    const { actor, row } = await policy();
+    const read = async (headers: Record<string, string>) =>
+      (await app.inject({ method: "GET", url: `/admin/upload-policies/${row.id}`, headers })).json()
+        .policy;
+    expect((await read({ cookie: actor.cookie })).regeneration).toBeNull();
+
+    const at = Date.parse("2026-12-26T10:00:00.000Z");
+    vi.mocked(mediaRegenerationQueue.getJobs).mockImplementation((states) =>
+      Promise.resolve(
+        (states as string[]).includes("completed")
+          ? ([
+              {
+                data: { policyId: row.id },
+                timestamp: at,
+                processedOn: at + 1000,
+                finishedOn: at + 2000,
+                returnvalue: { processed: 3, skipped: 1, failed: 0 },
+              },
+            ] as never)
+          : [],
+      ),
+    );
+    try {
+      expect((await read({ cookie: actor.cookie })).regeneration).toEqual({
+        status: "done",
+        requestedAt: "2026-12-26T10:00:00.000Z",
+        startedAt: "2026-12-26T10:00:01.000Z",
+        finishedAt: "2026-12-26T10:00:02.000Z",
+        counts: { processed: 3, skipped: 1, failed: 0 },
+      });
+      // Counted over every library: not one organisation's to read.
+      const other = await prisma.organization.create({ data: { key: "a-shop", name: "A shop" } });
+      const there = await asOperatorIn(app, other, ["media:manage"]);
+      const theirs = await read(there.headers);
+      expect(theirs.id).toBe(row.id);
+      expect(theirs).not.toHaveProperty("regeneration");
+    } finally {
+      vi.mocked(mediaRegenerationQueue.getJobs).mockResolvedValue([]);
+    }
   });
 
   it("S2 403 — an admin whose role really lacks `media:manage`", async () => {

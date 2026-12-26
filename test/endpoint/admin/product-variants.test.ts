@@ -378,6 +378,13 @@ describe("PATCH /admin/inventory/units/{id}", () => {
     });
     // An empty code clears it.
     expect((await patch(l.id, { code: "" }, cookie)).json().unit.code).toBeNull();
+
+    // A day no calendar has, in words and by key: the key had no message (#349).
+    const noSuchDay = await patch(l.id, { saleFrom: "2026-02-30" }, cookie);
+    expect(expectError(noSuchDay, 422, "VALIDATION_FAILED").details).toMatchObject({
+      fields: { saleFrom: "This value is not valid." },
+      fieldKeys: { saleFrom: "field.invalid" },
+    });
   });
 
   it("S2 200/409 — option values change until a line names the variant (AC5)", async () => {
