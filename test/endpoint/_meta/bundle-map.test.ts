@@ -354,6 +354,10 @@ describe("M30 bundle map covers the whole surface", () => {
       // the ten-endpoint cap, and this one is a read about the shop's other
       // products rather than about the basket's lines.
       "T30.251",
+      // #348: the deliveries of a range of days. ONE endpoint, out of T30.50
+      // because that one is at the cap, and on its subject: a day and whoever
+      // waits on it, not an order moving through its workflow.
+      "T30.261",
       "T30.69",
       "T30.70",
       // M37 T37.1c: one polymorphic history route. Its scenario class is six

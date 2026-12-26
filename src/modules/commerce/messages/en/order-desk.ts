@@ -13,7 +13,7 @@ export const enOrderDesk = {
   "order_desk.draft_not_found": "No draft order with that id.",
   "order_desk.not_a_draft": "That order is not a draft, so it cannot be built on.",
   "order_desk.lines_required": "A draft needs at least one line.",
-  "order_desk.email_required": "A draft needs a customer or an email address.",
+  "order_desk.email_required": "A draft needs a customer's email address or phone number.",
   "order_desk.line_not_found": "No such line on this draft.",
   "order_desk.line_unavailable":
     "{reference} is no longer available and has been flagged on the draft.",

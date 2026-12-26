@@ -104,7 +104,7 @@ flowchart TD
 **Order and time.** In the order given. A row that fails does not stop the next. No lock over the selection: a record may change between rehearsal and
 act.
 
-**Can it be taken back.** Not as one. `unpublish`, `reactivate`, `unpin`, `remove_label` undo their twins on the same ids; deletions and `advance` do not come back.
+**Can it be taken back.** Not as one. `unpublish`, `reactivate`, `unpin`, `remove_label` undo their twins on the same ids; deletions and `advance` do not come back. That is why no selection is refunded (#348): `advance` does not offer a refunded state (sent anyway, 400 `order.refund_one_at_a_time`), and an order whose move gives money back, one of the shop's own included, fails with that key. Refund from the order's own page, one at a time.
 
 ## Seen as a product
 

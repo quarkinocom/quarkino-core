@@ -1,0 +1,24 @@
+meta {
+  name: Add an order I placed as a guest with my phone to my account
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/me/orders/attach
+  body: json
+  auth: none
+}
+
+headers {
+  Cookie: access_token={{userToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /me/orders/attach
+  Tier: authenticated-write · Auth: user
+}

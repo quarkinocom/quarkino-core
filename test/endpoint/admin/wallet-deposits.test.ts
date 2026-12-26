@@ -360,6 +360,40 @@ describe("GET /admin/wallet/deposits/{id} — one top-up of any wallet", () => {
     });
   });
 
+  it("🔴 says what was taken back of it, and when a refund it could not cover was reported (#348)", async () => {
+    const { cookie } = await desk();
+    const reported = new Date("2026-08-01T10:00:00.000Z");
+    const [part, owed] = (
+      (await list(cookie, `?userId=${bob.customer.id}`)).json() as PageBody
+    ).items.slice(0, 2);
+    await prisma.walletDeposit.update({
+      where: { id: part!.depositId },
+      data: { status: "PAID", reversedMinor: 1 },
+    });
+    await prisma.walletDeposit.update({
+      where: { id: owed!.depositId },
+      data: { status: "PAID", refundReportedAt: reported },
+    });
+    const read = async (id: string) =>
+      ((await one(cookie, id)).json() as { deposit: DepositBody }).deposit;
+    expect(await read(part!.depositId)).toMatchObject({
+      reversedMinor: 1,
+      refundReportedAt: null,
+    });
+    expect(await read(owed!.depositId)).toMatchObject({
+      reversedMinor: 0,
+      refundReportedAt: reported.toISOString(),
+    });
+    // Its owner's own page is not told: it is the desk's to settle.
+    const own = await app.inject({
+      method: "GET",
+      url: `/me/wallets/${bob.walletId}/deposits/${owed!.depositId}`,
+      headers: { cookie: bob.customer.cookie },
+    });
+    expect(own.statusCode, own.body).toBe(200);
+    expect(own.body).not.toContain("refundReportedAt");
+  });
+
   it("a deposit that does not exist is 404", async () => {
     const { cookie } = await desk();
     expect(expectError(await one(cookie, "no-such-deposit"), 404, "NOT_FOUND").key).toBe(

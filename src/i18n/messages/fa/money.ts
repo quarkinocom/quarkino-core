@@ -20,6 +20,7 @@ export const faMoney: Readonly<Record<string, string>> = {
   "currency.invalid_effective_at": "تاریخ اعمال معتبر نیست.",
   "currency.rate_same_pair": "یک ارز نمی‌تواند نرخی نسبت به خودش داشته باشد.",
   "currency.already_exists": "ارز «{code}» از قبل وجود دارد.",
+  "currency.default_changed": "هم‌زمان ارز دیگری پیش‌فرض شد. فهرست را بررسی و دوباره تلاش کنید.",
   "currency.default_required":
     "سامانه به یک ارز پیش‌فرض نیاز دارد — ابتدا ارز دیگری را پیش‌فرض کنید.",
   "currency.default_must_be_active":

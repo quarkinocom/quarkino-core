@@ -169,7 +169,7 @@ describe("stripe webhook (T6.6)", () => {
       expect.anything(),
       expect.objectContaining({
         // M41 T41.4a: a guest order addresses an anonymous recipient.
-        anonymous: expect.objectContaining({ address: "buyer@x.com", originType: "order" }),
+        anonymous: [expect.objectContaining({ address: "buyer@x.com", originType: "order" })],
         dedupeKey: expect.stringContaining("order.confirmation"),
       }),
     );

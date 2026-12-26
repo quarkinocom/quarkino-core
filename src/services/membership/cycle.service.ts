@@ -5,6 +5,7 @@ import { logger } from "../../lib/logger.js";
 import { resolvePaymentTermDays } from "../commerce/commerce-settings.js";
 import { createInvoiceDocument } from "../invoice/invoice.service.js";
 import { notify } from "../notifications/notify.js";
+import { contactLabel } from "../notifications/record-contact.js";
 import {
   currencyFromSnapshot,
   isReverseCharge,
@@ -142,7 +143,7 @@ export async function issueCycleInvoice(
         attempts: { where: { outcome: "SUCCEEDED" }, select: { providerRef: true }, take: 1 },
         subscription: {
           select: {
-            user: { select: { email: true, firstName: true, lastName: true } },
+            user: { select: { email: true, phone: true, firstName: true, lastName: true } },
             order: { select: { shipTo: true } },
           },
         },
@@ -174,6 +175,7 @@ export async function issueCycleInvoice(
       buyer: {
         name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || null,
         email: user.email,
+        phone: user.email ? null : user.phone,
         vatNumber: vat ?? null,
         address: text(ship.address1),
         postalCode: text(ship.zip),
@@ -229,7 +231,10 @@ export async function issueCycleInvoiceSafely(cycleId: string): Promise<void> {
         select: {
           cycleNumber: true,
           subscription: {
-            select: { plan: { select: { name: true } }, user: { select: { email: true } } },
+            select: {
+              plan: { select: { name: true } },
+              user: { select: { email: true, phone: true } },
+            },
           },
         },
       });
@@ -237,7 +242,7 @@ export async function issueCycleInvoiceSafely(cycleId: string): Promise<void> {
         "membership.invoice_not_issued.ops",
         {
           planName: cycle?.subscription.plan.name ?? "",
-          customerEmail: cycle?.subscription.user.email ?? "",
+          customerEmail: cycle ? contactLabel(cycle.subscription.user) : "",
           cycleNumber: String(cycle?.cycleNumber ?? ""),
           reason: error instanceof Error ? error.message.slice(0, 200) : "unknown",
         },

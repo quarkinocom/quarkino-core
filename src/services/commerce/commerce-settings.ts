@@ -70,6 +70,19 @@ export async function resolveCheckoutTermsDocumentKey(): Promise<string | null> 
   return value.trim() === "" ? null : value.trim();
 }
 
+/**
+ * What a guest gives a checkout to be reached by (#68): `email`, as it always
+ * was, `phone`, or `either`. A signed-in buyer is reached as their account is.
+ */
+export const CHECKOUT_GUEST_CONTACT_KEY = "checkout_guest_contact";
+export const GUEST_CONTACTS = ["email", "phone", "either"] as const;
+export type GuestContact = (typeof GUEST_CONTACTS)[number];
+
+export async function resolveGuestContact(): Promise<GuestContact> {
+  const value = await resolveSettingValue(CHECKOUT_GUEST_CONTACT_KEY);
+  return GUEST_CONTACTS.find((contact) => contact === value) ?? "email";
+}
+
 export interface CheckoutConfig {
   guestEnabled: boolean;
   shippingVatInclusive: boolean;

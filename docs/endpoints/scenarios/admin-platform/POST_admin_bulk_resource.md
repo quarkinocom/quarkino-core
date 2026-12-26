@@ -146,3 +146,14 @@ never returned or stored. The row says `"Something went wrong."` with `errorKey:
 | Scenario                                      | Expected                                                                                                                                 | Test                    |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | one id faults, one is unknown, one is applied | 200; the fault's row is generic, the unknown id keeps its key; no driver text in the body or the audit row; the faulted record unchanged | `bulk.test.ts` 🔴 F-083 |
+
+## A selection of orders is never refunded in one press (#348)
+
+`orders:advance` offered every state of the workflow. The cancel moves were guarded by a confirmation a
+batch cannot give; `refund` had no guard, so one wrong choice sent the money of every order picked back
+at its gateway. Held by `test/integration/admin-bulk.test.ts`.
+
+| #   | Given / When                                                                 | Then                                                                            | Class      |
+| --- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------- |
+| R1  | 🔴 two paid orders, `status: refunded`, rehearsed and for real               | not among the offered values; 400 `order.refund_one_at_a_time`; both still paid | validation |
+| R2  | 🔴 a move of the shop's own, to a state that is not "refunded", that refunds | the row fails with that key, rehearsed and for real; the order still paid       | conflict   |

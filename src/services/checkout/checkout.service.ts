@@ -10,7 +10,6 @@ import {
   createOrder,
   type OrderWithDetail,
 } from "../../repositories/order/order.repository.js";
-import { findUserById } from "../../repositories/user/user.repository.js";
 import {
   holdCartForCheckout,
   listCartHolds,
@@ -39,7 +38,8 @@ import {
   resolveCheckoutTermsDocumentKey,
 } from "../commerce/commerce-settings.js";
 import { currentVersionOf, recordAcceptanceIn } from "../documents/terms.service.js";
-import { getReservationConfig } from "../commerce/commerce-settings.js";
+import { getReservationConfig, resolveGuestContact } from "../commerce/commerce-settings.js";
+import { checkoutContact, notifyOrderPlaced, type OrderContact } from "../order/order-contact.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 import {
   composeOrder,
@@ -51,7 +51,7 @@ import { isFeatureEnabled } from "../features/feature-flags.service.js";
 import { walletApi } from "../../modules/wallet/public/index.js";
 import { findOrderById } from "../../repositories/order/order.repository.js";
 import { resolveCheckoutWallet, WALLET_FEATURE } from "../../modules/wallet/public/index.js";
-import { resolvePaidTargetState, transitionOrder } from "../order/workflow/transition.service.js";
+import { settleOrderWithNothingToPay } from "../order/order-payment-settlement.service.js";
 import {
   BadRequestError,
   ConflictError,
@@ -84,6 +84,8 @@ export interface CheckoutBody {
   /** The country the customer is billed in (#1324). */
   billingCountry?: string;
   email?: string;
+  /** A guest's phone, where the shop takes one (`checkout_guest_contact`, #68). */
+  phone?: string;
   deliveryRequest?: string;
   consentAccepted: boolean;
   /** The delivery slot the customer picked (T29.22), when the method books one. */
@@ -187,25 +189,13 @@ export async function createOrderFromCart(
     throw new BadRequestError({ messageKey: "checkout.terms_required" });
   }
 
-  // The order's email (#279). A signed-in buyer's is the account's. An account
-  // with none, one made by phone alone, sends one in the body: it is used for
-  // this order and kept on the order only, never written to the account, which
-  // stays as its owner made it. An account that has an email keeps it: a body
-  // `email` beside it is ignored, so a request cannot send another person's
-  // receipts somewhere else. A guest's is the body's, as before.
-  const typed = body.email?.trim().toLowerCase() || null;
-  const email = userId ? ((await findUserById(userId))?.email ?? typed) : typed;
-  if (!email) {
-    if (userId) {
-      // An account without an email that sent none: a field to fill in, not a
-      // malformed request (422, naming the field).
-      throw new ValidationError(
-        { email: "checkout.account_email_required" },
-        { messageKey: "checkout.account_email_required" },
-      );
-    }
-    throw new BadRequestError({ messageKey: "checkout.email_required" });
-  }
+  // Whom the order's notices go to (#68, #279): asked before anything is priced.
+  const contact = await checkoutContact({
+    userId,
+    email: body.email?.trim().toLowerCase() || null,
+    phone: body.phone,
+    guestContact: await resolveGuestContact(),
+  });
 
   const { view, composition, superseded } = await priceCheckout(
     cart,
@@ -218,6 +208,15 @@ export async function createOrderFromCart(
   // The order currency, needed by the wallet below.
   const currency = view.contexts.price.currency;
 
+  // A guest's file is reached by the link in an email, and by nothing else
+  // (F-133): refused before any money, not paid for and never delivered.
+  if (!userId && !contact.email && view.lines.some((line) => line.lineKind.deliversDownloads)) {
+    throw new ValidationError(
+      { email: "checkout.email_required_for_download" },
+      { messageKey: "checkout.email_required_for_download" },
+    );
+  }
+
   // AC7 — one re-resolution, then the customer re-confirms rather than being
   // charged a number they never saw.
   if (body.expectedTotalMinor !== undefined && body.expectedTotalMinor !== money.totalMinor) {
@@ -228,7 +227,7 @@ export async function createOrderFromCart(
   }
   return placePricedOrder(cart, body, userId, locale, acceptance, {
     config,
-    email,
+    contact,
     view,
     composition,
     superseded,
@@ -428,11 +427,11 @@ async function placePricedOrder(
     { ipAddress?: string | null; deviceId?: string | null; personal: boolean } | null | undefined,
   priced: PricedCheckout & {
     config: Awaited<ReturnType<typeof getCheckoutConfig>>;
-    email: string;
+    contact: OrderContact;
     currency: CartView["contexts"]["price"]["currency"];
   },
 ): Promise<OrderWithDetail> {
-  const { config, email, view, composition, superseded, currency } = priced;
+  const { config, contact, view, composition, superseded, currency } = priced;
   const { money, shipping } = composition;
 
   // --- hold the pieces (all-or-nothing) --------------------------------------
@@ -664,7 +663,8 @@ async function placePricedOrder(
         organizationId: cart.organizationId,
         userId,
         placedByOwner: userId !== null,
-        email,
+        email: contact.email,
+        phone: contact.phone,
         // #862 — the guest's credential for this order, and the only one they
         // get. A user order has an owner; a guest order had nothing but its id,
         // which is unguessable and is not secret. The cart token is something
@@ -783,23 +783,15 @@ async function placePricedOrder(
     });
   }
 
-  // Full wallet coverage: there is nothing to charge, so settle straight through
-  // the workflow — the `settle_payment` transition's `effect.settle_wallet_hold`
-  // turns the hold into a debit and marks the order paid, all with no card step
-  // and no PaymentIntent (AC5). Partial coverage leaves the order PENDING for the
-  // card, and the hold settles when the Stripe webhook drives the same transition.
-  if (walletAppliedCents > 0 && walletAppliedCents >= money.totalMinor) {
-    const paidStateKey = await resolvePaidTargetState(order.stateKey);
-    if (paidStateKey) {
-      await transitionOrder(
-        order.id,
-        paidStateKey,
-        { kind: "system", reason: "wallet-full-coverage" },
-        { messageKey: "order.event.paid_from_store_credit" },
-      );
-      order = (await findOrderById(order.id)) ?? order;
-    }
-  }
+  await notifyOrderPlaced(order);
+
+  // Nothing to charge: store credit covered it (M29 T29.17c), or a code or a
+  // price took it to zero. Settled straight through the workflow, with no card
+  // step and no PaymentIntent (AC5): `settle_payment`'s effects turn a wallet hold
+  // into a debit and mark the order paid. Partial coverage leaves the order
+  // PENDING for the card, and the hold settles when the webhook drives the same
+  // transition.
+  if (await settleOrderWithNothingToPay(order)) order = (await findOrderById(order.id)) ?? order;
 
   return order;
 }

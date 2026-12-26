@@ -187,3 +187,25 @@ export async function releaseRelatedOrder(
       : {}),
   });
 }
+
+/**
+ * An order with nothing to pay is paid the moment it is placed: a code or a
+ * price took it to zero, or store credit covers it all. There is no payment to
+ * wait for, and none can be recorded or taken (a payment is more than zero), so
+ * left alone it sat unpaid until the sweep cancelled it. True when it moved.
+ */
+export async function settleOrderWithNothingToPay(order: {
+  id: string;
+  totalCents: number;
+  walletAppliedCents: number;
+  paidCents: number;
+}): Promise<boolean> {
+  if (order.totalCents - order.walletAppliedCents - order.paidCents > 0) return false;
+  const byStoreCredit = order.walletAppliedCents > 0;
+  const reached = await driveOrderToPaid(
+    order.id,
+    { kind: "system", reason: byStoreCredit ? "wallet-full-coverage" : "nothing-to-pay" },
+    byStoreCredit ? "order.event.paid_from_store_credit" : "order.event.nothing_to_pay",
+  );
+  return reached === "paid";
+}

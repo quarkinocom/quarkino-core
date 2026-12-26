@@ -125,6 +125,7 @@ const detailSelect = {
   sellerCity: true,
   sellerCountryCode: true,
   buyerEmail: true,
+  buyerPhone: true,
   buyerVatNumber: true,
   buyerAddress: true,
   buyerPostalCode: true,
@@ -186,6 +187,7 @@ export async function getFiscalDocument(id: string, reach: OrgReach) {
     buyer: {
       name: row.buyerName,
       email: row.buyerEmail,
+      phone: row.buyerPhone,
       vatNumber: row.buyerVatNumber,
       address: row.buyerAddress,
       postalCode: row.buyerPostalCode,

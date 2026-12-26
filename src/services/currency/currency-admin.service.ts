@@ -107,6 +107,17 @@ export async function getCurrencyForAdmin(code: string, locale = "en"): Promise<
   return (await localize([row], locale))[0]!;
 }
 
+/**
+ * Whether a unique violation is the one default's index: another currency was
+ * made the default at the same moment (#348).
+ */
+function lostTheDefault(error: unknown): boolean {
+  if (!isUniqueViolation(error)) return false;
+  const { meta } = error as { meta?: unknown };
+  const target = JSON.stringify(meta ?? "");
+  return target.includes("one_default") || target.includes("is_default");
+}
+
 /** Create (or replace) a currency. Adding one is data — never a migration. */
 export async function createCurrencyForAdmin(
   code: string,
@@ -129,6 +140,9 @@ export async function createCurrencyForAdmin(
   try {
     row = await createCurrency(normalized, body);
   } catch (error) {
+    if (lostTheDefault(error)) {
+      throw new ConflictError({ messageKey: "currency.default_changed" });
+    }
     // Lost a race to another create of the same code: the winner's row stands
     // and this one is told so, as the look above would have (F-460).
     if (isUniqueViolation(error)) {
@@ -197,7 +211,15 @@ export async function updateCurrencyForAdmin(
     }
   }
 
-  const row = await editCurrency(normalized, body);
+  let row;
+  try {
+    row = await editCurrency(normalized, body);
+  } catch (error) {
+    if (lostTheDefault(error)) {
+      throw new ConflictError({ messageKey: "currency.default_changed" });
+    }
+    throw error;
+  }
   return (await localize([row], locale))[0]!;
 }
 

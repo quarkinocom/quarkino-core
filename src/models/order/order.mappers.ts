@@ -28,6 +28,7 @@ export function toOrderDTO(order: OrderWithDetail): OrderDTO {
     id: order.id,
     orderNumber: order.orderNumber,
     email: order.email,
+    phone: order.phone,
     // The state KEY (M29 T29.13); `status` stays the wire name so the
     // customer-facing contract does not churn for a rename.
     status: order.stateKey,
@@ -43,6 +44,10 @@ export function toOrderDTO(order: OrderWithDetail): OrderDTO {
     shippingVatInclusive: order.shippingVatInclusive,
     walletAppliedCents: order.walletAppliedCents,
     couponCode: order.couponCode,
+    shippingMethodId: order.shippingMethodId,
+    shippingMethodKey: order.shippingMethodKey,
+    deliverySlotId: order.deliverySlotId,
+    deliveryDate: order.deliveryDate,
     giftPackaging: order.giftPackaging,
     deliveryType: order.deliveryType,
     deliveryRequest: order.deliveryRequest,
@@ -102,6 +107,8 @@ export function toOrderDTO(order: OrderWithDetail): OrderDTO {
       description: l.description,
       reason: l.reason,
       taxClassKey: l.taxClassKey,
+      netCents: l.netCents,
+      taxCents: l.taxCents,
       overriddenUnitPriceCents: l.overriddenUnitPriceCents,
       overrideReason: l.overrideReason,
       kind: l.kind,

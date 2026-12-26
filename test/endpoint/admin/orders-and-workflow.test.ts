@@ -570,6 +570,28 @@ describe("PUT /admin/order-workflow/transitions — declaring a move that may be
 
 // ---------------------------------------------------------------------------
 describe("DELETE /admin/order-workflow/transitions/{key} — removing a move", () => {
+  it("🔴 409 — a move every draft needs is not removed, nor pointed elsewhere (#348)", async () => {
+    const moves = () =>
+      prisma.orderTransition.findMany({ where: { fromKey: "draft" }, orderBy: { key: "asc" } });
+    const before = await moves();
+    expect(before.map((move) => move.key)).toEqual(["abandon_draft", "finalise_draft"]);
+    for (const key of ["abandon_draft", "finalise_draft"]) {
+      const res = await del(`/admin/order-workflow/transitions/${key}`);
+      expect(expectError(res, 409).key).toBe("order_workflow.draft_move_required");
+      expect(res.body).toContain(key);
+    }
+    // The same by an edit: the draft given up into a state that is not "cancelled".
+    const { id: _id, ...abandon } = before[0]!;
+    const res = await put("/admin/order-workflow/transitions", {
+      key: abandon.key,
+      label: abandon.label,
+      fromKey: "draft",
+      toKey: "paid",
+    });
+    expect(expectError(res, 409).key).toBe("order_workflow.draft_move_required");
+    expect(await moves()).toEqual(before);
+  });
+
   it("S1 removes a transition whose destination keeps another route in", async () => {
     const before = await readWorkflow();
 

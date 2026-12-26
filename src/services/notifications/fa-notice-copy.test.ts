@@ -3,6 +3,8 @@ import { faTemplates } from "./reference-data.js";
 import { orderEvents } from "./events/order.events.js";
 import { commerceEvents } from "./events/commerce.events.js";
 import { inventoryEvents } from "./events/inventory.events.js";
+import { claimEvents } from "./events/claim.events.js";
+import { timelineEvents } from "./events/timeline.events.js";
 
 /**
  * The Persian copy of the order and stock notices' text and inbox row.
@@ -14,15 +16,23 @@ import { inventoryEvents } from "./events/inventory.events.js";
 const placeholders = (text: string) =>
   [...text.matchAll(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g)].map((m) => m[1]).sort();
 
-const notices = [...orderEvents, ...commerceEvents, ...inventoryEvents].filter((event) =>
-  event.channels.includes("sms"),
-);
+const notices = [
+  ...orderEvents,
+  ...commerceEvents,
+  ...inventoryEvents,
+  ...claimEvents,
+  ...timelineEvents,
+].filter((event) => event.channels.includes("sms"));
 const fa = faTemplates("Site");
 
 describe("the Persian order and stock notices", () => {
   it("covers the notices that go as a text", () => {
     expect(notices.map((event) => event.key).sort()).toEqual(
       [
+        "claim.finalised",
+        "claim.raised",
+        "claim.received",
+        "claim.rejected",
         "inventory.back_in_stock",
         "order.cancelled",
         "order.confirmation",
@@ -30,16 +40,21 @@ describe("the Persian order and stock notices", () => {
         "order.edited",
         "order.handed_to_courier",
         "order.out_for_delivery",
+        "order.placed",
+        "order.refunded",
         "order.shipped",
         "order.state_changed",
         "order.withdrawal",
         "reservation.expiring",
+        "timeline.node_confirmed",
       ].sort(),
     );
   });
 
   const cases = notices.flatMap((event) =>
-    (["sms", "inbox"] as const).map((kind) => [event, kind] as const),
+    (["sms", "inbox"] as const)
+      .filter((kind) => event.channels.includes(kind))
+      .map((kind) => [event, kind] as const),
   );
   it.each(cases)("%# has a Persian copy with the English one's placeholders", (event, kind) => {
     const english = event.defaultsByKind?.[kind];

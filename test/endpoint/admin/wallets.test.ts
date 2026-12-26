@@ -766,6 +766,57 @@ describe("POST /admin/wallets/{id}/status — freezing and reactivating", () => 
     await expectPersisted("wallet", { id: wallet.id }, { status: "ACTIVE", balanceMinor: 50000 });
   });
 
+  it("🔴 S1b a freeze says why, since when and by whom, to staff and not to its owner (#348)", async () => {
+    const customer = await asUser(app);
+    const wallet = await walletRepo.ensureWallet({
+      ownerUserId: customer.id,
+      currencyCode: "EUR",
+      code: "main-eur",
+      title: "Store credit",
+      isDefault: true,
+    });
+    const set = async (body: Record<string, unknown>) => {
+      const res = await post(`/admin/wallets/${wallet.id}/status`, body);
+      expect(res.statusCode, res.body).toBe(200);
+      return res.json().wallet.freeze;
+    };
+    const first = await set({ status: "FROZEN", reason: "  Two cards, one person  " });
+    expect(first).toMatchObject({
+      at: expect.any(String),
+      reason: "Two cards, one person",
+      by: { id: expect.any(String), deleted: false },
+      depositId: null,
+    });
+    // Pressed again without a word, nothing that was known is lost.
+    expect(await set({ status: "FROZEN" })).toEqual(first);
+    expect((await get(`/admin/wallets/${wallet.id}`)).json().wallet.freeze).toEqual(first);
+    const listed = (await get(`/admin/wallets/?userId=${customer.id}`)).json().wallets;
+    expect(listed[0].freeze).toEqual(first);
+
+    const own = await app.inject({
+      method: "GET",
+      url: `/me/wallets/${wallet.id}`,
+      headers: { cookie: customer.cookie },
+    });
+    expect(own.statusCode, own.body).toBe(200);
+    expect(own.body).not.toContain("Two cards");
+    expect(own.json().wallet).not.toHaveProperty("freeze");
+
+    // One frozen before the reason was kept: its first word since is shown.
+    await prisma.wallet.update({
+      where: { id: wallet.id },
+      data: { frozenAt: null, frozenReason: null, frozenById: null },
+    });
+    expect((await get(`/admin/wallets/${wallet.id}`)).json().wallet.freeze).toBeNull();
+    expect(await set({ status: "FROZEN", reason: "Still open" })).toMatchObject({
+      at: expect.any(String),
+      reason: "Still open",
+    });
+
+    expect(await set({ status: "ACTIVE" })).toBeNull();
+    expect(await set({ status: "FROZEN" })).toMatchObject({ reason: null });
+  });
+
   it("S2 🔴 a frozen wallet cannot be spent at checkout, and reactivating restores it (AC2)", async () => {
     const customer = await asUser(app);
     const wallet = await walletRepo.ensureWallet({
@@ -901,6 +952,41 @@ describe("POST /admin/wallets/backfill — provisioning the wallets that predate
     // a backfill that reported "0 created" while creating duplicates would satisfy a response
     // assertion and fail this one.
     expect(await prisma.wallet.count(), "the second run must create nothing").toBe(afterFirst);
+  });
+
+  it("🔴 S2b a new default replaces the old one in its currency, and a backfill takes none away (#348)", async () => {
+    const user = await asUser(app);
+    const open = async (code: string, isDefault: boolean, currencyCode = "EUR") => {
+      const res = await post("/admin/wallets/", {
+        ownerUserId: user.id,
+        currencyCode,
+        code,
+        title: code,
+        isDefault,
+      });
+      expect(res.statusCode, res.body).toBe(201);
+    };
+    const defaults = async () =>
+      (
+        await prisma.wallet.findMany({
+          where: { ownerUserId: user.id, isDefault: true },
+          orderBy: { code: "asc" },
+        })
+      ).map((wallet) => wallet.code);
+
+    await prisma.currency.create({ data: { code: "USD", name: "Dollar", symbol: "$" } });
+    await open("first", true);
+    await open("dollars", true, "USD");
+    await open("second", true);
+    // The dollar one is another currency's default, and stays.
+    expect(await defaults()).toEqual(["dollars", "second"]);
+    await open("third", false);
+    expect(await defaults()).toEqual(["dollars", "second"]);
+
+    // The automatic one is made beside the operator's choice, not over it.
+    await post("/admin/wallets/backfill", {});
+    expect(await prisma.wallet.count({ where: { ownerUserId: user.id } })).toBe(5);
+    expect(await defaults()).toEqual(["dollars", "second"]);
   });
 
   it("S2 gives every user exactly one default wallet, and no user two", async () => {

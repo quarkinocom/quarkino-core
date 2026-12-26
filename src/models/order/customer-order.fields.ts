@@ -16,6 +16,7 @@ export const CUSTOMER_ORDER_FIELDS = [
   "id",
   "orderNumber",
   "email",
+  "phone",
   "status",
   "workflowVersion",
   "paymentStatus",

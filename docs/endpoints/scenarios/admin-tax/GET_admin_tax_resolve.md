@@ -73,10 +73,11 @@ this destination" — a different answer with a different fix (S6d).
 | S6b | an export out of a tax-inclusive price                                                                                 | the **seller's** 22%, and `zoneKey: "world"` where it is taxed                                                                     | round-trip         |
 | S6c | the confirmed-VAT-id buyer                                                                                             | `buyer` masked from the snapshot; the id itself is nowhere in the body                                                             | pii                |
 | S6d | a type whose `tax_behavior` is `NONE`                                                                                  | `behavior: "NONE"` and empty components, though DE 19% is configured                                                               | happy              |
+| S6e | 🔒 an operator of one organisation names another's customer; its own                                                   | 404 `user.not_found`, the body of an unknown id (#348); 200                                                                        | ownership          |
 | S7  | no cookie; an admin without `settings:manage`; a customer                                                              | 401, 403, 403                                                                                                                      | unauth + forbidden |
 | S8  | `country=DE` for a `DIGITAL` and for a `SERVICE` supply                                                                | one item of evidence: `digital_evidence_fallback`, `satisfied: false` (#1317)                                                      | happy              |
 | S9  | the same with `ipCountry=de`, then `ipCountry=FR`, then `ipCountry=Germany`                                            | the rule met; a recorded conflict; 400                                                                                             | happy + validation |
 | S10 | `supplyKind=SERVICE_IN_PERSON` for a German consumer; with `performedIn=de`; for a German business with a confirmed id | the supplier's establishment (IT, domestic); DE, `service_performed`; DE, `service_customer_establishment`, reverse charge (#1322) | happy + validation |
 
 **Not applicable:** `conflict`, `notfound` (an unmatched destination is a null rate, not a 404),
-`list`, `ownership`, `feature-gate`, `locale`, `ratelimit`.
+`list`, `feature-gate`, `locale`, `ratelimit`.

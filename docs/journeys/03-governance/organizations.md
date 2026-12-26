@@ -53,7 +53,8 @@ Root never leaves `ACTIVE`, never changes key and is never deleted.
    ([members](organization-members-and-invitations.md)), issue a storefront key
    ([storefront keys](storefront-keys.md)), override its settings (04-instance).
 
-**Result.** An `ACTIVE` organisation with nobody in it. The person who made it is **not** a member; they reach it
+**Result.** An `ACTIVE` organisation with nobody in it, and with its default stock location, so its first piece of
+stock can be filed (#348). The person who made it is **not** a member; they reach it
 from root, and cannot act inside it until they are.
 
 **If, and else.**

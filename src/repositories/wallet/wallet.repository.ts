@@ -978,7 +978,13 @@ export interface CreateWalletInput {
   code: string;
   title: string;
   purpose?: string | null;
+  /** The owner's default in this currency, where they have none yet. */
   isDefault?: boolean;
+  /**
+   * With `isDefault`: takes the place of the default they have. For a person's
+   * choice; an automatic wallet never takes the default from a chosen one.
+   */
+  replacesDefault?: boolean;
 }
 
 /**
@@ -1003,16 +1009,35 @@ export async function ensureWalletReporting(
   });
   if (existing) return { wallet: existing, created: false };
   try {
-    const wallet = await prisma.wallet.create({
-      data: {
-        ownerType: "USER",
+    const wallet = await prisma.$transaction(async (tx) => {
+      // One default per owner and currency (#348): checkout, refunds and
+      // cashback take the first they find, so a second one was never used.
+      const defaults = {
         ownerUserId: input.ownerUserId,
         currencyCode: input.currencyCode,
-        code: input.code,
-        title: input.title,
-        purpose: input.purpose ?? null,
-        isDefault: input.isDefault ?? false,
-      },
+        isDefault: true,
+      };
+      let isDefault = input.isDefault ?? false;
+      if (isDefault) {
+        // Two made at once wait here, and the second sees the first.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`wallet-default:${input.ownerUserId}:${input.currencyCode}`}))`;
+        if (input.replacesDefault) {
+          await tx.wallet.updateMany({ where: defaults, data: { isDefault: false } });
+        } else {
+          isDefault = (await tx.wallet.count({ where: defaults })) === 0;
+        }
+      }
+      return tx.wallet.create({
+        data: {
+          ownerType: "USER",
+          ownerUserId: input.ownerUserId,
+          currencyCode: input.currencyCode,
+          code: input.code,
+          title: input.title,
+          purpose: input.purpose ?? null,
+          isDefault,
+        },
+      });
     });
     return { wallet, created: true };
   } catch (error) {
@@ -1107,12 +1132,79 @@ export function findWalletById(walletId: string): Promise<Wallet | null> {
 }
 
 /** Freeze or reactivate a wallet (M29 T29.17f). A frozen wallet takes no spend. */
-export function setWalletStatus(walletId: string, status: "ACTIVE" | "FROZEN"): Promise<Wallet> {
+/** Who froze a wallet, and why: an operator, or the refund of a top-up. */
+export interface WalletFreeze {
+  reason?: string | null;
+  byId?: string | null;
+  depositId?: string | null;
+}
+
+export function setWalletStatus(
+  walletId: string,
+  status: "ACTIVE" | "FROZEN",
+  freeze: WalletFreeze = {},
+): Promise<Wallet> {
   // Under the wallet's lock, as every move of its money is (F-166): a freeze waits
   // for the move in flight and every move after it sees the freeze.
   return prisma.$transaction(async (tx) => {
     await lockWallet(tx, walletId);
-    return tx.wallet.update({ where: { id: walletId }, data: { status } });
+    if (status === "ACTIVE") {
+      return tx.wallet.update({
+        where: { id: walletId },
+        data: {
+          status,
+          frozenAt: null,
+          frozenReason: null,
+          frozenById: null,
+          frozenDepositId: null,
+        },
+      });
+    }
+    // Frozen already: who froze it first stands, and what is new is added to it.
+    // A refund does not hide an operator's freeze, nor an operator the refund.
+    const now = await tx.wallet.findUniqueOrThrow({ where: { id: walletId } });
+    const known = now.status === "FROZEN" ? now : null;
+    return tx.wallet.update({
+      where: { id: walletId },
+      data: {
+        status,
+        // One frozen before this was kept is known from now on, so its reason shows.
+        frozenAt: known?.frozenAt ?? new Date(),
+        frozenReason: freeze.reason ?? known?.frozenReason ?? null,
+        frozenById: known?.frozenById ?? freeze.byId ?? null,
+        frozenDepositId: known?.frozenDepositId ?? freeze.depositId ?? null,
+      },
+    });
+  });
+}
+
+/**
+ * Set a wallet's counter to the sum of its ledger (#348), under its lock. The
+ * ledger is append-only and is what the balance means; the counter is derived.
+ * The pointer to the last entry is dropped where that entry's own word is
+ * another number, so the next write sums, as for a wallet that names none.
+ * Null where it already adds up.
+ */
+export function rewriteWalletBalance(
+  walletId: string,
+): Promise<{ fromMinor: number; toMinor: number } | null> {
+  return prisma.$transaction(async (tx) => {
+    await lockWallet(tx, walletId);
+    const wallet = await tx.wallet.findUniqueOrThrow({ where: { id: walletId } });
+    const settled = await ledgerSettledSum(tx, walletId);
+    const last = wallet.lastEntryId
+      ? await tx.walletLedgerEntry.findUnique({
+          where: { id: wallet.lastEntryId },
+          select: { balanceAfterMinor: true },
+        })
+      : null;
+    const pointerAgrees = last?.balanceAfterMinor == null || last.balanceAfterMinor === settled;
+    if (wallet.balanceMinor === settled && pointerAgrees) return null;
+    await tx.wallet.update({
+      where: { id: walletId },
+      data: { balanceMinor: settled, ...(pointerAgrees ? {} : { lastEntryId: null }) },
+    });
+    return { fromMinor: wallet.balanceMinor, toMinor: settled };
   });
 }
 

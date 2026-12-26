@@ -7,6 +7,8 @@ export const enSettings: Readonly<Record<string, string>> = {
     'The active languages must be a JSON list of language codes, for example ["en", "fa"].',
   "settings.term_path_not_a_pattern":
     "The term path must start with / and contain no spaces, ? or #.",
+  "settings.payment_link_path_invalid":
+    "The path must start with / and hold the token placeholder once, and no other.",
   "settings.term_path_needs_slug": "The term path must contain the slug placeholder.",
   "settings.term_path_unknown_placeholder":
     "The term path may use only the key and slug placeholders.",

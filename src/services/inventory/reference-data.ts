@@ -157,6 +157,13 @@ export const stockReasons = defineReferenceData({
   }),
 });
 
+/** The location every organisation has, whoever writes it: an install, or its creation. */
+export const DEFAULT_STOCK_LOCATION = {
+  key: "default",
+  name: "Default location",
+  isDefault: true,
+} as const;
+
 /** `<organisation id>:<location key>`: a location is its organisation's. */
 const locationKey = (organizationId: string, key: string) => `${organizationId}:${key}`;
 
@@ -179,8 +186,8 @@ export const stockLocations = defineReferenceData({
     const organizations = await tx.organization.findMany({ select: { id: true } });
     const ids = organizations.length > 0 ? organizations.map((o) => o.id) : [ROOT_ORGANIZATION_ID];
     return ids.map((id): ReferenceRow => ({
-      key: locationKey(id, "default"),
-      fields: { isDefault: true, name: "Default location" },
+      key: locationKey(id, DEFAULT_STOCK_LOCATION.key),
+      fields: { isDefault: DEFAULT_STOCK_LOCATION.isDefault, name: DEFAULT_STOCK_LOCATION.name },
     }));
   },
   store: {

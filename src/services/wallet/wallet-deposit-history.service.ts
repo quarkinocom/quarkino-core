@@ -80,7 +80,7 @@ export interface DepositView {
 }
 
 /** A deposit and the id of whose wallet it is in: what both doors are built from. */
-interface OwnedDepositView extends DepositView {
+interface OwnedDepositView extends DepositView, DepositRefundView {
   userId: string | null;
 }
 
@@ -88,6 +88,13 @@ interface OwnedDepositView extends DepositView {
 export interface StaffDepositView extends OwnedDepositView {
   /** The owner as the back office names a person; null for a wallet nobody owns. */
   user: ActorRef | null;
+}
+
+/** What only staff are told of a deposit whose payment was refunded (#348). */
+interface DepositRefundView {
+  /** How much of `amountMinor` has been taken back. */
+  reversedMinor: number;
+  refundReportedAt: string | null;
 }
 
 const noPayments: DepositPayments = () => Promise.resolve(new Map());
@@ -138,14 +145,16 @@ function toView(
     payment: payment ? { trackingCode: payment.trackingCode, status: payment.status } : null,
     rejectReason: payment?.rejectReason ?? null,
     entryId: deposit.creditedEntryId,
+    reversedMinor: deposit.reversedMinor,
+    refundReportedAt: deposit.refundReportedAt?.toISOString() ?? null,
     createdAt: deposit.createdAt.toISOString(),
     paidAt: deposit.paidAt ? deposit.paidAt.toISOString() : null,
   };
 }
 
-/** What a person is answered: their own deposit, which needs no owner on it. */
+/** What a person is answered: their own deposit, which needs no owner on it, nor the staff's words on a refund. */
 function withoutOwner(view: OwnedDepositView): DepositView {
-  const { userId: _owner, ...own } = view;
+  const { userId: _owner, reversedMinor: _taken, refundReportedAt: _reported, ...own } = view;
   return own;
 }
 

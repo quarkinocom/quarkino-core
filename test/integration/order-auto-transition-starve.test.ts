@@ -54,7 +54,7 @@ describe("the timed order sweep — F-512: refused orders do not hide the rest",
       description: "Refuses an order that belongs to a marked customer.",
       run: (ctx) =>
         Promise.resolve(
-          ctx.order.email.startsWith("refuse")
+          ctx.order.email?.startsWith("refuse")
             ? { ok: false, reasonKey: "order.transition_refused" }
             : { ok: true },
         ),

@@ -133,6 +133,54 @@ describe("POST /admin/orders/{id}/payment-links — minting a link the customer 
     expectError(await mint(order.id, { ttlHours: 0 }), 400, "REQUEST_VALIDATION");
   });
 
+  it("🔴 answers the address to send, once the shop has said where its page is (#348)", async () => {
+    const order = await makeOrder();
+    const bare = await mint(order.id);
+    expect(bare.statusCode, bare.body).toBe(201);
+    expect(bare.json().link.url).toBeNull();
+
+    await prisma.setting.createMany({
+      data: [
+        {
+          key: "storefront_url",
+          group: "seo",
+          label: "s",
+          type: "URL",
+          value: "https://shop.example",
+        },
+        {
+          key: "payment_link_path",
+          group: "seo",
+          label: "p",
+          type: "TEXT",
+          value: "/pay/{token}",
+        },
+      ],
+    });
+    const { link } = (await mint(order.id)).json();
+    expect(link.url).toBe(`https://shop.example/pay/${link.token}`);
+    // As the token, it is in no later answer.
+    expect((await listLinks(order.id)).body).not.toContain(link.token);
+  });
+
+  it("🔴 409s an order that is paid or has ended, and leaves its live link alone (#348)", async () => {
+    const paid = await makeOrder();
+    const { id } = (await mint(paid.id)).json().link;
+    await prisma.order.update({
+      where: { id: paid.id },
+      data: { stateKey: "paid", paymentStatus: "PAID", paidCents: 120000 },
+    });
+    const refused = await mint(paid.id, { replaceExisting: true });
+    expect(expectError(refused, 409).key).toBe("checkout.order_not_payable");
+
+    const ended = await makeOrder();
+    await prisma.order.update({ where: { id: ended.id }, data: { stateKey: "cancelled" } });
+    expect(expectError(await mint(ended.id), 409).key).toBe("order_payment.order_ended");
+
+    const links = await prisma.paymentLink.findMany();
+    expect(links.map((link) => [link.id, link.revokedAt])).toEqual([[id, null]]);
+  });
+
   it("404s an order that does not exist, and mints nothing", async () => {
     expectError(await mint("no-such-order"), 404);
     expect(await prisma.paymentLink.count()).toBe(0);
@@ -540,5 +588,86 @@ describe("POST /admin/orders/{id}/payments/returns — money given back by hand 
     const operator = await asOperatorIn(app, a, ["order_payments:manage", "orders:manage"]);
     expectError(await giveBack(theirs.id, BACK, operator.headers), 404);
     expect(await prisma.paymentTransaction.count({ where: { relatedId: theirs.id } })).toBe(0);
+  });
+});
+
+describe("POST /admin/orders/{id}/payments — two at the same moment, with no key", () => {
+  /**
+   * Both requests are past everything they decide from a read, and neither has
+   * written: the test holds the order's row until both are waiting for it. Not a
+   * delay, and a build that takes no lock simply runs through.
+   */
+  async function together(orderId: string, amounts: number[]) {
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let held!: () => void;
+    const holding = new Promise<void>((resolve) => (held = resolve));
+    const holder = prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
+        held();
+        await released;
+      },
+      { timeout: 20_000 },
+    );
+    await holding;
+    let answered = 0;
+    const requests = amounts.map((amountCents) =>
+      send("POST", `/admin/orders/${orderId}/payments`, { amountCents, method: "cash" }, H()).then(
+        (res) => {
+          answered += 1;
+          return res;
+        },
+      ),
+    );
+    const waiting = async () => {
+      const [row] = await prisma.$queryRaw<{ n: bigint }[]>`
+        SELECT count(*) AS n FROM pg_stat_activity
+         WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+      return Number(row!.n);
+    };
+    const until = Date.now() + 8_000;
+    while ((await waiting()) + answered < amounts.length && Date.now() < until) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    release();
+    await holder;
+    return Promise.all(requests);
+  }
+  const received = async (orderId: string) =>
+    (
+      await prisma.paymentTransaction.findMany({
+        where: { relatedType: "order", relatedId: orderId, status: "CONFIRMED" },
+      })
+    ).map((row) => row.amountMinor);
+
+  it("🔴 records the whole amount once; the other is told there is nothing to pay", async () => {
+    const order = await makeOrder();
+    const answers = await together(order.id, [120000, 120000]);
+    expect(answers.map((res) => res.statusCode).sort()).toEqual([201, 409]);
+    const refused = answers.find((res) => res.statusCode === 409)!;
+    expect(refused.json().error.key).toBe("checkout.order_not_payable");
+    expect(await received(order.id)).toEqual([120000]);
+    const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(row).toMatchObject({ paidCents: 120000, paymentStatus: "PAID" });
+  });
+
+  it("🔴 never more than is owed between them: the second is told what is left", async () => {
+    const order = await makeOrder();
+    const answers = await together(order.id, [80000, 80000]);
+    expect(answers.map((res) => res.statusCode).sort()).toEqual([201, 422]);
+    expect(answers.find((res) => res.statusCode === 422)!.json().error.key).toBe(
+      "order_desk.payment_exceeds_owed",
+    );
+    expect(await received(order.id)).toEqual([80000]);
+  });
+
+  it("two equal instalments that both fit are two payments, as F-107 decided", async () => {
+    const order = await makeOrder();
+    const answers = await together(order.id, [60000, 60000]);
+    expect(answers.map((res) => res.statusCode)).toEqual([201, 201]);
+    expect(await received(order.id)).toEqual([60000, 60000]);
+    const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(row).toMatchObject({ paidCents: 120000, paymentStatus: "PAID" });
   });
 });

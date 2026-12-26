@@ -71,6 +71,7 @@ export const enHistory: Readonly<Record<string, string>> = {
   "history.field.order.shipTo": "Delivery address",
   "history.field.order.deliveryRequest": "Delivery request",
   "history.field.order.email": "Order email address",
+  "history.field.order.phone": "Order phone number",
 
   "history.field.entry.title": "Title",
   "history.field.entry.slug": "Slug",

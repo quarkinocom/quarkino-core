@@ -175,7 +175,7 @@ export default function adminWalletRoutes(fastify: FastifyInstance) {
     adminGetWallet,
   );
 
-  fastify.post<{ Params: { id: string }; Body: { status: "ACTIVE" | "FROZEN" } }>(
+  fastify.post<{ Params: { id: string }; Body: { status: "ACTIVE" | "FROZEN"; reason?: string } }>(
     "/:id/status",
     {
       onRequest: can_create,
@@ -183,6 +183,10 @@ export default function adminWalletRoutes(fastify: FastifyInstance) {
         tags: ["admin"],
         summary: "Freeze or reactivate a wallet",
         operationId: "setWalletStatus",
+        description:
+          "A freeze keeps its `reason`, who made it and since when, in the wallet's `freeze`, for " +
+          "staff only. Freezing a frozen wallet adds to what is known and hides nothing: a " +
+          "refunded top-up that froze it stays named. Reactivating clears it.",
         security: [secured],
         params: walletIdParamsSchema,
         body: adminWalletStatusBodySchema,

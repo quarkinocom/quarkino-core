@@ -403,7 +403,13 @@ describe("GET /admin/reservations/ — the pieces currently being held", () => {
     expect(res.body).not.toContain("guest-token-do-not-leak");
 
     const [hold] = res.json().holds;
-    expect(Object.keys(hold.holder).sort()).toEqual(["email", "kind", "orderId", "userId"]);
+    expect(Object.keys(hold.holder).sort()).toEqual([
+      "email",
+      "kind",
+      "orderId",
+      "phone",
+      "userId",
+    ]);
     expect(hold.holder.kind).toBe("guest");
   });
 

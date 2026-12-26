@@ -19,6 +19,8 @@ import {
 } from "../../../repositories/coupon/redemption.repository.js";
 import { documentInsufficiency, issueInvoiceForOrder } from "../../invoice/invoice.service.js";
 import { notify } from "../../notifications/notify.js";
+import { contactLabel } from "../../notifications/record-contact.js";
+import { orderRecipients } from "../order-contact.js";
 import { refundOrderPayment } from "../refund-claim.js";
 import { requireLineKind } from "../../catalog/product-kind.js";
 import { grantDownloadsForOrder, revokeDownloadsForOrder } from "../order-downloads.service.js";
@@ -746,7 +748,7 @@ define({
       ctx.afterCommit.push(() =>
         notify(
           "membership.not_activated.ops",
-          { orderNumber: order.orderNumber, customerEmail: order.email },
+          { orderNumber: order.orderNumber, customerEmail: contactLabel(order) },
           { dedupeKey: `membership.not_activated.ops-${order.id}-${plan.id}` },
         ),
       );
@@ -850,9 +852,6 @@ define({
 
 // --- post-commit (never rolls the state change back) ------------------------
 
-/** The kinds an order notice reaches its account on; the email goes to the order's address. */
-const ORDER_ACCOUNT_KINDS = ["sms", "inbox", "push"] as const;
-
 define({
   key: "post.notify",
   kind: "post",
@@ -900,18 +899,9 @@ define({
         // endpoint that mails an address somebody posted is a spam relay, and
         // this is the path where that would be an easy accident.
         // An account is reached by its text and its inbox as well: the email to
-        // the address the order holds, the text to the account's own phone.
-        accountKinds: ORDER_ACCOUNT_KINDS,
-        ...(ctx.order.userId
-          ? { user: ctx.order.email, accounts: ctx.order.userId }
-          : {
-              anonymous: {
-                address: ctx.order.email,
-                originType: "order",
-                originId: ctx.order.id,
-                ...(ctx.order.locale ? { locale: ctx.order.locale } : {}),
-              },
-            }),
+        // the address the order holds, the text to the order's phone, or to the
+        // account's own where the order was placed with an email alone (#68).
+        ...orderRecipients(ctx.order),
         // The language the order was PLACED in (M39 T39.1h). A guest order has
         // no account to read a preference from, so without the snapshot an
         // Italian customer gets an English receipt because nobody wrote down

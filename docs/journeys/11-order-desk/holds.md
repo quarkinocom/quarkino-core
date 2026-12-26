@@ -28,7 +28,7 @@ stateDiagram-v2
 **Where they are.** "Holds".
 
 1. `GET /admin/reservations/?status=active` → each with its piece, its holder kind (customer, guest, draft, orphaned), since when, until when, how many extensions, the `quantity` it keeps, and `remainingSeconds` counted by the server, so that a wrong clock in the browser does not lie.
-2. Sorted by end or by beginning. `status=expiring` means "its time has passed and the sweep has not come": at most some five minutes for a cart's hold. The sweep ends only holds with no order; a hold under an order ends with the order (a draft's expiry, a cancellation or the sale), so a finalised order's hold whose old date has passed stays `expiring` while it still holds the piece (Seen as a product 12).
+2. Sorted by end or by beginning. `status=expiring` means "its time has passed and the sweep has not come": at most some five minutes for a cart's hold. The sweep ends only holds with no order; a hold under an order ends with the order (a draft's expiry, a cancellation or the sale), so a placed order's hold is `active` whatever its old date, with `holder.kind: order` and no time left to show (Seen as a product 12).
 
 **Result.** Seen.
 
@@ -131,7 +131,7 @@ stateDiagram-v2
 9. Audit rows of extend and release name an order as the target and carry the hold's id, so the audit screen links to nothing.
 10. The reason is in the audit only; the list cannot show why a hold is so long.
 11. Guests get no warning before the end, though a guest is the one who cannot see it elsewhere.
-12. **Found (read, not run):** `status=active` hides a hold whose `expiresAt` has passed and `status=expiring` shows it (`listHoldsForAdmin`, src/services/cart/reservation-admin.service.ts:155-160), but since F-091 a finalised order's hold keeps the draft's old date and is never swept. Such a hold drops out of "active" and sits in "expiring" for as long as the order is unpaid, while it still holds the piece, and extending it is 409 `order_desk.hold_ends_with_order`.
+12. **Fixed (#348):** a placed order's hold is listed by `status=active` for as long as it holds its piece, never by `expiring`, and says `holder.kind: order` with `remainingSeconds: null`: it has no clock and ends with the order. It dropped out of `active` when its draft's old date passed, and was called a draft's (`listHoldsForAdmin`, src/services/cart/reservation-admin.service.ts).
 
 ## Operations told here
 

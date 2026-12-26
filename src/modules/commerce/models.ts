@@ -480,7 +480,7 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
     // delivery address, recipient's name): an invoice has to say whom it was for.
     personalData: {
       holds: "personal",
-      link: { by: "column", via: "userId", and: "email" },
+      link: { by: "column", via: "userId", and: "email", verifiedPhone: "phone" },
       export: "full",
       erase: "retain",
       reason:
@@ -499,6 +499,7 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
       personalColumns: [
         "userId",
         "email",
+        "phone",
         "shipTo",
         "deliveryRequest",
         "deliveryFormAnswers",
@@ -562,6 +563,7 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
         shipTo: "changed",
         deliveryRequest: "changed",
         email: "changed",
+        phone: "changed",
         // M50 T50.7 (#280) — the handover. Tracked so that amending one leaves a
         // record rather than silently overwriting it (AC 4): a chain-of-custody
         // fact that can be rewritten without trace is not a chain of custody.
@@ -1326,8 +1328,10 @@ export const COMMERCE_MODELS: readonly ModelDeclaration[] = Object.freeze([
       link: { by: "column", via: "userId" },
       export: "full",
       erase: "detach",
-      columns: ["note", "locale"],
-      // `email` is NOT NULL, so it is REPLACED rather than nulled — the awkward
+      // The phone goes: the tombstone address beside it keeps the claim's
+      // contact present (`claims_contact_present`).
+      columns: ["note", "locale", "phone"],
+      // `email` may be the claim's only contact, so it is REPLACED rather than nulled — the awkward
       // case `personal-data.ts`'s own `replace` comment describes, and the one that makes
       // an erasure throw and take the whole run down with it if it is pretended
       // away. The tombstone is the same id-derived, non-routable address the

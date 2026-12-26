@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
+  attachGuestOrder,
   countMyOrders,
   getGuestOrderStatus,
   getGuestPhoneOrderStatus,
@@ -118,6 +119,19 @@ export async function postOrderPhoneLookup(
     await resolveRequestLocale(request),
   );
   return noStore(reply).code(200).send({ order, tracker });
+}
+
+/** A guest order placed with the account's phone, added to it (#68). */
+export async function postAttachMyOrder(
+  request: FastifyRequest<{ Body: { orderNumber: string } }>,
+  reply: FastifyReply,
+) {
+  const order = await attachGuestOrder(
+    request.user.userId,
+    request.body.orderNumber,
+    await readerOf(request),
+  );
+  return noStore(reply).code(200).send({ order });
 }
 
 export async function postCancelMyOrder(

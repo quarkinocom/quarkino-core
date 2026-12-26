@@ -67,6 +67,7 @@ export const enCommerceReports: Readonly<Record<string, string>> = {
   "commerce_report.field.effective_low": "Effective low",
   "commerce_report.field.effective_open": "Effective open",
   "commerce_report.field.email": "Email",
+  "commerce_report.field.phone": "Phone",
   "commerce_report.field.ended": "Ended",
   "commerce_report.field.ends": "Ends",
   "commerce_report.field.expired_holds": "Expired holds",
@@ -145,7 +146,7 @@ export const enCommerceReports: Readonly<Record<string, string>> = {
     "Customers grouped by the period of their FIRST order ever, and the share of each cohort that ordered again in each period since. Cells a cohort has not lived long enough to fill are marked `not_yet_measurable` — never zero and never blank, because both of those read as a retention collapse that did not happen. A cohort period nobody started in is present with a size of zero rather than absent, so a quiet month is distinguishable from a gap in the data.",
   "commerce_report.people_cohort_retention.label": "Cohort retention",
   "commerce_report.people_customer_value.description":
-    "Orders, total and average value, refunds and first/last order date per customer over the window, per transaction currency. Guest and signed-in orders sharing an email are one customer; the payload says so.",
+    "Orders, total and average value, refunds and first/last order date per customer over the window, per transaction currency. Guest and signed-in orders sharing an email, or the phone of an order with no email, are one customer; the payload says so.",
   "commerce_report.people_customer_value.label": "Customer value",
   "commerce_report.people_membership.description":
     "Active members, churn, lifetime value and grace conversion, per plan and per currency.\n\nChurn in a window means memberships that STOPPED entitling in it, over those entitling at its start. A term that ends inside the window on a membership that is still active was renewed, not churned.\n\nGrace conversion counts only the grace periods with a KNOWN OUTCOME inside the window: a renewal charge that landed after the term had already ended, or a membership whose grace ran out and expired. A membership still inside its grace at the window's edge is counted separately and is in neither the numerator nor the denominator — an unresolved case in the denominator understates the rate exactly as counting it as a recovery would overstate it. A member who renews BY HAND leaves no charge attempt, so the rate is a floor.\n\nLifetime value is what the ORDERS charged, from their own snapshots, never the plan's current price. Granted memberships have no order: they are counted as active and excluded from the renewal and money metrics, and both exclusions have their own column.",

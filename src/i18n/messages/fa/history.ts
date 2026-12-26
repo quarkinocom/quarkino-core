@@ -46,6 +46,7 @@ export const faHistory: Readonly<Record<string, string>> = {
   "history.field.order.shipTo": "نشانی تحویل",
   "history.field.order.deliveryRequest": "درخواست تحویل",
   "history.field.order.email": "ایمیل سفارش",
+  "history.field.order.phone": "تلفن سفارش",
 
   "history.field.entry.title": "عنوان",
   "history.field.entry.slug": "نامک",

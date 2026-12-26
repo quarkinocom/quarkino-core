@@ -46,15 +46,16 @@ const holdSchema = {
     quantity: { type: "integer" },
     status: { type: "string" },
     expiresAt: { type: "string" },
-    /** Seconds left, computed server-side so two clocks cannot disagree. */
-    remainingSeconds: { type: "integer" },
+    /** Seconds left; null for a placed order's hold, which ends with the order. */
+    remainingSeconds: { type: ["integer", "null"] },
     holder: {
       type: "object",
       required: ["kind"],
       properties: {
-        kind: { type: "string", enum: ["customer", "guest", "draft", "orphaned"] },
+        kind: { type: "string", enum: ["customer", "guest", "draft", "order", "orphaned"] },
         userId: { type: ["string", "null"] },
         email: { type: ["string", "null"] },
+        phone: { type: ["string", "null"] },
         orderId: { type: ["string", "null"] },
       },
       // The guest cart token is a bearer credential for that cart. Closing the

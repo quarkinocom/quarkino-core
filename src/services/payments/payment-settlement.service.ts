@@ -106,6 +106,8 @@ export const APPLY_REFUSED_FLAG = "payments.apply_refused";
  * gives it another turn.
  */
 export const FOLLOW_UP_FAILED_FLAG = "payments.follow_up_failed";
+/** An attempt the re-check closed with no answer from the gateway (`payment-recheck.service.ts`). */
+export const RECHECK_UNRESOLVED_FLAG = "payments.recheck_unresolved";
 /**
  * `PaymentTransaction.opsFlag` of a confirmation that named a gateway's charge
  * which had already paid ANOTHER attempt (review P3). Nothing was settled: the
@@ -440,7 +442,10 @@ export async function settle(
   let applied = settled;
   if (
     confirmed &&
-    (settled.opsFlag === APPLY_REFUSED_FLAG || settled.opsFlag === AMOUNT_MISMATCH_FLAG)
+    (settled.opsFlag === APPLY_REFUSED_FLAG ||
+      settled.opsFlag === AMOUNT_MISMATCH_FLAG ||
+      // The gateway answered after all: a late return, or an operator who asked again.
+      settled.opsFlag === RECHECK_UNRESOLVED_FLAG)
   ) {
     await clearPaymentTransactionFlag(settled.id, settled.opsFlag);
     applied = (await findPaymentTransactionById(settled.id)) ?? settled;
@@ -923,7 +928,15 @@ async function rejectInReach(
   reason?: string | null,
 ): Promise<DeskSettlement> {
   const current = await transactionInReach(id, reachFor);
-  if (current.status === "FAILED") return { transaction: current, changed: false }; // idempotent
+  if (current.status === "FAILED") {
+    // Closed by the re-check with no answer: an operator who looked it up at the
+    // gateway and found no money, or gave it back there, says so here and the
+    // attempt leaves the queue. Any other closed one is refused already.
+    if (await clearPaymentTransactionFlag(id, RECHECK_UNRESOLVED_FLAG)) {
+      return { transaction: { ...current, opsFlag: null }, changed: true };
+    }
+    return { transaction: current, changed: false }; // idempotent
+  }
   if (current.status !== "PENDING" && current.status !== "CLAIMED") {
     throw new ConflictError({ messageKey: "payment.not_rejectable" });
   }
@@ -1009,6 +1022,21 @@ async function reviewable(id: string, reviewer: DeskReviewer): Promise<PaymentTr
     throw new ForbiddenError({ messageKey: "auth.you_do_not_have_permission_to" });
   }
   return current;
+}
+
+/**
+ * An attempt the re-check closed with no answer, for an operator who may act
+ * on it; null for any other, which is confirmed or refused as it was.
+ */
+export async function unresolvedAtTheDesk(
+  id: string,
+  reviewer: DeskReviewer,
+): Promise<PaymentTransaction | null> {
+  await reviewable(id, reviewer);
+  const current = await transactionInReach(id, (permission) => reviewer.reachFor(permission));
+  return current.status === "FAILED" && current.opsFlag === RECHECK_UNRESOLVED_FLAG
+    ? current
+    : null;
 }
 
 /** The desk confirms a receipt: the permission its kind asks for, then {@link confirmOfflinePayment}. */

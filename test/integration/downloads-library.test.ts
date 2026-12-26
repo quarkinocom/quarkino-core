@@ -300,6 +300,28 @@ describe("the buyer's library (T62.8)", () => {
     });
   });
 
+  it("🔴 an account with a phone and no email finds its file there and opens it (#68)", async () => {
+    // Its one way to the file: the emailed link is a guest's, and it has no email.
+    const buyer = await asUser(app, {
+      email: null,
+      phone: "+15550100001",
+      phoneVerifiedAt: new Date(),
+    });
+    const order = await buy([(await makeProduct("manual.pdf")).id], buyer.id);
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { email: null, phone: "+15550100001" },
+    });
+
+    const { downloads } = await library(buyer.cookie);
+    expect(downloads).toHaveLength(1);
+    const link = await mintLink(buyer.cookie, (downloads[0] as { id: string }).id);
+    expect(link.statusCode, link.body).toBeLessThan(300);
+    const file = await fetchFile((link.json() as { url: string }).url);
+    expect(file.statusCode).toBe(200);
+    expect(file.body).toBe("the file");
+  });
+
   it("shows a buyer nothing of another buyer's purchases", async () => {
     const alice = await asUser(app);
     const bob = await asUser(app);

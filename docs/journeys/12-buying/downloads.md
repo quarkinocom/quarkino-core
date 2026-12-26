@@ -4,7 +4,7 @@ A bought file is a right: so many fetches, for so long, until the sale is undone
 
 ## Who, and what must be true first
 
-- **Customer**, for orders of their account. Guests have no library: they are mailed a link to each
+- **Customer**, for orders of their account, one who signs in by phone and has no email included (#68): the library is the account's, and asks for no address. Guests have no library: they are mailed a link to each
   file instead (`order.download_ready`).
 - The `checkout` switch. An order with a digital line reached `paid`; the product has an album with items.
 - Sale rules: `download_limit` (5), `download_window_hours` (720). Media settings of gated downloads: how long a link lives, and whether it is bound to the address that asked (yes, unless set off) [src/services/settings/media-settings.ts].

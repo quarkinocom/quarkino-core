@@ -4,7 +4,11 @@ export const faCheckout: Readonly<Record<string, string>> = {
   "checkout.terms_required": "برای ثبت سفارش باید شرایط را بپذیرید.",
   "checkout.email_required": "برای تسویه‌حساب یک نشانی ایمیل الزامی است.",
   "checkout.account_email_required":
-    "حساب شما ایمیل ندارد. برای رسید و خبرهای این سفارش یک ایمیل وارد کنید.",
+    "حساب شما ایمیل و تلفن تأییدشده ندارد. برای رسید و خبرهای این سفارش یک ایمیل وارد کنید.",
+  "checkout.phone_required": "برای تسویه‌حساب شمارهٔ تلفن الزامی است.",
+  "checkout.contact_required": "برای تسویه‌حساب یک ایمیل یا شمارهٔ تلفن وارد کنید.",
+  "checkout.email_required_for_download":
+    "فایل دانلودی با ایمیل فرستاده می‌شود. یک ایمیل وارد کنید، یا وارد حساب شوید تا آن را در حسابتان ببینید.",
   "checkout.shipping_option_invalid": "یک گزینهٔ ارسال معتبر انتخاب کنید.",
   "checkout.field_required": "این اطلاعات برای تسویه لازم است.",
   "checkout.digital_requires_account":

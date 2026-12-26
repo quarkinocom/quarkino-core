@@ -24,6 +24,8 @@ export const enMoney: Readonly<Record<string, string>> = {
   "currency.invalid_effective_at": "The effective date is not a valid date.",
   "currency.rate_same_pair": "A currency cannot have a rate against itself.",
   "currency.already_exists": "Currency “{code}” already exists.",
+  "currency.default_changed":
+    "Another currency was made the default at the same moment. Look at the list and try again.",
   "currency.default_required": "The instance needs a default currency — promote another one first.",
   "currency.default_must_be_active":
     "The default currency must be active — activate it first, or choose another default.",

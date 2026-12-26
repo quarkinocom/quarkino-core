@@ -117,8 +117,8 @@ describe("what ties a person to an organisation", () => {
 
     // And a search by an address held elsewhere confirms nothing.
     expect(await lookup(inA.headers, ofBoth.email!)).toEqual([]);
-    expect(await lookup(inA.headers, sharedInB.email)).toEqual([]);
-    expect(ids(await lookup(inA.headers, sharedInA.email))).toEqual([ofBoth.id]);
+    expect(await lookup(inA.headers, sharedInB.email!)).toEqual([]);
+    expect(ids(await lookup(inA.headers, sharedInA.email!))).toEqual([ofBoth.id]);
   });
 
   it("a form, a case, a comment, a message to the helpdesk and a membership each count, there only", async () => {

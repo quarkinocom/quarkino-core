@@ -121,6 +121,45 @@ describe("admin currencies (M29 T29.5)", () => {
       expect(defaults.map((c: { code: string }) => c.code)).toEqual(["USD"]);
     });
 
+    it("🔴 two made the default at the same moment: one stands, the other is told (#348)", async () => {
+      await create({ code: "USD", name: "US dollar", symbol: "$" });
+      await create({ code: "GBP", name: "Pound", symbol: "£" });
+      // Both reach the demotion of the euro before either may make it: the row
+      // is held until two sessions wait for it.
+      const answers = await prisma.$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT 1 FROM currencies WHERE code = 'EUR' FOR UPDATE`;
+          const both = [patch("USD", { isDefault: true }), patch("GBP", { isDefault: true })].map(
+            (call) => Promise.resolve(call),
+          );
+          await vi.waitFor(
+            async () => {
+              const [row] = await prisma.$queryRaw<{ waiting: number }[]>`
+                SELECT count(*)::int AS waiting FROM pg_stat_activity
+                WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+              expect(row!.waiting).toBe(2);
+            },
+            { timeout: 5000, interval: 20 },
+          );
+          return { both };
+        },
+        { timeout: 10_000 },
+      );
+      const settled = await Promise.all(answers.both);
+      const defaults = await prisma.currency.findMany({ where: { isDefault: true } });
+      expect(defaults).toHaveLength(1);
+      expect(settled.map((res) => res.statusCode).sort()).toEqual([200, 409]);
+      const lost = settled.find((res) => res.statusCode === 409)!;
+      expect(lost.json().error.key).toBe("currency.default_changed");
+      expect(settled.find((res) => res.statusCode === 200)!.json().code).toBe(defaults[0]!.code);
+    });
+
+    it("the database refuses a second default whatever wrote it", async () => {
+      await expect(
+        prisma.currency.create({ data: { code: "USD", name: "D", symbol: "$", isDefault: true } }),
+      ).rejects.toMatchObject({ code: "P2002" });
+    });
+
     it("refuses to leave the instance with no default", async () => {
       const res = await patch("EUR", { isDefault: false });
       expect(res.statusCode).toBe(409);

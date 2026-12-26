@@ -100,8 +100,9 @@ const DECLARED: Readonly<Record<string, string>> = {
   "src/services/order/order-desk.service.ts::expireStaleDrafts":
     "system — the draft-expiry sweep. Same worker reasoning; the operator who abandoned the " +
     "draft by hand goes through `abandon_draft`, which is `allowAdmin` and capability-gated.",
-  "src/services/checkout/checkout.service.ts::afterCreate":
-    "system — a checkout covered in full by store credit. A customer IS present, and `customer` " +
+  "src/services/order/order-payment-settlement.service.ts::settleOrderWithNothingToPay":
+    "system — an order with nothing left to pay: covered in full by store credit, or free. A " +
+    "customer or an operator IS present, and neither is the right kind: " +
     "is still the wrong kind: `settle_payment` is `allowCustomer: false`, and rightly, because " +
     "what settles the order is the money arriving and not the buyer's say-so. This is the " +
     "wallet's own tender clearing, which is the same event a gateway callback reports.",

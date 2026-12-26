@@ -1329,7 +1329,7 @@ decision, with a test.
   (#222).** Failed jobs, service clients, channels, carriers, broken addresses, the retention reports and the live
   connections take `instanceRead`, with the same key. The reads that stay open, each with its reason, are the list
   `READS` in the same test, so a new one fails it until it has a guard or a reason.
-- **`stocktake_review:manage` expands to `stocktake.view` and `stocktake.process`.** The person who
+- **`stocktake_review:manage` expands to `stocktake.view`, `stocktake.list` (#348) and `stocktake.process`.** The person who
   closes a count can look at it (`test/endpoint/admin/stocktakes.test.ts`).
 
 ## Where the rules are enforced

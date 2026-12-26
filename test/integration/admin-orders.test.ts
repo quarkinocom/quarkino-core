@@ -258,7 +258,7 @@ describe("admin orders API (T6.8)", () => {
         // the record it was read from. The address still comes from the ORDER and
         // never from a request body — which is the whole point of the type.
         expect.objectContaining({
-          anonymous: expect.objectContaining({ address: "buyer@x.com", originType: "order" }),
+          anonymous: [expect.objectContaining({ address: "buyer@x.com", originType: "order" })],
         }),
       );
     }

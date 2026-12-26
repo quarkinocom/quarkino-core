@@ -13,7 +13,7 @@ export const orderedHere = definePersonRelation({
   records: (organizationId) => Prisma.sql`
     SELECT o.user_id, COALESCE(o.customer_acted_at, o.created_at) AS first_at,
       COALESCE(o.customer_acted_at, o.created_at) AS last_at,
-      o.customer_acted_at IS NOT NULL AS ties, o.email, o.ship_to ->> 'phone' AS phone
+      o.customer_acted_at IS NOT NULL AS ties, o.email, COALESCE(o.phone, o.ship_to ->> 'phone') AS phone
     FROM orders o WHERE o.organization_id = ${organizationId} AND o.user_id IS NOT NULL`,
 });
 

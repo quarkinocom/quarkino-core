@@ -391,6 +391,7 @@ async function toRenderable(document: StoredDocument): Promise<RenderableDocumen
     sellerAddress: document.sellerAddress,
     buyerName: document.buyerName,
     buyerEmail: document.buyerEmail,
+    buyerPhone: document.buyerPhone,
     buyerVatNumber: document.buyerVatNumber,
     buyerAddress: document.buyerAddress,
     buyerPostalCode: document.buyerPostalCode,

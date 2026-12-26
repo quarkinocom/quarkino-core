@@ -182,6 +182,14 @@ export interface NotifyOptions {
    */
   accountKinds?: readonly ChannelKind[];
   /**
+   * The addresses are one person's, in whichever shapes a record holds them (an
+   * order's email and its phone, #68): each kind takes the ones it can write to
+   * and the others stand aside, unrecorded. Without it an address of the wrong
+   * shape is a recorded skip, which is right where a caller named one address
+   * and is owed an answer about it.
+   */
+  addressesByKind?: boolean;
+  /**
    * Explicit recipient address(es) for the ADMIN audience, overriding the global
    * `ops_notification_emails` setting. Used where the recipients are resolved
    * per-record (e.g. a form's own `notifyEmails` lead recipients).
@@ -722,6 +730,7 @@ async function resolveGroupRecipients(
     // An SMS goes to a number and an email to an address (#1289); the other
     // shape is recorded, never handed to the wrong gateway.
     if (addressShape(address) !== CHANNEL_ADDRESS[group.kind]) {
+      if (options.addressesByKind) continue;
       await skip(
         address,
         locale,
@@ -774,6 +783,9 @@ async function resolveGroupRecipients(
   // A guest has no account, so an account kind is not theirs: passed over, not skipped.
   for (const guest of accountKind ? [] : anonymous) {
     const locale = (await isEnabledLocale(guest.locale ?? "")) ? guest.locale! : defaultLocale;
+    if (options.addressesByKind && addressShape(guest.address) !== CHANNEL_ADDRESS[group.kind]) {
+      continue;
+    }
     // An event that has not declared itself guest-capable may not address one.
     // The check is per event, so making one guest-capable never makes another.
     if (!guestCapable) {

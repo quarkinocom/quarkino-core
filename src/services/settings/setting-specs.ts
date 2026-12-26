@@ -1195,6 +1195,37 @@ export function settingSpecs(): SettingSpec[] {
       value: false,
       isPublic: false,
     },
+    // What a guest gives a checkout to be reached by (#68), last so no
+    // setting above moves. `email` by default,
+    // so no instance changes; the storefront draws the field it names. `phone`
+    // is typed and unproved, so a text to it is the shop's to pay for only where
+    // the shop chose to take one.
+    {
+      key: "checkout_guest_contact",
+      group: "commerce",
+      label: "What a guest checkout asks for",
+      type: "SELECT",
+      value: "email",
+      config: {
+        options: [
+          { value: "email", label: "An email" },
+          { value: "phone", label: "A phone number" },
+          { value: "either", label: "An email or a phone number" },
+        ],
+      },
+      isPublic: true,
+    },
+    // Where the shop's own site takes a payment link (#348), last for the same
+    // reason. Empty: the core serves no page, so a link is answered without an address.
+    {
+      // Beside `storefront_url`, and each organisation's own as that is.
+      key: "payment_link_path",
+      group: "seo",
+      label: "Page of the shop's site that takes a payment link (e.g. /pay/{token})",
+      type: "TEXT",
+      value: "",
+      isPublic: false,
+    },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));
 }

@@ -153,9 +153,13 @@ export async function grantDownloadsForOrder(orderId: string): Promise<IssuedGra
  * and this is the goods.
  */
 async function mailGuestDownloads(
-  order: { id: string; orderNumber: string; email: string; locale: string | null },
+  order: { id: string; orderNumber: string; email: string | null; locale: string | null },
   issued: readonly IssuedGrant[],
 ): Promise<void> {
+  // Checkout refuses a file to a guest with no email; the desk's word is the
+  // operator's, who can send the link by hand.
+  const address = order.email;
+  if (!address) return;
   for (const grant of issued) {
     const entry = await findEntryById(grant.entryId, { viewer: SYSTEM_VIEWER });
     if (!entry) continue;
@@ -179,7 +183,7 @@ async function mailGuestDownloads(
       },
       {
         anonymous: {
-          address: order.email,
+          address,
           originType: "order",
           originId: order.id,
           ...(order.locale ? { locale: order.locale } : {}),
