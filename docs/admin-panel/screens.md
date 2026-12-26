@@ -273,8 +273,18 @@ declares); every response that returns an event does so, the PATCH and route ech
   | `order.cancelled`         | `orderNumber`, `refundNote`                                   |
   | `order.state_changed`     | `orderNumber`, `stateName`, `stateKey`                        |
   | `order.withdrawal`        | `orderNumber`                                                 |
+  | `order.placed`            | `orderNumber`, `formattedTotal`                               |
+  | `order.refunded`          | `orderNumber`                                                 |
+  | `claim.raised`            | `claimNumber`, `orderNumber`, `reasonName`                    |
+  | `claim.received`          | `claimNumber`, `orderNumber`                                  |
+  | `claim.finalised`         | `claimNumber`, `orderNumber`, `formattedRefund`               |
+  | `claim.rejected`          | `claimNumber`, `orderNumber`, `rejectionReason`               |
+  | `timeline.node_confirmed` | `reference`, `stepLabel`                                      |
   | `reservation.expiring`    | `title`, `reference`, `expiresAt`, `hoursLeft`                |
   | `inventory.back_in_stock` | `product`, `shopUrl`, `leaveUrl`, `unsubscribeToken`          |
+
+  `order.placed` and `order.refunded` are seeded with every route off, the email's and the inbox's
+  too (#69): show them as events the shop has not switched on yet.
 
   A gateway without patterns sends the written text. An operator who wants free text on a pattern
   gateway sets the event's form to `either` or `text` (`PATCH /admin/notifications/events/{key}`).

@@ -10809,3 +10809,14 @@ carries no marker. New keys: `checkout.phone_required`, `checkout.contact_requir
 | `GET /admin/reservations/`                                                                            | response | `holder.phone` added: the number of a draft that has no email.                                                                                     |
 | `GET /admin/orders/`, `GET /admin/search`                                                             | meaning  | The search also matches the phone an order was placed with.                                                                                        |
 | `GET /admin/dashboard/*`, `GET /admin/reports/*`                                                      | response | The recent orders widget, the sales drill-down and the customer value report carry `phone`; customers with no email are told apart by it.          |
+
+### Two order notices, and a text for returns and order steps (#69)
+
+No route or shape changes. Every new route of an event is seeded off, so an instance that upgrades
+sends nothing new until an operator turns one on.
+
+| Operation                         | Change   | Detail                                                                                                                                                                                                                                        |
+| --------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/notifications/events` | additive | Two events: `order.placed` (`orderNumber`, `formattedTotal`), sent when a buyer places an order or an operator finalises a draft, and `order.refunded` (`orderNumber`), sent by the workflow's `refund` move. Email, text and inbox, all off. |
+| the same                          | additive | `claim.raised`, `claim.received`, `claim.finalised`, `claim.rejected` and `timeline.node_confirmed` may be routed to a text, off. It goes to the order's phone, or to the account's own where the order has only an email.                    |
+| `GET /admin/order-workflow/`      | meaning  | The `refund` move has `post.notify:order.refunded`, on an existing instance too where the move had no notice of its own.                                                                                                                      |

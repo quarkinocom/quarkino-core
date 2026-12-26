@@ -1,8 +1,14 @@
-import type { NotifyOptions } from "../notifications/notify.js";
-import { contactRecipients, type RecordContact } from "../notifications/record-contact.js";
+import { logger } from "../../lib/logger.js";
+import { notify, type NotifyOptions } from "../notifications/notify.js";
+import {
+  contactRecipients,
+  recordRecipients,
+  type RecordContact,
+} from "../notifications/record-contact.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { otpPolicy } from "../settings/auth-settings.js";
 import type { GuestContact } from "../commerce/commerce-settings.js";
+import { formatAmountForMessage } from "../currency/format-amount.js";
 import { completePhoneNumber } from "../../utils/phone.js";
 import { BadRequestError, ValidationError } from "../../utils/app-error.js";
 
@@ -102,13 +108,7 @@ export function orderRecipients(order: {
   phone: string | null;
   locale?: string | null;
 }): Pick<NotifyOptions, "user" | "accounts" | "accountKinds" | "anonymous" | "addressesByKind"> {
-  if (order.userId) {
-    return {
-      ...contactRecipients(order),
-      accounts: order.userId,
-      accountKinds: order.phone ? ["inbox", "push"] : ["sms", "inbox", "push"],
-    };
-  }
+  if (order.userId) return recordRecipients(order);
   return {
     anonymous: contactRecipients(order).user.map((address) => ({
       address,
@@ -119,4 +119,39 @@ export function orderRecipients(order: {
     accountKinds: ["inbox", "push"],
     addressesByKind: true,
   };
+}
+
+/**
+ * "We have your order" (#69), once the order is placed: by its buyer, or by an
+ * operator who finalised it. An order marked silent says nothing, and a notice
+ * that fails never fails the order.
+ */
+export async function notifyOrderPlaced(order: {
+  id: string;
+  orderNumber: string;
+  userId: string | null;
+  email: string | null;
+  phone: string | null;
+  locale: string | null;
+  totalCents: number;
+  currency: string;
+  notificationsSuppressed: boolean;
+}): Promise<void> {
+  if (order.notificationsSuppressed) return;
+  try {
+    await notify(
+      "order.placed",
+      {
+        orderNumber: order.orderNumber,
+        formattedTotal: await formatAmountForMessage(order.totalCents, order.currency),
+      },
+      {
+        ...orderRecipients(order),
+        ...(order.locale ? { locale: order.locale } : {}),
+        dedupeKey: `order.placed-${order.id}`,
+      },
+    );
+  } catch (err) {
+    logger.error({ err, orderId: order.id }, "order-placed notification failed");
+  }
 }

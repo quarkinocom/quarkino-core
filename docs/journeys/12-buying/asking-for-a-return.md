@@ -62,7 +62,7 @@ stateDiagram-v2
 | Another language                                                                                                                     | Reasons come with one name and a key                                               | English names unless the client has `nameKey`'s text | —                                                                |
 | Delivered, then moved on by an own state that is not of the completed kind                                                           | 409 `claim.not_delivered`                                                          | "Not delivered" though it was                        | The instance's workflow                                          |
 
-**What else changes.** `claim.raised` to the buyer in the order's language (email only), `claim.raised.ops` to operators. The order's tracker shows it. The evidence is spent and private. A number from the series "claim". No audit row: the buyer's own act is the record.
+**What else changes.** `claim.raised` to the buyer in the order's language: by email, and by text where an operator switched its text route on (seeded off, #69), which is a phone-only buyer's one way to hear of it, `claim.raised.ops` to operators. The order's tracker shows it. The evidence is spent and private. A number from the series "claim". No audit row: the buyer's own act is the record.
 
 **Order and time.** Two claims of one line at once are asked one after the other, under the order's row. The photos are attached after the commit. The deadline is of the raising, frozen: changing the reason's days later does not move it.
 

@@ -1011,25 +1011,6 @@ export function settingSpecs(): SettingSpec[] {
       },
       isPublic: true,
     },
-    // What a guest gives a checkout to be reached by (#68). `email` by default,
-    // so no instance changes; the storefront draws the field it names. `phone`
-    // is typed and unproved, so a text to it is the shop's to pay for only where
-    // the shop chose to take one.
-    {
-      key: "checkout_guest_contact",
-      group: "commerce",
-      label: "What a guest checkout asks for",
-      type: "SELECT",
-      value: "email",
-      config: {
-        options: [
-          { value: "email", label: "An email" },
-          { value: "phone", label: "A phone number" },
-          { value: "either", label: "An email or a phone number" },
-        ],
-      },
-      isPublic: true,
-    },
     // After the depth, for the same reason. Whether an address MUST name its
     // place down to that depth (B), or may (A, the default, so a client that
     // sends only text keeps working). A country whose tree stops above the
@@ -1213,6 +1194,26 @@ export function settingSpecs(): SettingSpec[] {
       type: "BOOLEAN",
       value: false,
       isPublic: false,
+    },
+    // What a guest gives a checkout to be reached by (#68), last so no
+    // setting above moves. `email` by default,
+    // so no instance changes; the storefront draws the field it names. `phone`
+    // is typed and unproved, so a text to it is the shop's to pay for only where
+    // the shop chose to take one.
+    {
+      key: "checkout_guest_contact",
+      group: "commerce",
+      label: "What a guest checkout asks for",
+      type: "SELECT",
+      value: "email",
+      config: {
+        options: [
+          { value: "email", label: "An email" },
+          { value: "phone", label: "A phone number" },
+          { value: "either", label: "An email or a phone number" },
+        ],
+      },
+      isPublic: true,
     },
   ];
   return declared.map((spec, sortOrder) => ({ ...spec, sortOrder }));

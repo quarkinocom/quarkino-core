@@ -575,6 +575,8 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `payments.receipt_submitted`               | payments   |
 | `payments.amount_mismatch`                 | payments   |
 | `payments.needs_review`                    | payments   |
+| `order.placed`                             | commerce   |
+| `order.refunded`                           | commerce   |
 | `order.edited`                             | commerce   |
 | `order.confirmation`                       | commerce   |
 | `order.download_ready`                     | commerce   |

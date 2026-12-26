@@ -549,7 +549,7 @@
       "isEnabled": true,
       "key": "claim.finalised",
       "label": "Return finalised",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "claim.raised": {
       "audienceAdmin": false,
@@ -558,7 +558,7 @@
       "isEnabled": true,
       "key": "claim.raised",
       "label": "Return raised",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "claim.raised.ops": {
       "audienceAdmin": true,
@@ -576,7 +576,7 @@
       "isEnabled": true,
       "key": "claim.received",
       "label": "Returned goods received",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "claim.rejected": {
       "audienceAdmin": false,
@@ -585,7 +585,7 @@
       "isEnabled": true,
       "key": "claim.rejected",
       "label": "Return rejected",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "commerce.exchange_rate.stale": {
       "audienceAdmin": true,
@@ -1190,6 +1190,24 @@
       "label": "New paid order (ops)",
       "smsForm": "either"
     },
+    "order.placed": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "Tells the customer their order was received, before it is paid.",
+      "isEnabled": true,
+      "key": "order.placed",
+      "label": "Order placed",
+      "smsForm": "pattern"
+    },
+    "order.refunded": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "Tells the customer the payment of their order was given back.",
+      "isEnabled": true,
+      "key": "order.refunded",
+      "label": "Order refunded",
+      "smsForm": "pattern"
+    },
     "order.shipped": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -1449,7 +1467,7 @@
       "isEnabled": true,
       "key": "timeline.node_confirmed",
       "label": "Timeline step confirmed",
-      "smsForm": "either"
+      "smsForm": "pattern"
     },
     "ugc.approved": {
       "audienceAdmin": false,
@@ -2138,6 +2156,14 @@
       "isEnabled": true,
       "position": 0
     },
+    "claim.finalised:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "claim.finalised",
+      "isEnabled": false,
+      "position": 0
+    },
     "claim.raised.ops:email:ADMIN:0": {
       "audience": "ADMIN",
       "channel": null,
@@ -2154,6 +2180,14 @@
       "isEnabled": true,
       "position": 0
     },
+    "claim.raised:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "claim.raised",
+      "isEnabled": false,
+      "position": 0
+    },
     "claim.received:email:USER:0": {
       "audience": "USER",
       "channel": null,
@@ -2162,12 +2196,28 @@
       "isEnabled": true,
       "position": 0
     },
+    "claim.received:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "claim.received",
+      "isEnabled": false,
+      "position": 0
+    },
     "claim.rejected:email:USER:0": {
       "audience": "USER",
       "channel": null,
       "channelKind": "email",
       "eventKey": "claim.rejected",
       "isEnabled": true,
+      "position": 0
+    },
+    "claim.rejected:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "claim.rejected",
+      "isEnabled": false,
       "position": 0
     },
     "commerce.exchange_rate.stale:email:ADMIN:0": {
@@ -2858,6 +2908,54 @@
       "isEnabled": true,
       "position": 0
     },
+    "order.placed:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "order.placed",
+      "isEnabled": false,
+      "position": 0
+    },
+    "order.placed:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.placed",
+      "isEnabled": false,
+      "position": 0
+    },
+    "order.placed:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.placed",
+      "isEnabled": false,
+      "position": 0
+    },
+    "order.refunded:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "order.refunded",
+      "isEnabled": false,
+      "position": 0
+    },
+    "order.refunded:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "order.refunded",
+      "isEnabled": false,
+      "position": 0
+    },
+    "order.refunded:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "order.refunded",
+      "isEnabled": false,
+      "position": 0
+    },
     "order.shipped:email:USER:0": {
       "audience": "USER",
       "channel": null,
@@ -3160,6 +3258,14 @@
       "channelKind": "email",
       "eventKey": "timeline.node_confirmed",
       "isEnabled": true,
+      "position": 0
+    },
+    "timeline.node_confirmed:sms:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "sms",
+      "eventKey": "timeline.node_confirmed",
+      "isEnabled": false,
       "position": 0
     },
     "ugc.approved:email:USER:0": {
@@ -4492,6 +4598,30 @@
       "patternRef": null,
       "subject": "Your return {{claimNumber}} is complete"
     },
+    "claim.finalised:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: your return {{claimNumber}} is complete. Refunded: {{formattedRefund}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "claim.finalised",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Return {{claimNumber}} is complete"
+    },
+    "claim.finalised:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: مرجوعی {{claimNumber}} انجام شد. مبلغ بازگشتی: {{formattedRefund}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "claim.finalised",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "مرجوعی {{claimNumber}} انجام شد"
+    },
     "claim.raised.ops:email:ADMIN:en": {
       "audience": "ADMIN",
       "body": "<p>Return <strong>{{claimNumber}}</strong> was raised: {{reasonName}}.</p>",
@@ -4516,6 +4646,30 @@
       "patternRef": null,
       "subject": "We have your return request {{claimNumber}}"
     },
+    "claim.raised:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: we have your return request {{claimNumber}} for order {{orderNumber}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "claim.raised",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Return {{claimNumber}} received"
+    },
+    "claim.raised:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: درخواست مرجوعی {{claimNumber}} برای سفارش {{orderNumber}} دریافت شد.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "claim.raised",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست مرجوعی {{claimNumber}} دریافت شد"
+    },
     "claim.received:email:USER:en": {
       "audience": "USER",
       "body": "<p>The pieces for return <strong>{{claimNumber}}</strong> have reached us. We will inspect them and write again with the outcome.</p>",
@@ -4528,6 +4682,30 @@
       "patternRef": null,
       "subject": "Your return {{claimNumber}} has reached us"
     },
+    "claim.received:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: the pieces of your return {{claimNumber}} reached us. We will inspect them.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "claim.received",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Return {{claimNumber}} reached us"
+    },
+    "claim.received:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: کالای مرجوعی {{claimNumber}} رسید. آن را بررسی می‌کنیم.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "claim.received",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "مرجوعی {{claimNumber}} به دست ما رسید"
+    },
     "claim.rejected:email:USER:en": {
       "audience": "USER",
       "body": "<p>We are not able to accept return <strong>{{claimNumber}}</strong>.</p><p>{{rejectionReason}}</p><p>Reply to this message if that is not what you expected and we will look again.</p>",
@@ -4539,6 +4717,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "About your return {{claimNumber}}"
+    },
+    "claim.rejected:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: we could not accept your return {{claimNumber}}: {{rejectionReason}}",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "claim.rejected",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Return {{claimNumber}} not accepted"
+    },
+    "claim.rejected:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: مرجوعی {{claimNumber}} پذیرفته نشد: {{rejectionReason}}",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "claim.rejected",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "مرجوعی {{claimNumber}} پذیرفته نشد"
     },
     "commerce.exchange_rate.stale:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -5980,6 +6182,126 @@
       "patternRef": null,
       "subject": "New paid order — {{orderNumber}}"
     },
+    "order.placed:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>We have received your order <strong>{{orderNumber}}</strong>.</p><p>Total: {{formattedTotal}}. We will write again when it is paid.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "order.placed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "We have received your {{siteName}} order {{orderNumber}}"
+    },
+    "order.placed:inbox:USER:en": {
+      "audience": "USER",
+      "body": "Total: {{formattedTotal}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.placed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} received"
+    },
+    "order.placed:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "مبلغ کل: {{formattedTotal}}.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.placed",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} دریافت شد"
+    },
+    "order.placed:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: we received your order {{orderNumber}}. Total {{formattedTotal}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.placed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} received"
+    },
+    "order.placed:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: سفارش {{orderNumber}} شما دریافت شد. مبلغ کل {{formattedTotal}}.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.placed",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "سفارش {{orderNumber}} دریافت شد"
+    },
+    "order.refunded:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>The payment of your order <strong>{{orderNumber}}</strong> has been given back. A bank usually shows it within a few working days.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "order.refunded",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Your {{siteName}} order {{orderNumber}} has been refunded"
+    },
+    "order.refunded:inbox:USER:en": {
+      "audience": "USER",
+      "body": "The payment of this order was given back.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.refunded",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} refunded"
+    },
+    "order.refunded:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "وجه این سفارش بازگردانده شد.",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "order.refunded",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "وجه سفارش {{orderNumber}} بازگشت"
+    },
+    "order.refunded:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: the payment of your order {{orderNumber}} was given back.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.refunded",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Order {{orderNumber}} refunded"
+    },
+    "order.refunded:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: وجه سفارش {{orderNumber}} شما بازگردانده شد.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "order.refunded",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "وجه سفارش {{orderNumber}} بازگشت"
+    },
     "order.shipped:email:USER:en": {
       "audience": "USER",
       "body": "<p>Your order <strong>{{orderNumber}}</strong> has shipped via {{courier}}.</p><p>Tracking: {{trackingCode}}. Estimated delivery: {{estimatedDelivery}}.</p>",
@@ -6543,6 +6865,30 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "“{{stepLabel}}” was confirmed — {{reference}}"
+    },
+    "timeline.node_confirmed:sms:USER:en": {
+      "audience": "USER",
+      "body": "{{siteName}}: {{reference}}: {{stepLabel}} was confirmed.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "timeline.node_confirmed",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{reference}}: {{stepLabel}}"
+    },
+    "timeline.node_confirmed:sms:USER:fa": {
+      "audience": "USER",
+      "body": "{{siteName}}: {{reference}}: «{{stepLabel}}» تأیید شد.",
+      "buttons": null,
+      "channelKind": "sms",
+      "eventKey": "timeline.node_confirmed",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "{{reference}}: {{stepLabel}}"
     },
     "ugc.approved:email:USER:en": {
       "audience": "USER",

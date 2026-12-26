@@ -39,7 +39,7 @@ import {
 } from "../commerce/commerce-settings.js";
 import { currentVersionOf, recordAcceptanceIn } from "../documents/terms.service.js";
 import { getReservationConfig, resolveGuestContact } from "../commerce/commerce-settings.js";
-import { checkoutContact, type OrderContact } from "../order/order-contact.js";
+import { checkoutContact, notifyOrderPlaced, type OrderContact } from "../order/order-contact.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 import {
   composeOrder,
@@ -782,6 +782,8 @@ async function placePricedOrder(
       metadata: { supersededBy: order.id, orderNumber: order.orderNumber },
     });
   }
+
+  await notifyOrderPlaced(order);
 
   // Full wallet coverage: there is nothing to charge, so settle straight through
   // the workflow — the `settle_payment` transition's `effect.settle_wallet_hold`

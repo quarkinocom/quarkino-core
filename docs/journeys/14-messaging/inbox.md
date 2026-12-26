@@ -13,9 +13,13 @@ The bell on the site: messages of the instance to a signed-in person, kept in th
 `order.state_changed`, `order.edited`, `order.withdrawal`), the hold about to lapse
 (`reservation.expiring`) and the restock (`inventory.back_in_stock`) each have an inbox route, seeded
 on, and a text route, seeded **off**: a text is metered, and an instance that upgrades does not start
-paying for one per order until an operator switches the route on. For an order by an account, the
-email goes to the address the order holds, the text to the account's own phone and the inbox row to
-the account, one each; a guest order is the email alone, with no skipped row for the other two. The
+paying for one per order until an operator switches the route on. `order.placed` and `order.refunded`
+(#69) are seeded with **every** route off, and a return's notices (`claim.raised`, `claim.received`,
+`claim.finalised`, `claim.rejected`) and `timeline.node_confirmed` have a text route, seeded off, and
+no inbox route. For an order by an account, the email goes to the address the order holds, the text to
+the order's phone, or to the account's own where the order was placed with an email alone (#68), and
+the inbox row to the account, one each; a guest order is its email, its phone or both, with no
+skipped row for what it does not have. The
 row's `data` holds `orderNumber` (and `trackingCode`, `stateKey`, `reference`, `shopUrl` where the
 notice has one). The text kill switch (`sms_notifications`) stops the text and nothing else. On a
 gateway that sends approved patterns, these texts are a pattern or nothing (`smsForm: pattern`,

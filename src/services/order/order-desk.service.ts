@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { assertSpeaksForTheInstance, speaksForTheInstance } from "../authz/org-reach.js";
 import { countAndCheck } from "../security/degradable-counter.js";
-import { accountContact, typedPhone, type OrderContact } from "./order-contact.js";
+import {
+  accountContact,
+  notifyOrderPlaced,
+  typedPhone,
+  type OrderContact,
+} from "./order-contact.js";
 import { contactHeldBy, isPersonOf, mayNamePerson } from "../user/person-reach.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import {
@@ -1701,6 +1706,7 @@ export async function finaliseDraftOrder(
   const { order: finalised } = await transitionOrder(orderId, composition.stateKey, actor, {
     messageKey: "order.event.finalised_at_desk",
   });
+  await notifyOrderPlaced(finalised);
   return finalised;
 }
 

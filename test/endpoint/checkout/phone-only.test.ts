@@ -268,6 +268,129 @@ describe("POST /checkout/ — an account with a phone and no email (#68)", () =>
   });
 });
 
+describe("what a phone-only buyer is told, by text, once an operator routes it (#69)", () => {
+  const texts = async () =>
+    (
+      await prisma.notificationDelivery.findMany({
+        where: { channelKind: "sms", status: "QUEUED" },
+        orderBy: { createdAt: "asc" },
+      })
+    )
+      .filter((row) => !row.eventKey.startsWith("auth."))
+      .map((row) => [row.eventKey, row.recipient]);
+
+  it("🔴 seeds every route of the two new events off, and a return's and a step's text off", async () => {
+    const on = await prisma.notificationEventChannel.findMany({
+      where: { eventKey: { in: ["order.placed", "order.refunded"] }, isEnabled: true },
+    });
+    expect(on).toEqual([]);
+    const routes = await prisma.notificationEventChannel.findMany({
+      where: {
+        channelKind: "sms",
+        eventKey: {
+          in: [
+            "claim.raised",
+            "claim.received",
+            "claim.finalised",
+            "claim.rejected",
+            "timeline.node_confirmed",
+          ],
+        },
+      },
+    });
+    expect(routes.map((route) => route.isEnabled)).toEqual([false, false, false, false, false]);
+  });
+
+  it("🔴 the order placed and the order refunded, at the order's number", async () => {
+    const buyer = await signInByPhone();
+    await fill(buyer.cookie);
+    await textsOn("order.placed");
+    await textsOn("order.refunded");
+    const order = orderOf(await checkout(buyer.cookie));
+    expect(await texts()).toEqual([["order.placed", PHONE]]);
+
+    const admin = await asAdmin(app);
+    await paidAtTheDesk(admin.cookie, order.id);
+    const { totalCents } = await stored(order.id);
+    const back = await app.inject({
+      method: "POST",
+      url: `/admin/orders/${order.id}/payments/returns`,
+      headers: { cookie: admin.cookie },
+      payload: { amountCents: totalCents, method: "cash", reason: "Changed their mind" },
+    });
+    expect(back.statusCode, back.body).toBe(201);
+    expect((await stored(order.id)).paymentStatus).toBe("REFUNDED");
+    expect(await texts()).toEqual([
+      ["order.placed", PHONE],
+      ["order.refunded", PHONE],
+    ]);
+  });
+
+  it("with no route on, neither is sent, and an order marked silent says nothing", async () => {
+    const buyer = await signInByPhone();
+    await fill(buyer.cookie);
+    const order = orderOf(await checkout(buyer.cookie));
+    expect(await deliveries("order.placed")).toEqual([]);
+
+    await textsOn("order.placed");
+    const { notifyOrderPlaced } = await import("../../../src/services/order/order-contact.js");
+    const row = await stored(order.id);
+    await notifyOrderPlaced({ ...row, notificationsSuppressed: true });
+    expect(await deliveries("order.placed")).toEqual([]);
+  });
+
+  it("🔴 a return raised for them, and a step confirmed on their order", async () => {
+    const buyer = await signInByPhone();
+    await fill(buyer.cookie);
+    const order = orderOf(await checkout(buyer.cookie));
+    await textsOn("claim.raised");
+    const { recordRecipients } =
+      await import("../../../src/services/notifications/record-contact.js");
+    const { notify } = await import("../../../src/services/notifications/notify.js");
+    const row = await stored(order.id);
+    await notify(
+      "claim.raised",
+      { claimNumber: "CL-1", orderNumber: row.orderNumber, reasonName: "Damaged" },
+      { ...recordRecipients(row), dedupeKey: "claim-1" },
+    );
+    expect(await deliveries("claim.raised")).toEqual([["sms", "QUEUED", PHONE]]);
+  });
+});
+
+describe("the migration that gives an instance's own refund move its notice (#69)", () => {
+  it("🔴 adds it where the move has none, and leaves an operator's own", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync(
+      "prisma/migrations/20270213090100_commerce__order_refunded_notice/migration.sql",
+      "utf8",
+    );
+    const run = async () => {
+      for (const statement of sql.split(";").filter((part) => /^\s*UPDATE/m.test(part))) {
+        await prisma.$executeRawUnsafe(statement);
+      }
+    };
+    const move = (postEffectKeys: string[]) =>
+      prisma.orderTransition.update({ where: { key: "refund" }, data: { postEffectKeys } });
+    const now = async () =>
+      (await prisma.orderTransition.findUniqueOrThrow({ where: { key: "refund" } })).postEffectKeys;
+
+    await move([]);
+    await prisma.notificationEvent.updateMany({
+      where: { key: "claim.raised" },
+      data: { smsForm: "either" },
+    });
+    await run();
+    const claim = await prisma.notificationEvent.findUniqueOrThrow({
+      where: { key: "claim.raised" },
+    });
+    expect(claim.smsForm).toBe("pattern");
+    expect(await now()).toEqual(["post.notify:order.refunded"]);
+    await move(["post.notify:order.state_changed"]);
+    await run();
+    expect(await now()).toEqual(["post.notify:order.state_changed"]);
+  });
+});
+
 describe("POST /checkout/ — a guest, by `checkout_guest_contact` (#68)", () => {
   beforeEach(() => setSetting("checkout_guest_enabled", true));
   const guest = async (contact: string | null, body: Record<string, unknown>) => {

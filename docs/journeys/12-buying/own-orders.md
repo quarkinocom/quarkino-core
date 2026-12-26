@@ -165,7 +165,7 @@ A guest's unpaid order becomes the account's when the guest signs in from the sa
 3. **Fixed (F-518):** amounts in messages (`formattedTotal`, `formattedRefund`) are written in the currency's own decimals; a currency the shop does not list keeps two (`formatAmountForMessage`, `src/services/order/workflow/effects.ts`).
 4. "May I cancel, pay, return" belongs in the answer; every client re-derives it.
 5. **Fixed:** a state's name in the buyer's language is `statusLabel`, and its group is `statusCategory`.
-6. No mail at order time: a guest who lost the page has no number to look up with.
+6. **Fixed (#69):** `order.placed` says the number at order time, by email, text and inbox, once an operator routes it. Every route is seeded off; until one is on, a guest who lost the page has no number to look up with.
 7. Guests have no cancel and no withdrawal.
 8. "Refunded" for a transfer is a promise, not a fact.
 9. No search, no export of own orders. **Fixed:** "buy again" is `POST /me/orders/{id}/reorder`. **Fixed:** the list filters by state group (`category`), and `GET /me/orders/counts` counts each.

@@ -47,6 +47,8 @@ export const faCommerceEventLabels: Readonly<Record<string, string>> = {
   "commerce_event.order.invoice_not_issued.ops.label": "سفارش پرداخت‌شده فاکتور ندارد (عملیات)",
   "commerce_event.order.out_for_delivery.label": "سفارش در راه تحویل است",
   "commerce_event.order.paid.ops.label": "سفارش پرداخت‌شدهٔ تازه (عملیات)",
+  "commerce_event.order.placed.label": "سفارش ثبت شد",
+  "commerce_event.order.refunded.label": "وجه سفارش بازگشت",
   "commerce_event.order.shipped.label": "سفارش ارسال شد",
   "commerce_event.order.state_changed.label": "وضعیت سفارش تغییر کرد (عمومی)",
   "commerce_event.order.unpaid_reminder.label": "سفارشی در انتظار پرداخت است",

@@ -12,7 +12,7 @@ import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { notify } from "../notifications/notify.js";
-import { contactRecipients } from "../notifications/record-contact.js";
+import { recordRecipients } from "../notifications/record-contact.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { storedText } from "../../i18n/stored-text.js";
 import {
@@ -478,7 +478,7 @@ async function notifySubject(
       reference: order.orderNumber,
     },
     {
-      ...contactRecipients(order),
+      ...recordRecipients(order),
       // `organization` is deliberately absent: it only selects the OPS
       // recipients, and this message goes to the customer.
       // One confirmation, one message, however many times the request is
