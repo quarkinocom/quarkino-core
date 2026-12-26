@@ -13,15 +13,18 @@ ALTER TABLE "entries" ADD COLUMN "early_access_until" text GENERATED ALWAYS AS (
 ) STORED;
 
 -- The catalogue's total was counted off an index alone. It now also asks for the
--- window and the role restriction, so the listing's index carries both.
-DROP INDEX "entries_published_listing_idx";
--- lock-ok: built in the same transaction as the rewrite above, on a table nobody can read meanwhile.
-CREATE INDEX "entries_published_listing_idx" ON "entries" USING btree ("content_type_id", "published_at" DESC NULLS LAST, "id" DESC)
+-- window and the role restriction, so the listing's index carries both. Built beside
+-- the old one and renamed after it is gone: each statement commits on its own, and no
+-- list may be without its index in between.
+-- lock-ok: entries cannot be saved while it builds; they waited for the rewrite above for longer.
+CREATE INDEX "entries_published_listing_idx_next" ON "entries" USING btree ("content_type_id", "published_at" DESC NULLS LAST, "id" DESC)
   INCLUDE ("early_access_until", "visible_to_role_ids", "is_template")
   WHERE (("status" = 'PUBLISHED'::entry_status) AND ("deleted_at" IS NULL) AND ("requires_entitlement" IS NULL));
+DROP INDEX "entries_published_listing_idx";
+ALTER INDEX "entries_published_listing_idx_next" RENAME TO "entries_published_listing_idx";
 
 -- The few entries with a window, for the sweep that rebuilds the sitemap when one opens.
--- lock-ok: as above.
+-- lock-ok: as above, and it holds next to nothing.
 CREATE INDEX "entries_early_access_idx" ON "entries" ("id") WHERE ("early_access_until" IS NOT NULL);
 
 -- A rewrite discards the table's statistics (docs/performance-budget.md).

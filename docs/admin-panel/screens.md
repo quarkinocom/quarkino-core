@@ -792,7 +792,9 @@ its `format`.
 ### `collections`
 
 **Nav** `content.collections`. Hand-ordered sets of entries, terms and people. An item's `name` is null when
-the member is gone or is not this operator's to read: show its type and id then.
+the member is gone or is not this operator's to read: show its type and id then. `visible: false` marks a
+member a guest does not see on the shelf: a draft, one for members or a role, or one still in early access
+(#336). Say "not shown to everybody", not "unpublished".
 
 ### `translation`
 

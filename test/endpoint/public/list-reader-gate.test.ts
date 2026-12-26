@@ -325,5 +325,18 @@ describe("GET /seo/sitemap-{locale}-{index}.xml — #336", () => {
     expect(shards.sitemapRegenerationPending()).toBe(false);
     await runDueContentSchedules(new Date(opens.getTime() + 60_000));
     expect(shards.sitemapRegenerationPending()).toBe(true);
+
+    // Once rebuilt it is not asked for again, or every sweep would build it.
+    await prisma.sitemapShard.updateMany({ data: { builtAt: new Date(opens.getTime() + 90_000) } });
+    shards.resetSitemapRebuildStateForTests();
+    await runDueContentSchedules(new Date(opens.getTime() + 120_000));
+    expect(shards.sitemapRegenerationPending()).toBe(false);
+  });
+
+  it("stamps every stored document when it is built again", async () => {
+    await shards.regenerateSitemap("https://shop.example");
+    await prisma.sitemapShard.updateMany({ data: { builtAt: new Date("2020-01-01") } });
+    await shards.regenerateSitemap("https://shop.example");
+    expect((await shards.sitemapBuiltAt())!.getTime()).toBeGreaterThan(Date.now() - DAY);
   });
 });
