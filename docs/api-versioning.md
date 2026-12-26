@@ -10994,3 +10994,10 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | Operation                               | Change  | Detail                                                                                                                                                                              |
 | --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/entries/{id}/layout/apply` | meaning | 400 `layout.too_many_rows` when the page would hold more than 50 rows, nested ones included, and nothing is added (was: 200, and a page that then refused every row added by hand). |
+
+### Panel: a second bulk translation of the same entries starts nothing (#349)
+
+| Operation                             | Change   | Detail                                                                                                                                                          |
+| ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/i18n/bulk-translate/`    | meaning  | 409 `translation_bulk.already_running` when every entry is being translated by another run, and no run is recorded (was: 202 with `jobs: 0`, and an empty run). |
+| `GET /admin/i18n/bulk-translate/{id}` | additive | A skip's `reason` declares `already_running`, which rows already carried.                                                                                       |

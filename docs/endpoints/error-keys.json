@@ -9145,6 +9145,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "translation_bulk.already_running",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "translation_bulk.not_found",
       "unit": "kernel",
       "statuses": [404],

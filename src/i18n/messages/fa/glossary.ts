@@ -14,6 +14,8 @@ export const faGlossary: Readonly<Record<string, string>> = {
   // --- bulk translation (T61.6) --------------------------------------------
   "translation_bulk.too_many":
     "ترجمهٔ گروهی هر بار حداکثر {max} نوشته را می‌پذیرد. انتخاب را تقسیم کنید.",
+  "translation_bulk.already_running":
+    "این نوشته‌ها همین حالا در حال ترجمه‌اند. تا پایان آن اجرا صبر کنید.",
   "translation_bulk.nothing_to_do":
     "همهٔ نوشته‌های انتخاب‌شده قبلاً به زبان‌های خواسته‌شده ترجمه شده‌اند. چیزی خریداری نمی‌شود.",
   "translation_bulk.providers_unavailable":

@@ -807,6 +807,36 @@ describe("POST /admin/i18n/bulk-translate/ — the one act that spends", () => {
     await expect(prisma.bulkTranslationRun.count()).resolves.toBe(0);
   });
 
+  it("🔴 #349: a second press while the first run is open is a 409, and records no empty run", async () => {
+    const admin = await asAdmin(app);
+    await seedLocales();
+    await seedProvider();
+    const content = await seedContent(admin.id);
+    await contentTranslationQueue.obliterate({ force: true });
+    const body = { entryIds: [content.entryA], targetLocales: ["fa"] };
+
+    const first = await post(START_URL, admin.cookie, body);
+    expect(first.statusCode, first.body).toBe(202);
+    const second = await post(START_URL, admin.cookie, body);
+    expect(second.statusCode, second.body).toBe(409);
+    expect(second.json().error.key).toBe("translation_bulk.already_running");
+    const runs = await prisma.bulkTranslationRun.findMany({ select: { id: true } });
+    expect(runs).toEqual([{ id: first.json().id }]);
+
+    // One entry that is free is a run, and says which it left out.
+    const mixed = await post(START_URL, admin.cookie, {
+      ...body,
+      entryIds: [content.entryA, content.entryB],
+    });
+    expect(mixed.statusCode, mixed.body).toBe(202);
+    const read = await app.inject({
+      method: "GET",
+      url: `/admin/i18n/bulk-translate/${mixed.json().id}`,
+      headers: { cookie: admin.cookie },
+    });
+    expect(read.json().skipped).toEqual([{ entryId: content.entryA, reason: "already_running" }]);
+  });
+
   it("starts only the new entry and records the skipped one with its reason", async () => {
     const admin = await asAdmin(app);
     await seedLocales();

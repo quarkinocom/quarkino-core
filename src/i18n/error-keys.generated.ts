@@ -1526,6 +1526,7 @@ export const ERROR_KEYS: readonly string[] = [
   "translation.option_value_unknown",
   "translation.rows_are_the_instances",
   "translation.value_too_long",
+  "translation_bulk.already_running",
   "translation_bulk.not_found",
   "translation_bulk.nothing_to_do",
   "translation_bulk.providers_unavailable",

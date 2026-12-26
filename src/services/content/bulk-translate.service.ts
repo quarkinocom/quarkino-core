@@ -344,6 +344,15 @@ export async function startBulkTranslation(
       raceSkipped.push({ entryId, reason: "already_translated" });
     }
   }
+  if (jobIds.length === 0) {
+    // Nothing was started, so there is no run (#349): a second press while the
+    // first one's jobs are open was answered 202 with a run of no jobs.
+    await prisma.bulkTranslationRun.deleteMany({ where: { id: run.id } });
+    if (raceSkipped.some((skip) => skip.reason === "already_running")) {
+      throw new ConflictError({ messageKey: "translation_bulk.already_running" });
+    }
+    throw new BadRequestError({ messageKey: "translation_bulk.nothing_to_do" });
+  }
   if (raceSkipped.length > 0) {
     await prisma.bulkTranslationRun.update({
       where: { id: run.id },

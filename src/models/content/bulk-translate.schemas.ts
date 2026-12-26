@@ -91,7 +91,11 @@ const skippedEntriesSchema = {
     additionalProperties: false,
     properties: {
       entryId: { type: "string" },
-      reason: { type: "string", enum: ["already_translated", "nothing_translatable"] },
+      reason: {
+        type: "string",
+        enum: ["already_translated", "nothing_translatable", "already_running"],
+        description: "`already_running`: another run is translating it. Only on a started run.",
+      },
     },
   },
 } as const;
