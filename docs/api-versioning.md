@@ -10913,3 +10913,9 @@ A module gives a new organisation its own rows through `kernel.organization.prov
 | Operation                             | Change   | Detail                                                                                                                                              |
 | ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/inventory/items/{serial}` | response | `item.acquisitionCurrencyCode`, beside `acquisitionCostMinor` and absent with it. Null on a cost recorded without one: the instance's own currency. |
+
+### Whoever signs a stocktake off sees the list (#348)
+
+| Operation                         | Change  | Detail                                                                                                                 |
+| --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/inventory/stocktakes` | meaning | `stocktake_review:manage` alone now holds `stocktake.list` (was: 403, and a count to close was opened only by a link). |
