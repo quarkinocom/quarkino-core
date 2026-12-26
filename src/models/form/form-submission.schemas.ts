@@ -54,6 +54,7 @@ export const submissionListContract = defineListContract({
   // filter by owner will ever return it.
   ownership: { ownerId: "userId" },
   search: ["contactName", "contactEmail", "contactPhone"],
+  searchPhones: ["contactPhone"],
 });
 
 export const listSubmissionsQuerySchema = {

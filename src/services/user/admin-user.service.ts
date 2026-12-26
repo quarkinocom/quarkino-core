@@ -30,6 +30,8 @@ import { issueEmailVerification } from "../auth/email-verification.service.js";
 import { removeStoredExports, storedExportKeys } from "../privacy/data-export.service.js";
 import { notify } from "../notifications/notify.js";
 import { requestPhoneChange } from "../auth/phone-change.service.js";
+import { otpPolicy } from "../settings/auth-settings.js";
+import { completePhoneNumber } from "../../utils/phone.js";
 import { normalise } from "../auth/identifiers.js";
 import { assertSpeaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
@@ -502,6 +504,24 @@ export interface CreateUserBody {
 }
 
 /**
+ * A number an operator typed for an account, in the one form it is stored in: the
+ * form sign-in and the customers import read a typed number into. Kept as it was
+ * typed, `0912…` was never found by its owner's first code, and that code made a
+ * second account.
+ */
+export async function accountPhone(typed: string | null | undefined): Promise<string | null> {
+  if (!typed?.trim()) return null;
+  const phone = completePhoneNumber(typed, (await otpPolicy()).defaultCallingCode);
+  if (!phone) {
+    throw new ValidationError(
+      { phone: "account.phone_invalid" },
+      { messageKey: "account.phone_invalid" },
+    );
+  }
+  return phone;
+}
+
+/**
  * Admin creates a new CUSTOMER account. Always sends a welcome email. If the
  * admin did NOT vouch that the email is already verified, also issues a
  * verification link so the customer can confirm ownership. Admins are minted
@@ -515,7 +535,8 @@ export async function createUserForAdmin(
 ): Promise<AdminUserDetail> {
   const email = body.email ? body.email.trim().toLowerCase() : null;
   // The whole account is in this request, so it is held to the whole rule.
-  await assertHoldsRequiredIdentifiers({ email, phone: body.phone ?? null });
+  const phone = await accountPhone(body.phone);
+  await assertHoldsRequiredIdentifiers({ email, phone });
   if (email && (await findUserByEmail(email))) {
     throw new ConflictError({ messageKey: "account.email_in_use" });
   }
@@ -529,7 +550,7 @@ export async function createUserForAdmin(
       email,
       firstName: body.firstName ?? null,
       lastName: body.lastName ?? null,
-      phone: body.phone ?? null,
+      phone,
       locale,
       marketingConsent: body.marketingConsent,
       emailVerified: body.emailVerified,

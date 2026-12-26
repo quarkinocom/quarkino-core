@@ -84,3 +84,32 @@ export function completePhoneNumber(raw: string, defaultCallingCode: string | nu
   if (!/^0[1-9]\d+$/.test(digits)) return null;
   return normalisePhoneNumber(`+${defaultCallingCode}${digits.slice(1)}`);
 }
+
+/** The fewest digits looked for once a leading zero is dropped: `012` is not a search for `12`. */
+const SEARCH_MIN_NATIONAL_DIGITS = 4;
+
+/**
+ * The digits to look for in a stored number when an operator types `query`: as
+ * typed, and without what differs between two ways to write one number. A
+ * whole number is completed by {@link completePhoneNumber} and looked for
+ * without the shop's calling code, so `0912…` and `+98912…` each find the
+ * other; a part of one is looked for without its trunk zero. Empty for a query
+ * that is not only a number, which no phone column is asked about.
+ */
+export function phoneSearchDigits(
+  query: string,
+  defaultCallingCode: string | null = null,
+): string[] {
+  const written = asciiDigits(query).trim();
+  if (!/^\+?[\d.]+$/.test(written.replace(PRESENTATION, ""))) return [];
+  const digits = written.replace(/\D/g, "");
+  if (digits === "") return [];
+  const whole = completePhoneNumber(written, defaultCallingCode)?.slice(1) ?? digits;
+  const national =
+    defaultCallingCode && whole.length > 10 && whole.startsWith(defaultCallingCode)
+      ? whole.slice(defaultCallingCode.length)
+      : whole.replace(/^0+/, "");
+  return [
+    ...new Set([digits, ...(national.length >= SEARCH_MIN_NATIONAL_DIGITS ? [national] : [])]),
+  ];
+}

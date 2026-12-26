@@ -6595,6 +6595,18 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "order_desk.phone_customer_exists",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "order_desk.phone_has_account",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "order_desk.piece_already_on_draft",
       "unit": "commerce",
       "statuses": [409],

@@ -412,7 +412,8 @@ export default function adminOrderRoutes(fastify: FastifyInstance) {
           "Through the SAME service the users screen uses, and no other — a second " +
           "user-creation path is how an instance ends up with two kinds of person. No password " +
           "is set, no session is issued, and nothing resembling a token comes back. A duplicate " +
-          "email returns the existing account's id rather than minting a second one. Business " +
+          "email or phone is refused rather than minting a second account. A phone is kept unproved " +
+          "until its owner signs in with a code sent to it. Business " +
           "tax facts go through the existing tax-profile service, which format-checks the VAT id " +
           "and confirms it remotely where a provider is installed — reverse charge then applies " +
           "only if THAT said so.",

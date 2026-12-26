@@ -1,3 +1,4 @@
+import { phoneSearchDigits } from "../../utils/phone.js";
 import type { Introduction } from "./person-reach.repository.js";
 import { contactAddressOf } from "../../services/notifications/contact-address.js";
 import { emit } from "../../services/events/emit.js";
@@ -199,8 +200,8 @@ export const PHONE_SEARCH_MIN_DIGITS = 4;
 /**
  * How an operator's `q` matches a phone number (M81 T81.19).
  *
- * Only a query that is a number as somebody writes one: digits, with the
- * spaces, dashes, brackets and leading `+` people put around them. Anything
+ * Only a query that is a number as somebody writes one (`phoneSearchDigits`):
+ * digits, a Persian or Arabic keyboard's included, with the spaces, dashes, brackets and leading `+` people put around them. Anything
  * else is a name or an address, and is not asked of this column. The digits
  * are compared with the END of the stored number, because that is the part a
  * person reads out and the part two formats of one number share: the stored
@@ -212,15 +213,9 @@ export const PHONE_SEARCH_MIN_DIGITS = 4;
  * back office's search, so the two cannot disagree about who a number finds.
  */
 export function phoneSuffixMatches(q: string): Prisma.UserWhereInput[] {
-  const written = q.trim();
-  if (!/^\+?[\d\s().-]+$/.test(written)) return [];
-  const digits = written.replace(/\D/g, "");
-  if (digits.length < PHONE_SEARCH_MIN_DIGITS) return [];
-  const national = digits.startsWith("0") ? digits.replace(/^0+/, "") : "";
-  return [
-    { phone: { endsWith: digits } },
-    ...(national.length >= PHONE_SEARCH_MIN_DIGITS ? [{ phone: { endsWith: national } }] : []),
-  ];
+  return phoneSearchDigits(q)
+    .filter((digits) => digits.length >= PHONE_SEARCH_MIN_DIGITS)
+    .map((digits) => ({ phone: { endsWith: digits } }));
 }
 
 function toUsersWhere(p: ListUsersParams): Prisma.UserWhereInput {

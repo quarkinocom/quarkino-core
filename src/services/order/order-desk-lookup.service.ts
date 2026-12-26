@@ -10,6 +10,7 @@ import {
 } from "../catalog/variant-read.js";
 import { whereForOrg } from "../authz/scope.js";
 import { ValidationError } from "../../utils/app-error.js";
+import { phoneSearchDigits } from "../../utils/phone.js";
 import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 import { peopleOf } from "../user/person-reach.js";
 
@@ -213,6 +214,7 @@ export async function lookupCustomers(
             { firstName: { contains: q, mode: "insensitive" } },
             { lastName: { contains: q, mode: "insensitive" } },
             { phone: { contains: q, mode: "insensitive" } },
+            ...phoneSearchDigits(q).map((digits) => ({ phone: { contains: digits } })),
           ],
         },
         orderBy: { createdAt: "desc" },

@@ -871,7 +871,8 @@ until it is 0, and prefill the return with it.
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
   two always is (#68). Show whichever there is, in the list, the page, a claim, an invoice's buyer and the
   recent orders of the dashboard; offer "email the customer" only where `email` is set. The list's search
-  finds an order by that phone. `checkout_guest_contact` (settings, commerce) says what a guest is asked for.
+  finds an order by that phone. Send a phone as the operator typed it, here and in every other search (people,
+  users, the desk's customers, the search box, the helpdesk): the core reads `0912…` and Persian digits. `checkout_guest_contact` (settings, commerce) says what a guest is asked for.
 - **The order page.** `availableMoves` (`status`, `label`, `key`) are the moves the reader may make
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
@@ -924,6 +925,10 @@ until it is 0, and prefill the return with it.
 - **Lines.** Show `lineTotalCents` in the total column, on an order and on a draft: a line with an agreed price is not
   `unitPriceCents` times `quantity`. A line with `origin: "gift_packaging"` is the wrapping the
   customer chose, by its name (`title`) and key (`reference`); at 0 it is a free one, still to be wrapped.
+- **A new customer at the desk.** Ask for what `requiredIdentifiers` of the public auth settings names: an email, a
+  phone or both. 409 `order_desk.customer_exists` or `order_desk.phone_customer_exists` is somebody to search for;
+  `…address_has_account` and `…phone_has_account` (an operator of one organisation) mean: make the draft out to the
+  address or the number, with no `userId`. A customer with a phone alone needs that `phone` on the draft too.
 - **The desk.** A draft for a customer with an email or a confirmed phone needs neither typed; else send
   `email` or `phone` (422 `order_desk.email_required`). A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
   Its `problems` (`key`, `fields`, `message`) say why it could not be priced again; the draft is still
