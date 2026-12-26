@@ -1,7 +1,7 @@
+import { schedulesHolding } from "./schedule-access.js";
 import { createHash } from "node:crypto";
 import { decryptSecret, encryptSecret } from "../../lib/crypto/secret-box.js";
 import {
-  countSchedulesForDestination,
   createDestination,
   deleteDestination,
   findDestination,
@@ -243,13 +243,14 @@ export async function deleteExportDestination(id: string, actor: DestinationActo
   if (!existing) throw new NotFoundError({ messageKey: "transfer.destination.not_found" });
 
   // Refused rather than cascaded. `onDelete: Restrict` would raise a foreign-key
-  // violation with no schedule named in it; this says how many are pointed here
-  // so the operator can go and detach them.
-  const inUse = await countSchedulesForDestination(id);
-  if (inUse > 0) {
+  // violation with no schedule named in it; this names the ones the operator may
+  // delete, and counts the ones they may not see (#349).
+  const holding = await schedulesHolding(id, { ...actor, grants: [...actor.grants], roleIds: [] });
+  if (holding.total > 0) {
     throw new BadRequestError({
       messageKey: "transfer.destination.in_use",
-      params: { count: String(inUse) },
+      params: { count: String(holding.total) },
+      details: { ...holding },
     });
   }
   await deleteDestination(id, scope, actor.organizationId);

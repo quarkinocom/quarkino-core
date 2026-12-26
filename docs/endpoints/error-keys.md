@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1678 keys.
+1680 keys.
 
-## kernel (757)
+## kernel (759)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -507,6 +507,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `report_schedule.anomaly_unknown_field`              | 400      | `BAD_REQUEST`                             |
 | `report_schedule.anomaly_unknown_metric`             | 400      | `BAD_REQUEST`                             |
 | `report_schedule.anomaly_unknown_re_alert`           | 400      | `BAD_REQUEST`                             |
+| `report_schedule.creator_lacks_right`                | 409      | `CONFLICT`                                |
 | `report_schedule.duplicate`                          | 409      | `CONFLICT`                                |
 | `report_schedule.no_recipients`                      | 400      | `BAD_REQUEST`                             |
 | `report_schedule.not_found`                          | 404      | `NOT_FOUND`                               |
@@ -672,6 +673,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `transfer.saved_view_not_found`                      | 404      | `NOT_FOUND`                               |
 | `transfer.saved_view_query_invalid`                  | 400      | `BAD_REQUEST`                             |
 | `transfer.saved_view_wrong_resource`                 | 400      | `BAD_REQUEST`                             |
+| `transfer.schedule.creator_lacks_right`              | 409      | `CONFLICT`                                |
 | `transfer.schedule.duplicate`                        | 409      | `CONFLICT`                                |
 | `transfer.schedule.feature_off`                      | 400      | `BAD_REQUEST`                             |
 | `transfer.schedule.not_found`                        | 404      | `NOT_FOUND`                               |

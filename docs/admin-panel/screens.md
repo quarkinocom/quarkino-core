@@ -1310,6 +1310,12 @@ or `descriptionKey` of null marks a literal.
 
 ### `exports`
 
+**A destination in use** (400 `transfer.destination.in_use`) names in `details.schedules` the schedules this operator may
+open and delete, by id; `installed: false` marks one whose module is off, which the list leaves out and only its link
+opens. `details.hidden` counts those a colleague must delete (#349). Switching a schedule on, of an export or a report,
+is 409 `transfer.schedule.creator_lacks_right` / `report_schedule.creator_lacks_right` while the person who made it no
+longer holds the right: offer to make a new one.
+
 **The page `/data/exports/download/{token}`** (#349): the mail of a scheduled report links here when the instance sets
 `ADMIN_APP_URL`. Sign the person in or refresh their session, keeping the address, then fetch
 `GET /admin/exports/download/{token}` and hand over the file. 403 `transfer.download_refused`: the file was made for

@@ -362,6 +362,18 @@ export async function setScheduleEnabled(
   // does not exist would queue a run that cannot execute — a worse state than
   // the dangling row, because it looks live.
   const schedule = await requireOwnSchedule(id, actor, enabled ? "refuse" : "creator");
+  if (enabled) {
+    // Asked now, as the firing asks: on, and off again at its first moment, is
+    // an answer nobody would read as "it will not run" (#349).
+    const { permission } = requireReport(schedule.reportKey);
+    const held = await permissionsInOrganization(schedule.createdById, schedule.organizationId);
+    if (!holdsReportPermission(held, permission)) {
+      throw new ConflictError({
+        messageKey: "report_schedule.creator_lacks_right",
+        params: { permission },
+      });
+    }
+  }
   const period = await resolvedReportPeriodOptions(schedule.calendar);
   return writeSchedule(id, {
     isEnabled: enabled,

@@ -192,7 +192,7 @@ export const enTransfer: Readonly<Record<string, string>> = {
   "transfer.destination.credential_half":
     "Change both halves of the credential or neither — a new key id with an old secret fails at the first delivery.",
   "transfer.destination.in_use":
-    "{count} schedule(s) still deliver here. Point them somewhere else, or delete them, before removing this destination.",
+    "{count} schedule(s) still deliver here. Delete them before removing this destination; those you may not see, somebody who may run their export can delete.",
   "transfer.destination.duplicate_label":
     "Another destination in this organisation is already called “{label}”.",
 
@@ -200,6 +200,8 @@ export const enTransfer: Readonly<Record<string, string>> = {
   "transfer.schedule.not_found": "That export schedule does not exist.",
   "transfer.schedule.feature_off":
     "Scheduled exports are switched off for this instance. An administrator can enable them under features.",
+  "transfer.schedule.creator_lacks_right":
+    "This schedule runs as the person who made it, and they no longer hold {permission} here. Somebody who holds it must make a new one.",
   "transfer.schedule.duplicate":
     "An identical schedule already exists ({schedule}). Two of them would deliver the same file twice.",
 

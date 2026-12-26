@@ -699,6 +699,33 @@ describe("the sweep claims each firing exactly once", () => {
   });
 });
 
+describe("switching a schedule on (#349)", () => {
+  it("🔴 is refused while its creator no longer holds the report's right, and it stays off", async () => {
+    const who = await operator(["orders:manage"]);
+    const colleague = await operator(["orders:manage"]);
+    const created = await post(who.cookie, body({ recipientIds: [who.id] }));
+    const id = created.json().schedule.id as string;
+    const enable = (enabled: boolean) =>
+      app.inject({
+        method: "PATCH",
+        url: `/admin/report-schedules/${id}/enabled`,
+        headers: { cookie: colleague.cookie },
+        payload: { enabled },
+      });
+    expect((await enable(false)).statusCode).toBe(200);
+    expect((await enable(true)).statusCode).toBe(200);
+    expect((await enable(false)).statusCode).toBe(200);
+
+    await prisma.roleAssignment.deleteMany({ where: { userId: who.id } });
+    await invalidateUser(who.id);
+    const res = await enable(true);
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json().error.key).toBe("report_schedule.creator_lacks_right");
+    const row = await prisma.reportSchedule.findUniqueOrThrow({ where: { id } });
+    expect(row.isEnabled).toBe(false);
+  });
+});
+
 const API_ONLY = { PUBLIC_APP_URL: "https://api.test" };
 
 describe("delivering a firing", () => {

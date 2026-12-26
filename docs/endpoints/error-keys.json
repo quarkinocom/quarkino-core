@@ -7459,6 +7459,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "report_schedule.creator_lacks_right",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "report_schedule.duplicate",
       "unit": "kernel",
       "statuses": [409],
@@ -9029,6 +9035,12 @@
       "unit": "kernel",
       "statuses": [400],
       "codes": ["BAD_REQUEST"]
+    },
+    {
+      "key": "transfer.schedule.creator_lacks_right",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "transfer.schedule.duplicate",

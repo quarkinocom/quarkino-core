@@ -99,7 +99,7 @@ flowchart TD
 | The report is no longer installed            | its creator may read, pause and delete; others `404`; enabling is `404` |                                                                                                             |
 | Two people edit                              | the last wins                                                           | No warning; the creator's rights still carry it                                                             |
 | A run is in progress                         | that run sends to the old list                                          |                                                                                                             |
-| Enabled again after a lost right             | `200`                                                                   | The next firing switches it off again                                                                       |
+| Enabled while its creator lacks the right    | `409 report_schedule.creator_lacks_right` (#349)                        | It stays off: somebody who holds the right makes a new one                                                  |
 
 **Can it be taken back.** Pausing, yes. Deleting, no. What was mailed stays mailed; the links die with the files.
 

@@ -43,6 +43,8 @@ export const faReport: Readonly<Record<string, string>> = {
   "report_schedule.run_failed": "آخرین اجرا به هیچ‌کس تحویل نشد.",
   "report_schedule.run_partial": "آخرین اجرا به همهٔ گیرندگان تحویل نشد.",
   "report_schedule.run_skipped": "آخرین اجرا رد شد.",
+  "report_schedule.creator_lacks_right":
+    "این زمان‌بندی به نام سازنده‌اش اجرا می‌شود و او دیگر اینجا {permission} را ندارد. کسی که این اجازه را دارد باید زمان‌بندی تازه‌ای بسازد.",
   "report_schedule.duplicate":
     "زمان‌بندی دیگری دقیقاً همین گزارش را با همین تناوب برای همین افراد ارسال می‌کند — زمان‌بندی {schedule}. به‌جای افزودن مورد دوم که دو بار ارسال می‌کند، همان را ویرایش کنید.",
   "report_schedule.no_recipients":

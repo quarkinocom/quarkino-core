@@ -5,11 +5,13 @@ import {
   deleteSchedule,
   listScheduleRuns,
   listSchedulesFor,
-  requireOwnExportSchedule,
   setScheduleEnabled,
   type ExportScheduleInput,
-  type ScheduleActor,
 } from "../../services/export/schedule.service.js";
+import {
+  requireOwnExportSchedule,
+  type ScheduleActor,
+} from "../../services/export/schedule-access.js";
 import type { ExportFormat } from "../../services/export/types.js";
 
 /**
