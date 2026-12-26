@@ -54,16 +54,16 @@ flowchart TD
 
 **If, and else.**
 
-| What is different               | Answer                  | What they see                                  | What next                                                                                |
-| ------------------------------- | ----------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `parentId` left out             | 200, every place, paged | A flat list                                    | Useful with `level`, `countryCode`, `isActive` or `packKey` filters                      |
-| Nothing below                   | 200, empty              | "Nothing here yet", add                        | J2                                                                                       |
-| Unknown id                      | 404 `geo.not_found`     | —                                              | It was deleted: go up                                                                    |
-| Search of one letter, many hits | 200, paged              | Long list                                      | Add `level`                                                                              |
-| Search of only punctuation      | 200, empty              | Nothing found                                  | `%` and `_` are not wildcards                                                            |
-| Retired places among the hits   | 200, with `isActive`    | Marked retired                                 | `isActive=true` hides them, `false` shows only them (J7)                                 |
-| Persian panel                   | 200, base names         | English names, also for a hit found in Persian | The panel edits the base name; the public provinces are served in Persian (Fixed, F-227) |
-| No right                        | 403                     | —                                              | —                                                                                        |
+| What is different               | Answer                                                              | What they see                              | What next                                                           |
+| ------------------------------- | ------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------- |
+| `parentId` left out             | 200, every place, paged                                             | A flat list                                | Useful with `level`, `countryCode`, `isActive` or `packKey` filters |
+| Nothing below                   | 200, empty                                                          | "Nothing here yet", add                    | J2                                                                  |
+| Unknown id                      | 404 `geo.not_found`                                                 | —                                          | It was deleted: go up                                               |
+| Search of one letter, many hits | 200, paged                                                          | Long list                                  | Add `level`                                                         |
+| Search of only punctuation      | 200, empty                                                          | Nothing found                              | `%` and `_` are not wildcards                                       |
+| Retired places among the hits   | 200, with `isActive`                                                | Marked retired                             | `isActive=true` hides them, `false` shows only them (J7)            |
+| Persian panel                   | 200: `displayName` in the request's language beside the base `name` | Persian names where there is a translation | Show `displayName`, edit `name`                                     |
+| No right                        | 403                                                                 | —                                          | —                                                                   |
 
 **What else changes.** Nothing. **Order and time.** Straight from the database. **Can it be taken
 back.** Not applicable.
@@ -153,7 +153,7 @@ already placed keep their price. **Can it be taken back.** Move it back; the ord
 
 1. → `PUT /admin/divisions/{id}/translations/fa` `{name}` → 200 with the place.
 
-**Result.** It is found by that name in the panel's search. It is shown by it in the public provinces for that language (F-227); the panel keeps the base name.
+**Result.** It is found by that name in the panel's search. It is shown by it in the public provinces for that language (F-227), and in the panel as `displayName`, beside the base `name` it edits.
 
 **If, and else.**
 
@@ -300,7 +300,7 @@ uninstall of a pack leaves them; they are deleted one by one in the panel.
 3. **Fixed (F-227):** a translated name is read now: `GET /reference/countries/{code}/provinces` answers each
    province in the request's locale (the translation, else the default language's, else the base name; the
    order and the codes stay the base name's), and tells caches it varies by `Accept-Language`. The admin
-   reads keep the base name, because that is the one a `PATCH` edits; the search still matches every
+   reads answer both: `name`, the one a `PATCH` edits, and `displayName`; the search still matches every
    language. `GET /admin/i18n/translatable/division/{id}` stays 404: the type has no surface of its own.
 4. **Fixed (F-323):** deleting a place a shipping zone lists is refused with 409 `geo.named_by_shipping_zone`, naming the zones (`findZoneNamesNamingDivision`, `src/services/geo/division-admin.service.ts`).
 5. **Fixed (F-324):** a move reads the subtree inside its transaction, under the one lock every write that depends on the tree's shape takes (`lockTree`, `src/repositories/geo/division.repository.ts`).

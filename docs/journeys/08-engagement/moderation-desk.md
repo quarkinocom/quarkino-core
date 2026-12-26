@@ -73,17 +73,17 @@ reports: they stay as history with `resolvedAt`, and `reportCount` goes back to 
 
 **If, and else.**
 
-| What is different                                 | Answer                   | What the operator sees                                                 | What they can do next                        |
-| ------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------- | -------------------------------------------- |
-| Sends PENDING ("decide later")                    | 400 `REQUEST_VALIDATION` | Not a decision                                                         | Leave it alone                               |
-| Another organisation's id, or withdrawn meanwhile | 404 `ugc.post_not_found` | The row is stale                                                       | Reload                                       |
-| A colleague decided first                         | 200                      | Their decision is overwritten; the last one wins                       | The audit log holds both                     |
-| The same decision twice                           | 200                      | Nothing visible; a second audit row, no second mail                    | —                                            |
-| An `:all_orgs` operator opens another's post      | 200                      | The thread of the post's organisation                                  | —                                            |
-| The author edited while it was open               | 200                      | A text nobody read is approved                                         | Read `editedAt` after deciding               |
-| A REJECTED comment has answers                    | 200                      | The answers stop showing with it                                       | —                                            |
-| The post has a file                               | 200                      | An asset id. No panel route opens a private file (**dead end**)        | Decide without seeing it                     |
-| Looks for one text or one name                    | —                        | There is no search in the queue; the panel's global search finds posts | [Panel shell](../04-instance/panel-shell.md) |
+| What is different                                 | Answer                   | What the operator sees                                                                                | What they can do next                        |
+| ------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Sends PENDING ("decide later")                    | 400 `REQUEST_VALIDATION` | Not a decision                                                                                        | Leave it alone                               |
+| Another organisation's id, or withdrawn meanwhile | 404 `ugc.post_not_found` | The row is stale                                                                                      | Reload                                       |
+| A colleague decided first                         | 200                      | Their decision is overwritten; the last one wins                                                      | The audit log holds both                     |
+| The same decision twice                           | 200                      | Nothing visible; a second audit row, no second mail                                                   | —                                            |
+| An `:all_orgs` operator opens another's post      | 200                      | The thread of the post's organisation                                                                 | —                                            |
+| The author edited while it was open               | 200                      | A text nobody read is approved                                                                        | Read `editedAt` after deciding               |
+| A REJECTED comment has answers                    | 200                      | The answers stop showing with it                                                                      | —                                            |
+| The post has a file                               | 200                      | An asset id. `POST /admin/media/{id}/private-link` opens it, with `media:private_link` and `ugc.view` | Open it, then decide                         |
+| Looks for one text or one name                    | —                        | There is no search in the queue; the panel's global search finds posts                                | [Panel shell](../04-instance/panel-shell.md) |
 
 **What else changes.** Audit `UgcModerated` with from and to. `note` replaces the earlier note, and
 leaving it out erases it. The mails: `ugc.approved`, or `ugc.rejected` with the note for a rejection. A spam
@@ -166,11 +166,11 @@ in the own list.
 
 **If, and else.**
 
-| What is different                       | Answer                   | What the operator sees                                  | What they can do next |
-| --------------------------------------- | ------------------------ | ------------------------------------------------------- | --------------------- |
-| The author asked for privacy on sending | 200                      | The same flag: opening it publishes what they kept back | Ask first             |
-| Already so                              | 200                      | Nothing; a second audit row                             | —                     |
-| Withdrawn or foreign                    | 404 `ugc.post_not_found` | Stale                                                   | Reload                |
+| What is different                       | Answer                        | What the operator sees                                         | What they can do next |
+| --------------------------------------- | ----------------------------- | -------------------------------------------------------------- | --------------------- |
+| The author asked for privacy on sending | 409 `ugc.author_kept_private` | It stays closed: the author's choice is not the desk's to undo | Answer the author     |
+| Already so                              | 200                           | Nothing; a second audit row                                    | —                     |
+| Withdrawn or foreign                    | 404 `ugc.post_not_found`      | Stale                                                          | Reload                |
 
 **What else changes.** Audit `UgcPrivacyChanged`; the cache; no mail to the author.
 

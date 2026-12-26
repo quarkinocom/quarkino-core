@@ -271,10 +271,18 @@ export const formSchema = {
     createdAt: { type: "string", format: "date-time" },
     updatedAt: { type: "string", format: "date-time" },
     fields: { type: "array", items: formFieldSchema },
+  },
+} as const;
+
+/** A form as the single read answers it: with what asks it, which no list row and no write carries. */
+export const formDetailSchema = {
+  type: "object",
+  properties: {
+    ...formSchema.properties,
     usedBy: {
       type: "array",
       description:
-        "On the single read only: what this instance has stored that asks this form. " +
+        "What this instance has stored that asks this form. " +
         "`content_type_case`: a content type whose enquiries open with it. `helpdesk_intake`: " +
         "its organisation's setting `helpdesk_intake_forms` names it, so its submissions open " +
         "tickets (`id` and `name` are null). A page of the " +
@@ -298,6 +306,11 @@ export const formSchema = {
 export const formResponseSchema = {
   type: "object",
   properties: { form: formSchema },
+} as const;
+
+export const formDetailResponseSchema = {
+  type: "object",
+  properties: { form: formDetailSchema },
 } as const;
 
 export const formListResponseSchema = {

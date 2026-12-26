@@ -12,7 +12,7 @@ notes: "AC6 and AC7. This is the FIFTH surface in the reorder family and the onl
 
 # PATCH /admin/entries/{id}/rows/reorder — scenarios
 
-- **Auth:** admin · **Permission:** `content_types.edit` · **Feature:** none
+- **Auth:** admin · **Permission:** `content.*.edit` · **Feature:** none
 - **Depends on:** `GET /admin/entries/{id}/rows`
 - **Test:** `test/endpoint/admin/entry-layout.test.ts`
 

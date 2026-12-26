@@ -191,8 +191,7 @@ one by one or in bulk.
 
 1. **Fixed (F-257):** the panel's list searches `q` in the instance's default language (the service names
    it; the repository no longer assumes `en`), so the search box finds entries on an instance that is not
-   English. The list still has no `locale` parameter, so entries in another language are found by the
-   panel's global search, not by this box. [src/services/content/entry-admin.service.ts;
+   English. `locale` narrows the list to one language, and with `q` it is the language searched. [src/services/content/entry-admin.service.ts;
    src/repositories/content/entry.repository.ts]
 2. **Fixed (F-382):** the raw search branch maps `isTemplate` to the `is_template` column
    (`SEARCHABLE_COLUMNS` in `src/repositories/content/entry.repository.ts`), so `q` with `isTemplate`
@@ -211,7 +210,7 @@ one by one or in bulk.
    `versionRead`). Without `version` the last save still wins: the screen must send it.
 8. A half-done draft cannot be kept. Writers will type "x" in required fields. To decide: lenient
    drafts, strict publishing.
-9. Missing: a language filter on the list.
+9. **Fixed:** the list has a language filter, `locale` (`ADMIN_ENTRY_FILTER_PROPERTIES`, src/models/content/content-entry.schemas.ts).
 10. To decide: templates beside entries by default.
 
 ## Operations told here

@@ -81,7 +81,7 @@ stateDiagram-v2
 
 **Where they are.** A customer writes: "why did I pay tax?". Tax → Check.
 
-1. Country, postcode, the kind of supply, the content type, perhaps the customer → `GET /admin/tax/resolve?country=XX&typeKey=…&userId=…&supplyKind=GOODS&at=…`.
+1. Country, postcode, the kind of supply, the content type, perhaps the customer → `GET /admin/tax/resolve?country=XX&typeKey=…&userId=…&supplyKind=PHYSICAL&at=…`.
 2. `200`: the rate (id, name, components, dates), the `treatment` (`standard`, `domestic`, `reverse_charge`, `export`, `exempt_customer`), whether it is zero, the reason a reverse charge was **not** given (`reverseChargeDenied`, among them `vat_id_country_mismatch` when the confirmed number is not of the destination's country, F-491), the `place` and which rule chose it, the `evidence` of where the customer is, `behavior`, and the buyer with the VAT number masked.
 3. Read it in that order: is it zero-rated? then the rate is only what is taken out of the price.
 

@@ -12,7 +12,7 @@ notes: "A total replace, not a merge — an omitted key is a deleted value. Two 
 
 # PUT /admin/entries/{id}/specs — scenarios
 
-- **Auth:** admin · **Permission:** `content_types.edit`
+- **Auth:** admin · **Permission:** `content.*.edit`
 - **Depends on:** `GET /admin/entries/{id}/specs`
 - **Test:** `test/endpoint/admin/entry-prices-specs-terms-translations.test.ts`
 - **Tenancy (#866):** `test/endpoint/admin/entry-subresource-tenancy.test.ts` — the 🔒 rows below

@@ -399,8 +399,9 @@ function describe(error: unknown): string {
  * Write, look up and delete a canary object, and say which step failed.
  *
  * Any configured location: the panel's, the environment's `s3`, a named target
- * or the disk. Each step runs only if the one before it succeeded, and the
- * canary's key is new every time, so two tests never meet.
+ * or the disk. A failed write stops the test; the delete is tried whatever the
+ * lookup answered, so nothing is left behind. The canary's key is new every
+ * time, so two tests never meet.
  */
 export async function testLocation(name: string): Promise<ConnectionTest> {
   if (!isLocationConfigured(name)) {

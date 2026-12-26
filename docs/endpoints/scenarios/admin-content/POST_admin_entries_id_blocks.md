@@ -15,7 +15,7 @@ perf:
 
 # POST /admin/entries/{id}/blocks — scenarios
 
-- **Auth:** admin · **Permission:** `content.*.create`
+- **Auth:** admin · **Permission:** `content.*.edit`
 - **Depends on:** `POST /admin/content-types/`, `POST /admin/entries/`
 - **Test:** `test/endpoint/admin/entry-blocks-and-versions.test.ts`
 

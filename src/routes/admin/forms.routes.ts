@@ -11,6 +11,7 @@ import { getFormSubmissionsExport } from "../../controllers/form/form-submission
 import {
   createFormBodySchema,
   formListResponseSchema,
+  formDetailResponseSchema,
   formResponseSchema,
   idParamsSchema,
   updateFormBodySchema,
@@ -99,7 +100,7 @@ export default function adminFormRoutes(fastify: FastifyInstance) {
         security: [{ cookieAuth: [] }],
         params: idParamsSchema,
         response: {
-          200: withLabelsOnDetail(formResponseSchema),
+          200: withLabelsOnDetail(formDetailResponseSchema),
           401: errorRef,
           403: errorRef,
           404: errorRef,
