@@ -10976,3 +10976,9 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | Operation                      | Change   | Detail                                                                                                                                                                    |
 | ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/chat-bots/updates` | additive | `status` takes `UNHANDLED` and `SETTLED` too (was: 400), and the row's `status` declares both, which rows already carried. A generated client's type grows by two values. |
+
+### Panel: a service client is named where it acted (#349)
+
+| Surface                                                                       | Change  | Detail                                                                                                                                  |
+| ----------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Every `Actor` of a back-office answer (`GET /admin/audit-logs/` and the rest) | meaning | An act of a service client answers `displayName` with the client's name and `deleted: false` (was: "Deleted account", `deleted: true`). |
