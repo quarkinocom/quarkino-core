@@ -172009,12 +172009,25 @@
                               "null"
                             ]
                           },
+                          "refundReportedAt": {
+                            "description": "When the refund of the whole payment was acted on. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "rejectReason": {
                             "description": "What the payer was told when an operator refused the payment.",
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "reversedMinor": {
+                            "description": "How much of `amountMinor` has been taken back because its payment was refunded. Above 0 on a `PAID` deposit: refunded in part.",
+                            "maximum": 2147483647,
+                            "type": "integer"
                           },
                           "status": {
                             "description": "`PENDING`: opened, and not paid yet. `PAID`: credited, once. `FAILED`: the payment failed, an operator refused its receipt, or the store had refunded the purchase. `CANCELLED`: the payer gave it up, or no payment could be started for it. `SUPERSEDED`: its receipt was credited on another deposit of the same person. `REVERSED`: credited, and taken back because the purchase was refunded.",
@@ -172057,7 +172070,9 @@
                           "entryId",
                           "createdAt",
                           "paidAt",
-                          "userId"
+                          "userId",
+                          "reversedMinor",
+                          "refundReportedAt"
                         ],
                         "type": "object"
                       },
@@ -172440,12 +172455,25 @@
                             "null"
                           ]
                         },
+                        "refundReportedAt": {
+                          "description": "When the refund of the whole payment was acted on. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "rejectReason": {
                           "description": "What the payer was told when an operator refused the payment.",
                           "type": [
                             "string",
                             "null"
                           ]
+                        },
+                        "reversedMinor": {
+                          "description": "How much of `amountMinor` has been taken back because its payment was refunded. Above 0 on a `PAID` deposit: refunded in part.",
+                          "maximum": 2147483647,
+                          "type": "integer"
                         },
                         "status": {
                           "description": "`PENDING`: opened, and not paid yet. `PAID`: credited, once. `FAILED`: the payment failed, an operator refused its receipt, or the store had refunded the purchase. `CANCELLED`: the payer gave it up, or no payment could be started for it. `SUPERSEDED`: its receipt was credited on another deposit of the same person. `REVERSED`: credited, and taken back because the purchase was refunded.",
@@ -172488,7 +172516,9 @@
                         "entryId",
                         "createdAt",
                         "paidAt",
-                        "userId"
+                        "userId",
+                        "reversedMinor",
+                        "refundReportedAt"
                       ],
                       "type": "object"
                     }

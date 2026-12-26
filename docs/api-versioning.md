@@ -10919,3 +10919,9 @@ A module gives a new organisation its own rows through `kernel.organization.prov
 | Operation                         | Change  | Detail                                                                                                                 |
 | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `GET /admin/inventory/stocktakes` | meaning | `stocktake_review:manage` alone now holds `stocktake.list` (was: 403, and a count to close was opened only by a link). |
+
+### A top-up says what its refund took back (#348)
+
+| Operation                                                       | Change   | Detail                                                                                                                                                      |
+| --------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/wallet/deposits`, `GET /admin/wallet/deposits/{id}` | response | `reversedMinor` and `refundReportedAt` (a refund the balance no longer covered, where the deposit is still `PAID`). The customer's own reads are unchanged. |

@@ -993,7 +993,9 @@ wallets list is empty until one is made. A ledger entry about an order has `refe
 order's number, beside its `type` and `id`: show the number and link it to the order.
 `GET /admin/wallets/` without `userId` browses every wallet, each
 with its owner in `user`. `GET /admin/wallet/deposits/count` is the deposits' number for the list's filters
-(experimental). Every wallet and deposit page is for an operator who speaks for the instance (the root organisation, or a grant
+(experimental). A deposit's `reversedMinor` is what was taken back of it; `refundReportedAt` on one still `PAID` means the
+credit was spent before the refund, the wallet was frozen and `amountMinor` less `reversedMinor` is owed: show it before
+offering to unfreeze. Every wallet and deposit page is for an operator who speaks for the instance (the root organisation, or a grant
 with `:all_orgs`): anyone else is 403 `wallet.instance_only` and has no menu item. Offer a top-up product's `providerKey` from `receiptProviders` in the products list, with
 `ready` false shown as "not connected".
 

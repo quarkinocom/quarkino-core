@@ -105,13 +105,27 @@ const depositSchema = {
 
 const staffDepositSchema = {
   type: "object",
-  required: [...DEPOSIT_REQUIRED, "userId"],
+  required: [...DEPOSIT_REQUIRED, "userId", "reversedMinor", "refundReportedAt"],
   additionalProperties: false,
   properties: {
     ...depositProperties,
     userId: { type: ["string", "null"], description: "Whose wallet it is." },
     // Who that is, as every back-office list names a person (#545).
     user: actorSchema,
+    reversedMinor: {
+      type: "integer",
+      description:
+        "How much of `amountMinor` has been taken back because its payment was refunded. Above 0 " +
+        "on a `PAID` deposit: refunded in part.",
+    },
+    refundReportedAt: {
+      type: ["string", "null"],
+      format: "date-time",
+      description:
+        "When the refund of the whole payment was acted on. Set on a deposit still `PAID`: the " +
+        "credit was already spent, so nothing was taken back and the wallet was frozen; what is " +
+        "owed is `amountMinor` less `reversedMinor`.",
+    },
   },
 } as const;
 
