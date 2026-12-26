@@ -10958,3 +10958,9 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | Operation                                   | Change  | Detail                                                                                                                                                                                     |
 | ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `POST /admin/links/not-found/{id}/redirect` | meaning | The rule and the dismissal are written together: after a 500 neither stands, and the same request works (was: the rule could stand alone, and the retry was 409 `redirect.source_exists`). |
+
+### Panel: a menu item's address is checked when it changes (#349)
+
+| Operation                                | Change  | Detail                                                                                                                                               |
+| ---------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/menus/{id}/items/{itemId}` | meaning | `href` is judged only when it or `linkType` differs from what is stored (was: at every patch, so a new label was 422 for an address nobody touched). |
