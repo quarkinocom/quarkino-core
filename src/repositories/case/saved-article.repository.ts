@@ -40,6 +40,7 @@ export interface SavedArticleRow {
   createdAt: Date;
   entry: {
     id: string;
+    organizationId: string;
     title: string;
     slug: string;
     data: unknown;
@@ -47,9 +48,6 @@ export interface SavedArticleRow {
     contentType: { key: string };
   };
 }
-
-/** The entitlement column as the saved-list query names it (`entitlementSql`'s second argument). */
-export const SAVED_ENTRY_ENTITLEMENT_COLUMN = Prisma.raw(`e."requires_entitlement"`);
 
 /**
  * What a saved article must still be to be listed: the public reader's own
@@ -100,6 +98,7 @@ export async function listSavedArticles(
     where: { id: { in: relations.map((r) => r.targetId) }, deletedAt: null },
     select: {
       id: true,
+      organizationId: true,
       title: true,
       slug: true,
       data: true,

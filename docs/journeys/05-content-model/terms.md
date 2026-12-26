@@ -193,15 +193,16 @@ this term or any descendant the delete took along are refreshed (F-371).
 
 **If, and else.**
 
-| What is different                                           | The answer                                                         | What the person sees | What they can do next                                       |
-| ----------------------------------------------------------- | ------------------------------------------------------------------ | -------------------- | ----------------------------------------------------------- |
-| Unknown term, inactive term, unknown or inactive vocabulary | one 404 `term.not_found`                                           | not found            | the site cannot tell a dead category from a dead vocabulary |
-| The slug was changed yesterday                              | 404                                                                | a dead link          | an operator adds a redirect by hand (07-site)               |
-| A page past the end                                         | 200, no entries, the true `total`                                  | an empty page        | offer the last page                                         |
-| `pageSize=500`                                              | 400                                                                | —                    | —                                                           |
-| An ancestor is inactive                                     | 404 `term.not_found`, as for the term itself (F-370)               | not found            | —                                                           |
-| `includeSubtree` with a hidden child                        | that child's entries and those of everything below it are left out | the live branch only | —                                                           |
-| An entry under two of the terms                             | listed once                                                        | —                    | —                                                           |
+| What is different                                           | The answer                                                                                | What the person sees  | What they can do next                                                      |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------- |
+| Unknown term, inactive term, unknown or inactive vocabulary | one 404 `term.not_found`                                                                  | not found             | the site cannot tell a dead category from a dead vocabulary                |
+| The slug was changed yesterday                              | 404                                                                                       | a dead link           | an operator adds a redirect by hand (07-site)                              |
+| A page past the end                                         | 200, no entries, the true `total`                                                         | an empty page         | offer the last page                                                        |
+| `pageSize=500`                                              | 400                                                                                       | —                     | —                                                                          |
+| An ancestor is inactive                                     | 404 `term.not_found`, as for the term itself (F-370)                                      | not found             | —                                                                          |
+| `includeSubtree` with a hidden child                        | that child's entries and those of everything below it are left out                        | the live branch only  | —                                                                          |
+| An entry under two of the terms                             | listed once                                                                               | —                     | —                                                                          |
+| A members-only entry, or one before its opening date        | neither listed nor counted, signed in or not: the page is one answer for everybody (#336) | what a guest may open | a member finds it in the type's own list (`GET /content/{typeKey}?terms=`) |
 
 **What else changes.** Cached an hour per language, storefront, term, scope and page.
 

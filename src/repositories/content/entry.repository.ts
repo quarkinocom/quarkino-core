@@ -1287,16 +1287,30 @@ export interface PublicEntrySummary {
   title: string;
 }
 
-/** Compact summaries for PUBLISHED, non-deleted target entries (reference resolution). */
-export async function findPublishedEntrySummaries(ids: string[]): Promise<PublicEntrySummary[]> {
+/**
+ * Compact summaries for the PUBLISHED, non-deleted targets a reader may open
+ * (reference resolution).
+ *
+ * `readable` is the reader's gate over `entries`, which this query names `e`
+ * (`EntryReaderGate.sql("e")`). Required: a summary is the target's title and
+ * slug, and without it a public entry named the members-only one it points at
+ * to anybody (#336).
+ */
+export async function findPublishedEntrySummaries(
+  ids: string[],
+  readable: Prisma.Sql,
+): Promise<PublicEntrySummary[]> {
   if (ids.length === 0) {
     return [];
   }
-  const rows = await prisma.entry.findMany({
-    where: { id: { in: ids }, deletedAt: null, status: "PUBLISHED", ...PUBLIC_VISIBILITY },
-    select: { id: true, slug: true, title: true, contentType: { select: { key: true } } },
-  });
-  return rows.map((r) => ({ id: r.id, type: r.contentType.key, slug: r.slug, title: r.title }));
+  return prisma.$queryRaw<PublicEntrySummary[]>(Prisma.sql`
+    SELECT e.id, ct.key AS type, e.slug, e.title
+    FROM entries e JOIN content_types ct ON ct.id = e.content_type_id
+    WHERE e.id = ANY(${ids}::text[])
+      AND e.deleted_at IS NULL AND e.status = 'PUBLISHED' AND e.is_template = false
+      AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw('e."visible_to_role_ids"'))}
+      AND ${readable}
+  `);
 }
 
 export interface IndexableEntryRow {

@@ -55,6 +55,16 @@ export interface PriceContextInput {
  */
 const NO_CURRENCY = { code: "XXX", minorUnit: 2, symbol: "" };
 
+/**
+ * What a reader's prices depend on beside the entry, for the key of a shared
+ * cache (#336): their customer group, or null when it is the one everybody has.
+ */
+export async function priceAudience(userId: string | null): Promise<string | null> {
+  if (!userId) return null;
+  const group = await resolveCustomerGroup(userId);
+  return group.isDefault ? null : group.id;
+}
+
 /** Resolve the rules, the currencies and the one rate a page needs. */
 export async function buildPriceContext(input: PriceContextInput = {}): Promise<PriceContext> {
   const at = input.at ?? new Date();

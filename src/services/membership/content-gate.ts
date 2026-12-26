@@ -1,6 +1,6 @@
 import { Prisma } from "../../generated/prisma/client.js";
 import { isEntitlementKey } from "./entitlement-registry.js";
-import type { ResolvedEntitlements } from "./entitlement.service.js";
+import type { HeldEntitlements, ResolvedEntitlements } from "./entitlement.service.js";
 
 /**
  * The ONE predicate every gated read path composes (M48 T48.2b).
@@ -356,9 +356,22 @@ export const GATED_READ_PATHS = [
     // `entryReaderCheck`: a trail prints its parents' titles.
     applies: ["findReadableEntry(", "entryReaderCheck("],
   },
+  // #336 — two gates: the entry asked about, and in the query every row that
+  // points at it. The first alone named members-only referrers to anybody.
+  {
+    key: "content.reverse",
+    file: "src/services/content/content-reverse.service.ts",
+    applies: ["findReadableEntry(", "gate.sql("],
+  },
+  // A term's page lists entries too. One answer is kept for everybody, so it
+  // asks for a guest.
+  {
+    key: "taxonomy.term",
+    file: "src/services/taxonomy/taxonomy-read.service.ts",
+    applies: ["GUEST_GATE.sql("],
+  },
   ...[
     ["content.reaction", "src/services/content/entry-reaction.service.ts"],
-    ["content.reverse", "src/services/content/content-reverse.service.ts"],
     ["content.album-lead", "src/services/content/album-lead.service.ts"],
     ["spec.sheet", "src/services/spec/spec-read.service.ts"],
     ["spec.compare", "src/services/spec/spec-compare.service.ts"],
@@ -471,6 +484,104 @@ export function entitlementWhere(entitlements: ResolvedEntitlements): {
     requiresEntitlement: key,
   }));
   return { OR: [absent, ...held] };
+}
+
+/**
+ * Whether an early-access window has opened by `at`, over the declaration's
+ * JSON value: {@link earlyAccessUntil} and the comparison after it, as SQL.
+ *
+ * The value is free, and what is no text or no date is no window there, so
+ * `pg_input_is_valid` comes first, inside a CASE: a bad value must not fail the
+ * whole list. A year or a year and a month are dates to JavaScript and not to
+ * Postgres, and a text with no offset is read as UTC. `OFFSET 0` keeps the
+ * document's text read once per row, since the CASE names it several times.
+ */
+function windowOpenedSql(raw: Prisma.Sql, at: Date): Prisma.Sql {
+  return Prisma.sql`COALESCE((
+    SELECT CASE
+      WHEN NOT pg_input_is_valid(w.t, 'timestamptz') THEN TRUE
+      WHEN w.t ~ '[Tt ][0-9:.]+ *([Zz]|[+-][0-9]{2}(:?[0-9]{2})?)$'
+        THEN w.t::timestamptz <= ${at.toISOString()}::timestamptz
+      ELSE w.t::timestamp AT TIME ZONE 'UTC' <= ${at.toISOString()}::timestamptz END
+    FROM (
+      SELECT CASE
+        WHEN r.t ~ '^[0-9]{4}$' THEN r.t || '-01-01'
+        WHEN r.t ~ '^[0-9]{4}-[0-9]{2}$' THEN r.t || '-01'
+        ELSE r.t END AS t
+      FROM (
+        SELECT CASE WHEN jsonb_typeof(d.v) = 'string' THEN btrim(d.v #>> '{}') END AS t
+        FROM (SELECT ${raw} AS v OFFSET 0) d
+      ) r
+      WHERE r.t <> ''
+      OFFSET 0
+    ) w
+  ), TRUE)`;
+}
+
+/**
+ * {@link isVisible}, whole, as SQL over an `entries` row (#336, #265).
+ *
+ * {@link entitlementSql} asks one of its three questions and leaves the two that
+ * need dates to the caller, on the page it fetched. A list that counts cannot
+ * do that: the total counts rows the page then drops, and a page comes back
+ * short. This asks all three in the query:
+ *
+ *   1. the entry requires nothing, or an entitlement the reader holds;
+ *   2. its early-access window has opened, or the reader holds `content.early_access`;
+ *   3. a reader in grace reaches only what was published before their expiry.
+ *
+ * Each organisation's rows are judged by what the reader holds FROM that
+ * organisation, as the entry's own page judges them.
+ *
+ * The one difference from {@link isVisible} is {@link entitlementSql}'s own: an
+ * entry that requires a key the registry does not know is not listed, though its
+ * page opens. A list that is too short is noticed; the other way round is not.
+ *
+ * `alias` is how the query names `entries`.
+ */
+export function readableEntrySql(
+  held: HeldEntitlements,
+  alias: string,
+  at: Date = new Date(),
+): Prisma.Sql {
+  const column = (name: string) => Prisma.raw(`"${alias}"."${name}"`);
+  const requires = column("requires_entitlement");
+  const opened = windowOpenedSql(
+    Prisma.sql`(${column("data")} -> ${ENTRY_EARLY_ACCESS_FIELD}::text)`,
+    at,
+  );
+
+  const forAnybody = Prisma.sql`(${requires} IS NULL AND ${opened})`;
+  const ways = [...held].map(([organizationId, entitlements]) => {
+    const rules = [
+      Prisma.sql`${column("organization_id")} = ${organizationId}`,
+      entitlementSql(entitlements, requires),
+    ];
+    if (!entitlements.keys.has("content.early_access")) rules.push(opened);
+    if (entitlements.graceBoundary !== null) {
+      const boundary = entitlements.graceBoundary.toISOString();
+      rules.push(
+        Prisma.sql`(${requires} IS NULL OR ${column("published_at")} <= ${boundary}::timestamptz AT TIME ZONE 'UTC')`,
+      );
+    }
+    return Prisma.sql`(${Prisma.join(rules, " AND ")})`;
+  });
+  return Prisma.sql`(${Prisma.join([forAnybody, ...ways], " OR ")})`;
+}
+
+/**
+ * Everything {@link isVisible} reads of a reader, as one string: two readers
+ * with the same fingerprint are answered the same by every gate here (#336).
+ *
+ * For a cache that keeps one answer per audience. The keys alone are not enough:
+ * a key bought from one organisation opens nothing of another's, and a reader in
+ * grace holds the same keys as a paying member and may see less.
+ */
+export function entitlementFingerprint(held: HeldEntitlements): string[] {
+  return [...held].map(([organizationId, { keys, graceBoundary }]) => {
+    const grace = graceBoundary === null ? "" : `~${graceBoundary.getTime()}`;
+    return `${organizationId}=${[...keys].sort().join(",")}${grace}`;
+  });
 }
 
 // --- the non-member experience (T48.2c) -------------------------------------

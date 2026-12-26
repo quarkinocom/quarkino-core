@@ -1,4 +1,4 @@
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { PUBLIC_VIEWER } from "../authz/visibility.js";
 import {
   findContentTypeById,
@@ -28,7 +28,7 @@ import { resolveFields } from "./entry-mappers.js";
 import { resolveSeo } from "./seo/seo-resolve.js";
 import { validateSeo } from "./seo/seo-validation.js";
 import { buildEntryJsonLd } from "./seo/entry-jsonld.js";
-import { resolvePriceForRead, toPublicPrice } from "../catalog/price.service.js";
+import { priceAudience, resolvePriceForRead, toPublicPrice } from "../catalog/price.service.js";
 import { priceInReaderLanguage } from "../catalog/campaign-badge.js";
 import {
   ENTRY_VARIANTS_READ,
@@ -48,9 +48,12 @@ import { localeDirection } from "../../i18n/locales.js";
 import { AppError, BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import {
   resolveEntitlements,
+  resolveHeldEntitlements,
+  type HeldEntitlements,
   type ResolvedEntitlements,
 } from "../membership/entitlement.service.js";
 import {
+  entitlementFingerprint,
   entitlementSql,
   entitlementWhere,
   gateMode,
@@ -58,6 +61,7 @@ import {
   hiddenFieldKeys,
   isVisibleDeclared,
   isVisible,
+  readableEntrySql,
   requiredEntitlement,
   teaserSafeKeys,
   toTeaser,
@@ -223,6 +227,7 @@ async function preparePage(
   getType: (id: string) => Promise<ContentTypeWithFields | null>,
   seoDefaults: SeoDefaults,
   baseUrl: string,
+  gate: EntryReaderGate,
 ): Promise<PreparedPage> {
   const inherit = inheritFor(getType);
   const needs = new Map<string, EntryNeeds>(
@@ -241,7 +246,7 @@ async function preparePage(
   }
   return {
     needs,
-    summaries: summaryMap(await findPublishedEntrySummaries([...targetIds])),
+    summaries: summaryMap(await findPublishedEntrySummaries([...targetIds], gate.sql("e"))),
     assets: await assetMap([...assetIds], baseUrl),
   };
 }
@@ -288,6 +293,12 @@ async function buildPublicEntry(
   page?: PreparedPage,
   /** The moment the blocks' own schedules are judged at: now, unless a preview asks for another (F-389). */
   at?: Date,
+  /**
+   * Who may be told the entries this one points at (#336). A reference is shown
+   * as the target's title and slug, so a target the reader may not open is left
+   * unresolved, as a draft is. A caller that names nobody asks for a guest.
+   */
+  gate: EntryReaderGate = GUEST_GATE,
 ): Promise<PublicEntry> {
   const entryType = await getType(entry.contentTypeId);
   const { effective, targetIds, assetIds } =
@@ -296,7 +307,7 @@ async function buildPublicEntry(
   // Both maps may be the whole PAGE's — every lookup below is by id, so ids
   // belonging to another row are never reached.
   const summaries =
-    page?.summaries ?? summaryMap(await findPublishedEntrySummaries([...targetIds]));
+    page?.summaries ?? summaryMap(await findPublishedEntrySummaries([...targetIds], gate.sql("e")));
   const assets = page?.assets ?? (await assetMap([...assetIds], baseUrl));
 
   // 🔒 Field-level gating. Stripped from the RESOLVED payload rather than
@@ -664,6 +675,11 @@ export async function getPublishedEntry(
    * reader, as the product detail does.
    */
   requestedBadgeLocale?: string,
+  /**
+   * The answer is kept for other readers too (#336): leave out what is the
+   * reader's alone, their own reaction and favourite (`mine: null`).
+   */
+  shared = false,
 ): Promise<PublicEntry> {
   // The language the caller named, else the instance's own (F-257).
   const locale = await localeOrDefault(requestedLocale);
@@ -682,9 +698,8 @@ export async function getPublishedEntry(
   // for one, and otherwise the SAME 404 as a slug that does not exist (AC7,
   // AC2). `absent` is the default: a teaser is an opt-in disclosure, and
   // defaulting to it would turn every gate added later into one nobody chose.
-  const entitlements = await resolveEntitlements(userId, {
-    organizationId: entry.organizationId,
-  });
+  const gate = await entryReaderGate(userId);
+  const entitlements = gate.heldFrom(entry.organizationId);
   if (!isVisible(entry, entitlements)) {
     if (gateMode(entry) !== "teaser") {
       throw new NotFoundError({ messageKey: "content.not_found" });
@@ -701,8 +716,11 @@ export async function getPublishedEntry(
     terms.get(entry.id) ?? [],
     await resolveAvailableLocales(entry.translationGroupId),
     { withPrice: true, currency, userId, badgeLocale },
-    await engagementFor(entry, userId),
+    await engagementFor(entry, shared ? null : userId),
     entitlements,
+    undefined,
+    undefined,
+    gate,
   );
 }
 
@@ -734,9 +752,8 @@ export async function getPublishedEntryByUrl(
   assertInStorefront(entry, storefront);
   // 🔒 The same gate as the slug read above — the two are one surface with two
   // addresses, and a gate on one of them is a gate with a way round it.
-  const entitlements = await resolveEntitlements(userId, {
-    organizationId: entry.organizationId,
-  });
+  const gate = await entryReaderGate(userId);
+  const entitlements = gate.heldFrom(entry.organizationId);
   if (!isVisible(entry, entitlements)) {
     // The teaser, as the slug read gives it (F-397).
     if (gateMode(entry) !== "teaser") {
@@ -756,6 +773,9 @@ export async function getPublishedEntryByUrl(
     { withPrice: true, currency, userId },
     await engagementFor(entry, userId),
     entitlements,
+    undefined,
+    undefined,
+    gate,
   );
 }
 
@@ -815,6 +835,7 @@ export async function getEntryForPreview(
     PREVIEW_ENTITLEMENTS,
     undefined,
     at,
+    PREVIEW_GATE,
   );
 }
 
@@ -852,9 +873,8 @@ export async function getPublishedSingleton(
   // 🔒 A singleton is a read path like any other (M48 T48.2b AC1). It is one
   // entry rather than a list, which is exactly why it is easy to leave out of
   // "every read path" — so it is named here rather than inherited.
-  const entitlements = await resolveEntitlements(userId, {
-    organizationId: entry.organizationId,
-  });
+  const gate = await entryReaderGate(userId);
+  const entitlements = gate.heldFrom(entry.organizationId);
   if (!isVisible(entry, entitlements)) {
     throw new NotFoundError({ messageKey: "content.not_found" });
   }
@@ -870,6 +890,9 @@ export async function getPublishedSingleton(
     { withPrice: true, currency, userId },
     await engagementFor(entry, userId),
     entitlements,
+    undefined,
+    undefined,
+    gate,
   );
 }
 
@@ -1152,7 +1175,13 @@ export async function listPublishedEntries(
   const engagementByEntry = await resolveEngagement(visible, opts.viewerId ?? null);
   // Every reference and every media asset the page needs, in one query each
   // rather than one each per row (#1140).
-  const page_ = await preparePage(visible, getType, seoDefaults, baseUrl);
+  const page_ = await preparePage(
+    visible,
+    getType,
+    seoDefaults,
+    baseUrl,
+    await entryReaderGate(userId),
+  );
   const entries = await Promise.all(
     visible.map((e) =>
       buildPublicEntry(
@@ -1314,26 +1343,70 @@ export function entryReaderCheck(reader: EntryReader): (row: ReadableRow) => Pro
 }
 
 /**
- * What one reader may see of the entries a module keeps edges to (F-055): the
- * entitlement filter as SQL over the module's own join, and the same answer for
- * one row. Content's gate, lent to a module that lists entries it does not own
- * (the saved list, the dashboard) so that it asks content rather than the
- * membership rules underneath.
+ * What one reader may see of a set of entries (F-055, #336): the whole gate as
+ * SQL over a list's own query, so that its total and its pages agree, and the
+ * same answer for a row in hand.
+ *
+ * Every row is judged by what the reader holds from ITS organisation, because a
+ * list crosses shops and a membership of one opens nothing of another's.
  */
 export interface EntryReaderGate {
-  /** The entitlement predicate over `column`, the entries' `requires_entitlement` as the query names it. */
-  sql(column: Prisma.Sql): Prisma.Sql;
-  /** Whether this reader may see the entry: its entitlement and its schedule. */
-  allows(entry: Parameters<typeof isVisible>[0]): boolean;
+  /**
+   * The entitlement and the date rules over `entries`, which the query names
+   * `alias`. Not the status, the deletion or the role restriction: those are the
+   * list's own clauses.
+   */
+  sql(alias: string): Prisma.Sql;
+  /** What the reader holds from one organisation. */
+  heldFrom(organizationId: string): ResolvedEntitlements;
+  /** Whether this reader may see the entry: its entitlement and its dates. */
+  allows(entry: ReadableRow): boolean;
+  /** Everything the gate reads of the reader, for the key of a shared cache. */
+  fingerprint: readonly string[];
 }
 
-export async function entryReaderGate(
-  userId: string | null,
-  organizationId?: string,
-): Promise<EntryReaderGate> {
-  const entitlements = await resolveEntitlements(userId, organizationId ? { organizationId } : {});
+function gateOf(held: HeldEntitlements, at: Date): EntryReaderGate {
+  const heldFrom = (organizationId: string) => held.get(organizationId) ?? NO_ENTITLEMENTS;
   return {
-    sql: (column) => entitlementSql(entitlements, column),
-    allows: (entry) => isVisible(entry, entitlements),
+    sql: (alias) => readableEntrySql(held, alias, at),
+    heldFrom,
+    allows: (entry) => isVisible(entry, heldFrom(entry.organizationId), at),
+    fingerprint: entitlementFingerprint(held),
   };
 }
+
+export async function entryReaderGate(userId: string | null): Promise<EntryReaderGate> {
+  const at = new Date();
+  return gateOf(await resolveHeldEntitlements(userId, at), at);
+}
+
+/**
+ * Everything a `shared` answer of {@link getPublishedEntry} depends on in its
+ * reader, for the key of the cache that keeps it (#336).
+ *
+ * The gate's whole fingerprint, not the names of the keys held: a key bought
+ * from another organisation opens nothing here, and a member in grace holds the
+ * same keys as a paying one and may see less. Under the names alone the three
+ * shared one body. And the customer group, whose prices the entry carries: a
+ * guest was shown the wholesale price the last buyer had filled in.
+ */
+export async function sharedAudience(userId: string | null): Promise<string[]> {
+  const [gate, priceGroup] = await Promise.all([entryReaderGate(userId), priceAudience(userId)]);
+  return [...gate.fingerprint, ...(priceGroup ? [`group=${priceGroup}`] : [])];
+}
+
+/** A reader who holds nothing. Judged at the moment it is asked, not when this module loaded. */
+export const GUEST_GATE: EntryReaderGate = {
+  sql: (alias) => readableEntrySql(new Map(), alias),
+  heldFrom: () => NO_ENTITLEMENTS,
+  allows: (entry) => isVisible(entry, NO_ENTITLEMENTS),
+  fingerprint: [],
+};
+
+/** The reader of a preview, whom no gate refuses (F-389). */
+export const PREVIEW_GATE: EntryReaderGate = {
+  sql: () => Prisma.sql`TRUE`,
+  heldFrom: () => PREVIEW_ENTITLEMENTS,
+  allows: () => true,
+  fingerprint: [],
+};

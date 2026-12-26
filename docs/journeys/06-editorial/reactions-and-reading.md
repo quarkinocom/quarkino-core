@@ -95,7 +95,7 @@ rendered from the composed page has a visit too, since that read counts one (F-3
 **Result.** A short list, or none.
 
 **If, and else.** Nothing qualifies, which is usual on a young site → 200 with an empty list: hide the
-block, do not fill it with "popular". Not readable → 404. An entry since unpublished, or members-only
+block, do not fill it with "popular". Not readable → 404. An entry since unpublished, restricted to a role (#336), or members-only
 for this reader, is left out.
 
 **What else changes.** Nothing. **Order and time.** Rewritten once a day in one transaction, so a run

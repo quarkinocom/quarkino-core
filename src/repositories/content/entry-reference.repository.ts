@@ -1,5 +1,6 @@
 import { prisma } from "../../database/prisma.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
+import { PUBLIC_VIEWER, sqlFor } from "../../services/authz/visibility.js";
 import type { PublicEntrySummary } from "./entry.repository.js";
 
 /**
@@ -118,36 +119,45 @@ export interface ReferrerQuery {
    * a shop lists the entries of its own that point at this one.
    */
   storefront: string | null;
+  /**
+   * The reader's gate over `entries`, which this query names `e`
+   * (`EntryReaderGate.sql("e")`): what they are entitled to, and the date rules.
+   */
+  readable: Prisma.Sql;
 }
 
 /**
- * Reverse resolution: the PUBLISHED, non-deleted entries of type `fromTypeKey`
- * whose REFERENCE field `fromFieldKey` points at `toEntryId` — newest-first, with
- * a total. Powers "articles by this author", "programs using this method", etc.
- * Draft / soft-deleted referrers are never returned.
+ * Reverse resolution: the entries of type `fromTypeKey` whose REFERENCE field
+ * `fromFieldKey` points at `toEntryId` and which the reader may open —
+ * newest-first, with a total. Powers "articles by this author", "programs using
+ * this method", etc.
+ *
+ * 🔒 The page and the total share ONE predicate (#336): published, not deleted,
+ * not a template, not restricted to a role, in the storefront's organisation, and
+ * readable by whoever asks. It used to stop at the first two and the storefront,
+ * so a members-only article's title and slug were printed on its author's page.
  */
 export async function listPublishedReferrers(
   q: ReferrerQuery,
 ): Promise<{ items: PublicEntrySummary[]; total: number }> {
-  const where = {
-    status: "PUBLISHED" as const,
-    deletedAt: null,
-    contentType: { key: q.fromTypeKey },
-    outgoingRefs: { some: { toEntryId: q.toEntryId, fieldKey: q.fromFieldKey } },
-    ...(q.storefront ? { organizationId: q.storefront } : {}),
-  };
-  const [rows, total] = await Promise.all([
-    prisma.entry.findMany({
-      where,
-      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }, { id: "asc" }],
-      skip: q.skip,
-      take: q.take,
-      select: { id: true, slug: true, title: true, contentType: { select: { key: true } } },
-    }),
-    prisma.entry.count({ where }),
+  const from = Prisma.sql`
+    FROM entries e JOIN content_types ct ON ct.id = e.content_type_id
+    WHERE ct.key = ${q.fromTypeKey}
+      AND e.status = 'PUBLISHED' AND e.deleted_at IS NULL AND e.is_template = false
+      AND ${sqlFor(PUBLIC_VIEWER, Prisma.raw('e."visible_to_role_ids"'))}
+      AND EXISTS (
+        SELECT 1 FROM entry_references r
+        WHERE r.from_entry_id = e.id
+          AND r.to_entry_id = ${q.toEntryId} AND r.field_key = ${q.fromFieldKey}
+      )
+      ${q.storefront ? Prisma.sql`AND e.organization_id = ${q.storefront}` : Prisma.empty}
+      AND ${q.readable}`;
+  const [items, totals] = await Promise.all([
+    prisma.$queryRaw<PublicEntrySummary[]>(Prisma.sql`
+      SELECT e.id, ct.key AS type, e.slug, e.title ${from}
+      ORDER BY e.published_at DESC, e.created_at DESC, e.id ASC
+      LIMIT ${q.take} OFFSET ${q.skip}`),
+    prisma.$queryRaw<{ total: number }[]>(Prisma.sql`SELECT COUNT(*)::int AS total ${from}`),
   ]);
-  return {
-    items: rows.map((r) => ({ id: r.id, type: r.contentType.key, slug: r.slug, title: r.title })),
-    total,
-  };
+  return { items, total: totals[0]?.total ?? 0 };
 }

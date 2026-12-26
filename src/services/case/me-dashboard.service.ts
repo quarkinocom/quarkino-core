@@ -9,7 +9,6 @@ import {
   countSavedArticles,
   listSavedArticles,
   removeSavedArticle,
-  SAVED_ENTRY_ENTITLEMENT_COLUMN,
   saveArticle,
 } from "../../repositories/case/saved-article.repository.js";
 import { BadRequestError } from "../../utils/app-error.js";
@@ -89,7 +88,7 @@ export async function listSavedArticlesForUser(
   );
   const gate = await entryReaderGate(userId);
   const [rows, total] = await Promise.all([
-    listSavedArticles(userId, gate.sql(SAVED_ENTRY_ENTITLEMENT_COLUMN), {
+    listSavedArticles(userId, gate.sql("e"), {
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
@@ -117,7 +116,7 @@ export async function saveArticleForUser(userId: string, entryId: string): Promi
     where: { id: entryId, deletedAt: null, status: "PUBLISHED", ...whereFor(PUBLIC_VIEWER) },
     select: { id: true, organizationId: true, data: true, publishedAt: true },
   });
-  const readable = entry && (await entryReaderGate(userId, entry.organizationId)).allows(entry);
+  const readable = entry && (await entryReaderGate(userId)).allows(entry);
   if (!readable) throw new BadRequestError({ messageKey: "case.only_a_published_article_can_be" });
   await saveArticle(userId, entryId);
 }
@@ -125,7 +124,7 @@ export async function saveArticleForUser(userId: string, entryId: string): Promi
 /** The saved list's own count: only what the person may still read (F-055). */
 async function countReadableSaved(userId: string, held?: EntryReaderGate): Promise<number> {
   const gate = held ?? (await entryReaderGate(userId));
-  return countSavedArticles(userId, gate.sql(SAVED_ENTRY_ENTITLEMENT_COLUMN));
+  return countSavedArticles(userId, gate.sql("e"));
 }
 
 export async function removeSavedArticleForUser(userId: string, entryId: string): Promise<void> {

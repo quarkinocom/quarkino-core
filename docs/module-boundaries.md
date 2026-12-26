@@ -27,7 +27,7 @@ None, and none is allowed (M76 T76.8). The rule is hard: `deps:check` fails on t
 import, and the ratchet has no list to write one into. The kernel reaches a module's behaviour
 through a slot the module fills ([`docs/extension-points.md`](extension-points.md)).
 
-## A module importing another's internals (81)
+## A module importing another's internals (80)
 
 ### `controllers/content` (2)
 
@@ -102,14 +102,13 @@ through a slot the module fills ([`docs/extension-points.md`](extension-points.m
 - `src/services/commerce/sale-rules/resolve.ts` → `src/models/content/content-relations.config.ts`
 - `src/services/commerce/sale-rules/resolve.ts` → `src/repositories/content/content-type.repository.ts`
 
-### `services/content` (21)
+### `services/content` (20)
 
 - `src/services/content/album-download.service.ts` → `src/services/membership/content-gate.ts`
 - `src/services/content/album-download.service.ts` → `src/services/membership/entitlement.service.ts`
 - `src/services/content/collection-read.service.ts` → `src/services/membership/content-gate.ts`
 - `src/services/content/collection-read.service.ts` → `src/services/membership/entitlement.service.ts`
 - `src/services/content/content-page.service.ts` → `src/repositories/ugc/ugc-post.repository.ts`
-- `src/services/content/content-page.service.ts` → `src/services/membership/entitlement.service.ts`
 - `src/services/content/content-page.service.ts` → `src/services/ugc/display-gate.ts`
 - `src/services/content/content-page.service.ts` → `src/services/ugc/ugc-config.service.ts`
 - `src/services/content/content-read.service.ts` → `src/services/catalog/campaign-badge.ts`

@@ -42,13 +42,24 @@ trail is built for, so a member's trail is never served to a guest. The entry it
 second time for the trail: the page has already decided it, and may be serving its teaser. Proved in
 `test/endpoint/public/breadcrumb-hidden-parent.test.ts`.
 
-| #   | Given / When                                                                                 | Then                                                                                                                       | Class        |
-| --- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| S18 | a published entry                                                                            | 200 with the entry composed                                                                                                | happy        |
-| S19 | a draft                                                                                      | 404 — a visitor does not get a composed draft                                                                              | notfound     |
-| S20 | 🔴 `?locale=fa` with no Persian translation                                                  | 404 with `Content-Language: fa`, through this route's own refusal — AC 1                                                   | locale       |
-| S21 | 🔒 a page under a members-only parent, as a guest, then a member, then a guest again (F-653) | the page alone; the whole trail; the page alone, not the member's cached page                                              | feature-gate |
-| S22 | 🔴 the page is read, then one author is deactivated, reactivated or erased (#251)            | `ugc.reviews` and `ugc.comments.count` follow at once: the change refreshes the pages of the entries the account posted on |
+## 🔒 One reader's page never answers another (#336)
+
+The key named the entitlements held, and three readers with the same names are not the same reader: a
+member of another organisation, a member in grace, and a paying member. It now carries everything the
+gate reads (`entitlementFingerprint`), and the customer group whose prices the entry shows. What is one
+person's alone, their reaction and favourite, is not in the cached body at all: it is put in for each
+signed-in reader on the way out. Proved in `test/endpoint/public/reverse-list-reader.test.ts`.
+
+| #   | Given / When                                                                                                     | Then                                                                                                                       | Class        |
+| --- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| S18 | a published entry                                                                                                | 200 with the entry composed                                                                                                | happy        |
+| S19 | a draft                                                                                                          | 404 — a visitor does not get a composed draft                                                                              | notfound     |
+| S20 | 🔴 `?locale=fa` with no Persian translation                                                                      | 404 with `Content-Language: fa`, through this route's own refusal — AC 1                                                   | locale       |
+| S21 | 🔒 a page under a members-only parent, as a guest, then a member, then a guest again (F-653)                     | the page alone; the whole trail; the page alone, not the member's cached page                                              | feature-gate |
+| S22 | 🔴 the page is read, then one author is deactivated, reactivated or erased (#251)                                | `ugc.reviews` and `ugc.comments.count` follow at once: the change refreshes the pages of the entries the account posted on |
+| S23 | 🔒 two readers in turn, for each pair of member, guest, member in grace and another organisation's member (#336) | the second gets the list they get alone                                                                                    | feature-gate |
+| S24 | 🔒 a reader who reacted, then a guest, then another reader (#336)                                                | `mine` is theirs, null, and `0`/`false`                                                                                    | pii          |
+| S25 | 🔒 a customer of a group with its own price list, then a guest (#336)                                            | each sees their own price                                                                                                  | pii          |
 
 **Not applicable:** `validation` (a type key and a slug), `round-trip` (read-only), `unauth` (the
 auth is optional and its absence is an ordinary read), `forbidden` (a gated block is omitted rather

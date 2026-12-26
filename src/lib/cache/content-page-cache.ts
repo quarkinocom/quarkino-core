@@ -166,14 +166,15 @@ export const pageKey = (
 export const PUBLIC_AUDIENCE = "public";
 
 /**
- * The cache audience for a set of held entitlement keys.
+ * The cache audience for a reader: the parts of their entitlement fingerprint
+ * (`entitlementFingerprint`), none for a reader who holds nothing.
  *
  * Sorted and joined rather than hashed: the set is small and code-declared, so
  * a readable key is worth more than a short one when somebody is staring at
  * Redis trying to work out why two readers saw different pages.
  */
-export function audienceFor(keys: Iterable<string>): string {
-  const sorted = [...keys].sort();
+export function audienceFor(parts: Iterable<string>): string {
+  const sorted = [...parts].sort();
   return sorted.length === 0 ? PUBLIC_AUDIENCE : sorted.join("+");
 }
 

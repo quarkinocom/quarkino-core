@@ -82,7 +82,6 @@
     "src/services/content/collection-read.service.ts -> src/services/membership/content-gate.ts",
     "src/services/content/collection-read.service.ts -> src/services/membership/entitlement.service.ts",
     "src/services/content/content-page.service.ts -> src/repositories/ugc/ugc-post.repository.ts",
-    "src/services/content/content-page.service.ts -> src/services/membership/entitlement.service.ts",
     "src/services/content/content-page.service.ts -> src/services/ugc/display-gate.ts",
     "src/services/content/content-page.service.ts -> src/services/ugc/ugc-config.service.ts",
     "src/services/content/content-read.service.ts -> src/services/catalog/campaign-badge.ts",

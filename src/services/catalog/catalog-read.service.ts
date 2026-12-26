@@ -7,7 +7,11 @@ import {
 } from "./product-query.service.js";
 import { firstImage, toProductCard, type ProductCard, type ProductImage } from "./catalog-view.js";
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
-import { getPublishedEntry, listPublishedEntries } from "../content/content-read.service.js";
+import {
+  entryReaderGate,
+  getPublishedEntry,
+  listPublishedEntries,
+} from "../content/content-read.service.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
 import { cardFieldsOf, findContentTypeByKey } from "../../modules/content/public/content-types.js";
 import { findAssetsByIds } from "../../repositories/media/asset.repository.js";
@@ -210,7 +214,11 @@ async function cardsFor(
   const referenceIds = rows.flatMap((row) =>
     referenceKeys.flatMap((key) => (typeof row.data[key] === "string" ? [row.data[key]] : [])),
   );
-  const summaries = await findPublishedEntrySummaries([...new Set([...brandIds, ...referenceIds])]);
+  // …for this reader, as the product's page resolves them (#336).
+  const summaries = await findPublishedEntrySummaries(
+    [...new Set([...brandIds, ...referenceIds])],
+    (await entryReaderGate(userId ?? null)).sql("e"),
+  );
   const nameById = new Map(summaries.map((s) => [s.id, s.title]));
   const summaryById = new Map(summaries.map((s) => [s.id, s]));
   const cardFieldsOfRow = (data: Record<string, unknown>): Record<string, unknown> =>

@@ -1,4 +1,8 @@
-import { findReadableEntry } from "./content-read.service.js";
+import {
+  entryReaderGate,
+  findReadableEntry,
+  type EntryReaderGate,
+} from "./content-read.service.js";
 import { findContentTypeByKey } from "../../repositories/content/content-type.repository.js";
 import { type PublicEntrySummary } from "../../repositories/content/entry.repository.js";
 import { listPublishedReferrers } from "../../repositories/content/entry-reference.repository.js";
@@ -11,8 +15,13 @@ import { localeOrDefault } from "../i18n/locale-settings.js";
  * Public reverse-relation resolution (M14 T14.2). A content type declares named
  * `reverseRelations` in its `config`; this resolves one of them for a target
  * entry into a paginated list of the PUBLISHED entries that reference it — e.g.
- * the articles authored by an Author, the Programs using a Method. Only published,
- * non-deleted entries are ever exposed (both the target and the referrers).
+ * the articles authored by an Author, the Programs using a Method. Both the target
+ * and the referrers are entries this reader may open: a referrer they may not is
+ * absent from the list and from its total (#336).
+ *
+ * An entry gated with the manner `teaser` is absent too. Its own page shows a
+ * teaser to whoever has its address, and no public list names it to a reader
+ * without the entitlement; this one is a public list.
  */
 
 export interface ReverseListResult {
@@ -60,6 +69,7 @@ export async function getReverseRelation(
   });
   if (!target) throw new NotFoundError({ messageKey: "content.not_found" });
 
+  const gate = await entryReaderGate(userId);
   const page = Math.max(opts.page ?? 1, 1);
   const pageSize = Math.min(Math.max(opts.pageSize ?? 20, 1), 100);
 
@@ -70,6 +80,7 @@ export async function getReverseRelation(
     skip: (page - 1) * pageSize,
     take: pageSize,
     storefront,
+    readable: gate.sql("e"),
   });
 
   return { relationKey, entries: items, total, page, pageSize };
@@ -82,6 +93,11 @@ export async function getReverseRelation(
 export async function getAllReverseRelations(
   type: ContentTypeWithFields,
   targetEntryId: string,
+  /**
+   * Who the lists are for (#336). Required, so that a page cannot be composed
+   * without saying whose it is.
+   */
+  gate: EntryReaderGate,
   perRelation = 6,
   /** The storefront's organisation, or null for the whole instance (#1106). */
   storefront: string | null = null,
@@ -96,6 +112,7 @@ export async function getAllReverseRelations(
       skip: 0,
       take: perRelation,
       storefront,
+      readable: gate.sql("e"),
     });
     out[relation.key] = {
       relationKey: relation.key,
