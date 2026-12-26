@@ -29,7 +29,7 @@ const mockQueues = vi.hoisted(() => ({
 vi.mock("../../../src/lib/queue/queues.js", () => mockQueues);
 
 const { buildApp } = await import("../../../src/app.js");
-const { prisma, resetDatabase } = await import("../../helpers/db.js");
+const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../../helpers/db.js");
 
 const BASE = "/admin/audit-logs";
 
@@ -106,6 +106,8 @@ describe("admin audit log (T30.64)", () => {
       // it in the request context), so this goes through the real hook with a
       // real audited act rather than a seeded row.
       const { a } = await twoOrganizations();
+      // A link is made only for an order whose state can still be paid (#348).
+      await seedOrderWorkflowForTest();
       const { createOrder } = await import("../../../src/repositories/order/order.repository.js");
       const order = await createOrder({
         organizationId: a.id,
