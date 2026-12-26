@@ -55,6 +55,7 @@ const holdSchema = {
         kind: { type: "string", enum: ["customer", "guest", "draft", "orphaned"] },
         userId: { type: ["string", "null"] },
         email: { type: ["string", "null"] },
+        phone: { type: ["string", "null"] },
         orderId: { type: ["string", "null"] },
       },
       // The guest cart token is a bearer credential for that cart. Closing the

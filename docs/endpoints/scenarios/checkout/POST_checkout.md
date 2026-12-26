@@ -8,6 +8,7 @@ dependsOn:
   - GET /shipping/offers
 settings:
   - checkout_guest_enabled
+  - checkout_guest_contact
   - reserve_ttl_hours
   - shipping_free_threshold_basis
 i18n: n/a
@@ -19,7 +20,7 @@ perf:
 # POST /checkout/ — scenarios
 
 - **Auth:** public (`authenticateOptional`) · **Feature:** `checkout`
-- **Settings:** `checkout_guest_enabled`, `reserve_ttl_hours`
+- **Settings:** `checkout_guest_enabled`, `checkout_guest_contact`, `reserve_ttl_hours`
 - **Test:** `test/endpoint/checkout/create.test.ts`
 
 The single most consequential write in the product: it takes money's word for it, freezes the rules
@@ -141,7 +142,8 @@ body's `email` was ignored, so such a buyer could not check out (400 `checkout.e
 - **The body's `email` stands in for the account's** when the account has none. It is kept on the
   order only. The account is never given an email its owner did not give it; adding one to the
   account, verified, is the account's own route.
-- **Without one, 422 `checkout.account_email_required`**, with the `email` field named: a field to
+- **Without one, the account's confirmed phone is the order's contact** (#68, below); with neither,
+  422 `checkout.account_email_required`, with the `email` field named: a field to
   fill in, not a malformed request.
 - **An account that has an email keeps it.** A body `email` beside it is ignored, so a request cannot
   send another person's receipts somewhere else.
@@ -242,3 +244,24 @@ size M leave size L alone. Checkout keys its money by line, so two sizes of one 
 priced lines. A variant retired while it sat in a cart is refused before anything is held, naming the
 product, so a customer about to pay is not charged for a shorter order than the one they saw. S20 to
 S25 are held by `test/endpoint/checkout/variants.test.ts`, with both sizes in every case.
+
+## Buying with a phone and no email (#68)
+
+An order keeps the contact it was placed with: `email`, `phone` in E.164, or both, and the table
+refuses one with neither (`orders_contact_present`). An account with no email buys with its phone,
+**only once the account proved it**: a number an operator typed may be a stranger's, and an order's
+notices say what somebody bought. A guest gives what `checkout_guest_contact` asks for.
+
+Held by `test/endpoint/checkout/phone-only.test.ts`, through the real `notify()`.
+
+| #   | Given / When                                                                | Then                                                                                                                                 | Class              |
+| --- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| T1  | 🔴 signs in by a code to a mobile, sends an address, is paid, and is erased | 201 with the phone and no email; told by text and in the inbox with nothing skipped; the invoice names the phone; the order keeps it | happy + round-trip |
+| T2  | 🔴 the account's phone changes after the order                              | the text goes to the order's number                                                                                                  | happy              |
+| T3  | 🔒 an account whose phone nobody confirmed                                  | 422 `checkout.account_email_required`; no order                                                                                      | validation         |
+| T4  | a phone-only account sends an email                                         | both kept, both told                                                                                                                 | happy              |
+| T5  | a guest, the setting unset or `email`                                       | as before; a phone beside the email is not kept                                                                                      | happy + validation |
+| T6  | 🔴 a guest under `phone`: a national number; an email alone; a word         | 201 in E.164; 422 `checkout.phone_required`; 422 `contact.phone_malformed`                                                           | happy + validation |
+| T7  | 🔴 a guest under `either`: one, the other, both, neither                    | 201, 201, 201 with both; 422 `checkout.contact_required` naming both                                                                 | happy + validation |
+| T8  | a guest with a phone, the text routed, and not routed                       | one text, no other row; no row at all                                                                                                | happy              |
+| T9  | 🔴 a guest with only a phone buys a file (`create.test.ts`)                 | 422 `checkout.email_required_for_download`; no order; with an email, 201                                                             | validation         |

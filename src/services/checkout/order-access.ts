@@ -50,8 +50,9 @@ import { findUserById } from "../../repositories/user/user.repository.js";
 export interface OrderAccessSubject {
   userId: string | null;
   guestTokenHash: string | null;
-  /** The address the order was placed with — the guest's only other identity. */
-  email: string;
+  /** The contact the order was placed with — the guest's only other identity. */
+  email: string | null;
+  phone: string | null;
 }
 
 export interface OrderAccessClaim {
@@ -108,7 +109,12 @@ export async function mayActOnOrder(
   // 🔒 A PROVED address only (F-089): an account an operator made, or whose
   // address they changed, with an unconfirmed address would otherwise pay for,
   // and so act on, any guest order placed with it.
-  return Boolean(requester?.emailVerifiedAt) && requester?.email === order.email;
+  // A phone the same way (#68), and each compared only where the order has one:
+  // null is not an address two people share.
+  if (!requester) return false;
+  const emailProved = requester.emailVerifiedAt !== null && requester.email === order.email;
+  const phoneProved = requester.phoneVerifiedAt !== null && requester.phone === order.phone;
+  return (order.email !== null && emailProved) || (order.phone !== null && phoneProved);
 
   // A guest order placed before #862 has no `guestTokenHash` and cannot grow
   // one, so it falls through both paths and is unreachable by a guest — an

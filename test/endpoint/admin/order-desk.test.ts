@@ -306,6 +306,45 @@ describe("POST /admin/orders/drafts — opening an order at the desk", () => {
     expectError(res, 400, "REQUEST_VALIDATION");
   });
 
+  it("🔴 a customer with a confirmed phone and no email needs nothing typed (#68)", async () => {
+    const customer = await prisma.user.create({
+      data: { email: null, phone: "+15550100001", phoneVerifiedAt: new Date() },
+    });
+    const res = await request(
+      "POST",
+      "/admin/orders/drafts",
+      { userId: customer.id, lines: [{ productEntryId: await makePiece() }] },
+      H(),
+    );
+    expect([res.statusCode, res.body]).toEqual([201, res.body]);
+    expect(await orderRow(res.json().order.id)).toMatchObject({
+      email: null,
+      phone: "+15550100001",
+    });
+  });
+
+  it("🔒 an unconfirmed phone is not taken from the account; one typed for the draft is, in E.164 (#68)", async () => {
+    const customer = await prisma.user.create({ data: { email: null, phone: "+15550100002" } });
+    const open = async (over: Record<string, unknown>) =>
+      request(
+        "POST",
+        "/admin/orders/drafts",
+        { userId: customer.id, lines: [{ productEntryId: await makePiece() }], ...over },
+        H(),
+      );
+    expect((await open({})).json().error.key).toBe("order_desk.email_required");
+    const malformed = await open({ phone: "not a number" });
+    expect(malformed.statusCode).toBe(422);
+    expect(malformed.json().error.details.fieldKeys).toEqual({ phone: "contact.phone_malformed" });
+    expect(await prisma.order.count()).toBe(0);
+    const res = await open({ phone: "+1 555 010 0003" });
+    expect([res.statusCode, res.body]).toEqual([201, res.body]);
+    expect(await orderRow(res.json().order.id)).toMatchObject({
+      email: null,
+      phone: "+15550100003",
+    });
+  });
+
   it("400s a malformed email", async () => {
     const entryId = await makePiece();
     const res = await request(
@@ -1326,6 +1365,40 @@ async function stateOf(entryId: string) {
 }
 
 describe("POST /admin/orders/drafts — another organisation's product (#1115)", () => {
+  it("🔒 an operator of one organisation gets the phone it holds, never the account's own (#68)", async () => {
+    const { H: HA, ours } = await deskInTwoOrganizations();
+    await prisma.user.update({
+      where: { id: customerId },
+      data: { email: null, phone: "+15550100001", phoneVerifiedAt: new Date() },
+    });
+    const open = (over: Record<string, unknown> = {}) =>
+      request(
+        "POST",
+        "/admin/orders/drafts",
+        { userId: customerId, lines: [{ productEntryId: ours }], ...over },
+        HA,
+      );
+    // Entered there with a phone and no address: that phone is the contact.
+    await prisma.personIntroduction.updateMany({
+      where: { userId: customerId },
+      data: { email: null, phone: null },
+    });
+    const refused = await open();
+    expect(refused.json().error.key, refused.body).toBe("order_desk.email_required");
+    expect(refused.body).not.toContain("+15550100001");
+
+    await prisma.personIntroduction.updateMany({
+      where: { userId: customerId },
+      data: { phone: "+15550100009" },
+    });
+    const res = await open();
+    expect([res.statusCode, res.body]).toEqual([201, res.body]);
+    expect(await orderRow(res.json().order.id)).toMatchObject({
+      email: null,
+      phone: "+15550100009",
+    });
+  });
+
   it("🔴 refuses B's piece as it refuses an unknown one, and B's piece stays on sale", async () => {
     const { H: HA, ours, theirs } = await deskInTwoOrganizations();
     const before = await stateOf(theirs);

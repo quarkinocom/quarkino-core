@@ -418,6 +418,28 @@ describe("POST /checkout/ — turn a cart into an order", () => {
       }
     });
 
+    it("🔴 a guest with only a phone cannot buy a file, which is sent by email alone (#68)", async () => {
+      const { cookie, productId } = await downloadCart();
+      await setSetting("checkout_guest_contact", "either");
+      const buy = (contact: Record<string, unknown>) =>
+        app.inject({
+          method: "POST",
+          url: "/checkout",
+          headers: { cookie },
+          remoteAddress: anIp(),
+          payload: { consentAccepted: true, billingCountry: "FR", ...contact },
+        });
+      const refused = await buy({ phone: "+15550100001" });
+      expect(refused.statusCode, refused.body).toBe(422);
+      expect(refused.json().error.details.fieldKeys).toEqual({
+        email: "checkout.email_required_for_download",
+      });
+      expect(await ordersForProduct(productId)).toBe(0);
+
+      const res = await buy({ phone: "+15550100001", email: "guest@example.com" });
+      expect(res.statusCode, res.body).toBe(201);
+    });
+
     it("S13 201 — the country the shop's edge reports is evidence; a header it did not name is not", async () => {
       const { cookie, productId } = await downloadCart({ tax_ip_country_header: "CF-IPCountry" });
       const spoofed = await app.inject({

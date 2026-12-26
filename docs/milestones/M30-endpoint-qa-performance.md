@@ -960,13 +960,13 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**182 bundles · 1079 endpoints · 7 lanes.**
+**182 bundles · 1080 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
 | ----------------------- | -------- | ------- | --------- |
 | L1 public-read          | 1, 3     | 9       | 55        |
-| L2 storefront-commerce  | 1, 2, 3  | 13      | 65        |
+| L2 storefront-commerce  | 1, 2, 3  | 13      | 66        |
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 149       |
@@ -1273,7 +1273,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 2 bundles — 15 bundles, 110 endpoints
+## Phase 2 bundles — 15 bundles, 111 endpoints
 
 ### T30.14 — Sign-in: one-time codes, Google, password & the second factor `effort:L` · deps: T30.6
 
@@ -1630,7 +1630,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 2 · lane L2 storefront-commerce · 9 endpoints. Every one already has a scenario document.
+**Current state:** Phase 2 · lane L2 storefront-commerce · 10 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -1644,6 +1644,7 @@ passes because a fixture happens to be present is worse than no scenario.
 - [ ] `GET /me/orders/{id}/invoice`
 - [ ] `POST /me/orders/{id}/reorder`
 - [ ] `POST /me/orders/{id}/withdraw`
+- [ ] `POST /me/orders/attach`
 - [ ] `GET /me/orders/counts`
 - [ ] `POST /orders/lookup`
 - [ ] `POST /orders/lookup/phone`

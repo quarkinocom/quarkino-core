@@ -817,6 +817,10 @@ times the quantity. The `Order` component also declares `statusCategory`, `statu
 `lastPayment`, `deliverySlot` and, on a line, `variant`, `slug` and `image`, as optional: the
 customer's reads fill them and the admin's do not, so the panel does not rely on them.
 
+- **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
+  two always is (#68). Show whichever there is, in the list, the page, a claim, an invoice's buyer and the
+  recent orders of the dashboard; offer "email the customer" only where `email` is set. The list's search
+  finds an order by that phone. `checkout_guest_contact` (settings, commerce) says what a guest is asked for.
 - **The order page.** `availableMoves` (`status`, `label`, `key`) are the moves the reader may make
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
@@ -860,7 +864,8 @@ customer's reads fill them and the admin's do not, so the panel does not rely on
 - **Lines.** Show `lineTotalCents` in the total column, on an order and on a draft: a line with an agreed price is not
   `unitPriceCents` times `quantity`. A line with `origin: "gift_packaging"` is the wrapping the
   customer chose, by its name (`title`) and key (`reference`); at 0 it is a free one, still to be wrapped.
-- **The desk.** A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
+- **The desk.** A draft for a customer with an email or a confirmed phone needs neither typed; else send
+  `email` or `phone` (422 `order_desk.email_required`). A draft records who opened it: `?status=draft&createdBy=<me>` lists "my open drafts".
   Its `problems` (`key`, `fields`, `message`) say why it could not be priced again; the draft is still
   answered 200 so that shipping can be changed: show them above the totals. Every draft answer carries
   `couponsDropped`, the codes the change took off: say which. A status move on a draft is 409

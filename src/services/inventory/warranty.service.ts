@@ -177,7 +177,7 @@ export async function registerWarranty(
   // gift registers it under the recipient's address (#1039), and their
   // session is a stronger proof than the address would be.
   const placedIt = Boolean(input.userId && order.userId === input.userId);
-  if (!placedIt && order.email.trim().toLowerCase() !== input.email.trim().toLowerCase()) {
+  if (!placedIt && order.email?.trim().toLowerCase() !== input.email.trim().toLowerCase()) {
     refuse();
   }
 

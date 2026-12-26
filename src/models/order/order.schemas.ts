@@ -264,7 +264,9 @@ export const orderComponentSchema = {
   properties: {
     id: { type: "string" },
     orderNumber: { type: "string" },
-    email: { type: "string" },
+    /** The contact the order was placed with; at least one of the two is there (#68). */
+    email: { type: ["string", "null"] },
+    phone: { type: ["string", "null"] },
     status: { type: "string" },
     workflowVersion: { type: "integer" },
     paymentStatus: { type: "string" },
@@ -804,6 +806,8 @@ export const draftOrderCreateBodySchema = {
   properties: {
     userId: { type: ["string", "null"], maxLength: 64 },
     email: { type: ["string", "null"], format: "email", maxLength: 320 },
+    /** Where the buyer has no email (#68): kept in E.164. */
+    phone: { type: ["string", "null"], maxLength: 32 },
     /** The language the SALE is in — of the call, not of the operator's panel. */
     locale: { type: ["string", "null"], maxLength: 10 },
     lines: {
@@ -1534,7 +1538,7 @@ export const orderListContract = defineListContract({
   // to. "Everything this operator did last week" is the M39 supervisory
   // question; "everything this customer bought" is the support one.
   ownership: { createdBy: "createdByAdminId", ownerId: "userId" },
-  search: ["orderNumber", "email", "trackingCode", "invoiceNumber"],
+  search: ["orderNumber", "email", "phone", "trackingCode", "invoiceNumber"],
 });
 
 export const orderAdminListQuerySchema = {
@@ -1649,7 +1653,9 @@ export const invoiceResponseSchema = {
           type: "object",
           properties: {
             name: { type: ["string", "null"] },
-            email: { type: "string" },
+            email: { type: ["string", "null"] },
+            /** Named where the document has no email to name (#68). */
+            phone: { type: ["string", "null"] },
           },
         },
         lines: {
@@ -1815,6 +1821,14 @@ export const orderLookupBodySchema = {
     orderNumber: { type: "string", minLength: 1, maxLength: 40 },
     email: { type: "string", format: "email" },
   },
+  additionalProperties: false,
+} as const;
+
+/** `POST /me/orders/attach`: the number of an order placed as a guest (#68). */
+export const orderAttachBodySchema = {
+  type: "object",
+  required: ["orderNumber"],
+  properties: { orderNumber: { type: "string", minLength: 1, maxLength: 40 } },
   additionalProperties: false,
 } as const;
 

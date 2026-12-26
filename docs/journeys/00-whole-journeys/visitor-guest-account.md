@@ -73,11 +73,11 @@ sequenceDiagram
 13. Proving the address (the confirm link, a sign-in code sent to it, or Google with a verified email) links
     what we **sent** to it and what they **bought** with it: earlier deliveries get the account's id, a
     marketing agreement given as a guest becomes the account's, and every order placed with that exact address
-    that nobody owns becomes the account's; an order that already has an owner is never moved (F-262, F-263)
+    that nobody owns becomes the account's; an order that already has an owner is never moved (F-262, F-263). One placed with a phone is added by its number, `POST /me/orders/attach` (#68)
     [src/services/notifications/history-linking.ts, src/services/order/guest-orders.decorator.ts].
 14. Their order list, `GET /me/orders/`, now shows the guest orders; `POST /orders/lookup` still works.
     Until the address is proved, an **unpaid** guest order can be paid only by an account whose **proved**
-    address equals the order's (F-089) [src/services/checkout/order-access.ts].
+    address or phone equals the order's (F-089) [src/services/checkout/order-access.ts].
 15. From here: [my home](../02-people/my-home.md), [address book](../02-people/address-book.md), favourites,
     [waitlist](../09-catalogue/back-in-stock-waitlist.md), [own cases](../15-data-support/own-cases.md).
 

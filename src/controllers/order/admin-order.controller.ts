@@ -349,6 +349,7 @@ export async function postAdminDraftOrder(
     Body: {
       userId?: string | null;
       email?: string | null;
+      phone?: string | null;
       locale?: string | null;
       lines: DraftLineInput[];
     };
@@ -360,6 +361,7 @@ export async function postAdminDraftOrder(
     reach: reach(request, "order_desk.create"),
     userId: request.body.userId ?? null,
     email: request.body.email ?? null,
+    phone: request.body.phone ?? null,
     locale: request.body.locale ?? null,
     lines: request.body.lines,
     seller: deskSeller(request),

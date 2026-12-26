@@ -268,7 +268,8 @@ export function loadOrdersForRevenue(
 export interface BestSellerOrderRow {
   orderId: string;
   orderNumber: string;
-  email: string;
+  email: string | null;
+  phone: string | null;
   paidAt: Date | null;
   currency: string;
   units: number;
@@ -331,6 +332,7 @@ export async function loadBestSellerOrders(
     SELECT o.id            AS order_id,
            o.order_number  AS order_number,
            o.email         AS email,
+           o.phone         AS phone,
            o.paid_at       AS paid_at,
            o.currency      AS currency,
            SUM(ol.quantity)                    AS units,
@@ -338,7 +340,7 @@ export async function loadBestSellerOrders(
       FROM order_lines ol
       JOIN orders o ON o.id = ol.order_id
      WHERE ${where}
-     GROUP BY o.id, o.order_number, o.email, o.paid_at, o.currency`;
+     GROUP BY o.id, o.order_number, o.email, o.phone, o.paid_at, o.currency`;
 
   const [totals] = await prisma.$queryRaw<{ total: bigint | number; net: bigint | number }[]>(
     Prisma.sql`SELECT COUNT(*) AS "total", COALESCE(SUM(g.net_minor), 0) AS "net"
@@ -349,7 +351,8 @@ export async function loadBestSellerOrders(
     {
       orderId: string;
       orderNumber: string;
-      email: string;
+      email: string | null;
+      phone: string | null;
       paidAt: Date | null;
       currency: string;
       units: bigint | number;
@@ -359,6 +362,7 @@ export async function loadBestSellerOrders(
     SELECT g.order_id     AS "orderId",
            g.order_number AS "orderNumber",
            g.email        AS "email",
+           g.phone        AS "phone",
            g.paid_at      AS "paidAt",
            g.currency     AS "currency",
            g.units        AS "units",
@@ -376,6 +380,7 @@ export async function loadBestSellerOrders(
       orderId: r.orderId,
       orderNumber: r.orderNumber,
       email: r.email,
+      phone: r.phone,
       paidAt: r.paidAt,
       currency: r.currency,
       units: toNumber(r.units),

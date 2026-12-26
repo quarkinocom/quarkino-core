@@ -9,6 +9,7 @@ import {
 } from "../../repositories/user/person-reach.repository.js";
 import { findUserById } from "../../repositories/user/user.repository.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { completePhoneNumber } from "../../utils/phone.js";
 import { speaksForTheInstance, type OrgReach } from "../authz/org-reach.js";
 
 /**
@@ -113,9 +114,17 @@ export async function personOf(userId: string, organizationId: string): Promise<
   return rows[0] ?? null;
 }
 
-/** The email the organisation's own records hold for this person, the newest. */
-export async function emailHeldBy(organizationId: string, userId: string): Promise<string | null> {
-  return (await readTies([userId], recordsIn(organizationId))).get(userId)?.email ?? null;
+/** The email and the phone the organisation's own records hold for this person, the newest of each. */
+export async function contactHeldBy(
+  organizationId: string,
+  userId: string,
+): Promise<{ email: string | null; phone: string | null }> {
+  const held = (await readTies([userId], recordsIn(organizationId))).get(userId);
+  // A delivery address's number may be written any way; only a complete one is a contact.
+  return {
+    email: held?.email ?? null,
+    phone: held?.phone ? completePhoneNumber(held.phone, null) : null,
+  };
 }
 
 /**

@@ -25,6 +25,7 @@ import { lineKindFor, namedLineKind, type ProductKind } from "../catalog/product
 import { getReservationConfig } from "../commerce/commerce-settings.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
 import { notify } from "../notifications/notify.js";
+import { orderRecipients } from "./order-contact.js";
 import { logger } from "../../lib/logger.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { findProductEntriesByIdsInOrganization } from "../../repositories/cart/cart.repository.js";
@@ -299,10 +300,7 @@ async function notifyEdited(
         }),
       },
       {
-        user: order.email,
-        // The account is reached by its text and inbox; the email stays the order's.
-        ...(order.userId ? { accounts: order.userId } : {}),
-        accountKinds: ["sms", "inbox", "push"],
+        ...orderRecipients(order),
         // Pinned, so the sentence and the mail around it are in one language.
         locale,
         dedupeKey: `order-edited:${order.id}:${changeId}`,

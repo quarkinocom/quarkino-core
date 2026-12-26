@@ -28,6 +28,7 @@ export function toOrderDTO(order: OrderWithDetail): OrderDTO {
     id: order.id,
     orderNumber: order.orderNumber,
     email: order.email,
+    phone: order.phone,
     // The state KEY (M29 T29.13); `status` stays the wire name so the
     // customer-facing contract does not churn for a rename.
     status: order.stateKey,

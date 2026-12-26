@@ -2,6 +2,10 @@
 export const enCommerceSettingLabels: Readonly<Record<string, string>> = {
   "commerce_setting.checkout_auto_reserve.label":
     "(Deprecated — see Sale Rules) Reserve pieces automatically at checkout",
+  "commerce_setting.checkout_guest_contact.label": "What a guest checkout asks for",
+  "commerce_setting.checkout_guest_contact.option.email": "An email",
+  "commerce_setting.checkout_guest_contact.option.either": "An email or a phone number",
+  "commerce_setting.checkout_guest_contact.option.phone": "A phone number",
   "commerce_setting.checkout_guest_enabled.label":
     "(Deprecated — see Sale Rules) Allow guest checkout (no account)",
   "commerce_setting.commerce_discretionary_discount_alert.label":

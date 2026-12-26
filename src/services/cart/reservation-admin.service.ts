@@ -6,6 +6,7 @@ import type { OrgScope } from "../authz/scope.js";
 import { releaseHoldById } from "../../repositories/cart/reservation.repository.js";
 import { getHoldExpiryNoticeHours, getHoldExtensionBounds } from "../commerce/commerce-settings.js";
 import { notify } from "../notifications/notify.js";
+import { contactRecipients } from "../notifications/record-contact.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/catalog-read.service.js";
 import { permissionGranted } from "../authz/catalog.js";
 import { permissionsForCapabilities } from "../authz/permission-resolver.js";
@@ -88,6 +89,8 @@ export interface HoldSummary {
     kind: "customer" | "guest" | "draft" | "orphaned";
     userId: string | null;
     email: string | null;
+    /** The number of an order placed with a phone and no email (#68). */
+    phone: string | null;
     /** The draft this hold belongs to, when an operator is building one. */
     orderId: string | null;
   };
@@ -99,30 +102,32 @@ function describeHolder(
     orderId: string | null;
     cartId: string | null;
     cart: { userId: string | null; user: { email: string | null } | null } | null;
-    order: { id: string; email: string } | null;
+    order: { id: string; email: string | null; phone: string | null } | null;
   },
   emails: ReadonlyMap<string, string | null>,
 ): HoldSummary["holder"] {
   if (row.orderId && row.order) {
-    return { kind: "draft", userId: null, email: row.order.email, orderId: row.order.id };
+    const { id: orderId, email, phone } = row.order;
+    return { kind: "draft", userId: null, email, phone: email ? null : phone, orderId };
   }
   // A hold whose cart was deleted keeps existing by design — `cartId` is nulled
   // and the hold still expires — so it lists, marked, rather than vanishing
   // into a piece nobody can explain (AC3).
   if (!row.cart) {
-    return { kind: "orphaned", userId: null, email: null, orderId: null };
+    return { kind: "orphaned", userId: null, email: null, phone: null, orderId: null };
   }
   if (row.cart.userId) {
     return {
       kind: "customer",
       userId: row.cart.userId,
       email: emails.get(row.cart.userId) ?? null,
+      phone: null,
       orderId: null,
     };
   }
   // A guest. Identified as one and nothing more: the cart token is the
   // credential, and putting it in an admin list is handing it out.
-  return { kind: "guest", userId: null, email: null, orderId: null };
+  return { kind: "guest", userId: null, email: null, phone: null, orderId: null };
 }
 
 const STATUS_FILTERS: Record<string, { status?: string; expired?: boolean }> = {
@@ -184,7 +189,7 @@ export async function listHoldsForAdmin(query: HoldListQuery, scope: HoldScope) 
         // bearer credential for that cart, and an admin list is not where it
         // belongs.
         cart: { select: { userId: true, user: { select: { id: true, email: true } } } },
-        order: { select: { id: true, email: true } },
+        order: { select: { id: true, email: true, phone: true } },
       },
     }),
     prisma.reservation.count({ where }),
@@ -420,7 +425,7 @@ export async function notifyExpiringHolds(now: Date = new Date()): Promise<numbe
       extensionCount: true,
       productEntry: { select: { title: true, data: true } },
       cart: { select: { userId: true, user: { select: { email: true, locale: true } } } },
-      order: { select: { email: true, locale: true, userId: true } },
+      order: { select: { email: true, phone: true, locale: true, userId: true } },
     },
   });
 
@@ -429,11 +434,13 @@ export async function notifyExpiringHolds(now: Date = new Date()): Promise<numbe
     // A guest holder has no account to read a language from, so the send falls
     // back to the shop default — which is what `notify` does with no locale,
     // and the notice still renders (AC5).
-    const recipient = hold.order?.email ?? hold.cart?.user?.email ?? null;
+    const recipient = contactRecipients(
+      hold.order ?? { email: hold.cart?.user?.email ?? null, phone: null },
+    );
     // The holder's account, reached by its text and inbox (and, with no email
     // address anywhere, on those alone).
     const account = hold.order?.userId ?? hold.cart?.userId ?? null;
-    if (!recipient && !account) continue;
+    if (recipient.user.length === 0 && !account) continue;
     const locale = hold.order?.locale ?? hold.cart?.user?.locale ?? null;
     const data = (hold.productEntry?.data ?? {}) as { reference?: unknown };
 
@@ -448,9 +455,10 @@ export async function notifyExpiringHolds(now: Date = new Date()): Promise<numbe
         ),
       },
       {
-        ...(recipient ? { user: recipient } : {}),
+        ...recipient,
         ...(account ? { accounts: account } : {}),
-        accountKinds: ["sms", "inbox", "push"],
+        // The order's own phone takes the text where it has one (#68).
+        accountKinds: hold.order?.phone ? ["inbox", "push"] : ["sms", "inbox", "push"],
         ...(locale ? { locale } : {}),
         // Per hold AND per extension: an extension opens a NEW window, and a
         // key that ignored it would suppress the notice for the new deadline.

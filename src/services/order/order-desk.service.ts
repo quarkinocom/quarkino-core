@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { assertSpeaksForTheInstance, speaksForTheInstance } from "../authz/org-reach.js";
 import { countAndCheck } from "../security/degradable-counter.js";
-import { emailHeldBy, isPersonOf, mayNamePerson } from "../user/person-reach.js";
+import { accountContact, typedPhone, type OrderContact } from "./order-contact.js";
+import { contactHeldBy, isPersonOf, mayNamePerson } from "../user/person-reach.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import {
   findOrderInOrganization,
@@ -136,9 +137,10 @@ export interface CreateDraftInput {
   organizationId: string;
   /** Whose people the operator may sell to (`person-reach.ts`). */
   reach: OrgReach;
-  /** An existing customer, or null for a guest draft carrying only an email. */
+  /** An existing customer, or null for a guest draft carrying only a contact. */
   userId?: string | null;
   email?: string | null;
+  phone?: string | null;
   lines: DraftLineInput[];
   /** What the operator may sell beyond the published catalogue (F-084). */
   seller?: DeskSeller;
@@ -398,24 +400,28 @@ const pieceOfLine = (line: ResolvedDraftLine) => ({
 });
 
 /**
- * The address a draft for this account goes to. Whoever speaks for the instance
- * gets the account's own. An operator of one organisation gets the one their
- * organisation holds, or gives one: an order written with the account's address
- * would show it to them.
+ * Whom a draft for this account goes to (#68). Whoever speaks for the instance
+ * gets the account's own contact, or, where it has none, the one they typed. An
+ * operator of one organisation gets the one their organisation holds, or gives
+ * one: an order written with the account's address or number would show it to
+ * them.
  */
-async function draftEmailOf(
+async function draftContactOf(
   userId: string,
   reach: OrgReach,
-  typed: string | null,
-): Promise<string | null> {
+  typed: OrderContact,
+): Promise<OrderContact> {
   const missing = () => new NotFoundError({ messageKey: "order_desk.customer_not_found" });
   if (speaksForTheInstance(reach)) {
-    const email = (await findUserById(userId))?.email;
-    if (!email) throw missing();
-    return email;
+    if (!(await findUserById(userId))) throw missing();
+    const own = await accountContact(userId, typed.email);
+    return { email: own?.email ?? null, phone: typed.phone ?? own?.phone ?? null };
   }
   if (!(await isPersonOf(userId, reach.organizationId))) throw missing();
-  return typed ?? emailHeldBy(reach.organizationId, userId);
+  const held = await contactHeldBy(reach.organizationId, userId);
+  const email = typed.email ?? held.email;
+  if (email) return { email, phone: typed.phone };
+  return { email: null, phone: typed.phone ?? held.phone };
 }
 
 /**
@@ -428,9 +434,13 @@ async function draftEmailOf(
  * gets a 409 and there is no half-built draft holding half a basket.
  */
 export async function createDraftOrder(input: CreateDraftInput): Promise<OrderDTO> {
-  const typed = input.email?.trim().toLowerCase() || null;
-  const email = input.userId ? await draftEmailOf(input.userId, input.reach, typed) : typed;
-  if (!email) throw new BadRequestError({ messageKey: "order_desk.email_required" });
+  const typed = {
+    email: input.email?.trim().toLowerCase() || null,
+    phone: await typedPhone(input.phone),
+  };
+  const contact = input.userId ? await draftContactOf(input.userId, input.reach, typed) : typed;
+  if (!contact.email && !contact.phone)
+    throw new BadRequestError({ messageKey: "order_desk.email_required" });
 
   // AC4 — a guest DESK order is refused for the same reason and with the same
   // keyed error the storefront raises. The desk does not get to be a way round
@@ -485,7 +495,8 @@ export async function createDraftOrder(input: CreateDraftInput): Promise<OrderDT
       {
         organizationId: input.organizationId,
         userId: input.userId ?? null,
-        email,
+        email: contact.email,
+        phone: contact.phone,
         locale: input.locale ?? null,
         // A draft is NOT the workflow's initial state: it is a second way in.
         stateKey: DRAFT_STATE_KEY,

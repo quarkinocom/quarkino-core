@@ -10,6 +10,7 @@ import {
 } from "../../../utils/app-error.js";
 import { allocateNumber } from "../../numbering/numbering.service.js";
 import { notify } from "../../notifications/notify.js";
+import { contactRecipients } from "../../notifications/record-contact.js";
 import { captureChange } from "../../history/capture.js";
 import {
   findAssetsByIds,
@@ -347,6 +348,7 @@ async function raiseOnOrder(
         orderId: order.id,
         userId: order.userId,
         email: order.email,
+        phone: order.phone,
         reasonKey: reason.key,
         stateKey,
         note: input.note?.trim() || null,
@@ -404,7 +406,7 @@ async function raiseOnOrder(
         reasonName: reason.name,
       },
       {
-        user: claim.email,
+        ...contactRecipients(claim),
         ...(claim.locale ? { locale: claim.locale } : {}),
         dedupeKey: `claim.raised-${claim.id}`,
       },

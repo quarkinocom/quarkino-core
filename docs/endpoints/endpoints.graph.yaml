@@ -779,6 +779,7 @@ endpoints:
       - GET /shipping/offers
     settings:
       - checkout_guest_enabled
+      - checkout_guest_contact
       - reserve_ttl_hours
       - shipping_free_threshold_basis
   - id: POST /checkout/{orderId}/offline-payment
@@ -1888,6 +1889,19 @@ endpoints:
       - GET /me/orders/{id}
     settings:
       - ClaimReason(withdrawal).deadlineDays — the window, as data
+  - id: POST /me/orders/attach
+    method: POST
+    path: /me/orders/attach
+    tier: 2
+    area: orders
+    auth: user
+    featureFlag: —
+    dependsOn:
+      - POST /checkout/
+    settings:
+      - "rate limit: 10 / 10 minutes, bespoke, by IP"
+      - "failure budget: 10 / hour per phone, shared with POST
+        /orders/lookup/phone"
   - id: GET /me/orders/counts
     method: GET
     path: /me/orders/counts

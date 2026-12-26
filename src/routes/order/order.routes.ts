@@ -4,6 +4,7 @@ import {
   getMyOrderInvoice,
   getMyOrderCounts,
   getMyOrders,
+  postAttachMyOrder,
   postCancelMyOrder,
   postOrderLookup,
   postOrderPhoneLookup,
@@ -19,6 +20,7 @@ import {
   myOrdersQuerySchema,
   customerOrderResponseSchema,
   invoiceResponseSchema,
+  orderAttachBodySchema,
   orderCancelBodySchema,
   orderIdParamsSchema,
   orderLookupBodySchema,
@@ -37,6 +39,9 @@ import { errorRef, fileResponse } from "../../models/common.schemas.js";
 import type { PageRequest } from "../../utils/pagination.js";
 import { requireFeature } from "../../plugins/require-feature.js";
 import { LimitReachedError } from "../../utils/app-error.js";
+
+/** Each lookup route's own number, and the one the two share per address. */
+const LOOKUP_ADDRESS_LIMIT = { max: 10, timeWindow: "10 minutes" } as const;
 
 /**
  * A signed-in customer's own orders. Every route is authenticated and scoped to
@@ -150,6 +155,36 @@ export function myOrderRoutes(fastify: FastifyInstance) {
       },
     },
     postReorderMyOrder,
+  );
+
+  fastify.post<{ Body: { orderNumber: string } }>(
+    "/attach",
+    {
+      config: { rateLimit: { ...LOOKUP_ADDRESS_LIMIT } },
+      schema: {
+        tags: ["orders"],
+        summary: "Add an order I placed as a guest with my phone to my account",
+        operationId: "attachMyOrder",
+        description:
+          "An order placed as a guest with an email joins the account by itself once the address " +
+          "is confirmed; one placed with a phone (`checkout_guest_contact`) is added here, by its " +
+          "number, when the account's confirmed phone is the one it was placed with. The phone on " +
+          "the delivery address does not count. Ten tries per address per ten minutes, and the " +
+          "phone's ten failed tries per hour shared with `POST /orders/lookup/phone`. Every " +
+          "miss is the same 404: no such order, another phone, an order somebody has, an account " +
+          "with no confirmed phone, a spent budget. An order already mine answers as the first time.",
+        security: [{ cookieAuth: [] }],
+        body: orderAttachBodySchema,
+        response: {
+          200: customerOrderResponseSchema,
+          400: errorRef,
+          401: errorRef,
+          404: errorRef,
+          429: errorRef,
+        },
+      },
+    },
+    postAttachMyOrder,
   );
 
   fastify.post<{ Params: { id: string }; Body: { reason?: string } }>(
@@ -267,9 +302,6 @@ export function myOrderRoutes(fastify: FastifyInstance) {
     getMyOrderInvoice,
   );
 }
-
-/** Each lookup route's own number, and the one the two share per address. */
-const LOOKUP_ADDRESS_LIMIT = { max: 10, timeWindow: "10 minutes" } as const;
 
 /**
  * Guest order visibility: look an order up by its number and the matching

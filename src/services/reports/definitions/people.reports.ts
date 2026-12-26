@@ -31,8 +31,8 @@ const customerValue: ReportDefinition = defineReport({
   labelKey: "commerce_report.people_customer_value.label",
   description:
     "Orders, total and average value, refunds and first/last order date per customer over the " +
-    "window, per transaction currency. Guest and signed-in orders sharing an email are one " +
-    "customer; the payload says so.",
+    "window, per transaction currency. Guest and signed-in orders sharing an email, or the " +
+    "phone of an order with no email, are one customer; the payload says so.",
   descriptionKey: "commerce_report.people_customer_value.description",
   category: "people",
   permission: "users.report",
@@ -86,6 +86,14 @@ const customerValue: ReportDefinition = defineReport({
       type: "text",
       personal: true,
       source: { model: "User", column: "email" },
+    },
+    {
+      key: "phone",
+      label: "Phone",
+      labelKey: "commerce_report.field.phone",
+      type: "text",
+      personal: true,
+      source: { model: "User", column: "phone" },
     },
     {
       key: "userId",
@@ -156,6 +164,7 @@ const customerValue: ReportDefinition = defineReport({
     const reportRows: ReportRow[] = rows.map((r, index) => ({
       rank: index + 1,
       email: r.email,
+      phone: r.phone,
       userId: r.userId,
       customerGroup: r.customerGroup,
       currency: r.currency,
@@ -171,7 +180,7 @@ const customerValue: ReportDefinition = defineReport({
       rows: reportRows,
       meta: {
         attribution:
-          "Orders are attributed by EMAIL. A person who ordered once as a guest and twice signed " +
+          "Orders are attributed by EMAIL, and by phone where an order has no email. A person who ordered once as a guest and twice signed " +
           "in is one customer here, which is what a merchandiser means — and is a privacy " +
           "decision as much as a numeric one, because it links those orders to one identity.",
         personalColumns: ctx.personalColumns,

@@ -25,6 +25,7 @@ export interface RenderableDocument {
   sellerAddress: string | null;
   buyerName: string | null;
   buyerEmail: string | null;
+  buyerPhone: string | null;
   buyerVatNumber: string | null;
   buyerAddress: string | null;
   buyerPostalCode: string | null;
@@ -184,7 +185,7 @@ export function buildRenderModel(
         .filter(Boolean)
         .join(" "),
     ].filter((line) => line !== ""),
-    ...(document.buyerEmail ? [document.buyerEmail] : []),
+    ...[document.buyerEmail ?? document.buyerPhone].filter((line) => line !== null),
   ];
 
   const totals: RenderTotalRow[] = [

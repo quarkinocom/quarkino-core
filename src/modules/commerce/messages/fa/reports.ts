@@ -67,6 +67,7 @@ export const faCommerceReports: Readonly<Record<string, string>> = {
   "commerce_report.field.effective_low": "کمینهٔ مؤثر",
   "commerce_report.field.effective_open": "آغازین مؤثر",
   "commerce_report.field.email": "ایمیل",
+  "commerce_report.field.phone": "تلفن",
   "commerce_report.field.ended": "پایان‌یافته",
   "commerce_report.field.ends": "پایان",
   "commerce_report.field.expired_holds": "رزروهای منقضی‌شده",

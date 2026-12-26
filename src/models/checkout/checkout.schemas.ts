@@ -163,10 +163,20 @@ export const checkoutBodySchema = {
       type: "string",
       format: "email",
       description:
-        "The order's email. A guest's, required. A signed-in buyer whose account has no email " +
-        "(made by phone alone) sends one, kept on this order only and never written to the " +
-        "account; without one, 422 `checkout.account_email_required`. Ignored for an account " +
-        "that has an email: the order uses the account's.",
+        "The order's email. A guest's, required unless `checkout_guest_contact` says otherwise. " +
+        "A signed-in buyer whose account has no email may send one, kept on this order only and " +
+        "never written to the account; without one the order uses the account's confirmed phone, " +
+        "and an account with neither is 422 `checkout.account_email_required`. Ignored for an " +
+        "account that has an email: the order uses the account's.",
+    },
+    phone: {
+      type: "string",
+      minLength: 1,
+      maxLength: 32,
+      description:
+        "A guest's phone, where the setting `checkout_guest_contact` is `phone` (required) or " +
+        "`either` (this or `email`); kept in E.164, a national form completed with the shop's " +
+        "calling code. Ignored for `email`, the default, and for a signed-in buyer.",
     },
     deliveryRequest: { type: "string", maxLength: 1000 },
     consentAccepted: { type: "boolean" },

@@ -97,6 +97,27 @@ const audited = (targetId: string) =>
   prisma.auditLog.findMany({ where: { targetId }, orderBy: { createdAt: "asc" } });
 
 describe("POST /admin/claims/", () => {
+  it("🔴 S1b takes the phone of an order with no email, writes to it, and lets go of it on an erasure (#68)", async () => {
+    const order = await aDeliveredOrder();
+    const phone = "+15550100001";
+    await prisma.order.update({ where: { id: order.id }, data: { email: null, phone } });
+    const res = await open(body(order));
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(201);
+    const { id } = res.json().claim;
+    const kept = () => prisma.claim.findUniqueOrThrow({ where: { id } });
+    expect(await kept()).toMatchObject({ email: null, phone });
+    expect(notifyMock.notify).toHaveBeenCalledWith(
+      "claim.raised",
+      expect.anything(),
+      expect.objectContaining({ user: [phone], addressesByKind: true }),
+    );
+
+    const { cookie } = await asAdmin(app, []);
+    expect((await ask("DELETE", `/admin/users/${order.customer.id}`, cookie)).statusCode).toBe(204);
+    // The return stays; the number goes, and the row still holds a contact.
+    expect(await kept()).toMatchObject({ phone: null, email: expect.stringContaining("@") });
+  });
+
   it("S1 S2 opens it as the customer's, without evidence, and tells them", async () => {
     const order = await aDeliveredOrder();
     const res = await open({ ...body(order), note: "Called at nine" });
@@ -116,7 +137,7 @@ describe("POST /admin/claims/", () => {
     expect(notifyMock.notify).toHaveBeenCalledWith(
       "claim.raised",
       expect.objectContaining({ claimNumber: claim.claimNumber }),
-      expect.objectContaining({ user: order.customer.email, locale: "fa" }),
+      expect.objectContaining({ user: [order.customer.email], locale: "fa" }),
     );
     const mine = await ask("GET", `/me/orders/${order.id}/claims`, order.customer.cookie!);
     expect(mine.json().claims.map((row: { id: string }) => row.id)).toEqual([claim.id]);

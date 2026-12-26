@@ -242,7 +242,10 @@
             ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "estimatedDeliveryAt": {
             "type": [
@@ -397,6 +400,12 @@
           },
           "paymentStatus": {
             "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "priceLocked": {
             "type": "boolean"
@@ -1566,7 +1575,10 @@
             ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "estimatedDeliveryAt": {
             "type": [
@@ -1697,6 +1709,12 @@
           },
           "paymentStatus": {
             "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "priceLocked": {
             "type": "boolean"
@@ -2613,7 +2631,10 @@
             ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "estimatedDeliveryAt": {
             "type": [
@@ -2756,6 +2777,12 @@
           },
           "paymentStatus": {
             "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "priceLocked": {
             "type": "boolean"
@@ -55760,6 +55787,12 @@
                                 "null"
                               ]
                             },
+                            "phone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
                             "postalCode": {
                               "type": [
                                 "string",
@@ -55776,6 +55809,7 @@
                           "required": [
                             "name",
                             "email",
+                            "phone",
                             "vatNumber",
                             "address",
                             "postalCode",
@@ -111526,7 +111560,7 @@
             }
           },
           {
-            "description": "Only rows where one of `orderNumber`, `email`, `trackingCode`, `invoiceNumber` contains this text, in any case. Blank is no filter. Narrows what the caller may already see.",
+            "description": "Only rows where one of `orderNumber`, `email`, `phone`, `trackingCode`, `invoiceNumber` contains this text, in any case. Blank is no filter. Narrows what the caller may already see.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -111836,6 +111870,13 @@
                   },
                   "locale": {
                     "maxLength": 10,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "phone": {
+                    "maxLength": 32,
                     "type": [
                       "string",
                       "null"
@@ -134107,6 +134148,12 @@
                                 "type": "string"
                               },
                               "orderId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "phone": {
                                 "type": [
                                   "string",
                                   "null"
@@ -182987,7 +183034,7 @@
                     "type": "string"
                   },
                   "email": {
-                    "description": "The order's email. A guest's, required. A signed-in buyer whose account has no email (made by phone alone) sends one, kept on this order only and never written to the account; without one, 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
+                    "description": "The order's email. A guest's, required unless `checkout_guest_contact` says otherwise. A signed-in buyer whose account has no email may send one, kept on this order only and never written to the account; without one the order uses the account's confirmed phone, and an account with neither is 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
                     "format": "email",
                     "type": "string"
                   },
@@ -182995,6 +183042,12 @@
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "phone": {
+                    "description": "A guest's phone, where the setting `checkout_guest_contact` is `phone` (required) or `either` (this or `email`); kept in E.164, a national form completed with the shop's calling code. Ignored for `email`, the default, and for a signed-in buyer.",
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
                   },
                   "shippingMethodId": {
                     "minLength": 1,
@@ -183464,7 +183517,7 @@
                     "type": "string"
                   },
                   "email": {
-                    "description": "The order's email. A guest's, required. A signed-in buyer whose account has no email (made by phone alone) sends one, kept on this order only and never written to the account; without one, 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
+                    "description": "The order's email. A guest's, required unless `checkout_guest_contact` says otherwise. A signed-in buyer whose account has no email may send one, kept on this order only and never written to the account; without one the order uses the account's confirmed phone, and an account with neither is 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
                     "format": "email",
                     "type": "string"
                   },
@@ -183472,6 +183525,12 @@
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "phone": {
+                    "description": "A guest's phone, where the setting `checkout_guest_contact` is `phone` (required) or `either` (this or `email`); kept in E.164, a national form completed with the shop's calling code. Ignored for `email`, the default, and for a signed-in buyer.",
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
                   },
                   "shippingMethodId": {
                     "maxLength": 64,
@@ -204236,6 +204295,108 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/me/orders/attach": {
+      "post": {
+        "description": "An order placed as a guest with an email joins the account by itself once the address is confirmed; one placed with a phone (`checkout_guest_contact`) is added here, by its number, when the account's confirmed phone is the one it was placed with. The phone on the delivery address does not count. Ten tries per address per ten minutes, and the phone's ten failed tries per hour shared with `POST /orders/lookup/phone`. Every miss is the same 404: no such order, another phone, an order somebody has, an account with no confirmed phone, a spent budget. An order already mine answers as the first time.",
+        "operationId": "attachMyOrder",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "orderNumber": {
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "orderNumber"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/CustomerOrder"
+                    }
+                  },
+                  "required": [
+                    "order"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Add an order I placed as a guest with my phone to my account",
+        "tags": [
+          "orders"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 10,
+          "timeWindow": "10 minutes"
+        },
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
     "/me/orders/counts": {
       "get": {
         "description": "One count per group (`PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `REFUNDED`), zero included, and `total`: what the list shows with no `category`. A draft an operator is building is not counted, as the list does not show it.",
@@ -205610,9 +205771,18 @@
                         "customer": {
                           "properties": {
                             "email": {
-                              "type": "string"
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "phone": {
                               "type": [
                                 "string",
                                 "null"
@@ -226640,6 +226810,7 @@
     "chat_bots.webhook.not_configured",
     "chat_bots.webhook.refused",
     "checkout.account_email_required",
+    "checkout.contact_required",
     "checkout.delivery_date_unavailable",
     "checkout.delivery_fields_invalid",
     "checkout.delivery_form_missing",
@@ -226650,9 +226821,11 @@
     "checkout.delivery_window_missing",
     "checkout.digital_requires_account",
     "checkout.email_required",
+    "checkout.email_required_for_download",
     "checkout.in_progress",
     "checkout.order_not_payable",
     "checkout.payment_in_flight",
+    "checkout.phone_required",
     "checkout.piece_unavailable",
     "checkout.price_changed",
     "checkout.shipping_address_required",

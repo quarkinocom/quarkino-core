@@ -417,7 +417,7 @@ describe("the demo instance (T62.6)", () => {
     // Orders carry their own email snapshot, which is a second place the same
     // mistake can be made.
     const orders = await prisma.order.findMany({ select: { email: true } });
-    expect(orders.map((o) => o.email).filter((email) => !isReservedEmail(email))).toEqual([]);
+    expect(orders.map((o) => o.email!).filter((email) => !isReservedEmail(email))).toEqual([]);
   });
 
   it("reports itself as occupied afterwards", async () => {

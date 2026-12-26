@@ -173,7 +173,9 @@ export interface CreateOrderInput {
    */
   organizationId: string;
   userId?: string | null;
-  email: string;
+  /** The order's contact: at least one of the two (#68). */
+  email: string | null;
+  phone?: string | null;
   /** The workflow's entry state; the caller resolves it (M29 T29.13). */
   stateKey?: string;
   workflowVersion?: number;
@@ -254,6 +256,7 @@ export async function createOrder(
             userId: input.userId ?? null,
             customerActedAt: input.placedByOwner && input.userId ? new Date() : null,
             email: input.email,
+            phone: input.phone ?? null,
             // 🔴 This whitelist is not a spread: a field added to
             // `CreateOrderInput` and not added HERE is dropped in silence and
             // typechecks perfectly. #862 was written once without this line, and
@@ -838,6 +841,18 @@ export function claimGuestOrdersByAddress(email: string, userId: string) {
     where: { email, userId: null },
     data: { userId },
   });
+}
+
+/**
+ * One guest order becomes an account's (#68), where nobody owns it yet. False
+ * when somebody did in between.
+ */
+export async function claimGuestOrder(id: string, userId: string): Promise<boolean> {
+  const { count } = await prisma.order.updateMany({
+    where: { id, userId: null },
+    data: { userId },
+  });
+  return count > 0;
 }
 
 /** How many orders each of these customers has in the organisation; one with none is left out. */

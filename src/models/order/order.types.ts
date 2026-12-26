@@ -50,7 +50,9 @@ export interface AdminOrderEventDTO extends OrderEventDTO {
 export interface OrderDTO {
   id: string;
   orderNumber: string;
-  email: string;
+  /** The order's contact, as it was when it was placed: at least one is there (#68). */
+  email: string | null;
+  phone: string | null;
   status: string;
   workflowVersion: number;
   paymentStatus: string;

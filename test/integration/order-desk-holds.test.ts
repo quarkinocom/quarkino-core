@@ -134,7 +134,13 @@ describe("the operator hold list (M39 T39.4a)", () => {
     expect(cart.token).toBe("guest-token-do-not-leak");
     expect(body).not.toContain(cart.token);
     const [hold] = res.json().holds;
-    expect(hold.holder).toEqual({ kind: "guest", userId: null, email: null, orderId: null });
+    expect(hold.holder).toEqual({
+      kind: "guest",
+      userId: null,
+      email: null,
+      phone: null,
+      orderId: null,
+    });
   });
 
   it("names a signed-in holder, and a draft that is holding a piece", async () => {

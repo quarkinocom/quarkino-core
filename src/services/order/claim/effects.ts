@@ -1,6 +1,7 @@
 import { logger } from "../../../lib/logger.js";
 import { formatAmountForMessage } from "../../currency/format-amount.js";
 import { notify } from "../../notifications/notify.js";
+import { contactRecipients } from "../../notifications/record-contact.js";
 import {
   returnUnitToShelf,
   settleOrderSaleReturned,
@@ -639,7 +640,7 @@ define({
         ),
       },
       {
-        user: ctx.claim.email,
+        ...contactRecipients(ctx.claim),
         // The language the claim was raised in — a guest claimant has no
         // account to read a preference from.
         ...(ctx.claim.locale ? { locale: ctx.claim.locale } : {}),
