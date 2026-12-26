@@ -395,7 +395,7 @@ const ROUTES_BY_MODULE: Record<string, number> = {
   // #20 D14: + the system's messages (four).
   // #222: + the two of a broadcast, and the kinds a caller may translate.
   // + the step-up's phone code.
-  kernel: 414,
+  kernel: 415,
   // M81 T81.8: + the four from commerce, the receipt's read at the desk, and
   // the eight a payer calls (`/payments`, `/me/payments`).
   payments: 22,

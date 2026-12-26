@@ -11,7 +11,7 @@ export const faKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.account.password.remove": "برداشتن رمز عبور",
   "kernel_audit.account.password.set": "تعیین رمز عبور",
   "kernel_audit.account.password_reset.complete": "پایان بازنشانی رمز عبور",
-  "kernel_audit.account.password_reset.console": "بازنشانی گذرواژه از کنسول سرور",
+  "kernel_audit.account.password_reset.console": "بازنشانی رمز عبور از کنسول سرور",
   "kernel_audit.account.password_reset.request": "درخواست بازنشانی رمز عبور",
   "kernel_audit.account.session.reuse_answered": "ادامهٔ نشست: توکنِ تازه‌چرخیده دوباره ارائه شد",
   "kernel_audit.account.session.reuse_ended": "پایان نشست: توکن چرخیده دوباره ارائه شد",
