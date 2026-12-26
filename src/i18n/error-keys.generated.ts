@@ -784,6 +784,7 @@ export const ERROR_KEYS: readonly string[] = [
   "inventory.serial_not_verified",
   "inventory.serial_taken",
   "inventory.stock_below_zero",
+  "inventory.stocktake_line_not_in_count",
   "inventory.stocktake_not_found",
   "inventory.stocktake_not_open",
   "inventory.stocktake_unit_already_counted",

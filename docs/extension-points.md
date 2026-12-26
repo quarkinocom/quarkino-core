@@ -1310,6 +1310,8 @@ No entries yet.
 | `user.activity_read`                          | kernel |
 | `user.session_revoke`                         | kernel |
 | `user.sessions_revoke_all`                    | kernel |
+| `account.session.reuse_ended`                 | kernel |
+| `account.session.reuse_answered`              | kernel |
 | `membership.expiry`                           | kernel |
 | `remark.pin`                                  | kernel |
 | `remark.unpin`                                | kernel |

@@ -4693,6 +4693,12 @@
       "codes": ["VALIDATION_FAILED"]
     },
     {
+      "key": "inventory.stocktake_line_not_in_count",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"]
+    },
+    {
       "key": "inventory.stocktake_not_found",
       "unit": "commerce",
       "statuses": [404],
