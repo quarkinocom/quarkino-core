@@ -31,17 +31,17 @@ No right to import is asked. An operator whose right was taken away may still st
 
 ## Scenarios
 
-| #   | Given / When                                                   | Then                                                                                                      | Class       |
-| --- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------- |
-| S1  | 🔴 A preview running in the worker is stopped, with two clicks | 200 `cancelled: true` twice, one audit row; the job is `QUEUED` with a reason, and can be previewed again | happy       |
-| S2  | 🔴 An all-or-nothing apply is stopped                          | Nothing is written; `FAILED` with `transfer.import.cancelled`; the token stays spent; the job can be previewed and applied again                      | round-trip  |
-| S3  | 🔴 A best-effort apply is stopped                              | The rows of its first batch stay and are in the ledger; `READY`, `importResult.cancelled: true`           | round-trip  |
-| S4  | 🔴 Stopped before the worker took it, by the exports' route    | No row is tried                                                                                           | conflict    |
-| S5  | 🔴 An apply running in a request is stopped from another tab   | That request answers 409 `transfer.import.cancelled`                                                      | conflict    |
-| S6  | Asked during the last row of a best-effort run                 | The run is whole and its result does not say `cancelled`                                                  | side-effect |
-| S7  | An uploaded, previewed or finished job                         | 200 `cancelled: false`; the job is unmarked, so its next run is not stopped                               | conflict    |
-| S8  | Another operator's job; an id that never existed               | 404 for both                                                                                              | ownership   |
-| S9  | No session; a signed-in customer                               | 401; 403                                                                                                  | unauth      |
+| #   | Given / When                                                   | Then                                                                                                                             | Class       |
+| --- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| S1  | 🔴 A preview running in the worker is stopped, with two clicks | 200 `cancelled: true` twice, one audit row; the job is `QUEUED` with a reason, and can be previewed again                        | happy       |
+| S2  | 🔴 An all-or-nothing apply is stopped                          | Nothing is written; `FAILED` with `transfer.import.cancelled`; the token stays spent; the job can be previewed and applied again | round-trip  |
+| S3  | 🔴 A best-effort apply is stopped                              | The rows of its first batch stay and are in the ledger; `READY`, `importResult.cancelled: true`                                  | round-trip  |
+| S4  | 🔴 Stopped before the worker took it, by the exports' route    | No row is tried                                                                                                                  | conflict    |
+| S5  | 🔴 An apply running in a request is stopped from another tab   | That request answers 409 `transfer.import.cancelled`                                                                             | conflict    |
+| S6  | Asked during the last row of a best-effort run                 | The run is whole and its result does not say `cancelled`                                                                         | side-effect |
+| S7  | An uploaded, previewed or finished job                         | 200 `cancelled: false`; the job is unmarked, so its next run is not stopped                                                      | conflict    |
+| S8  | Another operator's job; an id that never existed               | 404 for both                                                                                                                     | ownership   |
+| S9  | No session; a signed-in customer                               | 401; 403                                                                                                                         | unauth      |
 
 **Not applicable.** `validation`: no body, and the path parameter is a bare string. `feature-gate`: not
 behind a flag. `locale`: no translatable content. `list`: a single row. `pii`: the answer is a boolean.
