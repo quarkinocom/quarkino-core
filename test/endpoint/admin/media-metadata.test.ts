@@ -142,7 +142,8 @@ describe("PATCH /admin/media/{id} — what a person writes about a file", () => 
     const rows = await prisma.auditLog.findMany({ where: { action: "media.metadata_update" } });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ actorId: admin.id, targetType: "asset", targetId: id });
-    expect(rows[0]!.metadata).toMatchObject({ fields: ["altText", "folder"] });
+    // Exactly: neither the file's name (#331) nor the texts.
+    expect(rows[0]!.metadata).toEqual({ fields: ["altText", "folder"] });
     expect(JSON.stringify(rows[0]!.metadata)).not.toContain("private caption");
   });
 

@@ -193,7 +193,10 @@ describe("V3/V4/V5 — 🔒 scanning on", () => {
     expect(infected).toHaveLength(1);
     const [, variables] = infected[0] as [string, Record<string, string>];
     expect(variables.detail).toBe("Eicar-Test-Signature");
-    // The message names the file and never carries a way to fetch it.
+    // 🔒 The message says which asset, never the file's name (#331): a private file's
+    // name would outlive its erasure in an inbox. Nor a way to fetch it.
+    expect(variables.assetId).toBe(after.id);
+    expect(JSON.stringify(variables)).not.toContain(after.originalName);
     expect(JSON.stringify(variables)).not.toContain(after.storageKey);
   });
 

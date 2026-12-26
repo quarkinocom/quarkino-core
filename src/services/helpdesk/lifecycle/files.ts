@@ -6,6 +6,8 @@ import {
   deleteAssetRows,
   helpdeskFilesOfOrganization,
 } from "../../../repositories/helpdesk/lifecycle.repository.js";
+import { AuditAction, AuditTargetType, recordAudit } from "../../audit/audit.service.js";
+import { ROOT_ORGANIZATION_ID } from "../../organization/constants.js";
 import { AppError } from "../../../utils/app-error.js";
 import type { ImageVariant } from "../../media/image-pipeline.js";
 import {
@@ -97,6 +99,22 @@ export async function removeFilesOfOrganization(
   for (const [target, keys] of byLocation) {
     const storage = storageForTarget(target);
     for (const key of keys) await storage.delete(key);
+  }
+  // One entry per file, as every other deletion of one leaves (#331), and without
+  // its name for the same reason. In the instance's log: the organisation is going.
+  for (const file of files) {
+    await recordAudit({
+      action: AuditAction.MediaDeleted,
+      targetType: AuditTargetType.Asset,
+      targetId: file.id,
+      organizationId: ROOT_ORGANIZATION_ID,
+      metadata: {
+        cause: "erasure" satisfies MediaDeleteCause,
+        reason: "helpdesk: the organisation was deleted",
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+      },
+    });
   }
   return count;
 }

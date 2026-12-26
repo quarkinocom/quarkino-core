@@ -187,7 +187,8 @@ describe("PUT /admin/media/{id}/focal-point and /poster — F-412", () => {
       where: { targetId: asset.id, action: AuditAction.MediaFocalPointSet },
     });
     expect(row?.actorId).toBe("user_operator");
-    expect(row?.metadata).toMatchObject({ to: { x: 0.2, y: 0.7 }, from: null });
+    // Exactly: the file's name is not in it (#331).
+    expect(row?.metadata).toEqual({ to: { x: 0.2, y: 0.7 }, from: null });
   });
 
   it("🔴 F-412: setting the poster is audited", async () => {
@@ -198,7 +199,7 @@ describe("PUT /admin/media/{id}/focal-point and /poster — F-412", () => {
       where: { targetId: video.id, action: AuditAction.MediaPosterSet },
     });
     expect(row?.actorId).toBe("user_operator");
-    expect(row?.metadata).toMatchObject({ to: poster.id, from: null });
+    expect(row?.metadata).toEqual({ to: poster.id, from: null });
   });
 });
 
