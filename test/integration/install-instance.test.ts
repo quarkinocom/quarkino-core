@@ -392,14 +392,14 @@ describe("upgradeInstance (M71 T71.10)", () => {
     await prisma.referenceDataLedger.deleteMany();
     expect(await prisma.instanceBootstrap.count()).toBe(0);
     // The operator moved the shop to rials and deleted the euro.
+    await prisma.currency.updateMany({
+      where: { code: { not: "IRR" } },
+      data: { isDefault: false },
+    });
     await prisma.currency.upsert({
       where: { code: "IRR" },
       update: { isDefault: true },
       create: { code: "IRR", name: "Iranian rial", symbol: "﷼", minorUnit: 0, isDefault: true },
-    });
-    await prisma.currency.updateMany({
-      where: { code: { not: "IRR" } },
-      data: { isDefault: false },
     });
     await prisma.currency.delete({ where: { code: "EUR" } });
     await prisma.setting.update({ where: { key: "site_title" }, data: { value: "Rial Shop" } });

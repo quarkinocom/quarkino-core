@@ -160,6 +160,7 @@ export const salesWidgets: DashboardWidgetDefinition[] = [
           totalCents: r.totalCents,
           currency: r.currency,
           email: r.email,
+          phone: r.phone,
           createdAt: r.createdAt.toISOString(),
         })),
       };

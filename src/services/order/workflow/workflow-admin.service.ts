@@ -170,6 +170,54 @@ async function assertGraphCoherent(
   await Promise.resolve();
 }
 
+/**
+ * The two moves the order desk makes a draft by (#348): `finalise_draft`, from
+ * the draft to where every order starts, and `abandon_draft`, to a cancelled
+ * state, which the expiry sweep makes as well. Without one of them drafts pile
+ * up, holding their pieces, with no way forward or out.
+ */
+function draftMovesOf(
+  states: readonly OrderStateShape[],
+  transitions: readonly ResolvedOrderTransition[],
+): Set<string> {
+  const entries = new Set(states.filter((state) => state.isEntry).map((state) => state.key));
+  const byKey = new Map(states.map((state) => [state.key, state]));
+  const moves = new Set<string>();
+  for (const move of transitions) {
+    if (!entries.has(move.fromKey)) continue;
+    const target = byKey.get(move.toKey);
+    if (target?.isInitial) moves.add("finalise_draft");
+    // By its key: the desk and the sweep look for this one.
+    if (move.key === "abandon_draft" && target?.category === "CANCELLED") {
+      moves.add("abandon_draft");
+    }
+  }
+  return moves;
+}
+
+/**
+ * Refuses a write that takes one of them away. What is compared is the graph
+ * before and after, so a workflow that has no drafts, or that lost a move before
+ * this rule, can still be edited, and mended.
+ */
+function assertDraftsKeepTheirMoves(
+  before: { states: OrderStateShape[]; transitions: ResolvedOrderTransition[] },
+  states: readonly OrderStateShape[],
+  transitions: readonly ResolvedOrderTransition[],
+): void {
+  // The draft state itself retired, with no draft in it: the shop has no desk.
+  if (!states.some((state) => state.isEntry)) return;
+  const kept = draftMovesOf(states, transitions);
+  for (const move of draftMovesOf(before.states, before.transitions)) {
+    if (!kept.has(move)) {
+      throw new ConflictError({
+        messageKey: "order_workflow.draft_move_required",
+        params: { move },
+      });
+    }
+  }
+}
+
 /** The graph as it would look with `state` added or replaced. */
 function withState(
   workflow: { states: OrderStateShape[] },
@@ -214,6 +262,7 @@ export async function saveOrderState(input: OrderStateWrite): Promise<ResolvedOr
   const workflow = await loadOrderWorkflow();
   const nextStates = withState(workflow, state);
   await assertGraphCoherent(nextStates, workflow.transitions, ["unreachable_state"]);
+  assertDraftsKeepTheirMoves(workflow, nextStates, workflow.transitions);
 
   const data = {
     name: state.name,
@@ -272,6 +321,7 @@ export async function removeOrderState(key: string): Promise<void> {
   const nextTransitions = workflow.transitions.filter(
     (transition) => transition.fromKey !== key && transition.toKey !== key,
   );
+  assertDraftsKeepTheirMoves(workflow, nextStates, nextTransitions);
   await assertGraphCoherent(nextStates, nextTransitions);
 
   await deleteOrderState(key);
@@ -402,6 +452,7 @@ export async function saveOrderTransition(
     ...workflow.transitions.filter((existing) => existing.key !== transition.key),
     transition,
   ];
+  assertDraftsKeepTheirMoves(workflow, workflow.states, nextTransitions);
   await assertGraphCoherent(workflow.states, nextTransitions);
 
   const data = {
@@ -447,6 +498,7 @@ export async function removeOrderTransition(key: string): Promise<void> {
 
   const workflow = await loadOrderWorkflow();
   const nextTransitions = workflow.transitions.filter((transition) => transition.key !== key);
+  assertDraftsKeepTheirMoves(workflow, workflow.states, nextTransitions);
   await assertGraphCoherent(workflow.states, nextTransitions);
 
   await deleteOrderTransition(key);

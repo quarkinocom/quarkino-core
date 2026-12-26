@@ -865,6 +865,8 @@ export const AuditAction = {
   /// window, which ended the session, and inside it, which was answered.
   SessionReuseEnded: "account.session.reuse_ended",
   SessionReuseAnswered: "account.session.reuse_answered",
+  /** #348 — a wallet's balance was set to its ledger's sum: from what, to what. */
+  WalletBalanceCorrected: "wallet.balance_corrected",
 } as const;
 
 /**

@@ -93,7 +93,15 @@ export async function buildRecordSections(user: {
   const orders = await prisma.order.findMany({
     // A guest order placed with this address and later claimed is theirs; one
     // that was never theirs matches neither clause.
-    where: { OR: [{ userId: user.id }, ...(email ? [{ email }] : [])] },
+    where: {
+      OR: [
+        { userId: user.id },
+        ...(email ? [{ email }] : []),
+        // A guest's order that gave only a phone (#68). Not one that gave an
+        // email as well: that address says whose it is.
+        ...(verifiedPhone ? [{ phone: verifiedPhone, userId: null, email: null }] : []),
+      ],
+    },
     orderBy: { createdAt: "asc" },
     include: {
       lines: true,
@@ -278,6 +286,7 @@ export async function buildRecordSections(user: {
       billedTo: {
         name: document.buyerName,
         email: document.buyerEmail,
+        phone: document.buyerPhone,
         address: document.buyerAddress,
         postalCode: document.buyerPostalCode,
         city: document.buyerCity,
@@ -403,6 +412,8 @@ export async function buildRecordSections(user: {
     currencyCode: wallet.currencyCode,
     balanceMinor: wallet.balanceMinor,
     status: wallet.status,
+    // That it is frozen and since when; what an operator wrote about it is not theirs.
+    frozenAt: iso(wallet.frozenAt),
     isDefault: wallet.isDefault,
     openedAt: iso(wallet.createdAt),
     // A counterparty wallet and the operator who moved the money are somebody

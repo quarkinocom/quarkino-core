@@ -359,6 +359,8 @@ export default function adminTaxRoutes(fastify: FastifyInstance) {
           "at. Name a `userId` to see the treatment that customer actually gets — an " +
           "intra-EU B2B sale to a confirmed VAT id, an export, or an in-date exemption " +
           "certificate all charge nothing while `rate` still shows the destination's rate. " +
+          "An operator of one organisation names its own people; anybody else is 404 " +
+          "`user.not_found`. " +
           "`supplyKind=DIGITAL` is taxed where the customer is, which is why `place` can " +
           "differ from the address asked about.",
         security: sec,

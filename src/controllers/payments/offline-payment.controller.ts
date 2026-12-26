@@ -5,7 +5,6 @@ import { findAssetById } from "../../repositories/media/asset.repository.js";
 import { storageForTarget } from "../../lib/storage/s3-storage.js";
 import { isServableToAuthorised } from "../../services/media/scan/resolution.js";
 import {
-  confirmAtTheDesk,
   kindsHiddenFrom,
   receiptAtTheDesk,
   rejectAtTheDesk,
@@ -13,6 +12,7 @@ import {
   worksTheQueue,
   type DeskReviewer,
 } from "../../services/payments/payment-settlement.service.js";
+import { confirmOrAskAgain } from "../../services/payments/payment-recheck.service.js";
 import {
   listTransactionsForAdmin,
   type AdminTransactionListQuery,
@@ -95,7 +95,7 @@ export async function postConfirmTransaction(
   request: FastifyRequest<{ Params: { id: string } }>,
   reply: FastifyReply,
 ) {
-  const { transaction, changed } = await confirmAtTheDesk(
+  const { transaction, changed } = await confirmOrAskAgain(
     request.params.id,
     reviewerOf(request.adminUser!),
   );

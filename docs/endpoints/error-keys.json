@@ -1424,6 +1424,13 @@
       "in": ["field"]
     },
     {
+      "key": "checkout.contact_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
       "key": "checkout.delivery_date_unavailable",
       "unit": "commerce",
       "statuses": [400],
@@ -1484,6 +1491,13 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "checkout.email_required_for_download",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
       "key": "checkout.field_required",
       "unit": "commerce",
       "statuses": [422],
@@ -1507,6 +1521,13 @@
       "unit": "commerce",
       "statuses": [409],
       "codes": ["CONFLICT"]
+    },
+    {
+      "key": "checkout.phone_required",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "checkout.piece_unavailable",
@@ -2368,8 +2389,9 @@
     {
       "key": "contact.phone_malformed",
       "unit": "kernel",
-      "statuses": [400],
-      "codes": ["BAD_REQUEST"]
+      "statuses": [400, 422],
+      "codes": ["BAD_REQUEST", "VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "contact.phone_not_found",
@@ -3474,6 +3496,12 @@
     },
     {
       "key": "currency.already_exists",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "currency.default_changed",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -7635,6 +7663,13 @@
       "in": ["key", "field"]
     },
     {
+      "key": "order.deliveries_range_invalid",
+      "unit": "commerce",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
+    },
+    {
       "key": "order.invalid_eta",
       "unit": "commerce",
       "statuses": [409],
@@ -7677,6 +7712,12 @@
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"],
       "in": ["key", "field"]
+    },
+    {
+      "key": "order.refund_one_at_a_time",
+      "unit": "commerce",
+      "statuses": [400, 409],
+      "codes": ["BAD_REQUEST", "CONFLICT"]
     },
     {
       "key": "order.refund_return_by_hand_first",
@@ -8150,6 +8191,12 @@
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"],
       "in": ["key", "field"]
+    },
+    {
+      "key": "order_workflow.draft_move_required",
+      "unit": "commerce",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "order_workflow.duplicate_edge",
@@ -9867,6 +9914,13 @@
       "unit": "kernel",
       "statuses": [403],
       "codes": ["FORBIDDEN"]
+    },
+    {
+      "key": "settings.payment_link_path_invalid",
+      "unit": "kernel",
+      "statuses": [422],
+      "codes": ["VALIDATION_FAILED"],
+      "in": ["key", "field"]
     },
     {
       "key": "settings.setting_not_found",

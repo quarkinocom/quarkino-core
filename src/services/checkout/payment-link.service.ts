@@ -7,6 +7,8 @@ import {
 import type { OrgReach } from "../authz/org-reach.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 import { resolveOrderState } from "../order/workflow/workflow.service.js";
+import { paymentLinkUrl } from "../settings/payment-link-path.js";
+import { organizationById } from "../settings/setting-resolution.js";
 import { DRAFT_STATE_KEY } from "../order/order-desk.service.js";
 
 /**
@@ -47,6 +49,8 @@ export interface MintedPaymentLink {
   id: string;
   /** The ONLY time this value exists outside the customer's inbox. */
   token: string;
+  /** The shop's page that takes it, token and all; null while `payment_link_path` is empty. */
+  url: string | null;
   expiresAt: Date;
   amountCents: number;
 }
@@ -109,6 +113,21 @@ export async function mintPaymentLink(
   if (order.stateKey === DRAFT_STATE_KEY) {
     throw new ConflictError({ messageKey: "order_payment.order_draft" });
   }
+  // Nor for an order the link could not be used on (#348): the operator is told
+  // now, where the payer would only have met a link that does not work.
+  const state = await resolveOrderState(order.stateKey);
+  if (order.paymentStatus === "PAID") {
+    throw new ConflictError({ messageKey: "checkout.order_not_payable" });
+  }
+  if (!state || state.isTerminal) {
+    throw new ConflictError({
+      messageKey: "order_payment.order_ended",
+      params: { state: order.stateKey },
+    });
+  }
+  if (payableCentsOf(order) === 0) {
+    throw new ConflictError({ messageKey: "checkout.order_not_payable" });
+  }
   if (opts.replaceExisting) await revokeLivePaymentLinks(orderId);
 
   const token = randomBytes(32).toString("base64url");
@@ -124,7 +143,8 @@ export async function mintPaymentLink(
       createdBy: actor.adminUserId,
     },
   });
-  return { id: link.id, token, expiresAt, amountCents: link.amountCents };
+  const url = await paymentLinkUrl(token, organizationById(order.organizationId));
+  return { id: link.id, token, url, expiresAt, amountCents: link.amountCents };
 }
 
 /**

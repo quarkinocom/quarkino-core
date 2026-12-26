@@ -21,11 +21,19 @@ export const timelineEvents: NotificationEventDefinition[] = [
     audience: { user: true },
     group: "account_updates",
     transactional: true,
-    channels: ["EMAIL_SMTP"],
+    channels: ["EMAIL_SMTP", "sms"],
+    routedOffByDefault: ["sms"],
+    smsForm: "pattern",
     variables: ["stepLabel", "reference"],
     defaults: {
       subject: "“{{stepLabel}}” was confirmed — {{reference}}",
       body: "<p><strong>{{stepLabel}}</strong> has been confirmed for {{reference}}.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "{{reference}}: {{stepLabel}}",
+        body: "{{siteName}}: {{reference}}: {{stepLabel}} was confirmed.",
+      },
     },
   }),
 ];

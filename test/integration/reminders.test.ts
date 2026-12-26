@@ -302,7 +302,7 @@ describe("the reminder scheduler", () => {
     expect(mockNotify.notify).toHaveBeenCalledWith(
       "reservation.expiring",
       expect.objectContaining({ hoursLeft: "3" }),
-      expect.objectContaining({ user: "holder@example.test" }),
+      expect.objectContaining({ user: ["holder@example.test"] }),
     );
     expect(await prisma.notificationReminderOccurrence.count()).toBe(0);
   });

@@ -67,6 +67,7 @@ export const enCommerceReports: Readonly<Record<string, string>> = {
   "commerce_report.field.effective_low": "Effective low",
   "commerce_report.field.effective_open": "Effective open",
   "commerce_report.field.email": "Email",
+  "commerce_report.field.phone": "Phone",
   "commerce_report.field.ended": "Ended",
   "commerce_report.field.ends": "Ends",
   "commerce_report.field.expired_holds": "Expired holds",

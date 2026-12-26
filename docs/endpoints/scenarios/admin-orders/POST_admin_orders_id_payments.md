@@ -116,3 +116,15 @@ S4–S9 live in `test/integration/order-payments.test.ts`, beside the M39 scenar
 
 **Not applicable:** `list`, `ownership`, `feature-gate`, `locale`, `pii`, `ratelimit`.
 `forbidden` — asserted by the existing `AC6/AC9`, against the actor the separation exists to stop.
+
+## Two at the same moment, with no key
+
+What is owed was decided from a read, so two colleagues (or one double press) each found the whole
+amount owed and both recorded it. The order is locked and asked again before the ledger row is
+written.
+
+| #   | Given / When                                                      | Then                                                                           | Class    |
+| --- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------- |
+| T1  | 🔴 the whole amount, twice, both past their checks before a write | one 201, one 409 `checkout.order_not_payable`; one row on the ledger           | conflict |
+| T2  | 🔴 two part payments that together pass what is owed              | one 201, one 422 `order_desk.payment_exceeds_owed`; one row                    | conflict |
+| T3  | two equal instalments that both fit                               | 201 twice, two rows, the order paid: with no key they are two payments (F-107) | happy    |

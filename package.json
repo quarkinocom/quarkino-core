@@ -36,6 +36,7 @@
     "prisma:studio": "prisma studio",
     "prisma:seed": "tsx src/cli.ts install --profile dev",
     "inventory:reconcile": "tsx scripts/inventory-reconcile.ts",
+    "wallet:reconcile": "tsx scripts/wallet-reconcile.ts",
     "fiscal:audit": "tsx scripts/fiscal-audit.ts",
     "invoices:backfill": "tsx scripts/backfill-invoices.ts",
     "prices:backfill": "tsx scripts/backfill-price-history.ts",

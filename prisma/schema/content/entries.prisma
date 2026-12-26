@@ -444,8 +444,8 @@ model DownloadGrant {
   /// foreign key: a deleted asset leaves a grant that answers 404, not a cascade.
   assetId String? @map("asset_id")
 
-  // The captured lead.
-  email    String
+  // The captured lead. Null on a purchase whose order has only a phone (#68).
+  email    String?
   name     String?
   formData Json?   @map("form_data") // optional extra gate-form answers
 

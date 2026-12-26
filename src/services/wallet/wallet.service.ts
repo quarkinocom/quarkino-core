@@ -489,6 +489,7 @@ export async function adminCreateWallet(
     title: input.title,
     purpose: input.purpose ?? null,
     isDefault: input.isDefault ?? false,
+    replacesDefault: true,
   });
   // The code was taken, in another currency (F-534): the wallet that is there is
   // not the one asked for, and answering it as a success hid that.
@@ -522,17 +523,19 @@ export async function adminSetWalletStatus(
   status: "ACTIVE" | "FROZEN",
   adminId: string,
   logger?: FastifyBaseLogger,
+  reason?: string | null,
 ): Promise<WalletSummary> {
   const wallet = await findWalletById(walletId);
   if (!wallet) throw new NotFoundError({ messageKey: "wallet.not_found" });
-  await setWalletStatus(walletId, status);
+  const why = reason?.trim() || null;
+  await setWalletStatus(walletId, status, { reason: why, byId: adminId });
   await recordAudit(
     {
       actorId: adminId,
       action: AuditAction.WalletStatusChange,
       targetType: "wallet",
       targetId: walletId,
-      metadata: { status, ownerUserId: wallet.ownerUserId },
+      metadata: { status, ownerUserId: wallet.ownerUserId, ...(why ? { reason: why } : {}) },
     },
     logger,
   );

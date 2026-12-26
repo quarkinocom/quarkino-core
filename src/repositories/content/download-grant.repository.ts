@@ -74,7 +74,8 @@ export async function issueOrderGrant(data: {
   fieldKey: string;
   itemIndex: number;
   assetId?: string | null;
-  email: string;
+  /** The order's, or null where it has only a phone (#68). */
+  email: string | null;
   tokenHash: string;
   expiresAt: Date;
   /** When the purchase's window closes; a link asked for later never passes it (F-134). */

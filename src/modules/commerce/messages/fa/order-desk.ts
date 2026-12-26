@@ -5,7 +5,7 @@ export const faOrderDesk = {
   "order_desk.draft_not_found": "پیش‌نویس سفارشی با این شناسه وجود ندارد.",
   "order_desk.not_a_draft": "این سفارش پیش‌نویس نیست و نمی‌توان روی آن کار کرد.",
   "order_desk.lines_required": "یک پیش‌نویس دست‌کم به یک ردیف نیاز دارد.",
-  "order_desk.email_required": "یک پیش‌نویس به مشتری یا نشانی ایمیل نیاز دارد.",
+  "order_desk.email_required": "یک پیش‌نویس به ایمیل یا شمارهٔ تلفن مشتری نیاز دارد.",
   "order_desk.line_not_found": "چنین ردیفی روی این پیش‌نویس وجود ندارد.",
   "order_desk.line_unavailable": "{reference} دیگر در دسترس نیست و روی پیش‌نویس علامت خورد.",
   "order_desk.query_too_short": "برای جست‌وجو دست‌کم {min} نویسه بنویسید.",

@@ -93,6 +93,9 @@ await composeFirstParty();
  * populated fails, so an entry cannot outlive its reason.
  */
 const EXPECTED_EMPTY: Readonly<Record<string, string>> = {
+  "/admin/orders/deliveries":
+    "asks for a range of days and answers 400 without one, which this walk does not send (#348). The " +
+    "demo's methods deliver without a calendar, so no order holds a seat.",
   // --- a record of what people DID. Inventing it invents history -----------
   //
   // These are not lists of things an operator configures; they are what the
@@ -417,7 +420,7 @@ describe("the demo instance (T62.6)", () => {
     // Orders carry their own email snapshot, which is a second place the same
     // mistake can be made.
     const orders = await prisma.order.findMany({ select: { email: true } });
-    expect(orders.map((o) => o.email).filter((email) => !isReservedEmail(email))).toEqual([]);
+    expect(orders.map((o) => o.email!).filter((email) => !isReservedEmail(email))).toEqual([]);
   });
 
   it("reports itself as occupied afterwards", async () => {

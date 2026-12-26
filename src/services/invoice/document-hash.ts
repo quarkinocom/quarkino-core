@@ -27,8 +27,11 @@ import { createHash } from "node:crypto";
  * same object differently would otherwise disagree about an identical document.
  */
 
-/** The version new documents are issued under. */
-export const CURRENT_HASH_VERSION = 1;
+/**
+ * The version new documents are issued under. 2 covers the buyer's phone,
+ * which an invoice names where there is no email (#68).
+ */
+export const CURRENT_HASH_VERSION = 2;
 
 /**
  * The fields v1 covers, in the order they are fed to the digest.
@@ -101,6 +104,9 @@ const LINE_HASH_FIELDS_V1 = [
   "reversesLineId",
 ] as const;
 
+/** The fields v2 covers: v1's, and the buyer's phone. FROZEN, as v1 is. */
+const HASH_FIELDS_V2 = [...HASH_FIELDS_V1, "buyerPhone"] as const;
+
 export interface HashFieldSet {
   document: readonly string[];
   line: readonly string[];
@@ -108,6 +114,7 @@ export interface HashFieldSet {
 
 const FIELD_SETS: Readonly<Record<number, HashFieldSet>> = {
   1: { document: HASH_FIELDS_V1, line: LINE_HASH_FIELDS_V1 },
+  2: { document: HASH_FIELDS_V2, line: LINE_HASH_FIELDS_V1 },
 };
 
 /** The frozen field list a version covers — exported so a test can pin it. */

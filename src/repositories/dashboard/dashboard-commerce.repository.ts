@@ -120,7 +120,9 @@ export interface RecentOrder {
   status: string;
   totalCents: number;
   currency: string;
-  email: string;
+  /** The order's contact: at least one of the two (#68). */
+  email: string | null;
+  phone: string | null;
   createdAt: Date;
 }
 
@@ -140,6 +142,7 @@ export async function recentOrders(limit: number, organizationId: string): Promi
       totalCents: true,
       currency: true,
       email: true,
+      phone: true,
       createdAt: true,
     },
   });
@@ -149,6 +152,7 @@ export async function recentOrders(limit: number, organizationId: string): Promi
     totalCents: r.totalCents,
     currency: r.currency,
     email: r.email,
+    phone: r.phone,
     createdAt: r.createdAt,
   }));
 }

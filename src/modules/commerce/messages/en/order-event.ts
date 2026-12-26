@@ -17,6 +17,7 @@ export const enOrderEvent = {
   "order.event.offline_payment_rejected": "Offline payment rejected.",
   "order.event.payment_cancelled_at_gateway": "The payment was cancelled at the gateway.",
   "order.event.payment_receipt_submitted": "Offline payment receipt submitted.",
+  "order.event.nothing_to_pay": "Nothing to pay: the order was paid as soon as it was placed.",
   "order.event.paid_from_store_credit": "Paid in full from store credit.",
   "order.event.refunded": "Payment refunded.",
   "order.event.partially_refunded": "Part of the payment was refunded at the gateway.",

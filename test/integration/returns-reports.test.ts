@@ -258,7 +258,7 @@ async function finalisedClaim(opts: {
 
 /** A claim written straight in, where the case controls the dates. */
 async function bareClaim(opts: {
-  order: { id: string; email: string };
+  order: { id: string; email: string | null };
   orderLineId: string;
   reasonKey: string;
   stateKey: string;

@@ -279,6 +279,53 @@ describe("editing a placed order (M39 T39.1j)", () => {
     expect(movements).toBeGreaterThan(0);
   });
 
+  it("🔴 a line whose piece cannot be returned is not taken off, and taking it off again works", async () => {
+    const order = await makeOrder();
+    await settle(order.id);
+    const entryId = await makeEntry();
+    const added = await addLine(order.id, { productEntryId: entryId, kind: "PHYSICAL" });
+    expect(added.statusCode, added.body).toBe(201);
+    const line = await prisma.orderLine.findFirstOrThrow({
+      where: { orderId: order.id, productEntryId: entryId },
+    });
+    const total = async () =>
+      (await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).totalCents;
+    const before = await total();
+    const availability = async () =>
+      ((await prisma.entry.findUniqueOrThrow({ where: { id: entryId } })).data as never)[
+        "availability"
+      ];
+    expect(await availability()).toBe("sold");
+    const remove = () =>
+      app.inject({
+        method: "DELETE",
+        url: `/admin/orders/${order.id}/lines/${line.id}`,
+        headers: H(),
+      });
+
+    // The shelf's write fails, as a lost connection or a deadlock would make it.
+    await prisma.$executeRawUnsafe(
+      `CREATE FUNCTION refuse_return() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no return'; END $$`,
+    );
+    await prisma.$executeRawUnsafe(
+      `CREATE TRIGGER refuse_return BEFORE UPDATE ON "reservations" FOR EACH ROW EXECUTE FUNCTION refuse_return()`,
+    );
+    try {
+      expect((await remove()).statusCode).toBe(500);
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP TRIGGER refuse_return ON "reservations"`);
+      await prisma.$executeRawUnsafe(`DROP FUNCTION refuse_return()`);
+    }
+    // Nothing half done: the line, the money and the piece are as they were.
+    expect(await prisma.orderLine.count({ where: { id: line.id } })).toBe(1);
+    expect(await total()).toBe(before);
+    expect(await availability()).toBe("sold");
+
+    expect((await remove()).statusCode).toBe(200);
+    expect(await prisma.orderLine.count({ where: { id: line.id } })).toBe(0);
+    expect(await availability()).toBe("in_stock");
+  });
+
   it("AC8 — the policy follows a state's FLAGS, proved on a state invented here", async () => {
     // ⚠️ This is the structural AC. A switch on `stateKey` passes every test
     // above and silently has no opinion about a state a SHOP invents — so the
@@ -429,6 +476,7 @@ describe("editing a placed order (M39 T39.1j)", () => {
         kind: "SERVICE",
       },
       rootReach(),
+      { capabilities: new Set(["order_discounts:manage"]) },
     );
 
     const added = await lastOrderChange(order.id);

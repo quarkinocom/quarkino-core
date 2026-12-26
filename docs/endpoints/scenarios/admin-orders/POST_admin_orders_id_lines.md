@@ -99,3 +99,11 @@ The line, the money and the piece are one transaction. A piece somebody else hol
 `order_desk.piece_taken` with its `reference`, and the order keeps its lines and its total. An unpaid order
 holds the piece until its payment sells it; a paid order buys it at once. Tested in
 `test/integration/order-desk-piece-ownership.test.ts`.
+
+## The price is the catalogue's, or takes the desk's pricing right (#348)
+
+| #   | Given / When                                                     | Then                                                              | Class |
+| --- | ---------------------------------------------------------------- | ----------------------------------------------------------------- | ----- |
+| Q1  | 🔒 `orders:manage` alone, a price above or below the catalogue's | 403 `order_desk.pricing_not_permitted`; no line                   | authz |
+| Q2  | the same operator, the catalogue's price for this customer       | 201                                                               | happy |
+| Q3  | `order_discounts:manage` as well, any price                      | 201; the audit row has `unitPriceCents` and `cataloguePriceCents` | happy |

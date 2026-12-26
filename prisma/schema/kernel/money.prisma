@@ -52,7 +52,9 @@ model Currency {
   thousandSeparator String?        @map("thousand_separator")
   roundingMode      RoundingMode   @default(HALF_UP) @map("rounding_mode")
 
-  /// Exactly one row may be the instance default (enforced in a transaction).
+  /// Exactly one row may be the instance default: a write demotes the old one in its
+  /// transaction, and the partial unique index `currencies_one_default` refuses the
+  /// second of two made at once (#348).
   isDefault Boolean @default(false) @map("is_default")
   isActive  Boolean @default(true) @map("is_active")
   sortOrder Int     @default(0) @map("sort_order")

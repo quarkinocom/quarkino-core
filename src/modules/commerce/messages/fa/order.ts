@@ -6,6 +6,9 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order.line_kind_unavailable":
     "اقلام از نوع «{kind}» فعلاً قابل فروش یا رسیدگی نیستند: قابلیتی که آن‌ها را ارائه می‌کند خاموش است.",
   "order.cancel_must_confirm": "لغو باید صراحتاً تأیید شود (`confirm: true`).",
+  "order.deliveries_range_invalid":
+    "روز اول و آخر را بدهید؛ روز آخر پیش از روز اول نباشد و بازه بیش از {days} روز نشود.",
+  "order.refund_one_at_a_time": "سفارش‌ها را یکی‌یکی و از صفحهٔ خود هر سفارش بازپرداخت کنید.",
   "order.invoice_after_paid": "فاکتور پس از پرداخت سفارش در دسترس خواهد بود.",
   "order.invalid_eta": "تاریخ تخمینی تحویل نامعتبر است.",
   "order.already_refunded": "این سفارش قبلاً بازپرداخت شده است.",
@@ -41,6 +44,8 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order_workflow.transition_not_found": "چنین جابه‌جایی‌ای وجود ندارد.",
   "order_workflow.state_in_use": "{count} سفارش در این وضعیت است — اول آن‌ها را جابه‌جا کنید.",
   "order_workflow.unreachable_state": "هیچ مسیری به «{detail}» نمی‌رسد — سفارش هرگز به آن نمی‌رسد.",
+  "order_workflow.draft_move_required":
+    "پیش‌نویس‌ها به جابه‌جایی «{move}» نیاز دارند: بدون آن هیچ پیش‌نویسی ثبت یا رها نمی‌شود و کالایش آزاد نمی‌شود.",
   "order_workflow.duplicate_edge": "این جابه‌جایی از قبل تعریف شده است ({detail}).",
   "order_workflow.invalid_graph": "این گردش‌کار منسجم نیست.",
   "order_workflow.invalid_key": "«{key}» کلید معتبری نیست (حروف کوچک، رقم و زیرخط).",

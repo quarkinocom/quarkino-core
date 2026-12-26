@@ -178,6 +178,9 @@ export const serialLookupResponseSchema = {
         acquiredAt: { type: ["string", "null"] },
         // Absent unless the caller holds `inventory_cost.view` (F-073).
         acquisitionCostMinor: { type: ["integer", "null"] },
+        // Beside it, and absent with it (#348). Null on a cost recorded before
+        // costs had a currency: the instance's own.
+        acquisitionCurrencyCode: { type: ["string", "null"] },
         note: { type: ["string", "null"] },
         productUnitId: { type: "string" },
         productUnit: {

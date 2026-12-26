@@ -73,6 +73,10 @@ const VOLUME_NOT_BENCHABLE: Readonly<Record<string, string>> = {
   "GET /admin/form-fields/{id}/forms":
     "the forms of one organisation that carry one question, bounded at 200 rows by an indexed join on `(field_id)`; " +
     "what it costs follows how many forms use one question, which a benchmark's row-count fixture does not shape.",
+  "GET /admin/orders/deliveries":
+    "the benchmark's fixtures seed no delivery slot and no booked seat, so a measurement would page an " +
+    "empty table; the read is one page of seats and their count, indexed on `(slot_date, status)`, over " +
+    "at most 92 days",
   "GET /admin/cases/documents":
     "the benchmark's fixtures seed no case documents, so a measurement would page an empty table; the read is the badge's count plus one page of the same join, indexed on `(case_id, status)`",
   "GET /admin/reports/{key}/drill-through":

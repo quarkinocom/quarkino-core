@@ -1,5 +1,9 @@
 import { BadRequestError } from "../../utils/app-error.js";
-import { advanceOrderStatus, checkAdvanceOrder } from "../order/order-admin.service.js";
+import {
+  advanceOrderStatus,
+  assertBatchGivesNoMoneyBack,
+  checkAdvanceOrder,
+} from "../order/order-admin.service.js";
 import { loadOrderWorkflow } from "../order/workflow/workflow.service.js";
 import { defineBulkAction, NOTE_PARAM } from "./define.js";
 import type { BulkActionDefinition } from "./types.js";
@@ -12,7 +16,8 @@ import type { BulkActionDefinition } from "./types.js";
  *
  * Since M29 T29.13 the valid targets are the workflow's states rather than a
  * closed enum, so an owner's own state is bulk-advanceable the moment they
- * create it.
+ * create it. All but a refund: money leaves for good, so it is given back one
+ * order at a time (#348).
  */
 export const ordersBulkActions: BulkActionDefinition[] = [
   defineBulkAction({
@@ -27,7 +32,11 @@ export const ordersBulkActions: BulkActionDefinition[] = [
         type: "string",
         required: true,
         description: "The key of the workflow state every selected order moves to.",
-        values: async () => [...(await loadOrderWorkflow()).stateByKey.keys()],
+        // Refunding is one order at a time, from its own page (#348).
+        values: async () =>
+          (await loadOrderWorkflow()).states
+            .filter((state) => state.category !== "REFUNDED")
+            .map((state) => state.key),
       },
       NOTE_PARAM,
     ],
@@ -36,11 +45,19 @@ export const ordersBulkActions: BulkActionDefinition[] = [
         throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_valid" });
       }
       const workflow = await loadOrderWorkflow();
-      if (!workflow.stateByKey.has(params.status)) {
+      const target = workflow.stateByKey.get(params.status);
+      if (!target) {
         throw new BadRequestError({ messageKey: "admin.params_status_must_be_a_valid" });
+      }
+      if (target.category === "REFUNDED") {
+        throw new BadRequestError({ messageKey: "order.refund_one_at_a_time" });
       }
     },
     check: async (id, params, ctx) => {
+      await assertBatchGivesNoMoneyBack(id, params.status as string, {
+        organizationId: ctx.organizationId,
+        orgScope: "own_org",
+      });
       await checkAdvanceOrder(
         id,
         {
@@ -52,6 +69,10 @@ export const ordersBulkActions: BulkActionDefinition[] = [
       );
     },
     run: async (id, params, ctx) => {
+      await assertBatchGivesNoMoneyBack(id, params.status as string, {
+        organizationId: ctx.organizationId,
+        orgScope: "own_org",
+      });
       await advanceOrderStatus(
         id,
         {

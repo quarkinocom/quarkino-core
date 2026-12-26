@@ -11198,3 +11198,176 @@ A refresh at the same moment wrote the session's next token before the sign-out 
 | `docs/endpoints/error-keys.md`, `error-keys.json`      | additive | They list the keys that arrive in `error.details.fieldKeys` as well, with an `in` of `field`, or `key, field` for one that arrives in both. A row with no `in` arrives in `error.key` only, as before. `x-error-keys` in the document is unchanged: `error.key` only. |
 | `POST /admin/campaigns`, `PATCH /admin/campaigns/{id}` | meaning  | `campaign.currency_unknown` on `currencyCode` has a message. The key itself was shown as the sentence, and `fieldKeys` said `validation.invalid`.                                                                                                                     |
 | `PATCH /admin/variants/{id}`                           | meaning  | `field.invalid` on `saleFrom`, `saleTo` has a message, for the same reason.                                                                                                                                                                                           |
+
+### An order may have a phone and no email (#68)
+
+An account made with a one-time code to its mobile buys with nothing more than a delivery address.
+Every answer that carries an order's `email` declares it `string | null`, with `phone` (E.164) beside
+it; at least one is there. Nothing consumes this API before 1.0.0, so it is recorded here and
+carries no marker. New keys: `checkout.phone_required`, `checkout.contact_required`,
+`checkout.email_required_for_download`. New public setting: `checkout_guest_contact`.
+
+| Operation                                                                                             | Change   | Detail                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /checkout/`                                                                                     | request  | Accepts `phone`, a guest's, read where `checkout_guest_contact` is `phone` or `either`.                                                            |
+| `POST /checkout/`                                                                                     | meaning  | An account with no email and a confirmed phone: 201 (was: 422 `checkout.account_email_required`). That refusal is now for an account with neither. |
+| `POST /checkout/`                                                                                     | meaning  | A guest buying a file with only a phone: 422 `checkout.email_required_for_download`.                                                               |
+| `POST /me/orders/attach`                                                                              | new      | `{ orderNumber }`: a guest order placed with the account's confirmed phone becomes the account's. 404 for every miss.                              |
+| Every route that answers an order (`/checkout/`, `/me/orders/*`, `/orders/lookup`, `/admin/orders/*`) | response | `email` is a string or null; `phone` added, a string or null.                                                                                      |
+| `GET /me/orders/{id}/invoice`, `GET /admin/orders/{id}/invoice`                                       | response | `customer.email` is a string or null; `customer.phone` added.                                                                                      |
+| `GET /admin/fiscal-documents/{id}`                                                                    | response | `buyer.phone` added; the PDF prints it where the buyer has no email.                                                                               |
+| `POST /orders/lookup/phone`                                                                           | meaning  | Also finds an order by the phone it was placed with (was: the delivery address's only).                                                            |
+| `POST /checkout/{orderId}/pay` and the offline payment routes                                         | meaning  | A guest order placed with a phone may also be paid by the account that confirmed that phone.                                                       |
+| `POST /admin/orders/drafts`                                                                           | request  | Accepts `phone`. A customer with a confirmed phone and no email needs nothing typed (was: 422 `order_desk.email_required`).                        |
+| `GET /admin/reservations/`                                                                            | response | `holder.phone` added: the number of a draft that has no email.                                                                                     |
+| `GET /admin/orders/`, `GET /admin/search`                                                             | meaning  | The search also matches the phone an order was placed with.                                                                                        |
+| `GET /admin/dashboard/*`, `GET /admin/reports/*`                                                      | response | The recent orders widget, the sales drill-down and the customer value report carry `phone`; customers with no email are told apart by it.          |
+
+### Two order notices, and a text for returns and order steps (#69)
+
+No route or shape changes. Every new route of an event is seeded off, so an instance that upgrades
+sends nothing new until an operator turns one on.
+
+| Operation                         | Change   | Detail                                                                                                                                                                                                                                        |
+| --------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/notifications/events` | additive | Two events: `order.placed` (`orderNumber`, `formattedTotal`), sent when a buyer places an order or an operator finalises a draft, and `order.refunded` (`orderNumber`), sent by the workflow's `refund` move. Email, text and inbox, all off. |
+| the same                          | additive | `claim.raised`, `claim.received`, `claim.finalised`, `claim.rejected` and `timeline.node_confirmed` may be routed to a text, off. It goes to the order's phone, or to the account's own where the order has only an email.                    |
+| `GET /admin/order-workflow/`      | meaning  | The `refund` move has `post.notify:order.refunded`, on an existing instance too where the move had no notice of its own.                                                                                                                      |
+
+### Money: two desk payments at the same moment never record more than is owed
+
+| Operation                          | Change  | Detail                                                                                                                                                                                                           |
+| ---------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/orders/{id}/payments` | meaning | Two requests at the same moment with no `idempotencyKey`: the second is 409 `checkout.order_not_payable`, or 422 `order_desk.payment_exceeds_owed` with what is left (was: 201 twice, the money recorded twice). |
+
+### Money: a removed line and its piece go together
+
+| Operation                                  | Change  | Detail                                                                                                                                                                                                           |
+| ------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/orders/{id}/lines/{lineId}` | meaning | The piece goes back on sale in the same transaction as the line. One that cannot be returned refuses the whole edit, which can be tried again (was: 200, the line gone and its piece sold for ever, in silence). |
+
+### Money: an order with nothing to pay is paid as it is placed
+
+A payment is more than zero, so an order whose total a code or a price took to zero could be paid by
+nobody, and the sweep cancelled it after 48 hours.
+
+| Operation                                 | Change  | Detail                                                                                                                |
+| ----------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `POST /checkout/`                         | meaning | 201 with `paymentStatus: PAID` where the total is 0 (was: `PENDING` for ever). The storefront skips the payment step. |
+| `POST /admin/orders/drafts/{id}/finalise` | meaning | 200 with the order paid, the same (was: `pending_payment`, and 409 to every payment).                                 |
+
+### Money: a way out for a payment the gateway never answered for
+
+| Operation                                        | Change  | Detail                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/payments/transactions/{id}/confirm` | meaning | For an attempt marked `payments.recheck_unresolved`: asks the gateway once more. 200 where it says paid; 409 `payment.gateway_not_confirmed` where it says not, and the mark comes off; 502 `payment_gateway.gateway_unavailable` where it is still silent (was: 409 `payment.not_confirmable` always). |
+| `POST /admin/payments/transactions/{id}/reject`  | meaning | For the same: takes the mark off, and is audited (was: 200 and nothing changed).                                                                                                                                                                                                                        |
+
+### Money: a selection of orders is not refunded in one press (#348)
+
+New key: `order.refund_one_at_a_time`.
+
+| Operation                        | Change  | Detail                                                                                                                                                                                    |
+| -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/bulk/orders/actions` | meaning | The values of `advance`'s `status` leave out states of the `REFUNDED` group.                                                                                                              |
+| `POST /admin/bulk/orders`        | meaning | `advance` to such a state is 400 `order.refund_one_at_a_time` (was: every selected paid order refunded at its gateway). An order whose own move gives the money back fails with that key. |
+
+### The tax preview names only an operator's own people (#348)
+
+| Operation                | Change  | Detail                                                                                                                                                                                                                                                           |
+| ------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/tax/resolve` | meaning | `userId` of a customer who has done nothing in the operator's organisation is 404 `user.not_found` (was: 200 with whether they are a business, their VAT id's country and validity, and an exemption). Whoever speaks for the instance names anybody, as before. |
+
+### A placed order's hold is shown as held (#348)
+
+| Operation                  | Change   | Detail                                                                                                                              |
+| -------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/reservations/` | response | `holder.kind` may be `order`: a placed, unpaid order's hold (was: `draft`). Its `remainingSeconds` is null: it ends with the order. |
+| the same                   | meaning  | `status=active` lists such a hold past the date its draft had, and `status=expiring` does not (was: the other way round).           |
+
+### The two moves of a draft cannot be taken out of the workflow (#348)
+
+New key: `order_workflow.draft_move_required` (409, `params.move`).
+
+| Operation                                                                                                                     | Change  | Detail                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/order-workflow/transitions/{key}`, `PUT /admin/order-workflow/transitions`, `PUT /admin/order-workflow/states` | meaning | A write that leaves drafts without the move to the initial state, or without `abandon_draft` to a cancelled one, is 409 (was: 200, and every draft stuck with its pieces held). |
+
+### Money: one default currency (#348)
+
+New key: `currency.default_changed` (409).
+
+| Operation                                                   | Change  | Detail                                                                                                                                                                                                  |
+| ----------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/currencies/`, `PATCH /admin/currencies/{code}` | meaning | Two currencies made the default at the same moment: one is written, the other is 409 `currency.default_changed` (was: both 200, and two defaults). An instance that has two keeps the one it priced in. |
+
+### Money: one default wallet per currency (#348)
+
+| Operation              | Change  | Detail                                                                                                                        |
+| ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/wallets/` | meaning | With `isDefault: true`, the owner's old default in that currency stops being it (was: both stayed, and the old one was used). |
+
+### A new organisation has its default stock location (#348)
+
+| Operation                   | Change  | Detail                                                                                                                                                                                       |
+| --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/organizations` | meaning | The organisation is made with its default stock location (was: none until the next release synced the reference data, and its first stock movement was 409 `inventory.no_default_location`). |
+
+A module gives a new organisation its own rows through `kernel.organization.provision`.
+
+### A line on a placed order: a price of one's own takes the desk's right (#348)
+
+| Operation                       | Change  | Detail                                                                                                                                                                                                                                                                                        |
+| ------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/orders/{id}/lines` | meaning | `unitPriceCents` other than the catalogue's price for the order's customer today, or where the catalogue has none in the order's currency, takes `order_desk.discounts.create`: else 403 `order_desk.pricing_not_permitted` (was: any price with `orders.edit` alone). The body is unchanged. |
+
+### A piece's cost says its currency (#348)
+
+| Operation                             | Change   | Detail                                                                                                                                              |
+| ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/inventory/items/{serial}` | response | `item.acquisitionCurrencyCode`, beside `acquisitionCostMinor` and absent with it. Null on a cost recorded without one: the instance's own currency. |
+
+### Whoever signs a stocktake off sees the list (#348)
+
+| Operation                         | Change  | Detail                                                                                                                 |
+| --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/inventory/stocktakes` | meaning | `stocktake_review:manage` alone now holds `stocktake.list` (was: 403, and a count to close was opened only by a link). |
+
+### A top-up says what its refund took back (#348)
+
+| Operation                                                       | Change   | Detail                                                                                                                                                      |
+| --------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/wallet/deposits`, `GET /admin/wallet/deposits/{id}` | response | `reversedMinor` and `refundReportedAt` (a refund the balance no longer covered, where the deposit is still `PAID`). The customer's own reads are unchanged. |
+
+### A frozen wallet says why (#348)
+
+| Operation                                   | Change   | Detail                                                                                       |
+| ------------------------------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `POST /admin/wallets/{id}/status`           | request  | Optional `reason`, kept while the wallet is frozen and in the audit row.                     |
+| Every `/admin/wallets` answer with a wallet | response | `freeze`: `{ at, reason, by, depositId }`, or null. The customer's own reads do not have it. |
+
+The system's own freeze, on the refund of a top-up already spent, now writes a `wallet.status_change` audit row
+with no actor and the deposit's id. `npm run wallet:reconcile` lists the wallets whose balance is not their ledger's sum;
+with `-- --correct` it sets it.
+
+### A payment link comes with its address (#348)
+
+New per-organisation setting: `payment_link_path` (empty; a path with `{token}` once, else 422
+`settings.payment_link_path_invalid`).
+
+| Operation                               | Change   | Detail                                                                                                                                                                                                       |
+| --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/orders/{id}/payment-links` | response | `link.url`: `payment_link_path` under `storefront_url`, with the token. Null while the path is empty.                                                                                                        |
+| the same                                | meaning  | A paid order, or one with nothing left to pay, is 409 `checkout.order_not_payable`; one that has ended is 409 `order_payment.order_ended` (was: 201 with a link that could not be paid). Nothing is revoked. |
+
+### An operator's order says when it is due, and what is owed by hand (#348)
+
+New key: `order.deliveries_range_invalid` (422).
+
+| Operation                                                          | Change   | Detail                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /admin/orders/deliveries`                                     | added    | The delivery seats booked from one day to another (at most 92), by day and hour, each with its method and order. Takes `orders.list`.                                                                                        |
+| `GET /admin/orders/`, `GET /admin/orders/{id}`, every draft answer | response | `deliverySlot` is filled (was declared and never sent), and `couponCodes` has every code.                                                                                                                                    |
+| Every admin answer with an order                                   | response | `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`, `deliveryDate`; on a line `netCents` and `taxCents`. `POST /checkout/` answers the buyer's own new order with them too; every other customer's read is unchanged. |
+| `GET /admin/orders/{id}`, every draft answer                       | response | `deliveryFormAnswers`: `[{ key, label, type, value }]`; a draft's have a null `label` and `type`.                                                                                                                            |
+| `GET /admin/orders/{id}`                                           | response | `moneyByHand`: `heldCents`, and `dueCents`, what a person must give back now.                                                                                                                                                |

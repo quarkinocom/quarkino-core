@@ -147,6 +147,7 @@ export const fiscalDocumentDetailSchema = {
     buyer: partySchema([
       "name",
       "email",
+      "phone",
       "vatNumber",
       "address",
       "postalCode",

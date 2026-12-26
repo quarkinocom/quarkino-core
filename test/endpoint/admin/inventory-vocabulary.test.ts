@@ -941,6 +941,7 @@ describe("GET /admin/inventory/items/{serial} — what a piece cost, and whose p
     const item = res.json().item as Record<string, unknown>;
     // Absent, not null: a null would say "it cost nothing" or "unknown".
     expect(item).not.toHaveProperty("acquisitionCostMinor");
+    expect(item).not.toHaveProperty("acquisitionCurrencyCode");
     expect(res.body).not.toContain("777001");
     // The rest of the answer is whole.
     expect(item.serial).toBe("SN-NOCOST");
@@ -955,6 +956,19 @@ describe("GET /admin/inventory/items/{serial} — what a piece cost, and whose p
     const res = await get("/admin/inventory/items/SN-COST", admin.cookie);
     expect(res.statusCode).toBe(200);
     expect(res.json().item.acquisitionCostMinor).toBe(777_002);
+    // 🔴 And in what (#348): a supplier's bill is not always in the shop's own.
+    expect(res.json().item).toHaveProperty("acquisitionCurrencyCode", null);
+    await prisma.inventoryItem.updateMany({
+      where: { acquisitionCostMinor: 777_002 },
+      // A cost has its currency, its base amount and its rate, or none of them.
+      data: {
+        acquisitionCurrencyCode: "USD",
+        acquisitionCostBaseMinor: 700_000,
+        acquisitionRateApplied: "0.9",
+      },
+    });
+    const billed = await get("/admin/inventory/items/SN-COST", admin.cookie);
+    expect(billed.json().item.acquisitionCurrencyCode).toBe("USD");
     expect(res.json().item.note).toBe("bought at auction");
   });
 

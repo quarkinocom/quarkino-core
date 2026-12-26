@@ -429,7 +429,9 @@ export function faTemplates(siteName: string): FaTemplate[] {
     },
     ...FA_ORDER_AND_STOCK_NOTICES.flatMap(([eventKey, sms, inbox]) => [
       { eventKey, channelKind: "sms" as const, audience: "USER" as const, ...sms },
-      { eventKey, channelKind: "inbox" as const, audience: "USER" as const, ...inbox },
+      ...(inbox
+        ? [{ eventKey, channelKind: "inbox" as const, audience: "USER" as const, ...inbox }]
+        : []),
     ]),
     // #182 C6 and C10: the helpdesk's requester and operator messages. Written
     // only where the helpdesk is composed: a row is kept only beside its
@@ -571,7 +573,58 @@ export function faTemplates(siteName: string): FaTemplate[] {
  * where its English base exists, so an instance without the module gets none.
  */
 type FaCopy = { subject: string; body: string };
-const FA_ORDER_AND_STOCK_NOTICES: ReadonlyArray<readonly [string, FaCopy, FaCopy]> = [
+const FA_ORDER_AND_STOCK_NOTICES: ReadonlyArray<readonly [string, FaCopy, FaCopy?]> = [
+  [
+    "order.placed",
+    {
+      subject: "سفارش {{orderNumber}} دریافت شد",
+      body: "{{siteName}}: سفارش {{orderNumber}} شما دریافت شد. مبلغ کل {{formattedTotal}}.",
+    },
+    { subject: "سفارش {{orderNumber}} دریافت شد", body: "مبلغ کل: {{formattedTotal}}." },
+  ],
+  [
+    "order.refunded",
+    {
+      subject: "وجه سفارش {{orderNumber}} بازگشت",
+      body: "{{siteName}}: وجه سفارش {{orderNumber}} شما بازگردانده شد.",
+    },
+    { subject: "وجه سفارش {{orderNumber}} بازگشت", body: "وجه این سفارش بازگردانده شد." },
+  ],
+  [
+    "claim.raised",
+    {
+      subject: "درخواست مرجوعی {{claimNumber}} دریافت شد",
+      body: "{{siteName}}: درخواست مرجوعی {{claimNumber}} برای سفارش {{orderNumber}} دریافت شد.",
+    },
+  ],
+  [
+    "claim.received",
+    {
+      subject: "مرجوعی {{claimNumber}} به دست ما رسید",
+      body: "{{siteName}}: کالای مرجوعی {{claimNumber}} رسید. آن را بررسی می‌کنیم.",
+    },
+  ],
+  [
+    "claim.finalised",
+    {
+      subject: "مرجوعی {{claimNumber}} انجام شد",
+      body: "{{siteName}}: مرجوعی {{claimNumber}} انجام شد. مبلغ بازگشتی: {{formattedRefund}}.",
+    },
+  ],
+  [
+    "claim.rejected",
+    {
+      subject: "مرجوعی {{claimNumber}} پذیرفته نشد",
+      body: "{{siteName}}: مرجوعی {{claimNumber}} پذیرفته نشد: {{rejectionReason}}",
+    },
+  ],
+  [
+    "timeline.node_confirmed",
+    {
+      subject: "{{reference}}: {{stepLabel}}",
+      body: "{{siteName}}: {{reference}}: «{{stepLabel}}» تأیید شد.",
+    },
+  ],
   [
     "order.edited",
     {

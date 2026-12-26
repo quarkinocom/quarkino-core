@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { CURRENT_HASH_VERSION } = await import("../../src/services/invoice/document-hash.js");
 const { makeFiscalOrder, seedSellerIdentity } = await import("../helpers/fiscal.js");
 const { issueInvoiceForOrder } = await import("../../src/services/invoice/invoice.service.js");
 const { issueCreditNote, remainingCreditable, listCreditNotes } =
@@ -113,7 +114,7 @@ describe("the credit note (M40 T40.3a)", () => {
 
     const stored = await prisma.legalDocument.findUniqueOrThrow({ where: { id: note.id } });
     expect(stored.contentHash).toHaveLength(64);
-    expect(stored.hashVersion).toBe(1);
+    expect(stored.hashVersion).toBe(CURRENT_HASH_VERSION);
     // The same verification pass covers both kinds — one implementation.
     const result = await verifyDocuments();
     expect(result.ok).toBe(true);

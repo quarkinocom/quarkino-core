@@ -25,6 +25,65 @@ import { defineNotificationEvent, type NotificationEventDefinition } from "./def
  */
 export const orderEvents: NotificationEventDefinition[] = [
   defineNotificationEvent({
+    // #69. An order used to say nothing until it was paid, so a buyer who lost
+    // the page had no number to look it up with. EVERY route is seeded off, not
+    // the text alone: a shop that upgrades must not start writing to each buyer
+    // about an order they may never pay for.
+    key: "order.placed",
+    label: "Order placed",
+    description: "Tells the customer their order was received, before it is paid.",
+    audience: { user: true },
+    group: "order_lifecycle",
+    transactional: true,
+    guestCapable: true,
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["email", "sms", "inbox"],
+    smsForm: "pattern",
+    variables: ["orderNumber", "formattedTotal"],
+    defaults: {
+      subject: "We have received your {{siteName}} order {{orderNumber}}",
+      body: "<p>We have received your order <strong>{{orderNumber}}</strong>.</p><p>Total: {{formattedTotal}}. We will write again when it is paid.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "Order {{orderNumber}} received",
+        body: "{{siteName}}: we received your order {{orderNumber}}. Total {{formattedTotal}}.",
+      },
+      inbox: { subject: "Order {{orderNumber}} received", body: "Total: {{formattedTotal}}." },
+    },
+    inboxData: ["orderNumber"],
+  }),
+  defineNotificationEvent({
+    // #69. A paid order refunded by the desk told its buyer nothing. Off until
+    // an operator routes it, as `order.placed` is and for the same reason.
+    key: "order.refunded",
+    label: "Order refunded",
+    description: "Tells the customer the payment of their order was given back.",
+    audience: { user: true },
+    group: "order_lifecycle",
+    transactional: true,
+    guestCapable: true,
+    channels: ["EMAIL_SMTP", "sms", "inbox"],
+    routedOffByDefault: ["email", "sms", "inbox"],
+    smsForm: "pattern",
+    variables: ["orderNumber"],
+    defaults: {
+      subject: "Your {{siteName}} order {{orderNumber}} has been refunded",
+      body: "<p>The payment of your order <strong>{{orderNumber}}</strong> has been given back. A bank usually shows it within a few working days.</p>",
+    },
+    defaultsByKind: {
+      sms: {
+        subject: "Order {{orderNumber}} refunded",
+        body: "{{siteName}}: the payment of your order {{orderNumber}} was given back.",
+      },
+      inbox: {
+        subject: "Order {{orderNumber}} refunded",
+        body: "The payment of this order was given back.",
+      },
+    },
+    inboxData: ["orderNumber"],
+  }),
+  defineNotificationEvent({
     // M39 T39.1j. An order that changed after it was placed is a change to what
     // somebody agreed to buy, and telling them is not optional — the operator
     // has the whole picture and the customer has an email from last week.

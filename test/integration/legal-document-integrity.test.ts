@@ -201,10 +201,25 @@ describe("fiscal document immutability (M40 T40.2c)", () => {
     expect(set.document).not.toContain("contentHash");
   });
 
+  it("pins version 2 as version 1 and the buyer's phone (#68)", () => {
+    expect(hashFieldSet(2)).toEqual({
+      document: [...hashFieldSet(1).document, "buyerPhone"],
+      line: hashFieldSet(1).line,
+    });
+    // A document sealed under 1 is read under 1: the new column is not in its digest.
+    const sealed = { documentNumber: "INV-2026-000001", buyerPhone: null };
+    expect(hashDocument({ ...sealed, buyerPhone: "+15550100001" }, [], 1)).toBe(
+      hashDocument(sealed, [], 1),
+    );
+    expect(hashDocument({ ...sealed, buyerPhone: "+15550100001" }, [], 2)).not.toBe(
+      hashDocument(sealed, [], 2),
+    );
+  });
+
   it("shows its work, so an auditor can recompute by hand", async () => {
     const document = await issued();
     const text = await canonicalTextFor(document.id);
-    expect(text).toContain("v1");
+    expect(text?.startsWith(`v${CURRENT_HASH_VERSION}\n`)).toBe(true);
     expect(text).toContain(`documentNumber=${document.documentNumber}`);
     expect(text).toContain("line.0");
     // The text IS the hash input, not a rendering of it.

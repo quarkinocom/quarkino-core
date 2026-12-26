@@ -202,6 +202,8 @@ model SlotBooking {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@index([slotId, slotDate, status])
+  // The deliveries of a range of days (#348).
+  @@index([slotDate, status])
   @@map("slot_bookings")
 }
 

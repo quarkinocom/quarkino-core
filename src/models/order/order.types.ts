@@ -22,6 +22,9 @@ export interface OrderLineDTO {
   /** Why a free line is on the order (M39 T39.2b). */
   reason: string | null;
   taxClassKey: string | null;
+  /** The line's share, after the order's discount; null where it was never worked out. */
+  netCents: number | null;
+  taxCents: number | null;
   /** What was agreed for this piece, this once; null if nobody negotiated. */
   overriddenUnitPriceCents: number | null;
   overrideReason: string | null;
@@ -50,7 +53,9 @@ export interface AdminOrderEventDTO extends OrderEventDTO {
 export interface OrderDTO {
   id: string;
   orderNumber: string;
-  email: string;
+  /** The order's contact, as it was when it was placed: at least one is there (#68). */
+  email: string | null;
+  phone: string | null;
   status: string;
   workflowVersion: number;
   paymentStatus: string;
@@ -65,6 +70,11 @@ export interface OrderDTO {
   /** Store credit applied to this order (M29 T29.17c); the card covers the rest. */
   walletAppliedCents: number;
   couponCode: string | null;
+  /** The desk's choice of delivery, as a draft keeps it (#348). */
+  shippingMethodId: string | null;
+  shippingMethodKey: string | null;
+  deliverySlotId: string | null;
+  deliveryDate: string | null;
   giftPackaging: boolean;
   deliveryType: string;
   deliveryRequest: string | null;
@@ -140,6 +150,14 @@ export interface OrderDTO {
  * A response schema that merely omits the property would be one
  * `additionalProperties: true` away from leaking it.
  */
+/** An order as an operator's list, page and draft read it (#348). */
+export interface OperatorOrderDTO extends OrderDTO {
+  /** The seat it holds; null without one. */
+  deliverySlot: { date: string; startTime: string; endTime: string } | null;
+  /** Every code on it, in the order they were put on. */
+  couponCodes: string[];
+}
+
 export interface AdminOrderDTO extends Omit<OrderDTO, "events"> {
   /** The history, with each event's note (#312). */
   events: AdminOrderEventDTO[];

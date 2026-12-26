@@ -80,6 +80,7 @@ export const PUBLIC_SETTING_KEYS: readonly string[] = [
   "reserve_enabled",
   "reserve_ttl_hours",
   "checkout_guest_enabled",
+  "checkout_guest_contact",
   "warranty_months",
   // Whether a signed-in reader may leave a star rating with no text: the
   // review form drops its "required" mark on the text box when it is on.

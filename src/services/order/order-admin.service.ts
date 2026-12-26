@@ -3,6 +3,7 @@ import {
   findOrderInOrganization,
   type OrgReach,
 } from "../../repositories/order/order.repository.js";
+import { deliveryAnswersOf, moneyByHandOf, presentOrdersForOperator } from "./admin-order-view.js";
 import { toAdminOrderDTO, toOrderDTO } from "../../models/order/order.mappers.js";
 import type { AdminOrderDTO, OrderDTO } from "../../models/order/order.types.js";
 import {
@@ -60,7 +61,7 @@ export async function listOrdersForAdmin(
     take: page.take,
     organizationId,
   });
-  return { orders: rows.map(toOrderDTO), ...pageMeta(total, page) };
+  return { orders: await presentOrdersForOperator(rows), ...pageMeta(total, page) };
 }
 
 /**
@@ -75,6 +76,24 @@ export async function getOrderForAdmin(orderId: string, access: OrgReach): Promi
   const order = await findOrderInOrganization(orderId, access);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
   return toAdminOrderDTO(order);
+}
+
+/** The order's own page (#348): the same, with its seat, its codes and the money held by hand. */
+export async function getOrderPageForAdmin(orderId: string, access: OrgReach) {
+  const order = await findOrderInOrganization(orderId, access);
+  if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
+  const [presented, byHand] = await Promise.all([
+    presentOrdersForOperator([order]),
+    moneyByHandOf(order),
+  ]);
+  const { deliverySlot, couponCodes } = presented[0]!;
+  return {
+    ...toAdminOrderDTO(order),
+    deliverySlot,
+    couponCodes,
+    deliveryFormAnswers: deliveryAnswersOf(order.deliveryFormAnswers),
+    moneyByHand: byHand,
+  };
 }
 
 /** One move the caller may make on this order now (F-516). */
@@ -192,6 +211,37 @@ function transitionInputOf(input: AdvanceOrderInput, notifyUser?: boolean): Tran
     ...(input.expectedState !== undefined ? { expectedState: input.expectedState } : {}),
     ...(notifyUser !== undefined ? { notifyUser } : {}),
   };
+}
+
+/**
+ * Whether a move gives the order's money back, by its effects and not by its
+ * name: a shop may add one of its own.
+ */
+const GIVES_MONEY_BACK: ReadonlySet<string> = new Set([
+  "pre.refund_payment",
+  "effect.refund_to_wallet",
+]);
+
+/**
+ * 🔒 A selection of orders is never refunded in one press (#348). The cancel
+ * moves were guarded by a confirmation a batch cannot give; the refund had
+ * nothing, so one wrong choice in a list sent the money of every order picked
+ * back at its gateway, which nothing undoes. A move that asks for a
+ * confirmation is left to refuse in its own words.
+ */
+export async function assertBatchGivesNoMoneyBack(
+  orderId: string,
+  status: string,
+  reach: OrgReach,
+): Promise<void> {
+  const order = await findOrderInOrganization(orderId, reach);
+  if (!order) return;
+  const { transitions } = await loadOrderWorkflow();
+  const move = transitions.find((edge) => edge.fromKey === order.stateKey && edge.toKey === status);
+  if (!move || move.guardKeys.includes("guard.customer_confirmed")) return;
+  if ([...move.preEffectKeys, ...move.effectKeys].some((key) => GIVES_MONEY_BACK.has(key))) {
+    throw new ConflictError({ messageKey: "order.refund_one_at_a_time" });
+  }
 }
 
 /**

@@ -2,6 +2,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { ORDER_STATUS_CATEGORIES } from "../../models/order/order.schemas.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 import {
+  claimGuestOrder,
   countOrdersForUserByState,
   findOrderById,
   findOrderByNumber,
@@ -17,6 +18,7 @@ import {
   type CustomerOrderReader,
 } from "./customer-order-view.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { findUserById } from "../../repositories/user/user.repository.js";
 import { completePhoneNumber } from "../../utils/phone.js";
 import { normalise } from "../auth/identifiers.js";
 import { otpPolicy } from "../settings/auth-settings.js";
@@ -140,13 +142,17 @@ function phoneKey(raw: string, callingCode: string | null): string | null {
   return completePhoneNumber(raw.trim(), callingCode) ?? normalise("phone", raw);
 }
 
-/** Whether `typed` is the phone the order was sent to. */
+/** Whether `typed` is the phone the order was placed with (#68), or was sent to. */
 async function provesPhone(order: OrderWithDetail, typed: string): Promise<boolean> {
-  const stored = (order.shipTo as { phone?: unknown } | null)?.phone;
-  if (typeof stored !== "string" || !stored.trim()) return false;
   const { defaultCallingCode } = await otpPolicy();
-  const mine = phoneKey(stored, defaultCallingCode);
-  return mine !== null && mine === phoneKey(typed, defaultCallingCode);
+  const theirs = phoneKey(typed, defaultCallingCode);
+  if (theirs === null) return false;
+  return [order.phone, (order.shipTo as { phone?: unknown } | null)?.phone].some(
+    (stored) =>
+      typeof stored === "string" &&
+      stored.trim() !== "" &&
+      phoneKey(stored, defaultCallingCode) === theirs,
+  );
 }
 
 /**
@@ -173,7 +179,7 @@ async function matchGuestOrder(
   const matches =
     order !== null &&
     (proof.email !== undefined
-      ? order.email.toLowerCase() === proof.email.trim().toLowerCase()
+      ? order.email?.toLowerCase() === proof.email.trim().toLowerCase()
       : await provesPhone(order, proof.phone));
   return order && matches && (await isCustomerVisibleOrder(order)) ? order : null;
 }
@@ -228,4 +234,41 @@ export async function getGuestPhoneOrderStatus(
 ): Promise<PhoneProofOrderView> {
   const order = await loadGuestOrderWithinBudget(orderNumber, { phone });
   return toPhoneProofOrder(await presentCustomerOrder(order, reader));
+}
+
+/**
+ * A guest order placed with this account's phone becomes the account's (#68).
+ *
+ * An order placed with an email follows it by itself, once the address is
+ * proved. A phone does not: numbers are given out again, and an order placed
+ * by a number's last holder must not open for its next one. So the buyer names
+ * the order as well, and the number must be the one the order was PLACED with:
+ * the phone on the delivery address is printed on the parcel, and may be
+ * somebody else's.
+ *
+ * Every way of not matching is the lookup's 404, under the phone lookup's own
+ * budget: an account with no confirmed phone, no such order, another phone, an
+ * order somebody owns. An order that is already this account's answers as it
+ * did the first time.
+ */
+export async function attachGuestOrder(
+  userId: string,
+  orderNumber: string,
+  reader: CustomerOrderReader = { locale: "en" },
+): Promise<CustomerOrderView> {
+  const missing = () => new NotFoundError({ messageKey: "order.not_found" });
+  const account = await findUserById(userId);
+  const phone = account?.phoneVerifiedAt ? account.phone : null;
+  if (!phone) throw missing();
+  let order: OrderWithDetail | null = null;
+  const matched = await withinGuestLookupBudget({ kind: "phone", normalised: phone }, async () => {
+    // The lookup's own match, then the narrower proof: placed with it, not sent to it.
+    const found = await matchGuestOrder(orderNumber, { phone });
+    if (!found || found.phone !== phone) return false;
+    if (found.userId !== userId && !(await claimGuestOrder(found.id, userId))) return false;
+    order = found;
+    return true;
+  });
+  if (!matched || !order) throw missing();
+  return getMyOrder(userId, (order as OrderWithDetail).id, reader);
 }

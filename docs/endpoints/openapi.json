@@ -181,6 +181,12 @@
               "null"
             ]
           },
+          "couponCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -199,6 +205,45 @@
               "string",
               "null"
             ]
+          },
+          "deliveryDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deliveryFormAnswers": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "value": {
+                  "description": "Open by design — the answers to a form operators define at runtime, keyed by that form's fields"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           },
           "deliveryRequest": {
             "type": [
@@ -228,6 +273,12 @@
               "null"
             ]
           },
+          "deliverySlotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "deliveryType": {
             "type": "string"
           },
@@ -242,7 +293,10 @@
             ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "estimatedDeliveryAt": {
             "type": [
@@ -375,6 +429,23 @@
               "null"
             ]
           },
+          "moneyByHand": {
+            "properties": {
+              "dueCents": {
+                "maximum": 2147483647,
+                "type": "integer"
+              },
+              "heldCents": {
+                "maximum": 2147483647,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "heldCents",
+              "dueCents"
+            ],
+            "type": "object"
+          },
           "netCents": {
             "maximum": 2147483647,
             "type": "integer"
@@ -397,6 +468,12 @@
           },
           "paymentStatus": {
             "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "priceLocked": {
             "type": "boolean"
@@ -567,6 +644,18 @@
             "type": "integer"
           },
           "shippingCourier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodKey": {
             "type": [
               "string",
               "null"
@@ -1603,7 +1692,10 @@
             ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "estimatedDeliveryAt": {
             "type": [
@@ -1734,6 +1826,12 @@
           },
           "paymentStatus": {
             "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "priceLocked": {
             "type": "boolean"
@@ -2595,6 +2693,12 @@
               "null"
             ]
           },
+          "couponCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -2607,6 +2711,45 @@
           },
           "currency": {
             "type": "string"
+          },
+          "deliveryDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deliveryFormAnswers": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "value": {
+                  "description": "Open by design — the answers to a form operators define at runtime, keyed by that form's fields"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           },
           "deliveryRequest": {
             "type": [
@@ -2636,6 +2779,12 @@
               "null"
             ]
           },
+          "deliverySlotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "deliveryType": {
             "type": "string"
           },
@@ -2650,7 +2799,10 @@
             ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "estimatedDeliveryAt": {
             "type": [
@@ -2794,6 +2946,12 @@
           "paymentStatus": {
             "type": "string"
           },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "priceLocked": {
             "type": "boolean"
           },
@@ -2817,6 +2975,18 @@
             "type": "integer"
           },
           "shippingCourier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingMethodKey": {
             "type": [
               "string",
               "null"
@@ -3016,6 +3186,13 @@
             "maximum": 2147483647,
             "type": "integer"
           },
+          "netCents": {
+            "maximum": 2147483647,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "origin": {
             "type": "string"
           },
@@ -3056,6 +3233,13 @@
           "slug": {
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "taxCents": {
+            "maximum": 2147483647,
+            "type": [
+              "integer",
               "null"
             ]
           },
@@ -4795,6 +4979,41 @@
           },
           "drifted": {
             "type": "boolean"
+          },
+          "freeze": {
+            "additionalProperties": false,
+            "description": "Why it is frozen; null when it is not, and on a wallet frozen before this was kept. `by` is the operator, null for the system, which freezes on the refund of the top-up in `depositId` when its credit was already spent.",
+            "properties": {
+              "at": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "by": {
+                "$ref": "#/components/schemas/Actor"
+              },
+              "depositId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "at",
+              "reason",
+              "by",
+              "depositId"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
           },
           "heldMinor": {
             "maximum": 2147483647,
@@ -56397,6 +56616,12 @@
                                 "null"
                               ]
                             },
+                            "phone": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
                             "postalCode": {
                               "type": [
                                 "string",
@@ -56413,6 +56638,7 @@
                           "required": [
                             "name",
                             "email",
+                            "phone",
                             "vatNumber",
                             "address",
                             "postalCode",
@@ -83762,6 +83988,12 @@
                           "maximum": 2147483647,
                           "type": [
                             "integer",
+                            "null"
+                          ]
+                        },
+                        "acquisitionCurrencyCode": {
+                          "type": [
+                            "string",
                             "null"
                           ]
                         },
@@ -112182,7 +112414,7 @@
             }
           },
           {
-            "description": "Only rows where one of `orderNumber`, `email`, `trackingCode`, `invoiceNumber` contains this text, in any case. Blank is no filter. Narrows what the caller may already see.",
+            "description": "Only rows where one of `orderNumber`, `email`, `phone`, `trackingCode`, `invoiceNumber` contains this text, in any case. Blank is no filter. Narrows what the caller may already see.",
             "in": "query",
             "name": "q",
             "required": false,
@@ -112426,6 +112658,230 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/admin/orders/deliveries": {
+      "get": {
+        "description": "The delivery seats orders hold from one day to another, by day and hour, with the order that holds each. By the seat and not by the method's calendar: a day since closed still shows whoever is waiting. A cancelled order's seat is not listed.",
+        "operationId": "listOrderDeliveries",
+        "parameters": [
+          {
+            "description": "The first day, `yyyy-mm-dd`.",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day, included. At most 92 days in all.",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "methodId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows per page (1–100). Asking for more is refused, not clamped.",
+            "in": "query",
+            "name": "pageSize",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "deliveries": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "date": {
+                            "type": "string"
+                          },
+                          "endTime": {
+                            "type": "string"
+                          },
+                          "methodId": {
+                            "type": "string"
+                          },
+                          "methodTitle": {
+                            "type": "string"
+                          },
+                          "order": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "orderNumber": {
+                                "type": "string"
+                              },
+                              "paymentStatus": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "orderNumber",
+                              "status",
+                              "paymentStatus"
+                            ],
+                            "type": "object"
+                          },
+                          "slotId": {
+                            "type": "string"
+                          },
+                          "slotLabel": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "startTime": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "date",
+                          "startTime",
+                          "endTime",
+                          "slotId",
+                          "slotLabel",
+                          "methodId",
+                          "methodTitle",
+                          "order"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "description": "The page actually returned.",
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "description": "The page size actually applied.",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "description": "Total rows matching the query, across all pages — not the length of this page.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "deliveries",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The deliveries booked in a range of days",
+        "tags": [
+          "admin-orders"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "orders.list",
+        "x-rate-limit-tier": "authenticated-read"
+      }
+    },
     "/admin/orders/drafts": {
       "post": {
         "description": "Prices the lines through the SAME pipeline the storefront uses and holds every stock-bearing piece, all or nothing: a piece taken a moment ago rolls the whole draft back rather than leaving half a basket held. The draft is invisible to the customer and expires on its own if nobody finalises it (M39 T39.1b).",
@@ -112492,6 +112948,13 @@
                   },
                   "locale": {
                     "maxLength": 10,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "phone": {
+                    "maxLength": 32,
                     "type": [
                       "string",
                       "null"
@@ -118155,7 +118618,7 @@
     },
     "/admin/orders/{id}/lines": {
       "post": {
-        "description": "Refused once the goods have left us, and refused once an invoice has been issued — the credit-note path is M40's, and until it exists a blocked operator is better than an invoice that no longer matches its order. When the state says the stock is committed, the piece is taken with the line: sold through the same movement path a settled order uses where the order is paid, held for the order where it is not. A piece somebody else holds or bought is 409 `order_desk.piece_taken` and no line is written. The response carries what the change leaves OWED or REFUNDABLE; neither is collected or paid out here.",
+        "description": "Refused once the goods have left us, and refused once an invoice has been issued — the credit-note path is M40's, and until it exists a blocked operator is better than an invoice that no longer matches its order. When the state says the stock is committed, the piece is taken with the line: sold through the same movement path a settled order uses where the order is paid, held for the order where it is not. A piece somebody else holds or bought is 409 `order_desk.piece_taken` and no line is written. A price other than the catalogue's for this customer takes the desk's pricing right (`order_desk.discounts.create`), else 403 `order_desk.pricing_not_permitted`. The response carries what the change leaves OWED or REFUNDABLE; neither is collected or paid out here.",
         "operationId": "addOrderLine",
         "parameters": [
           {
@@ -118646,7 +119109,7 @@
         "x-rate-limit-tier": "authenticated-read"
       },
       "post": {
-        "description": "The token comes back ONCE and is unrecoverable afterwards: the database holds only its hash, which is the difference between a leaked backup and a leaked backup that also empties the order book. Bound to the order's payable amount at mint — an operator who edits the order afterwards would otherwise collect the wrong sum and never know. A draft is refused with 409 `order_payment.order_draft`: it has no move to paid, so its money would have nowhere to go.",
+        "description": "The token comes back ONCE and is unrecoverable afterwards: the database holds only its hash, which is the difference between a leaked backup and a leaked backup that also empties the order book. Bound to the order's payable amount at mint — an operator who edits the order afterwards would otherwise collect the wrong sum and never know. A draft is refused with 409 `order_payment.order_draft`: it has no move to paid, so its money would have nowhere to go. So is a paid order, or one with nothing left to pay (`checkout.order_not_payable`), and one that has ended (`order_payment.order_ended`). `url` is the whole address, where the shop has set `payment_link_path`.",
         "operationId": "mintOrderPaymentLink",
         "parameters": [
           {
@@ -118707,11 +119170,19 @@
                         },
                         "token": {
                           "type": "string"
+                        },
+                        "url": {
+                          "description": "The address to send, on the shop's own site (`payment_link_path` under `storefront_url`). Null while the shop has not set the path.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
                         "id",
                         "token",
+                        "url",
                         "expiresAt",
                         "amountCents"
                       ],
@@ -125054,7 +125525,7 @@
     },
     "/admin/payments/transactions/{id}/confirm": {
       "post": {
-        "description": "Confirms a submitted offline receipt; what it paid for is told in the same transaction (an order moves to paid through the same workflow the Stripe webhook uses, a top-up is credited). Idempotent — confirming twice settles once. A terminal (failed/cancelled) attempt → 409, and so is an outgoing one (`payment.outgoing_not_confirmable`) and an open online one its gateway has not confirmed (`payment.gateway_not_confirmed`); unknown → 404. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
+        "description": "Confirms a submitted offline receipt; what it paid for is told in the same transaction (an order moves to paid through the same workflow the Stripe webhook uses, a top-up is credited). Idempotent — confirming twice settles once. A terminal (failed/cancelled) attempt → 409, and so is an outgoing one (`payment.outgoing_not_confirmable`) and an open online one its gateway has not confirmed (`payment.gateway_not_confirmed`); unknown → 404. For an attempt the re-check closed with no answer (`opsFlag: payments.recheck_unresolved`) it asks the gateway once more: paid settles it, not paid is that 409 and takes the mark off, still no answer is 502 and changes nothing. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
         "operationId": "confirmPaymentTransaction",
         "parameters": [
           {
@@ -125156,6 +125627,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "security": [
@@ -125259,7 +125740,7 @@
     },
     "/admin/payments/transactions/{id}/reject": {
       "post": {
-        "description": "Rejects a submitted offline receipt; what it was for is told (an order still awaiting money goes back to payable). Idempotent. A terminal attempt → 409; unknown → 404. For a payment that is not an order's the `reason` is required, 1 to 300 characters, and the payer is told it: without one → 422. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
+        "description": "Rejects a submitted offline receipt; what it was for is told (an order still awaiting money goes back to payable). On an attempt marked `payments.recheck_unresolved` it only takes the mark off. Idempotent. A terminal attempt → 409; unknown → 404. For a payment that is not an order's the `reason` is required, 1 to 300 characters, and the payer is told it: without one → 422. An order's payment needs `orders.create`, any other `payments:review`: the other's is 403.",
         "operationId": "rejectPaymentTransaction",
         "parameters": [
           {
@@ -134944,11 +135425,18 @@
                                   "customer",
                                   "guest",
                                   "draft",
+                                  "order",
                                   "orphaned"
                                 ],
                                 "type": "string"
                               },
                               "orderId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "phone": {
                                 "type": [
                                   "string",
                                   "null"
@@ -134982,7 +135470,10 @@
                             ]
                           },
                           "remainingSeconds": {
-                            "type": "integer"
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
                           },
                           "status": {
                             "type": "string"
@@ -161157,7 +161648,7 @@
     },
     "/admin/tax/resolve": {
       "get": {
-        "description": "Runs the checkout tax engine itself (`resolveTaxContext`) and reports its answer: the rate, the treatment that may zero it, and the place of supply it was resolved at. Name a `userId` to see the treatment that customer actually gets — an intra-EU B2B sale to a confirmed VAT id, an export, or an in-date exemption certificate all charge nothing while `rate` still shows the destination's rate. `supplyKind=DIGITAL` is taxed where the customer is, which is why `place` can differ from the address asked about.",
+        "description": "Runs the checkout tax engine itself (`resolveTaxContext`) and reports its answer: the rate, the treatment that may zero it, and the place of supply it was resolved at. Name a `userId` to see the treatment that customer actually gets — an intra-EU B2B sale to a confirmed VAT id, an export, or an in-date exemption certificate all charge nothing while `rate` still shows the destination's rate. An operator of one organisation names its own people; anybody else is 404 `user.not_found`. `supplyKind=DIGITAL` is taxed where the customer is, which is why `place` can differ from the address asked about.",
         "operationId": "resolveTax",
         "parameters": [
           {
@@ -172968,12 +173459,25 @@
                               "null"
                             ]
                           },
+                          "refundReportedAt": {
+                            "description": "When the refund of the whole payment was acted on. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
+                            "format": "date-time",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "rejectReason": {
                             "description": "What the payer was told when an operator refused the payment.",
                             "type": [
                               "string",
                               "null"
                             ]
+                          },
+                          "reversedMinor": {
+                            "description": "How much of `amountMinor` has been taken back because its payment was refunded. Above 0 on a `PAID` deposit: refunded in part.",
+                            "maximum": 2147483647,
+                            "type": "integer"
                           },
                           "status": {
                             "description": "`PENDING`: opened, and not paid yet. `PAID`: credited, once. `FAILED`: the payment failed, an operator refused its receipt, or the store had refunded the purchase. `CANCELLED`: the payer gave it up, or no payment could be started for it. `SUPERSEDED`: its receipt was credited on another deposit of the same person. `REVERSED`: credited, and taken back because the purchase was refunded.",
@@ -173016,7 +173520,9 @@
                           "entryId",
                           "createdAt",
                           "paidAt",
-                          "userId"
+                          "userId",
+                          "reversedMinor",
+                          "refundReportedAt"
                         ],
                         "type": "object"
                       },
@@ -173399,12 +173905,25 @@
                             "null"
                           ]
                         },
+                        "refundReportedAt": {
+                          "description": "When the refund of the whole payment was acted on. Set on a deposit still `PAID`: the credit was already spent, so nothing was taken back and the wallet was frozen; what is owed is `amountMinor` less `reversedMinor`.",
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "rejectReason": {
                           "description": "What the payer was told when an operator refused the payment.",
                           "type": [
                             "string",
                             "null"
                           ]
+                        },
+                        "reversedMinor": {
+                          "description": "How much of `amountMinor` has been taken back because its payment was refunded. Above 0 on a `PAID` deposit: refunded in part.",
+                          "maximum": 2147483647,
+                          "type": "integer"
                         },
                         "status": {
                           "description": "`PENDING`: opened, and not paid yet. `PAID`: credited, once. `FAILED`: the payment failed, an operator refused its receipt, or the store had refunded the purchase. `CANCELLED`: the payer gave it up, or no payment could be started for it. `SUPERSEDED`: its receipt was credited on another deposit of the same person. `REVERSED`: credited, and taken back because the purchase was refunded.",
@@ -173447,7 +173966,9 @@
                         "entryId",
                         "createdAt",
                         "paidAt",
-                        "userId"
+                        "userId",
+                        "reversedMinor",
+                        "refundReportedAt"
                       ],
                       "type": "object"
                     }
@@ -175921,6 +176442,7 @@
     },
     "/admin/wallets/{id}/status": {
       "post": {
+        "description": "A freeze keeps its `reason`, who made it and since when, in the wallet's `freeze`, for staff only. Freezing a frozen wallet adds to what is known and hides nothing: a refunded top-up that froze it stays named. Reactivating clears it.",
         "operationId": "setWalletStatus",
         "parameters": [
           {
@@ -175945,6 +176467,10 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "reason": {
+                    "maxLength": 500,
+                    "type": "string"
+                  },
                   "status": {
                     "enum": [
                       "ACTIVE",
@@ -184169,7 +184695,7 @@
                     "type": "string"
                   },
                   "email": {
-                    "description": "The order's email. A guest's, required. A signed-in buyer whose account has no email (made by phone alone) sends one, kept on this order only and never written to the account; without one, 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
+                    "description": "The order's email. A guest's, required unless `checkout_guest_contact` says otherwise. A signed-in buyer whose account has no email may send one, kept on this order only and never written to the account; without one the order uses the account's confirmed phone, and an account with neither is 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
                     "format": "email",
                     "type": "string"
                   },
@@ -184177,6 +184703,12 @@
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "phone": {
+                    "description": "A guest's phone, where the setting `checkout_guest_contact` is `phone` (required) or `either` (this or `email`); kept in E.164, a national form completed with the shop's calling code. Ignored for `email`, the default, and for a signed-in buyer.",
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
                   },
                   "shippingMethodId": {
                     "minLength": 1,
@@ -184646,7 +185178,7 @@
                     "type": "string"
                   },
                   "email": {
-                    "description": "The order's email. A guest's, required. A signed-in buyer whose account has no email (made by phone alone) sends one, kept on this order only and never written to the account; without one, 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
+                    "description": "The order's email. A guest's, required unless `checkout_guest_contact` says otherwise. A signed-in buyer whose account has no email may send one, kept on this order only and never written to the account; without one the order uses the account's confirmed phone, and an account with neither is 422 `checkout.account_email_required`. Ignored for an account that has an email: the order uses the account's.",
                     "format": "email",
                     "type": "string"
                   },
@@ -184654,6 +185186,12 @@
                     "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
+                  },
+                  "phone": {
+                    "description": "A guest's phone, where the setting `checkout_guest_contact` is `phone` (required) or `either` (this or `email`); kept in E.164, a national form completed with the shop's calling code. Ignored for `email`, the default, and for a signed-in buyer.",
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
                   },
                   "shippingMethodId": {
                     "maxLength": 64,
@@ -205418,6 +205956,108 @@
         "x-rate-limit-tier": "authenticated-read"
       }
     },
+    "/me/orders/attach": {
+      "post": {
+        "description": "An order placed as a guest with an email joins the account by itself once the address is confirmed; one placed with a phone (`checkout_guest_contact`) is added here, by its number, when the account's confirmed phone is the one it was placed with. The phone on the delivery address does not count. Ten tries per address per ten minutes, and the phone's ten failed tries per hour shared with `POST /orders/lookup/phone`. Every miss is the same 404: no such order, another phone, an order somebody has, an account with no confirmed phone, a spent budget. An order already mine answers as the first time.",
+        "operationId": "attachMyOrder",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "orderNumber": {
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "orderNumber"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/CustomerOrder"
+                    }
+                  },
+                  "required": [
+                    "order"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Add an order I placed as a guest with my phone to my account",
+        "tags": [
+          "orders"
+        ],
+        "x-rate-limit-bespoke": {
+          "max": 10,
+          "timeWindow": "10 minutes"
+        },
+        "x-rate-limit-tier": "authenticated-write"
+      }
+    },
     "/me/orders/counts": {
       "get": {
         "description": "One count per group (`PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `REFUNDED`), zero included, and `total`: what the list shows with no `category`. A draft an operator is building is not counted, as the list does not show it.",
@@ -206792,9 +207432,18 @@
                         "customer": {
                           "properties": {
                             "email": {
-                              "type": "string"
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             },
                             "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "phone": {
                               "type": [
                                 "string",
                                 "null"
@@ -227823,6 +228472,7 @@
     "chat_bots.webhook.not_configured",
     "chat_bots.webhook.refused",
     "checkout.account_email_required",
+    "checkout.contact_required",
     "checkout.delivery_date_unavailable",
     "checkout.delivery_fields_invalid",
     "checkout.delivery_form_missing",
@@ -227833,9 +228483,11 @@
     "checkout.delivery_window_missing",
     "checkout.digital_requires_account",
     "checkout.email_required",
+    "checkout.email_required_for_download",
     "checkout.in_progress",
     "checkout.order_not_payable",
     "checkout.payment_in_flight",
+    "checkout.phone_required",
     "checkout.piece_unavailable",
     "checkout.price_changed",
     "checkout.shipping_address_required",
@@ -228104,6 +228756,7 @@
     "coupon.wrong_customer_group",
     "coupon.wrong_destination",
     "currency.already_exists",
+    "currency.default_changed",
     "currency.default_required",
     "currency.in_use",
     "currency.minor_unit_locked",
@@ -228632,6 +229285,7 @@
     "order.cancel_not_available",
     "order.cancel_reason_required",
     "order.cancel_receipt_waiting",
+    "order.deliveries_range_invalid",
     "order.invalid_eta",
     "order.invalid_status_transition",
     "order.invoice_after_paid",
@@ -228639,6 +229293,7 @@
     "order.line_kind_unknown",
     "order.not_found",
     "order.only_paid_refundable",
+    "order.refund_one_at_a_time",
     "order.refund_return_by_hand_first",
     "order.state_moved",
     "order.state_retired",
@@ -228713,6 +229368,7 @@
     "order_payment.order_draft",
     "order_payment.order_ended",
     "order_payment.return_exceeds_held",
+    "order_workflow.draft_move_required",
     "order_workflow.duplicate_edge",
     "order_workflow.effect_wrong_kind",
     "order_workflow.invalid_category",
@@ -228938,6 +229594,7 @@
     "settings.locales_not_a_list",
     "settings.locales_unknown",
     "settings.only_the_instance_may_define_settings",
+    "settings.payment_link_path_invalid",
     "settings.setting_not_found",
     "settings.term_path_needs_slug",
     "settings.term_path_not_a_pattern",

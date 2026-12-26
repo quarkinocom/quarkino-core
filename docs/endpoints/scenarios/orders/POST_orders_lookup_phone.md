@@ -24,7 +24,7 @@ perf:
 ## What this endpoint is for
 
 A shop where people sign in by phone has buyers who never read an email. They prove the order with
-the phone on its delivery address instead, beside the same order number: the number stays the factor
+the phone the order was placed with (#68), or the one on its delivery address, beside the same order number: the number stays the factor
 nobody can derive, and the phone takes the email's place. It is a route of its own, not a second
 shape of the email lookup's answer, so each route answers one plain object a client can be generated
 from.
@@ -71,6 +71,7 @@ email, which has a budget of its own (B1); the route's description says so.
 | --- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | P1  | 🔴 a wrong phone, an unknown number with the right phone, a phone with no orders, and a wrong email at the email door | 404 all four, status, body, `content-length` and `cache-control` equal; the right pair is 200                                                   | notfound   |
 | P2  | the stored phone in national form, typed with spaces, `00`, Persian digits, a dash                                    | 200 each, with the instance's calling code                                                                                                      | happy      |
+| P9  | 🔴 an order placed with this phone and no delivery address (`attach.test.ts`)                                         | 200, and the phone nowhere in the body                                                                                                          | happy      |
 | P3  | a pickup order (no delivery address), a draft                                                                         | the same 404 as an unknown number                                                                                                               | notfound   |
 | P4  | an `email` beside the phone, no phone, a phone of 33 characters, a word for a phone                                   | 400, 400 naming `phone`, 400 naming `phone`; the word is the ordinary 404                                                                       | validation |
 | P5  | 🔴 five at the email door, then six here, from one address                                                            | the eleventh is 429: one budget per address for both routes                                                                                     | ratelimit  |

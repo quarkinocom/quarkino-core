@@ -178,6 +178,7 @@ export async function lookupSerialForAdmin(
       condition: true,
       acquiredAt: true,
       acquisitionCostMinor: true,
+      acquisitionCurrencyCode: true,
       note: true,
       productUnitId: true,
       productUnit: { select: { code: true, translationGroupId: true } },
@@ -200,6 +201,11 @@ export async function lookupSerialForAdmin(
   if (!item) throw new NotFoundError({ messageKey: "inventory.item_not_found" });
   // F-073: what a piece cost is `inventory_cost.view`'s, a right of its own, and
   // is left out for an operator who holds only `inventory.view`.
-  const { organizationId: _organizationId, acquisitionCostMinor, ...rest } = item;
-  return options.mayReadCost ? { ...rest, acquisitionCostMinor } : rest;
+  const {
+    organizationId: _organizationId,
+    acquisitionCostMinor,
+    acquisitionCurrencyCode,
+    ...rest
+  } = item;
+  return options.mayReadCost ? { ...rest, acquisitionCostMinor, acquisitionCurrencyCode } : rest;
 }

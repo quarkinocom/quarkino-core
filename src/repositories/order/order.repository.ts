@@ -173,7 +173,9 @@ export interface CreateOrderInput {
    */
   organizationId: string;
   userId?: string | null;
-  email: string;
+  /** The order's contact: at least one of the two (#68). */
+  email: string | null;
+  phone?: string | null;
   /** The workflow's entry state; the caller resolves it (M29 T29.13). */
   stateKey?: string;
   workflowVersion?: number;
@@ -254,6 +256,7 @@ export async function createOrder(
             userId: input.userId ?? null,
             customerActedAt: input.placedByOwner && input.userId ? new Date() : null,
             email: input.email,
+            phone: input.phone ?? null,
             // 🔴 This whitelist is not a spread: a field added to
             // `CreateOrderInput` and not added HERE is dropped in silence and
             // typechecks perfectly. #862 was written once without this line, and
@@ -392,6 +395,89 @@ export async function findBookedSlotsForOrders(
       { date: row.slotDate, startTime: row.slot.startTime, endTime: row.slot.endTime },
     ]),
   );
+}
+
+/**
+ * Every code each of `orders` carries, in the order they were put on: a draft's
+ * own list, or a placed order's claims that still stand (#348).
+ */
+export async function findCouponCodesForOrders(
+  orders: readonly Pick<OrderWithDetail, "id" | "couponCode" | "coupons">[],
+): Promise<Map<string, string[]>> {
+  if (orders.length === 0) return new Map();
+  const [claims, onDrafts] = await Promise.all([
+    prisma.couponRedemption.findMany({
+      where: { orderId: { in: orders.map((order) => order.id) }, status: { not: "RELEASED" } },
+      orderBy: [{ heldAt: "asc" }, { id: "asc" }],
+      select: { orderId: true, coupon: { select: { code: true } } },
+    }),
+    prisma.coupon.findMany({
+      where: { id: { in: orders.flatMap((order) => order.coupons.map((c) => c.couponId)) } },
+      select: { id: true, code: true },
+    }),
+  ]);
+  const codeOf = new Map(onDrafts.map((coupon) => [coupon.id, coupon.code]));
+  return new Map(
+    orders.map((order) => {
+      const claimed = claims.filter((c) => c.orderId === order.id).map((c) => c.coupon.code);
+      const carried = order.coupons.flatMap((c) => codeOf.get(c.couponId) ?? []);
+      // An order older than claims has its first code and nothing else.
+      const first = order.couponCode ? [order.couponCode] : [];
+      return [order.id, [claimed, carried, first].find((codes) => codes.length > 0) ?? []];
+    }),
+  );
+}
+
+/** What narrows the booked seats of a range of days (#348). */
+export interface DeliveryRange {
+  from: string;
+  to: string;
+  methodId?: string | undefined;
+}
+
+/**
+ * The seats booked from one day to another, by day and hour, with the order that
+ * holds each (#348). A released seat is not a delivery. Dates are ISO, so they
+ * compare as text.
+ */
+export async function listDeliveriesInOrganization(
+  range: DeliveryRange,
+  page: { skip: number; take: number },
+  access: OrgReach,
+) {
+  const where: Prisma.SlotBookingWhereInput = {
+    status: "BOOKED",
+    slotDate: { gte: range.from, lte: range.to },
+    ...(range.methodId ? { slot: { methodId: range.methodId } } : {}),
+    order: { is: whereForOrg(access.orgScope, access.organizationId) },
+  };
+  const [rows, total] = await Promise.all([
+    prisma.slotBooking.findMany({
+      where,
+      orderBy: [
+        { slotDate: "asc" },
+        { slot: { startTime: "asc" } },
+        { createdAt: "asc" },
+        { id: "asc" },
+      ],
+      ...page,
+      select: {
+        slotDate: true,
+        slot: {
+          select: {
+            id: true,
+            label: true,
+            startTime: true,
+            endTime: true,
+            method: { select: { id: true, title: true } },
+          },
+        },
+        order: { select: { id: true, orderNumber: true, stateKey: true, paymentStatus: true } },
+      },
+    }),
+    prisma.slotBooking.count({ where }),
+  ]);
+  return { rows, total };
 }
 
 /**
@@ -838,6 +924,18 @@ export function claimGuestOrdersByAddress(email: string, userId: string) {
     where: { email, userId: null },
     data: { userId },
   });
+}
+
+/**
+ * One guest order becomes an account's (#68), where nobody owns it yet. False
+ * when somebody did in between.
+ */
+export async function claimGuestOrder(id: string, userId: string): Promise<boolean> {
+  const { count } = await prisma.order.updateMany({
+    where: { id, userId: null },
+    data: { userId },
+  });
+  return count > 0;
 }
 
 /** How many orders each of these customers has in the organisation; one with none is left out. */

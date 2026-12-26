@@ -23,8 +23,12 @@ import {
 import { unitForAdd } from "../../repositories/catalog/product-unit.repository.js";
 import { lineKindFor, namedLineKind, type ProductKind } from "../catalog/product-kind.js";
 import { getReservationConfig } from "../commerce/commerce-settings.js";
+import type { CapabilitySet } from "../authz/capabilities.js";
+import { buildPriceContext, resolvePricesFor } from "../catalog/price.service.js";
+import { assertMayPrice } from "./order-pricing-right.js";
 import { PRODUCT_TYPE_KEY } from "../catalog/product-type-key.js";
 import { notify } from "../notifications/notify.js";
+import { orderRecipients } from "./order-contact.js";
 import { logger } from "../../lib/logger.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { findProductEntriesByIdsInOrganization } from "../../repositories/cart/cart.repository.js";
@@ -299,10 +303,7 @@ async function notifyEdited(
         }),
       },
       {
-        user: order.email,
-        // The account is reached by its text and inbox; the email stays the order's.
-        ...(order.userId ? { accounts: order.userId } : {}),
-        accountKinds: ["sms", "inbox", "push"],
+        ...orderRecipients(order),
         // Pinned, so the sentence and the mail around it are in one language.
         locale,
         dedupeKey: `order-edited:${order.id}:${changeId}`,
@@ -342,7 +343,37 @@ export interface EditOrderLineInput {
 }
 
 /**
+ * What the catalogue asks for the piece today, as a draft's line is priced: for
+ * this customer, in this variant. Null where it asks nothing, or asks in another
+ * currency than the order's, which no typed number can be compared with.
+ */
+async function cataloguePriceFor(
+  order: { userId: string | null; currency: string },
+  product: { id: string; data: unknown },
+  productUnitId: string | null,
+): Promise<number | null> {
+  const context = await buildPriceContext({ typeKey: PRODUCT_TYPE_KEY, userId: order.userId });
+  if (context.currency.code !== order.currency) return null;
+  const prices = await resolvePricesFor(
+    [
+      {
+        id: product.id,
+        data: (product.data ?? {}) as Record<string, unknown>,
+        ...(productUnitId ? { productUnitId } : {}),
+        key: product.id,
+      },
+    ],
+    context,
+  );
+  return prices.get(product.id)?.amountMinor ?? null;
+}
+
+/**
  * Puts another line on an order that already exists.
+ *
+ * The catalogue's price is anybody's who may edit the order; any other takes
+ * the desk's pricing right (#348). It was the body's number as given, so whoever
+ * could edit an order could sell a piece on it for nothing.
  *
  * When the state says the stock is committed, the piece is taken in the same
  * transaction as the line (#337): SOLD, through the movement path a settled
@@ -355,7 +386,12 @@ export async function addLineToOrder(
   orderId: string,
   input: EditOrderLineInput,
   access: OrgReach,
-): Promise<{ order: OrderWithDetail; settlement: OrderSettlement }> {
+  actor: { capabilities: CapabilitySet },
+): Promise<{
+  order: OrderWithDetail;
+  settlement: OrderSettlement;
+  cataloguePriceCents: number | null;
+}> {
   const loaded = await loadEditableOrder(orderId, access);
   const { order } = loaded;
   assertPolicyAllows(loaded.policy, "mayEditLines");
@@ -400,6 +436,9 @@ export async function addLineToOrder(
     );
   }
   const productUnitId = chosen.unit?.id ?? null;
+  const variantId = chosen.unit && !chosen.unit.isImplicit ? chosen.unit.id : null;
+  const cataloguePriceCents = await cataloguePriceFor(order, product, variantId);
+  if (input.unitPriceCents !== cataloguePriceCents) assertMayPrice(actor.capabilities);
   const quantity = Math.max(1, input.quantity ?? 1);
   // Read before the transaction opens, not inside it (#126).
   const { ttlHours } = await getReservationConfig(PRODUCT_TYPE_KEY);
@@ -454,7 +493,7 @@ export async function addLineToOrder(
     { key: "order_desk.edited_line_added", title: input.title },
     `added:${lineId}`,
   );
-  return { order: updated, settlement: settlementOf(updated) };
+  return { order: updated, settlement: settlementOf(updated), cataloguePriceCents };
 }
 
 /** Takes a line off an order, returning its piece to stock if it was committed. */
@@ -463,15 +502,15 @@ export async function removeLineFromOrder(
   lineId: string,
   access: OrgReach,
 ): Promise<{ order: OrderWithDetail; settlement: OrderSettlement }> {
-  const { order, policy } = await loadEditableOrder(orderId, access);
-  assertPolicyAllows(policy, "mayEditLines");
+  const { order, policy: before } = await loadEditableOrder(orderId, access);
+  assertPolicyAllows(before, "mayEditLines");
   assertInvoiceAllowsAmountChange(order);
 
   const line = order.lines.find((candidate) => candidate.id === lineId);
   if (!line) throw new NotFoundError({ messageKey: "order_desk.line_not_found" });
 
   await prisma.$transaction(async (tx) => {
-    const { locked } = await lockForLineEdit(tx, orderId);
+    const { locked, policy } = await lockForLineEdit(tx, orderId);
     // Asked under the lock: two operators taking one of two lines each saw two
     // and left the order with none.
     if (!locked.lines.some((candidate) => candidate.id === lineId)) {
@@ -482,23 +521,25 @@ export async function removeLineFromOrder(
     }
     await tx.orderLine.delete({ where: { id: lineId } });
     await rewriteOrderMoney(tx, locked);
-  });
-
-  if (policy.stockFollows && line.productEntryId) {
-    const piece = {
-      productEntryId: line.productEntryId,
-      productUnitId: line.productUnitId,
-      quantity: line.quantity,
-    };
     // 🔴 A committed piece is SOLD, and a release moves only a held one: the
     // line went and its piece stayed sold for ever. A line of a kind that holds
     // stock gives back what THIS order sold or holds of it (F-090), with its
     // movement; a service line never took one, and must not return one another
-    // order sold.
-    if (lineKindFor(line.kind)?.holdsStock === true) {
-      await returnOrderPiece(orderId, piece).catch(() => undefined);
+    // order sold. In the line's own transaction, and not caught: a piece that
+    // could not be returned used to be lost in silence, off the order and off
+    // the shelf. Now the edit is refused whole and can be tried again.
+    if (policy.stockFollows && line.productEntryId && lineKindFor(line.kind)?.holdsStock === true) {
+      await returnOrderPiece(
+        orderId,
+        {
+          productEntryId: line.productEntryId,
+          productUnitId: line.productUnitId,
+          quantity: line.quantity,
+        },
+        tx,
+      );
     }
-  }
+  });
 
   const updated = await findOrderById(orderId);
   if (!updated) throw new NotFoundError({ messageKey: "order.not_found" });

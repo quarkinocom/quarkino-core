@@ -74,7 +74,7 @@ An invoice is an accounting record the instance is legally required to keep, and
 does not reach a record another law compels. What makes that lawful rather than merely convenient is
 that the person's **account** stops being theirs: the account row is scrubbed to a tombstone and
 `src/services/actor/actor.ts` renders it as one, so the order points at a tombstone and not at a living account.
-The order row itself is kept whole, as the invoice it is: the buyer's email, the delivery address and
+The order row itself is kept whole, as the invoice it is: the buyer's email or, where they gave none, their phone (#68), the delivery address and
 the recipient's name stay on it, because an invoice that did not say whom it was issued to, and where
 it went, would not be one. Retained does not mean anonymous: what is scrubbed is the account, and
 what stays on the order is what the record needs to be a record.

@@ -12,6 +12,7 @@ import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.
 import { SYSTEM_ACTOR_ID } from "../history/constants.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
 import { notify } from "../notifications/notify.js";
+import { recordRecipients } from "../notifications/record-contact.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { storedText } from "../../i18n/stored-text.js";
 import {
@@ -456,9 +457,9 @@ async function notifySubject(
   if (targetType !== "order") return;
   const order = await prisma.order.findUnique({
     where: { id: targetId },
-    select: { email: true, orderNumber: true, userId: true },
+    select: { email: true, phone: true, orderNumber: true, userId: true },
   });
-  if (!order?.email) return;
+  if (!order) return;
 
   // The customer's own preference; for a guest, who has none, the instance's
   // default language — the order itself records none (F-592). Without it a
@@ -477,7 +478,7 @@ async function notifySubject(
       reference: order.orderNumber,
     },
     {
-      user: order.email,
+      ...recordRecipients(order),
       // `organization` is deliberately absent: it only selects the OPS
       // recipients, and this message goes to the customer.
       // One confirmation, one message, however many times the request is

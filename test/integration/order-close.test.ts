@@ -189,6 +189,7 @@ describe("closing an order (#278)", () => {
           kind: "PHYSICAL",
         },
         rootReach(),
+        { capabilities: new Set(["order_discounts:manage"]) },
       );
     const removeLine = () => removeLineFromOrder(order.id, second!.id, rootReach());
     const changeAddress = () => setOrderAddress(order.id, { line1: "Elsewhere" }, rootReach());
@@ -412,6 +413,7 @@ describe("closing an order (#278)", () => {
           kind: "PHYSICAL",
         },
         rootReach(),
+        { capabilities: new Set(["order_discounts:manage"]) },
       ),
     );
 

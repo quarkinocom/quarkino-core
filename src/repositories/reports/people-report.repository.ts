@@ -42,7 +42,9 @@ export interface CustomerValueQuery {
 }
 
 export interface CustomerValueRow {
-  email: string;
+  email: string | null;
+  /** The customer of orders with no email (#68); null where there is one. */
+  phone: string | null;
   /** The account behind the email, when any of the orders had one. */
   userId: string | null;
   currency: string;
@@ -87,7 +89,8 @@ export async function loadCustomerValue(query: CustomerValueQuery): Promise<Cust
 
   const rows = await prisma.$queryRaw<
     {
-      email: string;
+      email: string | null;
+      phone: string | null;
       userId: string | null;
       currency: string;
       orders: bigint | number;
@@ -99,6 +102,7 @@ export async function loadCustomerValue(query: CustomerValueQuery): Promise<Cust
     }[]
   >(Prisma.sql`
     SELECT o.email AS "email",
+           CASE WHEN o.email IS NULL THEN o.phone END AS "phone",
            MAX(o.user_id) AS "userId",
            o.currency AS "currency",
            COUNT(*) AS "orders",
@@ -110,10 +114,11 @@ export async function loadCustomerValue(query: CustomerValueQuery): Promise<Cust
                       ORDER BY o.paid_at DESC))[1] AS "customerGroup"
       FROM orders o
      WHERE ${Prisma.join(filters, " AND ")}
-     GROUP BY o.email, o.currency
+     GROUP BY o.email, CASE WHEN o.email IS NULL THEN o.phone END, o.currency
      ${havingClause}
      ORDER BY ROW_NUMBER() OVER (
-                PARTITION BY o.currency ORDER BY SUM(o.total_cents) DESC, o.email ASC),
+                PARTITION BY o.currency ORDER BY SUM(o.total_cents) DESC,
+                         COALESCE(o.email, MAX(o.phone)) ASC),
               o.currency
      LIMIT ${query.limit}
   `);
@@ -123,6 +128,7 @@ export async function loadCustomerValue(query: CustomerValueQuery): Promise<Cust
     const totalMinor = toNumber(r.totalMinor);
     return {
       email: r.email,
+      phone: r.phone,
       userId: r.userId,
       currency: r.currency,
       orders,
@@ -171,7 +177,10 @@ export interface CohortRetentionQuery {
 }
 
 export interface CohortOrderRow {
-  /** Attributed by email, on the customer-value report's precedent. */
+  /**
+   * Whose order: its email, or its phone where it has no email (#68), on the
+   * customer-value report's precedent. Only counted, never shown.
+   */
   email: string;
   /** The customer's first paid order, over all time. */
   firstAt: Date;
@@ -202,17 +211,17 @@ export async function loadCohortOrders(query: CohortRetentionQuery): Promise<Coh
 
   return prisma.$queryRaw<CohortOrderRow[]>(Prisma.sql`
     WITH firsts AS (
-      SELECT f.email AS email, MIN(f.paid_at) AS first_at
+      SELECT COALESCE(f.email, f.phone) AS email, MIN(f.paid_at) AS first_at
         FROM orders f
        WHERE ${base("f")}
-       GROUP BY f.email
+       GROUP BY COALESCE(f.email, f.phone)
     )
     SELECT c.email AS "email",
            c.first_at AS "firstAt",
            o.paid_at AS "paidAt"
       FROM firsts c
       JOIN orders o
-        ON o.email = c.email
+        ON COALESCE(o.email, o.phone) = c.email
        AND ${base("o")}
        AND o.paid_at >= c.first_at
        AND o.paid_at <= ${query.until}

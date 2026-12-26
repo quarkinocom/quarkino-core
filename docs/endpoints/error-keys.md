@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-1972 keys, 1689 of them in `error.key`.
+1980 keys, 1697 of them in `error.key`.
 
-## kernel (843)
+## kernel (845)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -165,10 +165,11 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `common.changed_since_read`                          | 409      | `CONFLICT`                                |            |
 | `common.temporarily_unavailable`                     | 503      | `SERVICE_UNAVAILABLE`                     |            |
 | `contact.phone_duplicate`                            | 400      | `BAD_REQUEST`                             |            |
-| `contact.phone_malformed`                            | 400      | `BAD_REQUEST`                             |            |
+| `contact.phone_malformed`                            | 400, 422 | `BAD_REQUEST`, `VALIDATION_FAILED`        | key, field |
 | `contact.phone_not_found`                            | 404      | `NOT_FOUND`                               |            |
 | `contact.phone_not_yours`                            | 400      | `BAD_REQUEST`                             |            |
 | `currency.already_exists`                            | 409      | `CONFLICT`                                |            |
+| `currency.default_changed`                           | 409      | `CONFLICT`                                |            |
 | `currency.default_must_be_active`                    | 422      | `VALIDATION_FAILED`                       | field      |
 | `currency.default_required`                          | 409      | `CONFLICT`                                |            |
 | `currency.in_use`                                    | 409      | `CONFLICT`                                |            |
@@ -653,6 +654,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `settings.locales_not_a_list`                        | 422      | `VALIDATION_FAILED`                       | key, field |
 | `settings.locales_unknown`                           | 422      | `VALIDATION_FAILED`                       | key, field |
 | `settings.only_the_instance_may_define_settings`     | 403      | `FORBIDDEN`                               |            |
+| `settings.payment_link_path_invalid`                 | 422      | `VALIDATION_FAILED`                       | key, field |
 | `settings.setting_not_found`                         | 404      | `NOT_FOUND`                               |            |
 | `settings.term_path_needs_slug`                      | 422      | `VALIDATION_FAILED`                       | key, field |
 | `settings.term_path_not_a_pattern`                   | 422      | `VALIDATION_FAILED`                       | key, field |
@@ -874,7 +876,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `chat_bots.webhook.not_configured`     | 409    | `CONFLICT`    |     |
 | `chat_bots.webhook.refused`            | 502    | `BAD_GATEWAY` |     |
 
-## commerce (509)
+## commerce (515)
 
 | Key                                           | Status        | Code                                                     | In         |
 | --------------------------------------------- | ------------- | -------------------------------------------------------- | ---------- |
@@ -909,6 +911,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `cart.variant_retired`                        | 409           | `CONFLICT`                                               |            |
 | `checkout.account_email_required`             | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `checkout.billing_country_required`           | 422           | `VALIDATION_FAILED`                                      | field      |
+| `checkout.contact_required`                   | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `checkout.delivery_date_unavailable`          | 400           | `BAD_REQUEST`                                            |            |
 | `checkout.delivery_fields_invalid`            | 422           | `VALIDATION_FAILED`                                      |            |
 | `checkout.delivery_form_missing`              | 400           | `BAD_REQUEST`                                            |            |
@@ -919,10 +922,12 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `checkout.delivery_window_missing`            | 400           | `BAD_REQUEST`                                            |            |
 | `checkout.digital_requires_account`           | 400           | `BAD_REQUEST`                                            |            |
 | `checkout.email_required`                     | 400           | `BAD_REQUEST`                                            |            |
+| `checkout.email_required_for_download`        | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `checkout.field_required`                     | 422           | `VALIDATION_FAILED`                                      | field      |
 | `checkout.in_progress`                        | 409           | `CONFLICT`                                               |            |
 | `checkout.order_not_payable`                  | 409           | `CONFLICT`                                               |            |
 | `checkout.payment_in_flight`                  | 409           | `CONFLICT`                                               |            |
+| `checkout.phone_required`                     | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `checkout.piece_unavailable`                  | 409           | `CONFLICT`                                               |            |
 | `checkout.price_changed`                      | 409           | `CONFLICT`                                               |            |
 | `checkout.shipping_address_required`          | 400           | `BAD_REQUEST`                                            |            |
@@ -1176,6 +1181,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `order.cancel_not_available`                  | 409           | `CONFLICT`                                               |            |
 | `order.cancel_reason_required`                | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.cancel_receipt_waiting`                | 422           | `VALIDATION_FAILED`                                      | key, field |
+| `order.deliveries_range_invalid`              | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.invalid_eta`                           | 409           | `CONFLICT`                                               |            |
 | `order.invalid_status_transition`             | 409           | `CONFLICT`                                               |            |
 | `order.invoice_after_paid`                    | 409           | `CONFLICT`                                               |            |
@@ -1183,6 +1189,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `order.line_kind_unknown`                     | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.not_found`                             | 404           | `NOT_FOUND`                                              |            |
 | `order.only_paid_refundable`                  | 422           | `VALIDATION_FAILED`                                      | key, field |
+| `order.refund_one_at_a_time`                  | 400, 409      | `BAD_REQUEST`, `CONFLICT`                                |            |
 | `order.refund_return_by_hand_first`           | 422           | `VALIDATION_FAILED`                                      | key, field |
 | `order.state_moved`                           | 409           | `CONFLICT`                                               |            |
 | `order.state_retired`                         | 409           | `CONFLICT`                                               |            |
@@ -1257,6 +1264,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `order_payment.order_draft`                   | 409           | `CONFLICT`                                               |            |
 | `order_payment.order_ended`                   | 409           | `CONFLICT`                                               |            |
 | `order_payment.return_exceeds_held`           | 422           | `VALIDATION_FAILED`                                      | key, field |
+| `order_workflow.draft_move_required`          | 409           | `CONFLICT`                                               |            |
 | `order_workflow.duplicate_edge`               | 409           | `CONFLICT`                                               |            |
 | `order_workflow.effect_wrong_kind`            | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          | key, field |
 | `order_workflow.invalid_category`             | 409, 422      | `CONFLICT`, `VALIDATION_FAILED`                          | key, field |

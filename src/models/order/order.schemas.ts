@@ -2,8 +2,10 @@
 import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { IF_MATCH_DESCRIPTION } from "../openapi-extensions.js";
 import {
+  OPEN_REASON,
   actorSchema,
   openResponse,
+  openValue,
   paginationMetaProperties,
   paginationQueryProperties,
 } from "../common.schemas.js";
@@ -84,6 +86,9 @@ export const orderLineComponentSchema = {
     reason: { type: ["string", "null"] },
     /** The tax class this line was charged under. */
     taxClassKey: { type: ["string", "null"] },
+    /** The line's share without and of the tax, after the discount; null where never worked out. */
+    netCents: { type: ["integer", "null"] },
+    taxCents: { type: ["integer", "null"] },
     /** What was agreed for this piece, this once; null if nobody negotiated. */
     overriddenUnitPriceCents: { type: ["integer", "null"] },
     overrideReason: { type: ["string", "null"] },
@@ -264,7 +269,9 @@ export const orderComponentSchema = {
   properties: {
     id: { type: "string" },
     orderNumber: { type: "string" },
-    email: { type: "string" },
+    /** The contact the order was placed with; at least one of the two is there (#68). */
+    email: { type: ["string", "null"] },
+    phone: { type: ["string", "null"] },
     status: { type: "string" },
     workflowVersion: { type: "integer" },
     paymentStatus: { type: "string" },
@@ -278,6 +285,34 @@ export const orderComponentSchema = {
     shippingVatInclusive: { type: "boolean" },
     walletAppliedCents: { type: "integer" },
     couponCode: { type: ["string", "null"] },
+    /** Every code on it, in the order they were put on (#348): the operator's list, page and draft. */
+    couponCodes: { type: "array", items: { type: "string" } },
+    /**
+     * The delivery the DESK chose (#348). Null on a storefront order, whose method is its title and
+     * courier: the seat either holds is `deliverySlot`, once it is booked.
+     */
+    shippingMethodId: { type: ["string", "null"] },
+    shippingMethodKey: { type: ["string", "null"] },
+    deliverySlotId: { type: ["string", "null"] },
+    deliveryDate: { type: ["string", "null"] },
+    /**
+     * The answers to the method's form: one order's page and a draft, never a list. Personal data.
+     * A draft's have no `label` and no `type`: it keeps what was sent.
+     */
+    deliveryFormAnswers: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["key", "label", "type", "value"],
+        properties: {
+          key: { type: "string" },
+          label: { type: ["string", "null"] },
+          type: { type: ["string", "null"] },
+          value: openValue(OPEN_REASON.formAnswers),
+        },
+      },
+    },
     giftPackaging: { type: "boolean" },
     deliveryType: { type: "string" },
     deliveryRequest: { type: ["string", "null"] },
@@ -635,6 +670,17 @@ export const adminOrderComponentSchema = {
     ...orderComponentSchema.properties,
     /** Every refund, oldest first, the refused ones too; `[]` when there is none. */
     refunds: { type: "array", items: adminOrderRefundSchema },
+    /**
+     * Money only a person can give back (cash, a transfer, a card machine): `heldCents` was taken
+     * and not returned; `dueCents` of it is owed now: all of it once the order was cancelled or
+     * refunded, else what an accepted return said, less what was given back since.
+     * On the order's own read.
+     */
+    moneyByHand: {
+      type: "object",
+      required: ["heldCents", "dueCents"],
+      properties: { heldCents: { type: "integer" }, dueCents: { type: "integer" } },
+    },
     /** The history, each event with its note (#312). */
     events: { type: "array", items: { $ref: "AdminOrderEvent#" } },
     /** Who physically received the goods. Personal data; operator-only. */
@@ -804,6 +850,8 @@ export const draftOrderCreateBodySchema = {
   properties: {
     userId: { type: ["string", "null"], maxLength: 64 },
     email: { type: ["string", "null"], format: "email", maxLength: 320 },
+    /** Where the buyer has no email (#68): kept in E.164. */
+    phone: { type: ["string", "null"], maxLength: 32 },
     /** The language the SALE is in — of the call, not of the operator's panel. */
     locale: { type: ["string", "null"], maxLength: 10 },
     lines: {
@@ -1053,10 +1101,16 @@ export const paymentLinkMintResponseSchema = {
   properties: {
     link: {
       type: "object",
-      required: ["id", "token", "expiresAt", "amountCents"],
+      required: ["id", "token", "url", "expiresAt", "amountCents"],
       properties: {
         id: { type: "string" },
         token: { type: "string" },
+        url: {
+          type: ["string", "null"],
+          description:
+            "The address to send, on the shop's own site (`payment_link_path` under " +
+            "`storefront_url`). Null while the shop has not set the path.",
+        },
         expiresAt: { type: "string" },
         amountCents: { type: "integer" },
       },
@@ -1534,7 +1588,7 @@ export const orderListContract = defineListContract({
   // to. "Everything this operator did last week" is the M39 supervisory
   // question; "everything this customer bought" is the support one.
   ownership: { createdBy: "createdByAdminId", ownerId: "userId" },
-  search: ["orderNumber", "email", "trackingCode", "invoiceNumber"],
+  search: ["orderNumber", "email", "phone", "trackingCode", "invoiceNumber"],
 });
 
 export const orderAdminListQuerySchema = {
@@ -1574,6 +1628,69 @@ export const orderAdminListResponseSchema = {
     total: { type: "integer" },
     page: { type: "integer" },
     pageSize: { type: "integer" },
+  },
+} as const;
+
+const DAY_PATTERN = "^\\d{4}-\\d{2}-\\d{2}$";
+
+export const deliveryListQuerySchema = {
+  type: "object",
+  required: ["from", "to"],
+  additionalProperties: false,
+  properties: {
+    from: { type: "string", pattern: DAY_PATTERN, description: "The first day, `yyyy-mm-dd`." },
+    to: {
+      type: "string",
+      pattern: DAY_PATTERN,
+      description: "The last day, included. At most 92 days in all.",
+    },
+    methodId: { type: "string", minLength: 1, maxLength: 64 },
+    ...paginationQueryProperties,
+  },
+} as const;
+
+export const deliveryListResponseSchema = {
+  type: "object",
+  required: ["deliveries", "total", "page", "pageSize"],
+  properties: {
+    deliveries: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "date",
+          "startTime",
+          "endTime",
+          "slotId",
+          "slotLabel",
+          "methodId",
+          "methodTitle",
+          "order",
+        ],
+        properties: {
+          date: { type: "string" },
+          startTime: { type: "string" },
+          endTime: { type: "string" },
+          slotId: { type: "string" },
+          slotLabel: { type: ["string", "null"] },
+          methodId: { type: "string" },
+          methodTitle: { type: "string" },
+          order: {
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "orderNumber", "status", "paymentStatus"],
+            properties: {
+              id: { type: "string" },
+              orderNumber: { type: "string" },
+              status: { type: "string" },
+              paymentStatus: { type: "string" },
+            },
+          },
+        },
+      },
+    },
+    ...paginationMetaProperties,
   },
 } as const;
 
@@ -1649,7 +1766,9 @@ export const invoiceResponseSchema = {
           type: "object",
           properties: {
             name: { type: ["string", "null"] },
-            email: { type: "string" },
+            email: { type: ["string", "null"] },
+            /** Named where the document has no email to name (#68). */
+            phone: { type: ["string", "null"] },
           },
         },
         lines: {
@@ -1815,6 +1934,14 @@ export const orderLookupBodySchema = {
     orderNumber: { type: "string", minLength: 1, maxLength: 40 },
     email: { type: "string", format: "email" },
   },
+  additionalProperties: false,
+} as const;
+
+/** `POST /me/orders/attach`: the number of an order placed as a guest (#68). */
+export const orderAttachBodySchema = {
+  type: "object",
+  required: ["orderNumber"],
+  properties: { orderNumber: { type: "string", minLength: 1, maxLength: 40 } },
   additionalProperties: false,
 } as const;
 

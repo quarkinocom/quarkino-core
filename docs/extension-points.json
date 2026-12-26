@@ -547,6 +547,13 @@
       "since": "1.0.0"
     },
     {
+      "id": "kernel.organization.provision",
+      "kind": "decoratable",
+      "owner": "kernel",
+      "stability": "experimental",
+      "since": "1.0.0"
+    },
+    {
       "id": "kernel.organizationDeleteSteps",
       "kind": "slot",
       "owner": "kernel",

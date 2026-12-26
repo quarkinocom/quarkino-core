@@ -36,6 +36,7 @@ import { documentRendersRemoved } from "../../services/invoice/render.service.js
 import { orderPayableKind } from "../../services/order/order-payable-kind.js";
 import { ordersOfPerson } from "../../services/order/person-summary.js";
 import { commerceOrderStore } from "../../services/order/order-store.js";
+import { stockLocationForNewOrganizations } from "../../services/inventory/new-organization.decorator.js";
 import { guestOrdersFollowTheAddress } from "../../services/order/guest-orders.decorator.js";
 import { ordersTakeUnrecordedGatewayEvents } from "../../services/checkout/stripe-webhook.service.js";
 
@@ -129,6 +130,7 @@ export const COMMERCE_DOMAIN = {
     conversionFeeFromSaleRules,
     ordersTakeUnrecordedGatewayEvents,
     guestOrdersFollowTheAddress,
+    stockLocationForNewOrganizations,
   ],
   // M76 D76.9: a recipe's product fields, products, shipping and tax, and how
   // a recipe's rows of each are taken back.

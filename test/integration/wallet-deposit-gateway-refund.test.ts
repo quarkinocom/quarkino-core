@@ -211,6 +211,23 @@ describe("charge.refunded of a wallet top-up — F-163", () => {
     );
     expect(await reversals(wallet.id)).toBe(0);
     expect(told("wallet.top_up_refund_uncovered")).toBe(1);
+    // 🔴 And it says so itself (#348): the deposit it froze over, once on record, by nobody.
+    expect(await prisma.wallet.findUniqueOrThrow({ where: { id: wallet.id } })).toMatchObject({
+      frozenAt: expect.any(Date),
+      frozenById: null,
+      frozenDepositId: depositId,
+    });
+    expect(
+      await prisma.auditLog.findMany({
+        where: { action: "wallet.status_change", targetId: wallet.id },
+        select: { actorId: true, metadata: true },
+      }),
+    ).toMatchObject([
+      {
+        actorId: null,
+        metadata: { depositId, cause: "top_up_refund_uncovered", status: "FROZEN" },
+      },
+    ]);
     expect(
       await prisma.walletDeposit.findUniqueOrThrow({ where: { id: depositId } }),
     ).toMatchObject({ status: "PAID", reversedMinor: 0 });

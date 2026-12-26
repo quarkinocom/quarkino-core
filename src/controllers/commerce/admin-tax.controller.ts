@@ -1,3 +1,6 @@
+import { adminAccess } from "../../services/authz/admin-access.js";
+import { speaksForTheInstance } from "../../services/authz/org-reach.js";
+import { isPersonOf } from "../../services/user/person-reach.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   createTaxClassForAdmin,
@@ -277,8 +280,15 @@ export async function getTaxResolution(
   }
   // An unknown buyer was answered as a private customer (F-507): the preview would show a treatment
   // for somebody who does not exist.
-  if (userId && !(await findUserById(userId))) {
-    throw new NotFoundError({ messageKey: "user.not_found" });
+  // 🔒 And another organisation's customer is answered as nobody is (#348): the
+  // treatment says whether they are a business, where their VAT id is from and
+  // that they hold an exemption, which is theirs and not every operator's.
+  if (userId) {
+    const reach = adminAccess(request.adminUser!, "tax.list");
+    const known =
+      (await findUserById(userId)) !== null &&
+      (speaksForTheInstance(reach) || (await isPersonOf(userId, reach.organizationId)));
+    if (!known) throw new NotFoundError({ messageKey: "user.not_found" });
   }
   const address = { countryCode: country, regionCode: region, postcode };
 
