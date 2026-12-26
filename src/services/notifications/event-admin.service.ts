@@ -229,10 +229,10 @@ export async function getEventForAdmin(key: string): Promise<EventDTO> {
  *
  * A mandatory event (a sign-in code, a security notice) that is off is the same
  * silent drop that deactivating the last reachable channel is, and that one is
- * refused with a 409. Switching it back on is always allowed.
+ * refused with a 409. Switching it back on asks only for a route to go by.
  */
-function assertMandatoryEventStaysOn(key: string, isEnabled: boolean | undefined): void {
-  if (isEnabled !== false) return;
+function assertMandatoryEventStaysOn(key: string, isEnabled: boolean): void {
+  if (isEnabled) return;
   if (!NOTIFICATION_GROUPS[groupOf(key)].mandatory) return;
   throw new ConflictError({
     messageKey: "notification.event_mandatory_cannot_switch_off",
@@ -240,10 +240,19 @@ function assertMandatoryEventStaysOn(key: string, isEnabled: boolean | undefined
   });
 }
 
+/** Switch an event on or off; back on only with a route to go by (the rule of {@link lastRoute}). */
+async function switchEvent(key: string, isEnabled: boolean): Promise<void> {
+  assertMandatoryEventStaysOn(key, isEnabled);
+  if (await setEventEnabled(key, isEnabled)) return;
+  throw new ConflictError({
+    messageKey: "notification.event_without_route_cannot_switch_on",
+    params: { event: key },
+  });
+}
+
 export async function setEventEnabledForAdmin(key: string, isEnabled: boolean): Promise<EventDTO> {
   await loadOr404(key);
-  assertMandatoryEventStaysOn(key, isEnabled);
-  await setEventEnabled(key, isEnabled);
+  await switchEvent(key, isEnabled);
   return toDTO(await loadOr404(key));
 }
 
@@ -253,8 +262,7 @@ export async function updateEventForAdmin(
   input: { isEnabled?: boolean; smsForm?: SmsForm },
 ): Promise<EventDTO> {
   await loadOr404(key);
-  assertMandatoryEventStaysOn(key, input.isEnabled);
-  if (input.isEnabled !== undefined) await setEventEnabled(key, input.isEnabled);
+  if (input.isEnabled !== undefined) await switchEvent(key, input.isEnabled);
   if (input.smsForm !== undefined) await setEventSmsForm(key, input.smsForm);
   return toDTO(await loadOr404(key));
 }

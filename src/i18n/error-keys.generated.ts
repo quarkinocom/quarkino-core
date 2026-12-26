@@ -961,6 +961,7 @@ export const ERROR_KEYS: readonly string[] = [
   "notification.event_channel_unsupported",
   "notification.event_last_route_cannot_switch_off",
   "notification.event_mandatory_cannot_switch_off",
+  "notification.event_without_route_cannot_switch_on",
   "notification.inbox_group_invalid",
   "notification.inbox_item_not_found",
   "notification.no_route_for_audience",

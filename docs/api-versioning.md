@@ -10813,3 +10813,12 @@ refuse a size outside its own dates; it did not, it asked the product. Both now 
 | Surface                                       | Change   | Detail                                                                                                                                                                                                                                                                                                                                    |
 | --------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PUT /admin/inventory/stocktakes/{id}/counts` | additive | The 422 of a count that is not on the stocktake carries `details.lines`, every such count as `{ productUnitId, inventoryItemId }` (was: `details.fields` only, for the first). `error.key` is `inventory.stocktake_line_not_in_count` (was: `validation.failed`); `details.fields` is as before. Nothing of the batch is kept, as before. |
+
+### Access: an event is not switched on without a route (F-552)
+
+The other way into the state #270 closes: an event that is off may lose every route, and was then switched on again
+reaching nobody.
+
+| Surface                                   | Change  | Detail                                                                                                                                                                                                                                            |
+| ----------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/notifications/events/{key}` | meaning | `isEnabled: true` on an event that is off and has no enabled route is 409 `notification.event_without_route_cannot_switch_on`, and nothing in the request is written (was: 200). Enable a route first. An event already on is answered as before. |

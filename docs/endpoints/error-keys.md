@@ -7,9 +7,9 @@ arrives with, by the unit that owns it. `error.code` says what kind of refusal a
 `error.key` says which one, and is the same in every language. A key is part of the API
 contract: one that is removed or renamed is a breaking change (`docs/api-versioning.md`).
 
-1673 keys.
+1674 keys.
 
-## kernel (756)
+## kernel (757)
 
 | Key                                                  | Status   | Code                                      |
 | ---------------------------------------------------- | -------- | ----------------------------------------- |
@@ -385,6 +385,7 @@ contract: one that is removed or renamed is a breaking change (`docs/api-version
 | `notification.event_channel_unsupported`             | 400      | `BAD_REQUEST`                             |
 | `notification.event_last_route_cannot_switch_off`    | 409      | `CONFLICT`                                |
 | `notification.event_mandatory_cannot_switch_off`     | 409      | `CONFLICT`                                |
+| `notification.event_without_route_cannot_switch_on`  | 409      | `CONFLICT`                                |
 | `notification.inbox_group_invalid`                   | 400      | `BAD_REQUEST`                             |
 | `notification.inbox_item_not_found`                  | 404      | `NOT_FOUND`                               |
 | `notification.no_route_for_audience`                 | 404      | `NOT_FOUND`                               |

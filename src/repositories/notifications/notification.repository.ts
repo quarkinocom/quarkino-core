@@ -73,8 +73,23 @@ export async function listEventsWithRoutesPage({
   return { rows, total };
 }
 
-export function setEventEnabled(key: string, isEnabled: boolean) {
-  return prisma.notificationEvent.update({ where: { key }, data: { isEnabled } });
+/**
+ * Switch an event on or off. False, and nothing is written, when it would go from
+ * off to on with no enabled route: on, and reaching nobody. The event's row is held
+ * while they are counted, as {@link withoutLosingTheLast} holds it to take one away.
+ */
+export function setEventEnabled(key: string, isEnabled: boolean): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "notification_events" WHERE "key" = ${key} FOR UPDATE`;
+    if (isEnabled) {
+      const mute = await tx.notificationEvent.count({
+        where: { key, isEnabled: false, channels: { none: { isEnabled: true } } },
+      });
+      if (mute > 0) return false;
+    }
+    await tx.notificationEvent.update({ where: { key }, data: { isEnabled } });
+    return true;
+  });
 }
 
 export function setEventSmsForm(key: string, smsForm: string) {
