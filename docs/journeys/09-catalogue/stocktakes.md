@@ -77,18 +77,18 @@ stateDiagram-v2
 
 **If, and else.**
 
-| What is different                                     | The answer                                                                                          | What the person sees   | What they can do next                                                              |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
-| a unit that is not on the list, one among two hundred | `422` `productUnitId`, `inventory.stocktake_line_not_in_count`; **none of the batch is kept**       | which one is not said  | halve the batch until it passes: send small batches                                |
-| a minus, a fraction, 201 counts                       | `400`                                                                                               |                        |                                                                                    |
-| `countedAt` in the future, or before the opening      | `422` `countedAt`, `inventory.stocktake_counted_at_out_of_range`; none of the batch is kept (F-477) | the field              | send the tablet's own moment, or none                                              |
-| somebody closed or abandoned it meanwhile             | `409` `inventory.stocktake_not_open`                                                                | "this count is closed" | the figures on the tablet go nowhere: **dead end**; open another for those shelves |
-| no such stocktake, another organisation's             | `404` `inventory.stocktake_not_found`                                                               |                        |                                                                                    |
-| no network in the cellar                              | nothing sent                                                                                        | the tablet's queue     | send the batch later with each line's `countedAt`; twice is harmless               |
-| a recount without the note                            | the old note is gone                                                                                |                        | send it again                                                                      |
-| counted the wrong shelf                               | no way to make a line uncounted                                                                     |                        | count it properly                                                                  |
-| session expired in the aisle                          | `401`                                                                                               |                        | sign in; keep the queue                                                            |
-| two people count one shelf                            | the last one stands, unsaid                                                                         |                        | divide the shelves                                                                 |
+| What is different                                 | The answer                                                                                                                                                                  | What the person sees   | What they can do next                                                              |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
+| units that are not on the list, among two hundred | `422` `productUnitId`, `inventory.stocktake_line_not_in_count`, `details.lines` names every one (`productUnitId`, `inventoryItemId`); **none of the batch is kept** (F-475) | those units marked     | take them out and send the rest                                                    |
+| a minus, a fraction, 201 counts                   | `400`                                                                                                                                                                       |                        |                                                                                    |
+| `countedAt` in the future, or before the opening  | `422` `countedAt`, `inventory.stocktake_counted_at_out_of_range`; none of the batch is kept (F-477)                                                                         | the field              | send the tablet's own moment, or none                                              |
+| somebody closed or abandoned it meanwhile         | `409` `inventory.stocktake_not_open`                                                                                                                                        | "this count is closed" | the figures on the tablet go nowhere: **dead end**; open another for those shelves |
+| no such stocktake, another organisation's         | `404` `inventory.stocktake_not_found`                                                                                                                                       |                        |                                                                                    |
+| no network in the cellar                          | nothing sent                                                                                                                                                                | the tablet's queue     | send the batch later with each line's `countedAt`; twice is harmless               |
+| a recount without the note                        | the old note is gone                                                                                                                                                        |                        | send it again                                                                      |
+| counted the wrong shelf                           | no way to make a line uncounted                                                                                                                                             |                        | count it properly                                                                  |
+| session expired in the aisle                      | `401`                                                                                                                                                                       |                        | sign in; keep the queue                                                            |
+| two people count one shelf                        | the last one stands, unsaid                                                                                                                                                 |                        | divide the shelves                                                                 |
 
 **What else changes.** Audit `StocktakeCounted` per batch. No stock moves.
 
@@ -158,11 +158,11 @@ must ask.
 1. **Fixed (F-094):** `openStocktake` in `src/services/inventory/stocktake.service.ts` refuses a unit that is already
    on an open count (`409` `inventory.stocktake_unit_already_counted`), under an advisory lock per organisation, and
    `movedUntilTheCount` reads what moved until the count back from the unit's balance under its row lock.
-2. **Partly fixed (F-475):** the close's refusal below nought names every line in `details.lines`
+2. **Fixed (F-475):** the close's refusal below nought names every line in `details.lines`
    (`completeStocktake`), and a hand-written movement's names the unit in `details.units`
-   (`src/services/inventory/stock-adjust.service.ts`). Left: a batch of counts refused with
-   `inventory.stocktake_line_not_in_count` still names no unit (`recordCount`,
-   src/services/inventory/stocktake.service.ts:198-203).
+   (`src/services/inventory/stock-adjust.service.ts`). A batch of counts
+   refused with `inventory.stocktake_line_not_in_count` names every unit it does not know in `details.lines` too
+   (`countedLines`, `src/services/inventory/stocktake.service.ts`, #267).
 3. **Fixed (F-476):** named ids that cannot be counted refuse the opening with `422`
    `inventory.stocktake_units_not_countable` and `details.productUnitIds` (`openStocktake`,
    `src/services/inventory/stocktake.service.ts`).

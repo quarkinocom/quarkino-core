@@ -939,7 +939,9 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 - **A piece's warranty**: `GET /admin/inventory/items/{serial}/warranty`, 404
   `inventory.warranty_not_found` when none is registered.
 - **Stocktakes**: a unit on another open count is 409 `inventory.stocktake_unit_already_counted`; units
-  that cannot be counted are 422 `inventory.stocktake_units_not_countable` (`details.productUnitIds`). A
+  that cannot be counted are 422 `inventory.stocktake_units_not_countable` (`details.productUnitIds`); a batch
+  with counts of units not on this count is 422 `inventory.stocktake_line_not_in_count`, all of them in
+  `details.lines`, and none of it is kept (#267). A
   count may carry `countedAt`. A completion below zero names every line in `details.lines`.
 
 ### `coupons`

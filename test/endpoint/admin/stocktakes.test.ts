@@ -270,6 +270,33 @@ describe("GET /admin/inventory/stocktakes/{id} — #97 (3): the supervisor reads
 });
 
 describe("PUT /admin/inventory/stocktakes/{id}/counts", () => {
+  it("🔴 #267 names every count the stocktake has no line for, and keeps none of the batch", async () => {
+    const inside = await aUnit(4);
+    const id = await opened();
+    const [late, later] = [await aUnit(1), await aUnit(2)];
+    const res = await count(id, [
+      [late.id, 1],
+      [inside.id, 4],
+      [later.id, 2],
+    ]);
+    expect(res.statusCode, res.body.slice(0, 300)).toBe(422);
+    expect(res.json().error).toMatchObject({
+      code: "VALIDATION_FAILED",
+      key: "inventory.stocktake_line_not_in_count",
+      details: {
+        lines: [
+          { productUnitId: late.id, inventoryItemId: null },
+          { productUnitId: later.id, inventoryItemId: null },
+        ],
+      },
+    });
+    expect(res.json().error.details.fields).toHaveProperty("productUnitId");
+    const { lines } = (await ask("GET", `${BASE}/${id}/lines`, counter)).json();
+    expect(lines.map((line: { countedQuantity: number | null }) => line.countedQuantity)).toEqual([
+      null,
+    ]);
+  });
+
   it("S1 records what was found, and a recount replaces it", async () => {
     const a = await aUnit(4);
     const b = await aUnit(5);
