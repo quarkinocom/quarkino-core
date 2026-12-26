@@ -138,21 +138,28 @@ export async function updateExportScheduleHandler(
   const actor = actorFrom(request);
   const { isEnabled, destinationId } = request.body;
   const schedule = await changeSchedule(request.params.id, request.body, actor);
-  const about = {
-    actorId: actor.id,
-    targetType: AuditTargetType.ExportSchedule,
-    targetId: schedule.id,
-    organizationId: actor.organizationId,
-  };
   if (destinationId !== undefined) {
     await recordAudit(
-      { ...about, action: AuditAction.ExportScheduleRetarget, metadata: { destinationId } },
+      {
+        actorId: actor.id,
+        action: AuditAction.ExportScheduleRetarget,
+        targetType: AuditTargetType.ExportSchedule,
+        targetId: schedule.id,
+        organizationId: actor.organizationId,
+        metadata: { destinationId },
+      },
       request.log,
     );
   }
   if (isEnabled !== undefined) {
     await recordAudit(
-      { ...about, action: isEnabled ? "export_schedule.enable" : "export_schedule.disable" },
+      {
+        actorId: actor.id,
+        action: isEnabled ? "export_schedule.enable" : "export_schedule.disable",
+        targetType: AuditTargetType.ExportSchedule,
+        targetId: schedule.id,
+        organizationId: actor.organizationId,
+      },
       request.log,
     );
   }

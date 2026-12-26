@@ -118,6 +118,9 @@ const HELD_BY_A_PLACED_ORDER = {
 
 const NOBODY: ShownContact = { name: null, email: null, phone: null };
 
+const nameOf = (userId: string | null, people: ReadonlyMap<string, ShownContact>): string | null =>
+  userId ? (people.get(userId)?.name ?? null) : null;
+
 /** How the holder is described, without ever naming the guest cart token. */
 function describeHolder(
   row: {
@@ -142,7 +145,7 @@ function describeHolder(
     // A collected order has no address: its customer's own name, where there is one.
     const name =
       wholeName(row.order.shipTo as { firstName?: string; lastName?: string } | null) ??
-      (row.order.userId ? (people.get(row.order.userId)?.name ?? null) : null);
+      nameOf(row.order.userId, people);
     return { kind, userId: null, name, email, phone, orderId };
   }
   // A hold whose cart was deleted keeps existing by design — `cartId` is nulled
@@ -258,7 +261,7 @@ export async function listHoldsForAdmin(query: HoldListQuery, scope: HoldScope) 
 
   const people = await contactsShownTo(
     scope,
-    rows.flatMap((row) => row.cart?.user ?? row.order?.user ?? []),
+    rows.flatMap((row) => [row.cart?.user, row.order?.user].filter((user) => user != null)),
   );
   const holds: HoldSummary[] = rows.map((row) => {
     const data = (row.productEntry?.data ?? {}) as { reference?: unknown };

@@ -515,7 +515,6 @@ export const AuditAction = {
   UgcAttachmentUploaded: "ugc.attachment_uploaded",
   // Reached through a ternary rather than a literal property, which is why the
   // first sweep for `action: "…"` did not see them. The TYPE does.
-  ExportScheduleRetarget: "export_schedule.retarget",
   ExportScheduleEnable: "export_schedule.enable",
   ExportScheduleDisable: "export_schedule.disable",
   FeatureEnabled: "feature.enabled",
@@ -868,6 +867,8 @@ export const AuditAction = {
   SessionReuseAnswered: "account.session.reuse_answered",
   /** #348 — a wallet's balance was set to its ledger's sum: from what, to what. */
   WalletBalanceCorrected: "wallet.balance_corrected",
+  /** #349 — an export schedule was pointed at another destination. */
+  ExportScheduleRetarget: "export_schedule.retarget",
 } as const;
 
 /**

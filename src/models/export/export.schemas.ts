@@ -644,11 +644,12 @@ export const createExportScheduleBodySchema = {
 export const updateExportScheduleBodySchema = {
   type: "object",
   additionalProperties: false,
-  minProperties: 1,
   properties: {
     isEnabled: { type: "boolean" },
     destinationId: { type: "string", minLength: 1, maxLength: 64 },
   },
+  // One of the two: a change that changes nothing is a mistake to be told of.
+  anyOf: [{ required: ["isEnabled"] }, { required: ["destinationId"] }],
 } as const;
 
 /**

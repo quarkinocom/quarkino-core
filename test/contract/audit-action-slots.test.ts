@@ -93,7 +93,7 @@ describe("what a definition is held to", () => {
 });
 
 describe("the kernel's registry, through the slot", () => {
-  it("no existing key changes: the registry's values are the 395 they are, in their order", () => {
+  it("no existing key changes: the registry's values are the 396 they are, in their order", () => {
     // Taken from the registry before the list was opened. A renamed value would
     // orphan every row already written under it; an added one changes this
     // digest on purpose, in the commit that adds it.
@@ -273,8 +273,10 @@ describe("the kernel's registry, through the slot", () => {
     // `.reuse_answered`), appended. The 392 before them are held to the desk picker's digest.
     //
     // #348: + `wallet.balance_corrected`, appended. The 394 before it are held to #205's digest.
-    expect(values).toHaveLength(395);
-    expect(new Set(values).size).toBe(395);
+    //
+    // #349: + `export_schedule.retarget`, appended. The 395 before it are held to #348's digest.
+    expect(values).toHaveLength(396);
+    expect(new Set(values).size).toBe(396);
     expect(createHash("sha256").update(values.slice(0, 243).join("\n")).digest("hex")).toBe(
       "636ae3f11f75421505002eeac3f2517ea193e25e917de1878d693d4e19bf9d53",
     );
@@ -424,6 +426,9 @@ describe("the kernel's registry, through the slot", () => {
     );
     expect(createHash("sha256").update(values.slice(0, 394).join("\n")).digest("hex")).toBe(
       "ece08dc523428b31b8ae61970e401128a6bd065ce2d441b6b2d3130d2b4b046d",
+    );
+    expect(createHash("sha256").update(values.slice(0, 395).join("\n")).digest("hex")).toBe(
+      "a100f1ce652c1c2b7cf239b1086c5547308a8f56d80a21cc4a4ae004764307d0",
     );
     expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
       "a100f1ce652c1c2b7cf239b1086c5547308a8f56d80a21cc4a4ae004764307d0",
