@@ -18,6 +18,7 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdminWithCapability, asAdminWithout, asOperatorIn, giveSystemRole } =
   await import("../../helpers/actors.js");
+const { logger } = await import("../../../src/lib/logger.js");
 const { expectError } = await import("../../helpers/contract.js");
 const { ensureImplicitUnit } =
   await import("../../../src/repositories/catalog/product-unit.repository.js");
@@ -341,5 +342,31 @@ describe("GET /admin/inventory/units/{id}/locations — #172", () => {
     expect((await locations(unit.id, {})).statusCode).toBe(401);
     const without = await asAdminWithout(app, "settings:manage");
     expect((await locations(unit.id, { cookie: without.cookie! })).statusCode).toBe(403);
+  });
+
+  it("🔴 an audit row that cannot be written is said in the log, and the stock has moved all the same", async () => {
+    const { unit, from, to } = await world(3);
+    const warned = vi.spyOn(logger, "warn");
+    const write = vi
+      .spyOn(prisma.auditLog, "create")
+      .mockRejectedValueOnce(new Error("no room for the audit row"));
+    const res = await app.inject({
+      method: "POST",
+      url: "/admin/inventory/transfers",
+      headers: { cookie },
+      payload: {
+        productUnitId: unit.id,
+        fromLocationId: from.id,
+        toLocationId: to.id,
+        quantity: 2,
+      },
+    });
+    write.mockRestore();
+    expect(res.statusCode, res.body).toBe(201);
+    expect(await prisma.auditLog.count({ where: { action: "stock.transfer" } })).toBe(0);
+    expect(
+      warned.mock.calls.filter(([about]) => JSON.stringify(about).includes("stock.transfer")),
+    ).toHaveLength(1);
+    warned.mockRestore();
   });
 });

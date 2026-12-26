@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { logger } from "../../lib/logger.js";
 import { prisma } from "../../database/prisma.js";
 import { AppError, ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import { ERROR_CODES } from "../../i18n/error-codes.js";
@@ -126,22 +125,19 @@ export async function transferUnitStock(
     return { from: await held(body.fromLocationId), to: await held(body.toLocationId) };
   });
 
-  await recordAudit(
-    {
-      actorId,
-      action: AuditAction.StockTransfer,
-      targetType: AuditTargetType.ProductUnit,
-      targetId: unit.id,
-      organizationId: unit.organizationId,
-      metadata: {
-        transferId: id,
-        fromLocationId: body.fromLocationId,
-        toLocationId: body.toLocationId,
-        quantity: body.quantity,
-      },
+  await recordAudit({
+    actorId,
+    action: AuditAction.StockTransfer,
+    targetType: AuditTargetType.ProductUnit,
+    targetId: unit.id,
+    organizationId: unit.organizationId,
+    metadata: {
+      transferId: id,
+      fromLocationId: body.fromLocationId,
+      toLocationId: body.toLocationId,
+      quantity: body.quantity,
     },
-    logger,
-  );
+  });
 
   return {
     id,

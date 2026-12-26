@@ -1166,7 +1166,9 @@ export async function recordAudit(
     }
     await createAuditLog(entry);
   } catch (err) {
-    logger?.warn({ err, action: entry.action }, "audit log write failed");
+    // The process's own where the caller handed none: a row that is lost is always said.
+    const log = logger ?? (await import("../../lib/logger.js")).logger;
+    log.warn({ err, action: entry.action }, "audit log write failed");
   }
 }
 
