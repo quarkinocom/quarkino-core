@@ -500,6 +500,12 @@ export const stockAdjustBodySchema = {
     /** Positive brings stock in, negative takes it out; never zero. */
     quantity: { type: "integer", minimum: -1_000_000, maximum: 1_000_000 },
     reasonKey: { type: "string", minLength: 1, maxLength: 64 },
+    stockLocationId: {
+      type: "string",
+      minLength: 1,
+      maxLength: 64,
+      description: "Where the stock is; the organisation's default location when left out.",
+    },
     note: { type: ["string", "null"], maxLength: 500 },
   },
   examples: [{ quantity: 5, reasonKey: "delivery", note: "Delivery note 4471." }],

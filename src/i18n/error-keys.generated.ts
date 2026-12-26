@@ -775,6 +775,7 @@ export const ERROR_KEYS: readonly string[] = [
   "inventory.item_not_holdable",
   "inventory.item_state_unchanged",
   "inventory.location_being_counted",
+  "inventory.location_holds_less",
   "inventory.location_holds_stock",
   "inventory.location_is_the_default",
   "inventory.location_key_taken",

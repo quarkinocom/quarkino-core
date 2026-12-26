@@ -82,6 +82,8 @@ export const enInventory: Readonly<Record<string, string>> = {
     "This location still holds stock of {units} item(s). Move it to another location first.",
   "inventory.location_being_counted": "This location is being counted. Close the count first.",
   "inventory.location_retired": "That location is no longer used. Choose another.",
+  "inventory.location_holds_less":
+    "That location holds less than that. Choose the one the stock leaves.",
   "inventory.location_not_found": "That stock location does not exist in this organisation.",
   "inventory.no_default_location": "This organisation has no default stock location.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------

@@ -72,6 +72,8 @@ export const faInventory: Readonly<Record<string, string>> = {
     "این مکان هنوز از {units} قلم موجودی دارد. ابتدا آن را به مکان دیگری منتقل کنید.",
   "inventory.location_being_counted": "شمارش این مکان باز است. ابتدا شمارش را ببندید.",
   "inventory.location_retired": "این مکان دیگر استفاده نمی‌شود. مکان دیگری انتخاب کنید.",
+  "inventory.location_holds_less":
+    "موجودی این مکان کمتر از این مقدار است. مکانی را انتخاب کنید که کالا از آن خارج می‌شود.",
   "inventory.location_not_found": "این مکان انبار در این سازمان وجود ندارد.",
   "inventory.no_default_location": "این سازمان مکان انبار پیش‌فرض ندارد.",
   // --- serial-tracked items (T38.2a, T38.2b) --------------------------------

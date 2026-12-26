@@ -11410,3 +11410,9 @@ New key: `order.deliveries_range_invalid` (422).
 | `POST /admin/chat-bots/updates/{id}/retry`      | behaviour        | When the queue cannot be reached the update stays as it was, and can be retried.                                                                                            |
 | `POST /admin/retention/purge`                   | additive (audit) | A purge that fails part way writes `retention.purge_now` with `failed: true`.                                                                                               |
 | The rebuild of a policy's sizes                 | behaviour        | A size that another file still names is no longer deleted.                                                                                                                  |
+
+### Stock is taken from a place that holds it (#341)
+
+| Surface                                      | Change                | Detail                                                                                                                                                                                                                              |
+| -------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/inventory/units/{id}/movements` | additive, new refusal | Takes `stockLocationId`, the default location when left out. More out than that location holds is 422 `inventory.location_holds_less` (was accepted while the unit's total allowed it, and the default location went below nought). |

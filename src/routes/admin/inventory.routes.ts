@@ -661,8 +661,11 @@ export default function adminInventoryRoutes(fastify: FastifyInstance) {
           "put on sale, and one emptied is taken off; a held unit is left as it is. The product " +
           "then reads as available from its units. 422 for a reason the shop has not declared " +
           "or has deactivated, one that a sale or a return writes, a quantity of zero or of the " +
-          "wrong sign, and for taking out more than the unit has; 409 when the organisation has " +
-          "no default stock location. The movement records who wrote it. Send an " +
+          "wrong sign, and for taking out more than the unit has. `stockLocationId` says where the " +
+          "stock is, the default location when left out; taking out more than that place holds is " +
+          "422 `inventory.location_holds_less`: name the place it leaves. 404 for a place that is " +
+          "not the organisation's; 409 for a delivery to a retired one, and when the organisation " +
+          "has no default stock location. The movement records who wrote it. Send an " +
           "`Idempotency-Key` header and a repeat of this request is answered with the first " +
           "attempt's status and body, and records nothing.",
         security: sec,

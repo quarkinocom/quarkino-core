@@ -89111,7 +89111,7 @@
         "x-stability": "experimental"
       },
       "post": {
-        "description": "Records one stock movement for one unit: a delivery, a write-off, a correction. `reasonKey` is one of the shop's declared stock reasons and decides the kind of movement; `quantity` is positive for stock coming in and negative for stock going out, and must go the way the kind allows. A unit with no stock that receives some is put on sale, and one emptied is taken off; a held unit is left as it is. The product then reads as available from its units. 422 for a reason the shop has not declared or has deactivated, one that a sale or a return writes, a quantity of zero or of the wrong sign, and for taking out more than the unit has; 409 when the organisation has no default stock location. The movement records who wrote it. Send an `Idempotency-Key` header and a repeat of this request is answered with the first attempt's status and body, and records nothing.",
+        "description": "Records one stock movement for one unit: a delivery, a write-off, a correction. `reasonKey` is one of the shop's declared stock reasons and decides the kind of movement; `quantity` is positive for stock coming in and negative for stock going out, and must go the way the kind allows. A unit with no stock that receives some is put on sale, and one emptied is taken off; a held unit is left as it is. The product then reads as available from its units. 422 for a reason the shop has not declared or has deactivated, one that a sale or a return writes, a quantity of zero or of the wrong sign, and for taking out more than the unit has. `stockLocationId` says where the stock is, the default location when left out; taking out more than that place holds is 422 `inventory.location_holds_less`: name the place it leaves. 404 for a place that is not the organisation's; 409 for a delivery to a retired one, and when the organisation has no default stock location. The movement records who wrote it. Send an `Idempotency-Key` header and a repeat of this request is answered with the first attempt's status and body, and records nothing.",
         "operationId": "recordProductUnitMovement",
         "parameters": [
           {
@@ -89164,6 +89164,12 @@
                     "type": "integer"
                   },
                   "reasonKey": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "stockLocationId": {
+                    "description": "Where the stock is; the organisation's default location when left out.",
                     "maxLength": 64,
                     "minLength": 1,
                     "type": "string"
@@ -229494,6 +229500,7 @@
     "inventory.item_not_holdable",
     "inventory.item_state_unchanged",
     "inventory.location_being_counted",
+    "inventory.location_holds_less",
     "inventory.location_holds_stock",
     "inventory.location_is_the_default",
     "inventory.location_key_taken",
