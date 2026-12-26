@@ -85,6 +85,12 @@ that is the newest of its lines, also `X.Y`, `X` and `latest`. A candidate moves
 own. The same tags go to `docker.io/<namespace>/quarkino-core` when Docker Hub is configured. Every
 tag names the digest the tests ran (`skopeo copy --preserve-digests`, checked after each copy).
 
+**After a release**, record what its stored workflows may name: on the released commit,
+`npx tsx scripts/release/stored-workflow-keys.ts X.Y.Z[-rc.N]`, and commit
+`test/fixtures/released-workflow-keys.json`. `test/contract/shipped-workflow-rollback.test.ts` holds
+the shipped workflows to it, so the `rollback` job is not the first to find a row the release before
+refuses. Left undone, the check is only stricter.
+
 **A run that fails:**
 
 - before `publish`: nothing was released. Fix, merge, run again. The untagged image stays in GHCR;
