@@ -127,13 +127,14 @@ open, their keys sleep.
 
 **If, and else.**
 
-| What is different  | The answer                                         | What the owner sees            | What next       |
-| ------------------ | -------------------------------------------------- | ------------------------------ | --------------- |
-| Themselves         | 409 `user.no_self_demote`                          | The button should not be there | A colleague     |
-| A peer or a senior | 403 rank                                           | Refused                        | —               |
-| The last operator  | 409 `user.last_admin` / `user.last_instance_admin` | "The last one"                 | Promote another |
-| Already a customer | 200, nothing done, no audit row                    | No change                      | —               |
-| Busy               | 503 `authz.administrators_busy`                    | "Try again"                    | Again           |
+| What is different                                        | The answer                                                               | What the owner sees            | What next                |
+| -------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------ | ------------------------ |
+| Themselves                                               | 409 `user.no_self_demote`                                                | The button should not be there | A colleague              |
+| A peer or a senior                                       | 403 rank                                                                 | Refused                        | —                        |
+| The last operator                                        | 409 `user.last_admin` / `user.last_instance_admin`                       | "The last one"                 | Promote another          |
+| The last undated administrator of an organisation (#301) | 409 `organization.would_leave_no_administrator`, `details.organizations` | The organisations named        | Make another there first |
+| Already a customer                                       | 200, nothing done, no audit row                                          | No change                      | —                        |
+| Busy                                                     | 503 `authz.administrators_busy`                                          | "Try again"                    | Again                    |
 
 **What else changes.** Audit `user.role_change` with the keys kept and the keys held before. A running panel request of theirs
 is finished; the next is 403 `auth.administrator_access_required`.

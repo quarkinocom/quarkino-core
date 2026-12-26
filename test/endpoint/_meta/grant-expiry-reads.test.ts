@@ -58,7 +58,8 @@ function accountsForExpiry(file: string, block: string, source: string): boolean
   if (EXPIRY_AWARE.test(block)) return true;
   void file;
   return expiryAwareNames(source).some((name) =>
-    new RegExp(`(?<![\\w.])${name}(?![\\w])`).test(block),
+    // Named, or spread: `...NAME` is the same const, `other.NAME` is not.
+    new RegExp(`(?:(?<![\\w.])|(?<=\\.{3}))${name}(?![\\w])`).test(block),
   );
 }
 
@@ -101,6 +102,12 @@ const DELIBERATELY_UNFILTERED: Record<string, string> = {
   "role.repository.ts → userIdsWithRole":
     "the invalidation list. An expired holder may still have a warm cache entry, and skipping " +
     "them would leave exactly the stale answer the bust exists to remove.",
+  "last-administrator.ts → lockOrganizationsOfRole":
+    "which organisations to lock before a role is changed (#301), a lapsed membership's included: " +
+    "it only locks one more. Who administers them is `administeredAmong`, undated grants only.",
+  "last-administrator.ts → assertNotLastOrganizationAdmin":
+    "which organisations to lock before an account is closed (#301), a lapsed membership's " +
+    "included: it only locks one more. The decision is `administeredAmong`, undated grants only.",
   "role-admin.service.ts → readUserRoles":
     "the administration surface. A panel that cannot show 'expired last Tuesday' leaves an " +
     "operator staring at somebody who quietly lost access for no visible reason.",

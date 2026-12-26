@@ -183,6 +183,13 @@ export const CROSS_CUTTING: Readonly<Record<string, CrossCuttingFile>> = {
       "item: an operator of one organisation is refused each, and whoever speaks for the instance is " +
       "answered as before. The endpoints are instruments.",
   },
+  "admin/organization-last-administrator.test.ts": {
+    methods: ["DELETE", "GET", "PATCH", "POST", "PUT"],
+    reason:
+      "that no organisation loses its last administrator (#301) — one rule over every way to lose " +
+      "one: the role's capabilities, the role's deletion, and the account deactivated, demoted or " +
+      "deleted. The endpoints are the ways in; the claim is the organisation's.",
+  },
   "admin/user-summaries.test.ts": {
     methods: ["GET"],
     reason:

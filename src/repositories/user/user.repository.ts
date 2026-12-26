@@ -18,6 +18,7 @@ import {
   FLOOR_CAPABILITY,
   lockAdministratorFloor,
 } from "../../services/authz/guards.js";
+import { assertNotLastOrganizationAdmin } from "../../services/organization/last-administrator.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { UserRole, UserStatus } from "../../generated/prisma/enums.js";
 import type { NotificationPreference } from "../../generated/prisma/client.js";
@@ -407,7 +408,10 @@ export function adminFloorRefusalFor(
     await lockAdministratorFloor(tx);
     const user = await tx.user.findFirst({ where: { id, deletedAt: null } });
     if (!user) return "not_found";
-    return administratorFloorRefusal(tx, user);
+    const refusal = await administratorFloorRefusal(tx, user);
+    // Thrown, as the real call throws it: it names the organisations.
+    if (!refusal) await assertNotLastOrganizationAdmin(tx, id);
+    return refusal;
   });
 }
 
@@ -426,6 +430,7 @@ export function deactivateUserIfAllowed(id: string): Promise<DeactivateOutcome> 
     if (!user) return "not_found";
     const refusal = await administratorFloorRefusal(tx, user);
     if (refusal) return refusal;
+    await assertNotLastOrganizationAdmin(tx, id);
     const after = await tx.user.update({ where: { id }, data: { status: "DISABLED" } });
     // `status` is tracked WITH its values (#756). The before-state is `user`,
     // read at the top of this same transaction — which is the point: a read
@@ -463,6 +468,7 @@ export async function softDeleteUserIfAllowed(id: string): Promise<AdminGuardOut
     if (!user) return "not_found";
     const refusal = await administratorFloorRefusal(tx, user);
     if (refusal) return refusal;
+    await assertNotLastOrganizationAdmin(tx, id);
 
     // Everything personal, from the map (#548). What used to stand here was a
     // hand-written list of nine models and a fixed column set — correct when it
@@ -570,6 +576,7 @@ export function demoteAdminIfAllowed(id: string): Promise<AdminGuardOutcome> {
     if (!user) return "not_found";
     const refusal = await administratorFloorRefusal(tx, user);
     if (refusal) return refusal;
+    await assertNotLastOrganizationAdmin(tx, id);
     const after = await tx.user.update({
       where: { id },
       // The marker goes too (#181 B2): a later promotion by hand must not

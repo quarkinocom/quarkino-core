@@ -239,11 +239,16 @@ check, which is not under a lock (checked by reading).
 ## Seen as a product
 
 1. **Fixed (F-028):** suspending, dating and removing a member run `assertMayActOnMember` (`src/services/organization/membership-admin.service.ts`), which asks the rank, and in root every role the person holds.
-2. **Fixed (F-029, #250):** `countOrganizationAdmins` (`src/services/organization/membership-admin.service.ts`) counts only an
+2. **Fixed (F-029, #250):** `countOrganizationAdmins` (`src/services/organization/last-administrator.ts`) counts only an
    undated membership (`UNBOUNDED_GRANT`), as the instance's own lock-out floor does: one with an end date still to come is not
    an administrator the organisation can rely on, so removing, suspending, demoting or dating the last undated one is 409 even
    while another holds the role until Friday. The count and the write are one transaction under the organisation's own lock, so
    two requests each taking one of the last two away cannot both pass.
+   **And from outside this page (#301):** an administrator is also lost by an act on the role or on the account, and those are
+   refused with the same 409, naming the organisations in `details.organizations`: taking `memberships:manage` out of the role or
+   deleting it into one without it ([roles](roles.md)), and closing, erasing or demoting the account
+   ([close, reopen, erase](../02-people/close-reopen-and-erase-an-account.md), [roles of a person](../02-people/roles-of-a-person.md)).
+   The rule is in `src/services/organization/last-administrator.ts`; a root membership and an archived organisation are not under it there.
 3. **Fixed (F-026, #249):** changing a member's role (`updateMember`) and the role an invitation names (`assertRoleGrantable`) ask `assertMayHandOutRole` beside the rank: the actor must hold every capability the role carries, globally or through their own role in that organisation (`resolveActorAuthorityIn`). What the guard reads is that union, not the acting organisation's set alone: an operator whose global role carries a capability their membership role here does not can still hand it out here, while acting here they could not use it themselves (`scopedCapabilitiesForContext`). Reading the acting set needs it passed from the route; a follow-up.
 4. **Fixed (F-299):** `updateMember` (`src/services/organization/membership-admin.service.ts`) decides every refusal of status, date
    and role first and writes the three in one statement, so a refusal of any leaves none written and no audit row.
