@@ -94,17 +94,15 @@ export async function listSavedArticlesForUser(
     }),
     countReadableSaved(userId, gate),
   ]);
-  // The date rules (early access, a lapsed membership's grace) on the rows in
-  // hand, as the public list applies them: they can only remove a row.
-  const articles = rows
-    .filter((r) => gate.allows(r.entry))
-    .map((r) => ({
-      entryId: r.entryId,
-      title: r.entry.title,
-      slug: r.entry.slug,
-      type: r.entry.contentType.key,
-      savedAt: r.createdAt.toISOString(),
-    }));
+  // Nothing is dropped here: the gate's SQL holds its date rules too (#265), so
+  // a page is full while there are rows for it and `total` counts the same ones.
+  const articles = rows.map((r) => ({
+    entryId: r.entryId,
+    title: r.entry.title,
+    slug: r.entry.slug,
+    type: r.entry.contentType.key,
+    savedAt: r.createdAt.toISOString(),
+  }));
   return { articles, total, page, pageSize };
 }
 
