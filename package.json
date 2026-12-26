@@ -166,7 +166,7 @@
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "^5.1.2",
     "autocannon": "^9.0.0",
-    "conventional-changelog-conventionalcommits": "10.4.1",
+    "conventional-changelog-conventionalcommits": "10.4.3",
     "countries-list": "^3.4.1",
     "country-region-data": "^4.1.0",
     "dependency-cruiser": "18.9.1",
@@ -189,6 +189,9 @@
     "@hey-api/shared": {
       "cross-spawn": "7.1.2",
       "semver": "7.8.6"
+    },
+    "@hey-api/json-schema-ref-parser": {
+      "js-yaml": "4.3.3"
     }
   },
   "repository": {

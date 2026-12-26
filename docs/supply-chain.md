@@ -174,11 +174,12 @@ with a published advisory and has no release that moves it. Each entry names tha
 `test/unit/dependency-overrides.test.ts` fails when the parent changes its pin, so the entry is read
 again then. A package the parent takes as a range needs no override: move it in the lockfile.
 
-| Parent (version)        | Package                 | From, to                     | Ships                                                                                                                              |
-| ----------------------- | ----------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `prisma` 7.10.1         | `mysql2`                | 3.24.4 → 3.27.0              | yes, with the CLI; only Prisma Studio loads it, for a MySQL URL                                                                    |
-| `@prisma/config` 7.10.1 | `effect`                | 3.20.0 → 3.22.6              | yes; the CLI validates `prisma.config.ts` with its `Schema`                                                                        |
-| `@hey-api/shared` 0.5.0 | `cross-spawn`, `semver` | 7.0.6 → 7.1.2, 7.8.4 → 7.8.6 | the parent does not, but its exact pins held back the one hoisted copy that `fastify`, `argon2` and the Prisma CLI's tree also use |
+| Parent (version)                        | Package                 | From, to                     | Ships                                                                                                                              |
+| --------------------------------------- | ----------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `prisma` 7.10.1                         | `mysql2`                | 3.24.4 → 3.27.0              | yes, with the CLI; only Prisma Studio loads it, for a MySQL URL                                                                    |
+| `@prisma/config` 7.10.1                 | `effect`                | 3.20.0 → 3.22.6              | yes; the CLI validates `prisma.config.ts` with its `Schema`                                                                        |
+| `@hey-api/shared` 0.5.0                 | `cross-spawn`, `semver` | 7.0.6 → 7.1.2, 7.8.4 → 7.8.6 | the parent does not, but its exact pins held back the one hoisted copy that `fastify`, `argon2` and the Prisma CLI's tree also use |
+| `@hey-api/json-schema-ref-parser` 1.4.4 | `js-yaml`               | 4.2.0 → 4.3.3                | no; the client generator                                                                                                           |
 
 The Prisma entries go away with Prisma 8, which is a migration of its own: the CLI, the client and
 the adapter move together (`test/unit/prisma-pin.test.ts`).
