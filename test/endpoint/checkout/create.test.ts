@@ -193,7 +193,7 @@ describe("POST /checkout/ — turn a cart into an order", () => {
     expect(holds[0]!.orderId, "and belongs to the order that won it").not.toBeNull();
   });
 
-  it("S4b — eight simultaneous checkouts of one cart make exactly one order (#863)", async () => {
+  it("S4b — eight simultaneous checkouts of one cart leave exactly one live order (#863, #275)", async () => {
     // 🔴 The reported shape is SEQUENTIAL and the sequential case was never the
     // hard one: before the repair it produced two orders every time. This is
     // the case a claim is for, and the one a check-then-act would still lose.
@@ -204,17 +204,26 @@ describe("POST /checkout/ — turn a cart into an order", () => {
     const answers = await Promise.all(
       Array.from({ length: 8 }, () => checkout(cookie, guestPayload(), from)),
     );
-    const codes = answers.map((res) => res.statusCode);
-
-    expect(
-      codes.filter((code) => code === 201),
-      JSON.stringify(codes),
-    ).toHaveLength(1);
+    const placed = answers.filter((res) => res.statusCode === 201);
+    expect(placed.length).toBeGreaterThan(0);
     for (const loser of answers.filter((res) => res.statusCode !== 201)) {
       expect(loser.statusCode, loser.body.slice(0, 200)).toBe(409);
     }
-    expect(await ordersForProduct(productId)).toBe(1);
-    expect(await prisma.reservation.count({ where: { status: "ACTIVE" } })).toBe(1);
+    // One that arrives after the winner has committed is a new checkout of the
+    // basket, and replaces the unpaid order (#275): it is answered 201 as well.
+    // Whatever the timing, one order stands and one hold is its.
+    const orders = await prisma.order.findMany({
+      where: { lines: { some: { productEntryId: productId } } },
+      select: { id: true, stateKey: true, cancelReason: true },
+    });
+    expect(orders).toHaveLength(placed.length);
+    const standing = orders.filter((order) => order.stateKey !== "cancelled");
+    expect(standing).toHaveLength(1);
+    for (const order of orders.filter((o) => o.id !== standing[0]!.id)) {
+      expect(order.cancelReason).toBe("superseded");
+    }
+    const holds = await prisma.reservation.findMany({ where: { status: "ACTIVE" } });
+    expect(holds.map((hold) => hold.orderId)).toEqual([standing[0]!.id]);
   });
 
   it("S5 — an empty cart is refused and creates nothing", async () => {
