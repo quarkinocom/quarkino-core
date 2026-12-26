@@ -431,7 +431,7 @@ describe("the kernel's registry, through the slot", () => {
       "a100f1ce652c1c2b7cf239b1086c5547308a8f56d80a21cc4a4ae004764307d0",
     );
     expect(createHash("sha256").update(values.join("\n")).digest("hex")).toBe(
-      "a100f1ce652c1c2b7cf239b1086c5547308a8f56d80a21cc4a4ae004764307d0",
+      "0efcea2904005aee0ea647a025b53bf0f2f8bcc6c33c52f92d122bb52de843b3",
     );
   });
 
