@@ -1677,6 +1677,7 @@ No entries yet.
 | `helpdesk.operator.chat_limit_updated`        | kernel |
 | `account.session.reuse_ended`                 | kernel |
 | `account.session.reuse_answered`              | kernel |
+| `wallet.balance_corrected`                    | kernel |
 
 ## `clientScopes`
 

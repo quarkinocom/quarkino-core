@@ -136,7 +136,6 @@ export function toAdminOrderDTO(order: OrderWithDetail): AdminOrderDTO {
     ...base,
     // The note only here (#312, F-065): `toOrderDTO` has no branch that emits it.
     events: base.events.map((event, i) => ({ ...event, note: order.events[i]!.note })),
-    deliveryFormAnswers: order.deliveryFormAnswers ?? null,
     handedOverTo: order.handedOverTo,
     handedOverByUserId: order.handedOverByUserId,
     customerUserId: order.userId,

@@ -1022,6 +1022,9 @@ export const BUNDLES: BundleDef[] = [
       // every case here is about the order, and the handover's are about a
       // person who is not the customer appearing on the customer's order.
       "/admin/orders/{id}/handover",
+      // The day's round is a SEVENTH (T30.261), at the cap again: its subject is
+      // the seats of many orders on a day, and not one order.
+      "/admin/orders/deliveries",
     ],
     routes: ["src/routes/admin/orders.routes.ts", "src/routes/admin/order-workflow.routes.ts"],
     focus:
@@ -4836,6 +4839,26 @@ export const BUNDLES: BundleDef[] = [
       "At the limit a claim is 409 `helpdesk.over_capacity`; raised, the claim is taken.",
       "Null falls back to the team's limit, and `GET /admin/helpdesk/me` says which applies.",
       "A lead of one organisation setting it for another's operator is 404, and B's is untouched.",
+    ],
+  },
+  {
+    id: "T30.261",
+    title: "What goes out on these days",
+    lane: "L6",
+    phase: 3,
+    effort: "S",
+    areas: ["admin-orders"],
+    include: ["/admin/orders/deliveries"],
+    routes: ["src/routes/admin/orders.routes.ts"],
+    focus:
+      "The delivery seats orders hold over a range of days (#348). Its own bundle because T30.50 is " +
+      "at the ten-endpoint cap, and because the subject is a day and not an order. The scenario class " +
+      "is WHO IS LEFT OUT: a round that misses somebody is a delivery that does not happen, so a day " +
+      "since closed still lists its seats, and a released one is not listed.",
+    extraAcs: [
+      "Two seats of one day come by hour, a third of the next day after them, and a page cut there continues.",
+      "A released seat, and a seat of another organisation's order, are absent.",
+      "A day there is none of, a range backwards and one over the limit are the same 422.",
     ],
   },
 ];

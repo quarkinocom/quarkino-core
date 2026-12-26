@@ -802,6 +802,17 @@ describe("POST /admin/wallets/{id}/status — freezing and reactivating", () => 
     expect(own.body).not.toContain("Two cards");
     expect(own.json().wallet).not.toHaveProperty("freeze");
 
+    // One frozen before the reason was kept: its first word since is shown.
+    await prisma.wallet.update({
+      where: { id: wallet.id },
+      data: { frozenAt: null, frozenReason: null, frozenById: null },
+    });
+    expect((await get(`/admin/wallets/${wallet.id}`)).json().wallet.freeze).toBeNull();
+    expect(await set({ status: "FROZEN", reason: "Still open" })).toMatchObject({
+      at: expect.any(String),
+      reason: "Still open",
+    });
+
     expect(await set({ status: "ACTIVE" })).toBeNull();
     expect(await set({ status: "FROZEN" })).toMatchObject({ reason: null });
   });

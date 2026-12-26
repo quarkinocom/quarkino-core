@@ -103,3 +103,34 @@ export async function listDeliveries(range: DeliveryRange & PageRequest, access:
     ...pageMeta(total, page),
   };
 }
+
+/** One answer to the delivery method's form, as an operator reads it. */
+export interface DeliveryAnswer {
+  key: string;
+  /** The question as it was asked; null on a draft, which keeps only the answers. */
+  label: string | null;
+  type: string | null;
+  value: unknown;
+}
+
+/**
+ * The answers to the delivery method's form, in one shape (#348). A placed order
+ * froze each with its question; a draft keeps what was sent, by the field's key.
+ */
+export function deliveryAnswersOf(stored: unknown): DeliveryAnswer[] {
+  if (Array.isArray(stored)) {
+    return (stored as Partial<DeliveryAnswer>[]).map((answer) => ({
+      key: String(answer.key ?? ""),
+      label: answer.label ?? null,
+      type: answer.type ?? null,
+      value: answer.value ?? null,
+    }));
+  }
+  if (stored === null || typeof stored !== "object") return [];
+  return Object.entries(stored as Record<string, unknown>).map(([key, value]) => ({
+    key,
+    label: null,
+    type: null,
+    value,
+  }));
+}

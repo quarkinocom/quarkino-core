@@ -2,8 +2,10 @@
 import { labelFilterQueryProperty } from "../labels/label.schemas.js";
 import { IF_MATCH_DESCRIPTION } from "../openapi-extensions.js";
 import {
+  OPEN_REASON,
   actorSchema,
   openResponse,
+  openValue,
   paginationMetaProperties,
   paginationQueryProperties,
 } from "../common.schemas.js";
@@ -293,8 +295,24 @@ export const orderComponentSchema = {
     shippingMethodKey: { type: ["string", "null"] },
     deliverySlotId: { type: ["string", "null"] },
     deliveryDate: { type: ["string", "null"] },
-    /** What the buyer answered on the method's form: one order's page and a draft, never a list. */
-    deliveryFormAnswers: {},
+    /**
+     * The answers to the method's form: one order's page and a draft, never a list. Personal data.
+     * A draft's have no `label` and no `type`: it keeps what was sent.
+     */
+    deliveryFormAnswers: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["key", "label", "type", "value"],
+        properties: {
+          key: { type: "string" },
+          label: { type: ["string", "null"] },
+          type: { type: ["string", "null"] },
+          value: openValue(OPEN_REASON.formAnswers),
+        },
+      },
+    },
     giftPackaging: { type: "boolean" },
     deliveryType: { type: "string" },
     deliveryRequest: { type: ["string", "null"] },

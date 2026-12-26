@@ -159,8 +159,6 @@ export interface OperatorOrderDTO extends OrderDTO {
 }
 
 export interface AdminOrderDTO extends Omit<OrderDTO, "events"> {
-  /** What the buyer answered on the delivery method's form. Personal data. */
-  deliveryFormAnswers: unknown;
   /** The history, with each event's note (#312). */
   events: AdminOrderEventDTO[];
   /** Who physically received the goods. Personal data; never customer-facing. */

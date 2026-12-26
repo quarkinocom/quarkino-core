@@ -66,6 +66,10 @@ const LOCAL_EXPANSION: Record<string, string> = {
   "src/services/cart/reservation-admin.service.ts":
     "A yes/no gate on `order_desk.discounts.create` before allowing a hold past the shop's bound. " +
     "The actor is an order-desk actor, not an `AdminIdentity`; the answer is a refusal or nothing.",
+  "src/services/order/order-pricing-right.ts":
+    "A yes/no gate on `order_desk.discounts.create`, asked by the desk and by a line put on a " +
+    "placed order (#348) with the actor's capability set alone. Which order it is was decided " +
+    "before, by the route's own reach; the answer here is a refusal or nothing.",
   "src/services/order/order-desk.service.ts":
     "Two yes/no gates — `order_desk.discounts.create` and `order_desk.process` — on the same " +
     "order-desk actor shape as the reservation service above, for the same reason.",

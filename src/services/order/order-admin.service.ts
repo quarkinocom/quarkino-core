@@ -3,7 +3,7 @@ import {
   findOrderInOrganization,
   type OrgReach,
 } from "../../repositories/order/order.repository.js";
-import { moneyByHandOf, presentOrdersForOperator } from "./admin-order-view.js";
+import { deliveryAnswersOf, moneyByHandOf, presentOrdersForOperator } from "./admin-order-view.js";
 import { toAdminOrderDTO, toOrderDTO } from "../../models/order/order.mappers.js";
 import type { AdminOrderDTO, OrderDTO } from "../../models/order/order.types.js";
 import {
@@ -87,7 +87,13 @@ export async function getOrderPageForAdmin(orderId: string, access: OrgReach) {
     moneyByHandOf(order),
   ]);
   const { deliverySlot, couponCodes } = presented[0]!;
-  return { ...toAdminOrderDTO(order), deliverySlot, couponCodes, moneyByHand: byHand };
+  return {
+    ...toAdminOrderDTO(order),
+    deliverySlot,
+    couponCodes,
+    deliveryFormAnswers: deliveryAnswersOf(order.deliveryFormAnswers),
+    moneyByHand: byHand,
+  };
 }
 
 /** One move the caller may make on this order now (F-516). */

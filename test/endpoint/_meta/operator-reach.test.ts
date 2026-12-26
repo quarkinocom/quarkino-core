@@ -141,6 +141,12 @@ interface Row {
  * control does not reach needs a row of its own below.
  */
 const BY_EXEMPTION: Record<string, Row> = {
+  "order.repository.ts → findCouponCodesForOrders": {
+    control: "access-check",
+    via: ["findOrderInOrganization", "listOrders"],
+    reason:
+      "the codes of the orders just read in the operator's organisation (#348), by those orders' ids: one by `findOrderInOrganization`, a page by `listOrders`.",
+  },
   // #182 C9: what the desk's writes publish after they commit.
   "src/repositories/helpdesk/attachment.repository.ts → findMessageAttachments": {
     control: "access-check",

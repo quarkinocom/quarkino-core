@@ -79,7 +79,10 @@ describe("GET /admin/orders/{id} — when it is due, and what is on it (#348)", 
         shippingMethodKey: "express",
         deliverySlotId: slot.id,
         deliveryDate: DAY,
-        deliveryFormAnswers: { floor: "3", bell: "Rossi" },
+        deliveryFormAnswers: [
+          { key: "floor", label: "Floor", type: "NUMBER", value: 3 },
+          { key: "bell", label: "Bell", type: "TEXT", value: "Rossi" },
+        ],
       },
     });
     await prisma.orderLine.updateMany({
@@ -94,7 +97,10 @@ describe("GET /admin/orders/{id} — when it is due, and what is on it (#348)", 
       shippingMethodKey: "express",
       deliverySlotId: slot.id,
       deliveryDate: DAY,
-      deliveryFormAnswers: { floor: "3", bell: "Rossi" },
+      deliveryFormAnswers: [
+        { key: "floor", label: "Floor", type: "NUMBER", value: 3 },
+        { key: "bell", label: "Bell", type: "TEXT", value: "Rossi" },
+      ],
       couponCodes: [],
       lines: [{ netCents: 8197, taxCents: 1803 }],
     });
@@ -106,6 +112,28 @@ describe("GET /admin/orders/{id} — when it is due, and what is on it (#348)", 
       couponCodes: [],
     });
     expect(listed.body).not.toContain("Rossi");
+  });
+
+  it("🔴 a draft opened again gives back what was chosen, and an answer without its question", async () => {
+    const order = await makeOrder();
+    await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        stateKey: "draft",
+        shippingMethodKey: "express",
+        deliveryDate: DAY,
+        deliveryFormAnswers: { floor: "3" },
+      },
+    });
+    const res = await get(`/admin/orders/drafts/${order.id}`);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().order).toMatchObject({
+      shippingMethodKey: "express",
+      deliveryDate: DAY,
+      deliverySlot: null,
+      couponCodes: [],
+      deliveryFormAnswers: [{ key: "floor", label: null, type: null, value: "3" }],
+    });
   });
 
   it("🔴 every code of an order, in the order they were claimed; one released is gone", async () => {

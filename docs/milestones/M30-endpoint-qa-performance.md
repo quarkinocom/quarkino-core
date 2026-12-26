@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**182 bundles · 1080 endpoints · 7 lanes.**
+**183 bundles · 1081 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 149       |
-| L6 commerce-back-office | 3        | 54      | 335       |
+| L6 commerce-back-office | 3        | 55      | 336       |
 | L7 platform-back-office | 3        | 65      | 377       |
 
 ---
@@ -1999,7 +1999,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 161 bundles, 917 endpoints
+## Phase 3 bundles — 162 bundles, 918 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -9621,6 +9621,46 @@ repeated here. On top of it, this bundle must show:
 1. At the limit a claim is 409 `helpdesk.over_capacity`; raised, the claim is taken.
 2. Null falls back to the team's limit, and `GET /admin/helpdesk/me` says which applies.
 3. A lead of one organisation setting it for another's operator is 404, and B's is untouched.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.261 — What goes out on these days `effort:S` · deps: T30.6
+
+**Goal / why:** The delivery seats orders hold over a range of days (#348). Its own bundle because T30.50 is at the ten-endpoint cap, and because the subject is a day and not an order. The scenario class is WHO IS LEFT OUT: a round that misses somebody is a delivery that does not happen, so a day since closed still lists its seats, and a released one is not listed.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
+
+**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/orders.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `GET /admin/orders/deliveries`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. Two seats of one day come by hour, a third of the next day after them, and a page cut there continues.
+2. A released seat, and a seat of another organisation's order, are absent.
+3. A day there is none of, a range backwards and one over the limit are the same 422.
 
 **Definition of Done (DoD):**
 

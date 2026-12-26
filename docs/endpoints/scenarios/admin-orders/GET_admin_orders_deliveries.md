@@ -5,6 +5,8 @@ feature: "—"
 test: test/endpoint/admin/order-delivery-reads.test.ts
 dependsOn: []
 settings: []
+perf:
+  notBenchable: "the benchmark's fixtures seed no delivery slot and no booked seat; one page of seats and their count, indexed on (slot_date, status), over at most 92 days"
 i18n: error messages only
 notes: "By the booked seat and not by the method's calendar, so a day since closed still shows whoever is waiting (#348). Held to the operator's own organisation."
 ---

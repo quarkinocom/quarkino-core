@@ -80,6 +80,10 @@ function indexHandlers(): Map<string, string[]> {
  * only a reason when the list is bounded by something other than data.
  */
 const NO_FILTERS: Readonly<Record<string, string>> = {
+  "admin/orders.routes.ts → /deliveries":
+    "the seats booked from one delivery day to another (#348). The range IS the question, so `from` and " +
+    "`to` are required, and they are calendar days as the seat keeps them, not instants a contract " +
+    "bounds; a round is read by day and hour, and in no other order.",
   "admin/people.routes.ts → /":
     "the people of one organisation (#222), who are no table: a row is put together from what " +
     "each module's records say of a person. It declares its own sorts, by those dates and the " +

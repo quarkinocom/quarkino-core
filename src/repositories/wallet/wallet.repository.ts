@@ -1168,7 +1168,8 @@ export function setWalletStatus(
       where: { id: walletId },
       data: {
         status,
-        frozenAt: known ? known.frozenAt : new Date(),
+        // One frozen before this was kept is known from now on, so its reason shows.
+        frozenAt: known?.frozenAt ?? new Date(),
         frozenReason: freeze.reason ?? known?.frozenReason ?? null,
         frozenById: known?.frozenById ?? freeze.byId ?? null,
         frozenDepositId: known?.frozenDepositId ?? freeze.depositId ?? null,

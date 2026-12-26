@@ -212,7 +212,39 @@
               "null"
             ]
           },
-          "deliveryFormAnswers": {},
+          "deliveryFormAnswers": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "value": {
+                  "description": "Open by design — the answers to a form operators define at runtime, keyed by that form's fields"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "deliveryRequest": {
             "type": [
               "string",
@@ -2649,7 +2681,39 @@
               "null"
             ]
           },
-          "deliveryFormAnswers": {},
+          "deliveryFormAnswers": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "value": {
+                  "description": "Open by design — the answers to a form operators define at runtime, keyed by that form's fields"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "deliveryRequest": {
             "type": [
               "string",
