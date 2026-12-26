@@ -90,13 +90,14 @@ total is computed.
 
 **If, and else.**
 
-| What is different               | The answer                                            | What the person sees              | What they can do next               |
-| ------------------------------- | ----------------------------------------------------- | --------------------------------- | ----------------------------------- |
-| Any value the save would refuse | the same refusal as the save, see J3                  | the same message                  | correct it here                     |
-| They flip only `enabled`        | 200, no changes                                       | "nothing changes"                 | misleading: see "Seen as a product" |
-| A list field sent unchanged     | 200, not a change: lists compare by content (F-604)   | "nothing changes"                 | —                                   |
-| A key sent as `null`            | 200; `after` shows the inherited value and its source | the value it would fall back to   | save it to inherit again            |
-| `updatedAt` is stale            | 200: not looked at                                    | a difference against newer values | the save will refuse                |
+| What is different                             | The answer                                                             | What the person sees                 | What they can do next    |
+| --------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------ | ------------------------ |
+| Any value the save would refuse               | the same refusal as the save, see J3                                   | the same message                     | correct it here          |
+| They flip only `enabled`                      | 200, `changes` holds `enabled`, and `before` and `after` say it (#341) | "products of this type will be sold" | save                     |
+| They flip `enabled` without `settings:manage` | 403 `sale_rules.panel_forbidden`, as the save                          | refused                              | ask                      |
+| A list field sent unchanged                   | 200, not a change: lists compare by content (F-604)                    | "nothing changes"                    | —                        |
+| A key sent as `null`                          | 200; `after` shows the inherited value and its source                  | the value it would fall back to      | save it to inherit again |
+| `updatedAt` is stale                          | 200: not looked at                                                     | a difference against newer values    | the save will refuse     |
 
 **What else changes.** Nothing: no audit, no alert.
 
@@ -191,11 +192,10 @@ to }`, and, when the alert is on, a `commerce.sale_rules.changed` notification f
    judged under that lock. It is still optional.
 3. **Fixed (F-178):** `autoShortLink` is a section `readContentTypeConfig` keeps, so saving a shipping
    rule no longer erases it.
-4. **Found (F-043), partly fixed:** flipping `enabled` now puts `{ key: "enabled", panel: "enabled",
-from, to }` in the audit row's changes and sends the alert
-   (`src/services/commerce/sale-rules/admin.service.ts` `saveSaleRulesForAdmin`). Still open: the
-   preview ignores `enabled` and answers no change
-   [src/services/commerce/sale-rules/admin.service.ts:previewSaleRulesForAdmin].
+4. **Fixed (F-043, #341):** flipping `enabled` puts `{ key: "enabled", panel: "enabled", from, to }` in the
+   audit row's changes and sends the alert (`saveSaleRulesForAdmin` in
+   `src/services/commerce/sale-rules/admin.service.ts`). The preview ignored it: it is one of its
+   `changes` now, `before` and `after` say `enabled`, and it is refused where the save is.
 5. **Fixed (F-604):** change detection compares by content (`isDeepStrictEqual`), so a list sent
    unchanged is no change, in the preview and in the audit row.
 6. **Fixed (F-356):** a key sent as `null` removes the type's override and the rule inherits again

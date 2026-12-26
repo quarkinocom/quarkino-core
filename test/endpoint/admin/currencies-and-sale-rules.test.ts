@@ -579,6 +579,27 @@ describe("POST /admin/content-types/{key}/sale-rules/preview — the dry run", (
     expect(after, "the preview persisted something").toBe(before);
   });
 
+  it("🔴 #341 — the switch is a change like any other, told before and after, and refused where the save is", async () => {
+    await makeType();
+    const url = "/admin/content-types/product/sale-rules/preview";
+    const preview = (await request("POST", url, { enabled: true })).json();
+    expect(preview.changes).toEqual([{ key: "enabled", panel: "enabled", from: false, to: true }]);
+    expect([preview.before.enabled, preview.after.enabled]).toEqual([false, true]);
+    // Sent as it is: no change.
+    const same = (await request("POST", url, { enabled: false })).json();
+    expect([same.changes, same.after.enabled]).toEqual([[], false]);
+
+    const { asAdminWithCapability } = await import("../../helpers/actors.js");
+    const editor = await asAdminWithCapability(app, ["content:manage"]);
+    const refused = await app.inject({
+      method: "POST",
+      url,
+      headers: { cookie: editor.cookie },
+      payload: { enabled: true },
+    });
+    expect(expectError(refused, 403).key).toBe("sale_rules.panel_forbidden");
+  });
+
   it("404s for a content type that does not exist", async () => {
     expectError(
       await request("POST", "/admin/content-types/nope/sale-rules/preview", { enabled: true }),

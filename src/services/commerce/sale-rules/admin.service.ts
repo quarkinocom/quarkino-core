@@ -71,10 +71,17 @@ export interface SaleRuleChange {
   to: SaleValue;
 }
 
+interface SaleRulesState {
+  /** Whether products of the type are sold at all. */
+  enabled: boolean;
+  values: Record<string, SaleValue>;
+  source: Record<string, SaleRuleSource>;
+}
+
 export interface SaleRulesPreview {
   typeKey: string;
-  before: { values: Record<string, SaleValue>; source: Record<string, SaleRuleSource> };
-  after: { values: Record<string, SaleValue>; source: Record<string, SaleRuleSource> };
+  before: SaleRulesState;
+  after: SaleRulesState;
   changes: SaleRuleChange[];
 }
 
@@ -133,6 +140,23 @@ export async function getSaleRulesForAdmin(
   };
 }
 
+/** Flipping a type into (or out of) being a shop is an instance-level act. */
+function assertMaySwitch(body: SaveSaleRulesBody, actor: SaleRulesActor): void {
+  if (body.enabled !== undefined && !hasCapability(actor.capabilities, "settings:manage")) {
+    throw new ForbiddenError({
+      messageKey: "sale_rules.panel_forbidden",
+      params: { fields: "enabled" },
+    });
+  }
+}
+
+/** The switch as a change, or none: it has no panel of its own and is named by its own key (F-043). */
+function switchChange(body: SaveSaleRulesBody, was: boolean): SaleRuleChange[] {
+  return body.enabled === undefined || body.enabled === was
+    ? []
+    : [{ key: "enabled", panel: "enabled", from: was, to: body.enabled }];
+}
+
 /**
  * PUT — validate, normalize and persist a PARTIAL patch. Only the submitted keys
  * change; every other stored rule (and every other `config` block) survives
@@ -152,13 +176,7 @@ export async function saveSaleRulesForAdmin(
   if (body.updatedAt && body.updatedAt !== type.updatedAt.toISOString()) {
     throw new ConflictError({ messageKey: "sale_rules.stale_write" });
   }
-  // Flipping a type into (or out of) being a shop is an instance-level act.
-  if (body.enabled !== undefined && !hasCapability(actor.capabilities, "settings:manage")) {
-    throw new ForbiddenError({
-      messageKey: "sale_rules.panel_forbidden",
-      params: { fields: "enabled" },
-    });
-  }
+  assertMaySwitch(body, actor);
 
   const resolved = await resolveSaleRules(typeKey);
   const ctx = await buildContext(actor, resolved.values);
@@ -205,12 +223,8 @@ export async function saveSaleRulesForAdmin(
       to: toOf(key, value),
     }));
   // Switching the type into or out of being a shop is the largest change this
-  // endpoint makes, so it is in the audit diff and the alert like any value
-  // (F-043). It has no panel of its own; it is named by its own key.
-  const wasEnabled = stored.enabled;
-  if (body.enabled !== undefined && body.enabled !== wasEnabled) {
-    changes.unshift({ key: "enabled", panel: "enabled", from: wasEnabled, to: body.enabled });
-  }
+  // endpoint makes, so it is in the audit diff and the alert like any value.
+  changes.unshift(...switchChange(body, stored.enabled));
 
   // Only the `sale` section is written, merged into what the row holds now and
   // under the row's lock, with the token judged there too (F-177): a config save
@@ -239,7 +253,9 @@ export async function previewSaleRulesForAdmin(
   body: SaveSaleRulesBody,
   actor: SaleRulesActor,
 ): Promise<SaleRulesPreview> {
-  await requireType(typeKey);
+  const type = await requireType(typeKey);
+  // Refused here where the save would be, so a preview never shows what cannot be done (#341).
+  assertMaySwitch(body, actor);
   const resolved = await resolveSaleRules(typeKey);
   const ctx = await buildContext(actor, resolved.values);
 
@@ -251,7 +267,8 @@ export async function previewSaleRulesForAdmin(
 
   const afterValues: Record<string, SaleValue> = { ...resolved.values };
   const afterSource: Record<string, SaleRuleSource> = { ...resolved.source };
-  const changes: SaleRuleChange[] = [];
+  const wasEnabled = readContentTypeConfig(type.config).sale?.enabled ?? false;
+  const changes = switchChange(body, wasEnabled);
   const unset = Object.keys(patch).filter((key) => patch[key] === null);
   const inherited = unset.length
     ? await resolveSaleRules(typeKey, { withoutTypeValues: unset })
@@ -281,8 +298,8 @@ export async function previewSaleRulesForAdmin(
   );
   return {
     typeKey,
-    before: { values: before.values, source: before.source },
-    after: { values: after.values, source: after.source },
+    before: { enabled: wasEnabled, values: before.values, source: before.source },
+    after: { enabled: body.enabled ?? wasEnabled, values: after.values, source: after.source },
     changes,
   };
 }

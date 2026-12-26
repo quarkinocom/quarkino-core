@@ -11018,3 +11018,11 @@ already written are not rewritten. No shape changes.
 | ---------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/layout-templates/`, `/capture`, `PATCH` and `DELETE /admin/layout-templates/{id}` | additive (audit) | Each writes an audit row `layout_template.write` on the template: `operation`, its key and name, the fields sent, the page a capture came from. |
 | The scheduled unpublish                                                                        | behaviour        | Every entry due is tried in one sweep; one that cannot be taken down no longer holds back those behind it.                                      |
+
+### Small findings: forms, reports and the sale rules' preview (#341)
+
+| Surface                                              | Change                | Detail                                                                                                                                                                                           |
+| ---------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /forms/{slug}/submissions`                     | behaviour             | `message`, and the greeting, subject and body of the thank-you mail where the form has none of its own, are in the request's language (were always English).                                     |
+| `POST /ugc/{id}/report`                              | behaviour             | A post approved and held a second time sends the operators' mail again.                                                                                                                          |
+| `POST /admin/content-types/{key}/sale-rules/preview` | additive, new refusal | `before` and `after` carry `enabled`, and switching the type is one of `changes`. Sending `enabled` without `settings:manage` is 403 `sale_rules.panel_forbidden`, as the save is (was ignored). |

@@ -4,7 +4,7 @@ import {
   findReaction,
   setReaction,
 } from "../../repositories/ugc/ugc-reaction.repository.js";
-import { addReport } from "../../repositories/ugc/ugc-report.repository.js";
+import { addReport, countSettledReports } from "../../repositories/ugc/ugc-report.repository.js";
 import { getUgcAntiAbuseConfig } from "../settings/ugc-settings.js";
 import { organizationById } from "../settings/setting-resolution.js";
 import { recordAudit, AuditAction } from "../audit/audit.service.js";
@@ -90,7 +90,9 @@ export async function reportPost(
     await notify(
       "ugc.reported.ops",
       { kind: post.kind.toLowerCase(), postId, reportCount: String(updated.reportCount) },
-      { dedupeKey: `ugc-reported-ops-${postId}` },
+      // One mail for each hold (#341): two reports that cross the threshold at once share it, and a
+      // post approved and reported again has a new one, since the approval settled its reports.
+      { dedupeKey: `ugc-reported-ops-${postId}-${await countSettledReports(postId)}` },
     );
   }
   return { reported: true };

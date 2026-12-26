@@ -163,9 +163,9 @@ reports: they stay as history and the count starts again from zero.
 
 1. **Fixed (F-437):** an approval settles the open reports (`resolveReportsForPost`), so a held and
    approved post needs the whole threshold again before it is held again
-   (src/repositories/ugc/ugc-report.repository.ts). **Found:** the operators' mail `ugc.reported.ops` is
-   still keyed by the post alone, so the second hold of a post is not mailed while the first delivery
-   row lives [src/services/ugc/ugc-engagement.service.ts:96].
+   (src/repositories/ugc/ugc-report.repository.ts). **Fixed (#341):** each hold
+   has a mail of its own: the key `ugc.reported.ops` is sent under counts the reports an approval settled,
+   so a second hold of the post is told too (src/services/ugc/ugc-engagement.service.ts).
 2. **Fixed (F-439):** a hold at the threshold goes through `holdReportedPost`, which refreshes the entry's
    composed pages (src/services/ugc/ugc-admin.service.ts, src/services/ugc/ugc-engagement.service.ts).
 3. **Fixed (F-375):** `deleteOwnPost` refreshes the entry's composed pages after the soft delete

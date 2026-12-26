@@ -150,6 +150,42 @@ describe("public form submission", () => {
     expect(mockNotify.notify).not.toHaveBeenCalled();
   });
 
+  it("🔴 thanks in the sender's language, on the page and in the mail, the trap included (#341)", async () => {
+    await seedContactForm({ honeypotKey: "company_website" });
+    // The form has no words of its own.
+    await prisma.form.updateMany({ data: { ackSubject: null, ackHeadline: null, ackBody: null } });
+    const user = await prisma.user.create({
+      data: { email: "sara@example.com", emailVerifiedAt: new Date() },
+    });
+    const send = (values: object, language: string) =>
+      app.inject({
+        method: "POST",
+        url: "/forms/contact-us/submissions",
+        headers: {
+          cookie: `access_token=${app.jwt.sign({ userId: user.id })}`,
+          "accept-language": language,
+        },
+        payload: { values: { full_name: "Sara", email: user.email, message: "Hi", ...values } },
+      });
+    const persian = /[\u0600-\u06FF]/;
+
+    const fa = await send({}, "fa");
+    expect(fa.statusCode, fa.body).toBe(201);
+    expect(fa.json().message).toMatch(persian);
+    const [, vars, to] = mockNotify.notify.mock.calls.find((c) => c[0] === "form.submission_ack")!;
+    expect(to).toMatchObject({ locale: "fa" });
+    expect(vars.heading).toMatch(persian);
+    expect(vars.heading).toContain("Sara");
+    expect(vars.message).toMatch(persian);
+
+    // The trap answers as a real submission does, in either language.
+    const trapped = await send({ company_website: "http://spam" }, "fa");
+    expect(trapped.json().message).toBe(fa.json().message);
+    expect((await send({}, "en")).json().message).toBe(
+      "Thank you — your request has been received.",
+    );
+  });
+
   it("silently drops a submission that trips the honeypot", async () => {
     await seedContactForm({ honeypotKey: "company_website" });
     const res = await app.inject({

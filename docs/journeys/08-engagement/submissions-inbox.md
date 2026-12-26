@@ -153,9 +153,8 @@ for none.
 3. **Fixed (F-449):** `formSlug` is resolved inside the acting organisation first
    (`findFormBySlugForOrg`): an unknown slug and another organisation's form are 404 `form.form_not_found`,
    and only a form of one's own with no leads is an empty page (src/services/form/form-submission-admin.service.ts).
-4. **Found (F-626):** line breaks of an answer collapse: the body goes into the template's
-   `<p>{{replyBody}}</p>` as escaped text. [src/services/form/form-submission-admin.service.ts:298,
-   src/services/notifications/events/form.events.ts:39] Read; the rendered mail is _unverified_.
+4. **Fixed (F-626):** a line break typed in an answer is a `<br>` in the mail's HTML part, after escaping,
+   for every template (src/services/notifications/render/interpolate.ts; render.test.ts holds it).
 5. **Fixed (F-450):** `ownerId` is the sender and is free to name any account for whoever may list leads
    (`freeToNameOthers: ["ownerId"]`); there is no assignee
    (src/routes/admin/submissions.routes.ts, src/models/form/form-submission.schemas.ts).
