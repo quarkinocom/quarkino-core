@@ -169,9 +169,11 @@ interface ZarinpalConfig {
 
 const DECLARED = {
   key: ZARINPAL_PROVIDER_KEY,
-  // The callback is required here, as this gateway has always required it.
   credentialFields: [credential("merchant_id")],
-  settingFields: [{ ...CALLBACK_URL_FIELD, required: true }, SANDBOX_FIELD],
+  // The gateway requires a `callback_url` in every request, and `configOf` always
+  // sends one: the method's own, or this instance's return route. So the setting
+  // is optional, as its label says and as every other gateway's is (#349).
+  settingFields: [CALLBACK_URL_FIELD, SANDBOX_FIELD],
 };
 
 /** What a call needs of the method, read as every redirect gateway's is (`iran/config.ts`). */
