@@ -10782,3 +10782,9 @@ already written are not rewritten. No shape changes.
 | Surface                                  | Change | Detail                                                                                                                                                                              |
 | ---------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /content/{typeKey}/{slug}/reviews` | none   | A guest may review one entry more than once, as before. Why, and what a shop does instead (`requireLogin`), is [D-015](decisions/D-015-guest-reviews-are-not-counted-by-person.md). |
+
+### Privacy and content: a removed row's blocks stay readable in the audit log (#263)
+
+| Surface                                   | Change           | Detail                                                                                                                                                                                                                                 |
+| ----------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/entries/{id}/rows/{rowId}` | additive (audit) | The audit row `entry_row.write` gains `shape`, `sortOrder` and `destroyed`: every block that went with the row, those in nested rows included, with its type, place, dates, entitlement and data. `blocks` still counts the row's own. |
