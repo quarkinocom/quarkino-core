@@ -54,7 +54,7 @@ describe("entitlement registry (M48 T48.2a)", () => {
     },
     catalog: {
       file: "src/services/catalog/product-query.service.ts",
-      applies: ["entitlementSql("],
+      applies: ["reader.sql("],
     },
     // The fourth (M63 T63.5, #526). Shipping is where a member benefit stops
     // being about what somebody may READ and starts being about what an order

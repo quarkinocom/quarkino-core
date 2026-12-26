@@ -10,7 +10,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "../../utils/app-error.js";
-import { updateEntryForAdmin } from "../content/entry-admin.service.js";
+import { unpublishEntryForAdmin, updateEntryForAdmin } from "../content/entry-admin.service.js";
 import { setEntryTermsDirect } from "../taxonomy/entry-term.service.js";
 import { recordMachineFields, sourceDigest } from "../content/machine-origin.service.js";
 import { AuditAction, AuditTargetType, recordAudit } from "../audit/audit.service.js";
@@ -393,8 +393,11 @@ export function describeAction(action: AssistActionDefinition) {
  * audited: "a model proposed this" and "a person chose it" are different facts,
  * and only the second makes anybody answerable.
  *
- * Nothing here publishes. The entry's status is not touched, and D45.1's guard
- * stands over the publish path regardless.
+ * Nothing here publishes, and nothing here is public (#258). A published entry
+ * goes back to a draft with the answer in it, as a forced translation takes its
+ * sister back (F-187): the review queue lists drafts with a machine field, and
+ * D45.1's guard decides what leaves it. On a live row the model's text was on the
+ * site the moment somebody pressed "accept".
  */
 /**
  * Write an accepted answer where its action says it goes (#1000).
@@ -411,7 +414,7 @@ export function describeAction(action: AssistActionDefinition) {
  */
 async function applyAccepted(
   action: AssistActionDefinition,
-  entry: { id: string; seo: unknown },
+  entry: { id: string; status: string; seo: unknown },
   value: string,
   actorId: string,
   access: AssistAccess,
@@ -436,7 +439,7 @@ async function applyAccepted(
       metaTitle: lines[0] ?? "",
       metaDescription: lines.slice(1).join(" "),
     };
-    await updateEntryForAdmin(entry.id, { seo }, actorId, access);
+    await updateEntryForAdmin(entry.id, { seo }, actorId, access, { offline: true });
     return;
   }
 
@@ -478,6 +481,9 @@ async function applyAccepted(
     }
     const have = await listTermIdsForEntry(entry.id);
     await setEntryTermsDirect(entry.id, [...new Set([...have, ...byName.values()])], access);
+    // After, not before: a term this type refuses must not take the page down. The
+    // names are an editor's own, so nothing of the model's is public in between.
+    if (entry.status === "PUBLISHED") await unpublishEntryForAdmin(entry.id, access, actorId);
     return;
   }
 
@@ -485,7 +491,7 @@ async function applyAccepted(
     ...(((entry as { data?: unknown }).data ?? {}) as Record<string, unknown>),
     [action.outputField]: value,
   };
-  await updateEntryForAdmin(entry.id, { data }, actorId, access);
+  await updateEntryForAdmin(entry.id, { data }, actorId, access, { offline: true });
 }
 
 export async function acceptSuggestion(
@@ -494,6 +500,8 @@ export async function acceptSuggestion(
   value: string,
   actorId: string,
   access: AssistAccess,
+  /** The caller's reach for `content.*.publish`, or null when they do not hold it. */
+  publish: AssistAccess | null,
   /**
    * The run this acceptance answers (M61 T61.4): its ledger row and the
    * untouched suggestion the editor started from. Optional — an accept
@@ -501,7 +509,7 @@ export async function acceptSuggestion(
    * honest default (AC 3).
    */
   provenance: { usageId?: string; suggestion?: string } = {},
-): Promise<{ entryId: string; fieldPath: string }> {
+): Promise<{ entryId: string; fieldPath: string; unpublished: boolean }> {
   const action = getAssistAction(actionKey);
   if (!action) throw new NotFoundError({ messageKey: "assist.action_unknown" });
 
@@ -514,7 +522,19 @@ export async function acceptSuggestion(
   const entry = await findEntryInOrganization(entryId, access);
   if (!entry) throw new NotFoundError({ messageKey: "entry.not_found" });
 
+  // 🔒 Accepting takes a live page off the site (#258), and this route's own gate
+  // is the action's: somebody who may only describe pictures could take any page
+  // down, and could not put it back. So it asks what unpublishing asks.
+  if (
+    entry.status === "PUBLISHED" &&
+    !(publish && (await findEntryInOrganization(entryId, publish)))
+  ) {
+    throw new ForbiddenError({ messageKey: "assist.published_needs_publish" });
+  }
+
   await applyAccepted(action, entry, value, actorId, access);
+  // Said in the answer, because the page the editor has open is off the site now.
+  const unpublished = entry.status === "PUBLISHED";
 
   // Marked AFTER the write, because the validated write path clears the marker
   // for a field it sees change — which is correct for a person typing and has
@@ -537,7 +557,12 @@ export async function acceptSuggestion(
     action: AuditAction.AssistAccepted,
     targetType: AuditTargetType.Entry,
     targetId: entryId,
-    metadata: { assistAction: action.key, field: action.outputField, length: value.length },
+    metadata: {
+      assistAction: action.key,
+      field: action.outputField,
+      length: value.length,
+      unpublished,
+    },
   });
 
   // The verdict (M61 T61.4 AC 1): accepted vs edited is DERIVED from the
@@ -555,7 +580,7 @@ export async function acceptSuggestion(
     }
   }
 
-  return { entryId, fieldPath: action.outputField };
+  return { entryId, fieldPath: action.outputField, unpublished };
 }
 
 /**

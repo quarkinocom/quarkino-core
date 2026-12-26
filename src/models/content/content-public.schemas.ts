@@ -1,5 +1,10 @@
 import { defineListContract } from "../../utils/list-query.js";
-import { OPEN_REASON, openResponse, openValue } from "../common.schemas.js";
+import {
+  OPEN_REASON,
+  openResponse,
+  openValue,
+  variantSaleWindowSchema,
+} from "../common.schemas.js";
 import { priceSchema } from "../commerce/price.schemas.js";
 import { assetSchema } from "../media/media.schemas.js";
 import { TYPE_KEY_PATTERN } from "./type-key.js";
@@ -292,7 +297,7 @@ const variantsSchema = {
   type: "array",
   items: {
     type: "object",
-    required: ["id", "code", "options", "price", "availability", "maxPerOrder"],
+    required: ["id", "code", "options", "price", "availability", "maxPerOrder", "saleWindow"],
     properties: {
       id: { type: "string" },
       code: { type: ["string", "null"] },
@@ -306,6 +311,7 @@ const variantsSchema = {
         description:
           "The most one order may take of this variant; null is no cap. More is refused with 422 `cart.max_per_order`. Never a stock figure.",
       },
+      saleWindow: variantSaleWindowSchema,
     },
   },
 } as const;

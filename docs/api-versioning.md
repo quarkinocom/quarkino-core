@@ -10720,6 +10720,127 @@ Going past an operator's chat limit is for whoever holds `helpdesk:assign`. No s
 | `GET /admin/helpdesk/operators`                  | meaning | No change to the answer: that an assignment accepts every row now holds for `helpdesk:assign`; an agent without it is held to `takesChatNow` on both routes.                                                                                                                                                                                                                                                                                                                                         |
 | `POST /admin/helpdesk/conversations/bulk`        | meaning | None: `assign` asks `helpdesk:assign` for the whole request, as before.                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
+### Access: no write takes an organisation's last administrator away (#301)
+
+Only changing or removing a membership asked whether the organisation keeps an administrator (#250). An
+administrator is also lost by a write to the role they hold or to their account, and those were let
+through: nobody was left who could invite, remove or change the organisation's members. No shape changes.
+The refusal carries `details.organizations` (`id`, `key`, `name`, at most 20) and `details.total`. Not
+counted here: the root organisation, which has the instance's own floor, and an `ARCHIVED` one, so that
+the erasure of a person who alone runs an organisation always has a way on. It is what GitHub does with
+an organisation's only owner: they
+[transfer ownership or delete the organisation before their account can go](https://docs.github.com/en/account-and-profile/reference/personal-account-reference).
+
+| Surface                                                                                                       | Change  | Detail                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /admin/roles/{id}/capabilities`                                                                          | meaning | Taking `memberships:manage` out of a role is 409 `organization.would_leave_no_administrator` when an organisation's only undated administrators hold it (was: saved).            |
+| `DELETE /admin/roles/{id}?reassignTo=`                                                                        | meaning | The same 409 when the target does not carry `memberships:manage` and an organisation would be left with no undated administrator (was: the holders were moved). Nobody is moved. |
+| `POST /admin/users/{id}/deactivate`, `DELETE /admin/users/{id}`, `PATCH /admin/users/{id}/role` to `CUSTOMER` | meaning | The same 409 while the account is an organisation's last undated administrator (was: done). Nothing is written or scrubbed.                                                      |
+| `POST /admin/bulk/users` (`deactivate`, `delete`)                                                             | meaning | The row fails with that `errorKey`, in the rehearsal as in the run.                                                                                                              |
+
+### Access: a role is handed out from what the operator holds where they act (#302)
+
+Handing out a role inside an organisation asked whether the operator holds what it carries globally **or**
+through their role there. The request itself is judged by one of the two, the acting organisation's, so an
+operator could give away there what they could not use there. The two are now the same set: the `capabilities`
+of `GET /admin/me` under the same `X-Organization`. Rank is unchanged. No shape changes.
+
+| Surface                                                                                                                   | Change  | Detail                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/organizations/{id}/members/{userId}` with a `roleId`, `POST /admin/organizations/{id}/invitations` with one | meaning | Acting in the organisation: 403 `role.cannot_grant_capability_you_lack` for a capability held only by a global role (was: taken). Acting for the instance: the same 403 for one held only through the operator's membership role there (was: taken); send `X-Organization` to act there. `instance:manage` counts in both, as before. |
+
+### Access: a refresh token presented twice ends its own session, after thirty seconds (#205, D-014)
+
+A replay of an exchanged refresh token ended every session of the person, at once, and nothing recorded it. A
+refresh whose answer was lost to a 502 did the same. The decision, with RFC 9700 and what Okta, Supabase and
+Auth0 do, is [D-014](decisions/D-014-refresh-token-reuse.md). No shape changes and no new error key.
+
+| Surface                                                                              | Change   | Detail                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setting `auth_refresh_reuse_seconds`                                                 | meaning  | 30 by default (was 0, off). An instance that never chose a value moves to 30 with the next sync, recorded in the setting's history; one that chose keeps its own.                                                                                                          |
+| `POST /auth/refresh`                                                                 | meaning  | Within the window a replay of the token just exchanged is 200 with the same successor refresh token (was, by default: 401 and every session ended). Later, or for an older token, 401 `auth.refresh_reused` ends **that session only** (was: every session of the person). |
+| `POST /auth/refresh`                                                                 | meaning  | Two at one moment are both 200 with the same refresh token (was: one 401 `auth.refresh_invalid`, which is what it still is with the window at 0).                                                                                                                          |
+| `POST /auth/refresh`                                                                 | meaning  | A session ended by a reuse answers its holder 401 `auth.refresh_reused` (was: `auth.refresh_invalid`). The message of that key now says the session was signed out, not all sessions.                                                                                      |
+| Audit log                                                                            | additive | `account.session.reuse_ended` and `account.session.reuse_answered` on the account, with `sessionId`, `ipAddress`, `userAgent`, `rotatedAt`. No token material.                                                                                                             |
+| `GET /me/security/activity`, `GET /admin/users/{id}/activity`                        | additive | An item of type `account.session.reuse_ended`.                                                                                                                                                                                                                             |
+| `DELETE /me/security/sessions/{id}`, `DELETE /admin/users/{id}/sessions/{sessionId}` | meaning  | A session being refreshed at that moment is ended too (was: it could go on under its new token).                                                                                                                                                                           |
+
+### Access: a per-address limit counts an IPv6 client by its /64 (#310)
+
+Every limit by address counted an IPv6 client by its whole address. One person usually holds a /64, so each new
+address was a fresh budget and the limit stopped nobody. The key is now the /64; an IPv4 address counts by itself, and
+an IPv4-mapped one (`::ffff:203.0.113.4`) as the IPv4 address it carries, where it used to be a second budget. It is
+the default of the limiter this uses, [`@fastify/rate-limit`](https://github.com/fastify/fastify-rate-limit#options)
+(`ipv6Subnet: 64`), which our own keys had replaced; [express-rate-limit](https://express-rate-limit.mintlify.app/reference/configuration)
+does the same with a /56. A provider may hand out more than a /64 ([RFC 6177](https://www.rfc-editor.org/rfc/rfc6177.html)),
+and whoever holds more still has more budgets: a wider bucket would count strangers together. No shape changes.
+
+| Surface                                                                                                                                   | Change  | Detail                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every operation, wherever it is limited by address (an anonymous caller, a route with its own number, `POST /orders/lookup` and `/phone`) | meaning | 429 `RATE_LIMITED` after the limit is spent from anywhere in one IPv6 /64 (was: from one IPv6 address). People behind one /64 (a home, a small office) share a budget, as they do behind one IPv4 address. |
+| Stored addresses, address blocks, abuse counters                                                                                          | none    | Still the whole address.                                                                                                                                                                                   |
+
+### Access: the default tax zone is moved, not taken off (#269, F-501)
+
+| Surface                       | Change  | Detail                                                                                                                                                                                                                                                                      |
+| ----------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/tax/zones/{id}` | meaning | `isDefault: false` on the default zone is 409 `tax.default_zone_required` and nothing is written (was: 200, and every address outside the named zones was left with no tax). Make another zone the default, which demotes this one. The default tax class refuses the same. |
+
+### Access: an event that is on keeps a route (#270, F-552)
+
+Only an event of a mandatory group kept its last enabled route. Any other could lose it and stay on, reaching nobody
+and saying nothing; deactivating a channel with the same effect was already refused.
+
+| Surface                                                          | Change  | Detail                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/notifications/events/{key}/channels/{channelKind}` | meaning | `isEnabled: false` on the last enabled route of an event that is on is 409 `notification.event_last_route_cannot_switch_off`, whatever its group (was: only a mandatory one). An event that is off may lose every route. The key's message no longer says "mandatory". |
+| `DELETE /admin/notifications/events/{key}/route-steps/{stepId}`  | meaning | The same 409 when the step is the last enabled one (was: removed).                                                                                                                                                                                                     |
+
+### Access: a variant has a sale window of its own (#266, F-458)
+
+A product is open for sale when any one of its variants is, and nothing said which. The issue expected the basket to
+refuse a size outside its own dates; it did not, it asked the product. Both now ask the variant.
+
+| Surface                                                                                                                          | Change   | Detail                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /catalog/products/{slug}`, `GET /catalog/products/{slug}/variant`, `GET /catalog/products`, `GET /content/{typeKey}/{slug}` | additive | Each variant carries `saleWindow`: `{ open }`, with `reason` (`not_yet`, `ended`) and `on` where it is closed. The product's own is as before.   |
+| `GET /catalog/products/{slug}`                                                                                                   | meaning  | An option value's `available` is false where the only variants in stock with it are out of season (was: true).                                   |
+| `POST /cart/lines`                                                                                                               | meaning  | A variant outside its own window is 409 `cart.sale_not_started` or `cart.sale_ended`, with its date (was: taken while another variant was open). |
+| `GET /cart`, checkout                                                                                                            | meaning  | A line whose variant's window has closed leaves the basket as `out_of_season` (was: only when the whole product's had).                          |
+
+### Access: a batch of counts refused for a unit says which (#267, F-475)
+
+| Surface                                       | Change   | Detail                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /admin/inventory/stocktakes/{id}/counts` | additive | The 422 of a count that is not on the stocktake carries `details.lines`, every such count as `{ productUnitId, inventoryItemId }` (was: `details.fields` only, for the first). `error.key` is `inventory.stocktake_line_not_in_count` (was: `validation.failed`); `details.fields` is as before. Nothing of the batch is kept, as before. |
+
+### Access: an event is not switched on without a route (F-552)
+
+The other way into the state #270 closes: an event that is off may lose every route, and was then switched on again
+reaching nobody.
+
+| Surface                                   | Change  | Detail                                                                                                                                                                                                                                            |
+| ----------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /admin/notifications/events/{key}` | meaning | `isEnabled: true` on an event that is off and has no enabled route is 409 `notification.event_without_route_cannot_switch_on`, and nothing in the request is written (was: 200). Enable a route first. An event already on is answered as before. |
+
+### Access: an organisation set active again gives its members the back office back
+
+A member whose other membership ended while this organisation was suspended lost `/admin`, rightly: nothing reached.
+Setting the organisation active again did not bring it back, and only a change to the membership did.
+
+| Surface                           | Change  | Detail                                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PATCH /admin/organizations/{id}` | meaning | `status: "ACTIVE"` opens `/admin` again for each member whose role there grants something and who lost it meanwhile, where `organization_members_reach_admin` allows it. Audited as `account.admin_reach_granted` with `cause: "organization_reactivated"`, a new value. |
+
+### Access: the sign-in lockout counts an IPv6 client by its /64
+
+As every limit by address does (#310): each new address of one prefix was five more wrong passwords for the same account.
+
+| Surface                                                                                                                        | Change  | Detail                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every door the lockout stands at (the password sign-ins, the second step, and the current password asked by an account action) | meaning | Wrong tries for one identifier are counted from anywhere in one IPv6 /64, and close the door to all of it (was: one IPv6 address). The puzzle asked after a few failures counts the same way. The answers do not change, and the sign-in log keeps the whole address. |
+| Address blocks and the abuse counters that raise them                                                                          | none    | Still the whole address.                                                                                                                                                                                                                                              |
+
 ### Money: a piece another order holds is neither taken nor sold (#337)
 
 Three ways the desk could sell a piece somebody else had. Each is refused now, by name, in the transaction
@@ -10785,6 +10906,102 @@ payment that no gateway confirmed. New key: `payment.gateway_not_confirmed`.
 | ------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every priced read, the cart, checkout, the order desk and a renewal | meaning | Several campaigns that stack take off at most the type's `campaigns_max_discount_percent` together, or what the deepest of them takes alone where that is more (was: two of 60 % took 84 % under a ceiling of 70). `campaign.appliedKeys` still names each one. A campaign that applies alone is unchanged. |
 | `GET /admin/sale-rules/*`                                           | text    | The rule's label and hint say so.                                                                                                                                                                                                                                                                           |
+
+### Privacy and content: a list names only the entries its reader may open (#336)
+
+The entry a reverse list was asked about passed the reader's gate; the entries it listed did not. A
+members-only or role-restricted article's title and slug were printed on its author's page, to anybody,
+and `total` counted it. The gate is in the query now, and the other reads that name an entry through a
+relation pass it too. A reference to a gated entry is null, as a reference to a draft always was. An
+entry gated with the manner `teaser` is named by no list, as the type's own list already did. Nothing
+changes shape.
+
+| Surface                                                                                                                                                                                                        | Change  | Detail                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /content/{typeKey}/{slug}/reverse/{relationKey}`                                                                                                                                                          | meaning | `entries` and `total` leave out what the reader may not open: members-only, not open yet (early access), published after a lapsed member's term, members-only in an organisation they hold nothing from, restricted to a role (was: all of them, named).                          |
+| `GET /content/{typeKey}/{slug}/page`                                                                                                                                                                           | meaning | The same in `reverse`. The cached page is kept apart for a member of another organisation, a member in grace and a customer group (each could be answered with another's page, prices included); `engagement.*.mine` is the reader's own (was: that of whoever filled the cache). |
+| `GET /content/{typeKey}`, `/content/{typeKey}/{slug}`, `/content/{typeKey}/by-url/{urlEncode}`, `/content/{typeKey}/{slug}/page`, `/content/singletons/{key}`, `/catalog/products`, `/catalog/products/{slug}` | meaning | A REFERENCE field, or a card's, whose target the reader may not open is null (was: its title and slug).                                                                                                                                                                           |
+| `GET /catalog/facets`                                                                                                                                                                                          | meaning | A brand the reader may not open is labelled with its id, and a collection they may not open is not listed (was: named).                                                                                                                                                           |
+| `GET /taxonomies/{key}`, `GET /taxonomies/{key}/terms/{slug}`                                                                                                                                                  | meaning | `count`, `entries` and `total` leave out members-only entries and those not open yet, for every reader: one cached answer serves everybody (was: listed and counted). A member finds them with `GET /content/{typeKey}?terms=`.                                                   |
+| `GET /content/{typeKey}/{slug}/related`                                                                                                                                                                        | meaning | An entry restricted to a role is not named (was: named).                                                                                                                                                                                                                          |
+
+### Privacy and content: a file erased during a storage move is erased at both places (#339)
+
+A migration leaves the source's copies until an operator clears them. A file deleted after its row had
+moved was deleted at the target only, so a person's erased file stayed in the old store. No shape changes.
+
+| Surface                                                                                                                                          | Change  | Detail                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every operation that deletes a stored file (`DELETE /admin/media/{id}`, an account's erasure, a redaction, a retention purge, an expired export) | meaning | The copy a migration left at its source goes with the file, at once (was: it stayed until the source was cleared).                                                                                                                                                                          |
+| `POST /admin/storage/migrations/{id}/cancel`                                                                                                     | meaning | A `QUEUED` migration comes back `CANCELLED`, with `finishedAt` (was: still `QUEUED` until a worker looked, refusing every new migration). A second cancel of it is 409 `storage.migration_not_running`. A running one as before; its counters now include the batch the cancel interrupted. |
+| `DELETE /admin/storage/locations/{name}`                                                                                                         | meaning | 409 `storage.location_in_use`, `by`: `migration`, while a migration that is queued, running or clearing its source names it (was: 204 where no row named it yet).                                                                                                                           |
+| `PATCH /admin/storage/locations/{name}`                                                                                                          | meaning | The same 409 for `endpoint`, `bucket` and `isPublicBucket: true` (was: taken under the running migration).                                                                                                                                                                                  |
+
+### Privacy and content: no log or notice names a private file (#331)
+
+A system deletion no longer named the file it deleted, but three audit entries about changes to a file and
+one notice to the operators still did, and a name such as `passport-sara.jpg` outlived the file. Entries
+already written are not rewritten. No shape changes.
+
+| Surface                                                                                        | Change  | Detail                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /admin/media/{id}/focal-point`, `PUT /admin/media/{id}/poster`, `PATCH /admin/media/{id}` | meaning | Their audit entries (`media.focal_point_set`, `media.poster_set`, `media.metadata_update`) carry no `originalName`. The panel finds the name by the entry's target id while the file exists.                            |
+| The `media.scan.infected` notice to operators                                                  | meaning | The variable `originalName` is gone, and the default text says the asset's id, type and size. **A template an operator edited that uses `{{originalName}}` prints that marker as it stands**: edit it to `{{assetId}}`. |
+| `DELETE /admin/organizations/{id}`                                                             | meaning | Each helpdesk file that goes with the organisation leaves a `media.deleted` entry in the instance's log: `cause: "erasure"`, `mimeType`, `sizeBytes`, no name (was: no entry).                                          |
+
+### Privacy and content: an accepted assist answer waits for a person's publish (#258)
+
+| Surface                                             | Change            | Detail                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/assist/actions/{action}/accept`        | meaning, additive | On a published entry the answer is written and the entry goes back to a draft, in one write: the page is off the site until a person approves it in the translation review queue (`POST /admin/i18n/review/{id}/approve`) and publishes it; before that a publish is 403 `entry.needs_review` (was: the model's text was public at once). The answer gains `accepted.unpublished`, true when that happened. A draft behaves as before. |
+| `POST /admin/assist/actions/{action}/accept`        | new refusal       | On a published entry it also asks for `content.*.publish`, as unpublishing does: 403 `assist.published_needs_publish`, nothing written.                                                                                                                                                                                                                                                                                                |
+| `content.entry.unpublished` (domain event, webhook) | behaviour         | Sent for that entry, instead of `content.entry.updated`.                                                                                                                                                                                                                                                                                                                                                                               |
+
+### Privacy and content: a page of saved articles is full, and its total is what it shows (#265)
+
+| Surface                  | Change  | Detail                                                                                                                                                                                                                                    |
+| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/saved-articles` | meaning | An article outside its dates for this reader (early access, a lapsed membership's grace) is left out before the page is cut (was: after). A page has `pageSize` rows while there are any, and `total` counts only what the list can show. |
+| `GET /me/dashboard`      | meaning | `savedCount` counts the same rows.                                                                                                                                                                                                        |
+
+### Privacy and content: guests stay outside the one-review rule, by decision (#262)
+
+| Surface                                  | Change | Detail                                                                                                                                                                              |
+| ---------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /content/{typeKey}/{slug}/reviews` | none   | A guest may review one entry more than once, as before. Why, and what a shop does instead (`requireLogin`), is [D-015](decisions/D-015-guest-reviews-are-not-counted-by-person.md). |
+
+### Privacy and content: a removed row's blocks stay readable in the audit log (#263)
+
+| Surface                                   | Change           | Detail                                                                                                                                                                                                                                 |
+| ----------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DELETE /admin/entries/{id}/rows/{rowId}` | additive (audit) | The audit row `entry_row.write` gains `shape`, `sortOrder` and `destroyed`: every block that went with the row, those in nested rows included, with its type, place, dates, entitlement and data. `blocks` still counts the row's own. |
+
+### Privacy and content: a short link leads to a page's own address (#264)
+
+| Surface        | Change  | Detail                                                                                                                                                                                                                                     |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /s/{key}` | meaning | For an entry of a type with `hierarchy.composedUrls`, or with a `pathPattern`, `Location` is the address the canonical and the sitemap name (`/hub/piece`), was the short path (`/piece`). A canonical path the entry declares still wins. |
+
+### Privacy and content: a forced translation asks for the right to unpublish (#258)
+
+| Surface                                            | Change      | Detail                                                                                                                                                                                                                                     |
+| -------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /admin/entries/{id}/translate`               | new refusal | With `force` or `staleOnly`, when a version in one of the languages is published: 403 `translation_job.published_needs_publish` without `content.*.publish` (was: `content.*.create` was enough to take the page down). Nothing is queued. |
+| `POST /admin/i18n/bulk-translate/` and `/estimate` | additive    | Such an entry is in `skipped` with the new reason `published_needs_publish`; the rest of the selection goes on.                                                                                                                            |
+| `GET /admin/entries/{id}/translate/{jobId}`        | additive    | A page published after the job was asked for is left alone when the person who asked may not publish: `published_needs_publish` in its results.                                                                                            |
+| The rewrite of a published version                 | behaviour   | The new text and the return to a draft are one write (were two), so the machine's text is on no live page in between.                                                                                                                      |
+
+### Privacy and content: a public list names and counts only what its reader may open (#336)
+
+| Surface                                                                                      | Change                 | Detail                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /content/{typeKey}`                                                                     | meaning                | `total` no longer counts entries outside their dates for this reader (early access, a lapsed membership's grace), and a page has `pageSize` entries while there are any. A membership opens the members-only entries of the organisation it was bought from, no longer those of every organisation. |
+| `GET /catalog/products`, `/catalog/facets`, `/catalog/suggest`                               | meaning                | A product in early access, one published after a lapsed member's term, one behind another organisation's membership, one limited to a role and a template are neither named nor counted. All were. `GET /catalog/collections/{slug}` and `/catalog/brands/{slug}` list by the same rule.            |
+| `GET /search`                                                                                | meaning                | An entry in early access is neither found nor counted.                                                                                                                                                                                                                                              |
+| `GET /collections/{key}`                                                                     | meaning                | The same dates, for the items and `total`. `visible` on the panel's `GET /admin/collections/{id}` is false for such a member.                                                                                                                                                                       |
+| `GET /content/{typeKey}/{slug}`, `/by-url/{urlEncode}`, `/page`, `/content/singletons/{key}` | meaning                | `availableLocales`, and `details.availableLocales` of a 404 `content.locale_not_available`, name only the languages this reader may open.                                                                                                                                                           |
+| `GET /seo/sitemap`, `.xml`, `.html`                                                          | meaning                | An entry in early access is absent until its window opens, and is listed within minutes of it. `hreflang` alternates name no entry the public may not open.                                                                                                                                         |
+| `content.search.provider` (strategy, experimental)                                           | breaking for an engine | `SearchQuery.entitlementKeys` is replaced by `reader`; see the upgrade note `search-engine-is-given-the-reader`.                                                                                                                                                                                    |
 
 ### An order may have a phone and no email (#68)
 

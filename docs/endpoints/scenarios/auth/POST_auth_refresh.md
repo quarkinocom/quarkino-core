@@ -66,7 +66,7 @@ would turn a malformed token into the wrong error. Covered by
 | --- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | S1  | a live refresh cookie                                                                                   | 200; **round-trip** — the new access token authenticates `GET /auth/me`, the consumed row is `revokedAt` and points at its replacement, and the replacement is live | happy 200 · **round-trip** |
 | S2  | no refresh cookie                                                                                       | 401                                                                                                                                                                 | unauth                     |
-| S3  | 🔴 replaying an already-rotated token                                                                   | 401, **and every token in the chain is revoked** — theft detection, not a bare refusal                                                                              | security · **round-trip**  |
+| S3  | 🔴 replaying an already-rotated token                                                                   | 401 once its window is over, **and every token in the chain is revoked** — theft detection, not a bare refusal; the person's other sessions go on (#205)            | security · **round-trip**  |
 | S4  | a garbage refresh token                                                                                 | 401; nothing minted                                                                                                                                                 | negative                   |
 | S5  | a token revoked by `POST /auth/logout`                                                                  | 401                                                                                                                                                                 | security                   |
 | S6  | a _different_ input: rotating twice in a row                                                            | 200; three rows in the chain and exactly **one** live                                                                                                               | **round-trip**             |
@@ -120,18 +120,21 @@ are `docs/api-contract-standards.md` §9; the scenarios are in
 - No token in the body is `401 auth.refresh_missing`. A `refresh_token` cookie on the same request
   is not a fallback.
 
-## The reuse interval (`auth_refresh_reuse_seconds`, off by default)
+## The reuse interval (`auth_refresh_reuse_seconds`, 30 by default)
 
-A client whose refresh answer was lost (a dropped connection, a closed tab) sends the same token again
-and, read as theft, signs its owner out everywhere. Where the owner sets a window (0 to 60 seconds), a
-replay of the token **just** rotated, within that many seconds of its rotation, is answered with the
-successor that rotation issued: the same refresh token, and a fresh access token for the same
-session. The successor is kept in Redis in the secret box for exactly the window; no row is written,
-so no second chain exists. The successor must still be live, travel the same way, and the account
-must still be allowed in. After the window, for an older token of the chain, or with no kept
-successor (no Redis), the replay is theft as before and every session ends.
+The decision and its sources are [D-014](../../../decisions/D-014-refresh-token-reuse.md). A client whose refresh
+answer was lost (a dropped connection, a proxy's 502) sends the same token again. Within the window (0 to 60
+seconds, 0 is off) a replay of the token **just** rotated is answered with the successor that rotation issued: the same
+refresh token, and a fresh access token for the same session. The successor is kept in Redis in the secret box for
+exactly the window; no row is written, so no second chain exists. The successor must still be live, travel the same
+way, and the account must still be allowed in.
 
-Precedent: Auth0's reuse interval (the rotation overlap period, `leeway`), off by default, where a
-reuse after it revokes the family. Auth0 issues a new token inside its window; this answers with
-the successor already issued, so the replay makes no second chain. Two refreshes at one moment are unchanged: the loser of the
-claim is refused `auth.refresh_invalid` (F-014). Pinned in `test/endpoint/auth/refresh-reuse.test.ts`.
+After the window, for an older token of the chain, or with no kept successor (no Redis), the replay is theft and the
+session it belongs to ends. The person's other sessions are untouched. The holder's own next refresh is `auth.refresh_reused`
+too, so their client can say why.
+
+Two refreshes at one moment: the loser of the claim is answered with the winner's successor; with the window at 0 it is
+refused `auth.refresh_invalid` and nothing is ended (F-014).
+
+Audited as `account.session.reuse_ended` and `account.session.reuse_answered`, with the session, address and user agent and no
+token material. Pinned in `test/endpoint/auth/refresh-reuse.test.ts`.

@@ -185,6 +185,7 @@ describe("the glossary in the translation job", () => {
       { targetLocales: ["fa"], force },
       authorId,
       rootAccess(),
+      rootAccess(),
     );
     return job.runTranslationJob(created.id);
   };

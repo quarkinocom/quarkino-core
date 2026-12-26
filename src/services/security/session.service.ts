@@ -1,11 +1,11 @@
 import { firstNameOf } from "../user/addressee.js";
 import { contactAddressOf } from "../notifications/contact-address.js";
 import {
-  findRefreshTokenForUser,
+  endRefreshTokenChain,
+  isRefreshTokenOfUser,
   listActiveRefreshTokensForUserPage,
   revokeAllRefreshTokensForUser,
   revokeOtherRefreshTokensForUser,
-  revokeRefreshTokenForUser,
 } from "../../repositories/auth/refresh-token.repository.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { pageMeta } from "../../utils/pagination.js";
@@ -169,27 +169,17 @@ export async function listSessions(
  * of zero or one, and believes the session is dead; Y is live, and nothing
  * anywhere says so.
  *
- * So revocation walks FORWARD along `replacedByTokenId` and kills every
- * descendant. A 404 is reserved for an id that is not this user's at all, not
+ * So revocation walks FORWARD along `replacedByTokenId` to the live end of the
+ * chain and ends that (`endRefreshTokenChain`, which also waits for a rotation
+ * under way). A 404 is reserved for an id that is not this user's at all, not
  * for one that rotation happened to revoke a moment ago — otherwise the fix
  * would turn the race into a confusing error instead of a closed session.
- *
- * The walk is bounded: a chain is finite, and the visited set means a corrupted
- * cycle cannot spin.
  */
 export async function revokeSession(userId: string, sessionId: string): Promise<void> {
-  const head = await findRefreshTokenForUser(sessionId, userId);
-  if (!head) throw new NotFoundError({ messageKey: "security.session_not_found" });
-
-  const seen = new Set<string>();
-  let current: { id: string; replacedByTokenId: string | null } | null = head;
-  while (current && !seen.has(current.id)) {
-    seen.add(current.id);
-    await revokeRefreshTokenForUser(current.id, userId);
-    current = current.replacedByTokenId
-      ? await findRefreshTokenForUser(current.replacedByTokenId, userId)
-      : null;
+  if (!(await isRefreshTokenOfUser(sessionId, userId))) {
+    throw new NotFoundError({ messageKey: "security.session_not_found" });
   }
+  await endRefreshTokenChain(sessionId, userId);
 }
 
 /**

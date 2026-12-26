@@ -498,7 +498,7 @@ describe("POST /admin/assist/actions/{action}/accept — an ordinary write, mark
     const res = await accept("draft_description", { entryId, value: "A coat, in wool." });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
-      accepted: { entryId, fieldPath: "description" },
+      accepted: { entryId, fieldPath: "description", unpublished: false },
     });
 
     const entry = await expectPersisted<{ data: Record<string, unknown>; status: string }>(
@@ -528,6 +528,124 @@ describe("POST /admin/assist/actions/{action}/accept — an ordinary write, mark
     const after = await prisma.entry.findUniqueOrThrow({ where: { id: entryId } });
     expect(after.status).toBe(before.status);
     expect(after.publishedAt).toEqual(before.publishedAt);
+  });
+
+  describe("🔴 on a published entry (#258)", () => {
+    let address: string;
+    beforeEach(async () => {
+      const entry = await prisma.entry.update({
+        where: { id: entryId },
+        data: { status: "PUBLISHED", publishedAt: new Date(), scheduledUnpublishAt: null },
+        include: { contentType: true },
+      });
+      address = `/content/${entry.contentType.key}/${entry.slug}?locale=${entry.locale}`;
+    });
+    const read = () => app.inject({ method: "GET", url: address });
+    const row = () => prisma.entry.findUniqueOrThrow({ where: { id: entryId } });
+
+    it("the model's text is not public until a person publishes it", async () => {
+      const su = await asAdmin(app);
+      expect((await read()).json().fields.description).toBe("A coat.");
+
+      const res = await accept("draft_description", { entryId, value: "MODEL-WORDS" });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json().accepted).toMatchObject({ entryId, unpublished: true });
+
+      const gone = await read();
+      expect(gone.statusCode).toBe(404);
+      expect(gone.body).not.toContain("MODEL-WORDS");
+      expect(await row()).toMatchObject({ status: "DRAFT", publishedAt: null });
+      // The change is on record, and the receivers of the site's events are told the
+      // page left rather than that it changed.
+      const versions = await prisma.entryVersion.findMany({
+        where: { entryId },
+        orderBy: { versionNumber: "desc" },
+        take: 2,
+      });
+      expect(versions.map((version) => version.event).sort()).toEqual(["SAVE", "UNPUBLISH"]);
+      const facts = await prisma.domainEventOutbox.findMany();
+      expect(facts.map((fact) => fact.eventKey)).toContain("content.entry.unpublished");
+      expect(facts.map((fact) => fact.eventKey)).not.toContain("content.entry.updated");
+
+      // …and it is in the queue a reviewer reads.
+      const queue = await app.inject({
+        method: "GET",
+        url: "/admin/i18n/review/",
+        headers: { cookie: su.cookie },
+      });
+      expect(queue.statusCode, queue.body).toBe(200);
+      expect(queue.body).toContain(entryId);
+
+      const act = (url: string) =>
+        app.inject({ method: "POST", url, headers: { cookie: su.cookie }, payload: {} });
+      // Not even a person's publish before the review…
+      const early = await act(`/admin/entries/${entryId}/publish`);
+      expect(early.statusCode, early.body).toBe(403);
+      expect(early.json().error.key).toBe("entry.needs_review");
+      // …and after it, the page is back with the answer in it.
+      expect((await act(`/admin/i18n/review/${entryId}/approve`)).statusCode).toBe(200);
+      const published = await act(`/admin/entries/${entryId}/publish`);
+      expect(published.statusCode, published.body).toBe(200);
+      expect((await read()).json().fields.description).toBe("MODEL-WORDS");
+    });
+
+    it("nor are search strings, nor a term it named", async () => {
+      const su = await asAdmin(app);
+      const seo = await accept(
+        "propose_seo",
+        { entryId, value: "A title\nA description" },
+        { cookie: su.cookie },
+      );
+      expect(seo.json().accepted.unpublished).toBe(true);
+      expect((await row()).status).toBe("DRAFT");
+
+      await prisma.entry.update({
+        where: { id: entryId },
+        data: { status: "PUBLISHED", publishedAt: new Date() },
+      });
+      const taxonomy = await prisma.taxonomy.create({
+        data: { key: `style-${uid()}`, name: "Style", contentTypeKeys: [] },
+      });
+      await prisma.term.create({
+        data: { taxonomyId: taxonomy.id, slug: "outerwear", name: "Outerwear" },
+      });
+      const terms = await accept(
+        "suggest_terms",
+        { entryId, value: "Outerwear" },
+        { cookie: su.cookie },
+      );
+      expect(terms.statusCode, terms.body).toBe(200);
+      expect(terms.json().accepted.unpublished).toBe(true);
+      expect((await row()).status).toBe("DRAFT");
+    });
+
+    it("🔒 is refused to somebody who may not take a page off the site", async () => {
+      const media = await asAdminWithCapability(app, ["media:manage"]);
+      const res = await accept("propose_alt_text", { entryId, value: "x" }, media);
+      const envelope = expectError(res, 403, "FORBIDDEN");
+      expect(envelope.key).toBe("assist.published_needs_publish");
+      expect((await row()).status).toBe("PUBLISHED");
+      expect((await read()).statusCode).toBe(200);
+
+      // A draft is still theirs to describe: the refusal is about the live page.
+      await prisma.entry.update({ where: { id: entryId }, data: { status: "DRAFT" } });
+      const draft = await accept("propose_alt_text", { entryId, value: "x" }, media);
+      expect(draft.statusCode).not.toBe(403);
+    });
+
+    it("an answer that is refused leaves the page up", async () => {
+      const su = await asAdmin(app);
+      const long = await accept("draft_description", { entryId, value: "x".repeat(500) });
+      expect(long.statusCode).toBe(422);
+      const unknown = await accept(
+        "suggest_terms",
+        { entryId, value: "Nobody made this" },
+        { cookie: su.cookie },
+      );
+      expect(unknown.statusCode).toBe(400);
+      expect((await row()).status).toBe("PUBLISHED");
+      expect((await read()).statusCode).toBe(200);
+    });
   });
 
   it("🔴 fails a value the FIELD's own validation refuses, not the body schema's", async () => {

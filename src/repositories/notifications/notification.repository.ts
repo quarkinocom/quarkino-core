@@ -1,3 +1,4 @@
+import { deleteIfPresent } from "../../database/claim.js";
 import { prisma } from "../../database/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type {
@@ -72,8 +73,23 @@ export async function listEventsWithRoutesPage({
   return { rows, total };
 }
 
-export function setEventEnabled(key: string, isEnabled: boolean) {
-  return prisma.notificationEvent.update({ where: { key }, data: { isEnabled } });
+/**
+ * Switch an event on or off. False, and nothing is written, when it would go from
+ * off to on with no enabled route: on, and reaching nobody. The event's row is held
+ * while they are counted, as {@link withoutLosingTheLast} holds it to take one away.
+ */
+export function setEventEnabled(key: string, isEnabled: boolean): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "notification_events" WHERE "key" = ${key} FOR UPDATE`;
+    if (isEnabled) {
+      const mute = await tx.notificationEvent.count({
+        where: { key, isEnabled: false, channels: { none: { isEnabled: true } } },
+      });
+      if (mute > 0) return false;
+    }
+    await tx.notificationEvent.update({ where: { key }, data: { isEnabled } });
+    return true;
+  });
 }
 
 export function setEventSmsForm(key: string, smsForm: string) {
@@ -117,8 +133,47 @@ export function createEventChannelRow(data: {
   return prisma.notificationEventChannel.create({ data });
 }
 
-export function deleteEventChannelRow(id: string) {
-  return prisma.notificationEventChannel.delete({ where: { id } });
+/** `last`: refused, it was the last one. `gone`: another request removed the row first. */
+export type RouteTaken = "taken" | "last" | "gone";
+
+/**
+ * Take one route out of an event, unless the event is on and no other route of it
+ * is enabled: `last`, and nothing is written. The event's row is held while it is
+ * counted, so two requests that each take one of the last two do not both pass.
+ */
+function withoutLosingTheLast(
+  eventKey: string,
+  id: string,
+  write: (tx: Prisma.TransactionClient) => Promise<boolean>,
+): Promise<RouteTaken> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "notification_events" WHERE "key" = ${eventKey} FOR UPDATE`;
+    const routes = { eventKey, isEnabled: true, event: { isEnabled: true } };
+    const counts = await tx.notificationEventChannel.count({ where: { ...routes, id } });
+    const others = await tx.notificationEventChannel.count({
+      where: { ...routes, id: { not: id } },
+    });
+    if (counts > 0 && others === 0) return "last";
+    return (await write(tx)) ? "taken" : "gone";
+  });
+}
+
+export function switchOffRouteUnlessLast(
+  eventKey: string,
+  id: string,
+  data: { isEnabled?: boolean; channelId?: string | null },
+): Promise<RouteTaken> {
+  return withoutLosingTheLast(
+    eventKey,
+    id,
+    async (tx) => (await tx.notificationEventChannel.updateMany({ where: { id }, data })).count > 0,
+  );
+}
+
+export function deleteRouteStepUnlessLast(eventKey: string, id: string): Promise<RouteTaken> {
+  return withoutLosingTheLast(eventKey, id, (tx) =>
+    deleteIfPresent(tx.notificationEventChannel, { id }),
+  );
 }
 
 /**

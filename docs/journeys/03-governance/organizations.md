@@ -132,7 +132,9 @@ members' own declared status is left as it was.
 **Order and time.** No cache between this and the members' next request: memberships are read each time. A
 storefront's resolution is cached and is busted here.
 
-**Can it be taken back.** Entirely: `status: ACTIVE` and everything is as before.
+**Can it be taken back.** Entirely: `status: ACTIVE` and everything is as before. A member who lost the back office
+while it was suspended, because their other membership ended meanwhile, has it again at once, under
+`organization_members_reach_admin` (audit `account.admin_reach_granted`, cause `organization_reactivated`).
 
 ### J4. Delete it
 

@@ -56,6 +56,8 @@ export const faSecurity: Readonly<Record<string, string>> = {
   "security.activity.password_set": "رمز عبور تعیین شد",
   "security.activity.password_changed": "رمز عبور تغییر کرد",
   "security.activity.password_removed": "رمز عبور حذف شد",
+  "security.activity.session_ended_by_reuse":
+    "یک نشست پایان یافت، چون یکی از توکن‌های ورود آن دو بار به کار رفت",
   "security.activity.support_access_started": "پشتیبانی وارد حساب شما شد",
   "security.activity.support_access_ended": "پشتیبانی از حساب شما خارج شد",
   "security.activity.session_ended_by_support": "یک نشست ورود توسط پشتیبانی بسته شد",

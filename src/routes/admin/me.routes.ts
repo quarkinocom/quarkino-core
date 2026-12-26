@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { errorRef } from "../../models/common.schemas.js";
-import { resolveActorAuthorityIn } from "../../services/authz/guards.js";
+import { resolveActorLevelIn } from "../../services/authz/guards.js";
 
 /**
  * The signed-in admin's own identity + capabilities — so the back-office panel
@@ -67,7 +67,7 @@ export default function adminMeRoutes(fastify: FastifyInstance) {
     },
     async (request, reply) => {
       const admin = request.adminUser!;
-      const { level } = await resolveActorAuthorityIn(admin.id, admin.organization.id);
+      const level = await resolveActorLevelIn(admin.id, admin.organization.id);
       return reply.code(200).send({
         id: admin.id,
         email: admin.email,

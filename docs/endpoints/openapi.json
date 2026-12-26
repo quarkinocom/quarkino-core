@@ -4091,6 +4091,31 @@
                 },
                 "price": {
                   "$ref": "#/components/schemas/Price"
+                },
+                "saleWindow": {
+                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                  "properties": {
+                    "on": {
+                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                      "type": "string"
+                    },
+                    "open": {
+                      "description": "Whether this variant can be bought today.",
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "description": "Why not, when `open` is false.",
+                      "enum": [
+                        "not_yet",
+                        "ended"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "open"
+                  ],
+                  "type": "object"
                 }
               },
               "required": [
@@ -4099,7 +4124,8 @@
                 "options",
                 "price",
                 "availability",
-                "maxPerOrder"
+                "maxPerOrder",
+                "saleWindow"
               ],
               "type": "object"
             },
@@ -5157,7 +5183,7 @@
     },
     "/admin/assist/actions/{action}/accept": {
       "post": {
-        "description": "The value is the EDITOR's: they may edit it before accepting. It is written through the same validated path a typed value takes, so a model's output fails validation exactly as a person's would, and the field is marked machine-assisted. Nothing here publishes.",
+        "description": "The value is the EDITOR's: they may edit it before accepting. It is written through the same validated path a typed value takes, so a model's output fails validation exactly as a person's would, and the field is marked machine-assisted. Nothing here is public: a published entry goes back to a draft with the answer in it (`unpublished: true`), and a person publishes it.",
         "operationId": "acceptAssistAction",
         "parameters": [
           {
@@ -5224,6 +5250,9 @@
                         },
                         "fieldPath": {
                           "type": "string"
+                        },
+                        "unpublished": {
+                          "type": "boolean"
                         }
                       },
                       "type": "object"
@@ -46047,7 +46076,7 @@
     },
     "/admin/entries/{id}/translate": {
       "post": {
-        "description": "Runs on a worker and answers on the job record. Every sister is written COMPLETE or not at all, always as a DRAFT, and nothing on this path can publish one (D45.1). `force` overwrites an existing sister; `only` limits the run to named field paths. `staleOnly` re-translates just the machine-written fields the source has moved past, in the locales that have a sister — it does NOT need `force`, because a sister is its prerequisite rather than an obstacle, and it can only rewrite fields no person has touched (#993). Its two refusals are distinct: nothing translated yet, and nothing stale. There is no prompt parameter and never will be.",
+        "description": "Runs on a worker and answers on the job record. Every sister is written COMPLETE or not at all, always as a DRAFT, and nothing on this path can publish one (D45.1). `force` overwrites an existing sister, and one that is on the site goes back to a draft, so it also asks for `content.*.publish`; `only` limits the run to named field paths. `staleOnly` re-translates just the machine-written fields the source has moved past, in the locales that have a sister — it does NOT need `force`, because a sister is its prerequisite rather than an obstacle, and it can only rewrite fields no person has touched (#993). Its two refusals are distinct: nothing translated yet, and nothing stale. There is no prompt parameter and never will be.",
         "operationId": "translateEntry",
         "parameters": [
           {
@@ -77341,7 +77370,8 @@
                               "reason": {
                                 "enum": [
                                   "already_translated",
-                                  "nothing_translatable"
+                                  "nothing_translatable",
+                                  "published_needs_publish"
                                 ],
                                 "type": "string"
                               }
@@ -77576,7 +77606,8 @@
                           "reason": {
                             "enum": [
                               "already_translated",
-                              "nothing_translatable"
+                              "nothing_translatable",
+                              "published_needs_publish"
                             ],
                             "type": "string"
                           }
@@ -77818,7 +77849,8 @@
                           "reason": {
                             "enum": [
                               "already_translated",
-                              "nothing_translatable"
+                              "nothing_translatable",
+                              "published_needs_publish"
                             ],
                             "type": "string"
                           }
@@ -107631,6 +107663,16 @@
             "description": "Standard error envelope returned by every failing request."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -152188,7 +152230,7 @@
     },
     "/admin/storage/locations/{name}": {
       "delete": {
-        "description": "Refused while any stored object's row names it (409 `storage.location_holds_objects`) or while it is the active, private, fallback or mirror location or an upload rule's target (409 `storage.location_in_use`). Audited.",
+        "description": "Refused while any stored object's row names it (409 `storage.location_holds_objects`) or while it is the active, private, fallback or mirror location or an upload rule's target, or while a migration that is not over names it (409 `storage.location_in_use`). Audited.",
         "operationId": "deleteStorageLocation",
         "parameters": [
           {
@@ -153499,7 +153541,7 @@
     },
     "/admin/storage/migrations/{id}/cancel": {
       "post": {
-        "description": "#158 C. The worker stops before its next row; every row already moved stays moved and its files stay at both locations. A migration that is not queued or running is 409 `storage.migration_not_running`. Audited.",
+        "description": "#158 C. A queued migration ends at once. A running one stops before its next row; every row already moved stays moved and its files stay at both locations. A migration that is not queued or running is 409 `storage.migration_not_running`. Audited.",
         "operationId": "cancelStorageMigration",
         "parameters": [
           {
@@ -181028,6 +181070,31 @@
                                 },
                                 "price": {
                                   "$ref": "#/components/schemas/Price"
+                                },
+                                "saleWindow": {
+                                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                                  "properties": {
+                                    "on": {
+                                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                      "type": "string"
+                                    },
+                                    "open": {
+                                      "description": "Whether this variant can be bought today.",
+                                      "type": "boolean"
+                                    },
+                                    "reason": {
+                                      "description": "Why not, when `open` is false.",
+                                      "enum": [
+                                        "not_yet",
+                                        "ended"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "open"
+                                  ],
+                                  "type": "object"
                                 }
                               },
                               "required": [
@@ -181036,7 +181103,8 @@
                                 "options",
                                 "price",
                                 "availability",
-                                "maxPerOrder"
+                                "maxPerOrder",
+                                "saleWindow"
                               ],
                               "type": "object"
                             },
@@ -181559,6 +181627,31 @@
                                 },
                                 "price": {
                                   "$ref": "#/components/schemas/Price"
+                                },
+                                "saleWindow": {
+                                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                                  "properties": {
+                                    "on": {
+                                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                      "type": "string"
+                                    },
+                                    "open": {
+                                      "description": "Whether this variant can be bought today.",
+                                      "type": "boolean"
+                                    },
+                                    "reason": {
+                                      "description": "Why not, when `open` is false.",
+                                      "enum": [
+                                        "not_yet",
+                                        "ended"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "open"
+                                  ],
+                                  "type": "object"
                                 }
                               },
                               "required": [
@@ -181567,7 +181660,8 @@
                                 "options",
                                 "price",
                                 "availability",
-                                "maxPerOrder"
+                                "maxPerOrder",
+                                "saleWindow"
                               ],
                               "type": "object"
                             },
@@ -181988,6 +182082,31 @@
                                 },
                                 "price": {
                                   "$ref": "#/components/schemas/Price"
+                                },
+                                "saleWindow": {
+                                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                                  "properties": {
+                                    "on": {
+                                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                      "type": "string"
+                                    },
+                                    "open": {
+                                      "description": "Whether this variant can be bought today.",
+                                      "type": "boolean"
+                                    },
+                                    "reason": {
+                                      "description": "Why not, when `open` is false.",
+                                      "enum": [
+                                        "not_yet",
+                                        "ended"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "open"
+                                  ],
+                                  "type": "object"
                                 }
                               },
                               "required": [
@@ -181996,7 +182115,8 @@
                                 "options",
                                 "price",
                                 "availability",
-                                "maxPerOrder"
+                                "maxPerOrder",
+                                "saleWindow"
                               ],
                               "type": "object"
                             },
@@ -182687,6 +182807,31 @@
                                 },
                                 "price": {
                                   "$ref": "#/components/schemas/Price"
+                                },
+                                "saleWindow": {
+                                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                                  "properties": {
+                                    "on": {
+                                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                      "type": "string"
+                                    },
+                                    "open": {
+                                      "description": "Whether this variant can be bought today.",
+                                      "type": "boolean"
+                                    },
+                                    "reason": {
+                                      "description": "Why not, when `open` is false.",
+                                      "enum": [
+                                        "not_yet",
+                                        "ended"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "open"
+                                  ],
+                                  "type": "object"
                                 }
                               },
                               "required": [
@@ -182695,7 +182840,8 @@
                                 "options",
                                 "price",
                                 "availability",
-                                "maxPerOrder"
+                                "maxPerOrder",
+                                "saleWindow"
                               ],
                               "type": "object"
                             },
@@ -182926,6 +183072,31 @@
                             },
                             "price": {
                               "$ref": "#/components/schemas/Price"
+                            },
+                            "saleWindow": {
+                              "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                              "properties": {
+                                "on": {
+                                  "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                  "type": "string"
+                                },
+                                "open": {
+                                  "description": "Whether this variant can be bought today.",
+                                  "type": "boolean"
+                                },
+                                "reason": {
+                                  "description": "Why not, when `open` is false.",
+                                  "enum": [
+                                    "not_yet",
+                                    "ended"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "open"
+                              ],
+                              "type": "object"
                             }
                           },
                           "required": [
@@ -182934,7 +183105,8 @@
                             "options",
                             "price",
                             "availability",
-                            "maxPerOrder"
+                            "maxPerOrder",
+                            "saleWindow"
                           ],
                           "type": "object"
                         },
@@ -183227,6 +183399,31 @@
                                 },
                                 "price": {
                                   "$ref": "#/components/schemas/Price"
+                                },
+                                "saleWindow": {
+                                  "description": "This variant's own season. The product's `saleWindow` is open when any one variant's is, so a chosen variant is asked here: closed, the basket refuses it with 409 `cart.sale_not_started` or `cart.sale_ended`.",
+                                  "properties": {
+                                    "on": {
+                                      "description": "`YYYY-MM-DD`, in the shop's own time zone: the day it opens for `not_yet`, the last day it was on sale for `ended`.",
+                                      "type": "string"
+                                    },
+                                    "open": {
+                                      "description": "Whether this variant can be bought today.",
+                                      "type": "boolean"
+                                    },
+                                    "reason": {
+                                      "description": "Why not, when `open` is false.",
+                                      "enum": [
+                                        "not_yet",
+                                        "ended"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "open"
+                                  ],
+                                  "type": "object"
                                 }
                               },
                               "required": [
@@ -183235,7 +183432,8 @@
                                 "options",
                                 "price",
                                 "availability",
-                                "maxPerOrder"
+                                "maxPerOrder",
+                                "saleWindow"
                               ],
                               "type": "object"
                             },
@@ -227073,6 +227271,7 @@
     "assist.private_asset",
     "assist.provider_cannot_describe",
     "assist.provider_cannot_generate",
+    "assist.published_needs_publish",
     "assist.suggested_term_unknown",
     "attachment.asset_still_attached",
     "attachment.duplicate",
@@ -227797,6 +227996,7 @@
     "inventory.serial_not_verified",
     "inventory.serial_taken",
     "inventory.stock_below_zero",
+    "inventory.stocktake_line_not_in_count",
     "inventory.stocktake_not_found",
     "inventory.stocktake_not_open",
     "inventory.stocktake_unit_already_counted",
@@ -227973,6 +228173,7 @@
     "notification.event_channel_unsupported",
     "notification.event_last_route_cannot_switch_off",
     "notification.event_mandatory_cannot_switch_off",
+    "notification.event_without_route_cannot_switch_on",
     "notification.inbox_group_invalid",
     "notification.inbox_item_not_found",
     "notification.no_route_for_audience",
@@ -228548,6 +228749,7 @@
     "translation_job.not_found",
     "translation_job.nothing_stale",
     "translation_job.nothing_translated_yet",
+    "translation_job.published_needs_publish",
     "translation_review.nothing_to_review",
     "ugc.a_moderation_decision_must_be_approved",
     "ugc.a_reply_body_is_required",

@@ -40,8 +40,9 @@ A module's draft starts with its `-- depends-on:` header.
 
 - It writes **every** statement Prisma's diff holds into the new migration, and that includes the
   ones that undo what the schema cannot express. Today the diff always holds
-  `ALTER TABLE "entries" ALTER COLUMN "requires_entitlement" DROP DEFAULT`: Prisma reads that
-  generated column's expression as a default the schema does not declare. The statement would
+  `ALTER TABLE "entries" ALTER COLUMN "requires_entitlement" DROP DEFAULT`, and the same for
+  `early_access_until`: Prisma reads a generated column's expression as a default the schema does not
+  declare. The statement would
   land in every migration `migrate dev` writes, and Postgres refuses it on a generated column.
   `db:check` keeps the list of such objects (`CANNOT_EXPRESS` in `scripts/db-check/lists.ts`); the
   draft tool sets it aside.

@@ -55,19 +55,20 @@ A title counts more than a body.
 
 **If, and else.**
 
-| What is different                     | Answer                        | What the person sees                                                        | What they can do next     |
-| ------------------------------------- | ----------------------------- | --------------------------------------------------------------------------- | ------------------------- |
-| Nothing typed                         | 400 `REQUEST_VALIDATION`, `q` | The client should not ask                                                   | Type                      |
-| Only spaces or signs                  | 400 `search.query_required`   | The same                                                                    | Type                      |
-| Nothing found                         | 200, empty                    | No results; no suggestion, no correction                                    | Other words               |
-| `locale` left out                     | 200                           | Entries of the instance's default language; not negotiated from the browser | Send `locale` for another |
-| A language with no results            | 200, terms only               | Terms are searched in every language                                        | —                         |
-| A piece for members, as a member      | 200                           | Not found, though they may read it                                          | Browse to it              |
-| A word only in a restricted field     | 200                           | Not found; the snippet never quotes that field                              | —                         |
-| An unknown content type in `types`    | 200                           | Terms only, no error                                                        | —                         |
-| `pageSize` above 50                   | 400 `REQUEST_VALIDATION`      | A fault of the client                                                       | —                         |
-| The same question again with the ETag | 304                           | Nothing                                                                     | —                         |
-| The switch is off                     | 404                           | The client hides the box                                                    | —                         |
+| What is different                            | Answer                        | What the person sees                                                        | What they can do next     |
+| -------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------- | ------------------------- |
+| Nothing typed                                | 400 `REQUEST_VALIDATION`, `q` | The client should not ask                                                   | Type                      |
+| Only spaces or signs                         | 400 `search.query_required`   | The same                                                                    | Type                      |
+| Nothing found                                | 200, empty                    | No results; no suggestion, no correction                                    | Other words               |
+| `locale` left out                            | 200                           | Entries of the instance's default language; not negotiated from the browser | Send `locale` for another |
+| A language with no results                   | 200, terms only               | Terms are searched in every language                                        | —                         |
+| A piece for members, as a member             | 200                           | Not found, though they may read it                                          | Browse to it              |
+| A piece still in early access, or for a role | 200                           | Neither found nor counted, for everybody (#336)                             | Wait for its date         |
+| A word only in a restricted field            | 200                           | Not found; the snippet never quotes that field                              | —                         |
+| An unknown content type in `types`           | 200                           | Terms only, no error                                                        | —                         |
+| `pageSize` above 50                          | 400 `REQUEST_VALIDATION`      | A fault of the client                                                       | —                         |
+| The same question again with the ETag        | 304                           | Nothing                                                                     | —                         |
+| The switch is off                            | 404                           | The client hides the box                                                    | —                         |
 
 **What else changes.** Nothing: no log of what people look for, no "searched and not found".
 
@@ -164,7 +165,7 @@ savedAt}], total, page, pageSize}`, newest first: only entries the person may st
    instance in Persian only finds entries without the client sending `locale`. It does not negotiate from
    the browser, as before. [src/services/search/search.service.ts]
 3. **Fixed (F-055):** the saved list and its count use one predicate, `readableSavedSql` in src/repositories/case/saved-article.repository.ts (published, not restricted, not a template, entitlement), and `saveArticleForUser` applies the reader's gate when saving.
-4. **Partly fixed (F-444):** `countSavedArticles` uses the same `readableSavedSql` predicate as the list, so deleted, unpublished, restricted and gated articles are left out of `total` and the dashboard number. The date rules are still applied after paging (`gate.allows` in `listSavedArticlesForUser`), so an article outside its dates is counted, and a page can come back shorter than `pageSize`.
+4. **Fixed (F-444, #265):** `countSavedArticles` uses the same `readableSavedSql` predicate as the list, so deleted, unpublished, restricted and gated articles are left out of `total` and the dashboard number. The date rules (early access, a lapsed membership's grace) are in the predicate too (#265), so a page is full while there are rows for it.
 5. **Fixed (F-445):** `runSavedSearchById` passes the storefront's address and organisation
    (`getStorefrontUrl`, `storefrontReadScope`), so the run lists that organisation's entries with that
    site's links (src/controllers/content/saved-search.controller.ts).

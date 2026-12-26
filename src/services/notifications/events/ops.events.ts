@@ -479,15 +479,16 @@ export const opsEvents: NotificationEventDefinition[] = [
     group: "ops_security",
     transactional: true,
     channels: ["EMAIL_SMTP"],
-    // The signature name and the file's identity, never a link to the bytes.
-    // The one thing this message must not become is a way to fetch what was
-    // found.
-    variables: ["assetId", "originalName", "mimeType", "sizeBytes", "detail"],
+    // The signature name and the asset's id, never a link to the bytes and never
+    // the file's name: the one thing this message must not become is a way to
+    // fetch what was found, and a private file's name would outlive its erasure
+    // in every operator's inbox (#331). The id finds it in the media library.
+    variables: ["assetId", "mimeType", "sizeBytes", "detail"],
     defaults: {
       subject: "Malware found in an uploaded file — {{siteName}}",
       body:
         "<p>A virus scanner found <strong>{{detail}}</strong> in an uploaded file.</p>" +
-        "<p>File: {{originalName}} ({{mimeType}}, {{sizeBytes}} bytes) · Asset {{assetId}}</p>" +
+        "<p>Asset {{assetId}} ({{mimeType}}, {{sizeBytes}} bytes)</p>" +
         "<p>It is not being served on any path. Its record has been kept deliberately, so there " +
         "is something to investigate; removing the stored bytes is a separate, explicit step.</p>",
     },

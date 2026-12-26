@@ -1,8 +1,6 @@
 import { getTermPathPattern } from "../seo/term-path.js";
 import { BadRequestError } from "../../utils/app-error.js";
-import { Prisma } from "../../generated/prisma/client.js";
-import { resolveEntitlements } from "../membership/entitlement.service.js";
-import { entitlementSql } from "../membership/content-gate.js";
+import { entryReaderGate } from "../content/content-read.service.js";
 import { buildSearchQuery } from "../../repositories/content/search-sql.js";
 import {
   MATCH_END,
@@ -55,10 +53,7 @@ const postgres: SearchProvider = {
       take: query.take,
       // In the QUERY, so `total` and the page both describe the set this reader
       // may actually see.
-      entitlementSql: entitlementSql(
-        { keys: new Set(query.entitlementKeys), graceBoundary: null, inGrace: false },
-        Prisma.raw(`e."requires_entitlement"`),
-      ),
+      readable: query.reader.sql("e"),
       storefront: query.storefront,
       termPathPattern: await getTermPathPattern(),
     });
@@ -172,7 +167,7 @@ export async function search(
   const locale = await localeOrDefault(params.locale);
   const typeKeys = parseTypes(params.types);
 
-  const entitlements = await resolveEntitlements(userId);
+  const reader = await entryReaderGate(userId);
   const provider = await chosenProvider();
   const { hits, total } = await decorated(
     SEARCH_RUN,
@@ -183,7 +178,7 @@ export async function search(
     typeKeys,
     skip: (page - 1) * pageSize,
     take: pageSize,
-    entitlementKeys: [...entitlements.keys],
+    reader,
     storefront,
   });
 

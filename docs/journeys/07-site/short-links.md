@@ -164,10 +164,9 @@ the browser a day. **Can it be taken back.** Paper cannot: never delete a printe
    `src/services/seo/short-link.service.ts`).
 3. **Fixed (F-411):** the target is percent-encoded where a header cannot carry its letters
    (`encodeUrlNonAscii`, `src/services/seo/short-link-resolver.ts`): a link to a Persian slug is a 302.
-4. **Found (F-419):** the path of a page below another is still not composed here: `destinationOf` builds
-   the path from slug and declared canonical alone, so the link leads to the short path while canonical and
-   sitemap now name the composed one (src/services/seo/short-link-resolver.ts:140, `entryPublicPath`
-   without `composedPath`; [SEO](seo-and-sitemap.md), item 3). Checked.
+4. **Fixed (F-419, #264):** the link to a page below another, or of a type with a path pattern of its own,
+   leads to the address the canonical and the sitemap name (`destinationOf` in
+   src/services/seo/short-link-resolver.ts, through `withComposedPaths`; [SEO](seo-and-sitemap.md), item 3).
 5. **Fixed (F-425):** an end in the past is refused, 422 `short_link.expiry_in_past`, unless it is the end
    the link already has; the code of a page that is a draft or in the trash says `live: false`
    (`src/services/seo/short-link.service.ts` `parseExpiry`, `shortLinkQrCode`).

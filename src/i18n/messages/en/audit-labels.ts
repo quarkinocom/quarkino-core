@@ -12,6 +12,8 @@ export const enKernelAuditLabels: Readonly<Record<string, string>> = {
   "kernel_audit.account.password.set": "Account password set",
   "kernel_audit.account.password_reset.complete": "Account password reset complete",
   "kernel_audit.account.password_reset.request": "Account password reset request",
+  "kernel_audit.account.session.reuse_answered": "Account session reuse answered",
+  "kernel_audit.account.session.reuse_ended": "Account session reuse ended",
   "kernel_audit.assist.accepted": "Assist accepted",
   "kernel_audit.assist.invoked": "Assist invoked",
   "kernel_audit.authz.cross_organization_read": "Authz cross organization read",

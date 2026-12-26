@@ -181,28 +181,15 @@ export async function recordCount(
       where: { id: stocktakeId },
       select: { openedAt: true },
     });
+    const lines = await countedLines(tx, stocktakeId, counts);
     let written = 0;
     for (const count of counts) {
       const countedAt = countMoment(count.countedAt, openedAt, now);
       if (!Number.isSafeInteger(count.countedQuantity) || count.countedQuantity < 0) {
         throw new ValidationError({ countedQuantity: "inventory.stocktake_count_invalid" });
       }
-      const line = await tx.stocktakeLine.findFirst({
-        where: {
-          stocktakeId,
-          productUnitId: count.productUnitId,
-          inventoryItemId: count.inventoryItemId ?? null,
-        },
-        select: { id: true },
-      });
-      if (!line) {
-        // A count for something this stocktake never snapshotted. Refused rather
-        // than created: a line with no snapshot has no expected figure, so its
-        // "discrepancy" would be the whole quantity, every time.
-        throw new ValidationError({ productUnitId: "inventory.stocktake_line_not_in_count" });
-      }
       await tx.stocktakeLine.update({
-        where: { id: line.id },
+        where: { id: lines.get(lineKey(count))! },
         data: {
           countedQuantity: count.countedQuantity,
           countedAt,
@@ -213,6 +200,50 @@ export async function recordCount(
     }
     return written;
   }, CLOSE_LIMITS);
+}
+
+const lineKey = (line: { productUnitId: string; inventoryItemId?: string | null }) =>
+  `${line.productUnitId} ${line.inventoryItemId ?? ""}`;
+
+/**
+ * The line of each count, or a refusal that names every count that has none
+ * (F-475, #267): a batch of two hundred is corrected in one pass.
+ *
+ * A count for something this stocktake never snapshotted is refused rather than
+ * created: a line with no snapshot has no expected figure, so its "discrepancy"
+ * would be the whole quantity, every time.
+ */
+async function countedLines(
+  tx: Prisma.TransactionClient,
+  stocktakeId: string,
+  counts: readonly StocktakeLineCount[],
+): Promise<Map<string, string>> {
+  const found = await tx.stocktakeLine.findMany({
+    where: { stocktakeId, productUnitId: { in: counts.map((count) => count.productUnitId) } },
+    select: { id: true, productUnitId: true, inventoryItemId: true },
+  });
+  const lines = new Map(found.map((line) => [lineKey(line), line.id]));
+  const unknown = new Map(
+    counts
+      .filter((count) => !lines.has(lineKey(count)))
+      .map((count) => [
+        lineKey(count),
+        { productUnitId: count.productUnitId, inventoryItemId: count.inventoryItemId ?? null },
+      ]),
+  );
+  if (unknown.size > 0) {
+    throw new AppError(
+      422,
+      ERROR_CODES.VALIDATION_FAILED,
+      "Some of these units are not in this count.",
+      {
+        fields: { productUnitId: "inventory.stocktake_line_not_in_count" },
+        lines: [...unknown.values()],
+      },
+      "inventory.stocktake_line_not_in_count",
+    );
+  }
+  return lines;
 }
 
 /**

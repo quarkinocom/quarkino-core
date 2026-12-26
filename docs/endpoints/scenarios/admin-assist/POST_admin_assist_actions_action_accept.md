@@ -12,7 +12,7 @@ notes: "An ordinary validated write, marked machine-assisted and audited as an a
 
 # POST /admin/assist/actions/{action}/accept — scenarios
 
-- **Auth:** admin · **Permission:** the action's own capability, and only that · **Feature:** none
+- **Auth:** admin · **Permission:** the action's own capability, and only that (a published entry also asks for `content.*.publish`) · **Feature:** none
 - **Depends on:** `POST /admin/assist/actions/{action}/run`, `PATCH /admin/entries/{id}`
 - **Test:** `test/endpoint/admin/assist-actions.test.ts`
 
@@ -40,8 +40,12 @@ gets. A coverage surface can therefore tell an assist-accepted field from a hand
 it from a translated one, which is why the scenario asserts both halves: a row with the right origin
 and no provenance would pass on one of them.
 
-**Nothing here publishes.** The entry's status is untouched on every path, and D45.1's guard stands
-over the publish path regardless.
+**Nothing here publishes, and nothing here is public (#258).** A draft stays a draft. A published entry
+goes back to one in the same write that puts the answer in it, as a forced translation takes its sister
+back: the row that serves the site never holds words no person has published, D45.1's guard decides what
+leaves the draft, and the review queue lists it. The answer says so (`unpublished: true`). A refused
+answer leaves the page up. For `suggest_terms` the page goes right after the terms are assigned; the
+names are an editor's own terms, never the model's text.
 
 ## Where each action writes
 
@@ -74,19 +78,22 @@ refuses this" is also true of an endpoint that refuses everything.
 
 ## Scenarios
 
-| #   | Given / When                                                     | Then                                                                                                        | Class        |
-| --- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------ |
-| 1   | 🔴 A value accepted for `draft_description`                      | 200, the value on the entry, and an `EntryFieldOrigin` row with `origin: MACHINE` and `providerKey: assist` | `round-trip` |
-| 2   | 🔴 The entry's status and `publishedAt` afterwards               | unchanged — nothing on this path publishes                                                                  | `round-trip` |
-| 3   | 🔴 A 500-character value into a field bounded at 400             | 422 `VALIDATION_FAILED`; the field keeps its old value, and a 300-character value still writes              | `validation` |
-| 4   | A body with no `value`, or an undeclared property                | 400 `REQUEST_VALIDATION` naming the field                                                                   | `validation` |
-| 4b  | An empty `value` for `draft_description`, then for an alt action | 422 naming `value` (`assist.value_required`); then 200, the alt field written empty (decorative)            | `validation` |
-| 5   | An action key nobody declared, then an entry id nothing has      | 404 both times                                                                                              | `notfound`   |
-| 6   | No cookie, then a garbage token                                  | 401 both times                                                                                              | `unauth`     |
-| 7   | An admin holding every capability but this one                   | 403 `FORBIDDEN`                                                                                             | `forbidden`  |
-| 8   | 🔴 An accepted `propose_seo` value                               | reaches the `seo` column, merged with what it held                                                          | `round-trip` |
-| 9   | 🔴 An accepted `suggest_terms` value                             | becomes `EntryTerm` rows, added to the assignment                                                           | `round-trip` |
-| 10  | The response body                                                | carries no credential material                                                                              | `pii`        |
+| #   | Given / When                                                     | Then                                                                                                                             | Class        |
+| --- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | 🔴 A value accepted for `draft_description`                      | 200, the value on the entry, and an `EntryFieldOrigin` row with `origin: MACHINE` and `providerKey: assist`                      | `round-trip` |
+| 2   | 🔴 The entry's status and `publishedAt` afterwards               | unchanged — nothing on this path publishes                                                                                       | `round-trip` |
+| 3   | 🔴 A 500-character value into a field bounded at 400             | 422 `VALIDATION_FAILED`; the field keeps its old value, and a 300-character value still writes                                   | `validation` |
+| 4   | A body with no `value`, or an undeclared property                | 400 `REQUEST_VALIDATION` naming the field                                                                                        | `validation` |
+| 4b  | An empty `value` for `draft_description`, then for an alt action | 422 naming `value` (`assist.value_required`); then 200, the alt field written empty (decorative)                                 | `validation` |
+| 5   | An action key nobody declared, then an entry id nothing has      | 404 both times                                                                                                                   | `notfound`   |
+| 6   | No cookie, then a garbage token                                  | 401 both times                                                                                                                   | `unauth`     |
+| 7   | An admin holding every capability but this one                   | 403 `FORBIDDEN`                                                                                                                  | `forbidden`  |
+| 8   | 🔴 An accepted `propose_seo` value                               | reaches the `seo` column, merged with what it held                                                                               | `round-trip` |
+| 9   | 🔴 An accepted `suggest_terms` value                             | becomes `EntryTerm` rows, added to the assignment                                                                                | `round-trip` |
+| 2b  | 🔴 A value accepted on a published entry (#258)                  | 200, `unpublished: true`; the public read is 404 and never held the text; it is in the review queue; a person's publish shows it | `round-trip` |
+| 2d  | 🔒 A published entry, by an operator without `content.*.publish` | 403 `assist.published_needs_publish`, nothing written, the page stays up; the same operator on a draft is not refused            | `forbidden`  |
+| 2c  | A refused value on a published entry                             | 422 or 400; the page stays up                                                                                                    | `validation` |
+| 10  | The response body                                                | carries no credential material                                                                                                   | `pii`        |
 
 **Already covered elsewhere:** the verdict derived from `usageId` + `suggestion` — accepted versus
 edited, and only the measure stored — is `test/integration/suggestion-quality.test.ts`; the

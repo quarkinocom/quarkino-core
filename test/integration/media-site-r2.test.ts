@@ -187,7 +187,8 @@ describe("PUT /admin/media/{id}/focal-point and /poster — F-412", () => {
       where: { targetId: asset.id, action: AuditAction.MediaFocalPointSet },
     });
     expect(row?.actorId).toBe("user_operator");
-    expect(row?.metadata).toMatchObject({ to: { x: 0.2, y: 0.7 }, from: null });
+    // Exactly: the file's name is not in it (#331).
+    expect(row?.metadata).toEqual({ to: { x: 0.2, y: 0.7 }, from: null });
   });
 
   it("🔴 F-412: setting the poster is audited", async () => {
@@ -198,7 +199,38 @@ describe("PUT /admin/media/{id}/focal-point and /poster — F-412", () => {
       where: { targetId: video.id, action: AuditAction.MediaPosterSet },
     });
     expect(row?.actorId).toBe("user_operator");
-    expect(row?.metadata).toMatchObject({ to: poster.id, from: null });
+    expect(row?.metadata).toEqual({ to: poster.id, from: null });
+  });
+
+  it("🔴 #331: neither entry names a private file, when it is set and when it is cleared", async () => {
+    const { storage } = memoryStorage();
+    const still = await makeAsset("passport-page", {
+      kind: "IMAGE",
+      mimeType: "image/png",
+      isPrivate: true,
+    });
+    const video = await makeAsset("interview-of-a-person", {
+      kind: "VIDEO",
+      mimeType: "video/mp4",
+      isPrivate: true,
+    });
+    const by = { actorId: "user_operator" };
+    await setFocalPoint(still.id, { x: 0.2, y: 0.7 }, storage, by);
+    await setFocalPoint(still.id, null, storage, by);
+    await setPoster(video.id, still.id, "org_root", by);
+    await setPoster(video.id, null, "org_root", by);
+    const rows = await prisma.auditLog.findMany({
+      where: {
+        targetId: { in: [still.id, video.id] },
+        action: { in: [AuditAction.MediaFocalPointSet, AuditAction.MediaPosterSet] },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(rows).toHaveLength(4);
+    for (const { originalName } of [still, video]) {
+      expect(originalName).toBeTruthy();
+      expect(JSON.stringify(rows)).not.toContain(originalName);
+    }
   });
 });
 

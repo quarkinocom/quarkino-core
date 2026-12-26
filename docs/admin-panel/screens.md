@@ -127,7 +127,10 @@ Assist (suggestions) is experimental and needs a model vendor. **Model vendors**
 only once every credential its adapter declares is present. `GET /admin/automation/suggestion-quality`
 shows, per action, calls, answers kept, edited, discarded and ignored, and the spend per kept answer. A
 vendor that fails answers 502 `automation.provider_failed` (`details.errorClass`, never the vendor's
-words): show it as "the service did not answer", and keep what was typed.
+words): show it as "the service did not answer", and keep what was typed. Accepting an answer on a
+**published** entry takes the page off the site until a person approves it in the review queue and publishes it (`accepted.unpublished`,
+#258): say so before the press, and show the entry as a draft after it. Without `content.*.publish` it is 403
+`assist.published_needs_publish` there: offer the text to copy instead.
 
 ## Phase 3: Dashboard
 
@@ -194,7 +197,9 @@ them; a system role is marked. `permissions/explain` is a good "why can't they?"
 role's name and description are editable, its `level`, `sortOrder` and grants are not (409
 `role.system_role_edit_would_be_undone`): disable those controls. A role still held is deleted with
 `reassignTo`, which moves its members in the same step; each moved grant keeps its end date and a lapsed
-one is not moved. Handing out a role is 403 when it carries a capability the operator lacks, or when
+one is not moved. Both that move and taking `memberships:manage` out of a role are 409
+`organization.would_leave_no_administrator` when an organisation would be left with no undated administrator:
+name the ones in `details.organizations` (at most 20, `details.total` in all), each a link to its members (#301). Handing out a role is 403 when it carries a capability the operator lacks, or when
 the operator does not outrank what the account keeps. Name a capability by its `label`, in the
 request's language (`GET /admin/roles/capabilities`, #20 D14); `labelKey` null means a module named
 none, and the label is the key.
@@ -207,10 +212,12 @@ role there. An organisation's `key` and `status` are changed by a platform admin
 `organization.platform_admin_required`): show them read only to an organisation's own administrator.
 `status`, `expiresAt` and `roleId` of a member are written together or not at all. Giving a member a role,
 or inviting into one, is also 403 `role.cannot_grant_capability_you_lack` when the role carries a capability
-the operator does not hold (`params.capabilities` names them): offer only roles within what they hold (#249).
+the operator does not hold where they are acting (`params.capabilities` names them): offer only roles within the
+`capabilities` of `GET /admin/me`, read with the same `X-Organization` as the change (#249, #302).
 Removing, suspending, demoting or dating the organisation's last **undated** administrator is 409
 `organization.would_leave_no_administrator`, even while another holds the role until a date: an administrator
-with an end date does not count (#250). Say so beside an end date set on an administrator.
+with an end date does not count (#250). Say so beside an end date set on an administrator. The same key answers
+from `roles` and `users`, where an act on the role or the account would have the same effect (#301).
 
 **Teams** (`/admin/departments`, `departments:manage`, experimental) is a tab of the acting
 organisation: its departments by order, each with its member count; create (a lower snake case key,
@@ -294,8 +301,10 @@ declares); every response that returns an event does so, the PATCH and route ech
   to send free text." The form is `pattern` because a free text refused by a pattern gateway is the
   more expensive mistake, and the route stays off until an operator turns it on.
 
-- **Refusals to expect**: switching off an event of a mandatory group, or its last enabled route, is 409
-  (`notification.event_mandatory_cannot_switch_off`, `…event_last_route_cannot_switch_off`); removing
+- **Refusals to expect**: switching off an event of a mandatory group, or the last enabled route of any event that is on, is 409
+  (`notification.event_mandatory_cannot_switch_off`, `…event_last_route_cannot_switch_off`). Where the group is not
+  mandatory, offer to switch the event itself off instead (#270). Switching an event on while none of its routes is
+  enabled is 409 `notification.event_without_route_cannot_switch_on`: enable a route first. Removing
   the last pattern of an event sent by pattern is 409 `notification.pattern_last_of_pattern_event`; a
   repeated step is 422 and two appends at once 409; a test of a template the contract refuses is 422
   `notification.test_template_refused`. A channel's test goes to the operator's own address for that
@@ -357,7 +366,8 @@ fingerprint). Send `revision` with a change. A location that holds objects keeps
 bucket and cannot be removed: say so before the operator types. A key id and its secret are sent
 together (400 `storage.credentials_pair`); a location that receives private files cannot be declared
 publicly readable (409 `storage.location_receives_private_files`); removing one that is the active,
-private, fallback or mirror location or a rule's target is 409 `storage.location_in_use` (`by` names
+private, fallback or mirror location or a rule's target, or one a migration that is not over names (its
+bucket, endpoint and public flag are held then too), is 409 `storage.location_in_use` (`by` names
 which), and one rows still name 409 `storage.location_holds_objects`. **Test** answers which of write,
 look up and delete failed; show `put.error` etc. as the store said it. **Private location** takes a
 private location or null (follow the active one); a public one, or null while the active one is public,
@@ -383,7 +393,7 @@ history, newest first, by cursor. Poll `GET /admin/storage/migrations/{id}` whil
 - objects and bytes copied (`bytesCopied` is a decimal string).
 
 A migration that failed on a row did not activate. One that activated and then failed or was cancelled
-in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** stops between rows (409
+in its last sweep has already switched, and its answer does not say so: read `activeLocation` again. **Cancel** ends a queued one at once and stops a running one between rows (409
 `storage.migration_not_running` once it ended). **Remove the source's copies** (`storage.destroy`)
 appears on a migration that ended (`COMPLETED`, `FAILED` or `CANCELLED`), was not a dry run and has no
 `sourceDeleteRequestedAt`; otherwise it is 409 `storage.migration_not_completed` (whose message names the
@@ -532,7 +542,8 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
   `tax.rate_overlap`.
 - Writing a zone and deleting a rate are the instance's: an operator acting for one organisation is
   403 (`tax.zones_are_the_instances`, `tax.rates_are_the_instances`). One zone is the default; making
-  another one the default demotes it.
+  another one the default demotes it, and taking it off with nothing in its place is 409
+  `tax.default_zone_required` (#269): offer "make another the default", not a switch to turn off.
 - A customer's exemption (`taxExempt` and its reference, date and note) needs `users.tax_confirm.create`
   beside `users.edit`: 403 `tax.exemption_needs_confirm_capability` otherwise. Show those fields read
   only without it.
@@ -698,6 +709,9 @@ page per person. There is nothing to edit.
 [`people`](#people) is their page. List with search and export; a page per person with roles, sessions, activity,
 addresses, orders by way of the orders list, wallet and groups. Deactivate, merge (`absorb`: cannot
 be undone), change email, impersonate. Deletion erases personal data: ask twice.
+Deactivating, erasing and demoting are 409 `organization.would_leave_no_administrator` while the account is an
+organisation's last undated administrator (#301). List `details.organizations` with the two ways on: another
+administrator there, or, where there is nobody else, archive the organisation.
 Deactivating takes the person's comments and reviews off the storefront, out of every count and average,
 until they are reactivated (#251): say so in the confirmation. Privacy
 requests (exports, postponed erasures, due and overdue) are in `GET /admin/privacy/requests`, read only,
@@ -756,7 +770,9 @@ left or the plan has none), experimental.
 4. terms, specs, prices;
 5. blocks, rows and layout;
 6. versions with rollback, incoming references before a delete, a preview token;
-7. translations: link, coverage, machine translate.
+7. translations: link, coverage, machine translate. `force` or `staleOnly` over a **published** version
+   takes it off the site and needs `content.*.publish` (403 `translation_job.published_needs_publish`,
+   #258): say so before the press.
 
 `effective` shows the inherited result. Pricing and specs appear only where the type has them, and specs
 only where the `specs` feature is on (404 otherwise). Send the entry's `version`, and the sheet's for
@@ -796,7 +812,9 @@ its `format`.
 ### `collections`
 
 **Nav** `content.collections`. Hand-ordered sets of entries, terms and people. An item's `name` is null when
-the member is gone or is not this operator's to read: show its type and id then.
+the member is gone or is not this operator's to read: show its type and id then. `visible: false` marks a
+member a guest does not see on the shelf: a draft, one for members or a role, or one still in early access
+(#336). Say "not shown to everybody", not "unpublished".
 
 ### `translation`
 
@@ -962,7 +980,9 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 - **A piece's warranty**: `GET /admin/inventory/items/{serial}/warranty`, 404
   `inventory.warranty_not_found` when none is registered.
 - **Stocktakes**: a unit on another open count is 409 `inventory.stocktake_unit_already_counted`; units
-  that cannot be counted are 422 `inventory.stocktake_units_not_countable` (`details.productUnitIds`). A
+  that cannot be counted are 422 `inventory.stocktake_units_not_countable` (`details.productUnitIds`); a batch
+  with counts of units not on this count is 422 `inventory.stocktake_line_not_in_count`, all of them in
+  `details.lines`, and none of it is kept (#267). A
   count may carry `countedAt`. A completion below zero names every line in `details.lines`.
 
 ### `coupons`

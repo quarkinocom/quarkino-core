@@ -43,6 +43,8 @@ export const enAutomation: Readonly<Record<string, string>> = {
   "translation_job.not_found": "That translation job was not found.",
   "translation_job.nothing_translated_yet":
     "Nothing has been translated yet, so nothing can be stale. Send the request without `staleOnly` to make the first version.",
+  "translation_job.published_needs_publish":
+    "A page in one of these languages is on the site, and rewriting it takes it off until it is reviewed. Ask somebody who may publish.",
   "translation_job.nothing_stale":
     "Nothing has gone stale — every machine-written field was made from the source as it stands.",
 };

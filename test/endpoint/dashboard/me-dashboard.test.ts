@@ -338,6 +338,42 @@ describe("GET /me/saved-articles — what I kept", () => {
     },
   );
 
+  it("S2d 200 🔴 — an article outside its dates is neither listed nor counted, and the page is full (#265)", async () => {
+    const user = await asUser(app);
+    const kept = [];
+    for (let i = 0; i < 4; i += 1) {
+      const entry = await article();
+      expect((await save(user.cookie, { entryId: entry.id })).statusCode).toBe(204);
+      kept.push(entry);
+    }
+    // The two saved last are first in the list, and are members-only for a while longer.
+    for (const entry of kept.slice(2)) {
+      await prisma.entry.update({
+        where: { id: entry.id },
+        data: {
+          title: "EARLY-TITLE",
+          data: { early_access_until: new Date(Date.now() + 86_400_000).toISOString() },
+        },
+      });
+    }
+
+    const res = await get("/me/saved-articles?pageSize=2", user.cookie);
+    expect(res.json().total).toBe(2);
+    expect(res.json().articles.map((row: { entryId: string }) => row.entryId)).toEqual([
+      kept[1]!.id,
+      kept[0]!.id,
+    ]);
+    expect(res.body).not.toContain("EARLY-TITLE");
+    expect((await get("/me/dashboard", user.cookie)).json().savedCount).toBe(2);
+
+    // The window passes, and they are the person's again.
+    await prisma.entry.updateMany({
+      where: { id: { in: kept.map((entry) => entry.id) } },
+      data: { data: { early_access_until: new Date(Date.now() - 1000).toISOString() } },
+    });
+    expect((await get("/me/saved-articles?pageSize=2", user.cookie)).json().total).toBe(4);
+  });
+
   it("S2c 200 — published and open again, the saved row comes back (F-055)", async () => {
     const user = await asUser(app);
     const entry = await article();

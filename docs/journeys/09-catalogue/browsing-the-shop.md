@@ -102,7 +102,7 @@ its variants on sale, or its own price without variants. A product sold by weigh
 carries `fields`, the fields the product type names for its cards (`config.card.fields`, set on the type's screen),
 each under its key: a selling unit, a badge, a reference shown as its published entry's `{id, type, slug, title}`.
 A field with a read permission or a members-only gate is never one of them; `{}` where the type names none. Every card carries `variants`, the same list the product's page has (`id`, `code`, `options`,
-`price`, `availability`, `maxPerOrder`, the most one order may take of it or null), empty for a product without variants: a grid can show the sizes and put one in the basket
+`price`, `availability`, `maxPerOrder`, the most one order may take of it or null, and its own `saleWindow`), empty for a product without variants: a grid can show the sizes and put one in the basket
 with `POST /cart/lines {productId, productUnitId: variants[n].id}` without opening the product. Option labels are
 the page's alone. A product without variants whose shop capped it says `maxPerOrder` on its page, and nothing when uncapped. A unit's own typed price beats its product's. A group may be shown prices without tax
 (`displayMode: EXCLUSIVE`); the card says which.
@@ -112,20 +112,21 @@ two calls.
 
 **If, and else.**
 
-| What is different                                                                        | The answer                                                  | What the person sees                                   | What they can do next                                                               |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Nothing matches                                                                          | `200`, `total: 0`, every facet family empty                 | an empty grid                                          | clear a filter; the panel is still there                                            |
-| `attribute=colour` with no value                                                         | `400` `content.filter_attribute_malformed`                  | the page's own error                                   | a bad link: drop the filter and go on                                               |
-| an attribute the type does not filter by, or an old bookmark after the field was removed | `400` `content.filter_unknown_field`                        | the whole grid fails                                   | the page should drop the parameter and ask again, or a saved link is a **dead end** |
-| more than twenty attributes                                                              | `400` `content.filter_too_many`                             | an error                                               | untick some                                                                         |
-| a filter that has no index, on a shop of more than about 50,000 rows                     | `400` `content.filter_surface_too_large`, naming the filter | an error                                               | use another filter [src/services/content/filters/registry.ts]                       |
-| `pageSize=101`, `page=0`, an unknown sort or parameter                                   | `400` `REQUEST_VALIDATION`                                  | a bug in the page                                      |                                                                                     |
-| page beyond the last                                                                     | `200`, no products, the real `total`                        | an empty page                                          | back to page 1                                                                      |
-| a currency the shop does not have, or has switched off                                   | `404` `currency.not_found`                                  | the grid fails because of a remembered choice          | forget the choice and ask without it                                                |
-| the pricing feature is off                                                               | `200`, no `price` on any card                               | a catalogue without prices                             |                                                                                     |
-| the session ran out between two pages                                                    | `200` as a visitor                                          | prices change under them, members-only products vanish | sign in                                                                             |
-| lost network                                                                             | nothing changed                                             |                                                        | ask again; safe any number of times                                                 |
-| a right-to-left language                                                                 | labels translated, amounts are integers in minor units      | the page lays out and formats                          |                                                                                     |
+| What is different                                                                        | The answer                                                                        | What the person sees                                   | What they can do next                                                               |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Nothing matches                                                                          | `200`, `total: 0`, every facet family empty                                       | an empty grid                                          | clear a filter; the panel is still there                                            |
+| `attribute=colour` with no value                                                         | `400` `content.filter_attribute_malformed`                                        | the page's own error                                   | a bad link: drop the filter and go on                                               |
+| an attribute the type does not filter by, or an old bookmark after the field was removed | `400` `content.filter_unknown_field`                                              | the whole grid fails                                   | the page should drop the parameter and ask again, or a saved link is a **dead end** |
+| more than twenty attributes                                                              | `400` `content.filter_too_many`                                                   | an error                                               | untick some                                                                         |
+| a filter that has no index, on a shop of more than about 50,000 rows                     | `400` `content.filter_surface_too_large`, naming the filter                       | an error                                               | use another filter [src/services/content/filters/registry.ts]                       |
+| `pageSize=101`, `page=0`, an unknown sort or parameter                                   | `400` `REQUEST_VALIDATION`                                                        | a bug in the page                                      |                                                                                     |
+| page beyond the last                                                                     | `200`, no products, the real `total`                                              | an empty page                                          | back to page 1                                                                      |
+| a currency the shop does not have, or has switched off                                   | `404` `currency.not_found`                                                        | the grid fails because of a remembered choice          | forget the choice and ask without it                                                |
+| the pricing feature is off                                                               | `200`, no `price` on any card                                                     | a catalogue without prices                             |                                                                                     |
+| the session ran out between two pages                                                    | `200` as a visitor                                                                | prices change under them, members-only products vanish | sign in                                                                             |
+| a product in early access, sold to another organisation's members, or limited to a role  | `200` without it, in the grid, the facets, the suggestions and every total (#336) | nothing, as on its own page, which is a `404`          | wait for its date                                                                   |
+| lost network                                                                             | nothing changed                                                                   |                                                        | ask again; safe any number of times                                                 |
+| a right-to-left language                                                                 | labels translated, amounts are integers in minor units                            | the page lays out and formats                          |                                                                                     |
 
 **What else changes.** Nothing is written. A visitor's answer says `Cache-Control: public, max-age=60`; a signed-in
 caller's says `private, max-age=0, no-store`, because it holds their own prices and members-only products. Every
@@ -149,7 +150,9 @@ this read.
 1. `GET /catalog/products/{slug}`, with `currency` if chosen → the product: its fields, sections, pictures, price,
    engagement counts and search-engine data. A product sold by variant also carries `options` (each with a label in
    the reader's language and values, each value saying `available` and holding its own pictures) and `variants`
-   (each with `id`, `code`, `options`, `price`, `availability`). A product without variants has neither key.
+   (each with `id`, `code`, `options`, `price`, `availability` and its own `saleWindow`: draw a size whose window is not
+   `open` as closed, with its day, before it is chosen; an option value is `available` only where a variant with it is in
+   stock and in season). A product without variants has neither key.
 2. The page draws one price and one button, or a chooser, from this single answer. `saleWindow` says whether the
    product may be bought today: `{open: true}`, or `{open: false}` with `reason` `not_yet` or `ended` and the day.
 
@@ -283,12 +286,13 @@ An unknown collection is an ordinary `404`: collections are announced and not wi
    the base price only: "under 50" is not the price on the card when a list, a campaign or another currency applies.
    Left on purpose for now: the effective price needs a precomputed price table, and the item is deferred past 1.0
    (`docs/api-versioning.md`, "the waitlist, the shop pages and currencies"; `docs/STATUS.md`).
-8. **Partly fixed (F-458):** a unit at or under its stop-sell threshold now reads `sold` on a card, a variant and the
+8. **Fixed (F-458):** a unit at or under its stop-sell threshold now reads `sold` on a card, a variant and the
    product, and the size filter and its facet leave it out (`unitOnOfferSql` and `offeredAvailability` in
-   `src/utils/unit-on-offer-sql.ts`, `src/services/catalog/variant-read.ts`). Still open: the product's `saleWindow`
-   is open when any one unit's is, and a variant carries no window of its own, so a chosen size may be refused as
-   closed under an open banner (`resolveSaleWindow` in `src/services/inventory/sale-window.ts`, which says one open
-   unit opens the product on purpose).
+   `src/utils/unit-on-offer-sql.ts`, `src/services/catalog/variant-read.ts`). The product's `saleWindow`
+   is open when any one unit's is, on purpose, and each variant now carries its own (#266): on the product's page, on
+   a card and in the answer of the variant read. The basket asks the chosen variant's dates, which it did not: it took
+   a closed size under an open product. (`variantSaleWindow` in `src/services/catalog/variant-read.ts`, `assertOnSale`
+   in `src/services/cart/cart.service.ts`.)
 9. **Fixed:** search no longer takes `%` and `_` as wildcards. Both sides are normalised by `text_search_normalise`
    (migration `20270128100000_text_search_normalise`), which drops punctuation, so `50%` finds what says 50 and a
    query of nothing but punctuation finds nothing (`search` in `src/services/content/filters/catalog.filters.ts`).

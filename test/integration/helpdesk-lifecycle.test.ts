@@ -702,6 +702,14 @@ describe("a merge of two accounts (item 3)", () => {
   });
 });
 
+/** What the log says of one file's deletion, or null when it says nothing. */
+async function deletionEntry(assetId: string) {
+  const row = await prisma.auditLog.findFirst({
+    where: { action: "media.deleted", targetType: "asset", targetId: assetId },
+  });
+  return row?.metadata ?? null;
+}
+
 // ---------------------------------------------------------------------------
 // 4. An organisation's delete
 // ---------------------------------------------------------------------------
@@ -764,6 +772,16 @@ describe("an organisation's delete (item 4)", () => {
     expect(await goneFromTheStore(sent)).toEqual({ row: 0, attachments: 0, object: true });
     expect(await goneFromTheStore(unsent)).toEqual(GONE);
     expect(await prisma.asset.count({ where: { id: twin.id } })).toBe(1);
+    // #331: each file's deletion is recorded, and none is named.
+    for (const gone of [sent, unsent]) {
+      expect(await deletionEntry(gone.id)).toEqual({
+        cause: "erasure",
+        reason: "helpdesk: the organisation was deleted",
+        mimeType: gone.mimeType,
+        sizeBytes: gone.sizeBytes,
+      });
+    }
+    expect(await deletionEntry(twin.id)).toBeNull();
   });
 
   it("takes the stored object when no other asset holds its bytes", async () => {
@@ -988,6 +1006,14 @@ describe("the backstop for open guest conversations (6d)", () => {
     expect(late.purged).toEqual({ [org.id]: 1 });
     expect(await exists(conversation.id)).toBe(false);
     expect(await goneFromTheStore(asset)).toEqual(GONE);
+    // #331: the file's own entry says it was a purge, and does not name it.
+    expect(await deletionEntry(asset.id)).toMatchObject({
+      cause: "purge",
+      reason: "helpdesk: an open guest conversation's retention window ended",
+      mimeType: asset.mimeType,
+      sizeBytes: asset.sizeBytes,
+    });
+    expect(JSON.stringify(await deletionEntry(asset.id))).not.toContain(asset.originalName);
     const audit = await prisma.auditLog.findFirst({
       where: { action: "helpdesk.conversations.backstop_purged", targetId: org.id },
     });

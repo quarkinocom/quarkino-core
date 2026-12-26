@@ -7,7 +7,11 @@ import {
 } from "./product-query.service.js";
 import { firstImage, toProductCard, type ProductCard, type ProductImage } from "./catalog-view.js";
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
-import { getPublishedEntry, listPublishedEntries } from "../content/content-read.service.js";
+import {
+  entryReaderGate,
+  getPublishedEntry,
+  listPublishedEntries,
+} from "../content/content-read.service.js";
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
 import { cardFieldsOf, findContentTypeByKey } from "../../modules/content/public/content-types.js";
 import { findAssetsByIds } from "../../repositories/media/asset.repository.js";
@@ -21,7 +25,9 @@ import {
   priceRangeOf,
   variantPriceKey,
   variantPricedEntries,
+  variantSaleWindow,
 } from "./variant-read.js";
+import { saleWindowToday, toPublicSaleWindow } from "../inventory/sale-window.js";
 
 /**
  * Public-facing catalog orchestration: turns a query into product cards (with
@@ -187,6 +193,7 @@ async function cardsFor(
 
   // The variants a card offers, priced in the pass above (#248): what the
   // product's page lists, so a list can add a size without another read.
+  const today = await saleWindowToday();
   const variantsOf = (entryId: string) =>
     (variantsByEntry.get(entryId) ?? []).map((variant) => {
       const price = prices.get(variantPriceKey(entryId, variant.id));
@@ -197,6 +204,7 @@ async function cardsFor(
         price: price ? toPublicPrice(price) : null,
         availability: variant.availability,
         maxPerOrder: variant.maxPerOrder,
+        saleWindow: toPublicSaleWindow(variantSaleWindow(variant, today)),
       };
     });
 
@@ -210,7 +218,11 @@ async function cardsFor(
   const referenceIds = rows.flatMap((row) =>
     referenceKeys.flatMap((key) => (typeof row.data[key] === "string" ? [row.data[key]] : [])),
   );
-  const summaries = await findPublishedEntrySummaries([...new Set([...brandIds, ...referenceIds])]);
+  // …for this reader, as the product's page resolves them (#336).
+  const summaries = await findPublishedEntrySummaries(
+    [...new Set([...brandIds, ...referenceIds])],
+    (await entryReaderGate(userId ?? null)).sql("e"),
+  );
   const nameById = new Map(summaries.map((s) => [s.id, s.title]));
   const summaryById = new Map(summaries.map((s) => [s.id, s]));
   const cardFieldsOfRow = (data: Record<string, unknown>): Record<string, unknown> =>

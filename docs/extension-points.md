@@ -1675,6 +1675,8 @@ No entries yet.
 | `helpdesk.visitor.banned`                     | kernel |
 | `helpdesk.visitor.unbanned`                   | kernel |
 | `helpdesk.operator.chat_limit_updated`        | kernel |
+| `account.session.reuse_ended`                 | kernel |
+| `account.session.reuse_answered`              | kernel |
 
 ## `clientScopes`
 

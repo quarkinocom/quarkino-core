@@ -5476,7 +5476,7 @@
     },
     "media.scan.infected:email:ADMIN:en": {
       "audience": "ADMIN",
-      "body": "<p>A virus scanner found <strong>{{detail}}</strong> in an uploaded file.</p><p>File: {{originalName}} ({{mimeType}}, {{sizeBytes}} bytes) · Asset {{assetId}}</p><p>It is not being served on any path. Its record has been kept deliberately, so there is something to investigate; removing the stored bytes is a separate, explicit step.</p>",
+      "body": "<p>A virus scanner found <strong>{{detail}}</strong> in an uploaded file.</p><p>Asset {{assetId}} ({{mimeType}}, {{sizeBytes}} bytes)</p><p>It is not being served on any path. Its record has been kept deliberately, so there is something to investigate; removing the stored bytes is a separate, explicit step.</p>",
       "buttons": null,
       "channelKind": "email",
       "eventKey": "media.scan.infected",
@@ -7522,7 +7522,7 @@
       "label": "Seconds a rotated refresh token may be replayed for the same successor (0 to 60; 0 is off)",
       "sortOrder": 113,
       "type": "NUMBER",
-      "value": 0
+      "value": 30
     },
     "auth_registration_open": {
       "config": null,

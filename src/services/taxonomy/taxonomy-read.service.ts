@@ -20,6 +20,10 @@ import {
   getCachedTermPage,
   setCachedTermPage,
 } from "../../lib/cache/taxonomy-cache.js";
+// 🔒 Both reads here are asked for a guest (#336): they take no session, and one
+// cached answer serves everybody, so an entry only a member may open is neither
+// listed nor counted. A member finds it in the type's own list (`?terms=`).
+import { GUEST_GATE } from "../content/content-read.service.js";
 import { loadEntityTranslations } from "../i18n/translation-store.js";
 import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { mergeRecord } from "../../i18n/translatable.js";
@@ -75,7 +79,7 @@ export async function getPublicTaxonomy(
   if (!taxonomy || !taxonomy.isActive) return null;
   const [terms, counts, taxTranslations, defaultLocale] = await Promise.all([
     listTerms(taxonomy.id),
-    facetCounts(taxonomy.id, true, storefront),
+    facetCounts(taxonomy.id, storefront, GUEST_GATE.sql("e")),
     loadEntityTranslations("taxonomy", [taxonomy.id]),
     getDefaultLocale(),
   ]);
@@ -129,7 +133,7 @@ export async function getPublicTermPage(
 
   const [allTerms, counts, ancestors, descendants] = await Promise.all([
     listTerms(taxonomy.id),
-    facetCounts(taxonomy.id, true, storefront),
+    facetCounts(taxonomy.id, storefront, GUEST_GATE.sql("e")),
     ancestorsOf(term),
     opts.includeSubtree ? descendantsOf(term) : Promise.resolve([]),
   ]);
@@ -172,8 +176,9 @@ export async function getPublicTermPage(
     (page - 1) * pageSize,
     pageSize,
     storefront,
+    GUEST_GATE.sql("e"),
   );
-  const summaries = await findPublishedEntrySummaries(ids);
+  const summaries = await findPublishedEntrySummaries(ids, GUEST_GATE.sql("e"));
   const byId = new Map(summaries.map((s) => [s.id, s]));
   const entries = ids.map((id) => byId.get(id)).filter((s): s is NonNullable<typeof s> => !!s);
 

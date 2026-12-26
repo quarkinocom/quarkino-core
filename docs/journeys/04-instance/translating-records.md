@@ -108,7 +108,8 @@ time.** Fresh. **Can it be taken back.** Not applicable.
 
 1. They choose languages (or none: every enabled language without a version yet) → `POST
 /admin/i18n/bulk-translate/estimate` `{entryIds, targetLocales?, force}` → how many would be
-   translated, which are skipped and why (`already_translated`, `nothing_translatable`), the
+   translated, which are skipped and why (`already_translated`, `nothing_translatable`, `published_needs_publish`: a version is on the
+   site and they may not take it down, #258), the
    characters to buy, the characters the memory serves for nothing, the price and its currency, what
    the memory saves.
 2. The dialog says: "9 pages, 41 200 characters, about 0.82 EUR; 3 left out". Nothing is bought: no
@@ -204,11 +205,11 @@ and time.** As J4. **Can it be taken back.** Delete the draft.
 
 ## Seen as a product
 
-1. **Partly fixed (F-187):** a forced run that rewrites a **published** sister takes it back to a draft after the
+1. **Fixed (F-187):** a forced run that rewrites a **published** sister takes it back to a draft after the
    write (the unpublish is audited as a version), so the machine text is in the review queue, which lists
    drafts with a machine field, and a person publishes it. The page is offline from then until they do.
-   The window between the write and the unpublish is the length of one call. A new sister is a draft. Still
-   open: an accepted assist answer written to a published entry stays public ([assist](assist.md), Found 3).
+   Both are one write (#258), so the text is on no live page in between, and it asks for `content.*.publish`. A new sister is a draft. An
+   accepted assist answer does the same (#258, [assist](assist.md), 3).
 2. **Fixed (F-188):** everything after the claim runs under one guard: a throw ends the job FAILED with a
    `job_error` row, and the error still reaches the queue. A sweep on the content schedule fails jobs
    RUNNING for over an hour or QUEUED for over a day (`job_stalled`) and sends the failure notice. The

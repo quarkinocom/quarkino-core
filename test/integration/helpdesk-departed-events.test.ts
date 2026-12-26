@@ -65,11 +65,14 @@ async function world() {
   return { org, admin, member };
 }
 
+/** The role is not changed here, so what the actor holds is not asked. */
+const by = (id: string) => ({ id, capabilities: new Set<string>() });
+
 describe("kernel.membership.changed", () => {
   it("is stated by a change of status, role or end date, with the change; ids only", async () => {
     const { org, admin, member } = await world();
-    await updateMember(org.id, member.id, { status: "SUSPENDED" }, admin.id);
-    await updateMember(org.id, member.id, { expiresAt: null }, admin.id);
+    await updateMember(org.id, member.id, { status: "SUSPENDED" }, by(admin.id));
+    await updateMember(org.id, member.id, { expiresAt: null }, by(admin.id));
     expect(await stated()).toEqual([
       { organizationId: org.id, userId: member.id },
       { organizationId: org.id, userId: member.id },

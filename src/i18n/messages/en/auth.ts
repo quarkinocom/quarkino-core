@@ -30,7 +30,7 @@ export const enAuth: Readonly<Record<string, string>> = {
   "auth.this_google_account_s_email_address":
     "This Google account's email address is not verified.",
   "auth.refresh_reused":
-    "This refresh token was already used. All sessions have been signed out as a precaution.",
+    "This session was signed out as a precaution, because one of its sign-in tokens was used twice. Please sign in again.",
   "auth.invalid_credentials": "Invalid email or password.",
   "auth.impersonated_session_cannot_be_refreshed":
     "A support session cannot be extended. Stop impersonating and sign in again.",

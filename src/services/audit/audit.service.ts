@@ -861,6 +861,10 @@ export const AuditAction = {
   HelpdeskVisitorUnbanned: "helpdesk.visitor.unbanned",
   /** #183 — a lead set an operator's own chat limit in the organisation: before and after (null: the team's). */
   HelpdeskOperatorChatLimitUpdated: "helpdesk.operator.chat_limit_updated",
+  /// #205 (D-014) — a rotated refresh token was presented again: after its
+  /// window, which ended the session, and inside it, which was answered.
+  SessionReuseEnded: "account.session.reuse_ended",
+  SessionReuseAnswered: "account.session.reuse_answered",
   /** #348 — a wallet's balance was set to its ledger's sum: from what, to what. */
   WalletBalanceCorrected: "wallet.balance_corrected",
 } as const;

@@ -101,6 +101,17 @@ describe("M20 T20.1 — login-attempt repository", () => {
     expect(await countRecentFailures("c@x.com", "1.1.1.1", minsAgo(15))).toBe(2);
     expect(await countRecentFailures("c@x.com", "2.2.2.2", minsAgo(15))).toBe(1);
     expect(await countRecentFailures("nobody@x.com", "1.1.1.1", minsAgo(15))).toBe(0);
+    // What is no address counts as itself: a proxy that reports garbage is still locked.
+    await createLoginAttempt({
+      email: "c@x.com",
+      success: false,
+      method: "password",
+      context: "admin",
+      ipAddress: "unknown",
+    });
+    expect(await countRecentFailures("c@x.com", "unknown", minsAgo(15))).toBe(1);
+    // One IPv4 client in its two spellings.
+    expect(await countRecentFailures("c@x.com", "::ffff:1.1.1.1", minsAgo(15))).toBe(2);
   });
 
   it("deleteAttemptsOlderThan prunes only rows older than the cutoff", async () => {

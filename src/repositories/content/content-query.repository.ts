@@ -152,7 +152,7 @@ export async function findFilteredPublishedEntryIds(params: {
   pinnedFirst?: boolean;
   /**
    * The list contract's predicate (M55 T55.6), applied in BOTH branches for the
-   * reason `entitlementSql` below takes both forms: a filter that stops applying
+   * reason the reader's gate is in the query: a filter that stops applying
    * the moment the caller adds a search term is a list answering a wider set
    * than was asked for.
    */
@@ -168,14 +168,14 @@ export async function findFilteredPublishedEntryIds(params: {
   skip: number;
   take: number;
   /**
-   * The reader's entitlement narrowing (M48 T48.2b).
+   * What this reader may open (`EntryReaderGate.sql("entries")`): the entitlement
+   * (M48 T48.2b) and the date rules (#336).
    *
-   * Raw SQL because this whole query is, and applied in the QUERY rather than
-   * to the ids it returns: filtering after fetching leaks through the `total`
-   * and through `LIMIT`/`OFFSET`, so a page could come back short for a reader
-   * who is entitled to plenty.
+   * Applied in the QUERY rather than to the ids it returns: filtering after
+   * fetching leaks through the `total` and through `LIMIT`/`OFFSET`, so a page
+   * could come back short for a reader who is entitled to plenty.
    */
-  entitlementSql?: Prisma.Sql;
+  readable: Prisma.Sql;
 }): Promise<{ ids: string[]; total: number }> {
   const clauses: Prisma.Sql[] = [
     Prisma.sql`content_type_id = ${params.contentTypeId} AND status = 'PUBLISHED' AND deleted_at IS NULL`,
@@ -216,7 +216,7 @@ export async function findFilteredPublishedEntryIds(params: {
     orderBy = Prisma.sql`${pinned} ts_rank(search_vector, ${query}) DESC, sort_order ASC, created_at ASC, id ASC`;
   }
   if (params.contractWhere) clauses.push(...publicContractClauses(params.contractWhere));
-  if (params.entitlementSql) clauses.push(params.entitlementSql);
+  clauses.push(params.readable);
   if (params.storefront) clauses.push(Prisma.sql`organization_id = ${params.storefront}`);
   const where = Prisma.join(clauses, " AND ");
 

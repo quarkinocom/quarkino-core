@@ -1,6 +1,7 @@
 import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { logger } from "../../lib/logger.js";
+import { PUBLIC_VIEWER, whereFor } from "../authz/visibility.js";
 import { isVisible } from "../membership/content-gate.js";
 import { resolveEntitlements } from "../membership/entitlement.service.js";
 import { findSisterInLocale } from "../../repositories/content/entry.repository.js";
@@ -177,7 +178,16 @@ export async function relatedEntriesFor(
   locale?: string,
 ): Promise<RelatedEntry[]> {
   const rows = await prisma.entryRelatedEntry.findMany({
-    where: { entryId, ...(storefront ? { related: { organizationId: storefront } } : {}) },
+    where: {
+      entryId,
+      related: {
+        status: "PUBLISHED",
+        deletedAt: null,
+        // 🔒 …and not restricted to a role, which was not asked (#336).
+        ...whereFor(PUBLIC_VIEWER),
+        ...(storefront ? { organizationId: storefront } : {}),
+      },
+    },
     orderBy: [{ support: "desc" }, { relatedId: "asc" }],
     take: Math.min(Math.max(limit, 1), MAX_RELATED_PER_ENTRY),
     include: {
@@ -201,7 +211,6 @@ export async function relatedEntriesFor(
   type Related = (typeof rows)[number]["related"];
   const shown: Related[] = [];
   for (const row of rows) {
-    if (row.related.status !== "PUBLISHED" || row.related.deletedAt !== null) continue;
     if (!isVisible(row.related, await entitlementsOf(row.related.organizationId))) continue;
     shown.push(row.related);
   }

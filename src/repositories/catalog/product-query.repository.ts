@@ -1,3 +1,4 @@
+import { PUBLIC_VIEWER, sqlFor } from "../../services/authz/visibility.js";
 import { prisma } from "../../database/prisma.js";
 import { intKeySql } from "./price-key.js";
 import { unitOnOfferSql } from "../../utils/unit-on-offer-sql.js";
@@ -57,8 +58,11 @@ export interface ProductQueryFilters {
    * product sold by variant is filtered and counted by its variants for these.
    */
   variantFieldKeys?: ReadonlySet<string>;
-  /** See the note on {@link ProductQueryParams}. */
-  entitlementSql?: Prisma.Sql;
+  /**
+   * What this reader may open (`EntryReaderGate.sql("entries")`): the entitlement
+   * (M48 T48.2b) and the date rules (#336). Absent for a caller with no reader.
+   */
+  readable?: Prisma.Sql;
   /**
    * The storefront's organisation, or null for the whole instance (#1106).
    * In the filters rather than beside them for the entitlement's reason: the
@@ -183,12 +187,16 @@ function buildWhere(f: ProductQueryFilters): Prisma.Sql {
     PRODUCT_TYPE,
     Prisma.sql`status = 'PUBLISHED'`,
     Prisma.sql`deleted_at IS NULL`,
+    // As every public list: no piece restricted to a role, and no template. The
+    // product's own page refused both while the grid named them (#336).
+    Prisma.sql`is_template = false`,
+    sqlFor(PUBLIC_VIEWER),
   ];
   // 🔒 M48 T48.2b. In `buildWhere` rather than at either call site, so the
   // listing and the facet counts cannot disagree about what this reader may
   // see — a facet is a count of the same rows, and gating one but not the
   // other reports the existence of what the listing hid.
-  if (f.entitlementSql) conds.push(f.entitlementSql);
+  if (f.readable) conds.push(f.readable);
   if (f.storefront) conds.push(Prisma.sql`organization_id = ${f.storefront}`);
   const filters = compileFilters(requestedFilters(f), {
     surface: "catalog_list",
@@ -485,7 +493,7 @@ const SUGGESTED_TYPES = {
  * the product suggestions are ({@link titleSearchSql}).
  *
  * Only one every visitor may read: not restricted to a role, not behind an
- * entitlement, not a template. A members-only collection is absent for
+ * entitlement, not waiting for its window (#336), not a template. A members-only collection is absent for
  * everybody rather than a suggestion that leads a guest to a refusal, the
  * fail-closed direction for a box anyone can type into.
  */
@@ -495,6 +503,8 @@ export async function suggestEntriesByTitle(
   limit: number,
   /** The storefront's organisation, or null for the whole instance (#1106). */
   storefront: string | null,
+  /** A guest's gate over `entries`: its entitlement and its dates. */
+  readableByAnybody: Prisma.Sql,
 ): Promise<SuggestedEntry[]> {
   if (!query.trim()) return [];
   // The search is tested on this type's rows alone. Left to the planner, it
@@ -511,8 +521,8 @@ export async function suggestEntriesByTitle(
         AND status = 'PUBLISHED'
         AND deleted_at IS NULL
         AND is_template = false
-        AND cardinality(visible_to_role_ids) = 0
-        AND requires_entitlement IS NULL
+        AND ${sqlFor(PUBLIC_VIEWER)}
+        AND ${readableByAnybody}
         ${storefront ? Prisma.sql`AND organization_id = ${storefront}` : Prisma.empty}
     )
     SELECT id, slug, title

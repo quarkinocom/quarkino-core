@@ -255,11 +255,25 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
     "on that conversation's create or release (#182 C8): no operator and no acting organisation, " +
     "and what it answers is the conversation's own organisation, every later read narrowed by it.",
   // --- #181 B2: whether an account should reach the back office at all ------
+  "src/services/organization/last-administrator.ts → administeredAmong":
+    "which of a set of organisations have an administrator (#301). The set is every organisation a " +
+    "write to a role or an account reaches, named by id in the `where`; an acting organisation " +
+    "would hide exactly the ones that write would leave with nobody.",
+  "src/services/organization/last-administrator.ts → lockOrganizationsOfRole":
+    "every organisation a role is held in (#301): the role is the instance's, and an edit of it " +
+    "changes who administers each of them. The routes are the instance's too.",
+  "src/services/organization/last-administrator.ts → assertNotLastOrganizationAdmin":
+    "every organisation one account belongs to (#301), read before it is closed, erased or " +
+    "demoted, which ends its place in all of them at once.",
   "src/repositories/authz/admin-reach.repository.ts → findReachingMemberships":
     "one person's memberships across every organisation, read to decide whether their account " +
     "keeps the `/admin` door (D-011 O2). The question is about the account, not about an " +
     "organisation, so no acting organisation narrows it; it grants nothing, and what the " +
     "person may do in each organisation is still read per request from that membership.",
+  "src/repositories/authz/admin-reach.repository.ts → findMembersWithoutTheDoor":
+    "the members of the ONE organisation that was just set active again, named by id in the " +
+    "`where`. The platform administrator who sets it acts at root, so the acting organisation " +
+    "is not the one meant.",
   // --- #20: a tax class is the instance's, and so is what names it -----------
   "src/repositories/commerce/tax.repository.ts → countTaxClassUses":
     "it looks for the products of ALL organisations that pin a tax class, to refuse deleting a class " +
@@ -1443,11 +1457,13 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "entry.repository.ts → findEntryBySlug": "a public storefront read.",
   "entry.repository.ts → findPublishedGroupIdBySlug": "a public storefront read.",
   "entry.repository.ts → findPublishedGroupIdByUrlEncode": "a public storefront read.",
-  "entry.repository.ts → findPublishedEntrySummaries": "a public storefront read.",
   "entry.repository.ts → findBreadcrumbNode":
     "the public breadcrumb trail; each parent then passes `entryReaderCheck`, which applies the " +
     "reader's storefront (F-653).",
-  "entry.repository.ts → findSisters": "the public locale switcher.",
+  "entry.repository.ts → findSisters":
+    "addressed by `translation_group_id`, which never spans organisations, by the i18n back office: " +
+    "each caller resolved one entry of the group through its own scoped read first. The public " +
+    "locale switcher asks `findReadableSisters`, with the reader's gate (#336).",
   "entry.repository.ts → findSisterInLocale":
     "addressed by `translation_group_id` and a locale, not by an organisation. A sisterhood group " +
     "is one entry's translations and never spans organisations, so the group id is the narrower " +
@@ -1482,12 +1498,6 @@ const DELIBERATELY_UNSCOPED: Record<string, string> = {
   "ugc-post.repository.ts → hasRecentDuplicate":
     "the anti-abuse duplicate check. Narrowing it would make the same spam postable once per " +
     "organisation, which is the opposite of what it is for.",
-  "entry-reference.repository.ts → listPublishedReferrers":
-    'the public "what links here" list on a storefront entry page. Published content only; no ' +
-    "actor, so no scope — it takes the storefront's organisation as an argument (#1106).",
-  "taxonomy.repository.ts → publishedEntryPageForTerms":
-    "the public term page's entry list — a storefront read reached by taxonomy key and slug, " +
-    "narrowed by the storefront's organisation it takes as an argument (#1106).",
   "cart.repository.ts → findProductEntriesByIds":
     "hydrates the products already in a cart, on the storefront. The CART's organisation is what " +
     "bounds which products could get in there, applied where the line is added — with a " +
@@ -1942,10 +1952,11 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
   // has no members, which is a stronger statement than the prose above and the
   // thing that fails the day a caller comes back.
   "form.repository.ts → findFormById": [],
-  // The sitemap's contributor and the canonical answer both compose an address
-  // from a row's own ancestors; neither reads on behalf of a tenant.
+  // The sitemap's contributor, the canonical answer and a short link (#264) compose
+  // an address from a row's own ancestors; none reads on behalf of a tenant.
   "composed-address.ts → withComposedPaths": [
     "src/services/seo/canonical.service.ts",
+    "src/services/seo/short-link-resolver.ts",
     "src/services/seo/sitemap/contributors.ts",
   ],
   // Found by the rule below rather than by the audit: its reason counts callers
@@ -2184,12 +2195,6 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/content/content-breadcrumb.service.ts",
     "src/services/content/content-read.service.ts",
   ],
-  "entry.repository.ts → findPublishedEntrySummaries": [
-    "src/services/catalog/catalog-read.service.ts",
-    "src/services/catalog/product-query.service.ts",
-    "src/services/content/content-read.service.ts",
-    "src/services/taxonomy/taxonomy-read.service.ts",
-  ],
   // F-403: the restore claims the codes of the piece it brings back, for the group it came from
   // — the entry's own organisation, through the same compound key the save uses.
   "shared-fields.ts → claimSharedValues": [
@@ -2197,7 +2202,6 @@ const EXEMPTION_CALLERS: Record<string, readonly string[]> = {
     "src/services/content/entry-restore.service.ts",
   ],
   "entry.repository.ts → findSisters": [
-    "src/services/content/content-read.service.ts",
     "src/services/content/entry-admin.service.ts",
     "src/services/content/entry-coverage.service.ts",
     "src/services/content/entry-translation.service.ts",

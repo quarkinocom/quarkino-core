@@ -281,6 +281,7 @@ export async function getMediaFolders(
 /**
  * Write an asset's alt text, title, caption and folder. The audit row names the
  * FIELDS that changed and not the texts: a caption can be as long as a page.
+ * Nor the file's name, which would outlive the file's erasure (#331).
  */
 export async function patchMediaMetadata(
   request: FastifyRequest<{ Params: { id: string }; Body: AssetMetadataPatch }>,
@@ -298,7 +299,7 @@ export async function patchMediaMetadata(
         action: AuditAction.MediaMetadataUpdate,
         targetType: AuditTargetType.Asset,
         targetId: after.id,
-        metadata: { originalName: after.originalName, fields: changed },
+        metadata: { fields: changed },
       },
       request.log,
     );

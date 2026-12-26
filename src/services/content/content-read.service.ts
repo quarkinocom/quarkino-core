@@ -1,4 +1,4 @@
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { PUBLIC_VIEWER } from "../authz/visibility.js";
 import {
   findContentTypeById,
@@ -11,7 +11,8 @@ import {
   findPublishedEntrySummaries,
   findPublishedGroupIdBySlug,
   findPublishedGroupIdByUrlEncode,
-  findSisters,
+  findReadableSisters,
+  publishedEntryExists,
   listEntries,
   type EntryWithComposition,
   type PublicEntrySummary,
@@ -28,7 +29,7 @@ import { resolveFields } from "./entry-mappers.js";
 import { resolveSeo } from "./seo/seo-resolve.js";
 import { validateSeo } from "./seo/seo-validation.js";
 import { buildEntryJsonLd } from "./seo/entry-jsonld.js";
-import { resolvePriceForRead, toPublicPrice } from "../catalog/price.service.js";
+import { priceAudience, resolvePriceForRead, toPublicPrice } from "../catalog/price.service.js";
 import { priceInReaderLanguage } from "../catalog/campaign-badge.js";
 import {
   ENTRY_VARIANTS_READ,
@@ -48,19 +49,22 @@ import { localeDirection } from "../../i18n/locales.js";
 import { AppError, BadRequestError, NotFoundError } from "../../utils/app-error.js";
 import {
   resolveEntitlements,
+  resolveHeldEntitlements,
+  type HeldEntitlements,
   type ResolvedEntitlements,
 } from "../membership/entitlement.service.js";
 import {
-  entitlementSql,
-  entitlementWhere,
+  entitlementFingerprint,
   gateMode,
   blockDeclaration,
   hiddenFieldKeys,
   isVisibleDeclared,
   isVisible,
+  readableEntrySql,
   requiredEntitlement,
   teaserSafeKeys,
   toTeaser,
+  windowOpenedBetweenSql,
 } from "../membership/content-gate.js";
 import { ERROR_CODES } from "../../i18n/error-codes.js";
 import {
@@ -77,7 +81,7 @@ import {
   usesTrending,
 } from "../../models/content/content-public.schemas.js";
 import { getVisitConfig } from "../settings/engagement-settings.js";
-import { saleWindowForEntry } from "../inventory/sale-window.js";
+import { saleWindowForEntry, toPublicSaleWindow } from "../inventory/sale-window.js";
 import { CONTENT_ENGAGEMENT_INTERVAL_MS } from "../../config/constants.js";
 import { resolveEngagement, type PublicEngagement } from "./engagement-read.service.js";
 import { engagementConfigFor } from "../../models/content/content-relations.config.js";
@@ -223,6 +227,7 @@ async function preparePage(
   getType: (id: string) => Promise<ContentTypeWithFields | null>,
   seoDefaults: SeoDefaults,
   baseUrl: string,
+  gate: EntryReaderGate,
 ): Promise<PreparedPage> {
   const inherit = inheritFor(getType);
   const needs = new Map<string, EntryNeeds>(
@@ -241,7 +246,7 @@ async function preparePage(
   }
   return {
     needs,
-    summaries: summaryMap(await findPublishedEntrySummaries([...targetIds])),
+    summaries: summaryMap(await findPublishedEntrySummaries([...targetIds], gate.sql("e"))),
     assets: await assetMap([...assetIds], baseUrl),
   };
 }
@@ -288,6 +293,12 @@ async function buildPublicEntry(
   page?: PreparedPage,
   /** The moment the blocks' own schedules are judged at: now, unless a preview asks for another (F-389). */
   at?: Date,
+  /**
+   * Who may be told the entries this one points at (#336). A reference is shown
+   * as the target's title and slug, so a target the reader may not open is left
+   * unresolved, as a draft is. A caller that names nobody asks for a guest.
+   */
+  gate: EntryReaderGate = GUEST_GATE,
 ): Promise<PublicEntry> {
   const entryType = await getType(entry.contentTypeId);
   const { effective, targetIds, assetIds } =
@@ -296,7 +307,7 @@ async function buildPublicEntry(
   // Both maps may be the whole PAGE's — every lookup below is by id, so ids
   // belonging to another row are never reached.
   const summaries =
-    page?.summaries ?? summaryMap(await findPublishedEntrySummaries([...targetIds]));
+    page?.summaries ?? summaryMap(await findPublishedEntrySummaries([...targetIds], gate.sql("e")));
   const assets = page?.assets ?? (await assetMap([...assetIds], baseUrl));
 
   // 🔒 Field-level gating. Stripped from the RESOLVED payload rather than
@@ -464,14 +475,7 @@ async function buildPublicEntry(
     // absent key and a resolved `{ open: false }` are different answers, and a
     // storefront that could not tell them apart would grey out a buy button on
     // every card it had not asked about.
-    ...(saleWindow
-      ? {
-          saleWindow: {
-            open: saleWindow.open,
-            ...(saleWindow.open ? {} : { reason: saleWindow.reason, on: saleWindow.on }),
-          },
-        }
-      : {}),
+    ...(saleWindow ? { saleWindow: toPublicSaleWindow(saleWindow) } : {}),
     // ABSENT for a product without variants, for the same reason.
     ...(variants && variants.variants.length > 0
       ? { options: variants.options, variants: variants.variants }
@@ -534,8 +538,12 @@ async function engagementFor(
  * The locales an entry's content is published in — the storefront language
  * switcher + the honest 404 payload (D2/D6). One indexed query on the group.
  */
-async function resolveAvailableLocales(translationGroupId: string): Promise<PublicLocaleRef[]> {
-  const sisters = await findSisters(translationGroupId, { publishedOnly: true });
+async function resolveAvailableLocales(
+  translationGroupId: string,
+  /** Only what this reader may open: a gated sister's slug is not named (#336). */
+  gate: EntryReaderGate,
+): Promise<PublicLocaleRef[]> {
+  const sisters = await findReadableSisters(translationGroupId, gate.sql("e"));
   return sisters.map((s) => ({
     locale: s.locale,
     slug: s.slug,
@@ -563,8 +571,10 @@ function assertInStorefront(entry: { organizationId: string }, storefront: strin
   }
 }
 
-async function notFoundInLocale(groupId: string | null): Promise<never> {
-  const availableLocales = groupId ? await resolveAvailableLocales(groupId) : [];
+async function notFoundInLocale(groupId: string | null, userId: string | null): Promise<never> {
+  const availableLocales = groupId
+    ? await resolveAvailableLocales(groupId, await entryReaderGate(userId))
+    : [];
   if (availableLocales.length > 0) {
     throw new AppError(
       404,
@@ -664,6 +674,11 @@ export async function getPublishedEntry(
    * reader, as the product detail does.
    */
   requestedBadgeLocale?: string,
+  /**
+   * The answer is kept for other readers too (#336): leave out what is the
+   * reader's alone, their own reaction and favourite (`mine: null`).
+   */
+  shared = false,
 ): Promise<PublicEntry> {
   // The language the caller named, else the instance's own (F-257).
   const locale = await localeOrDefault(requestedLocale);
@@ -675,16 +690,15 @@ export async function getPublishedEntry(
   const entry = await findEntryBySlug(type.id, slug, locale, { publishedOnly: true });
   if (!entry) {
     // D2: never serve another locale — 404 with the availability list instead.
-    return notFoundInLocale(await findPublishedGroupIdBySlug(type.id, slug, storefront));
+    return notFoundInLocale(await findPublishedGroupIdBySlug(type.id, slug, storefront), userId);
   }
   assertInStorefront(entry, storefront);
   // 🔒 M48 T48.2b/T48.2c. A refused reader gets a TEASER when the entry asks
   // for one, and otherwise the SAME 404 as a slug that does not exist (AC7,
   // AC2). `absent` is the default: a teaser is an opt-in disclosure, and
   // defaulting to it would turn every gate added later into one nobody chose.
-  const entitlements = await resolveEntitlements(userId, {
-    organizationId: entry.organizationId,
-  });
+  const gate = await entryReaderGate(userId);
+  const entitlements = gate.heldFrom(entry.organizationId);
   if (!isVisible(entry, entitlements)) {
     if (gateMode(entry) !== "teaser") {
       throw new NotFoundError({ messageKey: "content.not_found" });
@@ -699,10 +713,13 @@ export async function getPublishedEntry(
     await getSeoDefaults(),
     webUrl,
     terms.get(entry.id) ?? [],
-    await resolveAvailableLocales(entry.translationGroupId),
+    await resolveAvailableLocales(entry.translationGroupId, gate),
     { withPrice: true, currency, userId, badgeLocale },
-    await engagementFor(entry, userId),
+    await engagementFor(entry, shared ? null : userId),
     entitlements,
+    undefined,
+    undefined,
+    gate,
   );
 }
 
@@ -729,14 +746,16 @@ export async function getPublishedEntryByUrl(
   }
   const entry = await findEntryByUrlEncode(type.id, urlEncode, locale, { publishedOnly: true });
   if (!entry) {
-    return notFoundInLocale(await findPublishedGroupIdByUrlEncode(type.id, urlEncode, storefront));
+    return notFoundInLocale(
+      await findPublishedGroupIdByUrlEncode(type.id, urlEncode, storefront),
+      userId,
+    );
   }
   assertInStorefront(entry, storefront);
   // 🔒 The same gate as the slug read above — the two are one surface with two
   // addresses, and a gate on one of them is a gate with a way round it.
-  const entitlements = await resolveEntitlements(userId, {
-    organizationId: entry.organizationId,
-  });
+  const gate = await entryReaderGate(userId);
+  const entitlements = gate.heldFrom(entry.organizationId);
   if (!isVisible(entry, entitlements)) {
     // The teaser, as the slug read gives it (F-397).
     if (gateMode(entry) !== "teaser") {
@@ -752,10 +771,13 @@ export async function getPublishedEntryByUrl(
     await getSeoDefaults(),
     webUrl,
     terms.get(entry.id) ?? [],
-    await resolveAvailableLocales(entry.translationGroupId),
+    await resolveAvailableLocales(entry.translationGroupId, gate),
     { withPrice: true, currency, userId },
     await engagementFor(entry, userId),
     entitlements,
+    undefined,
+    undefined,
+    gate,
   );
 }
 
@@ -809,12 +831,13 @@ export async function getEntryForPreview(
     await getSeoDefaults(),
     webUrl,
     terms.get(entry.id) ?? [],
-    await resolveAvailableLocales(entry.translationGroupId),
+    await resolveAvailableLocales(entry.translationGroupId, PREVIEW_GATE),
     { withPrice: true, currency, userId },
     await engagementFor(entry, userId),
     PREVIEW_ENTITLEMENTS,
     undefined,
     at,
+    PREVIEW_GATE,
   );
 }
 
@@ -852,9 +875,8 @@ export async function getPublishedSingleton(
   // 🔒 A singleton is a read path like any other (M48 T48.2b AC1). It is one
   // entry rather than a list, which is exactly why it is easy to leave out of
   // "every read path" — so it is named here rather than inherited.
-  const entitlements = await resolveEntitlements(userId, {
-    organizationId: entry.organizationId,
-  });
+  const gate = await entryReaderGate(userId);
+  const entitlements = gate.heldFrom(entry.organizationId);
   if (!isVisible(entry, entitlements)) {
     throw new NotFoundError({ messageKey: "content.not_found" });
   }
@@ -866,10 +888,13 @@ export async function getPublishedSingleton(
     await getSeoDefaults(),
     webUrl,
     terms.get(entry.id) ?? [],
-    await resolveAvailableLocales(entry.translationGroupId),
+    await resolveAvailableLocales(entry.translationGroupId, gate),
     { withPrice: true, currency, userId },
     await engagementFor(entry, userId),
     entitlements,
+    undefined,
+    undefined,
+    gate,
   );
 }
 
@@ -960,7 +985,7 @@ export async function listPublishedEntries(
   userId: string | null = null,
   /**
    * The storefront's organisation, or null for the whole instance (#1106).
-   * Applied in both branches' query, never to the page afterwards, so `total`
+   * Applied in the query, never to the page afterwards, so `total`
    * counts the same shop's rows the page shows.
    */
   storefront: string | null = null,
@@ -991,7 +1016,6 @@ export async function listPublishedEntries(
   // A `locale` the caller asked for scopes the whole list, rows and `total`, not only `q` (F-394).
   const wanted = opts.onlyLocale ?? opts.locale;
   const inLocale = wanted ? { ...ranked, locale: { in: [wanted] } } : ranked;
-  const where = storefront ? { ...inLocale, organizationId: storefront } : inLocale;
   const getType = typeLoader(type);
 
   // Through the registry (M44 T44.6b), which is what refuses a filter this
@@ -1002,11 +1026,10 @@ export async function listPublishedEntries(
   // declared field keys.
   // 🔒 M48 T48.2b. Resolved ONCE for the whole page — this is what makes gating
   // a listing one resolution and N comparisons rather than N resolutions
-  // (T48.2a AC4). Applied inside the query below, never after it.
-  // The organisation is the one the CONTENT TYPE belongs to, read from the
-  // first entry rather than the type — a content type is instance-wide, its
-  // entries are not. A page with no entries needs no narrowing.
-  const entitlements = await resolveEntitlements(userId);
+  // (T48.2a AC4). Applied inside the query below, never after it, dates included
+  // (#336), and each row by what the reader holds from ITS organisation: a
+  // content type is instance-wide, its entries are not.
+  const gate = await entryReaderGate(userId);
 
   // Compile the AND/OR filter (if any) against this type's declared field keys.
   //
@@ -1084,77 +1107,43 @@ export async function listPublishedEntries(
   const searchLocale = await localeOrDefault(opts.locale);
   const search = tsquery ? { tsquery, locale: searchLocale } : undefined;
 
-  // Pinning changes the ORDER, and the order is expressed in SQL because a
-  // lapsed pin has to sort as unpinned before the sweep clears it (T44.4b AC4)
-  // — which no Prisma `orderBy` can say. So a pinning type always takes the raw
-  // branch, and both branches then agree by construction rather than by two
-  // implementations happening to match.
+  // One statement for every shape of this list, in raw SQL: the pins (a lapsed
+  // one sorts as unpinned before the sweep clears it, T44.4b AC4) and the gate's
+  // dates are both things Prisma's own `where` and `orderBy` cannot say. There
+  // used to be a second, for a list with no filter, and it dropped the rows
+  // outside their dates after the page was cut (#336).
   // …unless the caller named a sort, which wins. Decided once for both lists:
   // an editor's pin leads the DEFAULT order, and a caller who asked for
   // "popular now" asked for popular now.
   const pinnedFirst = !opts.sort && engagementConfigFor(type.config).pinning;
-
-  // No field/term/search filter and no pinning → the plain ORM path; otherwise
-  // raw parameterized SQL for the matching ids, then hydrate full entries.
-  let items: EntryWithComposition[];
-  let total: number;
-  if (filterSql || termGroups || search || pinnedFirst) {
-    const result = await findFilteredPublishedEntryIds({
-      contentTypeId: type.id,
-      filterSql,
-      termGroups,
-      search,
-      pinnedFirst,
-      // The contract's own predicate and order, in the form this branch can
-      // apply. Both, always: a sort that stopped applying the moment somebody
-      // added a term filter is the defect the entitlement pair next door exists
-      // to make impossible, one axis over.
-      // Without the storefront, which this branch applies as its own clause:
-      // the contract's clauses know only the `in`/`notIn`/`not` shapes, and a
-      // bare organisation id among them would throw.
-      contractWhere: inLocale,
-      ...(opts.sort ? { orderBy } : {}),
-      skip,
-      take: pageSize,
-      entitlementSql: entitlementSql(entitlements),
-      storefront,
-    });
-    total = result.total;
-    items = await findEntriesByIds(result.ids);
-  } else {
-    const listed = await listEntries({
-      contentTypeId: type.id,
-      status: "PUBLISHED",
-      filter: where,
-      orderBy,
-      skip,
-      take: pageSize,
-      // A public list never shows a restricted entry, whatever its status (AC2).
-      viewer: PUBLIC_VIEWER,
-      // …nor one the reader is not entitled to (M48 T48.2b AC1).
-      entitlements: entitlementWhere(entitlements),
-    });
-    items = listed.items;
-    total = listed.total;
-  }
+  const { ids, total } = await findFilteredPublishedEntryIds({
+    contentTypeId: type.id,
+    filterSql,
+    termGroups,
+    search,
+    pinnedFirst,
+    // Without the storefront, which the statement applies as its own clause:
+    // the contract's clauses know only the `in`/`notIn`/`not` shapes, and a
+    // bare organisation id among them would throw.
+    contractWhere: inLocale,
+    ...(opts.sort ? { orderBy } : {}),
+    skip,
+    take: pageSize,
+    readable: gate.sql("entries"),
+    storefront,
+  });
+  const items = await findEntriesByIds(ids);
 
   const seoDefaults = await getSeoDefaults();
   const termsByEntry = await resolveEntryTerms(items.map((e) => e.id));
-  // The query has removed everything the reader is not entitled to. What is
-  // left to apply here are the two rules that need dates rather than keys — the
-  // early-access window and D48.2's grace boundary — and both can only REMOVE
-  // rows the query already allowed, never add one.
-  const visible = items.filter((e) => isVisible(e, entitlements));
   // One query for the whole page (M44 T44.1c) — the group totals of
-  // twenty-four products must not be twenty-four aggregates. Over the VISIBLE
-  // rows: engagement for an entry the reader may not see is a count nobody
-  // asked for, and one more thing the gate would have to strip.
-  const engagementByEntry = await resolveEngagement(visible, opts.viewerId ?? null);
+  // twenty-four products must not be twenty-four aggregates.
+  const engagementByEntry = await resolveEngagement(items, opts.viewerId ?? null);
   // Every reference and every media asset the page needs, in one query each
   // rather than one each per row (#1140).
-  const page_ = await preparePage(visible, getType, seoDefaults, baseUrl);
+  const page_ = await preparePage(items, getType, seoDefaults, baseUrl, gate);
   const entries = await Promise.all(
-    visible.map((e) =>
+    items.map((e) =>
       buildPublicEntry(
         e,
         getType,
@@ -1165,7 +1154,7 @@ export async function listPublishedEntries(
         [],
         {},
         engagementByEntry.get(e.id) ?? zeroEngagement(),
-        entitlements,
+        gate.heldFrom(e.organizationId),
         page_,
       ),
     ),
@@ -1179,7 +1168,7 @@ export async function listPublishedEntries(
     // trending order and would be noise — and a claim about a number nobody
     // used — on a browse listing.
     ...(trending
-      ? { trending: trendingMetaFor(visible, (await getVisitConfig()).trendingWindowDays) }
+      ? { trending: trendingMetaFor(items, (await getVisitConfig()).trendingWindowDays) }
       : {}),
   };
 }
@@ -1314,26 +1303,75 @@ export function entryReaderCheck(reader: EntryReader): (row: ReadableRow) => Pro
 }
 
 /**
- * What one reader may see of the entries a module keeps edges to (F-055): the
- * entitlement filter as SQL over the module's own join, and the same answer for
- * one row. Content's gate, lent to a module that lists entries it does not own
- * (the saved list, the dashboard) so that it asks content rather than the
- * membership rules underneath.
+ * What one reader may see of a set of entries (F-055, #336): the whole gate as
+ * SQL over a list's own query, so that its total and its pages agree, and the
+ * same answer for a row in hand.
+ *
+ * Every row is judged by what the reader holds from ITS organisation, because a
+ * list crosses shops and a membership of one opens nothing of another's.
  */
 export interface EntryReaderGate {
-  /** The entitlement predicate over `column`, the entries' `requires_entitlement` as the query names it. */
-  sql(column: Prisma.Sql): Prisma.Sql;
-  /** Whether this reader may see the entry: its entitlement and its schedule. */
-  allows(entry: Parameters<typeof isVisible>[0]): boolean;
+  /**
+   * The entitlement and the date rules over `entries`, which the query names
+   * `alias`. Not the status, the deletion or the role restriction: those are the
+   * list's own clauses.
+   */
+  sql(alias: string): Prisma.Sql;
+  /** What the reader holds from one organisation. */
+  heldFrom(organizationId: string): ResolvedEntitlements;
+  /** Whether this reader may see the entry: its entitlement and its dates. */
+  allows(entry: ReadableRow): boolean;
+  /** Everything the gate reads of the reader, for the key of a shared cache. */
+  fingerprint: readonly string[];
 }
 
-export async function entryReaderGate(
-  userId: string | null,
-  organizationId?: string,
-): Promise<EntryReaderGate> {
-  const entitlements = await resolveEntitlements(userId, organizationId ? { organizationId } : {});
+function gateOf(held: HeldEntitlements, at: Date): EntryReaderGate {
+  const heldFrom = (organizationId: string) => held.get(organizationId) ?? NO_ENTITLEMENTS;
   return {
-    sql: (column) => entitlementSql(entitlements, column),
-    allows: (entry) => isVisible(entry, entitlements),
+    sql: (alias) => readableEntrySql(held, alias, at),
+    heldFrom,
+    allows: (entry) => isVisible(entry, heldFrom(entry.organizationId), at),
+    fingerprint: entitlementFingerprint(held),
   };
+}
+
+export async function entryReaderGate(userId: string | null): Promise<EntryReaderGate> {
+  const at = new Date();
+  return gateOf(await resolveHeldEntitlements(userId, at), at);
+}
+
+/**
+ * Everything a `shared` answer of {@link getPublishedEntry} depends on in its
+ * reader, for the key of the cache that keeps it (#336).
+ *
+ * The gate's whole fingerprint, not the names of the keys held: a key bought
+ * from another organisation opens nothing here, and a member in grace holds the
+ * same keys as a paying one and may see less. Under the names alone the three
+ * shared one body. And the customer group, whose prices the entry carries: a
+ * guest was shown the wholesale price the last buyer had filled in.
+ */
+export async function sharedAudience(userId: string | null): Promise<string[]> {
+  const [gate, priceGroup] = await Promise.all([entryReaderGate(userId), priceAudience(userId)]);
+  return [...gate.fingerprint, ...(priceGroup ? [`group=${priceGroup}`] : [])];
+}
+
+/** A reader who holds nothing. Judged at the moment it is asked, not when this module loaded. */
+export const GUEST_GATE: EntryReaderGate = {
+  sql: (alias) => readableEntrySql(new Map(), alias),
+  heldFrom: () => NO_ENTITLEMENTS,
+  allows: (entry) => isVisible(entry, NO_ENTITLEMENTS),
+  fingerprint: [],
+};
+
+/** The reader of a preview, whom no gate refuses (F-389). */
+export const PREVIEW_GATE: EntryReaderGate = {
+  sql: () => Prisma.sql`TRUE`,
+  heldFrom: () => PREVIEW_ENTITLEMENTS,
+  allows: () => true,
+  fingerprint: [],
+};
+
+/** Whether a published entry's early-access window opened after `since` and by `now` (#336). */
+export function earlyAccessOpenedBetween(since: Date, now: Date): Promise<boolean> {
+  return publishedEntryExists(windowOpenedBetweenSql("e", since, now));
 }

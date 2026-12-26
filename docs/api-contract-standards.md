@@ -365,16 +365,16 @@ From then on the client sends `Authorization: Bearer <accessToken>` on every req
 operation the OpenAPI document secures with `cookieAuth` is secured with `bearerAuth` as well: the
 guards read one access token from either place.
 
-| The request                                                        | The answer                                            |
-| ------------------------------------------------------------------ | ----------------------------------------------------- |
-| a bearer header **and** an `access_token` cookie                   | 400 `auth.two_transports`, on any route               |
-| an access token that has expired, on either transport              | 401 `auth.access_expired`: refresh, then repeat       |
-| no access token, or one that is malformed or not this instance's   | 401 `auth.missing_or_invalid_access_token`            |
-| `POST /auth/refresh` with `{ "refreshToken" }` in the body         | a new pair in the body; the old refresh token is dead |
-| a rotated refresh token presented again                            | 401 `auth.refresh_reused`; every session is revoked   |
-| a refresh token on the transport its session was not opened on     | 401 `auth.refresh_invalid`; nothing is spent          |
-| `POST /auth/logout` with `{ "refreshToken" }`, known or not        | 200                                                   |
-| a write with a bearer header and a foreign `Origin`, and no cookie | served: there is no ambient credential to borrow      |
+| The request                                                        | The answer                                                                                                                |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| a bearer header **and** an `access_token` cookie                   | 400 `auth.two_transports`, on any route                                                                                   |
+| an access token that has expired, on either transport              | 401 `auth.access_expired`: refresh, then repeat                                                                           |
+| no access token, or one that is malformed or not this instance's   | 401 `auth.missing_or_invalid_access_token`                                                                                |
+| `POST /auth/refresh` with `{ "refreshToken" }` in the body         | a new pair in the body; the old refresh token is dead                                                                     |
+| a rotated refresh token presented again                            | within `auth_refresh_reuse_seconds` (30): the same successor; later: 401 `auth.refresh_reused`, and that session is ended |
+| a refresh token on the transport its session was not opened on     | 401 `auth.refresh_invalid`; nothing is spent                                                                              |
+| `POST /auth/logout` with `{ "refreshToken" }`, known or not        | 200                                                                                                                       |
+| a write with a bearer header and a foreign `Origin`, and no cookie | served: there is no ambient credential to borrow                                                                          |
 
 **One session, one transport.** A session is opened on a transport and stays on it: its refresh
 token is honoured only the way it was issued. A cookie session cannot be turned into tokens in a

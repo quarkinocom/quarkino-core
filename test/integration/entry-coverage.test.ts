@@ -111,6 +111,7 @@ describe("entry translation coverage", () => {
       { targetLocales: ["fa"], ...input },
       authorId,
       rootAccess(),
+      rootAccess(),
     );
     return job.runTranslationJob(created.id);
   }
@@ -184,6 +185,7 @@ describe("entry translation coverage", () => {
         { targetLocales: ["fa"], staleOnly: true, force: true },
         authorId,
         rootAccess(),
+        rootAccess(),
       ),
     ).rejects.toMatchObject({ messageKey: "translation_job.nothing_stale" });
   });
@@ -218,6 +220,7 @@ describe("entry translation coverage", () => {
         sourceId,
         { targetLocales: ["fa"], staleOnly: true, force: true },
         authorId,
+        rootAccess(),
         rootAccess(),
       ),
     ).rejects.toMatchObject({ messageKey: "translation_job.nothing_stale" });

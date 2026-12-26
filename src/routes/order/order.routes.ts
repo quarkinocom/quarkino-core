@@ -1,3 +1,4 @@
+import { rateLimitAddress } from "../../services/security/rate-limit-address.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
   getMyOrderById,
@@ -320,7 +321,7 @@ export function orderLookupRoutes(fastify: FastifyInstance) {
    */
   const sharedBudget = fastify.createRateLimit?.({
     ...LOOKUP_ADDRESS_LIMIT,
-    keyGenerator: (request) => `orders-lookup:ip:${request.ip}`,
+    keyGenerator: (request) => `orders-lookup:ip:${rateLimitAddress(request.ip)}`,
   });
   const shareAddressBudget = async (request: FastifyRequest) => {
     if (!sharedBudget) return;

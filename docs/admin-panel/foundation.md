@@ -102,8 +102,12 @@ The access token lives minutes (15 by default) in a cookie the panel cannot read
 | 401 with any other key (a wrong current password, …) | Not about the session. Show it; never answer by refresh |
 
 **One refresh at a time**, across tabs too: refresh rotates the token, and a rotated token presented
-again is 401 `auth.refresh_reused`, which revokes every session. Use one shared promise per tab and
-a lock between tabs (`navigator.locks`).
+again more than `auth_refresh_reuse_seconds` (30) later is 401 `auth.refresh_reused`, which ends this session
+(not the operator's others). Within those seconds the repeat is answered with the same pair's refresh token, so
+a refresh whose answer was lost (a 502, a dropped connection) is simply sent again, once, at once. Use one
+shared promise per tab and a lock between tabs (`navigator.locks`). On `auth.refresh_reused` say why on the sign-in
+page: the session was ended as a precaution. The same key answers the operator whose session somebody
+else's replay ended (#205).
 
 ### Step-up
 

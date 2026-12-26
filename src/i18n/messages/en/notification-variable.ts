@@ -135,7 +135,6 @@ export const enNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.operatorId": "Operator id",
   "notification.variable.orderNumber": "Order number",
   "notification.variable.organizationName": "Organisation name",
-  "notification.variable.originalName": "File name",
   "notification.variable.panel": "Panel",
   "notification.variable.payer": "Payer",
   "notification.variable.percent": "Percent",

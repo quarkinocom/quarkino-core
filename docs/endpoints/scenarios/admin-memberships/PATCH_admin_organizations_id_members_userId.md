@@ -43,8 +43,8 @@ who never had access — those two are the same status code.
 capabilities. It refuses a role at or above the actor (`assertOutranks`, #978), which closes giving
 oneself the install tier (S4, S5). A role ranked below the actor can still carry what they do not
 hold, so a role that changes is also put through `assertMayHandOutRole` (F-026, #249, S10): every
-capability must be held by the actor, globally or through their own role in this organisation
-(`resolveActorAuthorityIn`). S6 is the control: an organisation admin handing out a role within what
+capability must be in the set the actor is acting with (#302): their membership role's in the
+organisation they act in, their global roles' when they act for the instance. S6 is the control: an organisation admin handing out a role within what
 they hold is the endpoint's purpose.
 
 ## 🔴 S7 to S9 — acting on a member asks for rank (F-028)

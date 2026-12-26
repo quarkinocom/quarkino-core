@@ -1,4 +1,5 @@
 import type { AdminIdentity } from "../../plugins/auth.plugin.js";
+import { permissionGranted } from "./catalog.js";
 import { orgScopeFor } from "./scope.js";
 import type { Capability } from "./capabilities.js";
 import { viewerForAdmin } from "./visibility.js";
@@ -38,6 +39,16 @@ export function adminAccess(admin: AdminIdentity, permission: string): AdminAcce
     orgScope: orgScopeFor(admin.grants, permission),
     viewer: viewerForAdmin(admin),
   };
+}
+
+/**
+ * What `POST /admin/entries/{id}/unpublish` asks for, or null without it: for an act
+ * whose own right is another and that takes a page off the site on the way (#258).
+ */
+export function publishAccess(admin: AdminIdentity): AdminAccess | null {
+  return permissionGranted(admin.grants, "content.*.publish")
+    ? adminAccess(admin, "content.*.publish")
+    : null;
 }
 
 /**

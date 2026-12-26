@@ -164,7 +164,8 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         description:
           "Refused while any stored object's row names it (409 `storage.location_holds_objects`) " +
           "or while it is the active, private, fallback or mirror location or an upload rule's " +
-          "target (409 `storage.location_in_use`). Audited.",
+          "target, or while a migration that is not over names it (409 `storage.location_in_use`). " +
+          "Audited.",
         security,
         params: storageLocationNameParamsSchema,
         response: {
@@ -380,7 +381,7 @@ export default function adminStorageRoutes(fastify: FastifyInstance) {
         summary: "Stop a migration between rows",
         operationId: "cancelStorageMigration",
         description:
-          "#158 C. The worker stops before its next row; every row already moved stays moved and " +
+          "#158 C. A queued migration ends at once. A running one stops before its next row; every row already moved stays moved and " +
           "its files stay at both locations. A migration that is not queued or running is 409 " +
           "`storage.migration_not_running`. Audited.",
         security,

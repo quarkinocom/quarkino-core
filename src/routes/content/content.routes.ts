@@ -1,3 +1,4 @@
+import { rateLimitAddress } from "../../services/security/rate-limit-address.js";
 import type { FastifyInstance } from "fastify";
 import { assertDeclaredContentRoute } from "./reserved-slugs.js";
 import { appendVary } from "../../utils/vary.js";
@@ -504,7 +505,7 @@ export default function contentRoutes(fastify: FastifyInstance) {
           max: DEPTH_BEACON_RATE_PER_MINUTE,
           timeWindow: "1 minute",
           keyGenerator: (request: { authUserId?: string; ip: string }) =>
-            request.authUserId ?? request.ip,
+            request.authUserId ?? rateLimitAddress(request.ip),
         },
       },
       schema: {
@@ -535,7 +536,7 @@ export default function contentRoutes(fastify: FastifyInstance) {
           max: () => getReactionRatePerMinute(),
           timeWindow: "1 minute",
           keyGenerator: (request: { authUserId?: string; ip: string }) =>
-            request.authUserId ?? request.ip,
+            request.authUserId ?? rateLimitAddress(request.ip),
         },
       },
       schema: {

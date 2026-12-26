@@ -1,11 +1,9 @@
 import { prisma } from "../../database/prisma.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import { resolvePublicActors, type ActorRef } from "../actor/actor.js";
-import { entitlementSql } from "../membership/content-gate.js";
-import { resolveEntitlements } from "../membership/entitlement.service.js";
+import { entryReaderGate, GUEST_GATE } from "./content-read.service.js";
 import { ROOT_ORGANIZATION_ID } from "../organization/constants.js";
 import { whereForOrg } from "../authz/scope.js";
-import { Prisma } from "../../generated/prisma/client.js";
 import {
   findCollectionByKey,
   type CollectionWithCount,
@@ -131,7 +129,7 @@ export interface PublicCollectionRead {
 /**
  * The gate this reader is subject to.
  *
- * A tokenless caller holds nothing and `resolveEntitlements` answers that
+ * A tokenless caller holds nothing and the gate answers that
  * without a query, which matters because the storefront's commonest reader is
  * anonymous.
  */
@@ -140,14 +138,11 @@ export async function visibilityFor(
   userId: string | null,
   locale: string | null,
 ): Promise<MemberVisibility> {
-  const entitlements = await resolveEntitlements(userId, {
-    // 🔒 Always narrowed to the collection's organisation: a membership bought
-    // from another tenant must not unlock this one's gated entries.
-    organizationId: collection.organizationId,
-  });
   return {
     organizationId: collection.organizationId,
-    entitlement: entitlementSql(entitlements, Prisma.raw(`ren."requires_entitlement"`)),
+    // 🔒 Each row by what the reader holds from its own organisation: a membership
+    // bought from another tenant must not unlock this one's gated entries.
+    readable: (await entryReaderGate(userId)).sql("ren"),
     locale,
   };
 }
@@ -163,10 +158,7 @@ export async function visibilityFor(
 export function visitorVisibility(collection: { organizationId: string }): MemberVisibility {
   return {
     organizationId: collection.organizationId,
-    entitlement: entitlementSql(
-      { keys: new Set(), graceBoundary: null, inGrace: false },
-      Prisma.raw(`ren."requires_entitlement"`),
-    ),
+    readable: GUEST_GATE.sql("ren"),
     // No locale preference, so the anchor renders: the badge answers "can a
     // visitor see this member at all", and a per-locale answer would need a
     // locale picker beside it to mean anything.

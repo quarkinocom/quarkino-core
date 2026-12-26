@@ -80,11 +80,12 @@ columns.
 
 **What else changes.** The page is refreshed. A removal recomputes the entry's references and attachments,
 so nothing is left on record for a block that no longer exists, and writes the audit row
-`entry_row.write` (operation `delete`, the row, the number of blocks, whether forced) (F-398). The
-destroyed blocks' data is not in that row, and there is no version.
+`entry_row.write` (operation `delete`, the row, the number of blocks, whether forced) (F-398). Its
+`destroyed` holds every block that went, nested rows' included: type, place, dates and data (#263), as
+`entry_block.write` holds one block. There is no version.
 
 **Order and time.** Two people on one row: the last wins, or the second meets 404.
-**Can it be taken back.** Shape, yes. Removal, no.
+**Can it be taken back.** Shape, yes. Removal, no; it can be rebuilt by hand from the audit row.
 
 ### J3. Drag rows and blocks around
 
@@ -159,10 +160,10 @@ first if it matters.
    attachments are recomputed. Still true: the audit row has no actor and limits are not checked.
 3. **Fixed (F-182):** a template's nested rows (those whose `parentBlockId` names a template block) are
    copied under the copy of that block, to any depth, instead of being dropped.
-4. **Partly fixed (F-398):** `deleteEntryRow` recomputes references and attachments and writes the audit
+4. **Fixed (F-398, #263):** `deleteEntryRow` recomputes references and attachments and writes the audit
    row `entry_row.write` with the row, the number of blocks and whether it was forced
-   (src/services/content/layout/layout-admin.service.ts). Left: the destroyed blocks' data is not kept in
-   the audit, so they cannot be rebuilt from it.
+   (src/services/content/layout/layout-admin.service.ts). `destroyed` keeps every block that
+   went, so the row can be rebuilt from it.
 5. **Fixed (F-399):** rows ask for `content.*` grants, as blocks do
    (src/routes/admin/content-entry-layout.routes.ts:46), so a role that may add blocks sees the rows they
    are in.

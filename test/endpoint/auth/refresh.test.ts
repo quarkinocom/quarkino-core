@@ -111,7 +111,11 @@ describe("POST /auth/refresh", () => {
       headers: { cookie: `refresh_token=${refresh}` },
     });
     expect(first.statusCode).toBe(200);
-    // Replaying the now-stale token must fail.
+    // Replaying the now-stale token, once its reuse window is over, must fail.
+    await prisma.refreshToken.updateMany({
+      where: { replacedByTokenId: { not: null } },
+      data: { revokedAt: new Date(Date.now() - 31_000) },
+    });
     const replay = await app.inject({
       method: "POST",
       url: "/auth/refresh",
@@ -222,7 +226,12 @@ describe("POST /auth/refresh", () => {
       ),
     );
 
-    expect(results.filter((res) => res.statusCode === 200)).toHaveLength(1);
+    // Inside the reuse window every one of them is given the same successor (D-014).
+    expect(results.map((res) => res.statusCode)).toEqual(Array(6).fill(200));
+    expect(
+      new Set(results.map((res) => res.cookies.find((c) => c.name === "refresh_token")?.value))
+        .size,
+    ).toBe(1);
     const user = await prisma.user.findUniqueOrThrow({ where: { email: "racing-tabs@b.com" } });
     expect(
       await prisma.refreshToken.count({ where: { userId: user.id, revokedAt: null } }),
