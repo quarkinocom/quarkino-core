@@ -9,6 +9,13 @@ import { isUniqueViolation, isUniqueViolationOn } from "../../database/unique-vi
 import { listDateContext } from "../settings/report-settings.js";
 import { bustStorefrontKeysOf } from "./storefront-key.service.js";
 import { organizationDeleteSteps } from "./delete-steps.js";
+import { decorated } from "../decoration/registry.js";
+import {
+  ORGANIZATION_PROVISION,
+  type ProvisionOrganization,
+} from "../../modules/kernel/public/organizations.js";
+
+const givesNothing: ProvisionOrganization = async () => {};
 
 /**
  * Organisation CRUD for platform administrators (M33 T33.4c).
@@ -151,6 +158,8 @@ export async function createOrganization(
       }),
     );
     await claimOrganizationKey(key, row.id, tx);
+    // What the composed modules keep for every organisation (#348).
+    await decorated(ORGANIZATION_PROVISION, givesNothing)({ organizationId: row.id, tx });
     return row;
   });
   return { organization: toView(created) };

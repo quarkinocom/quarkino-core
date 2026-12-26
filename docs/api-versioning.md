@@ -10893,3 +10893,11 @@ New key: `currency.default_changed` (409).
 | Operation              | Change  | Detail                                                                                                                        |
 | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `POST /admin/wallets/` | meaning | With `isDefault: true`, the owner's old default in that currency stops being it (was: both stayed, and the old one was used). |
+
+### A new organisation has its default stock location (#348)
+
+| Operation                   | Change  | Detail                                                                                                                                                                                       |
+| --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/organizations` | meaning | The organisation is made with its default stock location (was: none until the next release synced the reference data, and its first stock movement was 409 `inventory.no_default_location`). |
+
+A module gives a new organisation its own rows through `kernel.organization.provision`.
