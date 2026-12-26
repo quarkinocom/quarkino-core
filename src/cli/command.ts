@@ -66,6 +66,8 @@ export const PREFLIGHT_USAGE =
 export const EVENTS_USAGE =
   "events dead [--handler <key>] | retry <deliveryId>… | retry --all [--handler <key>]";
 
+export const ACCOUNT_USAGE = "account reset-password <email>";
+
 export const DIVISION_PACK_USAGE =
   "division-pack list | install <key> | uninstall <key> [--dry-run] [--locale <l>]";
 

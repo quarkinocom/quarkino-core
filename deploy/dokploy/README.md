@@ -85,6 +85,10 @@ restarting `api` service. Its log names the check that refused and the fix.
 
   Then restart `quarkino-redis`; the line is gone from its log.
 
+- **The demonstration passwords, missed in the log.** From a terminal on the `api` service,
+  `node dist/cli.js account reset-password support@example.test` prints a new one, once. It works for
+  any back-office account, the owner's too.
+
 ## Before real data
 
 This stack trades two safeguards of the Compose bundle for a deploy that needs no terminal:

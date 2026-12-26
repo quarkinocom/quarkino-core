@@ -1674,6 +1674,7 @@ No entries yet.
 | `account.session.reuse_answered`              | kernel |
 | `layout_template.write`                       | kernel |
 | `stock_location.write`                        | kernel |
+| `account.password_reset.console`              | kernel |
 
 ## `clientScopes`
 

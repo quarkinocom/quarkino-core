@@ -4,7 +4,7 @@ import {
   ADMIN_PASSWORD_RESET_COOLDOWN_MINUTES,
   ADMIN_PASSWORD_RESET_TTL_MINUTES,
 } from "../../config/constants.js";
-import { acceptPassword } from "./password-policy.js";
+import { acceptPassword, generatePassword, resolvePasswordPolicy } from "./password-policy.js";
 import { AuditAction, recordAudit } from "../audit/audit.service.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import { generateOpaqueToken, hashOpaqueToken } from "../../utils/crypto.js";
@@ -15,6 +15,7 @@ import {
   consumePasswordReset,
   findUserByEmail,
   findUserByPasswordResetToken,
+  giveAdminInitialPassword,
   setPasswordReset,
 } from "../../repositories/user/user.repository.js";
 import { revokeAllRefreshTokensForUser } from "../../repositories/auth/refresh-token.repository.js";
@@ -220,4 +221,44 @@ export async function completeAdminPasswordReset(
     },
     logger,
   );
+}
+
+/**
+ * A new password for an administrator, from the server's own console
+ * (`quarkino account reset-password`, #190): the way back in where no mail is
+ * sent, or the first password went by in a log nobody read.
+ *
+ * Whoever runs it already holds the database, so it asks for nothing more. The
+ * password is generated, returned once and kept nowhere but as its hash; it
+ * signs in once and must then be changed. Every session ends, the holder is
+ * told, and the audit names no person, since a shell has none.
+ *
+ * Null where the address is no active administrator's. A customer's password is
+ * not reset here: nothing would make them change it, and they have the code and
+ * the link of the sign-in page.
+ */
+export async function resetAdminPasswordFromConsole(email: string): Promise<string | null> {
+  const address = normalise("email", email);
+  const user = address ? await findUserByEmail(address) : null;
+  if (!user || user.deletedAt || user.status !== "ACTIVE" || user.role !== "ADMIN") return null;
+
+  const password = generatePassword(await resolvePasswordPolicy());
+  const passwordHash = await acceptPassword(password, user.id);
+  if (!(await giveAdminInitialPassword(user.id, passwordHash))) return null;
+  await revokeAllRefreshTokensForUser(user.id);
+
+  const at = new Date().toISOString();
+  await recordAudit({
+    actorId: null,
+    action: AuditAction.AccountPasswordResetConsole,
+    targetType: "user",
+    targetId: user.id,
+    metadata: { sessionsEnded: "all" },
+  });
+  await notify(
+    "account.password_changed",
+    { firstName: firstNameOf(user), at, sessionsEnded: "all" },
+    { user: contactAddressOf(user), dedupeKey: `password-reset-console-${user.id}-${at}` },
+  );
+  return password;
 }

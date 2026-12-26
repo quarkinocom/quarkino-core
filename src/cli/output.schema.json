@@ -30,7 +30,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Whose: `owner`, `developer`, or the recipe that minted it.",
+            "description": "Whose: `owner`, `developer`, the recipe that minted it, or `account` for a password reset.",
             "type": "string"
           },
           "email": { "type": "string" },

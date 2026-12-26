@@ -562,6 +562,27 @@ export function promoteUserToAdmin(id: string, passwordHash: string) {
 }
 
 /**
+ * An operator at the server gives an administrator a password (#190): theirs to
+ * use once, as a promoter's is, and any reset link still open is spent with it.
+ * Names the role and status in the write, so an account that stopped being an
+ * active administrator since it was read is not given one.
+ */
+export async function giveAdminInitialPassword(id: string, passwordHash: string): Promise<boolean> {
+  const { count } = await prisma.user.updateMany({
+    where: { id, role: "ADMIN", status: "ACTIVE", deletedAt: null },
+    data: {
+      passwordHash,
+      passwordChangedAt: new Date(),
+      passwordChangeRequired: true,
+      passwordResetTokenHash: null,
+      passwordResetExpiresAt: null,
+      passwordResetRequestedAt: null,
+    },
+  });
+  return count === 1;
+}
+
+/**
  * Transactionally demote an ADMIN to CUSTOMER, refusing to demote the **last
  * active admin** (count + update in one transaction, mirroring
  * deactivate/delete). Clears the now-meaningless password hash. Returns an

@@ -869,6 +869,8 @@ export const AuditAction = {
   LayoutTemplateWrite: "layout_template.write",
   /** #341: a stock location was added, renamed, retired or brought back. */
   StockLocationWrite: "stock_location.write",
+  /** #190: an administrator was given a one-time password from the server's console. */
+  AccountPasswordResetConsole: "account.password_reset.console",
 } as const;
 
 /**
