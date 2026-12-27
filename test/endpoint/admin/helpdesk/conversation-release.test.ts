@@ -96,6 +96,7 @@ describe("POST /admin/helpdesk/conversations/{id}/release — give it back to th
     expect(res.json()).toEqual({
       conversation: null,
       ticket: null,
+      related: null,
       session: null,
       requester: null,
       moved: { conversationId: c.id, assigneeId: null, departmentId: t.id },

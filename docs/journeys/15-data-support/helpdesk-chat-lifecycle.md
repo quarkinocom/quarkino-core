@@ -100,7 +100,10 @@ these. At most 500 a pass; the rest the next minute.
 1. Within `helpdesk_chat_reopen_minutes` → a new QUEUED session on the same conversation, with an
    internal `chat_reopened` event. If the agent who served it can take a chat now (under their
    limit: their own, else the team's, else 3), the session is ACTIVE with them; otherwise the
-   conversation is taken back from them by the system and routed.
+   conversation is taken back from them by the system and routed. A chat with **no team** takes the
+   widget's only offered team, as a new chat does, and is routed there (#340); where the widget offers
+   none or several it waits unrouted, and the online operators who may take it are told
+   (`helpdesk.chat_waiting`).
 2. After the window → no session; the message starts a new conversation (D3).
 
 **If, and else.**

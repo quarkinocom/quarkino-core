@@ -5,6 +5,7 @@
 export const faHelpdesk: Readonly<Record<string, string>> = {
   // #182 C3: appending a message.
   "helpdesk.conversation_not_found": "گفتگو پیدا نشد.",
+  "helpdesk.follow_up_not_closed": "این درخواست هنوز باز است؛ پاسخ خود را در همان بنویسید.",
   "helpdesk.closed_read_only": "این گفتگو بسته شده است و چیزی به آن افزوده نمی‌شود.",
   "helpdesk.stale_reply":
     "پس از پیامی که به آن پاسخ دادید، کس دیگری پاسخ داده است. پیام‌های تازه را بخوانید و دوباره بفرستید.",

@@ -150,14 +150,16 @@ export interface PendingGuestLink {
  * WAS delivered and replace it with one nobody received. `issueGuestLink` and
  * its callers keep the one-transaction form.
  *
- * Null when the conversation is not a guest's ticket.
+ * Null when the conversation is not a guest's ticket; with `chat`, a guest's
+ * chat is one too (#340): the same link, to the same page, opens it.
  */
 export async function mintPendingGuestLink(
   conversationId: string,
   now: Date = new Date(),
+  options: { chat?: boolean } = {},
 ): Promise<PendingGuestLink | null> {
-  const conversation = await findGuestConversationForLink(conversationId);
-  if (!conversation?.requesterEmail || !conversation.ticket) return null;
+  const conversation = await findGuestConversationForLink(conversationId, options);
+  if (!conversation?.requesterEmail) return null;
   // Not held to the recipient's daily count (#183 D3 review): that count is
   // for the emails a stranger can have sent (the acknowledgement, the
   // transcript). These carry the organisation's own words: an answer, a

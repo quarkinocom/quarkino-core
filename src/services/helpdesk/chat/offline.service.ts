@@ -17,6 +17,7 @@ import {
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { publishConversationChanged } from "../realtime/state-events.js";
+import { noticeTicketWaiting } from "../notify/dispatcher.js";
 import { requestRouting } from "../routing/triggers.js";
 import { presenceStore } from "../routing/presence.service.js";
 import { isFeatureEnabled } from "../../features/feature-flags.service.js";
@@ -191,6 +192,8 @@ async function settleConversion(
     log.warn({ err: error, conversationId }, "helpdesk offline conversion not published");
   }
   await requestRouting({ conversationId });
+  // Nobody took the chat: whoever may take the ticket is told of it (#340).
+  await noticeTicketWaiting(conversationId, null);
 }
 
 /** How long a chat waits before the sweep may turn it into a ticket: a lost heartbeat or two. */

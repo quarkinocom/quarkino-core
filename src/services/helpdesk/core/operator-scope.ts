@@ -43,6 +43,7 @@ export const UNROUTED_VISIBLE_SETTING = "helpdesk_unrouted_visible_to";
 
 const WORK = "helpdesk:work";
 const OVERSEE = "helpdesk:oversee";
+const ASSIGN = "helpdesk:assign";
 
 /**
  * Build the scope.
@@ -106,14 +107,8 @@ export async function operatorScopeFor(
   };
 }
 
-/**
- * What one account may do in one organisation, resolved as a request of theirs
- * acting there would be: null when they hold no active membership there.
- */
-export async function operatorScopeIn(
-  userId: string,
-  organizationId: string,
-): Promise<OperatorScope | null> {
+/** The account acting in the organisation as a request of theirs would; null with no active membership there. */
+async function actingIn(userId: string, organizationId: string) {
   const [globalScoped, memberships] = await Promise.all([
     resolveScopedCapabilities(userId),
     resolveMemberships(userId),
@@ -122,8 +117,33 @@ export async function operatorScopeIn(
     (m) => m.organizationId === organizationId && m.effective === "ACTIVE",
   );
   if (!membership) return null;
-  const acting = pickActingOrganization(membership.organizationKey, memberships);
-  return operatorScopeFor(userId, acting, globalScoped);
+  return { acting: pickActingOrganization(membership.organizationKey, memberships), globalScoped };
+}
+
+/**
+ * What one account may do in one organisation, resolved as a request of theirs
+ * acting there would be: null when they hold no active membership there.
+ */
+export async function operatorScopeIn(
+  userId: string,
+  organizationId: string,
+): Promise<OperatorScope | null> {
+  const as = await actingIn(userId, organizationId);
+  return as && operatorScopeFor(userId, as.acting, as.globalScoped);
+}
+
+/**
+ * Whether the account may assign the organisation's conversations: it holds
+ * `helpdesk:assign` there, resolved as {@link operatorScopeIn} resolves the
+ * rest. What it may see is the scope's to say.
+ */
+export async function mayAssignIn(userId: string, organizationId: string): Promise<boolean> {
+  const as = await actingIn(userId, organizationId);
+  if (!as) return false;
+  return (await scopedCapabilitiesForContext(as.globalScoped, as.acting)).some((raw) => {
+    const { capability, scope } = parseScopedCapability(raw);
+    return capability === ASSIGN && scope !== "own";
+  });
 }
 
 /**

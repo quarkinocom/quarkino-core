@@ -118,15 +118,19 @@ requester's thread; a note never reaches the thread. Then `desk.ticket` carries 
 and `thread.ticket` the status the requester is shown, only when that one changed (a public reply that
 leaves the ticket waiting on them); a note, a claim of a NEW ticket or a priority tells them nothing. `helpdesk.message.posted` in the audit log. A public reply tells
 the requester (#182 C10): an account's devices at once by push, without the words
-(`helpdesk.reply_waiting`); then one email after `helpdesk_email_delay_seconds` (120 by default)
+(`helpdesk.reply_waiting`), unless they have it open now (#340); then one email after `helpdesk_email_delay_seconds` (120 by default)
 quoting up to the three newest answers, and **none if the requester has read them meanwhile**. A
 guest's email is `helpdesk.reply_waiting_guest`, with a new link to the ticket that ends the older
 ones once it is delivered. A note notifies nobody.
 On a **live chat** (no ticket, a session not ended, #183 D8) a public reply tells a signed-in
 requester instead by `helpdesk.chat_agent_replied`: a push **ten seconds later**, without the words
 and only for answers their chat has not received, never while the chat is open in their widget, at
-most once in 30 s; then the same delayed email. Both still go if the chat ended meanwhile. A guest's chat is not told (an address nobody
-proved; the widget's rules decide what may go there).
+most once in 30 s; then the same delayed email. Both still go if the chat ended meanwhile. A **guest** who
+left an address and is away is told by email alone (`helpdesk.chat_reply_waiting_guest`, #340), after the
+same delay: a link that opens the chat and none of the words, since nobody proved the address. **Once per
+absence**: however many answers follow, nothing more until they come back. Not while they have the chat
+open, and not with `helpdesk_tickets` off, whose page
+the link opens.
 
 **A file's life.** Uploaded, it is private to nobody but the store: no reader opens it until a message
 carries it, and only whoever uploaded it can send it, once. A retry of the message links nothing twice.
@@ -279,6 +283,8 @@ accounts exist or reach a stranger with a notification (#182 T1). An operator of
 
 **What else changes.** A guest address is stored as given and never matched to an account. A
 public opening message is an answer to the requester, told as J2's public reply is (#182 C10).
+Its team is told of the ticket at once, and with no team whoever may assign it is, but never the
+operator who opened it (#340).
 
 ## Seen as a product
 

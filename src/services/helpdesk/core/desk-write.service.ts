@@ -476,6 +476,7 @@ async function afterMove(scope: OperatorScope, move: AssignmentMove, logger?: Fa
   return {
     conversation: null,
     ticket: null,
+    related: null,
     session: null,
     requester: null,
     moved: {

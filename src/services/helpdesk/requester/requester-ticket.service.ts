@@ -9,6 +9,7 @@ import { NotFoundError } from "../../../utils/app-error.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../../utils/pagination.js";
 import { findBuyersOrder } from "../../organization/order-references.js";
 import { ticketFromOrderContact } from "../ticket/intake.service.js";
+import { closedTicketSource, requesterTicketView, requesterTicketViews } from "./follow-up.js";
 import { openPortalTicket } from "./opener.js";
 import {
   receiptAsRequester,
@@ -18,12 +19,7 @@ import {
   type RequesterReplyInput,
   type ThreadWindow,
 } from "./thread.service.js";
-import {
-  statusesFor,
-  toRequesterTicket,
-  type RequesterStatus,
-  type RequesterTicketView,
-} from "./ticket-view.js";
+import { statusesFor, type RequesterStatus, type RequesterTicketView } from "./ticket-view.js";
 import {
   mintAttachmentLink,
   uploadConversationFile,
@@ -75,26 +71,31 @@ export async function listMyTickets(
     query.status ? statusesFor(query.status) : null,
     page,
   );
-  return { items: rows.map(toRequesterTicket), ...pageMeta(total, page) };
+  return { items: await requesterTicketViews(rows, userId), ...pageMeta(total, page) };
 }
 
 export async function getMyTicket(userId: string, id: string): Promise<RequesterTicketView> {
-  return toRequesterTicket(await loadMyTicket(userId, id));
+  return requesterTicketView(await loadMyTicket(userId, id), userId);
 }
 
 export interface OpenMyTicketInput {
   subject: string;
   body: string;
   clientMessageId: string;
-  /** "Contact the seller": the order the ticket is about, which must be the caller's. */
-  source?: { type: "order"; id: string };
+  /**
+   * "Contact the seller": the order the ticket is about; or the closed ticket it
+   * follows (#340). Either must be the caller's.
+   */
+  source?: { type: "order" | "ticket"; id: string };
 }
 
 /**
  * Open a ticket. With an order as its source, in the order's organisation,
  * through C7's `ticketFromOrderContact`, once the order is the caller's
  * (another person's order is the same 404 as a missing one: the order's own
- * `order.not_found`, through the kernel's order port). Otherwise in the
+ * `order.not_found`, through the kernel's order port). With a closed ticket of
+ * theirs as its source, in that ticket's organisation, linked to it; one that is
+ * not closed is 409 `helpdesk.follow_up_not_closed`. Otherwise in the
  * organisation the request names by its storefront key, else the root.
  */
 export async function openMyTicket(
@@ -124,9 +125,11 @@ export async function openMyTicket(
     // The requester has read what they wrote.
     if (created) await raiseRequesterReadState(conversationId, 1);
   } else {
+    const followed = input.source ? await loadMyTicket(requester.userId, input.source.id) : null;
     const result = await openPortalTicket({
+      ...(followed ? { source: closedTicketSource(followed) } : {}),
       conversation: {
-        organizationId: storefrontOrganizationId,
+        organizationId: followed?.organizationId ?? storefrontOrganizationId,
         requesterUserId: requester.userId,
         requesterName: name,
         requesterEmail: null,

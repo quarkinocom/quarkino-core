@@ -10,11 +10,20 @@ import {
   findNoticeConversation,
   type NoticeConversation,
 } from "../../../repositories/helpdesk/notify.repository.js";
+import { findOperatorCandidateIds } from "../../../repositories/helpdesk/operator.repository.js";
 import { notify } from "../../notifications/notify.js";
+import { ROOT_ORGANIZATION_ID } from "../../organization/constants.js";
 import { organizationById, resolveSettingValue } from "../../settings/setting-resolution.js";
 import type { AssignmentMove } from "../routing/assignment.service.js";
 import { TICKET_RECEIVED_EVENT } from "../guest/events.js";
-import { ASSIGNED_EVENT, REPLY_WAITING_EVENT, REQUESTER_REPLIED_EVENT } from "./events.js";
+import {
+  ASSIGNED_EVENT,
+  REPLY_WAITING_EVENT,
+  REQUESTER_REPLIED_EVENT,
+  UNROUTED_WAITING_EVENT,
+} from "./events.js";
+import { requesterLooking } from "./attention.js";
+import { mayAssignIn } from "../core/operator-scope.js";
 import { collapseKeyOf, originOf, reachableOperators } from "./reach.js";
 import {
   enqueueChatNotice,
@@ -51,14 +60,11 @@ export { collapseKeyOf } from "./reach.js";
  * - **Attention suppresses.** An operator attending the conversation (a live
  *   `hd:attending` field) is told by the socket alone. A requester whose
  *   receipt already covers an answer is not emailed about it
- *   (`requester-email.ts`).
+ *   (`requester-email.ts`), and one who has the thread open is not pushed.
  *
  * ## What is not decided here yet
  *
  * - An operator's declared OFFLINE status (no push) is routing's (C8).
- * - A requester's "thread open" presence (`hd:req-online`) has no writer, so
- *   an account's push about an answer is not suppressed by it, and the email
- *   always waits the full delay.
  * - A live chat's notices are `chat.ts`'s (#183 D8): a conversation with no
  *   ticket and a session that has not ended is handed there from here.
  */
@@ -152,11 +158,16 @@ async function agentAnswered(message: HelpdeskMessageRow): Promise<void> {
 
   if (chat) {
     // #183 D8: a chat's requester is told by its own notice, decided when
-    // sent. Only an account: a guest's email would go to an address nobody
-    // proved, which D3's rules govern (not built here).
-    if (!conversation.requesterUserId) return;
-    await enqueueChatNotice({ conversationId: conversation.id, side: "requester" });
-  } else if (conversation.requesterUserId && conversation.ticket) {
+    // sent. An account's devices; a guest has none, and is told by the email
+    // below alone, once per absence and without the words (#340).
+    if (conversation.requesterUserId) {
+      await enqueueChatNotice({ conversationId: conversation.id, side: "requester" });
+    }
+  } else if (
+    conversation.requesterUserId &&
+    conversation.ticket &&
+    !(await requesterLooking(conversation.id))
+  ) {
     await notify(
       REPLY_WAITING_EVENT,
       ticketContext({ ...conversation, ticket: conversation.ticket }),
@@ -206,20 +217,21 @@ export interface TeamNoticeJob {
 /**
  * A requester's message on a ticket (D-011 §7.3, "Requester message on a
  * ticket"): its assignee is told; while nobody owns it, its team's members
- * are, at most once a minute each. An unrouted, unowned ticket is the queue's,
- * and the queue's notice is not built yet.
+ * are, at most once a minute each; with no team either, whoever may assign it
+ * is (#340), on the same terms.
  *
- * The team's fan-out reads every member's scope, so it is not the request's:
+ * The fan-out reads every member's scope, so it is not the request's:
  * the request enqueues `helpdesk.notify-team` and the worker tells them
  * ({@link runTeamNotice}).
  */
 async function requesterWrote(message: HelpdeskMessageRow, now: Date): Promise<void> {
   const found = await findNoticeConversation(message.conversationId);
   if (found && !found.ticket && isChatConversation(found)) {
-    // #183 D8: its agent, or while nobody serves it its team, told after a wait.
-    if (found.assigneeId) await enqueueChatNotice({ conversationId: found.id, side: "agent" });
-    else if (found.departmentId)
-      await enqueueChatNotice({ conversationId: found.id, side: "team" });
+    // #183 D8: its agent, or while nobody serves it whoever could take it, told after a wait.
+    await enqueueChatNotice({
+      conversationId: found.id,
+      side: found.assigneeId ? "agent" : "team",
+    });
     return;
   }
   const conversation = found?.ticket ? (found as TicketNoticeConversation) : null;
@@ -239,15 +251,25 @@ async function requesterWrote(message: HelpdeskMessageRow, now: Date): Promise<v
     });
     return;
   }
-  if (!conversation.departmentId || message.publicSeq === null) return;
+  if (message.publicSeq === null) return;
+  await enqueueTeamNotice(conversation.id, message.publicSeq, message.authorUserId, now);
+}
+
+/** Ask the worker to tell an unowned ticket's team, or whoever may assign it. */
+async function enqueueTeamNotice(
+  conversationId: string,
+  seq: number,
+  authorUserId: string | null,
+  now: Date,
+): Promise<void> {
   const job: TeamNoticeJob = {
-    conversationId: conversation.id,
-    seq: message.publicSeq,
-    authorUserId: message.authorUserId,
+    conversationId,
+    seq,
+    authorUserId,
     window: Math.floor(now.getTime() / TEAM_PUSH_WINDOW_MS),
   };
   await helpdeskQueue.add(HELPDESK_NOTIFY_TEAM_JOB, job, {
-    jobId: teamNoticeJobId(conversation.id, message.publicSeq),
+    jobId: teamNoticeJobId(conversationId, seq),
     removeOnComplete: true,
     removeOnFail: true,
   });
@@ -261,11 +283,12 @@ async function requesterWrote(message: HelpdeskMessageRow, now: Date): Promise<v
  *
  * Read again when it runs: a ticket taken or moved meanwhile is told as it is
  * now. Taken, nobody is told by this job (the taker has it in hand); moved,
- * the new team is.
+ * the new team is; with no team, whoever may assign it is ({@link tellAssigners}).
  */
 export async function runTeamNotice(job: TeamNoticeJob): Promise<void> {
   const conversation = await ticketConversation(job.conversationId);
-  if (!conversation || conversation.assigneeId || !conversation.departmentId) return;
+  if (!conversation || conversation.assigneeId) return;
+  if (!conversation.departmentId) return tellAssigners(conversation, job);
   const candidates = await departmentMemberIds(
     conversation.organizationId,
     conversation.departmentId,
@@ -277,6 +300,45 @@ export async function runTeamNotice(job: TeamNoticeJob): Promise<void> {
     dedupeKey: `requester-replied:${conversation.id}:t${job.window}`,
     collapseKey: collapseKeyOf(conversation.id),
     origin: originOf(conversation),
+  });
+}
+
+/**
+ * A ticket with no team and no owner (#340): nobody's queue holds it, so the
+ * people who can give it one are told: whoever holds `helpdesk:assign` in its
+ * organisation and sees it (with `helpdesk_unrouted_visible_to` at `leads`, an
+ * assigner who neither leads nor oversees does not). Each switches it off in
+ * their preferences, as every `support_desk` notice.
+ *
+ * An inbox row once for the ticket, since it is something to act on later; a
+ * push at most once a minute, every message of the minute under one key, as a
+ * team's is.
+ */
+async function tellAssigners(
+  conversation: TicketNoticeConversation,
+  job: TeamNoticeJob,
+): Promise<void> {
+  const { organizationId } = conversation;
+  const holders: string[] = [];
+  for (const userId of await findOperatorCandidateIds(
+    organizationId,
+    organizationId === ROOT_ORGANIZATION_ID,
+  )) {
+    if (await mayAssignIn(userId, organizationId)) holders.push(userId);
+  }
+  const accounts = await reachableOperators(holders, conversation, job.authorUserId);
+  if (accounts.length === 0) return;
+  const shared = { accounts, origin: originOf(conversation) };
+  await notify(UNROUTED_WAITING_EVENT, ticketContext(conversation), {
+    ...shared,
+    onlyKinds: ["inbox"],
+    dedupeKey: `unrouted:${conversation.id}`,
+  });
+  await notify(UNROUTED_WAITING_EVENT, ticketContext(conversation), {
+    ...shared,
+    onlyKinds: ["push"],
+    dedupeKey: `unrouted:${conversation.id}:t${job.window}`,
+    collapseKey: collapseKeyOf(conversation.id),
   });
 }
 
@@ -330,12 +392,38 @@ export function noticeMoved(move: AssignmentMove): Promise<void> {
 // ---------------------------------------------------------------------------
 
 /**
+ * After any ticket was opened that nobody owns (#340): its team is told at
+ * once, and with no team whoever may assign it. Its opening is a message like
+ * the next, in the same job, under the same key of its minute.
+ *
+ * `openedBy` is whoever opened it, never told of it: an operator opening it for
+ * somebody, null for the system, and its requester when left out.
+ */
+export async function noticeTicketWaiting(
+  conversationId: string,
+  openedBy?: string | null,
+  now: Date = new Date(),
+): Promise<void> {
+  await guarded("waiting", conversationId, async () => {
+    const conversation = await ticketConversation(conversationId);
+    if (!conversation || conversation.assigneeId) return;
+    const actor = openedBy === undefined ? conversation.requesterUserId : openedBy;
+    await enqueueTeamNotice(conversation.id, 1, actor, now);
+  });
+}
+
+/**
  * After a requester's ticket was opened (D-011 §7.3, "Ticket created"): an
  * account's inbox row acknowledging it. A guest's acknowledgement is the email
- * with their link, which `issueGuestLink` sends.
+ * with their link, which `issueGuestLink` sends. Who should take it is told
+ * too ({@link noticeTicketWaiting}).
  */
-export function noticeTicketOpened(conversationId: string): Promise<void> {
-  return guarded("opened", conversationId, async () => {
+export async function noticeTicketOpened(
+  conversationId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  await noticeTicketWaiting(conversationId, undefined, now);
+  await guarded("opened", conversationId, async () => {
     const conversation = await ticketConversation(conversationId);
     if (!conversation?.requesterUserId) return;
     await notify(TICKET_RECEIVED_EVENT, ticketContext(conversation), {

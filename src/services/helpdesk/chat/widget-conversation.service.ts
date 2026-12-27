@@ -3,11 +3,7 @@ import {
   latestSession,
   lockChatConversation,
 } from "../../../repositories/helpdesk/chat-lifecycle.repository.js";
-import {
-  findMessageByIdempotencyKey,
-  lockConversation,
-  type HelpdeskMessageRow,
-} from "../../../repositories/helpdesk/message.repository.js";
+import type { HelpdeskMessageRow } from "../../../repositories/helpdesk/message.repository.js";
 import {
   agentNamesIn,
   findPublicMessage,
@@ -48,15 +44,16 @@ import {
 } from "../../../utils/app-error.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../../utils/pagination.js";
 import { appendMessageInTransaction, type AppendAuthor } from "../core/message.service.js";
+import { requesterSeen } from "../notify/attention.js";
 import { noticeAppended, noticeTicketOpened } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
-import { attachmentsOfMessages, linkAttachments } from "../requester/attachments.service.js";
+import { attachmentsOfMessages } from "../requester/attachments.service.js";
 import { replyAsRequester } from "../requester/thread.service.js";
 import { toRequesterMessage, type RequesterMessageView } from "../requester/ticket-view.js";
 import { requestRouting } from "../routing/triggers.js";
 import { issueGuestLink } from "../guest/guest-link.service.js";
 import { endChatByRequester, settleChatEnd } from "./lifecycle/end.service.js";
-import { reopenChatInTransaction, type ReopenOutcome } from "./lifecycle/reopen.service.js";
+import { writeInChat } from "./chat-message.service.js";
 import { chatStartPlan, openOfflineTicket } from "./offline.service.js";
 import { spendVisitorLimit } from "./visitor-limits.js";
 import { actingAccount, readKey, type WidgetCall } from "./widget-call.js";
@@ -326,11 +323,16 @@ export async function openWidgetConversation(
 
   await publishAndMark(opened.message);
   if (asTicket) {
-    // An account is told in its inbox; a visitor naming no account is emailed
-    // the guest link to the ticket (its number and the link, nothing typed).
-    if (userId !== null) await noticeTicketOpened(opened.conversationId);
-    else await issueGuestLink(opened.conversationId);
-  } else await requestRouting({ conversationId: opened.conversationId });
+    // An account is told in its inbox, and with no team whoever may assign the
+    // ticket is told of it; a visitor naming no account is emailed the guest
+    // link to the ticket (its number and the link, nothing typed).
+    await noticeTicketOpened(opened.conversationId);
+    if (userId === null) await issueGuestLink(opened.conversationId);
+  } else {
+    await requestRouting({ conversationId: opened.conversationId });
+    // Whoever could take it is told unless somebody has within the wait (#340).
+    await noticeAppended(opened.message);
+  }
   const row = await findVisitorConversation(key, opened.conversationId);
   const visible = await findPublicMessage(opened.conversationId, opened.message.id);
   return {
@@ -384,25 +386,12 @@ export interface WidgetMessageInput {
 
 /**
  * Write in one of the visitor's conversations. A ticket's is a reply on the
- * ticket (C6's `replyAsRequester`: C4 reopens it where it says so). A chat's
- * goes through D6's reopen (`reopenChatInTransaction`), in this transaction:
+ * ticket (C6's `replyAsRequester`: C4 reopens it where it says so). A chat's is
+ * {@link writeInChat}, which says what an ended chat does; a ticket opened under
+ * it since the first read makes the message the reply on the ticket.
  *
- * - a session that has not ended takes the message;
- * - an ended chat within `helpdesk_chat_reopen_minutes` takes a new session
- *   on the same conversation, then the message, and the reopen is settled
- *   (published, routed) after the commit;
- * - past the window, a closed conversation, or one that never had a chat: 409
- *   `helpdesk.chat_ended` (the widget starts a new conversation);
- * - a ticket opened under it since the first read: the message is the reply on
- *   the ticket, written after this transaction, which holds its lock no more.
- *
- * A reopen never gives the visitor a second chat not ended: with another one
- * live it is 409 `helpdesk.chat_already_open` naming it, decided under the
- * visitor's row, held first as the opening holds it.
- *
- * A retry with the same `clientMessageId` answers the stored message (200),
- * read before the reopen, so it moves nothing. With a counted session the
- * visitor is linked first (rule 4).
+ * A retry with the same `clientMessageId` answers the stored message (200). With
+ * a counted session the visitor is linked first (rule 4).
  */
 export async function sendWidgetMessage(
   call: WidgetCall,
@@ -428,80 +417,18 @@ export async function sendWidgetMessage(
 
   const conversation = await findVisitorConversation(key, id);
   if (!conversation) throw NOT_FOUND();
-  const idempotency = { clientMessageId: input.clientMessageId };
-  type Sent =
-    | { message: HelpdeskMessageRow; chat: Extract<ReopenOutcome, { kind: "live" }> }
-    | { replay: HelpdeskMessageRow }
-    | { ticket: true };
-  let sent: Sent;
-  try {
-    sent = await inWidgetTransaction(async (tx): Promise<Sent> => {
-      if (!(await lockVisitor(tx, call.visitor.id))) {
-        throw new UnauthorizedError({ messageKey: "helpdesk.visitor_token_invalid" });
-      }
-      if (!(await lockConversation(tx, id))) throw NOT_FOUND();
-      const original = await findMessageByIdempotencyKey(id, idempotency, tx);
-      if (original) return { replay: original };
-      // The same row lock again, in the same transaction: Postgres grants it at once.
-      const chat = await reopenChatInTransaction(tx, id);
-      if (chat.kind === "refused") {
-        if (chat.reason === "ticket") return { ticket: true };
-        throw ENDED();
-      }
-      if (chat.created) {
-        const other = (await findOpenChatsOfVisitor(key, tx)).find((c) => c.id !== id);
-        if (other) {
-          throw new ConflictError({
-            messageKey: "helpdesk.chat_already_open",
-            details: { conversationId: other.id },
-          });
-        }
-      }
-      const { message } = await appendMessageInTransaction(tx, {
-        conversationId: id,
-        kind: "TEXT",
-        visibility: "PUBLIC",
-        author,
-        body: input.body,
-        channel: WIDGET_CHANNEL,
-        clientMessageId: input.clientMessageId,
-      });
-      if (input.attachmentIds?.length) {
-        await linkAttachments(tx, conversation, author, message.id, input.attachmentIds);
-      }
-      await raiseRequesterReadState(id, message.publicSeq!, tx);
-      return { message, chat };
-    });
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      const original = await findMessageByIdempotencyKey(id, idempotency);
-      if (original) sent = { replay: original };
-      else throw error;
-    } else throw error;
-  }
-  if ("ticket" in sent) return onTicket();
-  if ("replay" in sent) {
-    const original = sent.replay;
-    const own =
-      original.authorType === "REQUESTER" &&
-      original.authorVisitorId === call.visitor.id &&
-      original.authorUserId === (userId ?? null);
-    const visible = own ? await findPublicMessage(id, original.id) : null;
-    if (!visible) throw TAKEN();
-    return {
-      message: (await messageViews(conversation.organizationId, [visible]))[0]!,
-      created: false,
-    };
-  }
-
-  // The reopen's event and routing first: its event's seq is below the message's.
-  await sent.chat.settle();
-  await publishAndMark(sent.message);
-  await noticeAppended(sent.message);
-  const visible = await findPublicMessage(id, sent.message.id);
+  const written = await writeInChat({
+    conversation,
+    visitor: key,
+    author,
+    input,
+    channel: WIDGET_CHANNEL,
+  });
+  if (written.kind === "ticket") return onTicket();
+  const visible = await findPublicMessage(id, written.message.id);
   return {
     message: (await messageViews(conversation.organizationId, [visible!]))[0]!,
-    created: true,
+    created: written.kind === "sent",
   };
 }
 
@@ -523,6 +450,8 @@ export async function widgetReceipt(
   if (input.deliveredSeq !== undefined) {
     await raiseRequesterDelivered(id, Math.min(input.deliveredSeq, row.lastPublicSeq));
   }
+  // An open page sends its last receipt again every 30 s: nothing rises, and it says it is open.
+  await requesterSeen(id);
   return requesterPlaces(id);
 }
 

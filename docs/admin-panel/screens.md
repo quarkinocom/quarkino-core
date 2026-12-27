@@ -1165,6 +1165,11 @@ fresh link on every click. A note's files are the desk's alone and open the same
 found infected: say "This file can't be opened", and refresh the thread. A link opened after the
 operator left the team or lost the conversation is a 404 `media.private_link_invalid`.
 
+**A follow-up** (#340). A closed ticket takes no reply; its requester opens a new one from it. The detail's
+`related` names both ways: over the ticket, "Follows #<number>" from `followUpOf`, and on the closed one
+"Continued in #<number>" for each of `followUps`, each opening that conversation. Null or empty shows nothing:
+there is none, or the operator may not see it.
+
 **Attaching a file** (#329). An attach button in the composer, for a reply and for a note, wherever the
 operator may write: each file at once → `POST …/conversations/{id}/attachments` (multipart `file`; JPEG,
 PNG, WebP or PDF, 10 MB) → 201 `{ id, name, size, mime, state }`, shown as a chip the operator can take

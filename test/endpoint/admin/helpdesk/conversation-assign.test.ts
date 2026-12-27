@@ -290,6 +290,7 @@ describe("POST /admin/helpdesk/conversations/{id}/assign — give it to somebody
     expect(res.json()).toEqual({
       conversation: null,
       ticket: null,
+      related: null,
       session: null,
       requester: null,
       moved: { conversationId: c.id, assigneeId: null, departmentId: t2.id },

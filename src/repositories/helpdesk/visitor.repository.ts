@@ -157,6 +157,7 @@ export function findVisitorStanding(id: string) {
   return prisma.helpdeskVisitor.findUnique({
     where: { id },
     select: {
+      widgetId: true,
       revokedAt: true,
       widget: { select: { isActive: true, revokedAt: true } },
       organization: { select: { status: true } },

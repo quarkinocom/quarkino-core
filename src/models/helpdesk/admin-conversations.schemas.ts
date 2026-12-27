@@ -396,16 +396,51 @@ export const conversationCountsResponseSchema = {
   required: ["mine", "unassigned", "department", "all", "byDepartment", "chatsWaiting"],
 } as const;
 
+const linkedTicketProperties = {
+  conversationId: { type: "string" },
+  number: { type: "integer", description: "The ticket's number in its organisation." },
+} as const;
+
+/** #340: a ticket opened from a closed one, both ways. */
+const relatedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The tickets linked to this one, each only where the caller may see it. A closed ticket takes no " +
+    "reply: its requester opens a new one from it.",
+  properties: {
+    followUpOf: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      description: "The closed ticket this one was opened from.",
+      properties: linkedTicketProperties,
+      required: ["conversationId", "number"],
+    },
+    followUps: {
+      type: "array",
+      description: "The tickets opened from this one, by number.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: linkedTicketProperties,
+        required: ["conversationId", "number"],
+      },
+    },
+  },
+  required: ["followUpOf", "followUps"],
+} as const;
+
 export const conversationDetailResponseSchema = {
   type: "object",
   additionalProperties: false,
   properties: {
     conversation: conversationDetailSchema,
     ticket: ticketSchema,
+    related: relatedSchema,
     session: sessionSchema,
     requester: requesterSchema,
   },
-  required: ["conversation", "ticket", "session", "requester"],
+  required: ["conversation", "ticket", "related", "session", "requester"],
 } as const;
 
 /**
@@ -424,6 +459,11 @@ export const conversationMovedResponseSchema = {
         "done, and `moved` says where it went.",
     },
     ticket: ticketSchema,
+    related: {
+      ...relatedSchema,
+      type: ["object", "null"],
+      description: "As `GET` reads it; null exactly when `conversation` is.",
+    },
     session: sessionSchema,
     requester: {
       ...requesterSchema,
@@ -444,7 +484,7 @@ export const conversationMovedResponseSchema = {
       required: ["conversationId", "assigneeId", "departmentId"],
     },
   },
-  required: ["conversation", "ticket", "session", "requester", "moved"],
+  required: ["conversation", "ticket", "related", "session", "requester", "moved"],
 } as const;
 
 export const messageListQuerySchema = {

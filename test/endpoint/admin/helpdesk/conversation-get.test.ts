@@ -19,6 +19,7 @@ const {
   rootOperator,
   team,
   thread,
+  ticketOn,
   unroutedToLeads,
 } = await import("../../../helpers/helpdesk-desk.js");
 const { openMyTicket } =
@@ -433,6 +434,35 @@ describe("GET /admin/helpdesk/conversations/{id} — a conversation, its ticket,
       email: null,
       identity: "account",
     });
+  });
+
+  it("🔒 S17 200 · a follow-up and its closed ticket name each other, only where the caller sees both (#340)", async () => {
+    const a = await organization();
+    const [mine, theirs] = [await team(a.id), await team(a.id)];
+    const op = await operator(app, a, ["helpdesk:work"], [mine]);
+    const old = await conversation(a.id, { departmentId: mine.id });
+    const next = await conversation(a.id, { departmentId: mine.id });
+    await ticketOn(old, "CLOSED", 5);
+    await ticketOn(next, "NEW", 9);
+    await prisma.helpdeskTicket.update({
+      where: { conversationId: next.id },
+      data: { sourceType: "ticket", sourceId: old.id },
+    });
+    const related = async (id: string) => (await get(id, op.headers)).json().related;
+    expect(await related(next.id)).toEqual({
+      followUpOf: { conversationId: old.id, number: 5 },
+      followUps: [],
+    });
+    expect(await related(old.id)).toEqual({
+      followUpOf: null,
+      followUps: [{ conversationId: next.id, number: 9 }],
+    });
+    // The closed one went to a team the caller is not on: it is not named.
+    await prisma.helpdeskConversation.update({
+      where: { id: old.id },
+      data: { departmentId: theirs.id },
+    });
+    expect(await related(next.id)).toEqual({ followUpOf: null, followUps: [] });
   });
 
   it("S6 400 · validation — an id over its length", async () => {

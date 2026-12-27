@@ -702,6 +702,7 @@ export const ERROR_KEYS: readonly string[] = [
   "helpdesk.conversation_not_found",
   "helpdesk.cross_organization_write",
   "helpdesk.department_inactive",
+  "helpdesk.follow_up_not_closed",
   "helpdesk.guest_link_invalid",
   "helpdesk.guest_link_not_sent",
   "helpdesk.guest_tickets_off",

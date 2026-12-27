@@ -11,7 +11,7 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-1992 keys, 1709 of them in `error.key`.
+1993 keys, 1710 of them in `error.key`.
 
 ## kernel (848)
 
@@ -1881,7 +1881,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `ugc.you_have_already_reviewed_this`            | 409      | `CONFLICT`                |            |
 | `ugc.you_must_be_signed_in_to`                  | 401      | `UNAUTHORIZED`            |            |
 
-## helpdesk (70)
+## helpdesk (71)
 
 | Key                                    | Status | Code                  | In         |
 | -------------------------------------- | ------ | --------------------- | ---------- |
@@ -1910,6 +1910,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `helpdesk.conversation_not_found`      | 404    | `NOT_FOUND`           |            |
 | `helpdesk.cross_organization_write`    | 403    | `FORBIDDEN`           |            |
 | `helpdesk.department_inactive`         | 422    | `VALIDATION_FAILED`   | key, field |
+| `helpdesk.follow_up_not_closed`        | 409    | `CONFLICT`            |            |
 | `helpdesk.guest_link_invalid`          | 401    | `UNAUTHORIZED`        |            |
 | `helpdesk.guest_link_not_sent`         | 503    | `SERVICE_UNAVAILABLE` |            |
 | `helpdesk.guest_tickets_off`           | 403    | `FORBIDDEN`           |            |

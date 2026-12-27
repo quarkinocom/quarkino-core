@@ -34,6 +34,7 @@ export const REPLY_WAITING_EVENT = "helpdesk.reply_waiting";
 export const REPLY_WAITING_GUEST_EVENT = "helpdesk.reply_waiting_guest";
 export const ASSIGNED_EVENT = "helpdesk.assigned";
 export const REQUESTER_REPLIED_EVENT = "helpdesk.requester_replied";
+export const UNROUTED_WAITING_EVENT = "helpdesk.unrouted_waiting";
 
 export const helpdeskThreadEvents: NotificationEventDefinition[] = [
   defineNotificationEvent({
@@ -111,7 +112,24 @@ export const helpdeskThreadEvents: NotificationEventDefinition[] = [
     channels: ["push"],
     variables: ["ticketNumber", "subject", "conversationId"],
     defaults: {
-      subject: "The requester answered on #{{ticketNumber}}",
+      subject: "#{{ticketNumber}} is waiting for an answer",
+      body: "{{subject}}",
+    },
+  }),
+  /** #340: a ticket in nobody's queue, told to the people who can give it one. */
+  defineNotificationEvent({
+    key: UNROUTED_WAITING_EVENT,
+    label: "Helpdesk request with no team",
+    description:
+      "A request that no team and nobody holds was opened, or its requester wrote on it: told to whoever may assign conversations in that organisation and sees it. One inbox row for the request, and a push at most once a minute. Never while they have it open.",
+    audience: { user: true },
+    group: "support_desk",
+    transactional: true,
+    channels: ["inbox", "push"],
+    variables: ["ticketNumber", "subject", "conversationId"],
+    inboxData: ["conversationId", "ticketNumber"],
+    defaults: {
+      subject: "Request #{{ticketNumber}} has no team",
       body: "{{subject}}",
     },
   }),

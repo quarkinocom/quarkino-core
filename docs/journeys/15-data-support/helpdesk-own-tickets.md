@@ -24,7 +24,7 @@ flowchart LR
   thread --> solve[Mark it solved]
   solve -->|a reply| reopen[Open again]
   reopen --> thread
-  closed[Closed by the team] -->|reply| refused[409 read-only: open a new ticket]
+  closed[Closed by the team] -->|reply| refused[409 read-only: open a new ticket from it]
 ```
 
 ## Journeys
@@ -46,20 +46,23 @@ source, else in the storefront's organisation (the root without a storefront key
 
 **If, and else.**
 
-| What is different                     | Answer                                | What they see              | Next                           |
-| ------------------------------------- | ------------------------------------- | -------------------------- | ------------------------------ |
-| The same `clientMessageId` again      | 200, the first ticket                 | The same ticket            | Nothing to do                  |
-| The key was used by another account   | 409 `helpdesk.message_id_taken`       | "Already used"             | Send again with a new key      |
-| Another person's order, or none       | 404 `order.not_found`, the same body  | "Order not found"          | Open a ticket without a source |
-| Another person's ticket id            | 404 `helpdesk.conversation_not_found` | "Not found", as for a typo | **Dead end**, by design        |
-| An empty subject                      | 400 `REQUEST_VALIDATION`              | The field marked           | Fill it                        |
-| More than ten openings in ten minutes | 429                                   | "Try again later"          | Wait                           |
+| What is different                                            | Answer                                                     | What they see                     | Next                           |
+| ------------------------------------------------------------ | ---------------------------------------------------------- | --------------------------------- | ------------------------------ |
+| The same `clientMessageId` again                             | 200, the first ticket                                      | The same ticket                   | Nothing to do                  |
+| The key was used by another account                          | 409 `helpdesk.message_id_taken`                            | "Already used"                    | Send again with a new key      |
+| Another person's order, or none                              | 404 `order.not_found`, the same body                       | "Order not found"                 | Open a ticket without a source |
+| Another person's ticket id                                   | 404 `helpdesk.conversation_not_found`                      | "Not found", as for a typo        | **Dead end**, by design        |
+| A closed ticket of theirs as `source` `{type: "ticket", id}` | 201, in that ticket's organisation, `followUpOf` naming it | The new ticket, linked to the old | —                              |
+| That ticket is not closed                                    | 409 `helpdesk.follow_up_not_closed`; nothing opened        | "Still open: write there"         | Reply on it (J2)               |
+| An empty subject                                             | 400 `REQUEST_VALIDATION`                                   | The field marked                  | Fill it                        |
+| More than ten openings in ten minutes                        | 429                                                        | "Try again later"                 | Wait                           |
 
 **What else changes.** The message is published to the conversation's realtime topics after the
 commit (the republish sweep retries a failed publish). The requester's inbox gets a row
 acknowledging the ticket (`helpdesk.ticket_received`, inbox only: its email is a guest's link,
-#182 C10); no email goes to a signed-in requester here. The team is not told yet: the queue's own
-notice (`helpdesk.queue_new`) is not built.
+#182 C10); no email goes to a signed-in requester here. A ticket opened here has no team, so whoever
+may assign conversations in its organisation (`helpdesk:assign`) and sees the unrouted ones is told of
+it by `helpdesk.unrouted_waiting` (#340), from the worker: one inbox row for the ticket, and a push.
 
 **Order and time.** Two sends with one key at once open one ticket: the loser meets the unique index
 and is answered the winner's ticket.
@@ -74,7 +77,8 @@ and is answered the winner's ticket.
    with no gap), each with its author (`requester`, `agent` by display name, `system`) and its files.
    `afterSeq` pages forward; `beforeSeq` scrolls back.
 2. They mark what they have read → `POST /me/helpdesk/tickets/{id}/receipts` `{readSeq}` → the read
-   place recorded (never lowered, clamped to the thread).
+   place recorded (never lowered, clamped to the thread). It also says the page is open, for 75 s: while
+   it is on screen the page sends its last receipt again every 30 s.
 3. They attach a file → `POST /me/helpdesk/tickets/{id}/attachments` (multipart `file`) → 201
    `{id, name, size, mime, state}`.
 4. They reply with it → `POST /me/helpdesk/tickets/{id}/messages` `{body, clientMessageId,
@@ -93,20 +97,21 @@ solved is open again (from solved, `reopenCount` goes up and `solvedAt` is clear
 
 **If, and else.**
 
-| What is different                                   | Answer                          | What they see           | Next                    |
-| --------------------------------------------------- | ------------------------------- | ----------------------- | ----------------------- |
-| The ticket is closed                                | 409 `helpdesk.closed_read_only` | "This ticket is closed" | Open a new ticket (J1)  |
-| A file not uploaded to this ticket, or sent already | 422 `attachmentIds`             | "Upload it again"       | Upload and send again   |
-| A file type the policy refuses                      | 422 `upload.type_not_allowed`   | The refusal             | Another file            |
-| A file on an operator's note, or another's          | 404                             | "Not found"             | **Dead end**, by design |
-| The same `clientMessageId` again                    | 200, the stored message         | The message once        | Nothing                 |
+| What is different                                   | Answer                          | What they see           | Next                                     |
+| --------------------------------------------------- | ------------------------------- | ----------------------- | ---------------------------------------- |
+| The ticket is closed                                | 409 `helpdesk.closed_read_only` | "This ticket is closed" | Open a new ticket from it (J1, `source`) |
+| A file not uploaded to this ticket, or sent already | 422 `attachmentIds`             | "Upload it again"       | Upload and send again                    |
+| A file type the policy refuses                      | 422 `upload.type_not_allowed`   | The refusal             | Another file                             |
+| A file on an operator's note, or another's          | 404                             | "Not found"             | **Dead end**, by design                  |
+| The same `clientMessageId` again                    | 200, the stored message         | The message once        | Nothing                                  |
 
 **What else changes.** The file's upload intent is spent in the reply's transaction. A file not yet
 scanned is listed as `pending`; an infected one is never listed. The ticket's assignee is told by
 push (`helpdesk.requester_replied`, #182 C10); while nobody owns it, its team's members who can work
 it are, at most once a minute each, from the worker (`helpdesk.notify-team`, one job per message,
-read again when it runs: a ticket taken meanwhile tells its team nothing). Nobody with the conversation open is pushed. An agent's answer
-reaches the requester by push at once and by email after `helpdesk_email_delay_seconds`, up to
+read again when it runs: a ticket taken meanwhile tells its team nothing). With no team either, whoever
+may assign it is told, on the same terms (`helpdesk.unrouted_waiting`, #340). Nobody with the conversation open is pushed. An agent's answer
+reaches the requester by push at once, unless they have the page open (#340), and by email after `helpdesk_email_delay_seconds`, up to
 three answers in one email; a receipt (step 2) that covers them means no email.
 
 **Order and time.** A retried reply is answered before the ticket moves, and if two race, the
@@ -130,8 +135,8 @@ a reply to a ticket that was already open moves nothing and says no ticket event
 
 ## Seen as a product
 
-1. A closed ticket has no follow-up: the requester opens a new one and the two are not linked
-   (C4 left `followUpOfId` out). Checked in `thread.service.ts`.
+1. **Fixed (#340):** a ticket opened from a closed one names it as its `source`, and each names the
+   other: `followUpOf` and `followUps` here, `related` on the desk.
 2. **Fixed (C4):** the conversation's `isOpen` is written when its ticket closes (`closeConversation`, src/repositories/helpdesk/ticket.repository.ts), by an operator or by the clock. The requester routes leave it alone, so a requester's "solved" does not make the ticket read-only to operators.
 3. Attachments on the first message of a ticket are not offered; the requester sends them in a
    reply.

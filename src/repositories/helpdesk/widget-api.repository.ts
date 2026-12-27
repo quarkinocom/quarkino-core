@@ -53,6 +53,21 @@ export async function findOfferedDepartments(organizationId: string, ids: readon
   return ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
 }
 
+/** The teams the widget a conversation came by names; none where no widget did. */
+export async function findWidgetTeamsOf(
+  organizationId: string,
+  conversationId: string,
+): Promise<string[]> {
+  const widget = await prisma.helpdeskWidget.findFirst({
+    where: {
+      ...whereForOrg("own_org", organizationId),
+      visitors: { some: { conversations: { some: { id: conversationId } } } },
+    },
+    select: { departmentIds: true },
+  });
+  return widget?.departmentIds ?? [];
+}
+
 /** Who the visitor is to the conversation they ask for: their id, their widget, the account the session proved. */
 export interface VisitorKey {
   organizationId: string;

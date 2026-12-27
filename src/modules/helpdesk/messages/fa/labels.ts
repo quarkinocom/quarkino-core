@@ -10,12 +10,14 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.chat_agent_replied.label": "پاسخ تازه در گفتگوی پشتیبانی",
   "helpdesk_event.helpdesk.chat_assigned.label": "گفتگوی پشتیبانی به شما سپرده شد",
   "helpdesk_event.helpdesk.chat_visitor_message.label": "بازدیدکننده در گفتگوی پشتیبانی نوشت",
-  "helpdesk_event.helpdesk.chat_waiting.label": "گفتگوی پشتیبانی در انتظار تیم شما",
+  "helpdesk_event.helpdesk.chat_reply_waiting_guest.label": "پاسخ تازه در گفتگوی پشتیبانی (مهمان)",
+  "helpdesk_event.helpdesk.chat_waiting.label": "گفتگوی پشتیبانی در انتظار",
   "helpdesk_event.helpdesk.guest_purge_notice.label":
     "گفتگوهای باز مهمان که پاک خواهند شد (عملیات)",
   "helpdesk_event.helpdesk.reply_waiting.label": "پاسخ پشتیبانی در انتظار شماست",
   "helpdesk_event.helpdesk.reply_waiting_guest.label": "پاسخ پشتیبانی در انتظار شماست (مهمان)",
   "helpdesk_event.helpdesk.requester_replied.label": "درخواست‌کننده پاسخ داد",
+  "helpdesk_event.helpdesk.unrouted_waiting.label": "درخواست پشتیبانی بدون تیم",
   "helpdesk_event.helpdesk.ticket_auto_solved.label":
     "تیکت پشتیبانی به‌خاطر بی‌پاسخ ماندن حل‌شده شد",
   "helpdesk_event.helpdesk.ticket_auto_solved_guest.label":

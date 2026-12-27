@@ -383,6 +383,32 @@ describe("the requester's delayed email (#182 C10)", () => {
     expect(await opens(tokenInTheJob())).toBe(conversation.id);
   });
 
+  it("a guest's chat email links to the chat and quotes nothing (#340)", async () => {
+    await setFeature("helpdesk_chat", true);
+    const { conversation, write } = await aGuestTicket();
+    await prisma.helpdeskTicket.delete({ where: { conversationId: conversation.id } });
+    await prisma.helpdeskChatSession.create({
+      data: {
+        conversationId: conversation.id,
+        organizationId: ROOT_ORGANIZATION_ID,
+        state: "ACTIVE",
+        firstSeq: 1,
+      },
+    });
+    await write("It left the warehouse.");
+    expect(await runRequesterEmail(conversation.id)).toMatchObject({ sent: true });
+    const [row] = await prisma.notificationDelivery.findMany({
+      where: { eventKey: "helpdesk.chat_reply_waiting_guest" },
+    });
+    expect(row).toMatchObject({ recipient: "guest@example.test", channelKind: "email" });
+    const text = JSON.stringify(
+      mockQueues.notificationDeliveryQueue.add.mock.calls.at(-1)![1] as object,
+    );
+    expect(text, "the words went to an unproved address").not.toContain("warehouse");
+    expect(text, "every placeholder filled").not.toMatch(/\{\{\s*\w+\s*\}\}/);
+    expect(await opens(tokenInTheJob())).toBe(conversation.id);
+  });
+
   it("an account's email carries no link and no placeholder", async () => {
     const requester = await prisma.user.create({ data: { email: "req@example.test" } });
     const { conversation, write } = await aGuestTicket();

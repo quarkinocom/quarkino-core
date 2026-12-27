@@ -15,6 +15,7 @@ import {
 } from "../../../repositories/helpdesk/requester.repository.js";
 import { ConflictError, NotFoundError } from "../../../utils/app-error.js";
 import { appendMessageInTransaction, type AppendAuthor } from "../core/message.service.js";
+import { requesterSeen } from "../notify/attention.js";
 import { noticeAppended } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { moveOf, publishTicketChanged, type TicketMove } from "../realtime/state-events.js";
@@ -98,9 +99,8 @@ export async function replyAsRequester(
 
       const moved = await applyTicketEvent(tx, conversation.id, { type: "requester_replied" }, now);
       if (!moved) throw NOT_FOUND();
-      // CLOSED is terminal (C4). A follow-up ticket needs a link the ticket
-      // table does not have yet, so the reply is refused and the requester
-      // opens a new ticket.
+      // CLOSED is terminal (C4): the requester opens a new ticket from it,
+      // which names it as its source (#340, `requester/follow-up.ts`).
       if (moved.kind === "refused") {
         throw new ConflictError({ messageKey: "helpdesk.closed_read_only" });
       }
@@ -161,12 +161,17 @@ export async function solveAsRequester(
   await publishTicketChanged(conversation.id, { moved: ticketMove });
 }
 
-/** Raise the requester's read place, held to what exists. The place after it. */
+/**
+ * Raise the requester's read place, held to what exists. The place after it.
+ * A receipt also says the thread is open now (`requesterSeen`), one that raises
+ * nothing included: that is the page's 30 s ping.
+ */
 export async function receiptAsRequester(
   conversation: RequesterTicketRow,
   readSeq: number,
 ): Promise<number> {
   await raiseRequesterReadState(conversation.id, Math.min(readSeq, conversation.lastPublicSeq));
+  await requesterSeen(conversation.id);
   return requesterReadSeq(conversation.id);
 }
 
@@ -187,8 +192,17 @@ export async function threadOf(
   return { items: await viewsOf(conversation, rows), lastSeq: conversation.lastPublicSeq };
 }
 
+/** One public message of the conversation, as its requester reads it. */
+export async function requesterMessageOf(
+  conversation: Pick<RequesterTicketRow, "id" | "organizationId">,
+  messageId: string,
+): Promise<RequesterMessageView | null> {
+  const visible = await findPublicMessage(conversation.id, messageId);
+  return visible ? (await viewsOf(conversation, [visible]))[0]! : null;
+}
+
 async function viewsOf(
-  conversation: RequesterTicketRow,
+  conversation: Pick<RequesterTicketRow, "id" | "organizationId">,
   rows: Awaited<ReturnType<typeof listPublicMessages>>,
 ): Promise<RequesterMessageView[]> {
   const agentIds = [

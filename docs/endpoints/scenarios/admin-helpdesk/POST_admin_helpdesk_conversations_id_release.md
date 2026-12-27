@@ -15,7 +15,7 @@ notes: "Back to the team's queue: one's own; another's with helpdesk:assign."
 - **Auth:** admin; `helpdesk_conversations.process` (`helpdesk:work`), within the caller's scope
 - **Test:** `test/endpoint/admin/helpdesk/conversation-release.test.ts`
 
-→ `{ conversation, ticket, session, requester, moved }`: as the read, with `moved: null` (#182 C5b). One's own in a team one is not on (they left it, or unrouted ones are for leads) leaves the caller's sight when given back: the answer is then every part null and `moved: { conversationId, assigneeId, departmentId }`, never a 404 (#333). Through the assignment service: `release` of one's own; `unassign` of another's when the caller has `helpdesk:assign`. The move is an internal assignment event and a `helpdesk.conversation.released` entry.
+→ `{ conversation, ticket, related, session, requester, moved }`: as the read, with `moved: null` (#182 C5b). One's own in a team one is not on (they left it, or unrouted ones are for leads) leaves the caller's sight when given back: the answer is then every part null and `moved: { conversationId, assigneeId, departmentId }`, never a 404 (#333). Through the assignment service: `release` of one's own; `unassign` of another's when the caller has `helpdesk:assign`. The move is an internal assignment event and a `helpdesk.conversation.released` entry.
 
 | #   | Given / When                               | Then                                          | Class      |
 | --- | ------------------------------------------ | --------------------------------------------- | ---------- |

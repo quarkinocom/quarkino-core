@@ -150,6 +150,8 @@ describe("which events a switch silences", () => {
       "helpdesk.chat_waiting": "helpdesk_chat",
       "helpdesk.chat_visitor_message": "helpdesk_chat",
       "helpdesk.chat_agent_replied": "helpdesk_chat",
+      // #340: a guest away from their chat.
+      "helpdesk.chat_reply_waiting_guest": "helpdesk_chat",
       "case.submitted": "cases",
       "case.status_changed": "cases",
       "case.document_reviewed": "cases",

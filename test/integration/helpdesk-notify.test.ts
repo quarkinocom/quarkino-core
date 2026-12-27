@@ -294,7 +294,9 @@ describe("an agent's public answer (D-011 §7.3)", () => {
       accounts: user!.id,
       onlyKinds: ["push"],
     });
-    expect((await jobsOf()).map((j) => j.id)).toEqual([requesterEmailJobId(opened.conversationId)]);
+    const emails = async () =>
+      (await jobsOf()).filter((j) => j.name === "helpdesk.notify-requester").map((j) => j.id);
+    expect(await emails()).toEqual([requesterEmailJobId(opened.conversationId)]);
 
     notifyCalls.length = 0;
     await helpdeskQueue.obliterate({ force: true });
@@ -306,7 +308,7 @@ describe("an agent's public answer (D-011 §7.3)", () => {
       clientMessageId: clientId(),
     });
     expect(notifyCalls).toEqual([]);
-    expect(await jobsOf()).toEqual([]);
+    expect(await emails()).toEqual([]);
   });
 
   it("tells nobody of a note, and enqueues nothing", async () => {

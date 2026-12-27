@@ -21,9 +21,9 @@ notes: "Reply; reopens a solved ticket; a closed one is read-only; a retry never
 The conversation is locked; a retry of the same `clientMessageId` is answered before the ticket
 moves; C4's `requester_replied` is applied (a solved ticket reopens, one awaiting the requester goes
 back to open, a closed one is refused 409 `helpdesk.closed_read_only`); C3 appends; the named files
-are attached and their upload intents spent. Any failure rolls back all of it. A follow-up ticket
-for a closed one is not offered: the ticket has no link to one yet, and the requester opens a new
-ticket.
+are attached and their upload intents spent. Any failure rolls back all of it. A closed
+ticket is followed by a new one opened from it (`POST /me/helpdesk/tickets`, `source: {type: "ticket"}`,
+#340).
 
 | #   | Given / When                                                | Then                                                           | Class      |
 | --- | ----------------------------------------------------------- | -------------------------------------------------------------- | ---------- |

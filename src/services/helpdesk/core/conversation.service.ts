@@ -13,6 +13,7 @@ import {
   countOtherConversationsOf,
   findOperatorName,
   findRequesterAccount,
+  findVisibleFollowUps,
   raiseOperatorReadState,
   readConversationPage,
   readConversationParts,
@@ -297,9 +298,13 @@ async function conversationDetail(
     accountEmail: account?.email ?? null,
   });
   const { session } = parts;
+  const related = parts.ticket
+    ? await findVisibleFollowUps(scope, conversation.id, parts.ticket)
+    : { followUpOf: null, followUps: [] };
   return {
     conversation: conversationFields(conversation, assignee, parts.readSeq),
     ticket: parts.ticket,
+    related,
     session: session
       ? {
           id: session.id,

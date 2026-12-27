@@ -10,11 +10,13 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.chat_agent_replied.label": "Helpdesk chat answer waiting",
   "helpdesk_event.helpdesk.chat_assigned.label": "Helpdesk chat assigned to you",
   "helpdesk_event.helpdesk.chat_visitor_message.label": "Helpdesk chat visitor wrote",
-  "helpdesk_event.helpdesk.chat_waiting.label": "Helpdesk chat waiting in your team",
+  "helpdesk_event.helpdesk.chat_reply_waiting_guest.label": "Helpdesk chat answer waiting (guest)",
+  "helpdesk_event.helpdesk.chat_waiting.label": "Helpdesk chat waiting",
   "helpdesk_event.helpdesk.guest_purge_notice.label": "Open guest conversations to be purged (ops)",
   "helpdesk_event.helpdesk.reply_waiting.label": "Helpdesk answer waiting",
   "helpdesk_event.helpdesk.reply_waiting_guest.label": "Helpdesk answer waiting (guest)",
   "helpdesk_event.helpdesk.requester_replied.label": "Helpdesk requester answered",
+  "helpdesk_event.helpdesk.unrouted_waiting.label": "Helpdesk request with no team",
   "helpdesk_event.helpdesk.ticket_auto_solved.label":
     "Helpdesk ticket solved for want of an answer",
   "helpdesk_event.helpdesk.ticket_auto_solved_guest.label":

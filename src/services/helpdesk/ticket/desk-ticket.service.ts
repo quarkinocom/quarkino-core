@@ -16,7 +16,7 @@ import { AuditAction, recordAudit } from "../../audit/audit.service.js";
 import { isPersonOf } from "../../user/person-reach.js";
 import { appendMessageInTransaction, type HelpdeskMessageRow } from "../core/message.service.js";
 import { speaksForInstance, type OperatorScope } from "../core/operator-scope.js";
-import { noticeAppended } from "../notify/dispatcher.js";
+import { noticeAppended, noticeTicketWaiting } from "../notify/dispatcher.js";
 import { publishAndMark } from "../realtime/republish.js";
 import { publishTicketChanged } from "../realtime/state-events.js";
 import { departmentActiveForMove } from "../../../repositories/helpdesk/routing.repository.js";
@@ -223,6 +223,8 @@ export async function openTicketOnBehalf(
   await publishAll(written.messages);
   // The opening message is the agent's: public, it is an answer to the requester.
   if (written.messages[0]) await noticeAppended(written.messages[0]);
+  // Its team, or whoever may give it one, is told; the operator opening it is not (#340).
+  await noticeTicketWaiting(written.conversationId, scope.userId);
   const ticket = (await findDeskTicket(written.conversationId))!;
   await recordAudit(
     {

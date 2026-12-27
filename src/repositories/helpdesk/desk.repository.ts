@@ -2,6 +2,7 @@ import { prisma } from "../../database/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { OperatorScope } from "../../services/helpdesk/core/operator-scope.js";
 import { conversationSql, conversationWhere } from "../../services/helpdesk/core/visibility.js";
+import { TICKET_SOURCE } from "./requester.repository.js";
 
 /**
  * The operator desk's reads (#182 C5a, D-011 §9.1).
@@ -193,6 +194,34 @@ export async function readConversationParts(conversationId: string, userId: stri
     }),
   ]);
   return { ticket, session, readSeq: readState?.readSeq ?? 0 };
+}
+
+/**
+ * The tickets linked to this one as follow-ups (#340): the closed one it was
+ * opened from, and those opened from it. Each only where the operator sees it:
+ * one that went to another team is not named.
+ */
+export async function findVisibleFollowUps(
+  scope: OperatorScope,
+  conversationId: string,
+  ticket: { sourceType: string | null; sourceId: string | null },
+) {
+  const visible = { conversation: { is: conversationWhere(scope) } };
+  const select = { conversationId: true, number: true } as const;
+  const [followUpOf, followUps] = await Promise.all([
+    ticket.sourceType === TICKET_SOURCE && ticket.sourceId
+      ? prisma.helpdeskTicket.findFirst({
+          where: { conversationId: ticket.sourceId, ...visible },
+          select,
+        })
+      : null,
+    prisma.helpdeskTicket.findMany({
+      where: { sourceType: TICKET_SOURCE, sourceId: conversationId, ...visible },
+      select,
+      orderBy: { number: "asc" },
+    }),
+  ]);
+  return { followUpOf, followUps };
 }
 
 /** An operator by name, or null. */

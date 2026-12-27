@@ -5106,6 +5106,12 @@
       "in": ["key", "field"]
     },
     {
+      "key": "helpdesk.follow_up_not_closed",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "helpdesk.guest_link_invalid",
       "unit": "helpdesk",
       "statuses": [401],

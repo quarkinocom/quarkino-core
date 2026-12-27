@@ -487,7 +487,7 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "helpdesk.requester_replied",
       channelKind: "push",
       audience: "USER",
-      subject: "درخواست‌کننده در شمارهٔ {{ticketNumber}} پاسخ داد",
+      subject: "درخواست شمارهٔ {{ticketNumber}} منتظر پاسخ است",
       body: "{{subject}}",
     },
     // #183 D8: a live chat's notices. No visitor's words in a push, their name included.
@@ -509,7 +509,7 @@ export function faTemplates(siteName: string): FaTemplate[] {
       eventKey: "helpdesk.chat_waiting",
       channelKind: "push",
       audience: "USER",
-      subject: "گفتگویی در تیم شما در انتظار است",
+      subject: "گفتگویی در انتظار است",
       body: "بازدیدکننده‌ای منتظر پاسخ است.",
     },
     {
@@ -532,6 +532,28 @@ export function faTemplates(siteName: string): FaTemplate[] {
       audience: "USER",
       subject: "پاسخ تازه در گفتگوی پشتیبانی شما",
       body: "پاسخ‌های خوانده‌نشده: {{count}}",
+    },
+    // #340: a guest away from their chat, without the words; a request in nobody's queue.
+    {
+      eventKey: "helpdesk.chat_reply_waiting_guest",
+      channelKind: "email",
+      audience: "USER",
+      subject: "پاسخ تازه در گفتگوی پشتیبانی شما",
+      body: '<p>در گفتگوی پشتیبانی به شما پاسخ دادیم.</p><p>برای خواندن و پاسخ دادن، <a href="{{chatUrl}}">گفتگوی خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>',
+    },
+    {
+      eventKey: "helpdesk.unrouted_waiting",
+      channelKind: "inbox",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} تیمی ندارد",
+      body: "{{subject}}",
+    },
+    {
+      eventKey: "helpdesk.unrouted_waiting",
+      channelKind: "push",
+      audience: "USER",
+      subject: "درخواست شمارهٔ {{ticketNumber}} تیمی ندارد",
+      body: "{{subject}}",
     },
     // #182 C11: a pending ticket solved for want of an answer.
     {
