@@ -24,7 +24,9 @@ vi.mock("../../src/lib/queue/queues.js", () => queues);
 vi.mock("../../src/services/notifications/notify.js", () => ({ notify: vi.fn() }));
 
 const { buildApp } = await import("../../src/app.js");
-const { prisma, resetDatabase } = await import("../helpers/db.js");
+const { prisma, resetDatabase, seedOrderWorkflowForTest } = await import("../helpers/db.js");
+const { createOrder } = await import("../../src/repositories/order/order.repository.js");
+const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 const { asUser, asBareAdmin } = await import("../helpers/actors.js");
 const { invalidateUser } = await import("../../src/services/authz/capability-resolver.js");
 const { mintStepUpToken } = await import("../../src/services/security/step-up.service.js");
@@ -200,6 +202,52 @@ describe("read rows, for the declared set only (AC 3, AC 4)", () => {
       "subjectUserId",
       "visitId",
     ]);
+  });
+
+  it("🔴 a personal model read by raw SQL leaves its row too (#334)", async () => {
+    // `$queryRaw` names no model, so the client's extension cannot see it: the
+    // delivery seats of an order page say themselves what they read.
+    await seedOrderWorkflowForTest();
+    const customer = await asUser(app);
+    const order = await createOrder({
+      organizationId: ROOT_ORGANIZATION_ID,
+      userId: customer.id,
+      email: "buyer@example.test",
+      subtotalCents: 10000,
+      discountCents: 0,
+      shippingCents: 0,
+      totalCents: 10000,
+      netCents: 8197,
+      vatCents: 1803,
+      shippingVatInclusive: true,
+      giftPackaging: false,
+      deliveryType: "HOME_DELIVERY",
+      lines: [{ title: "Bag", reference: "REF-1", unitPriceCents: 10000 }],
+    });
+    const method = await prisma.shippingMethod.create({
+      data: { key: "courier", title: "Courier", deliveryType: "HOME_DELIVERY" },
+    });
+    const slot = await prisma.shippingSlot.create({
+      data: { methodId: method.id, label: "A", startTime: "09:00", endTime: "12:00", capacity: 9 },
+    });
+    const seat = await prisma.slotBooking.create({
+      data: { slotId: slot.id, orderId: order.id, slotDate: "2027-03-05" },
+    });
+    const op = await operator();
+    const visit = await startVisit(op, customer.id);
+    const res = await app.inject({
+      method: "GET",
+      url: "/me/orders",
+      headers: { cookie: visit.cookie },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+
+    const row = await settled(() =>
+      prisma.supportVisitRead.findFirst({
+        where: { visitId: visit.visitId, model: "SlotBooking" },
+      }),
+    );
+    expect(row.recordId).toBe(seat.id);
   });
 
   it("🔴 counts a non-personal read and writes NO row for it", async () => {

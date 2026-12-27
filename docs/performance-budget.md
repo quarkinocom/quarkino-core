@@ -110,6 +110,17 @@ _slow on purpose_ and measures the difference, rather than measuring an absolute
 | **Measured**            | Against `v1.0.0-rc.4` on one machine: CPU per request 0.71 [0.68–0.77], p50 0.74 [0.69–0.79] over six rounds. The seed has no variants and names no card field, so this says nothing about what those two cost.                                                                                                                               |
 | **Asserted by**         | `test/integration/read-statement-counts.test.ts`, off the wire.                                                                                                                                                                                                                                                                               |
 
+## #348: what an operator's order list says beside the orders
+
+|                        |                                                                                                                                                                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Budget**             | Two statements for a page: the delivery seats with their bands, and the codes claimed with their names. A third only where an order on the page is a draft that carries a code.                                                                           |
+| **What it was**        | Five: a relation in a Prisma read is a statement of its own, and the drafts' codes were asked for with no draft on the page.                                                                                                                              |
+| **Raw, so said aloud** | `$queryRaw` names no model, and a support visit records what it read by the model. Both reads call `witnessRawRead`, so a visit still records them, now with the row's id.                                                                                |
+| **Measured**           | CPU per request 0.89 [0.86–0.94] against `v1.0.0-rc.4`, p50 0.91 [0.87–1.00].                                                                                                                                                                             |
+| **What is left**       | The orders themselves. The list sorts every order of the organisation to show twenty: 5 to 9 ms over 6 000, growing with the shop, where an index on `(organization_id, created_at DESC, id DESC)` answers in 0.06 ms. No migration was made for it here. |
+| **Asserted by**        | `test/integration/read-statement-counts.test.ts`, and the visit by `test/integration/support-visit-recording.test.ts`.                                                                                                                                    |
+
 ## #1145: a reserve costs the cart read, not twice it
 
 |                 |                                                                                                                                                                                                                       |

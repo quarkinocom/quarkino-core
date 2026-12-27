@@ -85,6 +85,17 @@ function withReadWitness(client: PrismaClient): PrismaClient {
   return extended as unknown as PrismaClient;
 }
 
+/**
+ * A raw read of a model's rows, for the same record. `$queryRaw` names no
+ * model, so the extension above cannot see it: a read turned from a model call
+ * into one statement says here what it read, or a support visit stops
+ * recording it without anybody deciding so.
+ */
+export function witnessRawRead(model: string, rows: readonly unknown[]): void {
+  const buffer = currentVisitReads();
+  if (buffer) witnessRead(buffer, model, rows);
+}
+
 // In dev, tsx watch reloads this module on every file change. Without this
 // global cache, every reload would spin up a brand new connection pool and
 // leak connections against the local Postgres instance.

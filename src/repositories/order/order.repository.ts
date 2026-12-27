@@ -1,11 +1,11 @@
 import { emit } from "../../services/events/emit.js";
 import { ORDER_PLACED } from "../../modules/commerce/public/events.js";
 import { randomInt } from "node:crypto";
-import { prisma } from "../../database/prisma.js";
+import { prisma, witnessRawRead } from "../../database/prisma.js";
 import type { OrgReach } from "../../services/authz/org-reach.js";
 import { captureChange } from "../../services/history/capture.js";
 import { whereForOrg } from "../../services/authz/scope.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import type { DeliveryType, OrderStateCategory } from "../../generated/prisma/enums.js";
 import { getOrderNumberPrefix } from "../../services/settings/site-identity.js";
 import { reportsChanged } from "../../services/reports/invalidation.js";
@@ -379,47 +379,63 @@ export function findOrderInOrganization(
 
 /**
  * The delivery seat each of `orderIds` holds, by order: its date and its band.
- * A released seat (a cancelled order's) is not a delivery and is absent.
+ * A released seat (a cancelled order's) is not a delivery and is absent. The
+ * seat and its band in one statement: a relation is a second one (#334).
  */
 export async function findBookedSlotsForOrders(
   orderIds: readonly string[],
 ): Promise<Map<string, { date: string; startTime: string; endTime: string }>> {
   if (orderIds.length === 0) return new Map();
-  const rows = await prisma.slotBooking.findMany({
-    where: { orderId: { in: [...orderIds] }, status: "BOOKED" },
-    select: { orderId: true, slotDate: true, slot: { select: { startTime: true, endTime: true } } },
-  });
+  const rows = await prisma.$queryRaw<
+    { id: string; orderId: string; date: string; startTime: string; endTime: string }[]
+  >`
+    SELECT seat."id", seat."order_id" AS "orderId", seat."slot_date" AS "date",
+           band."start_time" AS "startTime", band."end_time" AS "endTime"
+      FROM "slot_bookings" AS seat
+      JOIN "shipping_slots" AS band ON band."id" = seat."slot_id"
+     WHERE seat."order_id" IN (${Prisma.join([...orderIds])}) AND seat."status" = 'BOOKED'`;
+  witnessRawRead("SlotBooking", rows);
   return new Map(
-    rows.map((row) => [
-      row.orderId,
-      { date: row.slotDate, startTime: row.slot.startTime, endTime: row.slot.endTime },
-    ]),
+    rows.map(({ orderId, date, startTime, endTime }) => [orderId, { date, startTime, endTime }]),
   );
 }
 
 /**
  * Every code each of `orders` carries, in the order they were put on: a draft's
- * own list, or a placed order's claims that still stand (#348).
+ * own list, or a placed order's claims that still stand (#348). The claims and
+ * their codes in one statement, and the drafts' codes only where there is one.
  */
 export async function findCouponCodesForOrders(
   orders: readonly Pick<OrderWithDetail, "id" | "couponCode" | "coupons">[],
 ): Promise<Map<string, string[]>> {
   if (orders.length === 0) return new Map();
+  const onDraftIds = [
+    ...new Set(orders.flatMap((order) => order.coupons.map((coupon) => coupon.couponId))),
+  ];
   const [claims, onDrafts] = await Promise.all([
-    prisma.couponRedemption.findMany({
-      where: { orderId: { in: orders.map((order) => order.id) }, status: { not: "RELEASED" } },
-      orderBy: [{ heldAt: "asc" }, { id: "asc" }],
-      select: { orderId: true, coupon: { select: { code: true } } },
-    }),
-    prisma.coupon.findMany({
-      where: { id: { in: orders.flatMap((order) => order.coupons.map((c) => c.couponId)) } },
-      select: { id: true, code: true },
-    }),
+    prisma.$queryRaw<{ id: string; orderId: string; code: string }[]>`
+      SELECT claim."id", claim."order_id" AS "orderId", coupon."code"
+        FROM "coupon_redemptions" AS claim
+        JOIN "coupons" AS coupon ON coupon."id" = claim."coupon_id"
+       WHERE claim."order_id" IN (${Prisma.join(orders.map((order) => order.id))})
+         AND claim."status" <> 'RELEASED'
+       ORDER BY claim."held_at", claim."id"`,
+    onDraftIds.length === 0
+      ? []
+      : prisma.coupon.findMany({
+          where: { id: { in: onDraftIds } },
+          select: { id: true, code: true },
+        }),
   ]);
+  witnessRawRead("CouponRedemption", claims);
   const codeOf = new Map(onDrafts.map((coupon) => [coupon.id, coupon.code]));
+  const claimedBy = new Map<string, string[]>();
+  for (const { orderId, code } of claims) {
+    claimedBy.set(orderId, [...(claimedBy.get(orderId) ?? []), code]);
+  }
   return new Map(
     orders.map((order) => {
-      const claimed = claims.filter((c) => c.orderId === order.id).map((c) => c.coupon.code);
+      const claimed = claimedBy.get(order.id) ?? [];
       const carried = order.coupons.flatMap((c) => codeOf.get(c.couponId) ?? []);
       // An order older than claims has its first code and nothing else.
       const first = order.couponCode ? [order.couponCode] : [];
