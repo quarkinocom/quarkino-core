@@ -49,9 +49,9 @@ three letters on a large shop; on a small one the first letter already answers.
 
 Measured on the production build over 2 000 products whose titles all hold `bag`, ten connections:
 p95 838 ms as first built (the grid's search, its count, and a collections query that folded every
-product), 411 ms without the count and with the collections read first, 181 ms on titles. A single
-request is about 55 ms, of which the product query is 13 ms; the rest is building the cards. Over
-the tier's 50 ms, owned by #297 with the grid's search.
+product), 411 ms without the count and with the collections read first, 181 ms on titles, and 31 ms
+(the median of five runs) with the title compared as Postgres keeps it (#297) and the cards reading
+what they show (#334). Inside the tier's 50 ms.
 
 ## 🔒 Who may see a suggested collection or brand
 
