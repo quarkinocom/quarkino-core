@@ -13,16 +13,21 @@ import { isShortSearch } from "../../utils/short-search.js";
 /**
  * A part of a word in a title, folded on both sides by `text_search_normalise`
  * as the grid's `search` is, so Persian and Arabic letters, digits, marks,
- * spaces and ZWNJ fold alike. Over the title alone: a word deep in a product's
- * text makes a poor suggestion, and folding one short title is what keeps a
- * keystroke cheap. A query of fewer than three letters holds no trigram, so it
- * is answered by `strpos`, as the grid's short search is.
+ * spaces and ZWNJ fold alike. The title alone: a word deep in a product's text
+ * makes a poor suggestion. It is the first part of `search_text`, up to its "|",
+ * so nothing is folded here but the query (#297). A title that holds a "|" of
+ * its own is folded as it was: most databases strip the sign with the other
+ * punctuation, and one with an ICU locale keeps it. The whole text is asked
+ * first, because that is what the trigram index holds. A query of fewer than
+ * three letters holds no trigram, so it is answered by `strpos`, as the grid's
+ * short search is.
  */
-function titleSearchSql(query: string, column: Prisma.Sql = Prisma.sql`title`): Prisma.Sql {
+function titleSearchSql(query: string): Prisma.Sql {
   const value = query.trim();
+  const title = Prisma.sql`(CASE WHEN strpos(title, '|') = 0 THEN split_part(search_text, '|', 1) ELSE text_search_normalise(title) END)`;
   return isShortSearch(value)
-    ? Prisma.sql`(text_search_normalise(${value}) <> '' AND strpos(text_search_normalise(${column}), text_search_normalise(${value})) > 0)`
-    : Prisma.sql`(text_search_normalise(${value}) <> '' AND text_search_normalise(${column}) LIKE '%' || text_search_normalise(${value}) || '%')`;
+    ? Prisma.sql`(text_search_normalise(${value}) <> '' AND strpos(${title}, text_search_normalise(${value})) > 0)`
+    : Prisma.sql`(text_search_normalise(${value}) <> '' AND search_text LIKE '%' || text_search_normalise(${value}) || '%' AND ${title} LIKE '%' || text_search_normalise(${value}) || '%')`;
 }
 
 /**
@@ -90,7 +95,7 @@ export interface ProductQueryParams extends ProductQueryFilters {
   /**
    * A part of a word in the product's TITLE alone, folded as `search` folds:
    * what the search box suggests from. Not a query parameter. Bounded as
-   * `search` is, and read off `entries_title_search_trgm_idx`.
+   * `search` is, and read off the same index.
    */
   titleSearch?: string;
   skip?: number;
@@ -507,15 +512,14 @@ export async function suggestEntriesByTitle(
   readableByAnybody: Prisma.Sql,
 ): Promise<SuggestedEntry[]> {
   if (!query.trim()) return [];
-  // The search is tested on this type's rows alone. Left to the planner, it
-  // reads a trigram index whose matches are mostly PRODUCTS, and folds each
-  // one's text before the type filter drops it: 70 ms for a word every product
-  // holds, against a shop's few collections. Materialised, the type's rows are
-  // read first and the title folded for them only. A shop has tens of
+  // The search is tested on this type's rows alone. Left to the planner, it may
+  // read a trigram index whose matches are mostly PRODUCTS, thousands for a
+  // word every product holds, against a shop's few collections. Materialised,
+  // the type's rows are read first, off their own index. A shop has tens of
   // collections and brands, not thousands.
   return prisma.$queryRaw<SuggestedEntry[]>(Prisma.sql`
     WITH visible AS MATERIALIZED (
-      SELECT id, slug, title
+      SELECT id, slug, title, search_text
       FROM entries
       WHERE content_type_id = (SELECT id FROM content_types WHERE key = ${SUGGESTED_TYPES[typeKey]})
         AND status = 'PUBLISHED'

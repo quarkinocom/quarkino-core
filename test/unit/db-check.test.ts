@@ -578,6 +578,10 @@ describe("the lists", () => {
       'ALTER TABLE "entries" ALTER COLUMN "requires_entitlement" DROP DEFAULT,\n' +
       'ALTER COLUMN "early_access_until" DROP DEFAULT';
     expect(unexplained(`${both};`)).toEqual([]);
+    // The one the schema leaves out is dropped whole, in the same statement (#297).
+    expect(unexplained(`${both},\nDROP COLUMN "search_text";`)).toEqual([]);
+    const other = `${both},\nDROP COLUMN "search_vector"`;
+    expect(unexplained(`${other};`)).toEqual([other]);
     const more = `${both},\nALTER COLUMN "title" DROP DEFAULT`;
     expect(unexplained(`${more};`)).toEqual([more]);
   });

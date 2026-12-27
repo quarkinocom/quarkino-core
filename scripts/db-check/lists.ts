@@ -21,9 +21,16 @@ export interface CannotExpressEntry {
   reason: string;
 }
 
-/** Prisma puts every column of one table in one statement, so the two generated ones share a pattern. */
-const ENTRIES_GENERATED =
-  /^(?:--[^\n]*\n)*ALTER TABLE "entries" ALTER COLUMN "(?:requires_entitlement|early_access_until)" DROP DEFAULT(?:,\s*ALTER COLUMN "(?:requires_entitlement|early_access_until)" DROP DEFAULT)?$/;
+/**
+ * Prisma puts every column of one table in one statement, so the generated ones
+ * share a pattern: two the schema declares, whose expression it would drop, and
+ * one it does not, which it would drop whole.
+ */
+const ENTRIES_GENERATED_CLAUSE =
+  '(?:ALTER COLUMN "(?:requires_entitlement|early_access_until)" DROP DEFAULT|DROP COLUMN "search_text")';
+const ENTRIES_GENERATED = new RegExp(
+  `^(?:--[^\\n]*\\n)*ALTER TABLE "entries" ${ENTRIES_GENERATED_CLAUSE}(?:,\\s*${ENTRIES_GENERATED_CLAUSE})*$`,
+);
 
 export const CANNOT_EXPRESS: readonly CannotExpressEntry[] = [
   {
@@ -40,5 +47,12 @@ export const CANNOT_EXPRESS: readonly CannotExpressEntry[] = [
     reason:
       "a generated column (#336), for the same reason: the early-access window as the document writes it, " +
       "which every public list asks for",
+  },
+  {
+    object: "entries.search_text",
+    statement: ENTRIES_GENERATED,
+    reason:
+      "a generated column (#297), and the one the schema leaves out: only the catalogue's raw SQL " +
+      "compares it, and a declared field would be read into every entry the client returns",
   },
 ];

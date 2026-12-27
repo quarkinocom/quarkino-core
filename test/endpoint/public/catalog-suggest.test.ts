@@ -163,6 +163,12 @@ describe("GET /catalog/suggest", () => {
     expect(slugsOf(await get("/catalog/products?search=walnut"))).toEqual(["desk-lamp"]);
     const walnut = (await get("/catalog/suggest?q=walnut")).json();
     expect(walnut.products).toEqual([]);
+    // Nor by one or two letters, which are compared without the index.
+    expect((await get("/catalog/suggest?q=wa")).json().products).toEqual([]);
+    // A "|" in a title is not where the stored text's title ends.
+    await publishedProduct(ids, { slug: "two-part", title: "Stool | Cobalt" });
+    const cobalt = (await get("/catalog/suggest?q=cobalt")).json();
+    expect(cobalt.products.map((p: { slug: string }) => p.slug)).toEqual(["two-part"]);
 
     // Arabic kaf and yeh, typed for the Persian ones, and the space folded away.
     const kif = (await get(`/catalog/suggest?q=${encodeURIComponent("كيفچرمي")}`)).json();
@@ -201,9 +207,11 @@ describe("GET /catalog/suggest", () => {
     const collections = sql.filter((text) => text.includes("key = 'collection'"));
     expect(collections).toHaveLength(1);
     expect(collections[0]).toMatch(/AS MATERIALIZED/);
-    // Each candidate folds its title, not the title, reference and tagline: the
-    // expression `entries_title_search_trgm_idx` is built on.
-    expect(sql.filter((text) => text.includes("entries_search_text("))).toEqual([]);
-    expect(sql.filter((text) => text.includes("text_search_normalise(title)")).length).toBe(3);
+    // Each title is the first part of the stored text (#297), and is folded only
+    // where it holds the sign the parts are joined by.
+    const matching = sql.filter((text) => text.includes("split_part(search_text, '|', 1)"));
+    expect(matching).toHaveLength(3);
+    for (const text of matching) expect(text).toMatch(/CASE WHEN strpos\(title, '\|'\) = 0 THEN/);
+    expect(sql.join("\n")).not.toContain("entries_search_text(");
   });
 });

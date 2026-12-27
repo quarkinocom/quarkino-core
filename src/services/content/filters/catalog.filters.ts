@@ -302,9 +302,11 @@ export const catalogFilters: FilterDefinition[] = [
     // finds "500". Punctuation folds away, so `%` and `_` are no wildcards. A
     // query that is nothing but punctuation matches nothing, as the places'
     // search does. Not the full-text search, which `?q` on the content list is.
+    // The entry's side is `search_text`, a column Postgres keeps (#297): folding
+    // it here cost 30 µs for every entry that matched.
     index: {
       kind: "index",
-      name: "entries_search_text_trgm_idx",
+      name: "entries_search_text_stored_trgm_idx",
       shortValues: {
         isShort: (params) => isShortSearch(params.value as string),
         reason:
@@ -319,8 +321,8 @@ export const catalogFilters: FilterDefinition[] = [
     parse: (raw) => ({ value: requireString(raw, "search").trim() }),
     toSql: (params) =>
       isShortSearch(params.value as string)
-        ? Prisma.sql`(text_search_normalise(${params.value}) <> '' AND strpos(entries_search_text(title, data), text_search_normalise(${params.value})) > 0)`
-        : Prisma.sql`(text_search_normalise(${params.value}) <> '' AND entries_search_text(title, data) LIKE '%' || text_search_normalise(${params.value}) || '%')`,
+        ? Prisma.sql`(text_search_normalise(${params.value}) <> '' AND strpos(search_text, text_search_normalise(${params.value})) > 0)`
+        : Prisma.sql`(text_search_normalise(${params.value}) <> '' AND search_text LIKE '%' || text_search_normalise(${params.value}) || '%')`,
   }),
   defineFilter({
     key: "collection_id",

@@ -43,10 +43,9 @@ export const KNOWN_ENTRY_INDEXES: ReadonlySet<string> = new Set([
   "entries_compare_at_cents_idx",
   "entries_brand_idx",
   "entries_availability_idx",
-  // The catalogue's search text, a trigram index on an expression
-  // (`20270128100001_entries_search_text_index`).
-  "entries_search_text_trgm_idx",
-  // The search box's folded title, a trigram index on an expression
-  // (`20270128100003_entries_title_search_index`).
-  "entries_title_search_trgm_idx",
+  // The catalogue's stored search text, a trigram index on a column Prisma does
+  // not declare (`20270221090100_entries_search_text_stored_index`). The two on expressions
+  // it replaces stay a release longer, for the one before to go back to; no
+  // filter here may name them.
+  "entries_search_text_stored_trgm_idx",
 ]);

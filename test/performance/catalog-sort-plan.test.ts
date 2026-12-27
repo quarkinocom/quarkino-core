@@ -36,7 +36,12 @@ const { searchProducts } = await import("../../src/services/catalog/product-quer
 const { Prisma } = await import("../../src/generated/prisma/client.js");
 type Sql = ReturnType<typeof Prisma.sql>;
 
-const PRODUCTS = 200;
+/**
+ * Two thousand, each a kilobyte: the volume the budgets are measured over. On
+ * two hundred small ones, a search compares the stored text of every product for less than the trigram
+ * index costs to open (#297), and the planner is right not to open it.
+ */
+const PRODUCTS = 2000;
 
 async function seed(): Promise<void> {
   const type = await prisma.contentType.create({
@@ -54,7 +59,7 @@ async function seed(): Promise<void> {
       'en',
       'PUBLISHED',
       NOW() - (i || ' minutes')::interval,
-      jsonb_build_object('price_cents', (i * 37) % 5000, 'featured', i % 11 = 0),
+      jsonb_build_object('price_cents', (i * 37) % 5000, 'featured', i % 110 = 0, 'body', repeat(md5(i::text), 32)),
       '/sort-' || i || '/',
       'sort-group-' || i,
       NOW(),
@@ -138,7 +143,7 @@ describe("#11 — every catalogue sort is read off an index", () => {
 
   it("a search under three letters is not sent to the trigram index, which holds nothing for it", async () => {
     // A trigram index asked for `LIKE '%a%'` extracts no trigram and reads
-    // every entry it holds. On two hundred rows the planner declines it
+    // every entry it holds. On a small table the planner declines it
     // anyway, so a plan here would pass for the wrong reason (seen: it stayed
     // green with the short path removed). What is held instead is the
     // statement: the short query is a `strpos`, which no index serves, and
@@ -153,10 +158,10 @@ describe("#11 — every catalogue sort is read off an index", () => {
           .find((arg): arg is Sql => arg instanceof Prisma.Sql && arg.sql.includes("COUNT(*)"));
         if (!counted) throw new Error("searchProducts sent no COUNT statement");
         expect(counted.sql, `"${search}" is not compared by strpos`).toContain(
-          "strpos(entries_search_text(title, data)",
+          "strpos(search_text",
         );
         expect(counted.sql, `"${search}" reaches the trigram index's LIKE`).not.toContain(
-          "entries_search_text(title, data) LIKE",
+          "search_text LIKE",
         );
       } finally {
         spy.mockRestore();
@@ -192,7 +197,7 @@ describe("#11 — every catalogue sort is read off an index", () => {
       if (!counted) throw new Error("searchProducts sent no COUNT statement");
       const plan = await unsortedPlanFor(counted);
       expect(plan, `search did not read the trigram index:\n${plan}`).toContain(
-        "entries_search_text_trgm_idx",
+        "entries_search_text_stored_trgm_idx",
       );
     } finally {
       spy.mockRestore();
@@ -206,7 +211,7 @@ describe("#11 — every catalogue sort is read off an index", () => {
     const { rows } = await searchProducts({ sort: "featured", pageSize: 24 }, null);
     const flags = rows.map((row) => (row.data as { featured?: boolean }).featured === true);
     expect(flags.slice(0, flags.filter(Boolean).length).every(Boolean)).toBe(true);
-    expect(flags.filter(Boolean).length).toBe(Math.floor(PRODUCTS / 11));
+    expect(flags.filter(Boolean).length).toBe(Math.floor(PRODUCTS / 110));
 
     const { rows: cheapest } = await searchProducts({ sort: "price_asc", pageSize: 24 }, null);
     const prices = cheapest.map((row) => (row.data as { price_cents: number }).price_cents);
