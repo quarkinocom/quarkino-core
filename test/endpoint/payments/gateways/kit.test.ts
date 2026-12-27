@@ -103,6 +103,7 @@ describe("the gateways' shared surface", () => {
       unknown
     >;
     expect(saman).toMatchObject({
+      label: "Saman Electronic Payment (SEP)",
       labelKey: "payment.provider.saman",
       localizedLabel: "Saman Electronic Payment (SEP)",
       credentialFields: [
@@ -115,6 +116,15 @@ describe("the gateways' shared surface", () => {
       ],
       settingFields: [{ key: "callback_url", required: false, type: "url" }],
     });
+    // #212: `label` is the reader's too, and not the code's English.
+    const inPersian = await app.inject({
+      method: "GET",
+      url: "/admin/payments/methods",
+      headers: { cookie, "accept-language": "fa" },
+    });
+    expect(
+      inPersian.json().providers.find((p: { key: string }) => p.key === "zarinpal").label,
+    ).toBe("زرین‌پال");
     const zarinpal = res.json().providers.find((p: { key: string }) => p.key === "zarinpal");
     expect(zarinpal.credentialFields.map((f: { key: string }) => f.key)).toEqual(["merchant_id"]);
   });

@@ -321,22 +321,39 @@ export const variableInfoSchema = {
 
 export const eventResponseSchema = {
   type: "object",
-  required: ["key", "label", "isEnabled", "channels", "variables", "variableInfo"],
+  required: [
+    "key",
+    "label",
+    "groupLabel",
+    "groupLabelKey",
+    "isEnabled",
+    "channels",
+    "variables",
+    "variableInfo",
+  ],
   properties: {
     key: { type: "string" },
     // In the language of the request; `labelKey` is the message it came from,
     // null where the event's unit names none or the row's word is not the code's (#20 D14).
     label: { type: "string" },
     labelKey: { type: ["string", "null"] },
-    description: { type: ["string", "null"] },
+    description: {
+      type: ["string", "null"],
+      description:
+        "What sends this event and who receives it, in the request's language. A module's event " +
+        "without a message of its own answers its declared description, with `descriptionKey` null.",
+    },
+    descriptionKey: { type: ["string", "null"] },
     audienceUser: { type: "boolean" },
     audienceAdmin: { type: "boolean" },
     isEnabled: { type: "boolean" },
     smsForm: { type: "string", enum: ["pattern", "text", "either"] },
     // Which group the event belongs to (M51 T51.1a). The group carries the
-    // localised label and the mandatory/marketing classification; the event
-    // carries only its key, so the two never disagree.
+    // mandatory/marketing classification; the event carries its key and its
+    // name, for a page that shows one event alone (#212).
     group: { type: "string", enum: NOTIFICATION_GROUP_KEYS },
+    groupLabel: { type: "string" },
+    groupLabelKey: { type: "string" },
     variables: { type: "array", items: { type: "string" } },
     // The same variables, in the same order, each with its label key and an example (#155).
     variableInfo: { type: "array", items: variableInfoSchema },
@@ -353,11 +370,22 @@ export const eventResponseSchema = {
  */
 const eventGroupSchema = {
   type: "object",
-  required: ["key", "label", "description", "mandatory", "marketing", "events"],
+  required: [
+    "key",
+    "label",
+    "labelKey",
+    "description",
+    "descriptionKey",
+    "mandatory",
+    "marketing",
+    "events",
+  ],
   properties: {
     key: { type: "string", enum: NOTIFICATION_GROUP_KEYS },
     label: { type: "string" },
+    labelKey: { type: "string" },
     description: { type: "string" },
+    descriptionKey: { type: "string" },
     mandatory: { type: "boolean" },
     marketing: { type: "boolean" },
     digestWindowMinutes: { type: ["integer", "null"] },

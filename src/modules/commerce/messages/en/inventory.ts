@@ -154,4 +154,30 @@ export const enInventory: Readonly<Record<string, string>> = {
     "We could not verify that serial against that order. Please check both and try again.",
   "inventory.warranty_too_many_attempts": "Too many attempts. Please try again later.",
   "inventory.warranty_not_found": "No warranty is registered for that piece.",
+  "inventory.movement_kind.stock_in.meaning":
+    "Goods that come in from outside: a delivery from a supplier, a piece bought in, or the stock you start with.",
+  "inventory.movement_kind.sold_out.meaning":
+    "Goods that leave because a customer bought them. Recorded when the sale completes.",
+  "inventory.movement_kind.returned_in.meaning":
+    "Goods a customer sent back that can be sold again.",
+  "inventory.movement_kind.returned_to_supplier.meaning":
+    "Goods sent back where they came from: faulty, wrong or unsold.",
+  "inventory.movement_kind.written_off.meaning":
+    "Goods that are gone: damaged, lost, expired or stolen. The reason says which.",
+  "inventory.movement_kind.adjustment.meaning":
+    "A correction that makes the figure match what is really there, after a count or an earlier mistake. It may add or take away.",
+  "inventory.reason_label.sale": "Sold to a customer",
+  "inventory.reason_label.sale_cancelled": "Sale cancelled before dispatch",
+  "inventory.reason_label.reconciliation": "Reconciliation correction",
+  "inventory.reason_label.opening_balance": "Opening balance",
+  "inventory.reason_label.delivery": "Supplier delivery",
+  "inventory.reason_label.customer_return": "Customer return",
+  "inventory.reason_label.faulty_to_supplier": "Returned to supplier as faulty",
+  "inventory.reason_label.damaged": "Damaged",
+  "inventory.reason_label.lost": "Lost",
+  "inventory.reason_label.stolen": "Stolen",
+  "inventory.reason_label.stocktake": "Stocktake correction",
+  "inventory.reason_label.cost_correction": "Cost correction",
+  "inventory.reason_label.correction": "Manual correction",
+  "inventory.reason_label.transfer": "Transfer between locations",
 };

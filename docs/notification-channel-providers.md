@@ -23,6 +23,7 @@ import { defineChannelProvider } from "<core>/modules/kernel/public/notification
 
 export const exampleGateway = defineChannelProvider({
   type: "EXAMPLE_GATEWAY",
+  labelKey: "example.channel.name",
   kind: "sms",
   renderContract: "text",
   configFields: [
@@ -43,6 +44,8 @@ held to, at boot, by the composition:
 
 - `type` is 2 to 40 of upper-case letters, digits and underscores, and has **one owner**: a type two
   units declare does not compose, and the refusal names both.
+- `labelKey` is the message that names it to an operator, in the module's own catalogue. It is optional:
+  without one the panel shows the `type` (#210).
 - `kind` is one of the kernel's, and `renderContract` one of the contracts
   (`src/services/notifications/render/contracts.ts`).
 - `send` and `verify` exist. `receipts` is `none`, `webhook` (with `parseReceipt`) or `poll` (with

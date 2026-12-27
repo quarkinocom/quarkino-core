@@ -84749,6 +84749,10 @@
                             "type": "string"
                           },
                           "meaning": {
+                            "description": "In the request's language.",
+                            "type": "string"
+                          },
+                          "meaningKey": {
                             "type": "string"
                           },
                           "sign": {
@@ -84763,7 +84767,8 @@
                         "required": [
                           "key",
                           "sign",
-                          "meaning"
+                          "meaning",
+                          "meaningKey"
                         ],
                         "type": "object"
                       },
@@ -85986,7 +85991,19 @@
                           "kind": {
                             "type": "string"
                           },
+                          "label": {
+                            "description": "What to show: the shipped name in the request's language, or the operator's own word.",
+                            "type": "string"
+                          },
+                          "labelKey": {
+                            "description": "Null for a word of the operator's own.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "name": {
+                            "description": "The stored word: what an edit sends back.",
                             "type": "string"
                           },
                           "sortOrder": {
@@ -85998,6 +86015,8 @@
                           "kind",
                           "key",
                           "name",
+                          "label",
+                          "labelKey",
                           "isSystem",
                           "isActive",
                           "sortOrder"
@@ -86171,7 +86190,19 @@
                         "kind": {
                           "type": "string"
                         },
+                        "label": {
+                          "description": "What to show: the shipped name in the request's language, or the operator's own word.",
+                          "type": "string"
+                        },
+                        "labelKey": {
+                          "description": "Null for a word of the operator's own.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "name": {
+                          "description": "The stored word: what an edit sends back.",
                           "type": "string"
                         },
                         "sortOrder": {
@@ -86183,6 +86214,8 @@
                         "kind",
                         "key",
                         "name",
+                        "label",
+                        "labelKey",
                         "isSystem",
                         "isActive",
                         "sortOrder"
@@ -86457,7 +86490,19 @@
                         "kind": {
                           "type": "string"
                         },
+                        "label": {
+                          "description": "What to show: the shipped name in the request's language, or the operator's own word.",
+                          "type": "string"
+                        },
+                        "labelKey": {
+                          "description": "Null for a word of the operator's own.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "name": {
+                          "description": "The stored word: what an edit sends back.",
                           "type": "string"
                         },
                         "sortOrder": {
@@ -86469,6 +86514,8 @@
                         "kind",
                         "key",
                         "name",
+                        "label",
+                        "labelKey",
                         "isSystem",
                         "isActive",
                         "sortOrder"
@@ -89281,13 +89328,26 @@
                               "key": {
                                 "type": "string"
                               },
+                              "label": {
+                                "description": "What to show: the shipped name in the request's language, or the operator's own word.",
+                                "type": "string"
+                              },
+                              "labelKey": {
+                                "description": "Null for a word of the operator's own.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "name": {
                                 "type": "string"
                               }
                             },
                             "required": [
                               "key",
-                              "name"
+                              "name",
+                              "label",
+                              "labelKey"
                             ],
                             "type": "object"
                           }
@@ -107212,6 +107272,9 @@
                           "description": {
                             "type": "string"
                           },
+                          "descriptionKey": {
+                            "type": "string"
+                          },
                           "digestWindowMinutes": {
                             "type": [
                               "integer",
@@ -107269,6 +107332,13 @@
                                   "type": "array"
                                 },
                                 "description": {
+                                  "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "descriptionKey": {
                                   "type": [
                                     "string",
                                     "null"
@@ -107298,6 +107368,12 @@
                                     "ops_inbox",
                                     "support_desk"
                                   ],
+                                  "type": "string"
+                                },
+                                "groupLabel": {
+                                  "type": "string"
+                                },
+                                "groupLabelKey": {
                                   "type": "string"
                                 },
                                 "isEnabled": {
@@ -107361,6 +107437,8 @@
                               "required": [
                                 "key",
                                 "label",
+                                "groupLabel",
+                                "groupLabelKey",
                                 "isEnabled",
                                 "channels",
                                 "variables",
@@ -107399,6 +107477,9 @@
                           "label": {
                             "type": "string"
                           },
+                          "labelKey": {
+                            "type": "string"
+                          },
                           "mandatory": {
                             "type": "boolean"
                           },
@@ -107409,7 +107490,9 @@
                         "required": [
                           "key",
                           "label",
+                          "labelKey",
                           "description",
+                          "descriptionKey",
                           "mandatory",
                           "marketing",
                           "events"
@@ -107567,6 +107650,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -107596,6 +107686,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -107659,6 +107755,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -107818,6 +107916,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -107847,6 +107952,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -107910,6 +108021,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -108119,6 +108232,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -108148,6 +108268,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -108211,6 +108337,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -108415,6 +108543,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -108444,6 +108579,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -108507,6 +108648,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -108707,6 +108850,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -108736,6 +108886,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -108799,6 +108955,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",
@@ -108962,6 +109120,13 @@
                       "type": "array"
                     },
                     "description": {
+                      "description": "What sends this event and who receives it, in the request's language. A module's event without a message of its own answers its declared description, with `descriptionKey` null.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "descriptionKey": {
                       "type": [
                         "string",
                         "null"
@@ -108991,6 +109156,12 @@
                         "ops_inbox",
                         "support_desk"
                       ],
+                      "type": "string"
+                    },
+                    "groupLabel": {
+                      "type": "string"
+                    },
+                    "groupLabelKey": {
                       "type": "string"
                     },
                     "isEnabled": {
@@ -109054,6 +109225,8 @@
                   "required": [
                     "key",
                     "label",
+                    "groupLabel",
+                    "groupLabelKey",
                     "isEnabled",
                     "channels",
                     "variables",

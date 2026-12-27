@@ -135,4 +135,29 @@ export const faInventory: Readonly<Record<string, string>> = {
     "این شمارهٔ سریال با آن سفارش تأیید نشد. هر دو را بررسی کنید و دوباره تلاش کنید.",
   "inventory.warranty_too_many_attempts": "تلاش‌های بیش از حد. کمی بعد دوباره تلاش کنید.",
   "inventory.warranty_not_found": "برای این قلم گارانتی‌ای ثبت نشده است.",
+  "inventory.movement_kind.stock_in.meaning":
+    "کالایی که از بیرون می‌رسد: تحویل تأمین‌کننده، خرید یک قطعه یا موجودی آغاز کار.",
+  "inventory.movement_kind.sold_out.meaning":
+    "کالایی که با خرید مشتری از انبار می‌رود. با کامل شدن فروش ثبت می‌شود.",
+  "inventory.movement_kind.returned_in.meaning": "کالایی که مشتری پس فرستاده و دوباره فروختنی است.",
+  "inventory.movement_kind.returned_to_supplier.meaning":
+    "کالایی که به تأمین‌کننده برگردانده می‌شود: معیوب، اشتباه یا فروش‌نرفته.",
+  "inventory.movement_kind.written_off.meaning":
+    "کالایی که دیگر نیست: آسیب‌دیده، گم‌شده، تاریخ‌گذشته یا دزدیده‌شده. دلیل می‌گوید کدام.",
+  "inventory.movement_kind.adjustment.meaning":
+    "اصلاحی که عدد را با موجودی واقعی یکی می‌کند، پس از شمارش یا یک اشتباه پیشین. می‌تواند کم یا زیاد کند.",
+  "inventory.reason_label.sale": "فروش به مشتری",
+  "inventory.reason_label.sale_cancelled": "لغو فروش پیش از ارسال",
+  "inventory.reason_label.reconciliation": "اصلاح پس از مغایرت‌گیری",
+  "inventory.reason_label.opening_balance": "موجودی آغازین",
+  "inventory.reason_label.delivery": "تحویل تأمین‌کننده",
+  "inventory.reason_label.customer_return": "مرجوعی مشتری",
+  "inventory.reason_label.faulty_to_supplier": "برگشت کالای معیوب به تأمین‌کننده",
+  "inventory.reason_label.damaged": "آسیب‌دیده",
+  "inventory.reason_label.lost": "گم‌شده",
+  "inventory.reason_label.stolen": "دزدیده‌شده",
+  "inventory.reason_label.stocktake": "اصلاح انبارگردانی",
+  "inventory.reason_label.cost_correction": "اصلاح بهای خرید",
+  "inventory.reason_label.correction": "اصلاح دستی",
+  "inventory.reason_label.transfer": "جابه‌جایی میان مکان‌ها",
 };

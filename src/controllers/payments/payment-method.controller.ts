@@ -100,11 +100,14 @@ function providerList(locale: string) {
       : null;
   return listPaymentProviders().map((p) => {
     const labelKey = p.labelKey ?? `payment.provider.${p.key}`;
+    // Both words are the reader's (#212): `label` was the code's English, and a
+    // list that showed it was the one English column of a Persian screen.
+    const label = resolveMessage(labelKey, locale, { fallback: p.label });
     return {
       key: p.key,
-      label: p.label,
+      label,
       labelKey,
-      localizedLabel: t(labelKey),
+      localizedLabel: label,
       credentialFields: describe(p.credentialFields),
       settingFields: describe(p.settingFields),
       registrations: p.registrations ? [...p.registrations] : null,

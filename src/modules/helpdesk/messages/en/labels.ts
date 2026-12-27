@@ -7,20 +7,46 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_capability.helpdesk.reports": "Read helpdesk reports",
   "helpdesk_capability.helpdesk.work": "Work the helpdesk queues",
   "helpdesk_event.helpdesk.assigned.label": "Helpdesk conversation assigned to you",
+  "helpdesk_event.helpdesk.assigned.description":
+    "When a conversation is assigned to an operator by a colleague or by routing, unless they took it themselves or have it open. Sent to that operator.",
   "helpdesk_event.helpdesk.chat_agent_replied.label": "Helpdesk chat answer waiting",
+  "helpdesk_event.helpdesk.chat_agent_replied.description":
+    "When an operator answers a chat its customer has not open. Told to the customer's devices after ten seconds, and by email a little later if still unread.",
   "helpdesk_event.helpdesk.chat_assigned.label": "Helpdesk chat assigned to you",
+  "helpdesk_event.helpdesk.chat_assigned.description":
+    "When a live chat is assigned to an operator by a colleague or by routing, unless they took it themselves or have it open. Sent to that operator.",
   "helpdesk_event.helpdesk.chat_visitor_message.label": "Helpdesk chat visitor wrote",
+  "helpdesk_event.helpdesk.chat_visitor_message.description":
+    "When a visitor writes in a chat while its operator is not looking at it. At most once in 30 seconds. Sent to that operator.",
   "helpdesk_event.helpdesk.chat_waiting.label": "Helpdesk chat waiting in your team",
+  "helpdesk_event.helpdesk.chat_waiting.description":
+    "When a chat waits in a team and nobody has picked it up. At most once in 30 seconds. Sent to the team's operators who are online.",
   "helpdesk_event.helpdesk.guest_purge_notice.label": "Open guest conversations to be purged (ops)",
+  "helpdesk_event.helpdesk.guest_purge_notice.description":
+    "About 30 days before open conversations of guests that have long been silent are deleted. Sent to the operations addresses of the organisation.",
   "helpdesk_event.helpdesk.reply_waiting.label": "Helpdesk answer waiting",
+  "helpdesk_event.helpdesk.reply_waiting.description":
+    "When an operator answers a customer's ticket and the answer is not read. Told to the customer's devices at once, and by email a little later.",
   "helpdesk_event.helpdesk.reply_waiting_guest.label": "Helpdesk answer waiting (guest)",
+  "helpdesk_event.helpdesk.reply_waiting_guest.description":
+    "When an operator answers a guest's ticket and the answer is not read. Sent to the guest by email a little later, with a new link to the ticket.",
   "helpdesk_event.helpdesk.requester_replied.label": "Helpdesk requester answered",
+  "helpdesk_event.helpdesk.requester_replied.description":
+    "When a customer writes on a ticket. At most once a minute. Sent to the operator it is assigned to, or to its team while nobody has it.",
   "helpdesk_event.helpdesk.ticket_auto_solved.label":
     "Helpdesk ticket solved for want of an answer",
+  "helpdesk_event.helpdesk.ticket_auto_solved.description":
+    "When a customer's ticket is marked as solved because its question was not answered in the days the settings allow. Sent to the customer; an answer opens it again.",
   "helpdesk_event.helpdesk.ticket_auto_solved_guest.label":
     "Helpdesk ticket solved for want of an answer (guest)",
+  "helpdesk_event.helpdesk.ticket_auto_solved_guest.description":
+    "When a guest's ticket is marked as solved because its question was not answered in the days the settings allow. Sent to the guest, with a new link to the ticket.",
   "helpdesk_event.helpdesk.ticket_received.label": "Helpdesk ticket received",
+  "helpdesk_event.helpdesk.ticket_received.description":
+    "When a new ticket is opened. Sent to the person who opened it: a guest gets its number and link by email, a customer a line in their inbox.",
   "helpdesk_event.helpdesk.chat_transcript.label": "Helpdesk chat transcript",
+  "helpdesk_event.helpdesk.chat_transcript.description":
+    "When a visitor asks for a copy of their chat by email. Sent to the address they gave.",
   "helpdesk_feature.helpdesk_chat.description":
     "Visitors of the organisations' sites chat with their support agents through an embedded widget: they read the widget and who is online, start a chat, write, send files, end and rate it.",
   "helpdesk_feature.helpdesk_chat.label": "Helpdesk live chat",

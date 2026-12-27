@@ -247,9 +247,11 @@ returned: leave it out of the PATCH to keep it, and ask for it again when a fiel
 SMTP's `host`, changes, which is otherwise 422), verify and test; events
 with their channels, order and fallback steps; templates per channel and language with preview, reset
 and test send (the preview's `collapseKey` is declared for a push and never filled: it is set at send); reminders. **Test send delivers for real.**
-An event's `label` comes in the request's language, with `labelKey` (null for a row the code no longer
-declares); every response that returns an event does so, the PATCH and route echoes included. Its
-`description` stays English, and the list's search matches the English label (#20 D14).
+An event's `label` and `description` come in the request's language, with `labelKey` and `descriptionKey` (null
+for a row the code no longer declares); every response that returns an event does so, the PATCH and route
+echoes included. The description says what sends the message and who receives it: show it beside the switch,
+where an operator decides (#212). `groupLabel` names the event's group on its own page. The list's search
+matches the English label (#20 D14).
 
 - **Name a provider by its `localizedLabel`**, never by `type` (#210). A kind with `featureOff` cannot have a
   channel until that feature is on: show it disabled, with a link to the feature. The inbox has no
@@ -482,7 +484,7 @@ link answers 403 `payment.methods_instance_only`. Say that it is worked from the
 **Nav** `commerce.payment_methods`. Offline and gateway methods, with restore after delete. Credentials are write-only.
 
 - **Build the method form from the provider's descriptor.** `GET /admin/payments/methods` answers
-  `providers[]`, each with `labelKey`, `localizedLabel` (the request's language), `credentialFields` and
+  `providers[]`, each with `labelKey`, `label` and `localizedLabel` (the same word, in the request's language), `credentialFields` and
   `settingFields`: every field with `key`, `labelKey`, `label`, `required` and `type` (`text`,
   `multiline`, `url`, `boolean`), or `null` for a provider that declares none. Render credential fields
   as secrets under `credentials` and setting fields under `settings`; never hard-code a gateway's form.
@@ -1001,6 +1003,9 @@ Beside a unit's thresholds, "at most per order" (`maxPerOrder`, 1–999, empty f
 `PATCH …/units/{id}/thresholds`; each unit row reads it back.
 Stock across every product, and stocktakes: open, count, close, abandon.
 
+- **Show a reason by `label` and edit it by `name`** (#212): `label` is the shipped name in the reader's language, or
+  the operator's own word (`labelKey` null); a form that puts `label` into `name` stores a translation. The
+  kinds' `meaning` is in the reader's language too: use it as the help text of the kind.
 - **A unit's ledger**: `GET /admin/inventory/units/{id}/movements` (experimental), newest first, each
   with reason, who recorded it (null for the system) and the document; `balance` is the total whatever
   the filter.
