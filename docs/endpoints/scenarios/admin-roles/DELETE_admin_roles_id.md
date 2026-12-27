@@ -30,6 +30,8 @@ notes: "🔴 `?reassignTo=` grants a role and checks nothing about it — #965, 
 | S8  | 🔴 forbidden · **skipped, #965** | level 50, `users:manage` | 403 — and the actor may not ride the reassignment up themselves                                             |
 | S9  | 🔴 forbidden                     | `users:manage`           | 403 when `reassignTo` names a role carrying a capability the actor lacks, **and the role survives** (F-026) |
 | S10 | happy · round-trip               | `users:manage`           | 204; moved grants keep their `expiresAt`, and a lapsed grant is not moved (F-033)                           |
+| S11 | conflict                         | `users:manage`           | 409 counting open invitations; `reassignTo` moves them, judged as for a held role (#260, `roles.test.ts`)   |
+| S12 | race                             | `users:manage`           | 409 when an invitation is sent while the deletion waits for its lock (#260, `roles.test.ts`)                |
 
 ## What the existing suite already proves, and what S2 adds
 

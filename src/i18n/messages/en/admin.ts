@@ -34,7 +34,7 @@ export const enAdmin: Readonly<Record<string, string>> = {
     "Each capability may be granted once. Granted more than once: {capabilities}",
   "role.unknown_role": "Unknown role: {roles}",
   "role.still_assigned":
-    "This role is still held by {count} account(s). Pass `reassignTo` to move them to another role first.",
+    "This role is still in use: {count} person(s) hold it or have an open invitation to it. Pass `reassignTo` to move them to another role first.",
   "role.system_role_cannot_be_deleted":
     "A system role cannot be deleted — it is provisioned by the instance.",
   "role.system_role_edit_would_be_undone":

@@ -199,7 +199,7 @@ answered, and an account's own page shows its roles and until when (a grant may 
 them; a system role is marked. `permissions/explain` is a good "why can't they?" tool here. A system
 role's name and description are editable, its `level`, `sortOrder` and grants are not (409
 `role.system_role_edit_would_be_undone`): disable those controls. A role still held is deleted with
-`reassignTo`, which moves its members in the same step; each moved grant keeps its end date and a lapsed
+`reassignTo`, which moves its members and the open invitations to it in the same step (#260); each moved grant keeps its end date and a lapsed
 one is not moved. Both that move and taking `memberships:manage` out of a role are 409
 `organization.would_leave_no_administrator` when an organisation would be left with no undated administrator:
 name the ones in `details.organizations` (at most 20, `details.total` in all), each a link to its members (#301). Handing out a role is 403 when it carries a capability the operator lacks, or when

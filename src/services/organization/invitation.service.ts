@@ -403,7 +403,7 @@ export async function acceptInvitation(
     where: { userId_organizationId: { userId: user.id, organizationId: row.organizationId } },
     select: { roleId: true },
   });
-  const opensDoor = await acceptanceOpensDoor(
+  let opensDoor = await acceptanceOpensDoor(
     row.organizationId,
     already ? already.roleId : row.roleId,
   );
@@ -420,6 +420,15 @@ export async function acceptInvitation(
     });
     if (claimed.count !== 1) {
       throw new GoneError({ messageKey: "organization.invitation_already_accepted" });
+    }
+    // The role as it stands now that the row is this transaction's: a role
+    // deleted since the read above moved its open invitations to another (#260).
+    const { roleId } = await tx.organizationInvitation.findUniqueOrThrow({
+      where: { id: row.id },
+      select: { roleId: true },
+    });
+    if (roleId !== row.roleId && !already) {
+      opensDoor = await acceptanceOpensDoor(row.organizationId, roleId);
     }
 
     const key = { userId_organizationId: { userId: user.id, organizationId: row.organizationId } };
@@ -441,7 +450,7 @@ export async function acceptInvitation(
       create: {
         userId: user.id,
         organizationId: row.organizationId,
-        roleId: row.roleId,
+        roleId,
         status: "ACTIVE",
       },
     });
