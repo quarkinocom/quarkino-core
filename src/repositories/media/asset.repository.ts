@@ -166,6 +166,13 @@ export function findAssetsByIds(ids: string[]) {
   return prisma.asset.findMany({ where: { id: { in: ids } } });
 }
 
+/** Which of these assets still exist: for a card, whose picture's address is made of the id alone (#334). */
+export async function findPresentAssetIds(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await prisma.asset.findMany({ where: { id: { in: ids } }, select: { id: true } });
+  return new Set(rows.map((row) => row.id));
+}
+
 /** Full asset rows for a set of ids, those the named organisation owns (F-222). */
 export function findAssetsByIdsForOrg(ids: string[], organizationId: string) {
   if (ids.length === 0) return Promise.resolve([]);

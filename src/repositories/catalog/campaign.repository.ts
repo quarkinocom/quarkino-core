@@ -101,6 +101,10 @@ export function deleteCampaign(id: string): Promise<boolean> {
  * Every campaign that could apply at `at`: active, and inside its window. Read
  * ONCE per request into the price context — resolution itself is pure, so a
  * page of products costs this single query however many cards it has.
+ *
+ * Only what the resolver reads (`ResolvedCampaign`): every price a shop shows
+ * waits for these rows, and a column nothing reads is still built into an
+ * object for each of them (#334).
  */
 export function findActiveCampaigns(at: Date) {
   return prisma.campaign.findMany({
@@ -112,6 +116,21 @@ export function findActiveCampaigns(at: Date) {
       ],
     },
     orderBy: [{ priority: "desc" }, { key: "asc" }],
+    select: {
+      id: true,
+      key: true,
+      name: true,
+      discountKind: true,
+      value: true,
+      currencyCode: true,
+      scope: true,
+      targets: true,
+      startsAt: true,
+      endsAt: true,
+      priority: true,
+      stackable: true,
+      badgeLabel: true,
+    },
   });
 }
 

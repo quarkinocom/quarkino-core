@@ -19,7 +19,7 @@ function asRecord(value: unknown): Record<string, unknown> {
  * the flat shape the validation engine consumes (definition + effective
  * `required` + parsed `config`).
  */
-export function resolveFields(type: ContentTypeWithFields): ResolvedContentField[] {
+export function resolveFields(type: Pick<ContentTypeWithFields, "fields">): ResolvedContentField[] {
   return type.fields.map((a) => ({
     key: a.field.key,
     label: a.labelOverride ?? a.field.label,
