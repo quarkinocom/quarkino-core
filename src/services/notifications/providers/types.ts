@@ -421,6 +421,11 @@ export interface NotificationChannelProvider {
    * type has one owner across every composed unit.
    */
   readonly type: string;
+  /**
+   * The message that names the provider to an operator, of the catalogue of the
+   * unit that contributes it (#210). Without one the panel shows the type.
+   */
+  readonly labelKey?: string;
   readonly kind: ChannelKind;
   /** The shape {@link send} accepts. Registration is refused without one. */
   readonly renderContract: RenderContract;

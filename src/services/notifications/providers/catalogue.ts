@@ -1,4 +1,6 @@
-import { CHANNEL_KINDS, type ChannelKind } from "../channels/kinds.js";
+import { CHANNEL_KIND_FEATURE, CHANNEL_KINDS, type ChannelKind } from "../channels/kinds.js";
+import { resolveMessage } from "../../../i18n/message-catalog.js";
+import { isFeatureEnabled } from "../../features/feature-state.js";
 import { describeConfigField, type ChannelConfigFieldDescription } from "./describe.js";
 import { registeredProviders } from "./registry.js";
 import {
@@ -54,7 +56,19 @@ export interface ProviderCatalogue {
   channels: {
     kind: ChannelKind;
     limits: ChannelLimits;
-    providers: { type: string; kind: ChannelKind; configFields: ChannelConfigFieldDescription[] }[];
+    /**
+     * The feature that is off and stops this kind, or null: a channel of it is
+     * refused (`notification.channel_kind_feature_off`) until it is on. Listed
+     * all the same, with the reason, so an operator learns what to switch on.
+     */
+    featureOff: string | null;
+    providers: {
+      type: string;
+      kind: ChannelKind;
+      labelKey: string | null;
+      localizedLabel: string;
+      configFields: ChannelConfigFieldDescription[];
+    }[];
   }[];
 }
 
@@ -64,19 +78,30 @@ export interface ProviderCatalogue {
  * providers that can be configured, a module's included, and cannot drift from
  * what a channel write validates against. Kinds with no provider are left out.
  */
-export function providerCatalogue(): ProviderCatalogue {
+export async function providerCatalogue(locale: string): Promise<ProviderCatalogue> {
   const providers = registeredProviders();
+  const kinds = CHANNEL_KINDS.filter((kind) => providers.some((p) => p.kind === kind));
   return {
-    channels: CHANNEL_KINDS.map((kind) => ({
-      kind,
-      limits: channelLimits(kind),
-      providers: providers
-        .filter((provider) => provider.kind === kind)
-        .map((provider) => ({
-          type: provider.type,
+    channels: await Promise.all(
+      kinds.map(async (kind) => {
+        const feature = CHANNEL_KIND_FEATURE[kind];
+        return {
           kind,
-          configFields: (provider.configFields ?? []).map(describeConfigField),
-        })),
-    })).filter((entry) => entry.providers.length > 0),
+          limits: channelLimits(kind),
+          featureOff: feature && !(await isFeatureEnabled(feature)) ? feature : null,
+          providers: providers
+            .filter((provider) => provider.kind === kind)
+            .map((provider) => ({
+              type: provider.type,
+              kind,
+              labelKey: provider.labelKey ?? null,
+              localizedLabel: provider.labelKey
+                ? resolveMessage(provider.labelKey, locale, { fallback: provider.type })
+                : provider.type,
+              configFields: (provider.configFields ?? []).map(describeConfigField),
+            })),
+        };
+      }),
+    ),
   };
 }

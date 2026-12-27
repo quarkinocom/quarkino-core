@@ -264,6 +264,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `notifications.translations`       | kernel     |
 | `notifications.settings`           | kernel     |
 | `notifications.default-channel`    | kernel     |
+| `notifications.inbox-channel`      | kernel     |
 | `reference.countries`              | kernel     |
 | `reference.divisions`              | kernel     |
 | `media.upload-policies`            | kernel     |

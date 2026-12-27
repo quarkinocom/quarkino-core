@@ -930,6 +930,58 @@ export const defaultNotificationChannel = defineReferenceData({
   store: channelStore,
 });
 
+const INBOX_CHANNEL = "In-app inbox";
+
+/**
+ * The inbox needs no credentials, and without a channel of it every message
+ * routed there is recorded as skipped: a fresh install delivered nothing to
+ * anybody's inbox, and had no channel to send a broadcast through (#210).
+ *
+ * An instance that already has one of its own is left with that one: a second
+ * would be only its fallback. One the operator renamed or deleted is not made
+ * again (the ledger remembers it), and one they switched off stays off.
+ */
+export const inboxNotificationChannel = defineReferenceData({
+  key: "notifications.inbox-channel",
+  owner: "kernel",
+  description:
+    "The channel of people's in-app inbox, where the instance has none. An operator's edit in the panel is kept.",
+  dependsOn: [],
+  since: SINCE,
+  converge: [],
+  default: ["type", "isDefault", "isActive"],
+  rows: async (_context, tx) => {
+    const own = await tx.notificationChannel.findFirst({
+      where: { type: "INBOX", name: { not: INBOX_CHANNEL } },
+      select: { id: true },
+    });
+    if (own) return [];
+    return [{ key: INBOX_CHANNEL, fields: { type: "INBOX", isDefault: true, isActive: true } }];
+  },
+  store: {
+    async read(tx, keys) {
+      const rows = await tx.notificationChannel.findMany({ where: { name: { in: [...keys] } } });
+      return new Map<string, ReferenceFields>(
+        rows.map(({ name, type, isDefault, isActive }) => [name, { type, isDefault, isActive }]),
+      );
+    },
+    async create(tx, row) {
+      await tx.notificationChannel.create({
+        data: {
+          name: row.key,
+          type: row.fields.type as string,
+          isDefault: row.fields.isDefault as boolean,
+          isActive: row.fields.isActive as boolean,
+          config: {},
+        },
+      });
+    },
+    async update(tx, key, fields) {
+      await tx.notificationChannel.update({ where: { name: key }, data: { ...fields } });
+    },
+  },
+});
+
 /** The kernel's notification reference data, in the order they are applied. */
 export const NOTIFICATION_REFERENCE_DATA = [
   notificationEventCatalogue,
@@ -938,4 +990,5 @@ export const NOTIFICATION_REFERENCE_DATA = [
   notificationTranslations,
   notificationSettings,
   defaultNotificationChannel,
+  inboxNotificationChannel,
 ];

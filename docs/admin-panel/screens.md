@@ -251,6 +251,9 @@ An event's `label` comes in the request's language, with `labelKey` (null for a 
 declares); every response that returns an event does so, the PATCH and route echoes included. Its
 `description` stays English, and the list's search matches the English label (#20 D14).
 
+- **Name a provider by its `localizedLabel`**, never by `type` (#210). A kind with `featureOff` cannot have a
+  channel until that feature is on: show it disabled, with a link to the feature. The inbox has no
+  `configFields`: its form is a name, and `config` is `{}`. An instance starts with one, "In-app inbox".
 - **Build the channel form from `GET /admin/notifications/providers/`**: per channel kind, each provider's
   `configFields` (`kind` text, secret, number, boolean or select; `required`, `min`/`max`, `options`,
   `pattern` with `patternMessageKey` for the sentence to show, `labelKey`, `scopesSecret` for a field

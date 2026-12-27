@@ -5,7 +5,7 @@ An operator writes one message, in each language, chooses a channel and an audie
 ## Who, and what must be true first
 
 - **Operator** "Broadcasts": `broadcasts.list`, `.view`, `.create`, `.edit`, `.process` (send, cancel). Developer and super-admin roles only. There is no delete permission: `.edit` deletes a draft, and a broadcast that was sent is kept for good.
-- An active [channel](channels.md); its kind's feature on; the kill switch off.
+- An active [channel](channels.md); its kind's feature on; the kill switch off. A fresh install has one, the inbox, so a broadcast can be drafted and sent before any outside account is connected (#210).
 - To send: a fresh [step-up](../01-access/password-and-step-up.md), and an `Idempotency-Key`.
 - The class: `marketing` (consent, way out), the default, or `service` (no consent is asked; only the rules for transactional messages apply), which must be confirmed with `confirmService: true`.
 - **Only for an operator who speaks for the instance**: its audience is every account. Anyone else is 403

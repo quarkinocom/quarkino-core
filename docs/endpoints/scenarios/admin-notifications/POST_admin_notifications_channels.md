@@ -47,16 +47,17 @@ operator has to hunt for, and one that arrived default silently demotes theirs.
 
 ## Scenarios
 
-| #   | Class              | Expect                                                                |
-| --- | ------------------ | --------------------------------------------------------------------- |
-| S6  | happy · round-trip | 201 — what came back is what was stored                               |
-| S7  | validation         | 400 — a channel type with no registered provider                      |
-| S8  | validation · pii   | 400 — names the fields, echoes no value                               |
-| S9  | validation         | 400 — a destination prefix that is neither `*` nor a dialing code     |
-| S10 | validation         | 400 — the body schema refuses a create with no name                   |
-| S11 | forbidden          | 403 — an admin without `notifications:manage`, and nothing is written |
-| S12 | unauth             | 401 — no cookie, and nothing is written                               |
-| A2  | validation ✅      | 422 — a create carrying a field the system writes; nothing is made    |
+| #   | Class              | Expect                                                                                                                            |
+| --- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| S6  | happy · round-trip | 201 — what came back is what was stored                                                                                           |
+| S7  | validation         | 400 — a channel type with no registered provider                                                                                  |
+| S8  | validation · pii   | 400 — names the fields, echoes no value                                                                                           |
+| S9  | validation         | 400 — a destination prefix that is neither `*` nor a dialing code                                                                 |
+| S10 | validation         | 400 — the body schema refuses a create with no name                                                                               |
+| S11 | forbidden          | 403 — an admin without `notifications:manage`, and nothing is written                                                             |
+| S12 | unauth             | 401 — no cookie, and nothing is written                                                                                           |
+| S13 | happy              | 201 — `INBOX` with `config: {}`: a provider with nothing to configure (#210, `test/integration/inbox-channel-by-install.test.ts`) |
+| A2  | validation ✅      | 422 — a create carrying a field the system writes; nothing is made                                                                |
 
 A2 is the M81 review's: a `systemOwned` config field (a bot channel's `webhookSecret` and
 `webhookUrl`) is refused by field, `validation.system_owned`, as on

@@ -808,18 +808,32 @@ export const providerCatalogueResponseSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["kind", "limits", "providers"],
+        required: ["kind", "limits", "featureOff", "providers"],
         properties: {
           kind: { type: "string" },
           limits: channelLimitsSchema,
+          featureOff: {
+            type: ["string", "null"],
+            description:
+              "The feature to switch on before a channel of this kind can be created; null when " +
+              "nothing stops it.",
+          },
           providers: {
             type: "array",
             items: {
               type: "object",
-              required: ["type", "kind", "configFields"],
+              required: ["type", "kind", "labelKey", "localizedLabel", "configFields"],
               properties: {
                 type: { type: "string" },
                 kind: { type: "string" },
+                labelKey: {
+                  type: ["string", "null"],
+                  description: "Null for a module's provider that names none.",
+                },
+                localizedLabel: {
+                  type: "string",
+                  description: "The provider's name in the request's language, or its `type`.",
+                },
                 configFields: configFieldsSchema,
               },
             },
