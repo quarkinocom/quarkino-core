@@ -1163,12 +1163,20 @@ others see: it is good for a few minutes and opens the file for whoever holds it
 fresh link on every click. A note's files are the desk's alone and open the same way. A 404
 `media.media_not_found` is a file that is not on this conversation, is not scanned yet, or was
 found infected: say "This file can't be opened", and refresh the thread. A link opened after the
-operator left the team or lost the conversation is a 404 `media.private_link_invalid`. The operator
-cannot attach a file of their own yet: offer no attach button in the composer.
+operator left the team or lost the conversation is a 404 `media.private_link_invalid`.
+
+**Attaching a file** (#329). An attach button in the composer, for a reply and for a note, wherever the
+operator may write: each file at once → `POST …/conversations/{id}/attachments` (multipart `file`; JPEG,
+PNG, WebP or PDF, 10 MB) → 201 `{ id, name, size, mime, state }`, shown as a chip the operator can take
+off (nothing to call: one never sent is cleaned later). Sending names the ids in `attachmentIds`, in the
+order shown, at most 5. A 422 `MEDIA_UNSUPPORTED` or `MEDIA_TOO_LARGE` belongs beside the file. A 422 `helpdesk.attachment_not_usable` on
+`attachmentIds` means one was sent already or was found infected: say so, drop the chips and let them
+attach again; the text is kept, nothing was sent. The composer's switch from reply to note keeps the
+chips, so say which it is on the button: a reply's files are the requester's to open, a note's never.
 
 The writes (#182 C5b):
 
-- **Reply and note**: `POST …/messages { body, visibility, clientMessageId, basedOnSeq, setStatus? }`.
+- **Reply and note**: `POST …/messages { body, visibility, clientMessageId, basedOnSeq, setStatus?, attachmentIds? }`.
   Send the `seq` the operator last saw as `basedOnSeq`: a 409 `helpdesk.stale_reply` means the
   requester wrote meanwhile; show the new messages and offer "send anyway" (`force: true`). A new
   `clientMessageId` per composed message, kept across retries: a retry answers 200 with the same

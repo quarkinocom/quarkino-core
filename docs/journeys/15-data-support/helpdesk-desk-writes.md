@@ -88,25 +88,29 @@ the thread reaches the desk at least once. A claim notifies nobody: the claimer 
    `cannedReplyId`: the composer sends the reply's text as `body`, and the server fills its
    `{{requester.name}}`, `{{agent.name}}` and `{{conversation.number}}` from the conversation and
    the operator before it is stored (#182 C11).
-3. Within ten minutes, the note's author may correct it → `PATCH …/messages/{mid} { body }`.
+3. With a file (#329): each one first → `POST …/attachments` (multipart `file`) → 201
+   `{ id, name, size, mime, state }`; then the message names them in `attachmentIds`, at most 5.
+4. Within ten minutes, the note's author may correct it → `PATCH …/messages/{mid} { body }`.
 
 **Result.** The message at the next `seq`. A public reply is the requester's to read, with the
 operator named by first and last name only; a note never reaches the requester. Every message
 these writes answer (the post, the note's correction) carries its files as the thread lists them
-(`attachments`); the operator cannot attach a file of their own yet, so a new reply answers
-`attachments: []`, and a redaction answers none, since its files go with it (J5).
+(`attachments`), the operator's own included. A reply's file the requester opens as their own; a
+note's only the desk does. A redaction answers none, since its files go with it (J5).
 
 **If, and else.**
 
-| What is different                         | Answer                                  | What the person sees         | Next                |
-| ----------------------------------------- | --------------------------------------- | ---------------------------- | ------------------- |
-| The requester wrote after `basedOnSeq`    | 409 `helpdesk.stale_reply`, `latestSeq` | "New messages"               | Read; "send anyway" |
-| The ticket was auto-closed after SOLVED   | 409 `helpdesk.closed_read_only`         | "Closed"                     | A new ticket        |
-| `setStatus` on a CLOSED ticket            | 409 `helpdesk.invalid_transition`       | "Closed tickets stay closed" | A new ticket        |
-| Editing a note after ten minutes          | 409 `helpdesk.note_not_editable`        | "Too late to edit"           | Write another note  |
-| A canned reply they may not use           | 404 `helpdesk.canned_reply_not_found`   | "That reply is gone"         | Pick another        |
-| A canned reply filled past a message      | 422 `helpdesk.canned_reply_too_long`    | The composer marked          | Shorten it          |
-| Editing a public reply, or another's note | 409; 403 `helpdesk.not_message_author`  | No edit button               | —                   |
+| What is different                                                            | Answer                                                                   | What the person sees         | Next                  |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------- | --------------------- |
+| The requester wrote after `basedOnSeq`                                       | 409 `helpdesk.stale_reply`, `latestSeq`                                  | "New messages"               | Read; "send anyway"   |
+| The ticket was auto-closed after SOLVED                                      | 409 `helpdesk.closed_read_only`                                          | "Closed"                     | A new ticket          |
+| `setStatus` on a CLOSED ticket                                               | 409 `helpdesk.invalid_transition`                                        | "Closed tickets stay closed" | A new ticket          |
+| Editing a note after ten minutes                                             | 409 `helpdesk.note_not_editable`                                         | "Too late to edit"           | Write another note    |
+| A file that is not theirs, not this conversation's, sent already or infected | 422 `helpdesk.attachment_not_usable` on `attachmentIds`; nothing written | "Attach it again"            | Upload and send again |
+| A file type the policy refuses; one over 10 MB                               | 422 `upload.type_not_allowed`; 422 `MEDIA_TOO_LARGE`                     | The refusal, beside the file | Another file          |
+| A canned reply they may not use                                              | 404 `helpdesk.canned_reply_not_found`                                    | "That reply is gone"         | Pick another          |
+| A canned reply filled past a message                                         | 422 `helpdesk.canned_reply_too_long`                                     | The composer marked          | Shorten it            |
+| Editing a public reply, or another's note                                    | 409; 403 `helpdesk.not_message_author`                                   | No edit button               | —                     |
 
 **What else changes.** The first public reply sets the ticket's `firstResponseAt`. The message is
 published after commit, at least once (C9): to the desk's topic, and a public reply also to the
@@ -123,6 +127,11 @@ requester instead by `helpdesk.chat_agent_replied`: a push **ten seconds later**
 and only for answers their chat has not received, never while the chat is open in their widget, at
 most once in 30 s; then the same delayed email. Both still go if the chat ended meanwhile. A guest's chat is not told (an address nobody
 proved; the widget's rules decide what may go there).
+
+**A file's life.** Uploaded, it is private to nobody but the store: no reader opens it until a message
+carries it, and only whoever uploaded it can send it, once. A retry of the message links nothing twice.
+One never sent goes with the conversation when retention purges it. An overseer's upload into another
+organisation's conversation is audited there as an intervention, as their reply is.
 
 **Order and time.** A reply is on the thread before the status event it caused. A SOLVED ticket's
 conversation stays open: a reply to it is taken, and the ticket moves as C4's machine says.
@@ -273,7 +282,7 @@ public opening message is an answer to the requester, told as J2's public reply 
 
 ## Seen as a product
 
-1. No attachments, mentions, custom fields or categories yet.
+1. No mentions, custom fields or categories yet.
 2. Spam does not block the sender: there is no block list yet.
 3. Bulk has no undo; its results say what was done.
 
@@ -284,6 +293,7 @@ public opening message is an answer to the requester, told as J2's public reply 
 | `POST /admin/helpdesk/conversations/{id}/claim`                 | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_claim.md)               |
 | `POST /admin/helpdesk/conversations/{id}/release`               | J1      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_release.md)             |
 | `POST /admin/helpdesk/conversations/{id}/messages`              | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_messages.md)            |
+| `POST /admin/helpdesk/conversations/{id}/attachments`           | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_attachments.md)         |
 | `PATCH /admin/helpdesk/conversations/{id}/messages/{mid}`       | J2      | [scenario](../../endpoints/scenarios/admin-helpdesk/PATCH_admin_helpdesk_conversations_id_messages_mid.md)       |
 | `POST /admin/helpdesk/conversations/{id}/assign`                | J3      | [scenario](../../endpoints/scenarios/admin-helpdesk/POST_admin_helpdesk_conversations_id_assign.md)              |
 | `PATCH /admin/helpdesk/conversations/{id}`                      | J4      | [scenario](../../endpoints/scenarios/admin-helpdesk/PATCH_admin_helpdesk_conversations_id.md)                    |

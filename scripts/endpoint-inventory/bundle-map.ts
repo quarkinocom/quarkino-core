@@ -4787,12 +4787,15 @@ export const BUNDLES: BundleDef[] = [
   {
     // Its own bundle rather than T30.240's area claim, which holds ten, the cap.
     id: "T30.258",
-    title: "The helpdesk desk's files: a message's files and the link that opens one",
+    title: "The helpdesk desk's files: a message's files, the link that opens one, and the upload",
     lane: "L6",
     phase: 3,
     effort: "S",
     areas: [],
-    ids: ["GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link"],
+    ids: [
+      "GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link",
+      "POST /admin/helpdesk/conversations/{id}/attachments",
+    ],
     routes: ["src/routes/helpdesk/admin-conversations.routes.ts"],
     focus:
       "The operator sees the files a customer sent (ADR D-011 §9.4): every message the desk reads " +
@@ -4800,11 +4803,13 @@ export const BUNDLES: BundleDef[] = [
       "helpdesk's door. The scenario class is A DOOR ASKED TWICE: the link is decided again when " +
       "it is opened, so access withdrawn between the mint and the click closes it; a note's file " +
       "opens for the desk and never for the requester; an unscanned or infected file opens for " +
-      "nobody; another conversation's file is the 404 of a missing one.",
+      "nobody; another conversation's file is the 404 of a missing one. The operator's own file " +
+      "(#329) is uploaded to one conversation and sent once, by its uploader, on a reply or a note.",
     extraAcs: [
       "A link minted before the operator left the team is the dead link's 404 when opened.",
       "A file of a sibling conversation the operator may also see does not open on this one.",
       "The desk's realtime message event carries the files through the layer's own schema.",
+      "Neither side can send what the other uploaded and did not send.",
     ],
   },
   {

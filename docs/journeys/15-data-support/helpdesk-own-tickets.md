@@ -97,7 +97,7 @@ solved is open again (from solved, `reopenCount` goes up and `solvedAt` is clear
 | --------------------------------------------------- | ------------------------------- | ----------------------- | ----------------------- |
 | The ticket is closed                                | 409 `helpdesk.closed_read_only` | "This ticket is closed" | Open a new ticket (J1)  |
 | A file not uploaded to this ticket, or sent already | 422 `attachmentIds`             | "Upload it again"       | Upload and send again   |
-| A file type the policy refuses                      | 415                             | The refusal             | Another file            |
+| A file type the policy refuses                      | 422 `upload.type_not_allowed`   | The refusal             | Another file            |
 | A file on an operator's note, or another's          | 404                             | "Not found"             | **Dead end**, by design |
 | The same `clientMessageId` again                    | 200, the stored message         | The message once        | Nothing                 |
 

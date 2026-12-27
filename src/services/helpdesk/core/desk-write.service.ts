@@ -57,7 +57,12 @@ import { noticeAppended } from "../notify/dispatcher.js";
 import type { OperatorScope } from "./operator-scope.js";
 import type { BULK_ACTION_NAMES } from "../../../models/helpdesk/admin-conversations.schemas.js";
 import { fillFromCannedReply } from "../canned/canned-reply.service.js";
-import { attachmentsOfMessages } from "../requester/attachments.service.js";
+import {
+  attachmentsOfMessages,
+  linkAttachments,
+  uploadConversationFile,
+  type ConversationUpload,
+} from "../requester/attachments.service.js";
 import { removeHelpdeskFiles } from "../lifecycle/files.js";
 
 /**
@@ -199,6 +204,28 @@ export interface PostMessageInput {
   setStatus?: SettableStatus;
   /** #182 C11: the canned reply `body` came from; its placeholders are filled from the conversation. */
   cannedReplyId?: string;
+  /** #329: files the caller uploaded to this conversation (`uploadAttachment`) and has not sent. */
+  attachmentIds?: readonly string[];
+}
+
+/**
+ * `POST …/attachments` (#329, D-011 §9.4): a file the caller will send on their
+ * reply or note here. Whoever may write in the conversation may upload to it,
+ * so an overseer's upload into another organisation's is an intervention, and
+ * audited as one. The file is that organisation's, private, bound to the
+ * conversation and to its uploader; until a message carries it no reader opens
+ * it, and one never sent goes with the conversation's purge, as a requester's does.
+ */
+export async function uploadAttachment(
+  scope: OperatorScope,
+  id: string,
+  file: ConversationUpload,
+  logger?: FastifyBaseLogger,
+) {
+  const { conversation, elsewhere } = await writable(scope, id, "intervention");
+  const attachment = await uploadConversationFile(conversation, scope.userId, file);
+  if (elsewhere) await auditIntervention(scope, conversation, "attachment", logger);
+  return attachment;
 }
 
 /**
@@ -210,7 +237,9 @@ export interface PostMessageInput {
  * the status; only a CLOSED conversation refuses, at C3's append.
  *
  * A retry with the same `clientMessageId` answers the stored message with
- * `created: false`, and the ticket event is not applied twice.
+ * `created: false`, and the ticket event is not applied twice. Its files are
+ * linked with the message that is created, in the same transaction, so a retry
+ * links none again and answers the stored message's.
  */
 export async function postMessage(
   scope: OperatorScope,
@@ -250,6 +279,9 @@ export async function postMessage(
       const by = { userId: scope.userId };
       const appended = await appendMessageInTransaction(tx, append);
       if (!appended.created) return { ...appended, status: null, moved: null };
+      if (input.attachmentIds?.length) {
+        await linkAttachments(tx, conversation, by, appended.message.id, input.attachmentIds);
+      }
       const applied = await applyDeskTicketEvent(tx, conversation.id, event, by);
       return { ...appended, status: applied.event, moved: applied.moved };
     });
@@ -278,6 +310,7 @@ export async function postMessage(
           visibility: written.message.visibility,
           seq: written.message.seq,
           ...(input.setStatus ? { setStatus: input.setStatus } : {}),
+          ...(input.attachmentIds?.length ? { files: new Set(input.attachmentIds).size } : {}),
         },
       },
       logger,

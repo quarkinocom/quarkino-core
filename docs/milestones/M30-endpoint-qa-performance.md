@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**183 bundles · 1087 endpoints · 7 lanes.**
+**183 bundles · 1088 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -970,7 +970,7 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
 | L5 content-back-office  | 3        | 23      | 151       |
-| L6 commerce-back-office | 3        | 55      | 336       |
+| L6 commerce-back-office | 3        | 55      | 337       |
 | L7 platform-back-office | 3        | 65      | 381       |
 
 ---
@@ -1999,7 +1999,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 162 bundles, 924 endpoints
+## Phase 3 bundles — 162 bundles, 925 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -9523,13 +9523,13 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-### T30.258 — The helpdesk desk's files: a message's files and the link that opens one `effort:S` · deps: T30.6
+### T30.258 — The helpdesk desk's files: a message's files, the link that opens one, and the upload `effort:S` · deps: T30.6
 
-**Goal / why:** The operator sees the files a customer sent (ADR D-011 §9.4): every message the desk reads carries them, and one opens by the kernel's short-lived signed link, minted through the helpdesk's door. The scenario class is A DOOR ASKED TWICE: the link is decided again when it is opened, so access withdrawn between the mint and the click closes it; a note's file opens for the desk and never for the requester; an unscanned or infected file opens for nobody; another conversation's file is the 404 of a missing one.
+**Goal / why:** The operator sees the files a customer sent (ADR D-011 §9.4): every message the desk reads carries them, and one opens by the kernel's short-lived signed link, minted through the helpdesk's door. The scenario class is A DOOR ASKED TWICE: the link is decided again when it is opened, so access withdrawn between the mint and the click closes it; a note's file opens for the desk and never for the requester; an unscanned or infected file opens for nobody; another conversation's file is the 404 of a missing one. The operator's own file (#329) is uploaded to one conversation and sent once, by its uploader, on a reply or a note.
 
 **Personas:** 🧪 QA · 🌐 API · 🔒 Security · 💰 Finance
 
-**Current state:** Phase 3 · lane L6 commerce-back-office · 1 endpoints. Every one already has a scenario document.
+**Current state:** Phase 3 · lane L6 commerce-back-office · 2 endpoints. Every one already has a scenario document.
 
 **Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
 
@@ -9537,6 +9537,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 **Sub-tasks:**
 
+- [ ] `POST /admin/helpdesk/conversations/{id}/attachments`
 - [ ] `GET /admin/helpdesk/conversations/{id}/attachments/{attachmentId}/link`
 
 **Acceptance Criteria (AC):**
@@ -9547,6 +9548,7 @@ repeated here. On top of it, this bundle must show:
 1. A link minted before the operator left the team is the dead link's 404 when opened.
 2. A file of a sibling conversation the operator may also see does not open on this one.
 3. The desk's realtime message event carries the files through the layer's own schema.
+4. Neither side can send what the other uploaded and did not send.
 
 **Definition of Done (DoD):**
 

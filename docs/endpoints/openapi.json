@@ -64125,7 +64125,7 @@
     },
     "/admin/helpdesk/conversations/bulk": {
       "post": {
-        "description": "The action's verb is asked once (403 for the whole request); each id is then the single-record write on its own, so one failing never stops the rest, and each success is audited by its own write. An id the caller may not see fails as `helpdesk.conversation_not_found`, exactly as a missing one. A bulk takes no `If-Match`: it acts on each conversation as it finds it. Missing `params` for the action are 422 `helpdesk.bulk_params_invalid`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
+        "description": "The action's verb is asked once (403 for the whole request); each id is then the single-record write on its own, so one failing never stops the rest, and each success is audited by its own write. An id the caller may not see fails as `helpdesk.conversation_not_found`, exactly as a missing one. A bulk takes no `If-Match`: it acts on each conversation as it finds it. An id whose move took it out of the caller's sight is `ok: true`: it was moved. Missing `params` for the action are 422 `helpdesk.bulk_params_invalid`. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`).",
         "operationId": "bulkHelpdeskConversations",
         "parameters": [
           {
@@ -65590,7 +65590,7 @@
     },
     "/admin/helpdesk/conversations/{id}/assign": {
       "post": {
-        "description": "`helpdesk:assign`, or `helpdesk:work` handing over a chat the caller is serving (theirs, with a live session); anything else is 403 `helpdesk.transfer_not_allowed`. That hand-over meets the transfer's test: the operator named, or somebody on the other team, must be able to take a chat now, else 422 `helpdesk.transfer_target_unavailable`; `helpdesk:assign` goes past an operator's chat limit. A team must be the organisation's and active (422 `helpdesk.department_inactive`); a person must hold `helpdesk:work` there and be on the team it ends up with (422 `helpdesk.assignee_not_eligible`); a move to another team needs a `note` (422 `helpdesk.transfer_note_required`). Written on the thread with the note, and audited without it. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "`helpdesk:assign`, or `helpdesk:work` handing over a chat the caller is serving (theirs, with a live session); anything else is 403 `helpdesk.transfer_not_allowed`. That hand-over meets the transfer's test: the operator named, or somebody on the other team, must be able to take a chat now, else 422 `helpdesk.transfer_target_unavailable`; `helpdesk:assign` goes past an operator's chat limit. A team must be the organisation's and active (422 `helpdesk.department_inactive`); a person must hold `helpdesk:work` there and be on the team it ends up with (422 `helpdesk.assignee_not_eligible`); a move to another team needs a `note` (422 `helpdesk.transfer_note_required`). Written on the thread with the note, and audited without it. Answers the conversation as `GET` does; when the move took it out of the caller's sight, `conversation` is null and `moved` says where it went. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "assignHelpdeskConversation",
         "parameters": [
           {
@@ -65667,6 +65667,7 @@
                   "properties": {
                     "conversation": {
                       "additionalProperties": false,
+                      "description": "As `GET` reads it after the move. Null when the caller no longer sees it: the move is done, and `moved` says where it went.",
                       "properties": {
                         "assignee": {
                           "additionalProperties": false,
@@ -65822,11 +65823,46 @@
                         "createdAt",
                         "updatedAt"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "moved": {
+                      "additionalProperties": false,
+                      "description": "Set exactly when `conversation` is null: where this move put the conversation, under the names a transfer answers with. Null while the caller still sees it.",
+                      "properties": {
+                        "assigneeId": {
+                          "description": "Who owns it; null: nobody.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "conversationId": {
+                          "type": "string"
+                        },
+                        "departmentId": {
+                          "description": "Its team; null: none.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "assigneeId",
+                        "departmentId"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
+                      "description": "As `GET` reads it; null exactly when `conversation` is.",
                       "properties": {
                         "email": {
                           "type": [
@@ -65888,7 +65924,10 @@
                         "identity",
                         "previousCount"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "session": {
                       "additionalProperties": false,
@@ -66095,7 +66134,8 @@
                     "conversation",
                     "ticket",
                     "session",
-                    "requester"
+                    "requester",
+                    "moved"
                   ],
                   "type": "object"
                 }
@@ -66180,6 +66220,196 @@
           "admin-helpdesk"
         ],
         "x-authorization": "target",
+        "x-rate-limit-tier": "authenticated-write",
+        "x-stability": "experimental"
+      }
+    },
+    "/admin/helpdesk/conversations/{id}/attachments": {
+      "post": {
+        "description": "Accepts one file under the `helpdesk_attachment` policy (private; images and PDF, 10 MB), bound to this conversation and to the caller. Send it by naming its id in `attachmentIds` of the caller's own reply or note. Nobody opens it before that, and one never sent is removed with the conversation. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): allowed, and audited as an intervention. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "operationId": "uploadHelpdeskConversationAttachment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ActingOrganization"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "The file: an image or a PDF.",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "mime": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "description": "Bytes.",
+                      "type": "integer"
+                    },
+                    "state": {
+                      "description": "`pending` until the file's scan clears it; an infected file is never listed.",
+                      "enum": [
+                        "available",
+                        "pending"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "size",
+                    "mime",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Default Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Upload a file to send on a reply or a note",
+        "tags": [
+          "admin-helpdesk"
+        ],
+        "x-authorization": "permission",
+        "x-permission": "helpdesk_conversations.create",
+        "x-rate-limit-bespoke": {
+          "max": 60,
+          "timeWindow": "10 minutes"
+        },
         "x-rate-limit-tier": "authenticated-write",
         "x-stability": "experimental"
       }
@@ -68281,7 +68511,7 @@
         "x-stability": "experimental"
       },
       "post": {
-        "description": "Appended in order (C3): 201 with the message, or 200 with the one a retry of the same `clientMessageId` stored. A public reply moves the ticket as an operator's reply does (NEW becomes OPEN, `setStatus` if given, the first response recorded once); a note is an operator acting, or `setStatus`. A note is never shown to the requester. A closed conversation is 409 `helpdesk.closed_read_only` unless `setStatus` reopens it. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): allowed, and audited as an intervention. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "Appended in order (C3): 201 with the message, or 200 with the one a retry of the same `clientMessageId` stored. A public reply moves the ticket as an operator's reply does (NEW becomes OPEN, `setStatus` if given, the first response recorded once); a note is an operator acting, or `setStatus`. A note is never shown to the requester. A closed conversation is 409 `helpdesk.closed_read_only` unless `setStatus` reopens it. `attachmentIds` sends files the caller uploaded here first; a note's stay the desk's. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): allowed, and audited as an intervention. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "postHelpdeskConversationMessage",
         "parameters": [
           {
@@ -68307,6 +68537,17 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "attachmentIds": {
+                    "description": "Files the caller uploaded to this conversation (`POST …/attachments`) and has not sent yet, in the order to show them. One that is not theirs, not this conversation's, sent already or found infected is 422 `helpdesk.attachment_not_usable`, and nothing is written.",
+                    "items": {
+                      "maxLength": 64,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
                   "basedOnSeq": {
                     "description": "The last `seq` the caller had read. A public reply behind somebody else's newer public message is 409 `helpdesk.stale_reply` (`details.latestSeq`) unless `force`.",
                     "maximum": 2147483647,
@@ -70182,7 +70423,7 @@
     },
     "/admin/helpdesk/conversations/{id}/release": {
       "post": {
-        "description": "One's own. Somebody else's only with `helpdesk:assign`; without it, 409 `helpdesk.not_assigned_to_you`, as is an unowned one. Written on the thread and audited. Answers the conversation as `GET` does. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
+        "description": "One's own. Somebody else's only with `helpdesk:assign`; without it, 409 `helpdesk.not_assigned_to_you`, as is an unowned one. Written on the thread and audited. Answers the conversation as `GET` does; when the move took it out of the caller's sight, `conversation` is null and `moved` says where it went. Another organisation's conversation (`helpdesk:oversee@all_orgs`, at the root): 403 `helpdesk.cross_organization_write`, its own operators' to do. Acts in the organisation `X-Organization` names, over what the caller may see there: with `helpdesk:oversee` the whole organisation (every organisation with `@all_orgs`, held by an operator of the instance acting at the root; through an organisation's role it is that organisation's `oversee`), else what is assigned to them and, with `helpdesk:work`, their teams' conversations and the unrouted ones (`helpdesk_unrouted_visible_to`). A conversation outside that is the same 404 `helpdesk.conversation_not_found` as one that does not exist.",
         "operationId": "releaseHelpdeskConversation",
         "parameters": [
           {
@@ -70211,6 +70452,7 @@
                   "properties": {
                     "conversation": {
                       "additionalProperties": false,
+                      "description": "As `GET` reads it after the move. Null when the caller no longer sees it: the move is done, and `moved` says where it went.",
                       "properties": {
                         "assignee": {
                           "additionalProperties": false,
@@ -70366,11 +70608,46 @@
                         "createdAt",
                         "updatedAt"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "moved": {
+                      "additionalProperties": false,
+                      "description": "Set exactly when `conversation` is null: where this move put the conversation, under the names a transfer answers with. Null while the caller still sees it.",
+                      "properties": {
+                        "assigneeId": {
+                          "description": "Who owns it; null: nobody.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "conversationId": {
+                          "type": "string"
+                        },
+                        "departmentId": {
+                          "description": "Its team; null: none.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "assigneeId",
+                        "departmentId"
+                      ],
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "requester": {
                       "additionalProperties": false,
-                      "description": "Who the conversation is with: the snapshot it was opened with. For an operator of the instance (acting at the root, or holding `helpdesk:oversee@all_orgs`), the account fills what the snapshot lacks: its name, email, phone and language. An organisation's operator sees only the snapshot, which holds what the requester gave that organisation. For a site's visitor at a `jwt` widget, the name its site's signed token gave fills an empty name. `identity` says who vouches for the `name` and `email` shown. `previousCount` counts only conversations the caller may see.",
+                      "description": "As `GET` reads it; null exactly when `conversation` is.",
                       "properties": {
                         "email": {
                           "type": [
@@ -70432,7 +70709,10 @@
                         "identity",
                         "previousCount"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
                     "session": {
                       "additionalProperties": false,
@@ -70639,7 +70919,8 @@
                     "conversation",
                     "ticket",
                     "session",
-                    "requester"
+                    "requester",
+                    "moved"
                   ],
                   "type": "object"
                 }

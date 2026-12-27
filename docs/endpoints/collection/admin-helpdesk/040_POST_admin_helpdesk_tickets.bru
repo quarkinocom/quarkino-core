@@ -1,11 +1,11 @@
 meta {
-  name: Declare the caller ONLINE, AWAY or OFFLINE
+  name: Open a ticket on a requester's behalf
   type: http
-  seq: 44
+  seq: 40
 }
 
-put {
-  url: {{baseUrl}}/admin/helpdesk/me/status
+post {
+  url: {{baseUrl}}/admin/helpdesk/tickets
   body: json
   auth: none
 }
@@ -19,6 +19,6 @@ body:json {
 }
 
 docs {
-  PUT /admin/helpdesk/me/status
+  POST /admin/helpdesk/tickets
   Tier: authenticated-write · Auth: admin
 }

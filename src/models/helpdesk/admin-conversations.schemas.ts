@@ -600,6 +600,16 @@ export const postMessageBodySchema = {
         "(`{{requester.name}}`, `{{agent.name}}`, `{{conversation.number}}`) are filled from the " +
         "conversation; a reply the caller cannot use here is 404 `helpdesk.canned_reply_not_found`.",
     },
+    attachmentIds: {
+      type: "array",
+      maxItems: 5,
+      uniqueItems: true,
+      items: ID,
+      description:
+        "Files the caller uploaded to this conversation (`POST …/attachments`) and has not sent " +
+        "yet, in the order to show them. One that is not theirs, not this conversation's, sent " +
+        "already or found infected is 422 `helpdesk.attachment_not_usable`, and nothing is written.",
+    },
   },
   required: ["body", "visibility", "clientMessageId"],
 } as const;

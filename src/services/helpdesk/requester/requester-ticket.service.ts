@@ -26,8 +26,8 @@ import {
 } from "./ticket-view.js";
 import {
   mintAttachmentLink,
-  uploadRequesterAttachment,
-  type RequesterUpload,
+  uploadConversationFile,
+  type ConversationUpload,
 } from "./attachments.service.js";
 
 /**
@@ -166,8 +166,8 @@ export async function solveMyTicket(userId: string, id: string): Promise<Request
   return getMyTicket(userId, id);
 }
 
-export async function uploadToMyTicket(userId: string, id: string, file: RequesterUpload) {
-  return uploadRequesterAttachment(await loadMyTicket(userId, id), userId, file);
+export async function uploadToMyTicket(userId: string, id: string, file: ConversationUpload) {
+  return uploadConversationFile(await loadMyTicket(userId, id), userId, file);
 }
 
 export function linkToMyAttachment(userId: string, assetId: string) {

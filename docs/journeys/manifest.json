@@ -1095,6 +1095,7 @@
       "POST /admin/helpdesk/conversations/{id}/claim",
       "POST /admin/helpdesk/conversations/{id}/release",
       "POST /admin/helpdesk/conversations/{id}/messages",
+      "POST /admin/helpdesk/conversations/{id}/attachments",
       "PATCH /admin/helpdesk/conversations/{id}/messages/{mid}",
       "POST /admin/helpdesk/conversations/{id}/assign",
       "PATCH /admin/helpdesk/conversations/{id}",

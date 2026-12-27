@@ -1,11 +1,11 @@
 meta {
-  name: Say the caller is typing in a conversation, or has stopped
+  name: Set how a department's helpdesk queue is routed
   type: http
-  seq: 36
+  seq: 44
 }
 
-post {
-  url: {{baseUrl}}/admin/helpdesk/conversations/:id/typing
+put {
+  url: {{baseUrl}}/admin/helpdesk/departments/:id/settings
   body: json
   auth: none
 }
@@ -23,6 +23,6 @@ body:json {
 }
 
 docs {
-  POST /admin/helpdesk/conversations/{id}/typing
+  PUT /admin/helpdesk/departments/{id}/settings
   Tier: authenticated-write · Auth: admin
 }
