@@ -1181,7 +1181,10 @@ The writes (#182 C5b):
   row; on a waiting chat it is the pickup, and a 409 `helpdesk.over_capacity` with
   `details: { load, capacity }` means the operator serves their chat limit: say "finish a chat
   first"), `…/release`, and `…/assign { assigneeId?, departmentId?, note }`; a move to another team
-  needs a note. Fill the assignee picker from `GET /admin/helpdesk/operators?conversationId={id}`
+  needs a note. A release and an assignment answer the conversation, and `moved: null`; when the move
+  took it out of the operator's sight (a team they are not on, without `helpdesk:oversee`) every part
+  is null and `moved: { conversationId, assigneeId, departmentId }` says where it went (#333): say
+  "Moved to <team>", drop the row and close the conversation, never an error. Fill the assignee picker from `GET /admin/helpdesk/operators?conversationId={id}`
   (with `departmentId` when the team changes, #183): for a lead (`helpdesk:assign`) whoever it lists,
   the assignment accepts, and anyone else is the 422 `helpdesk.assignee_not_eligible`, so offer
   exactly those rows. An agent without `helpdesk:assign` may only hand over the live chat they serve,
@@ -1194,7 +1197,7 @@ priority, subject }`, each with `If-Match` (the conversation's `version`, the ti
   conversation open (a reply is still taken); CLOSED, reached by `auto_close`, is final and read only.
 - **Follow, spam, bulk**: `POST`/`DELETE …/participants`; `…/spam { isSpam }` (`moderate`);
   `POST /conversations/bulk { action, ids, params }` answers one result per id: show the failures
-  beside their rows, never as one error.
+  beside their rows, never as one error. A row moved out of the operator's sight is `ok: true`: drop it.
 - **A guest's new link** (#182 C11): on a guest's ticket (no `requesterUserId`, an address), a
   "Send a new link" action → `POST /admin/helpdesk/tickets/{conversationId}/guest-link` → 201
   `{ guestLink: { expiresAt } }`; say "Sent; the older links no longer open the ticket". A 503

@@ -40,6 +40,7 @@ import {
   conversationIdParamsSchema,
   conversationListQuerySchema,
   conversationListResponseSchema,
+  conversationMovedResponseSchema,
   messageListQuerySchema,
   messageListResponseSchema,
   presenceBodySchema,
@@ -526,7 +527,9 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
         description:
           "One's own. Somebody else's only with `helpdesk:assign`; without it, 409 " +
           "`helpdesk.not_assigned_to_you`, as is an unowned one. Written on the thread and " +
-          "audited. Answers the conversation as `GET` does." +
+          "audited. Answers the conversation as `GET` does; " +
+          "when the move took it out of the caller's sight, `conversation` is null and `moved` says " +
+          "where it went." +
           WORK_ONLY_HERE +
           SCOPE_NOTE +
           NOT_FOUND_NOTE,
@@ -534,7 +537,7 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
         security: sec,
         params: conversationIdParamsSchema,
         response: {
-          200: conversationDetailResponseSchema,
+          200: conversationMovedResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -563,7 +566,9 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
           "person must hold `helpdesk:work` there and be on the team it ends up with (422 " +
           "`helpdesk.assignee_not_eligible`); a move to another team needs a `note` (422 " +
           "`helpdesk.transfer_note_required`). Written on the thread with the note, and audited " +
-          "without it. Answers the conversation as `GET` does." +
+          "without it. Answers the conversation as `GET` does; " +
+          "when the move took it out of the caller's sight, `conversation` is null and `moved` says " +
+          "where it went." +
           WORK_ONLY_HERE +
           SCOPE_NOTE +
           NOT_FOUND_NOTE,
@@ -572,7 +577,7 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
         params: conversationIdParamsSchema,
         body: assignBodySchema,
         response: {
-          200: conversationDetailResponseSchema,
+          200: conversationMovedResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -732,7 +737,8 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
           "single-record write on its own, so one failing never stops the rest, and each success " +
           "is audited by its own write. An id the caller may not see fails as " +
           "`helpdesk.conversation_not_found`, exactly as a missing one. A bulk takes no " +
-          "`If-Match`: it acts on each conversation as it finds it. Missing `params` for the " +
+          "`If-Match`: it acts on each conversation as it finds it. An id whose move took it out of " +
+          "the caller's sight is `ok: true`: it was moved. Missing `params` for the " +
           "action are 422 `helpdesk.bulk_params_invalid`." +
           SCOPE_NOTE,
         "x-stability": STABILITY,

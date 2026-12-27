@@ -408,6 +408,45 @@ export const conversationDetailResponseSchema = {
   required: ["conversation", "ticket", "session", "requester"],
 } as const;
 
+/**
+ * What an assignment and a release answer (#333): the conversation as `GET`
+ * reads it, or, when the move took it out of the caller's sight, where it went.
+ */
+export const conversationMovedResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    conversation: {
+      ...conversationDetailSchema,
+      type: ["object", "null"],
+      description:
+        "As `GET` reads it after the move. Null when the caller no longer sees it: the move is " +
+        "done, and `moved` says where it went.",
+    },
+    ticket: ticketSchema,
+    session: sessionSchema,
+    requester: {
+      ...requesterSchema,
+      type: ["object", "null"],
+      description: "As `GET` reads it; null exactly when `conversation` is.",
+    },
+    moved: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      description:
+        "Set exactly when `conversation` is null: where this move put the conversation, under the " +
+        "names a transfer answers with. Null while the caller still sees it.",
+      properties: {
+        conversationId: { type: "string" },
+        assigneeId: { type: ["string", "null"], description: "Who owns it; null: nobody." },
+        departmentId: { type: ["string", "null"], description: "Its team; null: none." },
+      },
+      required: ["conversationId", "assigneeId", "departmentId"],
+    },
+  },
+  required: ["conversation", "ticket", "session", "requester", "moved"],
+} as const;
+
 export const messageListQuerySchema = {
   type: "object",
   additionalProperties: false,

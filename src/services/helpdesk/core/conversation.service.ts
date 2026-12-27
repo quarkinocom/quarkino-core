@@ -235,7 +235,28 @@ export async function getConversation(
   id: string,
   logger?: FastifyBaseLogger,
 ) {
-  const conversation = await visibleConversationOrThrow(scope, id);
+  return conversationDetail(scope, await visibleConversationOrThrow(scope, id), logger);
+}
+
+/**
+ * The same, or null where the caller does not see it (now): what a move
+ * answers with, since the move itself may take the conversation out of the
+ * caller's sight (#333).
+ */
+export async function getConversationIfVisible(
+  scope: OperatorScope,
+  id: string,
+  logger?: FastifyBaseLogger,
+) {
+  const conversation = await findVisibleConversation(scope, id);
+  return conversation && (await conversationDetail(scope, conversation, logger));
+}
+
+async function conversationDetail(
+  scope: OperatorScope,
+  conversation: Awaited<ReturnType<typeof visibleConversationOrThrow>>,
+  logger?: FastifyBaseLogger,
+) {
   await auditConversationRead(scope, conversation, "conversation", logger);
   const requesterMatch: Prisma.HelpdeskConversationWhereInput[] = [];
   if (conversation.requesterUserId) {

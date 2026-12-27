@@ -88,6 +88,23 @@ describe("POST /admin/helpdesk/conversations/{id}/release — give it back to th
     expectError(await release(c.id, overseer.headers), 403, "FORBIDDEN");
   });
 
+  it("S7 200 · ownership — one's own in a team one is no longer on: given back, and out of sight", async () => {
+    const { t, agent, c } = await world();
+    await prisma.departmentMember.deleteMany({ where: { userId: agent.id } });
+    const res = await release(c.id, agent.headers);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toEqual({
+      conversation: null,
+      ticket: null,
+      session: null,
+      requester: null,
+      moved: { conversationId: c.id, assigneeId: null, departmentId: t.id },
+    });
+    expect(await auditOf("helpdesk.conversation.released")).toHaveLength(1);
+    // It was theirs to see only while it was theirs.
+    expectError(await release(c.id, agent.headers), 404, "NOT_FOUND");
+  });
+
   it("S6 401 · unauth — no session", async () => {
     expectError(
       await app.inject({ method: "POST", url: `${DESK}/x/release` }),

@@ -41,7 +41,11 @@ import {
 } from "../realtime/state-events.js";
 import type { SettableStatus, TicketEvent } from "../ticket/ticket-status.js";
 import { canTakeChat, targetUnavailable, teamCanTakeChat } from "../chat/lifecycle/availability.js";
-import { getConversation, visibleConversationOrThrow } from "./conversation.service.js";
+import {
+  getConversation,
+  getConversationIfVisible,
+  visibleConversationOrThrow,
+} from "./conversation.service.js";
 import { staffAuthorId } from "./message-author.js";
 import {
   appendMessage,
@@ -425,6 +429,30 @@ async function moveAndAct(
   return moved;
 }
 
+/**
+ * What a move answers (#333): the conversation as the caller now sees it, with
+ * `moved: null`. A move may take it out of the caller's sight (to a team they
+ * are not on, or given back in one), and it is done all the same: then every
+ * part of the conversation is null and `moved` says where this move put it, as
+ * the transfer's answer does. It names only what the caller asked for or could
+ * read before the move.
+ */
+async function afterMove(scope: OperatorScope, move: AssignmentMove, logger?: FastifyBaseLogger) {
+  const seen = await getConversationIfVisible(scope, move.conversationId, logger);
+  if (seen) return { ...seen, moved: null };
+  return {
+    conversation: null,
+    ticket: null,
+    session: null,
+    requester: null,
+    moved: {
+      conversationId: move.conversationId,
+      assigneeId: move.to.assigneeId,
+      departmentId: move.to.departmentId,
+    },
+  };
+}
+
 /** `POST …/claim`: take it. Lost to somebody first: 409 `helpdesk.already_claimed`. */
 export async function claimConversation(
   scope: OperatorScope,
@@ -444,7 +472,8 @@ export async function claimConversation(
 /**
  * `POST …/release`: back to the team's queue. One's own with `helpdesk:work`;
  * somebody else's only with `helpdesk:assign` (409 `helpdesk.not_assigned_to_you`
- * otherwise).
+ * otherwise). Answered by {@link afterMove}: their own in a team they are not on
+ * leaves their sight with it.
  */
 export async function releaseConversation(
   scope: OperatorScope,
@@ -455,7 +484,7 @@ export async function releaseConversation(
   const { conversation } = await writable(scope, id, "work");
   const by = { userId: scope.userId };
   const othersOwn = conversation.assigneeId !== null && conversation.assigneeId !== scope.userId;
-  await moveAndAct(
+  const move = await moveAndAct(
     scope,
     conversation.id,
     (tx) =>
@@ -464,7 +493,7 @@ export async function releaseConversation(
         : release(tx, conversation.id, { by }),
     logger,
   );
-  return getConversation(scope, conversation.id, logger);
+  return afterMove(scope, move, logger);
 }
 
 export interface AssignRequest {
@@ -509,7 +538,8 @@ async function assertHandOverTaken(
  * `helpdesk:work` alone may hand over a chat it is serving (the conversation is
  * theirs and has a live session), and nothing else: 403
  * `helpdesk.transfer_not_allowed`. That hand-over meets the transfer's own test
- * ({@link assertHandOverTaken}).
+ * ({@link assertHandOverTaken}). Answered by {@link afterMove}: a move out of the
+ * caller's sight is a move made, never a 404.
  */
 export async function assignConversation(
   scope: OperatorScope,
@@ -527,7 +557,7 @@ export async function assignConversation(
     if (!ownChat) throw new ForbiddenError({ messageKey: "helpdesk.transfer_not_allowed" });
     await assertHandOverTaken(scope, conversation, input);
   }
-  await moveAndAct(
+  const move = await moveAndAct(
     scope,
     conversation.id,
     (tx) =>
@@ -539,7 +569,7 @@ export async function assignConversation(
       }),
     logger,
   );
-  return getConversation(scope, conversation.id, logger);
+  return afterMove(scope, move, logger);
 }
 
 // ---------------------------------------------------------------------------
