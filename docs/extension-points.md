@@ -461,6 +461,7 @@ deprecated point that goes needs the merge request to be a breaking one.
 | ----------------------------- | ---------- |
 | `system.audit_logs`           | kernel     |
 | `geo.divisions`               | kernel     |
+| `people.of_organization`      | kernel     |
 | `content.entries`             | content    |
 | `seo.redirects`               | content    |
 | `catalog.prices`              | commerce   |

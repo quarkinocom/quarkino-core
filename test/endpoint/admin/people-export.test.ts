@@ -100,7 +100,7 @@ async function file(who: Operator, body: object = {}) {
   const id = asked.json<{ job: { id: string } }>().job.id;
   await runTransferJob({ jobId: id });
   const job = await prisma.transferJob.findUniqueOrThrow({ where: { id } });
-  expect(job.status, job.errorMessage ?? "").toBe("READY");
+  expect(job.status, job.errorKey ?? "").toBe("READY");
   const raw = objects.get(job.objectKey!)!.toString("utf8");
   const [header = [], ...rows] = parseCsv(raw.replace(/^\uFEFF/, ""));
   return {
