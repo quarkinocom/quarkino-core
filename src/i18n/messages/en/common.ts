@@ -113,6 +113,8 @@ export const enCommon: Readonly<Record<string, string>> = {
   "documents.version_not_found": "This version of the document does not exist.",
   "documents.key_taken": "A document with this key already exists.",
   "documents.version_conflict": "Another version was added at the same time. Try again.",
+  "documents.draft_changed":
+    "This draft was edited while it was being published. Read it again, then publish it.",
   "documents.version_never_in_force":
     "Version {version} took effect after the date of this one, so this one would never be in force. Choose a later date, or none to put it in force now.",
   "documents.version_published":

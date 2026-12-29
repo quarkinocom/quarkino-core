@@ -448,10 +448,17 @@ export async function reorderRouteForAdmin(
   return toDTO(await loadOr404(key));
 }
 
+/** Which of an event's routes a test tries; the one the server would choose when left out (#358). */
+export interface EventTestTarget {
+  channelKind?: ChannelKind;
+  audience?: "USER" | "ADMIN";
+}
+
 /** Sends a test of this event to the acting admin via its routed/default config. */
 export async function testEventForAdmin(
   key: string,
   operator: { id: string; email: string | null },
+  which: EventTestTarget = {},
 ): Promise<TestResult> {
   const def = getEventDefinition(key);
   const event = await findEventWithRoutes(key);
@@ -480,8 +487,16 @@ export async function testEventForAdmin(
     return { ok: false, blockedBy: "feature_off", error: "notification.test_event_feature_off" };
   }
 
-  // Prefer a USER route, else the first route — a test always goes to the admin.
-  const route = event.channels.find((c) => c.audience === "USER") ?? event.channels[0];
+  // Prefer a USER route, else any — a test always goes to the admin. Of those left,
+  // one that is on: a real send skips the one that is off and takes it (#358).
+  const asked = event.channels.filter(
+    (c) =>
+      (which.channelKind === undefined || c.channelKind === which.channelKind) &&
+      (which.audience === undefined || c.audience === which.audience),
+  );
+  const forUsers = asked.filter((c) => c.audience === "USER");
+  const choice = forUsers.length > 0 ? forUsers : asked;
+  const route = choice.find((c) => c.isEnabled) ?? choice[0];
   if (!route)
     return { ok: false, blockedBy: "no_route", error: "notification.test_no_channel_route" };
 

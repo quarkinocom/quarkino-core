@@ -32,7 +32,15 @@ export const enMedia: Readonly<Record<string, string>> = {
     'Files are stored at "{name}", so its bucket and endpoint cannot change and it cannot be removed. Move the files with a storage migration first.',
   "storage.location_receives_private_files":
     '"{name}" holds or receives private files, so it cannot be declared publicly readable.',
-  "storage.location_in_use": '"{name}" is still in use ({by}). Point those elsewhere first.',
+  "storage.location_in_use": '"{name}" is still {by}. Choose another location for that first.',
+  // What a location is used as, in a refusal (#358).
+  "storage.location_use.active": "where new files are stored",
+  "storage.location_use.private": "where private files are stored",
+  "storage.location_use.fallback": "the fallback location",
+  "storage.location_use.mirror": "the mirror",
+  "storage.location_use.upload_policies": "the target of an upload rule",
+  "storage.location_in_migration":
+    'A storage migration is using "{name}". Wait for it to end, or cancel it.',
   "storage.credentials_pair": "Send the access key id and the secret access key together.",
   "storage.not_initialised":
     "The storage state has not been written yet. Run the upgrade (quarkino upgrade) once.",
@@ -58,7 +66,7 @@ export const enMedia: Readonly<Record<string, string>> = {
   "storage.source_deletion_requested":
     "Removing this migration's source copies has already been asked for.",
   "storage.source_in_use":
-    '"{name}" still receives or serves files ({by}). Point those elsewhere before removing its copies.',
+    '"{name}" is still {by}. Choose another location for that before removing its copies.',
   "storage.window_location_invalid":
     '"{name}" cannot be the {role} location: it is the active location.',
   "storage.mirror_public": '"{name}" is publicly readable, so it cannot mirror private files.',

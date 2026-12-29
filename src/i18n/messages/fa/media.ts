@@ -21,8 +21,14 @@ export const faMedia: Readonly<Record<string, string>> = {
     "فایل‌هایی در «{name}» ذخیره شده‌اند؛ پس باکت و نشانی آن تغییر نمی‌کند و حذف نمی‌شود. ابتدا فایل‌ها را با مهاجرت ذخیره‌سازی منتقل کنید.",
   "storage.location_receives_private_files":
     "«{name}» فایل‌های خصوصی دارد یا دریافت می‌کند؛ پس نمی‌توان آن را عمومی اعلام کرد.",
-  "storage.location_in_use":
-    "«{name}» هنوز در حال استفاده است ({by}). ابتدا آن‌ها را به محل دیگری بفرستید.",
+  "storage.location_in_use": "«{name}» هنوز {by} است. ابتدا محل دیگری برای آن انتخاب کنید.",
+  "storage.location_use.active": "محل ذخیرهٔ فایل‌های تازه",
+  "storage.location_use.private": "محل ذخیرهٔ فایل‌های خصوصی",
+  "storage.location_use.fallback": "محل جایگزین",
+  "storage.location_use.mirror": "محل نسخهٔ آینه",
+  "storage.location_use.upload_policies": "مقصد یک قانون بارگذاری",
+  "storage.location_in_migration":
+    "یک جابه‌جایی فایل‌ها هنوز با «{name}» کار دارد. صبر کنید تا تمام شود، یا آن را لغو کنید.",
   "storage.credentials_pair": "شناسهٔ کلید دسترسی و کلید مخفی را با هم بفرستید.",
   "storage.not_initialised":
     "وضعیت ذخیره‌سازی هنوز نوشته نشده است. یک بار `quarkino upgrade` را اجرا کنید.",
@@ -47,7 +53,7 @@ export const faMedia: Readonly<Record<string, string>> = {
   "storage.source_deletion_requested":
     "پاک‌کردن نسخه‌های مبدأ این جابه‌جایی پیش‌تر درخواست شده است.",
   "storage.source_in_use":
-    "«{name}» هنوز فایل می‌گیرد یا می‌دهد ({by}). پیش از پاک‌کردن نسخه‌هایش آن‌ها را به جای دیگری بفرستید.",
+    "«{name}» هنوز {by} است. پیش از پاک‌کردن نسخه‌هایش محل دیگری برای آن انتخاب کنید.",
   "storage.window_location_invalid": "«{name}» نمی‌تواند محل {role} باشد: محل فعال است.",
   "storage.mirror_public":
     "«{name}» برای همه خواندنی است و نمی‌تواند نسخهٔ دوم فایل‌های خصوصی باشد.",

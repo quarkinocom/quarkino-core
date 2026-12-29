@@ -175,7 +175,11 @@ describe("POST /admin/orders/{id}/payment-links — minting a link the customer 
 
     const ended = await makeOrder();
     await prisma.order.update({ where: { id: ended.id }, data: { stateKey: "cancelled" } });
-    expect(expectError(await mint(ended.id), 409).key).toBe("order_payment.order_ended");
+    const over = await mint(ended.id);
+    expect(expectError(over, 409).key).toBe("order_payment.order_ended");
+    // The state's key is a client's to name, not a word of the sentence (#358).
+    expect(over.json().error.message).not.toContain("cancelled");
+    expect(over.json().error.details).toEqual({ status: "cancelled" });
 
     const links = await prisma.paymentLink.findMany();
     expect(links.map((link) => [link.id, link.revokedAt])).toEqual([[id, null]]);

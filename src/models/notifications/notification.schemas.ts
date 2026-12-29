@@ -390,6 +390,16 @@ export const eventKeyParamsSchema = {
   additionalProperties: false,
 } as const;
 
+/** `POST /admin/notifications/events/{key}/test` (#358): no body tests the route the server would choose. */
+export const testEventBodySchema = {
+  type: ["object", "null"],
+  additionalProperties: false,
+  properties: {
+    channelKind: { type: "string", enum: CHANNEL_KINDS },
+    audience: { type: "string", enum: ["USER", "ADMIN"] },
+  },
+} as const;
+
 export const eventChannelParamsSchema = {
   type: "object",
   required: ["key", "channelKind"],

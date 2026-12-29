@@ -18,19 +18,19 @@ Changes a location. The endpoint and bucket of a location that holds objects do 
 location that holds or receives private files is not declared public, and the credential moves as
 a pair.
 
-| #   | Given / When                                                                                       | Then                                                  | Class      |
-| --- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------- |
-| S3  | a region change at revision 1                                                                      | 200; revision 2                                       | happy      |
-| S3  | a second change at revision 1                                                                      | 409 `common.changed_since_read`                       | validation |
-| S3  | a new bucket while an asset lives there                                                            | 409 `storage.location_holds_objects`                  | validation |
-| S3  | an access key id without its secret                                                                | 400 `storage.credentials_pair`                        | validation |
-| S5  | `isPublicBucket: true` with a private asset there                                                  | 409 `storage.location_receives_private_files`         | validation |
-| S3  | a rotated credential                                                                               | 200; the audit row holds fingerprints, not the secret | round-trip |
-| S1  | no credential                                                                                      | 401                                                   | unauth     |
-| S1  | an operator of a company (not the instance) holding the capability                                 | 403                                                   | forbidden  |
-| S6  | an unknown name                                                                                    | 404 `storage.location_not_found`                      | notfound   |
-| S6b | another bucket or endpoint, or declared public, while a migration that is not over names it (#339) | 409 `storage.location_in_use`; another region is 200  | conflict   |
-| S5b | 🔴 declared public while an export is stored there, or while it is the mirror                      | 409 `storage.location_receives_private_files`         | conflict   |
+| #   | Given / When                                                                                       | Then                                                              | Class      |
+| --- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------- |
+| S3  | a region change at revision 1                                                                      | 200; revision 2                                                   | happy      |
+| S3  | a second change at revision 1                                                                      | 409 `common.changed_since_read`                                   | validation |
+| S3  | a new bucket while an asset lives there                                                            | 409 `storage.location_holds_objects`                              | validation |
+| S3  | an access key id without its secret                                                                | 400 `storage.credentials_pair`                                    | validation |
+| S5  | `isPublicBucket: true` with a private asset there                                                  | 409 `storage.location_receives_private_files`                     | validation |
+| S3  | a rotated credential                                                                               | 200; the audit row holds fingerprints, not the secret             | round-trip |
+| S1  | no credential                                                                                      | 401                                                               | unauth     |
+| S1  | an operator of a company (not the instance) holding the capability                                 | 403                                                               | forbidden  |
+| S6  | an unknown name                                                                                    | 404 `storage.location_not_found`                                  | notfound   |
+| S6b | another bucket or endpoint, or declared public, while a migration that is not over names it (#339) | 409 `storage.location_in_migration` (#358); another region is 200 | conflict   |
+| S5b | 🔴 declared public while an export is stored there, or while it is the mirror                      | 409 `storage.location_receives_private_files`                     | conflict   |
 
 **Not applicable:** `pii`: none held.
 

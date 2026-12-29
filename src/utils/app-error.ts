@@ -17,12 +17,16 @@ export interface AppErrorInit {
    * Placeholders whose value is a catalogue KEY, not text (#221): each is
    * resolved in the reader's language before the message is, so a refusal can
    * name a level, a kind or a status in their words rather than as the code
-   * spells it. A key the catalogue lacks is inserted as it is.
+   * spells it. A key the catalogue lacks is inserted as it is. Several keys are
+   * joined as the reader's language joins a list (#358).
    */
-  terms?: Readonly<Record<string, string>>;
+  terms?: MessageTerms;
   /** Structured extras for the client, serialised under `error.details` (only where a class passes them on). */
   details?: Record<string, unknown>;
 }
+
+/** A placeholder's catalogue key, or several (`AppErrorInit.terms`). */
+export type MessageTerms = Readonly<Record<string, string | readonly string[]>>;
 
 /** What each field's own message interpolates, by field name. */
 export type FieldParams = Readonly<Record<string, Record<string, string | number>>>;
@@ -53,7 +57,7 @@ export class AppError extends Error {
   public readonly messageKey?: string;
   public readonly messageParams?: Record<string, string | number>;
   /** Placeholders named by catalogue key (`AppErrorInit.terms`), resolved for the reader. */
-  public readonly messageTerms?: Readonly<Record<string, string>>;
+  public readonly messageTerms?: MessageTerms;
 
   constructor(
     statusCode: number,
@@ -62,7 +66,7 @@ export class AppError extends Error {
     details?: Record<string, unknown>,
     messageKey?: string,
     messageParams?: Record<string, string | number>,
-    messageTerms?: Readonly<Record<string, string>>,
+    messageTerms?: MessageTerms,
   ) {
     super(message);
     this.name = "AppError";

@@ -75,7 +75,7 @@ export const enReport: Readonly<Record<string, string>> = {
   "report_schedule.creator_lacks_right":
     "This schedule runs as the person who made it, and they no longer hold {permission} here. Somebody who holds it must make a new one.",
   "report_schedule.duplicate":
-    "A schedule already delivers exactly this report, on this cadence, to these people — schedule {schedule}. Edit that one rather than adding a second, which would deliver twice.",
+    'A schedule already delivers exactly this report, on this cadence, to these people: "{schedule}". Edit that one rather than adding a second, which would deliver twice.',
   "report_schedule.no_recipients":
     "A schedule needs at least one recipient. A report nobody receives is a job that runs for nothing.",
   "report_schedule.recipient_not_permitted":

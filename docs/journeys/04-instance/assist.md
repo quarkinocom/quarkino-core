@@ -39,7 +39,7 @@ flowchart TD
 **Where they are.** An entry's editor; next to "Description" a small button.
 
 1. On opening, the panel reads → `GET /admin/assist/actions` → the actions **this** operator may run:
-   key, label, description, the field it is for, cost class, how many suggestions. Never the prompts.
+   key, label and description in the reader's language (#358), the field it is for, cost class, how many suggestions. Never the prompts.
    The buttons appear beside the fields named.
 2. They press → `POST /admin/assist/actions/{action}/run` (`draft_description`) `{entryId}` → after some
    seconds 200: up to three suggestions, `sentFields` (names), `omitted` with why (`never_declared`: the

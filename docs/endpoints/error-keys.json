@@ -3817,6 +3817,12 @@
       "in": ["field"]
     },
     {
+      "key": "documents.draft_changed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "documents.invalid_version",
       "unit": "kernel",
       "statuses": [422],
@@ -10644,6 +10650,12 @@
     },
     {
       "key": "storage.location_holds_objects",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.location_in_migration",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]

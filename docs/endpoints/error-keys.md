@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-1993 keys, 1710 of them in `error.key`.
+1995 keys, 1712 of them in `error.key`.
 
-## kernel (848)
+## kernel (850)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -212,6 +212,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `documents.acceptance_required_at_registration`      | 422      | `VALIDATION_FAILED`                       | key, field |
 | `documents.body_required`                            | 422      | `VALIDATION_FAILED`                       | field      |
 | `documents.body_too_long`                            | 422      | `VALIDATION_FAILED`                       | field      |
+| `documents.draft_changed`                            | 409      | `CONFLICT`                                |            |
 | `documents.invalid_version`                          | 422      | `VALIDATION_FAILED`                       |            |
 | `documents.key_taken`                                | 409      | `CONFLICT`                                |            |
 | `documents.locale_invalid`                           | 422      | `VALIDATION_FAILED`                       | field      |
@@ -672,6 +673,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `storage.endpoint_invalid`                           | 400      | `BAD_REQUEST`                             |            |
 | `storage.instance_only`                              | 403      | `FORBIDDEN`                               |            |
 | `storage.location_holds_objects`                     | 409      | `CONFLICT`                                |            |
+| `storage.location_in_migration`                      | 409      | `CONFLICT`                                |            |
 | `storage.location_in_use`                            | 409      | `CONFLICT`                                |            |
 | `storage.location_name_invalid`                      | 400      | `BAD_REQUEST`                             |            |
 | `storage.location_name_taken`                        | 409      | `CONFLICT`                                |            |

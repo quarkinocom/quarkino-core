@@ -122,7 +122,7 @@ export async function mintPaymentLink(
   if (!state || state.isTerminal) {
     throw new ConflictError({
       messageKey: "order_payment.order_ended",
-      params: { state: order.stateKey },
+      details: { status: order.stateKey },
     });
   }
   if (payableCentsOf(order) === 0) {

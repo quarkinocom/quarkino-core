@@ -216,7 +216,7 @@ export const enTransfer: Readonly<Record<string, string>> = {
   "transfer.schedule.creator_lacks_right":
     "This schedule runs as the person who made it, and they no longer hold {permission} here. Somebody who holds it must make a new one.",
   "transfer.schedule.duplicate":
-    "An identical schedule already exists ({schedule}). Two of them would deliver the same file twice.",
+    'An identical schedule already exists: "{schedule}". Two of them would deliver the same file twice.',
 
   // --- one row, at apply (T42.2c) -------------------------------------------
   //

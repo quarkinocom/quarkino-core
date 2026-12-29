@@ -14,6 +14,24 @@ export const faContentAutomation: Readonly<Record<string, string>> = {
   "entry.machine_output_needs_human":
     "این مطلب فیلدهایی دارد که ماشین نوشته است؛ انتشار آن فقط با اقدام فردی که آن‌ها را بازبینی کرده ممکن است.",
   // --- the assist actions (T45.3) -------------------------------------------
+  "assist.action_label.draft_description": "پیش‌نویس توضیحات",
+  "assist.action_description.draft_description":
+    "از مشخصات ثبت‌شدهٔ همین محتوا، پیش‌نویسی برای توضیحات می‌نویسد.",
+  "assist.action_label.summarise_excerpt": "خلاصه برای فهرست",
+  "assist.action_description.summarise_excerpt":
+    "متن را برای نمایش در فهرست کوتاه می‌کند و چیزی به آن نمی‌افزاید.",
+  "assist.action_label.propose_alt_text": "پیشنهاد متن جایگزین تصویر",
+  "assist.action_description.propose_alt_text":
+    "متن جایگزین تصویر را از محتوای پیرامونش پیشنهاد می‌دهد و خود تصویر را نمی‌بیند.",
+  "assist.action_label.describe_image": "توصیف تصویر برای متن جایگزین",
+  "assist.action_description.describe_image":
+    "خود تصویر را به یک سرویس هوش مصنوعی نشان می‌دهد و متن جایگزین پیشنهاد می‌کند. تصویر خصوصی پذیرفته نمی‌شود.",
+  "assist.action_label.propose_seo": "پیشنهاد عنوان و توضیح برای موتورهای جستجو",
+  "assist.action_description.propose_seo":
+    "عنوان و توضیح نتیجهٔ جستجو را از متن همین محتوا می‌نویسد.",
+  "assist.action_label.suggest_terms": "پیشنهاد دسته و برچسب",
+  "assist.action_description.suggest_terms":
+    "از میان موارد موجود، آن‌هایی را که به این محتوا می‌خورند پیشنهاد می‌دهد و مورد تازه نمی‌سازد.",
   "assist.action_unknown": "کنش کمکی با این نام وجود ندارد.",
   "assist.published_needs_publish":
     "این صفحه روی سایت است و پذیرفتن پاسخ، آن را تا زمان بازبینی از سایت برمی‌دارد. از کسی بخواهید که اجازهٔ انتشار دارد.",

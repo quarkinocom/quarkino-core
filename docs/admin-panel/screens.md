@@ -246,7 +246,7 @@ not on root.
 returned: leave it out of the PATCH to keep it, and ask for it again when a field it belongs to, such as
 SMTP's `host`, changes, which is otherwise 422), verify and test; events
 with their channels, order and fallback steps; templates per channel and language with preview, reset
-and test send (the preview's `collapseKey` is declared for a push and never filled: it is set at send); reminders. **Test send delivers for real.**
+and test send (the preview's `collapseKey` is declared for a push and never filled: it is set at send); reminders. **Test send delivers for real.** An event's test takes `{channelKind, audience}`: a "Test" on each route sends its own, and one on the event sends none (#358).
 An event's `label` comes in the request's language, with `labelKey` (null for a row the code no longer
 declares); every response that returns an event does so, the PATCH and route echoes included. Its
 `description` stays English, and the list's search matches the English label (#20 D14).
@@ -373,9 +373,9 @@ fingerprint). Send `revision` with a change. A location that holds objects keeps
 bucket and cannot be removed: say so before the operator types. A key id and its secret are sent
 together (400 `storage.credentials_pair`); a location that receives private files cannot be declared
 publicly readable (409 `storage.location_receives_private_files`); removing one that is the active,
-private, fallback or mirror location or a rule's target, or one a migration that is not over names (its
-bucket, endpoint and public flag are held then too), is 409 `storage.location_in_use` (`by` names
-which), and one rows still name 409 `storage.location_holds_objects`. **Test** answers which of write,
+private, fallback or mirror location or a rule's target is 409 `storage.location_in_use` (`details.by`:
+`active`, `private`, `fallback`, `mirror`, `upload_policies`), one a migration that is not over names (its
+bucket, endpoint and public flag are held then too) 409 `storage.location_in_migration` (link to the migration), and one rows still name 409 `storage.location_holds_objects`. **Test** answers which of write,
 look up and delete failed; show `put.error` etc. as the store said it. **Private location** takes a
 private location or null (follow the active one); a public one, or null while the active one is public,
 is 409 `storage.private_location_public`. The active location has no control here: it changes when a

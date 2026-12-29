@@ -12,6 +12,7 @@ import {
   setEventChannelForAdmin,
   updateEventForAdmin,
   testEventForAdmin,
+  type EventTestTarget,
   type EventDTO,
   type SetEventChannelInput,
 } from "../../services/notifications/event-admin.service.js";
@@ -215,11 +216,11 @@ export async function putRouteOrder(
 }
 
 export async function testEvent(
-  request: FastifyRequest<{ Params: { key: string } }>,
+  request: FastifyRequest<{ Params: { key: string }; Body: EventTestTarget | null }>,
   reply: FastifyReply,
 ) {
   const { id, email } = request.adminUser!;
-  const result = await testEventForAdmin(request.params.key, { id, email });
+  const result = await testEventForAdmin(request.params.key, { id, email }, request.body ?? {});
   await audit(request, request.params.key, AuditAction.NotificationEventTest);
   return reply.send(await localisedTestResult(request, result));
 }

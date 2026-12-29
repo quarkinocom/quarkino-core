@@ -293,12 +293,14 @@ export async function requestSourceDeletion(
       "private",
     config?.fallbackLocation === migration.source && "fallback",
     config?.mirrorLocation === migration.source && "mirror",
-    (await countPoliciesTargeting(migration.source)) > 0 && "upload rules",
-  ].filter(Boolean);
+    (await countPoliciesTargeting(migration.source)) > 0 && "upload_policies",
+  ].filter((use) => use !== false);
   if (pointing.length > 0) {
     throw new ConflictError({
       messageKey: "storage.source_in_use",
-      params: { name: migration.source, by: pointing.join(", ") },
+      params: { name: migration.source },
+      terms: { by: pointing.map((use) => `storage.location_use.${use}`) },
+      details: { by: pointing },
     });
   }
   await assertEveryRowRecorded(await objectTables());
