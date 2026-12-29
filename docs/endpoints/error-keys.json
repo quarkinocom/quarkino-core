@@ -3698,6 +3698,12 @@
       "codes": ["BAD_REQUEST"]
     },
     {
+      "key": "database.took_too_long",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
+    },
+    {
       "key": "department.already_a_member",
       "unit": "kernel",
       "statuses": [409],
@@ -6580,6 +6586,12 @@
       "unit": "kernel",
       "statuses": [404],
       "codes": ["NOT_FOUND"]
+    },
+    {
+      "key": "media.private_link_not_recorded",
+      "unit": "kernel",
+      "statuses": [503],
+      "codes": ["SERVICE_UNAVAILABLE"]
     },
     {
       "key": "media.private_link_opened_elsewhere",

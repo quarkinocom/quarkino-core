@@ -11,9 +11,9 @@ A key marked `field` arrives in `error.details.fieldKeys`, under the path of the
 refuses; one marked `key, field` arrives in either. One with no mark is an `error.key` only.
 A field whose value was refused with a sentence and no key answers `validation.invalid`.
 
-1992 keys, 1709 of them in `error.key`.
+1994 keys, 1711 of them in `error.key`.
 
-## kernel (848)
+## kernel (850)
 
 | Key                                                  | Status   | Code                                      | In         |
 | ---------------------------------------------------- | -------- | ----------------------------------------- | ---------- |
@@ -193,6 +193,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `dashboard.widget_no_config`                         | 400      | `BAD_REQUEST`                             |            |
 | `dashboard.widget_title_too_long`                    | 400      | `BAD_REQUEST`                             |            |
 | `dashboard.widget_unknown_config_option`             | 400      | `BAD_REQUEST`                             |            |
+| `database.took_too_long`                             | 503      | `SERVICE_UNAVAILABLE`                     |            |
 | `department.already_a_member`                        | 409      | `CONFLICT`                                |            |
 | `department.has_open_work`                           | 409      | `CONFLICT`                                |            |
 | `department.in_use`                                  | 409      | `CONFLICT`                                |            |
@@ -405,6 +406,7 @@ A field whose value was refused with a sentence and no key answers `validation.i
 | `media.private_link_being_checked`                   | 409      | `CONFLICT`                                |            |
 | `media.private_link_case_document`                   | 409      | `CONFLICT`                                |            |
 | `media.private_link_invalid`                         | 404      | `NOT_FOUND`                               |            |
+| `media.private_link_not_recorded`                    | 503      | `SERVICE_UNAVAILABLE`                     |            |
 | `media.private_link_opened_elsewhere`                | 409      | `CONFLICT`                                |            |
 | `media.private_link_public_file`                     | 409      | `CONFLICT`                                |            |
 | `media.private_link_withheld`                        | 409      | `CONFLICT`                                |            |

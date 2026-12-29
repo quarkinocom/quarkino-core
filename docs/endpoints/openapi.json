@@ -153351,6 +153351,13 @@
                         "null"
                       ]
                     },
+                    "formerMirrors": {
+                      "description": "Locations that were the mirror and are not any more. They keep the copies written then, and every delete is repeated there.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "locations": {
                       "items": {
                         "additionalProperties": false,
@@ -153611,6 +153618,7 @@
                     "environmentLocation",
                     "fallbackLocation",
                     "mirrorLocation",
+                    "formerMirrors",
                     "locations",
                     "unrecorded",
                     "migration"
@@ -155884,7 +155892,7 @@
     },
     "/admin/storage/mirror": {
       "put": {
-        "description": "#158 B. Every object written from now on (an upload, a rendition, a generated document, a confirmed direct upload) is written here too, and every delete is repeated, so an erased file does not survive in the mirror. The primary write is the one that counts: a mirror that refuses is counted in `quarkino_storage_mirror_failures_total` and logged, never failing the write. Copies nothing written before it was set. A public location is refused (409 `storage.mirror_public`), as is the active location. Null turns it off. Answers the status read. Audited.",
+        "description": "#158 B. Every object written from now on (an upload, a rendition, a generated document, a confirmed direct upload) is written here too, and every delete is repeated, so an erased file does not survive in the mirror. The primary write is the one that counts: a mirror that refuses is counted in `quarkino_storage_mirror_failures_total` and logged, never failing the write. Copies nothing written before it was set. A public location is refused (409 `storage.mirror_public`), as is the active location. Null turns it off: the copies written so far stay there, the location joins `formerMirrors`, and a file deleted or erased later is still deleted there. Answers the status read. Audited.",
         "operationId": "setStorageMirrorLocation",
         "parameters": [
           {
@@ -155943,6 +155951,13 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "formerMirrors": {
+                      "description": "Locations that were the mirror and are not any more. They keep the copies written then, and every delete is repeated there.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
                     },
                     "locations": {
                       "items": {
@@ -156204,6 +156219,7 @@
                     "environmentLocation",
                     "fallbackLocation",
                     "mirrorLocation",
+                    "formerMirrors",
                     "locations",
                     "unrecorded",
                     "migration"
@@ -156347,6 +156363,13 @@
                         "null"
                       ]
                     },
+                    "formerMirrors": {
+                      "description": "Locations that were the mirror and are not any more. They keep the copies written then, and every delete is repeated there.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "locations": {
                       "items": {
                         "additionalProperties": false,
@@ -156607,6 +156630,7 @@
                     "environmentLocation",
                     "fallbackLocation",
                     "mirrorLocation",
+                    "formerMirrors",
                     "locations",
                     "unrecorded",
                     "migration"
@@ -156721,6 +156745,13 @@
                         "null"
                       ]
                     },
+                    "formerMirrors": {
+                      "description": "Locations that were the mirror and are not any more. They keep the copies written then, and every delete is repeated there.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "locations": {
                       "items": {
                         "additionalProperties": false,
@@ -156981,6 +157012,7 @@
                     "environmentLocation",
                     "fallbackLocation",
                     "mirrorLocation",
+                    "formerMirrors",
                     "locations",
                     "unrecorded",
                     "migration"
@@ -160598,7 +160630,7 @@
     },
     "/admin/tax/classes/{id}": {
       "delete": {
-        "description": "Refused with 409 while a rate, a shipping method, a product or a content type's sale config names the class (the message says which, and how many), and for the default class, and with 403 to an operator acting in another organisation. Retire a class that is named with `PATCH` and `isActive: false`: it stays where it is and is refused to what does not have it yet.",
+        "description": "Refused with 409 while a rate, a shipping method, a product (one in the trash too) or a content type's sale config names the class (the message says which, and how many), and for the default class, and with 403 to an operator acting in another organisation. Retire a class that is named with `PATCH` and `isActive: false`: it stays where it is and is refused to what does not have it yet.",
         "operationId": "deleteTaxClass",
         "parameters": [
           {
@@ -220972,7 +221004,7 @@
     },
     "/media/private/{token}": {
       "get": {
-        "description": "The link is minted by `POST /admin/media/{id}/private-link` and is the whole credential: no session is asked for. Never cached; audited in the minter's name. Every failure, an expired, altered or foreign link included, is the same 404.",
+        "description": "The link is minted by `POST /admin/media/{id}/private-link` and is the whole credential: no session is asked for. Never cached; audited in the minter's name, and a file a person sent is answered 503 when that record cannot be written. Every failure, an expired, altered or foreign link included, is the same 404.",
         "operationId": "streamPrivateMedia",
         "parameters": [
           {
@@ -221012,6 +221044,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Standard error envelope returned by every failing request."
           }
         },
         "summary": "Download a private file through a signed, short-lived link",
@@ -229813,6 +229855,7 @@
     "dashboard.widget_no_config",
     "dashboard.widget_title_too_long",
     "dashboard.widget_unknown_config_option",
+    "database.took_too_long",
     "department.already_a_member",
     "department.has_open_work",
     "department.in_use",
@@ -230180,6 +230223,7 @@
     "media.private_link_being_checked",
     "media.private_link_case_document",
     "media.private_link_invalid",
+    "media.private_link_not_recorded",
     "media.private_link_opened_elsewhere",
     "media.private_link_public_file",
     "media.private_link_withheld",
