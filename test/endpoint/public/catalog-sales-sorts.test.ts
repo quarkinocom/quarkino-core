@@ -113,7 +113,7 @@ async function reviews(displayActive: boolean) {
   });
 }
 
-describe("GET /catalog/products?sort=best_selling (#65)", () => {
+describe("GET /catalog/products — ?sort=best_selling (#65)", () => {
   it("B1 200: most units first; equal and unsold ones newest first, none left out or repeated over pages", async () => {
     const two = await product("two", 9);
     const five = await product("five", 8);
@@ -224,7 +224,7 @@ describe("GET /catalog/products?sort=best_selling (#65)", () => {
   });
 });
 
-describe("GET /catalog/products?sort=popular (#65)", () => {
+describe("GET /catalog/products — ?sort=popular (#65)", () => {
   it("P1 200: favourites first, then the average review, then the newest", async () => {
     await reviews(true);
     const loved = await product("loved", 9);

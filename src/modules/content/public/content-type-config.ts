@@ -5,6 +5,7 @@
  * tolerant reader rather than parsing content's column itself.
  */
 export {
+  ratingsArePublic,
   readContentTypeConfig,
   type ContentTypeConfig,
   type SaleTypeConfig,

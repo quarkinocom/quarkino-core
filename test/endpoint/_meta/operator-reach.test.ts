@@ -434,6 +434,12 @@ const BY_EXEMPTION: Record<string, Row> = {
     reason:
       "stock moves for a piece on a draft, order or hold resolved in scope, or one just resolved in the ORDER's organisation by `findProductEntriesByIdsInOrganization` — the check #1115 added where a product id arrives in a request. Since M79 T79.4 an entry save reaches it too, for a product sold by variant: the save puts the product's availability back to what its units say, for the entry `findEntryInOrganization` resolved in the operator's organisation.",
   },
+  "src/services/cart/reservation-admin.service.ts → pageOfHolds": {
+    control: "access-check",
+    via: "holdOrgWhere",
+    reason:
+      "reads the page of the hold desk with the `where` it is handed, and its one caller, `listHoldsForAdmin`, ANDs `holdOrgWhere` of the operator's organisation into it (#358): both parts of the page and the count carry it.",
+  },
   "reservation-admin.service.ts → orderHoldHasItsOwnEnd": {
     control: "access-check",
     via: "holdOrgWhere",

@@ -1,4 +1,7 @@
-import { readContentTypeConfig } from "../../modules/content/public/content-type-config.js";
+import {
+  ratingsArePublic,
+  readContentTypeConfig,
+} from "../../modules/content/public/content-type-config.js";
 import { findContentTypeByKey } from "../../modules/content/public/content-types.js";
 import { refreshProductRankings } from "../../repositories/catalog/product-ranking.repository.js";
 import { isFeatureEnabled } from "../features/feature-flags.service.js";
@@ -32,9 +35,8 @@ export async function runProductRankings(now: Date = new Date()): Promise<number
     isFeatureEnabled("reviews"),
     findContentTypeByKey(PRODUCT_TYPE_KEY),
   ]);
-  const reviews = readContentTypeConfig(type?.config ?? null).ugc;
   return refreshProductRankings(
     new Date(now.getTime() - days * DAY_MS),
-    reviewsOn && reviews?.enabled === true && reviews.displayActive && reviews.rating.enabled,
+    reviewsOn && ratingsArePublic(readContentTypeConfig(type?.config ?? null).ugc),
   );
 }

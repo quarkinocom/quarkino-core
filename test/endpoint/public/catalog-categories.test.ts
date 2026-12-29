@@ -127,7 +127,7 @@ async function fieldNaming(taxonomyKey: string, readPermission: string | null) {
   });
 }
 
-describe("GET /catalog/products?category= (#64)", () => {
+describe("GET /catalog/products — ?category= (#64)", () => {
   it("K1 200: a category holds what is filed under it and under every category below it", async () => {
     await shop();
     expect(await slugs("category=bags")).toEqual(["p-bag", "p-both", "p-canvas"]);
@@ -206,7 +206,7 @@ describe("GET /catalog/products?category= (#64)", () => {
   });
 });
 
-describe("GET /catalog/facets: categories (#64)", () => {
+describe("GET /catalog/facets — categories (#64)", () => {
   it("K7 200: a flat tree, parents first; each count is the list's total for that category", async () => {
     const { bags, totes } = await shop();
     const all = await categories();

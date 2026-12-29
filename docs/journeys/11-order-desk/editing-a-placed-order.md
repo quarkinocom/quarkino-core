@@ -41,18 +41,19 @@ flowchart TD
 
 **If, and else.**
 
-| What is different            | Answer                                       | What the person sees         | What next                                                                                      |
-| ---------------------------- | -------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| The parcel has gone          | 409 `order_desk.edit_address_frozen`         | Grey button with that reason | Call the courier                                                                               |
-| Finished or cancelled        | 409 `order_desk.edit_terminal`               | —                            | Close and [reopen](closing-and-reopening.md): the address may then be corrected, the lines not |
-| Closed                       | 409 `order_close.edit_closed`                | —                            | [Reopen](closing-and-reopening.md)                                                             |
-| State removed from the graph | 409 `order_desk.edit_state_unknown`          | —                            | The owner                                                                                      |
-| `address: null`              | 400 `validation.failed`                      | —                            | An address is corrected, not cleared                                                           |
-| Another country              | 200, old tax                                 | Nothing warns                | Look at the tax by hand                                                                        |
-| Two operators at once        | 200 and 200, the second stands               | There is no version here     | —                                                                                              |
-| Second click, same address   | 200; nothing is written and nobody is mailed | —                            | Every real correction is mailed                                                                |
-| It is a draft                | 409 `order_desk.edit_draft`                  | —                            | Change it on the draft                                                                         |
-| Unknown, other organisation  | 404 `order.not_found`                        | —                            | —                                                                                              |
+| What is different                                    | Answer                                                        | What the person sees         | What next                                                                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| The parcel has gone                                  | 409 `order_desk.edit_address_frozen`                          | Grey button with that reason | Call the courier                                                                               |
+| Finished or cancelled                                | 409 `order_desk.edit_terminal`                                | —                            | Close and [reopen](closing-and-reopening.md): the address may then be corrected, the lines not |
+| Closed                                               | 409 `order_close.edit_closed`                                 | —                            | [Reopen](closing-and-reopening.md)                                                             |
+| State removed from the graph                         | 409 `order_desk.edit_state_unknown`                           | —                            | The owner                                                                                      |
+| `address: null`                                      | 400 `validation.failed`                                       | —                            | An address is corrected, not cleared                                                           |
+| Half a map pin, or a `secondPhone` that is no number | 422 `address.location_incomplete` / `contact.phone_malformed` | The field marked             | Correct it (#66)                                                                               |
+| Another country                                      | 200, old tax                                                  | Nothing warns                | Look at the tax by hand                                                                        |
+| Two operators at once                                | 200 and 200, the second stands                                | There is no version here     | —                                                                                              |
+| Second click, same address                           | 200; nothing is written and nobody is mailed                  | —                            | Every real correction is mailed                                                                |
+| It is a draft                                        | 409 `order_desk.edit_draft`                                   | —                            | Change it on the draft                                                                         |
+| Unknown, other organisation                          | 404 `order.not_found`                                         | —                            | —                                                                                              |
 
 **What else changes.** Change record "address changed" without its value, because a fiscal record must not keep a copy of a person's old address. The courier is not told.
 
