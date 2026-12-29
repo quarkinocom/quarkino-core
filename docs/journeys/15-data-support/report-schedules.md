@@ -114,7 +114,7 @@ flowchart TD
 7. No audit for creating, changing or deleting a standing disclosure, while export schedules write it. Checked: no `recordAudit` in the service or controller.
 8. **Fixed in part (#349):** why a schedule stopped and why a run was skipped are keys with params and a text in the reader's language. What went wrong per recipient is still one English sentence with their addresses (`transfer.schedule.reason.other`, `detail`).
 9. Nobody learns they were added, and a recipient cannot unsubscribe: they must ask someone with the report's right. Checked: no such operation.
-10. **Found:** the list takes the cross-organization reach (`orgScopeFor` … `all_orgs`, src/services/reports/schedule.service.ts:456) while `requireOwnSchedule` refuses every schedule outside the acting organization (src/services/reports/schedule.service.ts:427), so a listed schedule of another organization opens as `404`: the export schedules' F-566, left here. Checked.
+10. **Fixed (#356):** the list, the open and the runs read one reach, the schedule's own report's: a schedule of another organization is shown and opens where this operator reads that report over every organization, and neither where they do not (the list showed it by the widest reach any report gave). Changing, switching and deleting stay inside the operator's own organization, as an export schedule's do (`requireOwnSchedule`, `listSchedulesFor`, src/services/reports/schedule.service.ts).
 
 ## Operations told here
 

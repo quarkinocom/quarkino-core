@@ -567,6 +567,26 @@ describe("GET /admin/report-schedules/{id} — one standing disclosure", () => {
     expect(res.statusCode).toBe(404);
   });
 
+  it("🔴 opens what the list shows of another organisation, by that report's own reach, and changes none of it (#356)", async () => {
+    // Reads the orders' reports everywhere, and the people's in this organisation alone.
+    const wide = await asAdminWithCapability(app, ["orders:manage@all_orgs", "users:manage"]);
+    const other = await prisma.organization.create({ data: { key: "acme-rs4", name: "Acme" } });
+    const foreign = { organizationId: other.id, createdById: wide.id, recipientId: wide.id };
+    const theirs = await rawSchedule(foreign);
+    const withheld = await rawSchedule({ ...foreign, reportKey: OTHER_REPORT });
+
+    const listed = (await send("GET", URL, wide.cookie)).json() as { schedules: { id: string }[] };
+    expect(listed.schedules.map((row) => row.id)).toEqual([theirs]);
+    expect((await send("GET", item(theirs), wide.cookie)).statusCode).toBe(200);
+    expect((await send("GET", `${item(theirs)}/runs`, wide.cookie)).statusCode).toBe(200);
+    expect((await send("GET", item(withheld), wide.cookie)).statusCode).toBe(404);
+
+    const off = await send("PATCH", item(theirs), wide.cookie, { isEnabled: false });
+    expect(off.statusCode, off.body).toBe(404);
+    expect((await send("DELETE", item(theirs), wide.cookie)).statusCode).toBe(404);
+    expect(await prisma.reportSchedule.count({ where: { id: theirs, isEnabled: true } })).toBe(1);
+  });
+
   it("answers a made-up id and a malformed one with the same envelope", async () => {
     const orders = await ordersOperator();
     const users = await usersOperator();
