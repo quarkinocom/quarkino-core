@@ -228,7 +228,7 @@ const taxonomyPathPatternBody = {
   type: ["string", "null"],
   maxLength: 200,
   description:
-    "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`. Changing it writes no redirect: every old address of the vocabulary's terms stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0).",
+    "Where this vocabulary's term pages live, e.g. `/brand/{slug}`: starts with `/`, holds `{slug}`, and may hold `{key}`. Null keeps the instance's `term_path_pattern`. Changing it leaves one redirect rule for the whole pattern, so every old address keeps answering; `redirectOldAddresses: false` beside it leaves none (#304).",
 } as const;
 
 export const createTaxonomyBodySchema = {
@@ -257,6 +257,13 @@ export const updateTaxonomyBodySchema = {
     contentTypeKeys: { type: "array", items: { type: "string" } },
     isActive: { type: "boolean" },
     pathPattern: taxonomyPathPatternBody,
+    redirectOldAddresses: {
+      type: "boolean",
+      description:
+        "Read only when `pathPattern` changes. Left out or true: one redirect rule " +
+        "(`GET /admin/links/redirects?matchKind=address`) sends every old address of the " +
+        "vocabulary's terms to its present one. False: the old addresses stop working.",
+    },
   },
   additionalProperties: false,
 } as const;

@@ -11491,3 +11491,19 @@ New keys: `order_desk.phone_customer_exists`, `order_desk.phone_has_account` (40
 | `GET /admin/inventory/kinds`                                                                               | behaviour, response | `meaning` is in the request's language, with `meaningKey`.                                                                                                                                                                                                          |
 | Every answer with a stock reason (`/admin/inventory/reasons`, `GET /admin/inventory/units/{id}/movements`) | response            | `label` and `labelKey`: the shipped name in the request's language, or the operator's own word with a null key. `name` is unchanged.                                                                                                                                |
 | `GET /admin/payments/methods`                                                                              | behaviour           | A provider's `label` is in the request's language, as `localizedLabel` is (was: English).                                                                                                                                                                           |
+
+### A changed path pattern keeps its old addresses (#304)
+
+One rule for the whole pattern, which finds the page by its slug and answers with its address of today, as
+WordPress does on a 404
+(developer.wordpress.org/reference/functions/redirect_guess_404_permalink), though only for the very same slug. One row and one indexed read on an address that
+is already a 404, against a row per page.
+
+| Operation                                                         | Change              | Detail                                                                                                                                                             |
+| ----------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PATCH /admin/content-types/{id}`, `PATCH /admin/taxonomies/{id}` | behaviour, additive | A changed `config.pathPattern` or `pathPattern` writes one redirect rule, and every old address answers 301 (was: 404). `redirectOldAddresses: false` writes none. |
+| `PATCH /admin/settings/{key}` for `term_path_pattern`             | behaviour           | Writes one rule for each vocabulary without a pattern of its own that has an active term.                                                                          |
+| `GET /admin/links/redirects`, and every answer with a redirect    | response            | `matchKind` may be `address`, and `appliesTo` says whose addresses the rule covers (null for the others). The list filters by it.                                  |
+| `PATCH /admin/links/redirects/{id}`                               | new refusal         | The addresses, kind and order of an `address` rule are 409 `redirect.address_rule_follows_its_pattern`.                                                            |
+| Any address the API does not serve                                | behaviour           | A chain of redirects is followed for five steps (was: three).                                                                                                      |
+| Renaming an entry of a type with a path pattern                   | behaviour           | The automatic redirect is between its addresses under the pattern, `/shop/old` to `/shop/new` (was: `/old` to `/new`, which nobody had visited).                   |

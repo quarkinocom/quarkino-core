@@ -798,6 +798,7 @@ No entries yet.
 | ----------------------------------------------- | ---------- |
 | `content.redirects`                             | content    |
 | `content.sitemap-address`                       | content    |
+| `content.term-addresses`                        | content    |
 | `content.visit-merge`                           | content    |
 | `wallet.new-accounts`                           | wallet     |
 | `payments.wallet-top-up-payment`                | payments   |

@@ -592,6 +592,10 @@ of [that table](../webhooks.md#the-events-a-storefront-rebuilds-on)), each with 
 **Nav** `content.links`. Redirects, a report of not-found addresses (turn one into a redirect), link checks, short links with
 clicks and a QR code. A short link's `expiresAt` in the past is 422 `short_link.expiry_in_past`, and its
 QR needs a live target.
+A redirect of kind `address` covers every old address of the type or the vocabulary in `appliesTo` (#304): show
+"Old addresses of Product" and not its `sourcePath`, link to the type or the vocabulary, and offer pause, note,
+status and delete only; its addresses are 409 `redirect.address_rule_follows_its_pattern`. Filter by
+`matchKind`.
 
 ### `instance`
 
@@ -668,8 +672,9 @@ options from a list with `config.optionsFrom`: offer the sources of
 - Where the type's entries live is `config.pathPattern`, a text box beside "routable": a path that
   starts with `/` and ends with `/{slug}`, which may also name `{key}` (the type's key), e.g.
   `/collections/{slug}`. Empty keeps `/{slug}`. The canonical, the sitemap and the path lookup follow
-  it at once. Say beside the box, plainly, that changing it writes no redirect: every old address of
-  the type stops working (#304 offers one redirect rule for the whole pattern, before 1.0.0). A bad pattern is 422 on `config.pathPattern` (`config.path_pattern_not_a_pattern`,
+  it at once. When it differs from what was read, show a ticked box beside it, "Keep the old addresses
+  working", and send `redirectOldAddresses: false` when it is unticked: one redirect rule for the whole
+  pattern is written otherwise (#304), listed under `links`. A bad pattern is 422 on `config.pathPattern` (`config.path_pattern_not_a_pattern`,
   `config.path_pattern_unknown_placeholder`, `config.path_pattern_slug_last`), and so is a pattern on
   a type whose URLs compose from its hierarchy (`config.path_pattern_with_composed_urls`): disable the
   box while `hierarchy.composedUrls` is ticked.
@@ -688,10 +693,10 @@ the list to trees or flat vocabularies. Any picker of a term uses `GET /admin/te
 `isActive=true`) and shows each term's vocabulary. A vocabulary in use
 is 409 `taxonomy.in_use` with the counts of fields and entries. A vocabulary's "Term page address"
 (`pathPattern`, e.g. `/brand/{slug}`) overrides the instance's `term_path_pattern` for its terms; empty
-sends `null`, and a pattern the setting would refuse is a 422 on the field with its key. Say beside the
-box, plainly, that changing it writes no redirect: every old address of the vocabulary's terms stops
-working (#304 offers one redirect rule for the whole pattern, before 1.0.0). The same holds for the
-`term_path_pattern` setting, for every vocabulary that keeps it. Vocabularies, spec forms, layout
+sends `null`, and a pattern the setting would refuse is a 422 on the field with its key. A
+changed one has the same ticked box as a content type's, "Keep the old addresses working"
+(`redirectOldAddresses`, #304). The `term_path_pattern` setting has no box: changing it writes one rule for
+every vocabulary that keeps it, and says so in its label. Vocabularies, spec forms, layout
 templates, sale rules and form questions are the instance's: writing them from one organisation is 403
 with the area's `…_are_the_instances` key.
 

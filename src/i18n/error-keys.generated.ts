@@ -1229,6 +1229,7 @@ export const ERROR_KEYS: readonly string[] = [
   "realtime.unknown_event",
   "realtime.unknown_kind",
   "realtime.websocket_expected",
+  "redirect.address_rule_follows_its_pattern",
   "redirect.not_found",
   "redirect.path_taken_by_rule",
   "redirect.pattern_self_match",

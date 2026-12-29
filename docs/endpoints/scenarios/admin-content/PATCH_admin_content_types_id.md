@@ -61,9 +61,8 @@ only one of those means the write was refused. S4 asserts both.
 segment, and it is refused beside `hierarchy.composedUrls`, the other producer of an address: one
 entry, one URL. The canonical, the sitemap and the path lookup read it through the entry's composed
 address (`withComposedPaths`), so changing it moves every entry of the type at once. **Changing a
-pattern writes no redirect: every old address of the type stops working.** Issue #304 offers one
-redirect rule for the whole pattern, to be done before 1.0.0. That is the operator's to know before
-they save; S4d asserts the
+pattern leaves one redirect rule for the whole pattern** (#304), unless `redirectOldAddresses` is `false`:
+every old address answers 301 to its page's present one (`test/integration/address-redirects.test.ts`). S4d asserts the
 refusals, `test/integration/type-path-pattern.test.ts` what the storefront then says.
 
 The write also busts two caches — the sale-rule chain (`bustSaleRulesCache`) and page composition

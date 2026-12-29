@@ -1,6 +1,8 @@
 import { claimed } from "../../database/record-version.js";
 import { deleteIfPresent } from "../../database/claim.js";
 import { prisma } from "../../database/prisma.js";
+import { bustRedirects } from "../../lib/cache/redirect-cache.js";
+import { recordPatternChange, typePatternInForce } from "../../services/seo/address-rules.js";
 import { assertPermutation, nextSortOrder } from "../../utils/ordering.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { ContentTypeKind } from "../../generated/prisma/enums.js";
@@ -191,13 +193,19 @@ async function lockContentTypeConfig(
  * the row holds AT THIS MOMENT is kept (F-177). `data.config` must not carry
  * `sale`; the sale rules have their own endpoint.
  */
-export function updateContentTypeKeepingSale(
+export async function updateContentTypeKeepingSale(
   id: string,
   data: ContentTypeScalarData,
-  /** The version the change is based on; a type that has moved since is not written (#95). */
-  expected?: Date,
+  options: {
+    /** The version the change is based on; a type that has moved since is not written (#95). */
+    expected?: Date | undefined;
+    /** Whether a changed path pattern leaves one redirect rule behind it (#304). */
+    redirectOldAddresses: boolean;
+  },
 ): Promise<ContentTypeWithFields> {
-  return prisma.$transaction(async (tx) => {
+  const { expected } = options;
+  let addressesMoved = false;
+  const written = await prisma.$transaction(async (tx) => {
     if (expected) {
       await claimed(
         tx.contentType.updateMany({
@@ -207,8 +215,10 @@ export function updateContentTypeKeepingSale(
       );
     }
     let config = data.config;
+    let before: unknown;
     if (config !== undefined) {
       const locked = await lockContentTypeConfig(tx, id);
+      before = locked?.config;
       const sale = isJsonObject(locked?.config) ? locked.config.sale : undefined;
       const keep = sale !== undefined && sale !== null;
       if (config === null) {
@@ -217,12 +227,24 @@ export function updateContentTypeKeepingSale(
         config = { ...(config as Record<string, unknown>), sale };
       }
     }
-    return tx.contentType.update({
+    const updated = await tx.contentType.update({
       where: { id },
       data: toScalarWrite({ ...data, config }),
       include: contentTypeInclude,
     });
+    if (config !== undefined) {
+      addressesMoved = await recordPatternChange(tx, {
+        subject: { kind: "type", key: updated.key },
+        from: typePatternInForce(before),
+        to: typePatternInForce(updated.config),
+        keepOldAddresses: options.redirectOldAddresses,
+      });
+    }
+    return updated;
   });
+  // After the commit, as a moved entry's redirects are.
+  if (addressesMoved) await bustRedirects();
+  return written;
 }
 
 /**

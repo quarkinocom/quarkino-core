@@ -19,7 +19,24 @@ export const redirectResponseSchema = {
      * existed before this milestone is `exact`, which is what it has
      * always meant.
      */
-    matchKind: { type: "string", enum: ["exact", "pattern"] },
+    matchKind: {
+      type: "string",
+      enum: ["exact", "pattern", "address"],
+      description:
+        "`exact`: one path. `pattern`: a `*` typed by an operator. `address`: every address a " +
+        "content type or a vocabulary had under a path pattern it has left, written when the " +
+        "pattern is changed; `sourcePath` holds `{type:<key>}` or `{vocabulary:<key>}` where the " +
+        "slug goes, and each address leads to where its page is today.",
+    },
+    /** Set on an `address` rule only (#304). */
+    appliesTo: {
+      type: ["object", "null"],
+      required: ["kind", "key"],
+      properties: {
+        kind: { type: "string", enum: ["type", "vocabulary"] },
+        key: { type: "string" },
+      },
+    },
     /**
      * The order pattern rules are evaluated in, lower first (T65.1 AC 3).
      *
@@ -77,7 +94,7 @@ export const redirectListQuerySchema = {
     pageSize: { type: "integer", minimum: 1, maximum: 100, default: 20 },
     enabled: { type: "boolean" },
     provenance: { type: "string", enum: ["MANUAL", "AUTOMATIC"] },
-    matchKind: { type: "string", enum: ["exact", "pattern"] },
+    matchKind: { type: "string", enum: ["exact", "pattern", "address"] },
     search: { type: "string", maxLength: 512 },
   },
   additionalProperties: false,

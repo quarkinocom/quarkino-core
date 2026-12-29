@@ -517,7 +517,7 @@ export async function createSettingForAdmin(
     await bustSettingGroupCaches(body.group);
     // A page that read the key while it had no row baked in the fallback, and
     // is filed under the key all the same (#1311).
-    await invalidateSetting({ key: body.key, level: "instance" });
+    await invalidateSetting({ key: body.key, level: "instance", before: null });
     return toSettingDTO(setting);
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -781,7 +781,7 @@ export async function updateSettingForAdmin(
   // setting's key reaches exactly the pages that read it, and no others. And
   // what a module wraps around that: the storefront address is baked into the
   // stored sitemap, which content rebuilds (#1146, M76 T76.2 #1319).
-  await invalidateSetting({ key, level: "instance" });
+  await invalidateSetting({ key, level: "instance", before: existing.value });
   return toSettingDTO(setting);
 }
 
@@ -879,7 +879,7 @@ export async function deleteSettingForAdmin(
   await bustSettingGroupCaches(existing.group);
   // Deleting the row falls the storefront address back to `PUBLIC_WEB_URL`,
   // which is a change of address like any other.
-  await invalidateSetting({ key, level: "instance" });
+  await invalidateSetting({ key, level: "instance", before: existing.value });
 }
 
 /**
