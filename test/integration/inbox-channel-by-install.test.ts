@@ -175,6 +175,9 @@ describe("#210: an upgrade sends nothing new by itself", () => {
     );
 
   it("a new database gets nothing from the migration, and its install switches the inbox on", async () => {
+    // The reset syncs the units of measure, so it leaves a ledger a new database has not got.
+    // The whole of it on an empty database is `cli.test.ts`.
+    await prisma.referenceDataLedger.deleteMany();
     await upgrade();
     expect(await inboxChannels()).toEqual([]);
     await syncReference(inboxNotificationChannel);

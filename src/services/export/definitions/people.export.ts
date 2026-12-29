@@ -26,8 +26,9 @@ export const peopleExport = defineExporter({
   label: "People of the organisation",
   labelKey: "kernel_transfer.export.people_of_organization.label",
   description:
-    "Who dealt with this organisation: how and since when, and the figures you may read. The " +
-    "name and the contact details its own records hold need the additional personal-data permission.",
+    "Who dealt with this organisation, one row each: how and since when, and the figures you may " +
+    "read. The name, email and phone are the ones this organisation's own records hold, and need " +
+    "the additional personal-data permission.",
   descriptionKey: "kernel_transfer.export.people_of_organization.description",
   permission: "users.export",
   personalColumnPermission: "users.personal.export",

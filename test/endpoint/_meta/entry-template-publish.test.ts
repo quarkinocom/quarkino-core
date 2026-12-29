@@ -73,6 +73,8 @@ const PUBLISHED_LITERAL = /status:\s*"PUBLISHED"/;
 const CLASSIFIED: Record<string, "write" | "read"> = {
   // The filter the canonical lookups spread, a `const` object of its own since #1320.
   "canonical.service.ts → PUBLISHED": "read",
+  // #304: which records an old address may lead to.
+  "address-rules.ts → PUBLISHED": "read",
   // #222: the forms list's own status, a filter's value.
   "list.schemas.ts → formListContract.PUBLISHED": "read",
   "form.repository.ts → findFormBySlug": "read",

@@ -372,13 +372,14 @@ describe("PUT /admin/roles/{id}/capabilities — what is this resource's own (M3
         data: {
           key: freshKey(),
           name: "Beyond",
-          capabilities: { create: [{ capability: "users:erase" }] },
+          capabilities: { create: [{ capability: "settings:manage" }] },
         },
       });
       const open = await invite(doomed);
 
       const refused = await remove(actor, doomed, beyond.id);
       expect(refused.statusCode).toBe(403);
+      expect(refused.json().error.key).toBe("role.cannot_grant_capability_you_lack");
       expect(await roleOf(open.id)).toBe(doomed);
     });
 

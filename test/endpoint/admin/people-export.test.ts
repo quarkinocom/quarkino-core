@@ -113,7 +113,7 @@ async function file(who: Operator, body: object = {}) {
   };
 }
 
-describe("the people of an organisation as a file", () => {
+describe("POST /admin/exports/ — the people of an organisation as a file", () => {
   it("🔴 two organisations that share a customer each take out only what they hold", async () => {
     const sara = await person("Sara");
     await order(shop, sara.id, day(1), "old@shop.test");
@@ -214,7 +214,7 @@ describe("the people of an organisation as a file", () => {
   });
 });
 
-describe("saved views of the people", () => {
+describe("POST /admin/saved-views/ — views of the people", () => {
   const save = (who: Operator, query: object, name = "Our Saras") =>
     post(who, "/admin/saved-views/", { resource: "people", name, query });
 

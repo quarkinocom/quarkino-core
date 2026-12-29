@@ -140,6 +140,10 @@ describe("quarkino install, on an empty database (AC1)", () => {
       migrations.length,
     );
     expect(await db.referenceDataLedger.count()).toBeGreaterThan(0);
+    // #210: the migration that switches it off is for an instance already running.
+    expect(await db.notificationChannel.findMany({ where: { type: "INBOX" } })).toEqual([
+      expect.objectContaining({ isActive: true }),
+    ]);
     const owner = await db.user.findUniqueOrThrow({ where: { email: OWNER } });
     expect(owner.role).toBe("ADMIN");
     const applied = await db.recipeApplication.findMany({

@@ -117,6 +117,10 @@ const DELIBERATELY_UNFILTERED: Record<string, string> = {
   "role-admin.service.ts → deleteRoleForAdmin":
     "collects every holder of a role about to be deleted, so their cached answer can be busted " +
     "and their entry restrictions moved. An expired holder still has both.",
+  "role-admin.service.ts → countRoleHolders":
+    "how many grants a deletion would take away, `deleteRoleForAdmin`'s refusal. A lapsed grant " +
+    "or membership is still a row that names the role and can be extended, so it counts; an " +
+    "invitation past its date can never be accepted, and is filtered out.",
   "role-admin.service.ts → setUserRoles":
     "replaces the set. `skipDuplicates` leaves existing rows alone, which is what preserves an " +
     "expiry already set on one; the read is of the roles, not of who may act.",
