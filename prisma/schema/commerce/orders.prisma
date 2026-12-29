@@ -474,6 +474,8 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([stateKey])
+  /// The orders of one basket: what a new checkout of it reads (#275, #356).
+  @@index([cartId])
   @@index([organizationId])
   /// Every M43 report narrows by the acting organisation and then by the
   /// settlement window, in that order — so the composite is in that order.

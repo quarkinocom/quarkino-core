@@ -153,6 +153,24 @@ describe("DELETE /admin/tax/classes/{id}", () => {
     expect(await prisma.taxClass.findUnique({ where: { id: klass.id } })).not.toBeNull();
   });
 
+  it("🔴 is 409 while a product in the trash names it, which can be restored (#356)", async () => {
+    const type = await aProductType();
+    const klass = await aClass("trashed");
+    const made = await makeEntry(type.id, "p2", "trashed");
+    expect(made.statusCode, made.body).toBe(201);
+    const id = made.json().entry.id as string;
+    expect((await call("DELETE", `/admin/entries/${id}`)).statusCode).toBeLessThan(300);
+
+    const res = await call("DELETE", `/admin/tax/classes/${klass.id}`);
+    expect(expectError(res, 409).key).toBe("tax.class_in_use");
+    expect(res.json().error.message).toMatch(/trashedProducts:1/);
+    expect(res.json().error.message).not.toMatch(/products:/);
+
+    // Gone from the trash for good, nothing names it any more.
+    await prisma.entry.delete({ where: { id } });
+    expect((await call("DELETE", `/admin/tax/classes/${klass.id}`)).statusCode).toBe(204);
+  });
+
   it("🔴 the default class is refused, an unknown id is 404", async () => {
     const klass = await aClass("standard", { isDefault: true });
     expect(expectError(await call("DELETE", `/admin/tax/classes/${klass.id}`), 409).key).toBe(

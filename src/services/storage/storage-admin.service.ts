@@ -514,6 +514,7 @@ export interface StorageStatus {
   environmentLocation: string;
   fallbackLocation: string | null;
   mirrorLocation: string | null;
+  formerMirrors: string[];
   locations: LocationStatus[];
   /** Rows that still name no location (zero after an upgrade), per kind. */
   unrecorded: Record<string, number>;
@@ -575,6 +576,7 @@ export async function storageStatus(): Promise<StorageStatus> {
     environmentLocation: envBaseLocation(),
     fallbackLocation: config?.fallbackLocation ?? null,
     mirrorLocation: config?.mirrorLocation ?? null,
+    formerMirrors: config?.formerMirrors ?? [],
     locations: sorted.map((name, i) => ({
       name,
       source: runtime.panelLocations.has(name) ? "panel" : "environment",

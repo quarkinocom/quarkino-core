@@ -125,6 +125,28 @@ export const envSchema = {
 
     // Database
     DATABASE_URL: { type: "string" },
+    // How long PostgreSQL lets a statement, a wait for a lock and an idle
+    // transaction of the API and the worker go on; 0 is no limit
+    // (`src/database/session-limits.ts`, which reads them for both).
+    DATABASE_STATEMENT_TIMEOUT_SECONDS: {
+      type: "integer",
+      default: 30,
+      minimum: 0,
+      maximum: 86400,
+    },
+    DATABASE_WORKER_STATEMENT_TIMEOUT_SECONDS: {
+      type: "integer",
+      default: 0,
+      minimum: 0,
+      maximum: 86400,
+    },
+    DATABASE_LOCK_TIMEOUT_SECONDS: { type: "integer", default: 10, minimum: 0, maximum: 86400 },
+    DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_SECONDS: {
+      type: "integer",
+      default: 60,
+      minimum: 0,
+      maximum: 86400,
+    },
 
     // Redis / queue
     REDIS_URL: { type: "string", default: "redis://localhost:6379" },
@@ -237,6 +259,10 @@ export interface EnvConfig {
   EMAIL_REPLY_TO: string;
 
   DATABASE_URL: string;
+  DATABASE_STATEMENT_TIMEOUT_SECONDS: number;
+  DATABASE_WORKER_STATEMENT_TIMEOUT_SECONDS: number;
+  DATABASE_LOCK_TIMEOUT_SECONDS: number;
+  DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_SECONDS: number;
 
   REDIS_URL: string;
   RATE_LIMIT_MAX: number;

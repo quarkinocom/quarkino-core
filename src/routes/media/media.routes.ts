@@ -63,12 +63,14 @@ export default function mediaRoutes(fastify: FastifyInstance) {
         operationId: "streamPrivateMedia",
         description:
           "The link is minted by `POST /admin/media/{id}/private-link` and is the whole " +
-          "credential: no session is asked for. Never cached; audited in the minter's name. " +
+          "credential: no session is asked for. Never cached; audited in the minter's name, and a " +
+          "file a person sent is answered 503 when that record cannot be written. " +
           "Every failure, an expired, altered or foreign link included, is the same 404.",
         params: privateLinkParamsSchema,
         response: {
           200: fileResponse(ANY_MEDIA, "The file's bytes, under its own type."),
           404: errorRef,
+          503: errorRef,
         },
       },
     },

@@ -51,6 +51,20 @@ describe("the override classification (#153)", () => {
     expect(isOverridable("ugc_pow_bits", "ugc")).toBe(false);
   });
 
+  it("keeps to the instance every key whose value has a rule of its own, but one (#356)", () => {
+    // The rules `settings.service.ts` holds a value to beyond its type. Each of
+    // these keys is refused inside an organisation, so an override cannot go
+    // round its rule; the payment link's page is each shop's own, and is held to
+    // it there (`test/endpoint/admin/setting-overrides.test.ts`).
+    const ruled =
+      /^(auth_(otp_(identifiers|code_length|code_ttl_seconds|resend_after_seconds|max_attempts)|default_calling_code|password_(min|max)_length|session_(idle|max)_days)|client_versions|i18n_(active_locales|default_locale)|term_path_pattern|payment_link_path)$/;
+    const keys = SEEDED.filter((row) => ruled.test(row.key));
+    expect(keys).toHaveLength(15);
+    expect(keys.filter((row) => isOverridable(row.key, row.group)).map((row) => row.key)).toEqual([
+      "payment_link_path",
+    ]);
+  });
+
   it("gives a reason for every denial — an unexplained one reads as an oversight", () => {
     for (const [group, reason] of Object.entries(INSTANCE_ONLY_GROUPS)) {
       expect(reason.length, `group ${group}`).toBeGreaterThan(30);

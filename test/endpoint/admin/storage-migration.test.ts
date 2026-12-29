@@ -24,7 +24,7 @@ const { buildApp } = await import("../../../src/app.js");
 const { prisma, resetDatabase } = await import("../../helpers/db.js");
 const { asAdmin, asAdminWithCapability, asOperatorIn } = await import("../../helpers/actors.js");
 const { expectError } = await import("../../helpers/contract.js");
-const { resetMediaStorage, storageRuntime } =
+const { resetMediaStorage, storageRuntime, withWindow } =
   await import("../../../src/lib/storage/s3-storage.js");
 const { seedStorageConfig } =
   await import("../../../src/repositories/storage/storage-config.repository.js");
@@ -33,6 +33,7 @@ const { STORED_OBJECT_TABLES, createStorageMigration } =
 const { LOCATION_RULE_TABLES, tablesRecordingLocation } =
   await import("../../../src/services/storage/storage-backfill.service.js");
 const { enqueueStorageMigration } = await import("../../../src/lib/queue/queues.js");
+const { removeLeftCopies } = await import("../../../src/services/storage/left-copies.service.js");
 const migration = await import("../../../src/services/storage/storage-migration.service.js");
 
 /**
@@ -54,6 +55,7 @@ const migration = await import("../../../src/services/storage/storage-migration.
  *   M9. cancel stops between rows; a finished migration is not cancellable.
  *   M10. 🔴 the source's copies are removed only on request, only when nothing
  *        points at the source, and only keys no row there still names.
+ *   M14. 🔴 a mirror that was switched off still loses a deleted file's copy.
  *   M11. 🔴 the fallback and mirror locations: validated, audited, in the status.
  */
 
@@ -778,6 +780,79 @@ describe("PUT /admin/storage/mirror — M11, the window", () => {
     expect(res.json().mirrorLocation).toBe("beta");
     expect(storageRuntime().mirrorLocation).toBe("beta");
     expect(await prisma.auditLog.count({ where: { action: "storage.mirror_set" } })).toBe(1);
+  });
+});
+
+describe("PUT /admin/storage/mirror — M14, copies outlive the mirror and not the file (#346)", () => {
+  const mirrorTo = async (cookie: string, location: string | null) => {
+    const res = await send(cookie, "PUT", `${BASE}/mirror`, { location });
+    expect(res.statusCode, res.body).toBe(200);
+    return res.json() as { mirrorLocation: string | null; formerMirrors: string[] };
+  };
+
+  /** The active location as an upload and a delete use it: through the window, then the left copies. */
+  const files = {
+    put: (key: string) =>
+      withWindow("alpha", store).put({ body: Buffer.from(key), key, contentType: "text/plain" }),
+    async delete(key: string) {
+      await withWindow("alpha", store).delete(key);
+      await removeLeftCopies("alpha", key);
+    },
+  };
+
+  it("🔴 a file written to a mirror that was switched off is erased from both places", async () => {
+    const admin = await asAdmin(app);
+    await mirrorTo(admin.cookie, "beta");
+    await files.put("media/passport");
+    await files.put("media/other");
+    expect(store("beta").objects.has("media/passport")).toBe(true);
+
+    expect(await mirrorTo(admin.cookie, null)).toMatchObject({
+      mirrorLocation: null,
+      formerMirrors: ["beta"],
+    });
+    await files.delete("media/passport");
+    expect(store("alpha").objects.has("media/passport")).toBe(false);
+    expect(store("beta").objects.has("media/passport")).toBe(false);
+    expect(store("beta").objects.has("media/other")).toBe(true);
+  });
+
+  it("🔴 one that cannot be reached then is tried again by the reconciliation", async () => {
+    const admin = await asAdmin(app);
+    await mirrorTo(admin.cookie, "beta");
+    await files.put("media/late");
+    await mirrorTo(admin.cookie, null);
+    vi.spyOn(store("beta"), "delete").mockRejectedValueOnce(new Error("unreachable"));
+    await files.delete("media/late");
+    expect(store("beta").objects.has("media/late")).toBe(true);
+
+    await migration.reconcileStorageWrites(Date.now() + 2 * 60 * 60 * 1000);
+    expect(store("beta").objects.has("media/late")).toBe(false);
+  });
+
+  it("a file a row there names is kept, and a mirror set again is no former one", async () => {
+    const admin = await asAdmin(app);
+    await mirrorTo(admin.cookie, "beta");
+    await mirrorTo(admin.cookie, null);
+    const theirs = await anImage("beta");
+    await files.delete(theirs.storageKey);
+    expect(store("beta").objects.has(theirs.storageKey)).toBe(true);
+    expect((await mirrorTo(admin.cookie, "beta")).formerMirrors).toEqual([]);
+  });
+
+  it("🔴 a migration that activates the mirror, or the fallback, switches it off (#356)", async () => {
+    const admin = await asAdmin(app);
+    await mirrorTo(admin.cookie, "beta");
+    await send(admin.cookie, "PUT", `${BASE}/fallback`, { location: "beta" });
+    await anImage("alpha");
+    const done = await migrate(admin.cookie, { source: "alpha", target: "beta", activate: true });
+    expect(done.status).toBe("COMPLETED");
+    const config = await prisma.storageConfig.findUniqueOrThrow({ where: { id: "instance" } });
+    expect(config).toMatchObject({
+      activeLocation: "beta",
+      fallbackLocation: null,
+      mirrorLocation: null,
+    });
   });
 });
 

@@ -324,11 +324,13 @@ locations then, and may be moved out.
 11. **Fixed (#341):** an operator adds a stock location, renames it, retires it and brings it back (J6); an
     instance had only the default one of each organisation, so no transfer could succeed. An import still names a
     location by key and makes none [src/services/import/definitions/stock-movements.import.ts:171-185].
-12. **Partly fixed (#341):** a write-off or a correction at the desk that names no place is taken from the default one
+12. **Fixed (#341, #356):** a write-off or a correction at the desk that names no place is taken from the default one
     only while that one holds it, else 422 `inventory.location_holds_less`; `stockLocationId` names another
-    (`assertLocationHolds`, src/services/inventory/stock-adjust.service.ts). **Still so:** a sale, a hold and a return
-    name no place (src/repositories/cart/reservation.repository.ts), so selling pieces that were moved out of the
-    default one takes its balance below nought while the unit's total is right.
+    (`assertLocationHolds`, src/services/inventory/stock-adjust.service.ts). A sale takes from a place that holds the
+    pieces, the default one when it holds enough, else the one that holds most; a cancelled sale and a customer's
+    return go back to the place the latest sale not yet given back took them from, or to the default when that place
+    is retired. Each movement says its place (`locationFor`, src/services/inventory/ledger.ts). A hold moves nothing,
+    so it names none. Where no single place holds what one sale takes, it is still the default that goes below nought.
 13. **Fixed (#341):** a failed write of the transfer's audit row is logged, as that of any row whose caller hands no logger (`recordAudit`, src/services/audit/audit.service.ts).
 14. To decide: a location screen (make, rename, retire), before transfers are offered.
 

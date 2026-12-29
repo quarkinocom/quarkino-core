@@ -389,6 +389,11 @@ export async function deleteReportSchedule(id: string, actor: ReportActor): Prom
   await removeSchedule(id);
 }
 
+/** Whether this caller reads a report over every organisation, by its own permission. */
+function reachesEveryOrganization(actor: ReportActor, def: ReportDefinition): boolean {
+  return orgScopeFor(actor.grants, def.permission) === "all_orgs";
+}
+
 /**
  * One schedule this actor may see, or a 404.
  *
@@ -421,12 +426,20 @@ export async function requireOwnSchedule(
    * `authenticateAdmin`, so this function IS the authorisation.
    */
   whenUnregistered: "refuse" | "creator" = "refuse",
+  /**
+   * A report's reach over every organisation is for READING, as the list reads
+   * it (#356): what the list shows opens, with its runs. Changing, switching and
+   * deleting stay inside the acting organisation, as an export schedule's do.
+   */
+  act: "read" | "write" = "write",
 ): Promise<ScheduleWithRecipients> {
   const schedule = await findScheduleById(id);
-  if (!schedule || schedule.organizationId !== actor.organizationId) {
+  if (!schedule) throw new NotFoundError({ messageKey: "report_schedule.not_found" });
+  const def = getReport(schedule.reportKey);
+  const own = schedule.organizationId === actor.organizationId;
+  if (!own && (act === "write" || !def || !reachesEveryOrganization(actor, def))) {
     throw new NotFoundError({ messageKey: "report_schedule.not_found" });
   }
-  const def = getReport(schedule.reportKey);
   if (!def) {
     if (whenUnregistered === "creator" && schedule.createdById === actor.id) return schedule;
     throw new NotFoundError({ messageKey: "report_schedule.not_found" });
@@ -443,7 +456,7 @@ export async function requireOwnSchedule(
 /** The schedules this actor may see — their organisation's, for reports they may run. */
 export async function listSchedulesFor(actor: ReportActor): Promise<ScheduleWithRecipients[]> {
   const runnable = reportsForGrants(allReports(), actor.grants);
-  const keys = new Set(runnable.map((def) => def.key));
+  const keys = new Map(runnable.map((def) => [def.key, reachesEveryOrganization(actor, def)]));
   // The organisation reach is the WIDEST any runnable report gives this caller,
   // resolved through the shared `orgScopeFor` rather than by reading grant
   // strings here — a second implementation of "does this grant cross
@@ -451,12 +464,8 @@ export async function listSchedulesFor(actor: ReportActor): Promise<ScheduleWith
   // disagree. The per-report filter below is what keeps the two apart: a
   // caller reaching every organisation for revenue but only their own for
   // stock sees the revenue schedules of all and no stock schedule that is not
-  // theirs, because a schedule for a report they cannot run is dropped anyway.
-  const orgScope: OrgScope = runnable.some(
-    (def) => orgScopeFor(actor.grants, def.permission) === "all_orgs",
-  )
-    ? "all_orgs"
-    : "own_org";
+  // theirs: another organisation's row needs its OWN report's reach (#356).
+  const orgScope: OrgScope = [...keys.values()].some(Boolean) ? "all_orgs" : "own_org";
   const rows = await listSchedules(orgScope, actor.organizationId);
   // …plus this caller's OWN schedules whose report has left the registry
   // (#737). Without them the fix is unreachable: the row can be deleted only
@@ -464,15 +473,16 @@ export async function listSchedulesFor(actor: ReportActor): Promise<ScheduleWith
   // would go to find it. The gate is the same one `requireOwnSchedule` uses
   // for those rows — the creator, and nobody else, because no permission can
   // be evaluated for a report that is not there.
-  return rows.filter(
-    (row) =>
-      keys.has(row.reportKey) ||
-      (getReport(row.reportKey) === undefined && row.createdById === actor.id),
+  return rows.filter((row) =>
+    row.organizationId === actor.organizationId
+      ? keys.has(row.reportKey) ||
+        (getReport(row.reportKey) === undefined && row.createdById === actor.id)
+      : keys.get(row.reportKey) === true,
   );
 }
 
 export async function listScheduleRuns(id: string, actor: ReportActor) {
-  await requireOwnSchedule(id, actor);
+  await requireOwnSchedule(id, actor, "refuse", "read");
   return listRuns(id, RUN_HISTORY_LIMIT);
 }
 

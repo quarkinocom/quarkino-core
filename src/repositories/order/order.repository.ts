@@ -823,27 +823,56 @@ export async function assignOrderNumber(
   throw new Error("Failed to allocate a unique order number.");
 }
 
+/** An order as a new checkout of its basket sees it. */
+export interface OrderFromCart {
+  id: string;
+  orderNumber: string;
+  stateKey: string;
+  paymentStatus: string;
+  userId: string | null;
+  guestTokenHash: string | null;
+}
+
 /**
- * The unpaid orders this buyer placed from this basket (#275): what a new
- * checkout of it supersedes. The owner is part of the match, so a basket that
- * changed hands (a merge at sign-in) never cancels somebody else's order.
- * Paid ones are not here; the caller decides by the state's category.
+ * Every order this basket has made, oldest first, in one read: a new checkout
+ * supersedes the unpaid ones of its buyer (#275), and knows by the rest which
+ * order another checkout of the basket makes meanwhile (#356). Whose each is
+ * comes with it: a basket that changed hands (a merge at sign-in) must never
+ * cancel somebody else's order.
  */
-export function findUnpaidOrdersFromCart(
-  cartId: string,
-  owner: { userId: string } | { guestTokenHash: string },
-): Promise<Array<{ id: string; orderNumber: string; stateKey: string; paymentStatus: string }>> {
+export function listOrdersFromCart(cartId: string): Promise<OrderFromCart[]> {
   return prisma.order.findMany({
-    where: {
-      cartId,
-      ...("userId" in owner
-        ? { userId: owner.userId }
-        : { userId: null, guestTokenHash: owner.guestTokenHash }),
-      paymentStatus: { in: ["PENDING", "PARTIALLY_PAID"] },
+    where: { cartId },
+    select: {
+      id: true,
+      orderNumber: true,
+      stateKey: true,
+      paymentStatus: true,
+      userId: true,
+      guestTokenHash: true,
     },
-    select: { id: true, orderNumber: true, stateKey: true, paymentStatus: true },
     orderBy: { createdAt: "asc" },
   });
+}
+
+/**
+ * Whether another checkout of this basket has placed an order since `known`
+ * was read (#356), asked under a lock of the basket's own that is held until
+ * `tx` ends. Of two checkouts at one moment the second waits here for the first
+ * to commit, and then sees its order: goods refuse the second by their hold,
+ * and a basket of files or services has nothing else to refuse it by.
+ */
+export async function cartOrderedMeanwhile(
+  tx: Prisma.TransactionClient,
+  cartId: string,
+  known: readonly string[],
+): Promise<boolean> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`checkout:${cartId}`}, 0))`;
+  const other = await tx.order.findFirst({
+    where: { cartId, id: { notIn: [...known] } },
+    select: { id: true },
+  });
+  return other !== null;
 }
 
 /**

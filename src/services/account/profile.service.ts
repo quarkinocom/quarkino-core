@@ -21,7 +21,11 @@ import { normalise } from "../auth/identifiers.js";
 import { assertEnabledLocale } from "../i18n/locale-settings.js";
 import { localeDirection } from "../../i18n/locales.js";
 import type { ProfileDTO, UpdateProfileBody } from "../../models/account/profile.types.js";
-import { profileValueCollision, resolveProfileMetadata } from "../user/profile-fields/values.js";
+import {
+  answersForThePerson,
+  profileValueCollision,
+  resolveProfileMetadata,
+} from "../user/profile-fields/values.js";
 import { countAndCheck } from "../security/degradable-counter.js";
 
 /**
@@ -88,7 +92,7 @@ async function toProfileDTO(user: UserRecord, effectiveLocale: string): Promise<
     effectiveLocale,
     direction: localeDirection(effectiveLocale),
     marketingConsent: user.marketingConsent,
-    metadata: asMetadataObject(user.metadata),
+    metadata: await answersForThePerson(asMetadataObject(user.metadata)),
     // What this instance requires and the account lacks (M80 T80.16). Reported,
     // never enforced on a read: an account made before the rule tightened keeps
     // working, and the client knows what to ask for.

@@ -352,6 +352,8 @@ export interface StorageRuntime {
   fallbackLocation: string | null;
   /** Where every write and delete is repeated (#158 B). Null: nowhere. Never public. */
   mirrorLocation: string | null;
+  /** Locations that were the mirror: a delete is repeated there too, for the copies they hold (#346). */
+  formerMirrors: readonly string[];
   /**
    * S3 locations configured in the panel, by name. A name here replaces the
    * environment's configuration of the same name (`s3`, or a named target).
@@ -373,6 +375,7 @@ let runtime: StorageRuntime = {
   privateLocation: null,
   fallbackLocation: null,
   mirrorLocation: null,
+  formerMirrors: [],
   panelLocations: new Map(),
 };
 
@@ -768,6 +771,7 @@ export function resetMediaStorage(): void {
     privateLocation: null,
     fallbackLocation: null,
     mirrorLocation: null,
+    formerMirrors: [],
     panelLocations: new Map(),
   };
 }

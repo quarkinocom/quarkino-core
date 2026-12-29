@@ -1,11 +1,19 @@
-import { isLocationConfigured, rawStorageFor } from "../../lib/storage/s3-storage.js";
+import {
+  isLocationConfigured,
+  rawStorageFor,
+  storageRuntime,
+} from "../../lib/storage/s3-storage.js";
 import { logger } from "../../lib/logger.js";
 import {
   keyReferencedAt,
   markSourceDeleted,
   migrationsWithSourceCopy,
 } from "../../repositories/storage/storage-migration.repository.js";
-import { dropWrite, withWriteLock } from "../../repositories/storage/storage-write.repository.js";
+import {
+  dropWrite,
+  journalWrite,
+  withWriteLock,
+} from "../../repositories/storage/storage-write.repository.js";
 import { LOCATION_RULE_TABLES, tablesRecordingLocation } from "./storage-backfill.service.js";
 
 /**
@@ -14,6 +22,37 @@ import { LOCATION_RULE_TABLES, tablesRecordingLocation } from "./storage-backfil
  * deleter takes that object; past it, what no row names is an orphan.
  */
 export const STORAGE_WRITE_GRACE_MS = 60 * 60 * 1000;
+
+/**
+ * Remove the copy a location kept from when it was the mirror (#346).
+ *
+ * No row and no manifest says which files it holds, so every delete asks it; a
+ * store takes the delete of a key it does not have. Kept while a row there names
+ * the key, or a write there is still in flight. When the location cannot be
+ * reached the key goes in the write journal, where the hourly reconciliation
+ * finds an object no row names and removes it.
+ */
+async function removeMirrorCopy(tables: string[], mirror: string, key: string): Promise<void> {
+  try {
+    await withWriteLock(mirror, key, async (entry) => {
+      if (entry && Date.now() - entry.createdAt.getTime() < STORAGE_WRITE_GRACE_MS) return;
+      if (await keyReferencedAt(tables, mirror, key)) return;
+      await rawStorageFor(mirror).delete(key);
+      await dropWrite(mirror, key);
+    });
+  } catch (err) {
+    logger.warn(
+      { err, mirror, key },
+      "storage: a former mirror's copy of a deleted object could not be removed yet",
+    );
+    await journalWrite(mirror, key).catch((failure: unknown) => {
+      logger.error(
+        { err: failure, mirror, key },
+        "storage: a former mirror keeps a copy of a deleted object, and nothing records it",
+      );
+    });
+  }
+}
 
 /**
  * Remove the copies a migration left of an object that has just been deleted at
@@ -34,9 +73,14 @@ export const STORAGE_WRITE_GRACE_MS = 60 * 60 * 1000;
  * not: the manifest keeps the key, and the source clearing takes it.
  */
 export async function removeLeftCopies(location: string, key: string): Promise<void> {
+  const { formerMirrors, mirrorLocation } = storageRuntime();
+  const mirrors = formerMirrors.filter(
+    (mirror) => mirror !== location && mirror !== mirrorLocation && isLocationConfigured(mirror),
+  );
   const copies = await migrationsWithSourceCopy(key);
-  if (copies.length === 0) return;
+  if (copies.length === 0 && mirrors.length === 0) return;
   const tables = (await tablesRecordingLocation()).filter((t) => !LOCATION_RULE_TABLES.has(t));
+  for (const mirror of mirrors) await removeMirrorCopy(tables, mirror, key);
   for (const { id, source } of copies) {
     // Deleted there by the caller already, unless it moved back: then its row names it.
     if (source !== location && !isLocationConfigured(source)) continue;

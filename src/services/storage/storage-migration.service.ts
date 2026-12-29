@@ -40,7 +40,8 @@ import {
   repointPolicies,
   rowsAt,
   setActiveAndPrivateLocation,
-  setWindowLocation,
+  setFallbackLocation,
+  setMirrorLocation,
   STORED_OBJECT_TABLES,
   transitionStorageMigration,
   updateStorageMigration,
@@ -644,7 +645,10 @@ export async function runMigration(id: string): Promise<void> {
     const config = await findStorageConfig();
     const keepPrivate = config?.privateLocation ?? null;
     const nextPrivate = keepPrivate === migration.source ? migration.target : keepPrivate;
-    await setActiveAndPrivateLocation(migration.target, nextPrivate);
+    await setActiveAndPrivateLocation(migration.target, nextPrivate, {
+      fallbackLocation: config?.fallbackLocation ?? null,
+      mirrorLocation: config?.mirrorLocation ?? null,
+    });
     const policies = await repointPolicies(migration.source, migration.target);
     await loadStorageRuntime();
     activated = {
@@ -653,6 +657,9 @@ export async function runMigration(id: string): Promise<void> {
       privateFrom: keepPrivate,
       privateTo: nextPrivate,
       policiesRepointed: policies,
+      // Switched off with it: neither may be the active location (#356).
+      ...(config?.fallbackLocation === migration.target ? { fallbackOff: migration.target } : {}),
+      ...(config?.mirrorLocation === migration.target ? { mirrorOff: migration.target } : {}),
     };
     // Every process reloads within one refresh; rows they wrote to the source until then are swept.
     await settle();
@@ -923,7 +930,8 @@ export async function listMigrations(query: CursorRequest) {
  *
  * Either must be configured and must not be the active location (a fallback
  * to itself reads nothing; a mirror of itself writes twice to one place). A
- * mirror receives private files, so it is never a public location.
+ * mirror receives private files, so it is never a public location. The mirror it
+ * was is remembered, and every later delete is repeated there (#346).
  */
 export async function chooseWindowLocation(
   role: "fallback" | "mirror",
@@ -948,10 +956,17 @@ export async function chooseWindowLocation(
       throw new ConflictError({ messageKey: "storage.mirror_public", params: { name: location } });
     }
   }
-  const field = role === "fallback" ? "fallbackLocation" : "mirrorLocation";
-  await setWindowLocation(field, location);
+  const from = role === "fallback" ? config.fallbackLocation : config.mirrorLocation;
+  if (role === "fallback") {
+    await setFallbackLocation(location);
+  } else {
+    const former = new Set([...config.formerMirrors, ...(from ? [from] : [])]);
+    // The mirror itself takes every delete, so it is not a former one meanwhile.
+    if (location) former.delete(location);
+    await setMirrorLocation(location, [...former].sort());
+  }
   await loadStorageRuntime();
-  return { from: config[field], to: location };
+  return { from, to: location };
 }
 
 /**

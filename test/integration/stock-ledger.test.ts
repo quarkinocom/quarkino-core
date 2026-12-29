@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma, resetDatabase } from "../helpers/db.js";
 import { ensureImplicitUnit } from "../../src/repositories/catalog/product-unit.repository.js";
 import {
@@ -346,6 +346,122 @@ describe("the stock ledger (M38 T38.3a, T38.3b)", () => {
         expect(await listMovementsForUnit(unit.id)).toHaveLength(before.length);
         expect(await ledgerBalanceOf(unit.id)).toBe(1);
       });
+    });
+  });
+
+  describe("where a sale takes from, and a return goes back to (#356)", () => {
+    const inTx = (input: Parameters<typeof recordMovement>[1]) =>
+      prisma.$transaction((tx) => recordMovement(tx, input));
+    /** What each place holds of the unit, by its key. */
+    async function heldBy(productUnitId: string) {
+      const sums = await prisma.stockMovement.groupBy({
+        by: ["stockLocationId"],
+        where: { productUnitId },
+        _sum: { quantity: true },
+      });
+      const places = await prisma.stockLocation.findMany();
+      return Object.fromEntries(
+        sums.map((row) => [
+          places.find((place) => place.id === row.stockLocationId)!.key,
+          row._sum.quantity ?? 0,
+        ]),
+      );
+    }
+    /** A counted unit of `quantity`, `away` of them moved to a second place. */
+    async function spread(slug: string, quantity: number, away: number) {
+      const { unit } = await unitFor(slug);
+      const main = await prisma.stockLocation.findFirstOrThrow({ where: { isDefault: true } });
+      const store = await prisma.stockLocation.upsert({
+        where: { organizationId_key: { organizationId: main.organizationId, key: "store" } },
+        update: {},
+        create: { organizationId: main.organizationId, key: "store", name: "Store room" },
+      });
+      if (quantity > 1) {
+        await inTx({
+          productUnitId: unit.id,
+          quantity: quantity - 1,
+          kind: "stock_in",
+          reasonKey: "delivery",
+        });
+      }
+      const moved = { productUnitId: unit.id, kind: "adjustment", reasonKey: "reconciliation" };
+      await inTx({ ...moved, quantity: -away, stockLocationId: main.id });
+      await inTx({ ...moved, quantity: away, stockLocationId: store.id });
+      return { unit, store, main };
+    }
+    const sale = (productUnitId: string, quantity = -1) =>
+      inTx({ productUnitId, quantity, kind: "sold_out", reasonKey: "sale" });
+    const back = (productUnitId: string) =>
+      inTx({ productUnitId, quantity: 1, kind: "returned_in", reasonKey: "sale_cancelled" });
+
+    it("🔴 a piece moved out of the default place is sold from where it is, and comes back there", async () => {
+      const { unit } = await spread("moved", 1, 1);
+      const entry = await prisma.entry.findFirstOrThrow({ where: { slug: "moved" } });
+      await markProductSold(entry.id);
+      expect(await heldBy(unit.id)).toEqual({ default: 0, store: 0 });
+      await restockSoldProduct(entry.id);
+      expect(await heldBy(unit.id)).toEqual({ default: 0, store: 1 });
+    });
+
+    it("the default place is preferred while it holds enough, then the one that does", async () => {
+      const { unit } = await spread("both", 5, 3);
+      await sale(unit.id, -2);
+      expect(await heldBy(unit.id)).toEqual({ default: 0, store: 3 });
+      await sale(unit.id, -2);
+      expect(await heldBy(unit.id)).toEqual({ default: 0, store: 1 });
+      // One back to each sale's own place, the latest sale's first.
+      await back(unit.id);
+      await back(unit.id);
+      await back(unit.id);
+      expect(await heldBy(unit.id)).toEqual({ default: 1, store: 3 });
+    });
+
+    it("🔴 two sales at once do not both take the last piece of one place", async () => {
+      const { unit } = await spread("two", 2, 1);
+      // The first sale has chosen its place and not committed when the second asks.
+      let chosen!: () => void;
+      const first = new Promise<void>((resolve) => (chosen = resolve));
+      let letGo!: () => void;
+      const second = new Promise<void>((resolve) => (letGo = resolve));
+      const input = { productUnitId: unit.id, quantity: -1, kind: "sold_out", reasonKey: "sale" };
+      const one = prisma.$transaction(async (tx) => {
+        await recordMovement(tx, input);
+        chosen();
+        await second;
+      });
+      await first;
+      const two = inTx(input);
+      await vi.waitFor(async () => {
+        const [row] = await prisma.$queryRaw<{ n: number }[]>`
+          SELECT count(*)::int AS n FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+        expect(row!.n).toBe(1);
+      });
+      letGo();
+      await Promise.all([one, two]);
+      expect(await heldBy(unit.id)).toEqual({ default: 0, store: 0 });
+    });
+
+    it("a return whose place is no longer used goes to the default", async () => {
+      const { unit, store } = await spread("retired", 1, 1);
+      await sale(unit.id);
+      await prisma.stockLocation.update({
+        where: { id: store.id },
+        data: { retiredAt: new Date() },
+      });
+      await back(unit.id);
+      expect(await heldBy(unit.id)).toEqual({ default: 1, store: 0 });
+    });
+
+    it("a correction that names no place is still the default's", async () => {
+      const { unit } = await spread("correction", 1, 1);
+      await inTx({
+        productUnitId: unit.id,
+        quantity: 1,
+        kind: "adjustment",
+        reasonKey: "reconciliation",
+      });
+      expect(await heldBy(unit.id)).toEqual({ default: 1, store: 1 });
     });
   });
 });

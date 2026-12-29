@@ -177,7 +177,12 @@ export async function getReportSchedule(
 ) {
   // A dangling schedule is readable by its creator, so they can see what they
   // are about to switch off or delete (#737).
-  const schedule = await requireOwnSchedule(request.params.id, actorFrom(request), "creator");
+  const schedule = await requireOwnSchedule(
+    request.params.id,
+    actorFrom(request),
+    "creator",
+    "read",
+  );
   return reply.code(200).send({ schedule: await presentOne(request, schedule) });
 }
 

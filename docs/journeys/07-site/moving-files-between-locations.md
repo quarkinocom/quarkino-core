@@ -188,10 +188,8 @@ target's copies remain.
    too, at once and without anybody clearing it (`removeLeftCopies` in
    src/services/storage/left-copies.service.ts). A source that cannot be reached does not fail the delete;
    its copy goes when the source is cleared, which since #178 removes what no row names.
-6. **Found:** activation sets only the active and private locations
-   (src/repositories/storage/storage-migration.repository.ts:308). A fallback or mirror equal to the target
-   is then equal to the active location, a state `PUT` refuses. That is harmless (it is ignored for the
-   location's own reads), but the status read shows it. Checked.
+6. **Fixed (#356):** a fallback or a mirror that is the location a migration activates is switched off with it, and
+   the migration's audit row says so (`fallbackOff`, `mirrorOff`).
 7. **Found:** a migration that activated and then failed its last sweep reads `FAILED`, and what it activated
    is only in the audit row; the answer has no field for it
    (src/services/storage/storage-migration.service.ts:628). Checked.

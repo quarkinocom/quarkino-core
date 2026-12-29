@@ -79,6 +79,13 @@ export interface ProductQueryFilters {
    * listing and its facet counts must narrow to the same shop.
    */
   storefront?: string | null;
+  /**
+   * The language a product is shown in: the instance's default, which its page
+   * looks a slug up in. Each translation is a row of its own, so without it one
+   * product is a card and a count per language, and every card but one opens a
+   * 404 (#356). Left out for a list of ids, which name the rows themselves.
+   */
+  locale?: string;
 }
 
 export interface ProductQueryParams extends ProductQueryFilters {
@@ -209,6 +216,7 @@ function buildWhere(f: ProductQueryFilters): Prisma.Sql {
   // other reports the existence of what the listing hid.
   if (f.readable) conds.push(f.readable);
   if (f.storefront) conds.push(Prisma.sql`organization_id = ${f.storefront}`);
+  if (f.locale) conds.push(Prisma.sql`locale = ${f.locale}`);
   const filters = compileFilters(requestedFilters(f), {
     surface: "catalog_list",
     contentTypeKey: "product",
@@ -544,6 +552,8 @@ export async function suggestEntriesByTitle(
   storefront: string | null,
   /** A guest's gate over `entries`: its entitlement and its dates. */
   readableByAnybody: Prisma.Sql,
+  /** The language their pages look a slug up in, as the products' (#356). */
+  locale: string,
 ): Promise<SuggestedEntry[]> {
   if (!query.trim()) return [];
   // The search is tested on this type's rows alone. Left to the planner, it may
@@ -559,6 +569,7 @@ export async function suggestEntriesByTitle(
         AND status = 'PUBLISHED'
         AND deleted_at IS NULL
         AND is_template = false
+        AND locale = ${locale}
         AND ${sqlFor(PUBLIC_VIEWER)}
         AND ${readableByAnybody}
         ${storefront ? Prisma.sql`AND organization_id = ${storefront}` : Prisma.empty}

@@ -141,18 +141,26 @@ export function deleteTaxClassUnlessDefault(id: string): Promise<boolean> {
  * What names a class by its key, as counts: its rates, the shipping methods that charge
  * their fee under it, the products (entries) that pin it, and the content types whose
  * sale config names it. A product and a method hold the KEY, not the id, so no foreign
- * key protects the class from a delete; this is what does.
+ * key protects the class from a delete; this is what does. A product in the trash
+ * is counted apart: it comes back with the key it had, and restored without its
+ * class it could not be sold (#356).
  */
 export async function countTaxClassUses(taxClass: { id: string; key: string }) {
-  const [rates, shippingMethods, products, typeConfigs] = await Promise.all([
+  const naming = { data: { path: ["tax_class"], equals: taxClass.key } };
+  const [rates, shippingMethods, products, trashedProducts, typeConfigs] = await Promise.all([
     prisma.taxRate.count({ where: { taxClassId: taxClass.id } }),
     prisma.shippingMethod.count({ where: { taxClassKey: taxClass.key } }),
-    prisma.entry.count({
-      where: { deletedAt: null, data: { path: ["tax_class"], equals: taxClass.key } },
-    }),
+    prisma.entry.count({ where: { deletedAt: null, ...naming } }),
+    prisma.entry.count({ where: { deletedAt: { not: null }, ...naming } }),
     prisma.contentType.findMany({ select: { config: true } }),
   ]);
-  return { rates, shippingMethods, products, typeConfigs: typeConfigs.map((t) => t.config) };
+  return {
+    rates,
+    shippingMethods,
+    products,
+    trashedProducts,
+    typeConfigs: typeConfigs.map((t) => t.config),
+  };
 }
 
 const zoneOrder = [{ priority: "desc" as const }, { key: "asc" as const }];

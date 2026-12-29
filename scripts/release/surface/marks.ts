@@ -363,6 +363,18 @@ export const ENV: Readonly<Record<string, Mark>> = {
   EMAIL_REPLY_TO: stable("the Reply-To of outgoing mail"),
   DATABASE_URL: stable("Postgres"),
   REDIS_URL: stable("Redis"),
+  DATABASE_STATEMENT_TIMEOUT_SECONDS: experimental(
+    "new in #292: the default will follow the first instances that run with it",
+  ),
+  DATABASE_WORKER_STATEMENT_TIMEOUT_SECONDS: experimental(
+    "new in #292: the default will follow the first instances that run with it",
+  ),
+  DATABASE_LOCK_TIMEOUT_SECONDS: experimental(
+    "new in #292: the default will follow the first instances that run with it",
+  ),
+  DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_SECONDS: experimental(
+    "new in #292: the default will follow the first instances that run with it",
+  ),
   RATE_LIMIT_MAX: stable("the base of the rate-limit tiers"),
   EXPECTED_INSTANCES: stable("how many API processes share the limits"),
   SHUTDOWN_GRACE_SECONDS: experimental(

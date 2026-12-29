@@ -38,6 +38,7 @@ export async function loadStorageRuntime(): Promise<void> {
     privateLocation: config?.privateLocation ?? null,
     fallbackLocation: config?.fallbackLocation ?? null,
     mirrorLocation: config?.mirrorLocation ?? null,
+    formerMirrors: config?.formerMirrors ?? [],
     panelLocations: new Map(locations.map((row) => [row.name, toPanelLocation(row)])),
   });
 }
@@ -104,14 +105,13 @@ export function alertOnWindowUse(event: StorageWindowEvent, now = new Date()): P
   if (alertedThisHour.has(dedupeKey)) return Promise.resolve();
   if (alertedThisHour.size >= 1000) alertedThisHour.clear();
   alertedThisHour.add(dedupeKey);
+  // Queued for nobody yet: the next use of the window this hour tries again (#356).
+  const notQueued = () => void alertedThisHour.delete(dedupeKey);
   return notify(
     "admin.storage_window_alert",
     { kind: event.kind, location: event.location, other: event.other, key: event.key },
     { dedupeKey },
-  ).then(
-    () => undefined,
-    () => undefined,
-  );
+  ).then(() => undefined, notQueued);
 }
 
 const alertedThisHour = new Set<string>();

@@ -1156,6 +1156,12 @@ export interface RecordAuditEntry {
 export async function recordAudit(
   entry: RecordAuditEntry,
   logger?: FastifyBaseLogger,
+  /**
+   * What to throw when the row cannot be written, for an act that must not
+   * happen unrecorded (#356). Left out, a lost row is logged and the act stands:
+   * it has happened already, and an answer that says otherwise would be wrong.
+   */
+  unrecorded?: () => Error,
 ): Promise<void> {
   try {
     if (!isDeclaredAuditAction(entry.action)) {
@@ -1164,6 +1170,7 @@ export async function recordAudit(
         { action: entry.action, targetType: entry.targetType },
         "audit action is not declared by any composed unit; nothing was written",
       );
+      if (unrecorded) throw new Error(`audit action ${entry.action} is not declared`);
       return;
     }
     await createAuditLog(entry);
@@ -1171,6 +1178,7 @@ export async function recordAudit(
     // The process's own where the caller handed none: a row that is lost is always said.
     const log = logger ?? (await import("../../lib/logger.js")).logger;
     log.warn({ err, action: entry.action }, "audit log write failed");
+    if (unrecorded) throw unrecorded();
   }
 }
 

@@ -4,6 +4,7 @@ import {
 } from "../../repositories/catalog/product-query.repository.js";
 import { GUEST_GATE } from "../../modules/content/public/readers.js";
 import { suggestedProductCards } from "./catalog-read.service.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
 import type { ProductCard } from "./catalog-view.js";
 
 export interface CatalogSuggestions {
@@ -49,9 +50,11 @@ export async function suggestCatalog(
     storefront,
     locale,
   );
+  const shown = await getDefaultLocale();
+  const guest = GUEST_GATE.sql("entries");
   const [collections, brands] = await Promise.all([
-    suggestEntriesByTitle("collection", query, limit, storefront, GUEST_GATE.sql("entries")),
-    suggestEntriesByTitle("brand", query, limit, storefront, GUEST_GATE.sql("entries")),
+    suggestEntriesByTitle("collection", query, limit, storefront, guest, shown),
+    suggestEntriesByTitle("brand", query, limit, storefront, guest, shown),
   ]);
   return { collections, brands, products };
 }

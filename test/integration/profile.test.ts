@@ -137,6 +137,39 @@ describe("profile routes", () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it("🔴 F-066: what operators note in a field of their own is not in the person's profile", async () => {
+    const { user, token } = await authFor("noted@example.com");
+    const field = (key: string, surfaces: string[], isActive = true) =>
+      prisma.profileFieldDefinition.create({
+        data: { key, label: key, type: "text", surfaces, isActive },
+      });
+    await field("risk_note", ["operator"]);
+    await field("old_note", ["operator"], false);
+    await field("job", ["profile"]);
+    await field("both", ["profile", "operator"]);
+    await field("anywhere", []);
+    const own = { job: "a", both: "b", anywhere: "c", undeclared: "d" };
+    const stored = { ...own, risk_note: "watch", old_note: "watched" };
+    await prisma.user.update({ where: { id: user.id }, data: { metadata: stored } });
+
+    const headers = { cookie: `access_token=${token}` };
+    const read = await app.inject({ method: "GET", url: "/me/profile", headers });
+    expect(read.json().profile.metadata).toEqual(own);
+    // Saved back whole, as a form does: the notes are neither answered nor lost.
+    const saved = await app.inject({
+      method: "PATCH",
+      url: "/me/profile",
+      headers,
+      payload: { metadata: { ...own, job: "z" } },
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(saved.json().profile.metadata).toEqual({ ...own, job: "z" });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).metadata).toEqual({
+      ...stored,
+      job: "z",
+    });
+  });
+
   it("shallow-merges metadata across updates", async () => {
     const { token } = await authFor("vip@example.com");
     const headers = { cookie: `access_token=${token}` };

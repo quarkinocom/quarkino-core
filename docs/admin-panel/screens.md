@@ -360,7 +360,8 @@ a checkout agrees to.
 takes `config.pattern` (at most 200 characters); one that does not compile is 422
 `profile_field.pattern_invalid`. It also takes `config.checksum`, a check digit its answer must pass
 (`luhn` or `mod11_descending`, offered as a choice); another is 422 `profile_field.checksum_invalid`. Making a field unique over answers that collide is 409
-`profile_field.existing_values_collide`.
+`profile_field.existing_values_collide`. A field asked on `operator` alone is never sent to the person (#356): say so beside the choice; one
+that names no surface is asked of both.
 
 ### `upload-policies`
 
@@ -392,7 +393,9 @@ migration between locations completes. Only an operator acting for the instance 
 
 **Fallback** and **Mirror** (`storage.config`) each take a location other than the active one, or null.
 Say what each does next to it: the fallback answers reads a location is missing (counted, logged), and
-the mirror repeats every write and delete from then on, never copying older files. The active location
+the mirror repeats every write and delete from then on, never copying older files. Before switching it off,
+say that its copies stay there: the location joins `formerMirrors` in the status, and a file deleted later is
+deleted there too. The active location
 is 409 `storage.window_location_invalid` for either, a public mirror 409 `storage.mirror_public`. **Migrations** (`storage.process`,
 from `storage:migrate`): a form with source, target, "count only" (`dryRun`) and "switch to the target
 when done" (`activate`; dropped from a dry run). Offer the dry run first and show its per-kind counts
@@ -552,8 +555,8 @@ a zone no rate names is deleted (`DELETE /admin/tax/zones/{id}`).
   `tax.default_class_required`). A retired class stays on what names it, and a product that does not
   have it yet is refused it (422 `tax.class_inactive` on `tax_class`): grey it out in the product's
   picker. **A class nothing names is deleted** (`DELETE /admin/tax/classes/{id}`, experimental); while a
-  rate, a shipping method, a product or a sale config names it the answer is 409 `tax.class_in_use`,
-  whose message says which and how many. Offer "retire" beside "delete".
+  rate, a shipping method, a product (one in the trash is told apart, as `trashedProducts`) or a sale
+  config names it the answer is 409 `tax.class_in_use`, whose message says which and how many. Offer "retire" beside "delete".
 - **A rate made by mistake is deleted** (`DELETE /admin/tax/rates/{id}`, experimental); to change a
   rate from a date on, end it with `validTo` and add the next. Overlapping rates are 409
   `tax.rate_overlap`.
