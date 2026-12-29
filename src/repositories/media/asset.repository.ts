@@ -90,6 +90,18 @@ export async function findStalePendingScanAssetIds(before: Date, take: number): 
   return rows.map((row) => row.id);
 }
 
+/**
+ * Put an asset back to waiting for a verdict, only from a state with none: of
+ * two asked at once, or a verdict landing meanwhile, one wins. False otherwise.
+ */
+export async function claimAssetForRescan(id: string): Promise<boolean> {
+  const { count } = await prisma.asset.updateMany({
+    where: { id, scanStatus: { in: ["FAILED", "SKIPPED"] } },
+    data: { scanStatus: "PENDING", scannedAt: null, scanDetail: null },
+  });
+  return count > 0;
+}
+
 export function findAssetById(id: string) {
   return prisma.asset.findUnique({ where: { id } });
 }

@@ -88,3 +88,14 @@ line never took the piece it names, and returns nothing. Held in
 | --- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ---------- |
 | V9  | a variant's line on a placed order, removed                              | 200; that size is back in stock, the other never moved                         | round-trip |
 | V10 | 🔴 a sold piece's line and a service line naming the same piece, removed | the service line returns nothing; the piece's own line returns it, +1 movement | round-trip |
+
+## What is paid and owed moves with the total (#79)
+
+Written in the edit's own transaction, under the order's lock. Tested in
+`test/integration/order-edit-settlement.test.ts`.
+
+| #   | Given / When                           | Then                                                                          | Class |
+| --- | -------------------------------------- | ----------------------------------------------------------------------------- | ----- |
+| M1  | 🔴 a deposit that now covers the total | settled by the settling move: `PAID`, the next state                          | happy |
+| M2  | a deposit past the new total           | the same; the rest in `moneyByHand.dueCents`, and nothing goes back by itself | happy |
+| M3  | 🔴 an order paid by store credit       | stays `PAID`; `refundableCents` says what is over                             | happy |

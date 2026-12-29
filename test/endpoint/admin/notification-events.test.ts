@@ -552,18 +552,23 @@ describe("admin notification events (T30.60)", () => {
 
   // ───────────────────────────────────────────────────────────────────────────
   describe("POST /admin/notifications/events/{key}/test — the event test send", () => {
-    it("S1 200 — it goes to the acting admin, and a `to` in the body is ignored", async () => {
+    it("S1 200 — it goes to the acting admin, and a `to` in the body is refused", async () => {
       const actor = await asAdminWithCapability(app, MANAGE as never, {
         email: "ops-events@example.test",
         emailVerifiedAt: new Date(),
       });
       await seedChannel();
-      const res = await app.inject({
-        method: "POST",
-        url: `${ROOT}/${KEY}/test`,
-        headers: { cookie: actor.cookie! },
-        payload: { to: "attacker@evil.test" },
-      });
+      const send = (payload?: object) =>
+        app.inject({
+          method: "POST",
+          url: `${ROOT}/${KEY}/test`,
+          headers: { cookie: actor.cookie! },
+          ...(payload ? { payload } : {}),
+        });
+      // 🔒 400, not dropped (#358): the body names a route, never a recipient.
+      expect((await send({ to: "attacker@evil.test" })).statusCode).toBe(400);
+      expect(providerMock.send).not.toHaveBeenCalled();
+      const res = await send();
       // `blockedBy: null` is "the provider was reached" — see S4c/S4d (#931).
       expect(res.json()).toEqual({ ok: true, blockedBy: null });
       const [, message] = providerMock.send.mock.calls[0]!;
@@ -648,6 +653,47 @@ describe("admin notification events (T30.60)", () => {
       // Named separately from the event's, because they are two different
       // things for an operator to go and switch back on.
       expect(res.json()).toMatchObject({ ok: false, blockedBy: "route_disabled" });
+    });
+
+    it("🔴 S4a 200 — with its first route off, the user's route that is on is tried; one is named by kind and audience (#358)", async () => {
+      const actor = await admin();
+      await seedChannel();
+      await anotherRoute();
+      const route = (
+        audience: "USER" | "ADMIN",
+        channelKind: string,
+        isEnabled: boolean,
+        position = 0,
+      ) =>
+        prisma.notificationEventChannel.create({
+          data: { eventKey: KEY, channelKind, audience, position, isEnabled },
+        });
+      await prisma.notificationEventChannel.deleteMany({ where: { eventKey: KEY } });
+      await route("USER", "push", false);
+      await route("USER", "email", false);
+      await route("USER", "email", true, 1);
+      await route("ADMIN", "push", false);
+      const test = (payload?: object) =>
+        app.inject({
+          method: "POST",
+          url: `${ROOT}/${KEY}/test`,
+          headers: { cookie: actor.cookie! },
+          ...(payload ? { payload } : {}),
+        });
+      providerMock.send.mockClear();
+      expect((await test()).json()).toMatchObject({ ok: true, blockedBy: null });
+      expect(providerMock.send).toHaveBeenCalledOnce();
+      expect((await test({ channelKind: "push" })).json()).toMatchObject({
+        blockedBy: "route_disabled",
+      });
+      expect((await test({ audience: "ADMIN" })).json()).toMatchObject({
+        blockedBy: "route_disabled",
+      });
+      expect((await test({ channelKind: "email", audience: "ADMIN" })).json()).toMatchObject({
+        blockedBy: "no_route",
+      });
+      expect(providerMock.send).toHaveBeenCalledOnce();
+      expect((await test({ channelKind: "pigeon" })).statusCode).toBe(400);
     });
 
     it("🔴 S4b 200 — the THIRD switch: an inactive channel (#931)", async () => {

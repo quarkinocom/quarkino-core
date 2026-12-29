@@ -520,6 +520,7 @@
       "POST /admin/storage/migrations/{id}/cancel",
       "POST /admin/storage/migrations/{id}/delete-source",
       "POST /admin/media/{id}/private-link",
+      "POST /admin/media/{id}/rescan",
       "GET /media/private/{token}"
     ]
   },
@@ -548,6 +549,7 @@
       "GET /admin/forms/{id}/submissions/export",
       "GET /admin/newsletter/subscribers",
       "GET /admin/newsletter/subscribers/export",
+      "POST /admin/newsletter/subscribers/{id}/unsubscribe",
       "GET /admin/submissions/",
       "GET /admin/submissions/{id}",
       "PATCH /admin/submissions/{id}",
@@ -1095,6 +1097,7 @@
       "POST /admin/helpdesk/conversations/{id}/claim",
       "POST /admin/helpdesk/conversations/{id}/release",
       "POST /admin/helpdesk/conversations/{id}/messages",
+      "POST /admin/helpdesk/conversations/{id}/attachments",
       "PATCH /admin/helpdesk/conversations/{id}/messages/{mid}",
       "POST /admin/helpdesk/conversations/{id}/assign",
       "PATCH /admin/helpdesk/conversations/{id}",

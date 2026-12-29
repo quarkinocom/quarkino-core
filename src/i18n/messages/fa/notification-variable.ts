@@ -200,8 +200,8 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.swept": "پاک‌سازی‌شده",
   "notification.variable.targetId": "شناسه هدف",
   "notification.variable.targetType": "نوع هدف",
-  "notification.variable.taxClass": "طبقه مالیاتی",
-  "notification.variable.taxZone": "منطقه مالیاتی",
+  "notification.variable.taxClass": "کلاس مالیاتی",
+  "notification.variable.taxZone": "منطقهٔ مالیاتی",
   "notification.variable.text": "متن",
   "notification.variable.threshold": "آستانه",
   "notification.variable.thresholdMinor": "آستانه (کوچک‌ترین واحد)",
@@ -227,6 +227,7 @@ export const faNotificationVariable: Readonly<Record<string, string>> = {
   "notification.variable.zone": "منطقه",
   // #182 C6: the variables of the guest's link email.
   "notification.variable.ticketNumber": "شمارهٔ تیکت",
+  "notification.variable.chatUrl": "پیوند گفتگو",
   "notification.variable.ticketUrl": "پیوند تیکت",
   "notification.variable.linkDays": "روزهای اعتبار پیوند",
   // #182 C10: the helpdesk's answer and operator notices link to a conversation by id.

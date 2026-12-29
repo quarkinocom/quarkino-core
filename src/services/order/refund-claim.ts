@@ -10,7 +10,13 @@ import {
   requirePaymentProvider,
   type RefundReference,
 } from "../../modules/payments/public/index.js";
-import { gatewayRefundableMinor, moneyByHand } from "./money-by-hand.js";
+import {
+  gatewayChargedMinor,
+  gatewayHeldMinor,
+  moneyByHand,
+  pastTotalOf,
+  wasSettled,
+} from "./money-by-hand.js";
 import {
   currencyFromSnapshot,
   readOrderRulesSnapshot,
@@ -83,6 +89,8 @@ const REFUND_CLAIM_SELECT = {
   rulesSnapshot: true,
   taxBreakdown: true,
   paymentStatus: true,
+  paidAt: true,
+  paidCents: true,
   paymentIntentId: true,
   paymentProviderKey: true,
 } satisfies Prisma.OrderSelect;
@@ -139,38 +147,31 @@ export interface RefundOptions {
 }
 
 /**
- * What a refund of this order takes back, from its OWN frozen money (T29.14).
- * Without an explicit amount the whole remaining balance goes; with one, that
- * much — and the tax inside it is allocated proportionally, never recomputed.
+ * How a refund of `amountMinor` splits, from the order's OWN frozen money
+ * (T29.14): the tax inside it is allocated proportionally, never recomputed.
+ * What was held past the total (#79) is no sale and has no tax in it.
  */
-export function allocateRefundForOrder(
-  order: Pick<
-    RefundableOrder,
-    "currency" | "totalCents" | "vatCents" | "walletAppliedCents" | "refundedCents"
-  > & { rulesSnapshot: unknown; taxBreakdown: unknown },
-  requestedMinor: number | undefined,
-  /** Taken by hand and still held: the gateway never had it (#9: F-101). */
-  heldByHandMinor = 0,
+function allocateRefundForOrder(
+  order: Pick<RefundableOrder, "currency" | "totalCents" | "vatCents"> & {
+    rulesSnapshot: unknown;
+    taxBreakdown: unknown;
+  },
+  amountMinor: number,
+  pastTotalMinor: number,
 ): RefundAllocation {
   const snapshot = readOrderRulesSnapshot(order.rulesSnapshot);
-  const currency = currencyFromSnapshot(snapshot, order.currency);
-  // The gateway only ever captured the CARD portion — `total − walletApplied` —
-  // so that is the ceiling a card refund may reach (M29 T29.17c). The store
-  // credit portion is returned separately by `effect.refund_to_wallet`; asking
-  // the gateway to refund it would exceed what it captured and be rejected. For
-  // a card-only order `walletAppliedCents` is 0, so this is byte-for-byte the
-  // old behaviour.
-  const remaining = gatewayRefundableMinor(order, heldByHandMinor);
-  return allocateRefund(
+  const ofSale = allocateRefund(
     {
-      currency,
+      currency: currencyFromSnapshot(snapshot, order.currency),
       totalMinor: order.totalCents,
       taxMinor: order.vatCents,
-      refundedMinor: order.refundedCents,
+      // The caller has bounded the amount already.
+      refundedMinor: 0,
       breakdown: readTaxBreakdown(order.taxBreakdown),
     },
-    Math.min(requestedMinor ?? remaining, remaining),
+    amountMinor - pastTotalMinor,
   );
+  return { ...ofSale, amountMinor, netMinor: amountMinor - ofSale.taxMinor };
 }
 
 /**
@@ -228,6 +229,7 @@ export async function claimOrderRefund(
           id: true,
           outcome: true,
           amountMinor: true,
+          pastTotalMinor: true,
           refundedBeforeMinor: true,
           providerKey: true,
           providerRef: true,
@@ -245,12 +247,8 @@ export async function claimOrderRefund(
       if (earlier?.outcome === "SUCCEEDED") {
         return {
           orderId,
-          // The same figures the first call allocated from: what the order had
-          // refunded before it, and the amount it sent.
-          allocation: allocateRefundForOrder(
-            { ...order, refundedCents: earlier.refundedBeforeMinor },
-            earlier.amountMinor,
-          ),
+          // What the first call sent.
+          allocation: allocateRefundForOrder(order, earlier.amountMinor, earlier.pastTotalMinor),
           refundedBeforeMinor: earlier.refundedBeforeMinor,
           providerKey: earlier.providerKey,
           providerRef: earlier.providerRef,
@@ -263,7 +261,9 @@ export async function claimOrderRefund(
       // An ERROR, or a PENDING nobody will answer, is refused below.
     }
 
-    if (order.paymentStatus !== "PAID" || !order.paymentIntentId) return null;
+    // Settled once is enough: one that owes again after an edit still holds the card's
+    // money, and a cancellation has to give it back (#79).
+    if (!wasSettled(order) || !order.paymentIntentId) return null;
 
     // 🔒 Nothing more while a refund was sent and never answered (#9: F-099).
     // Its claim stands (see `refundOrderPayment`), so a second press found
@@ -291,9 +291,26 @@ export async function claimOrderRefund(
     // What a person took is a person's to return: cash beside a card payment
     // was asked of the card's gateway, and a confirmed transfer was "refunded"
     // by a provider that moves nothing.
-    const { heldMinor } = await moneyByHand(orderId, tx);
-    const allocation = allocateRefundForOrder(order, requestedMinor, heldMinor);
-    if (allocation.amountMinor === 0) return null;
+    //
+    // The bound is what the gateway HOLDS and not what the order costs: an edit
+    // that brought the total down left the rest of the charge there, and a full
+    // refund gave back only up to the new total (#79). The store credit's part
+    // never reached it and goes back through `effect.refund_to_wallet`.
+    const hand = await moneyByHand(orderId, tx);
+    const held = await gatewayHeldMinor(order, hand, tx);
+    const amountMinor = Math.min(requestedMinor ?? held, held);
+    if (amountMinor <= 0) return null;
+    const pastTotalMinor = await pastTotalOf(
+      order,
+      {
+        amountMinor,
+        heldMinor: held + hand.heldMinor,
+        // An amount is asked for by a return, for the goods it took back.
+        ofSaleMinor: requestedMinor === undefined ? 0 : amountMinor,
+      },
+      tx,
+    );
+    const allocation = allocateRefundForOrder(order, amountMinor, pastTotalMinor);
 
     await tx.order.update({
       where: { id: orderId },
@@ -339,6 +356,7 @@ export async function claimOrderRefund(
           orderId,
           outcome: "PENDING",
           amountMinor: allocation.amountMinor,
+          pastTotalMinor,
           currencyCode: order.currency,
           refundedBeforeMinor: order.refundedCents,
           providerKey,
@@ -385,10 +403,10 @@ export function gatewayNoticeKey(orderId: string, refundedTotalMinor: number): s
  * writer of a notice's money (#9: F-103).
  *
  * `gatewayRefundedMinor` is the charge's refunded total so far, as the notice
- * names it, or null when it names none, which means all of the card's part
- * that is left. The card's part is `total − walletApplied`: the wallet's part
- * never reached the gateway, and money a person took or gave back by hand is
- * not on the charge.
+ * names it, or null when it names none, which means all of the charge that is
+ * left. The charge is what the gateway took (`gatewayChargedMinor`): the
+ * wallet's part never reached it, and money a person took or gave back by hand
+ * is not on it.
  *
  * 🔴 It used to write only a part. A notice for the whole changed the order's
  * state and left `refundedCents` where it was, so an order refunded in full
@@ -416,22 +434,14 @@ export async function recordGatewayRefundNotice(
     await tx.$queryRaw`SELECT "id" FROM "orders" WHERE "id" = ${orderId} FOR UPDATE`;
     const order = await tx.order.findUnique({
       where: { id: orderId },
-      select: {
-        totalCents: true,
-        walletAppliedCents: true,
-        refundedCents: true,
-        currency: true,
-        paymentProviderKey: true,
-        paymentIntentId: true,
-      },
+      select: REFUND_CLAIM_SELECT,
     });
     if (!order?.paymentIntentId) return null;
 
     const byHand = await moneyByHand(orderId, tx);
-    const cardMinor = Math.max(0, order.totalCents - order.walletAppliedCents);
-    // The most the gateway can have refunded: its charge, less what went back
-    // by hand, which `refundedCents` counts already.
-    const gatewayMostMinor = Math.max(0, cardMinor - byHand.heldMinor - byHand.refundedMinor);
+    // The most the gateway can have refunded: its charge, which an edit that
+    // brought the total down has not changed (#79).
+    const gatewayMostMinor = await gatewayChargedMinor(order, byHand, tx);
     if (gatewayRefundedMinor !== null && gatewayRefundedMinor > gatewayMostMinor) {
       logger.warn(
         { orderId, gatewayRefundedMinor, gatewayMostMinor },
@@ -441,9 +451,17 @@ export async function recordGatewayRefundNotice(
     const gatewayMinor = Math.min(gatewayRefundedMinor ?? gatewayMostMinor, gatewayMostMinor);
     // The gateway counts its own refunds; what went back by hand is on top.
     const target = gatewayMinor + byHand.refundedMinor;
-    const whole = target >= cardMinor;
+    const whole = byHand.heldMinor === 0 && gatewayMinor >= gatewayMostMinor;
     const addedMinor = Math.max(0, target - order.refundedCents);
     if (addedMinor === 0) return { addedMinor, whole };
+    const pastTotalMinor = await pastTotalOf(
+      order,
+      {
+        amountMinor: addedMinor,
+        heldMinor: byHand.heldMinor + (await gatewayHeldMinor(order, byHand, tx)),
+      },
+      tx,
+    );
 
     await tx.order.update({
       where: { id: orderId },
@@ -457,6 +475,7 @@ export async function recordGatewayRefundNotice(
         orderId,
         outcome: "SUCCEEDED",
         amountMinor: addedMinor,
+        pastTotalMinor,
         currencyCode: order.currency,
         refundedBeforeMinor: order.refundedCents,
         providerKey: order.paymentProviderKey ?? DEFAULT_PAYMENT_PROVIDER,

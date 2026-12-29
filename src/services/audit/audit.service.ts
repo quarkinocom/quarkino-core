@@ -877,6 +877,10 @@ export const AuditAction = {
   ImportCancel: "import.cancel",
   /** #349 — an export schedule was pointed at another destination. */
   ExportScheduleRetarget: "export_schedule.retarget",
+  /** An operator unsubscribed somebody who asked them to; `metadata.reason` says why. */
+  NewsletterSubscriberUnsubscribe: "newsletter_subscriber.unsubscribe",
+  /** An operator asked for a file's malware check again; `metadata.from` is the state it was in. */
+  MediaRescan: "media.rescan",
 } as const;
 
 /**
@@ -1025,6 +1029,7 @@ export const AuditTargetType = {
   UploadPolicy: "upload_policy",
   /// M36 T36.2c — a stored file.
   Asset: "asset",
+  NewsletterSubscriber: "newsletter_subscriber",
   /// M37 T37.2b — the node somebody confirmed.
   TimelineNode: "timeline_node",
   /// M37 T37.4a — an operational label.

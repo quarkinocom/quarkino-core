@@ -77,7 +77,7 @@ export const faCommerceTransfer: Readonly<Record<string, string>> = {
   "commerce_transfer.field.shipping_minor_units": "ارسال (کوچک‌ترین واحد)",
   "commerce_transfer.field.state": "مرحله",
   "commerce_transfer.field.status": "وضعیت",
-  "commerce_transfer.field.tax_class": "ردهٔ مالیاتی",
+  "commerce_transfer.field.tax_class": "کلاس مالیاتی",
   "commerce_transfer.field.tax_minor_units": "مالیات (کوچک‌ترین واحد)",
   "commerce_transfer.field.unit_cost_in_base_currency_minor_units":
     "هزینهٔ واحد به ارز پایه (کوچک‌ترین واحد)",

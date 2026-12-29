@@ -4,6 +4,7 @@ import { scopedQuery } from "../../services/authz/scope.js";
 import { viewerForAdmin } from "../../services/authz/visibility.js";
 import { publishAccess } from "../../services/authz/admin-access.js";
 import { hasCapability } from "../../services/authz/capabilities.js";
+import { resolveRequestLocale } from "../../i18n/request-locale.js";
 import { ForbiddenError, NotFoundError } from "../../utils/app-error.js";
 import {
   acceptSuggestion,
@@ -47,9 +48,10 @@ function accessFor(request: FastifyRequest) {
 /** The actions THIS operator may run — the catalogue, never the prompts. */
 export async function getAssistActions(request: FastifyRequest, reply: FastifyReply) {
   const capabilities = request.adminUser!.capabilities;
+  const locale = await resolveRequestLocale(request);
   const actions = allAssistActions()
     .filter((action) => hasCapability(capabilities, action.capability))
-    .map(describeAction);
+    .map((action) => describeAction(action, locale));
   return reply.code(200).send({ actions });
 }
 

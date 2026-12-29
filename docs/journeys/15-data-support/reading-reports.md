@@ -109,7 +109,7 @@ flowchart TD
 **Where they are.** Best sellers; 47 units in one cell. Which orders?
 
 1. `GET /admin/reports/{key}/drill-through` with the same window and filters, `cell.<key>=<value>` for every key the report declares, `measure`, and `at` = the `cache.cachedAt` of the answer on the screen.
-2. → `reconstructed: true`, the records, paged, and the same number again.
+2. → `reconstructed: true`, the records, paged, and the same number again. Every field of a record is one of `columns`; best sellers' has the buyer's phone beside the email (#358).
 
 **Result.** Exactly the records that make the number they were looking at. If those cannot be had, none.
 

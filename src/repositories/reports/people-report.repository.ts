@@ -107,7 +107,10 @@ export async function loadCustomerValue(query: CustomerValueQuery): Promise<Cust
            o.currency AS "currency",
            COUNT(*) AS "orders",
            SUM(o.total_cents) AS "totalMinor",
-           SUM(o.refunded_cents) AS "refundedMinor",
+           SUM(o.refunded_cents - COALESCE((
+             SELECT SUM(a.past_total_minor) FROM order_refund_attempts a
+              WHERE a.order_id = o.id AND a.outcome <> 'FAILED' AND o.refunded_cents > 0
+           ), 0)) AS "refundedMinor",
            MIN(o.paid_at) AS "firstOrderAt",
            MAX(o.paid_at) AS "lastOrderAt",
            (array_agg(o.rules_snapshot -> 'pricing' ->> 'customerGroupKey'

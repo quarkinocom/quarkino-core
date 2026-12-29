@@ -72,6 +72,32 @@ describe("POST /admin/helpdesk/conversations/bulk — one action over many", () 
     expect(await auditOf("helpdesk.conversation.assigned")).toHaveLength(2);
   });
 
+  it("S9 200 · ownership — assign to a team the caller is not on, and release out of sight: each move is `ok`", async () => {
+    const { a, lead, mine } = await world();
+    const other = await team(a.id);
+    const ids = mine.map((c) => c.id);
+    const sent = await bulk(lead.headers, {
+      action: "assign",
+      ids,
+      params: { departmentId: other.id, note: "billing" },
+    });
+    expect(sent.json()).toMatchObject({ succeeded: 2, failed: 0 });
+    for (const id of ids) expect((await stored(id)).departmentId).toBe(other.id);
+    // Moved, they are out of the caller's sight: a second go fails as a missing one does.
+    const again = await bulk(lead.headers, {
+      action: "assign",
+      ids,
+      params: { departmentId: other.id, note: "billing" },
+    });
+    expect(again.json()).toMatchObject({ succeeded: 0, failed: 2 });
+    expect(again.json().results[0].errorKey).toBe("helpdesk.conversation_not_found");
+
+    const theirs = await conversation(a.id, { departmentId: other.id, assigneeId: lead.id });
+    const back = await bulk(lead.headers, { action: "release", ids: [theirs.id], params: {} });
+    expect(back.json()).toMatchObject({ succeeded: 1, failed: 0 });
+    expect((await stored(theirs.id)).assigneeId).toBeNull();
+  });
+
   it("S2 200 · partial failure — one result per id, in order: another organisation's and a missing one fail as a 404 would, the rest are done", async () => {
     const { lead, mine } = await world();
     const elsewhere = await conversation((await organization()).id);

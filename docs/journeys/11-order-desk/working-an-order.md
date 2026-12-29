@@ -124,8 +124,8 @@ flowchart TD
 
 **Where they are.** "Deliveries", a day or a week.
 
-1. `GET /admin/orders/deliveries?from=2027-03-05&to=2027-03-05` (and `methodId`, `page`, `pageSize`) → 200: each booked seat by day and hour, with its method, its band and the order that holds it (`id`, `orderNumber`, `status`, `paymentStatus`).
-2. They open an order for the address and the answers to the method's form.
+1. `GET /admin/orders/deliveries?from=2027-03-05&to=2027-03-05` (and `methodId`, `page`, `pageSize`) → 200: each booked seat by day and hour, with its method, its band, whom and where it goes to (`recipient`, `phone`, `city`, `address`, from the address the order froze; null where it has none, #358; and `secondPhone`, `latitude`, `longitude` for the courier) and the order that holds it (`id`, `orderNumber`, `status`, `paymentStatus`).
+2. They open an order for the answers to the method's form.
 
 **Result.** The round is known. Nothing changed.
 
@@ -145,7 +145,7 @@ flowchart TD
 
 ## Seen as a product
 
-1. **Fixed (F-199):** an operator cancels one order from its own page, with a reason. A bulk run still does not cancel.
+1. **Fixed (F-199):** an operator cancels one order from its own page, with a reason. A bulk run does not cancel, and `cancelled` is not among the states it offers (#358).
 2. **Fixed (F-516):** the order read carries `availableMoves` (the moves from its state the reader's capabilities allow, none on a closed order) and `payment` (the paid attempt, else the latest, else null) (`describeOrderForAdmin`, src/services/order/order-admin.service.ts:107-140). The moves carry no reasons: a guard may still refuse one that is listed.
 3. **Fixed (F-640):** the scenario document of `PATCH /admin/orders/{id}/status` says the move runs as the named operator behind `orders.edit`, as the code does.
 4. Handover accepts cancelled and unpaid orders. Decide whether that is wanted.
@@ -153,7 +153,7 @@ flowchart TD
 6. The search does not know the customer's name or phone, which is what a caller says first.
 7. A 200 after a move says nothing about the mail. A row "customer told: yes / failed" on the order would.
 8. **Fixed (F-641):** each handler asks the reach of the permission its own route declares: the move `orders.edit`, the handover `orders.process` (`patchAdminOrderStatus`, `postAdminOrderHandover`, src/controllers/order/admin-order.controller.ts), so a grant wide under another permission no longer reaches another organisation's order.
-9. **Fixed (#348):** the list, the order and a draft say the booked seat (`deliverySlot`), the desk's choice (`shippingMethodId`, `shippingMethodKey`, `deliverySlotId`, `deliveryDate`), every code (`couponCodes`), and each line's `netCents` and `taxCents`. The order and a draft also give the answers to the method's form; the list does not, as they are personal. J4 lists a day's deliveries.
+9. **Fixed (#348):** the list, the order and a draft say the booked seat (`deliverySlot`; a draft's is the one chosen, as its seat is booked at finalising, #358), the desk's choice (`shippingMethodId`, `shippingMethodKey`, `deliverySlotId`, `deliveryDate`), every code (`couponCodes`), and each line's `netCents` and `taxCents`. The order and a draft also give the answers to the method's form; the list does not, as they are personal. J4 lists a day's deliveries.
 10. **Fixed (F-517):** `ownerId` on this list is the customer and is open to whoever may list orders; only `createdBy` (a colleague) needs `supervision.list` to name anybody but oneself (`freeToNameOthers: ["ownerId"]`, src/routes/admin/orders.routes.ts:180-185; `orderAdminListQuerySchema`, src/models/order/order.schemas.ts).
 
 ## Operations told here

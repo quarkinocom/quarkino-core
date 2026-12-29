@@ -649,10 +649,12 @@ deprecated point that goes needs the merge request to be a breaking one.
 | `helpdesk.reply_waiting_guest`             | helpdesk   |
 | `helpdesk.assigned`                        | helpdesk   |
 | `helpdesk.requester_replied`               | helpdesk   |
+| `helpdesk.unrouted_waiting`                | helpdesk   |
 | `helpdesk.chat_assigned`                   | helpdesk   |
 | `helpdesk.chat_waiting`                    | helpdesk   |
 | `helpdesk.chat_visitor_message`            | helpdesk   |
 | `helpdesk.chat_agent_replied`              | helpdesk   |
+| `helpdesk.chat_reply_waiting_guest`        | helpdesk   |
 | `helpdesk.guest_purge_notice`              | helpdesk   |
 | `helpdesk.ticket_auto_solved`              | helpdesk   |
 | `helpdesk.ticket_auto_solved_guest`        | helpdesk   |
@@ -1686,6 +1688,8 @@ No entries yet.
 | `account.password_reset.console`              | kernel |
 | `import.cancel`                               | kernel |
 | `export_schedule.retarget`                    | kernel |
+| `newsletter_subscriber.unsubscribe`           | kernel |
+| `media.rescan`                                | kernel |
 
 ## `clientScopes`
 

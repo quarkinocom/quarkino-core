@@ -431,12 +431,13 @@ async function destinationChange(
 async function assertNoTwin(organizationId: string, signature: string): Promise<void> {
   const existing = await findExportScheduleBySignature(organizationId, signature);
   if (!existing) return;
-  // Naming the existing one is the part that matters: "already exists" with no
-  // id leaves an operator hunting through a list for something they cannot
-  // describe.
+  // Naming the existing one is the part that matters: "already exists" alone
+  // leaves an operator hunting through a list for something they cannot
+  // describe. By its name, and by its id in `details` for a link to it (#358).
   throw new ConflictError({
     messageKey: "transfer.schedule.duplicate",
-    params: { schedule: existing.id },
+    params: { schedule: existing.name },
+    details: { schedule: { id: existing.id, name: existing.name } },
   });
 }
 

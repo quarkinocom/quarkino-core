@@ -8,6 +8,7 @@ import {
   getConversations,
   patchConversationById,
   patchConversationMessage,
+  postConversationAttachment,
   postConversationAssignment,
   postConversationClaim,
   postConversationMessage,
@@ -40,6 +41,7 @@ import {
   conversationIdParamsSchema,
   conversationListQuerySchema,
   conversationListResponseSchema,
+  conversationMovedResponseSchema,
   messageListQuerySchema,
   messageListResponseSchema,
   presenceBodySchema,
@@ -50,7 +52,8 @@ import {
 } from "../../models/helpdesk/admin-conversations.schemas.js";
 import { errorRef } from "../../models/common.schemas.js";
 import { privateLinkResponseSchema } from "../../models/media/media.schemas.js";
-import { IF_MATCH_REQUIRED } from "../../models/openapi-extensions.js";
+import { IF_MATCH_REQUIRED, multipartBody } from "../../models/openapi-extensions.js";
+import { requesterAttachmentSchema } from "../../models/helpdesk/requester.schemas.js";
 import type {
   ConversationListQuery,
   MessageListQuery,
@@ -375,7 +378,8 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
           "`clientMessageId` stored. A public reply moves the ticket as an operator's reply does " +
           "(NEW becomes OPEN, `setStatus` if given, the first response recorded once); a note " +
           "is an operator acting, or `setStatus`. A note is never shown to the requester. A " +
-          "closed conversation is 409 `helpdesk.closed_read_only` unless `setStatus` reopens it." +
+          "closed conversation is 409 `helpdesk.closed_read_only` unless `setStatus` reopens it. " +
+          "`attachmentIds` sends files the caller uploaded here first; a note's stay the desk's." +
           CROSS_ORG_NOTE +
           "allowed, and audited as an intervention." +
           SCOPE_NOTE +
@@ -397,6 +401,53 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
       },
     },
     postConversationMessage,
+  );
+
+  // #329: before the reply or the note that carries it.
+  fastify.post<{ Params: { id: string } }>(
+    "/conversations/:id/attachments",
+    {
+      onRequest: fastify.requirePermission(
+        "helpdesk_conversations.create",
+        "POST /admin/helpdesk/conversations/:id/attachments",
+      ),
+      schema: {
+        tags: [tag],
+        summary: "Upload a file to send on a reply or a note",
+        operationId: "uploadHelpdeskConversationAttachment",
+        description:
+          "Accepts one file under the `helpdesk_attachment` policy (private; images and PDF, " +
+          "10 MB), bound to this conversation and to the caller. Send it by naming its id in " +
+          "`attachmentIds` of the caller's own reply or note. Nobody opens it before that, and " +
+          "one never sent is removed with the conversation." +
+          CROSS_ORG_NOTE +
+          "allowed, and audited as an intervention." +
+          SCOPE_NOTE +
+          NOT_FOUND_NOTE,
+        "x-stability": STABILITY,
+        consumes: ["multipart/form-data"],
+        "x-multipart": multipartBody({
+          file: { name: "file", description: "The file: an image or a PDF." },
+        }),
+        security: sec,
+        params: conversationIdParamsSchema,
+        response: {
+          201: requesterAttachmentSchema,
+          400: errorRef,
+          401: errorRef,
+          403: errorRef,
+          404: errorRef,
+          409: errorRef,
+          413: errorRef,
+          415: errorRef,
+          422: errorRef,
+          429: errorRef,
+        },
+      },
+      // More than a requester's 20: an operator answers several people at once.
+      config: { rateLimit: { max: 60, timeWindow: "10 minutes" } },
+    },
+    postConversationAttachment,
   );
 
   fastify.patch<{ Params: { id: string; mid: string }; Body: { body: string } }>(
@@ -526,7 +577,9 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
         description:
           "One's own. Somebody else's only with `helpdesk:assign`; without it, 409 " +
           "`helpdesk.not_assigned_to_you`, as is an unowned one. Written on the thread and " +
-          "audited. Answers the conversation as `GET` does." +
+          "audited. Answers the conversation as `GET` does; " +
+          "when the move took it out of the caller's sight, `conversation` is null and `moved` says " +
+          "where it went." +
           WORK_ONLY_HERE +
           SCOPE_NOTE +
           NOT_FOUND_NOTE,
@@ -534,7 +587,7 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
         security: sec,
         params: conversationIdParamsSchema,
         response: {
-          200: conversationDetailResponseSchema,
+          200: conversationMovedResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -563,7 +616,9 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
           "person must hold `helpdesk:work` there and be on the team it ends up with (422 " +
           "`helpdesk.assignee_not_eligible`); a move to another team needs a `note` (422 " +
           "`helpdesk.transfer_note_required`). Written on the thread with the note, and audited " +
-          "without it. Answers the conversation as `GET` does." +
+          "without it. Answers the conversation as `GET` does; " +
+          "when the move took it out of the caller's sight, `conversation` is null and `moved` says " +
+          "where it went." +
           WORK_ONLY_HERE +
           SCOPE_NOTE +
           NOT_FOUND_NOTE,
@@ -572,7 +627,7 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
         params: conversationIdParamsSchema,
         body: assignBodySchema,
         response: {
-          200: conversationDetailResponseSchema,
+          200: conversationMovedResponseSchema,
           400: errorRef,
           401: errorRef,
           403: errorRef,
@@ -732,7 +787,8 @@ export default function adminHelpdeskConversationRoutes(fastify: FastifyInstance
           "single-record write on its own, so one failing never stops the rest, and each success " +
           "is audited by its own write. An id the caller may not see fails as " +
           "`helpdesk.conversation_not_found`, exactly as a missing one. A bulk takes no " +
-          "`If-Match`: it acts on each conversation as it finds it. Missing `params` for the " +
+          "`If-Match`: it acts on each conversation as it finds it. An id whose move took it out of " +
+          "the caller's sight is `ok: true`: it was moved. Missing `params` for the " +
           "action are 422 `helpdesk.bulk_params_invalid`." +
           SCOPE_NOTE,
         "x-stability": STABILITY,

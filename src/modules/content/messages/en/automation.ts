@@ -17,6 +17,24 @@ export const enContentAutomation: Readonly<Record<string, string>> = {
   "entry.machine_output_needs_human":
     "This entry carries machine-written fields, so it can only be published by a person who has reviewed them.",
   // --- the assist actions (T45.3) -------------------------------------------
+  "assist.action_label.draft_description": "Draft a description",
+  "assist.action_description.draft_description":
+    "Turns the facts already on the entry into a first draft of its description.",
+  "assist.action_label.summarise_excerpt": "Summarise into an excerpt",
+  "assist.action_description.summarise_excerpt":
+    "Shortens the text into a listing excerpt, and adds nothing to it.",
+  "assist.action_label.propose_alt_text": "Propose alt text",
+  "assist.action_description.propose_alt_text":
+    "Suggests an image's alt text from the entry around it. It does not see the picture.",
+  "assist.action_label.describe_image": "Describe an image for alt text",
+  "assist.action_description.describe_image":
+    "Suggests alt text by showing the picture itself to an AI provider. A private image is refused.",
+  "assist.action_label.propose_seo": "Propose an SEO title and description",
+  "assist.action_description.propose_seo":
+    "Writes the title and description for search engines from the entry's own text.",
+  "assist.action_label.suggest_terms": "Suggest taxonomy terms",
+  "assist.action_description.suggest_terms":
+    "Proposes which of the existing terms apply. It never makes one up.",
   "assist.action_unknown": "There is no assist action by that name.",
   "assist.published_needs_publish":
     "This page is on the site, and an accepted answer takes it off until it is reviewed. Ask somebody who may publish.",

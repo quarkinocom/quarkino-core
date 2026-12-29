@@ -8,23 +8,26 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_capability.helpdesk.work": "کار در صف‌های میز پشتیبانی",
   "helpdesk_event.helpdesk.assigned.label": "گفتگوی پشتیبانی به شما واگذار شد",
   "helpdesk_event.helpdesk.assigned.description":
-    "وقتی همکار یا مسیریابی گفت‌وگویی را به اپراتوری می‌سپارد؛ نه وقتی خودش آن را برداشته یا بازش کرده است. به همان اپراتور فرستاده می‌شود.",
+    "وقتی همکار یا مسیریابی گفتگویی را به اپراتوری می‌سپارد؛ نه وقتی خودش آن را برداشته یا بازش کرده است. به همان اپراتور فرستاده می‌شود.",
   "helpdesk_event.helpdesk.chat_agent_replied.label": "پاسخ تازه در گفتگوی پشتیبانی",
   "helpdesk_event.helpdesk.chat_agent_replied.description":
-    "وقتی اپراتور به گفت‌وگوی زنده‌ای پاسخ می‌دهد که مشتری بازش نکرده است. پس از ده ثانیه به دستگاه‌های مشتری و اگر خوانده نشد کمی بعد با ایمیل فرستاده می‌شود.",
+    "وقتی اپراتور به گفتگوی زنده‌ای پاسخ می‌دهد که مشتری بازش نکرده است. پس از ده ثانیه به دستگاه‌های مشتری و اگر خوانده نشد کمی بعد با ایمیل فرستاده می‌شود.",
   "helpdesk_event.helpdesk.chat_assigned.label": "گفتگوی پشتیبانی به شما سپرده شد",
   "helpdesk_event.helpdesk.chat_assigned.description":
-    "وقتی همکار یا مسیریابی گفت‌وگوی زنده‌ای را به اپراتوری می‌سپارد؛ نه وقتی خودش آن را برداشته یا بازش کرده است. به همان اپراتور فرستاده می‌شود.",
+    "وقتی همکار یا مسیریابی گفتگوی زنده‌ای را به اپراتوری می‌سپارد؛ نه وقتی خودش آن را برداشته یا بازش کرده است. به همان اپراتور فرستاده می‌شود.",
   "helpdesk_event.helpdesk.chat_visitor_message.label": "بازدیدکننده در گفتگوی پشتیبانی نوشت",
   "helpdesk_event.helpdesk.chat_visitor_message.description":
-    "وقتی بازدیدکننده در گفت‌وگوی زنده‌ای می‌نویسد که اپراتورش آن را نمی‌بیند. دست‌بالا هر ۳۰ ثانیه یک بار، به همان اپراتور فرستاده می‌شود.",
-  "helpdesk_event.helpdesk.chat_waiting.label": "گفتگوی پشتیبانی در انتظار تیم شما",
+    "وقتی بازدیدکننده در گفتگوی زنده‌ای می‌نویسد که اپراتورش آن را نمی‌بیند. دست‌بالا هر ۳۰ ثانیه یک بار، به همان اپراتور فرستاده می‌شود.",
+  "helpdesk_event.helpdesk.chat_reply_waiting_guest.label": "پاسخ تازه در گفتگوی پشتیبانی (مهمان)",
+  "helpdesk_event.helpdesk.chat_reply_waiting_guest.description":
+    "وقتی اپراتور به گفتگوی زندهٔ مهمانی پاسخ می‌دهد که صفحه را ترک کرده است. کمی بعد به نشانی ایمیلی که داده فرستاده می‌شود، تا بازگشت او فقط یک بار، با پیوند گفتگو.",
+  "helpdesk_event.helpdesk.chat_waiting.label": "گفتگوی پشتیبانی در انتظار",
   "helpdesk_event.helpdesk.chat_waiting.description":
-    "وقتی گفت‌وگوی زنده‌ای در تیمی منتظر است و کسی آن را برنداشته است. دست‌بالا هر ۳۰ ثانیه یک بار، به اپراتورهای برخط همان تیم فرستاده می‌شود.",
+    "وقتی گفتگوی زنده‌ای منتظر است و کسی آن را برنداشته است. دست‌بالا هر ۳۰ ثانیه یک بار، به اپراتورهای برخط همان تیم یا، اگر تیمی ندارد، به اپراتورهای برخطی که می‌توانند آن را بردارند فرستاده می‌شود.",
   "helpdesk_event.helpdesk.guest_purge_notice.label":
     "گفتگوهای باز مهمان که پاک خواهند شد (عملیات)",
   "helpdesk_event.helpdesk.guest_purge_notice.description":
-    "نزدیک ۳۰ روز پیش از حذف گفت‌وگوهای باز مهمان‌ها که مدت‌هاست خاموش مانده‌اند. به نشانی‌های عملیات همان سازمان فرستاده می‌شود.",
+    "نزدیک ۳۰ روز پیش از حذف گفتگوهای باز مهمان‌ها که مدت‌هاست خاموش مانده‌اند. به نشانی‌های عملیات همان سازمان فرستاده می‌شود.",
   "helpdesk_event.helpdesk.reply_waiting.label": "پاسخ پشتیبانی در انتظار شماست",
   "helpdesk_event.helpdesk.reply_waiting.description":
     "وقتی اپراتور به تیکت مشتری پاسخ می‌دهد و پاسخ خوانده نشده است. بی‌درنگ به دستگاه‌های مشتری و کمی بعد با ایمیل فرستاده می‌شود.",
@@ -34,6 +37,9 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.requester_replied.label": "درخواست‌کننده پاسخ داد",
   "helpdesk_event.helpdesk.requester_replied.description":
     "وقتی مشتری در تیکتی می‌نویسد. دست‌بالا دقیقه‌ای یک بار، به اپراتوری که تیکت به او سپرده شده یا، تا وقتی کسی آن را ندارد، به تیمش فرستاده می‌شود.",
+  "helpdesk_event.helpdesk.unrouted_waiting.label": "درخواست پشتیبانی بدون تیم",
+  "helpdesk_event.helpdesk.unrouted_waiting.description":
+    "وقتی درخواستی که نه تیم دارد و نه اپراتور باز می‌شود، یا مشتری در آن می‌نویسد. اعلان دستگاه دست‌بالا دقیقه‌ای یک بار. به اپراتورهایی فرستاده می‌شود که می‌توانند گفتگوها را واگذار کنند.",
   "helpdesk_event.helpdesk.ticket_auto_solved.label":
     "تیکت پشتیبانی به‌خاطر بی‌پاسخ ماندن حل‌شده شد",
   "helpdesk_event.helpdesk.ticket_auto_solved.description":
@@ -45,12 +51,12 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.ticket_received.label": "تیکت پشتیبانی دریافت شد",
   "helpdesk_event.helpdesk.ticket_received.description":
     "وقتی تیکت تازه‌ای باز می‌شود. به کسی که آن را باز کرده فرستاده می‌شود: مهمان شماره و پیوندش را با ایمیل می‌گیرد و مشتری پیامی در صندوق پیام خود.",
-  "helpdesk_event.helpdesk.chat_transcript.label": "رونوشت گفت‌وگوی پشتیبانی",
+  "helpdesk_event.helpdesk.chat_transcript.label": "رونوشت گفتگوی پشتیبانی",
   "helpdesk_event.helpdesk.chat_transcript.description":
-    "وقتی بازدیدکننده نسخهٔ گفت‌وگوی زنده‌اش را با ایمیل می‌خواهد. به نشانی‌ای که داده فرستاده می‌شود.",
+    "وقتی بازدیدکننده نسخهٔ گفتگوی زنده‌اش را با ایمیل می‌خواهد. به نشانی‌ای که داده فرستاده می‌شود.",
   "helpdesk_feature.helpdesk_chat.description":
-    "بازدیدکنندگان سایت‌های سازمان‌ها از راه ابزارک جاسازی‌شده با پشتیبانان گفت‌وگو می‌کنند: ابزارک و حاضران را می‌بینند، گفت‌وگو را آغاز می‌کنند، می‌نویسند، پرونده می‌فرستند، آن را پایان می‌دهند و امتیاز می‌دهند.",
-  "helpdesk_feature.helpdesk_chat.label": "گفت‌وگوی زندهٔ پشتیبانی",
+    "بازدیدکنندگان سایت‌های سازمان‌ها از راه ابزارک جاسازی‌شده با پشتیبانان گفتگو می‌کنند: ابزارک و حاضران را می‌بینند، گفتگو را آغاز می‌کنند، می‌نویسند، پرونده می‌فرستند، آن را پایان می‌دهند و امتیاز می‌دهند.",
+  "helpdesk_feature.helpdesk_chat.label": "گفتگوی زندهٔ پشتیبانی",
   "helpdesk_feature.helpdesk_tickets.description":
     "درخواست‌کنندگان تیکت‌های پشتیبانی خود را باز می‌کنند، می‌خوانند و پاسخ می‌دهند: با ورود، در حساب خود، و به‌عنوان مهمان با پیوندی که برایشان ایمیل شده است.",
   "helpdesk_feature.helpdesk_tickets.label": "تیکت‌های پشتیبانی",
@@ -58,11 +64,11 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_setting.helpdesk_auto_close_days.label":
     "روزهایی که تیکت حل‌شدهٔ پشتیبانی پیش از بسته شدن قابل بازگشایی می‌ماند",
   "helpdesk_setting.helpdesk_chat_idle_minutes.label":
-    "دقیقه‌هایی که گفت‌وگوی زنده می‌تواند بی‌پیام بماند پیش از آنکه پایان یابد",
+    "دقیقه‌هایی که گفتگوی زنده می‌تواند بی‌پیام بماند پیش از آنکه پایان یابد",
   "helpdesk_setting.helpdesk_chat_idle_warning_minutes.label":
-    "چند دقیقه پیش از پایان گفت‌وگوی بی‌پیام به بازدیدکننده هشدار داده شود",
+    "چند دقیقه پیش از پایان گفتگوی بی‌پیام به بازدیدکننده هشدار داده شود",
   "helpdesk_setting.helpdesk_chat_reopen_minutes.label":
-    "دقیقه‌هایی پس از پایان گفت‌وگو که پیام بازدیدکننده آن را دوباره باز می‌کند",
+    "دقیقه‌هایی پس از پایان گفتگو که پیام بازدیدکننده آن را دوباره باز می‌کند",
   "helpdesk_setting.helpdesk_email_delay_seconds.label":
     "ثانیه‌هایی که پاسخ کارشناس پیش از ایمیل به درخواست‌کننده صبر می‌کند",
   "helpdesk_setting.helpdesk_guest_link_days.label":
@@ -72,7 +78,7 @@ export const faHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_setting.helpdesk_intake_forms.label":
     "فرم‌هایی که ارسالشان تیکت پشتیبانی باز می‌کند (شناسهٔ فرم‌ها، هر کدام در یک خط)",
   "helpdesk_setting.helpdesk_link_visitor_on_sign_in.label":
-    "پیوند گفت‌وگوهای بازدیدکننده به حسابی که با آن وارد می‌شود",
+    "پیوند گفتگوهای بازدیدکننده به حسابی که با آن وارد می‌شود",
   "helpdesk_setting.helpdesk_pending_auto_solve_days.label":
     "روزهایی که تیکت در انتظار پشتیبانی پیش از حل‌شده شدن منتظر پاسخ می‌ماند (۰: هرگز)",
   "helpdesk_setting.helpdesk_push_preview.label":

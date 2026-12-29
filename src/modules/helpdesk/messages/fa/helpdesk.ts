@@ -5,6 +5,7 @@
 export const faHelpdesk: Readonly<Record<string, string>> = {
   // #182 C3: appending a message.
   "helpdesk.conversation_not_found": "گفتگو پیدا نشد.",
+  "helpdesk.follow_up_not_closed": "این درخواست هنوز باز است؛ پاسخ خود را در همان بنویسید.",
   "helpdesk.closed_read_only": "این گفتگو بسته شده است و چیزی به آن افزوده نمی‌شود.",
   "helpdesk.stale_reply":
     "پس از پیامی که به آن پاسخ دادید، کس دیگری پاسخ داده است. پیام‌های تازه را بخوانید و دوباره بفرستید.",
@@ -58,7 +59,7 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.canned_reply_too_long":
     "با پر شدن جای‌نماها، این پیام از اندازهٔ مجاز یک پیام بلندتر می‌شود. کوتاهش کنید.",
   "helpdesk.not_a_guest_ticket":
-    "این گفت‌وگو تیکتِ یک مهمان نیست: درخواست‌کننده با ورود به حساب خود آن را می‌خواند.",
+    "این گفتگو تیکتِ یک مهمان نیست: درخواست‌کننده با ورود به حساب خود آن را می‌خواند.",
   "helpdesk.guest_link_not_sent":
     "پیوند تازه با ایمیل فرستاده نشد، پس پیوند پیشین هنوز کار می‌کند. بعداً دوباره تلاش کنید.",
   // #183 D2: the chat widget's admin, and a visitor's identity.
@@ -97,12 +98,12 @@ export const faHelpdesk: Readonly<Record<string, string>> = {
   "helpdesk.search.status.solved": "حل‌شده",
   "helpdesk.search.status.closed": "بسته",
   // #183 D6: a chat's end, transfer and conversion.
-  "helpdesk.chat_not_live": "در این گفت‌وگو اکنون گفتگوی زنده‌ای در جریان نیست.",
+  "helpdesk.chat_not_live": "در این گفتگو اکنون گفتگوی زنده‌ای در جریان نیست.",
   "helpdesk.chat_transfer_refused":
     "این گفتگو در حال پیشنهاد به یک کارشناس است؛ پس از پاسخ او می‌توان آن را منتقل کرد.",
   "helpdesk.transfer_target_unavailable":
     "اکنون کسی در آنجا نمی‌تواند این گفتگو را بپذیرد: آفلاین یا دور است، به سقف خود رسیده یا اجازهٔ کار روی آن را ندارد. مقصد دیگری انتخاب کنید.",
-  "helpdesk.ticket_exists": "این گفت‌وگو هم‌اکنون یک تیکت است.",
+  "helpdesk.ticket_exists": "این گفتگو هم‌اکنون یک تیکت است.",
   // #183 D3: the chat widget's public API.
   "helpdesk.chat_already_open":
     "شما همین حالا گفتگوی بازی در اینجا دارید. در همان ادامه دهید یا پیش از آغاز گفتگوی دیگر آن را پایان دهید.",

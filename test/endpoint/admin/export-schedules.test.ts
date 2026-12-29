@@ -379,7 +379,7 @@ describe("recurring exports", () => {
       expectError(again, 409, "CONFLICT");
       // The id, not "already exists": an operator with no id is hunting through
       // a list for something they cannot describe.
-      expect(json<{ error: { message: string } }>(again).error.message).toContain(first.id);
+      expect(json<{ error: { message: string } }>(again).error.message).toContain(first.name);
       expect(await prisma.exportSchedule.count()).toBe(1);
 
       // The same signature in another organisation is accepted.
@@ -571,7 +571,13 @@ describe("recurring exports", () => {
       // schedules must not come to send one file to one place by a move either.
       const twin = await makeSchedule(who.cookie, target.id);
       const clash = await patch(who.cookie, twin.id, { destinationId: elsewhere.id });
-      expect(expectError(clash, 409, "CONFLICT").key).toBe("transfer.schedule.duplicate");
+      const twinError = expectError(clash, 409, "CONFLICT");
+      expect(twinError.key).toBe("transfer.schedule.duplicate");
+      const { id, name } = await prisma.exportSchedule.findUniqueOrThrow({
+        where: { id: created.id },
+      });
+      expect(clash.json().error.details).toEqual({ schedule: { id, name } });
+      expect(clash.json().error.message).toContain(`"${name}"`);
       // Both at once: off, and its destination moved back.
       await remove(who.cookie, twin.id);
       const both = await patch(who.cookie, created.id, {

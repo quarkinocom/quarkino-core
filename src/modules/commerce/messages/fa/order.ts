@@ -5,7 +5,7 @@ export const faOrder: Readonly<Record<string, string>> = {
   "order.line_kind_unknown": "نوع کالایی با نام «{kind}» در اینجا وجود ندارد.",
   "order.line_kind_unavailable":
     "اقلام از نوع «{kind}» فعلاً قابل فروش یا رسیدگی نیستند: قابلیتی که آن‌ها را ارائه می‌کند خاموش است.",
-  "order.cancel_must_confirm": "لغو باید صراحتاً تأیید شود (`confirm: true`).",
+  "order.cancel_must_confirm": "لغو سفارش را تأیید کنید. سفارش‌ها یکی‌یکی لغو می‌شوند.",
   "order.deliveries_range_invalid":
     "روز اول و آخر را بدهید؛ روز آخر پیش از روز اول نباشد و بازه بیش از {days} روز نشود.",
   "order.refund_one_at_a_time": "سفارش‌ها را یکی‌یکی و از صفحهٔ خود هر سفارش بازپرداخت کنید.",

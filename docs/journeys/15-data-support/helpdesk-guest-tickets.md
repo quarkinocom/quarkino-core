@@ -1,7 +1,8 @@
 # A guest's helpdesk ticket
 
 Somebody without an account asks for help with an address, is emailed a link, and through it reads
-and answers that one ticket (#182 C6, `ticketing-technical.md` §5.2).
+and answers that one ticket (#182 C6, `ticketing-technical.md` §5.2). The same link opens a live chat
+that was answered after its guest had left (#340).
 
 ## Who, and what must be true first
 
@@ -20,6 +21,8 @@ flowchart LR
   email --> ticket[The ticket, by the token]
   ticket --> reply[Reply]
   ticket --> file[Open a file]
+  chat[A chat answered while they were away] --> email2[Email with a link, without the words]
+  email2 --> ticket
   revoke[Link revoked, expired or replaced] --> dead[401: ask for a new link]
 ```
 
@@ -62,6 +65,15 @@ already delivered, a skip, a failure) ends only its own link, and the guest's la
 working. This departs from `ticketing-technical.md` line 474, which puts `ticketUrl` on one reply
 event for every requester: the core has no account ticket path, and a template has no conditionals.
 
+The ticket has no team, so whoever may assign it is told of it, as of a signed-in requester's
+(`helpdesk.unrouted_waiting`, #340).
+
+**From a closed ticket** (#340): the same call with `source: {type: "ticket", id}` and the closed
+ticket's token in `X-Helpdesk-Guest` → 202, and the two name each other. The new ticket is in that
+ticket's organisation, under its name and address: the ones typed are not used, or a link holder could
+tie a stranger's address to the thread. A dead token is 401, another ticket's id 404, a ticket still
+open 409 `helpdesk.follow_up_not_closed`.
+
 **Order and time.** The token exists in the email the delivery job renders and nowhere stored.
 
 ### J2. Read and answer through the link
@@ -69,23 +81,29 @@ event for every requester: the core has no account ticket path, and a template h
 **Where they are.** `/support/t#…`: the storefront reads the fragment and sends it as the
 `X-Helpdesk-Guest` header (redacted from the log; never a query string).
 
-1. → `GET /helpdesk/guest/tickets/current` → the ticket.
+1. → `GET /helpdesk/guest/tickets/current` → the ticket, `kind: ticket`; or their chat, `kind: chat`,
+   with no `number` and no `subject` (#340).
 2. → `GET /helpdesk/guest/tickets/current/messages` → its public thread.
 3. → `POST /helpdesk/guest/tickets/current/messages` `{body, clientMessageId}` → 201; words only.
-4. → `POST /helpdesk/guest/tickets/current/receipts` `{readSeq}`.
+4. → `POST /helpdesk/guest/tickets/current/receipts` `{readSeq}`; the last one again every 30 s while
+   the page is on screen.
 5. → `GET /helpdesk/guest/attachments/{id}/link` → a signed link to a file on their thread. A
    message the team redacts takes its files with it: no longer listed, and a link minted before
    no longer opens.
 
 **If, and else.**
 
-| What is different                    | Answer                                         | What they see                         | Next                        |
-| ------------------------------------ | ---------------------------------------------- | ------------------------------------- | --------------------------- |
-| No token, unknown, revoked, expired  | 401 `helpdesk.guest_link_invalid`, one body    | "This link no longer opens a request" | Ask the team for a new link |
-| A newer link was sent                | 401 on the old one                             | The same                              | Use the new email           |
-| A reply email was delivered since    | 401 on the older links: its link replaced them | The same                              | Use the reply email's link  |
-| The conversation became an account's | 401                                            | The same                              | Sign in                     |
-| A closed ticket                      | 409                                            | "Closed"                              | Open a new one              |
+| What is different                                       | Answer                                         | What they see                         | Next                          |
+| ------------------------------------------------------- | ---------------------------------------------- | ------------------------------------- | ----------------------------- |
+| No token, unknown, revoked, expired                     | 401 `helpdesk.guest_link_invalid`, one body    | "This link no longer opens a request" | Ask the team for a new link   |
+| A newer link was sent                                   | 401 on the old one                             | The same                              | Use the new email             |
+| A reply email was delivered since                       | 401 on the older links: its link replaced them | The same                              | Use the reply email's link    |
+| The conversation became an account's                    | 401                                            | The same                              | Sign in                       |
+| A closed ticket                                         | 409                                            | "Closed"                              | Open a new one from it (J1)   |
+| A chat that ended within `helpdesk_chat_reopen_minutes` | 201: the chat goes on, in a new session        | The chat again                        | Wait for the answer           |
+| A chat past that, or closed                             | 409 `helpdesk.chat_ended`                      | "This chat has ended"                 | Start a new chat, or a ticket |
+| Another chat of theirs is still open                    | 409 `helpdesk.chat_already_open`               | "You have another chat open"          | Write there                   |
+| The chat's visitor was banned or revoked                | 401, the same body                             | "This link no longer opens a request" | —                             |
 
 **What else changes.** Each use stamps the link's `lastUsedAt`, at most once a minute. A reply is
 published to the desk after the commit, as a signed-in requester's is; a guest reads no stream (the

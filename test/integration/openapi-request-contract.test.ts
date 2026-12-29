@@ -110,6 +110,7 @@ describe("the document declares the multipart bodies (#87)", () => {
     "receiveLocalUpload",
     "uploadEditorMedia",
     "uploadFormFile",
+    "uploadHelpdeskConversationAttachment",
     "uploadHelpdeskWidgetAttachment",
     "uploadImport",
     "uploadMedia",

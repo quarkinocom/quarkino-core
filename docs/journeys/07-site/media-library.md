@@ -54,7 +54,7 @@ flowchart TD
 | Empty library                      | 200, empty                                                                      | "Drop a file here"                                                               | Upload                                                                                             |
 | Folder and unfiled together        | 400 `media.folder_and_unfiled`                                                  | The screen offers one of the two                                                 |                                                                                                    |
 | Another organisation's id, or none | 404 `media.asset_not_found`                                                     | The same for both                                                                |                                                                                                    |
-| Being scanned, infected, or failed | 200, `scan.status` `PENDING`, `INFECTED` or `FAILED`, with `scan.detail` (#349) | "Being checked", "A virus was found", "The check failed" in place of the picture | Wait; delete it; upload it again                                                                   |
+| Being scanned, infected, or failed | 200, `scan.status` `PENDING`, `INFECTED` or `FAILED`, with `scan.detail` (#349) | "Being checked", "A virus was found", "The check failed" in place of the picture | Wait; check a failed one again (J6); delete it; upload it again                                    |
 | A private file                     | 200, `isPrivate: true`, `url` null, and every size's and the cover's too (#178) | No address to show                                                               | Open it through a short-lived link, `POST /admin/media/{id}/private-link`, or draw an icon by kind |
 | The same picture twice             | 200                                                                             | One row: identical bytes under one policy are one file                           |                                                                                                    |
 | Folder names `Team` and `team`     | 200                                                                             | Two folders                                                                      | J2 one by one                                                                                      |
@@ -166,6 +166,31 @@ through the ordinary deletion, each with its audit row (`reason: orphan_purge`)
 [src/services/media/orphan-purge.service.ts]. **Order and time.** The week is read from
 `orphan_asset_grace_days`. **Can it be taken back.** Reading yes; deletion no.
 
+### J6. Check a file again
+
+**Where they are.** On a file whose check failed (`scan.status` `FAILED`, the scanner was away), or that
+was never checked (`SKIPPED`, it came while checking was off).
+
+1. "Check again" → `POST /admin/media/{id}/rescan` (`media.edit`) → 202 with the file, `scan.status:
+PENDING`. The worker asks the scanner; the page reads the file again to see the verdict.
+
+**Result.** `CLEAN` and served, `INFECTED` and withheld, or `FAILED` again after five tries.
+
+**If, and else.**
+
+| What is different                      | The answer                                             | What the person sees      | What they can do |
+| -------------------------------------- | ------------------------------------------------------ | ------------------------- | ---------------- |
+| It is waiting, clean or infected       | 409 `media.rescan_not_needed`, `details.status`        | Why there is no button    | —                |
+| Checking is off (`media_scan_enabled`) | 409 `media.scanning_off`; a failed file stays withheld | "Switch it on first"      | The setting      |
+| Pressed twice at once                  | 202 and 409; one check                                 | Being checked             | Wait             |
+| The queue is away                      | 202; the hourly pass queues it                         | Being checked, for longer | Wait             |
+| Another organisation's id, or none     | 404 `media.asset_not_found`                            | Not there                 | —                |
+
+**What else changes.** Audit `media.rescan`, with the state it was in. **Order and time.** From the press
+until the verdict the file is served to nobody: a `SKIPPED` one that is on a page now is missing from it for
+that while, and for good if the scanner does not answer. Say so before the press. **Can it be taken back.**
+No; the verdict decides.
+
 ## Seen as a product
 
 1. Works well: deletion asks the same relations as the report, the report says how sure it is. Checked.
@@ -180,7 +205,7 @@ through the ordinary deletion, each with its audit row (`reason: orphan_purge`)
 5. **Fixed (F-408):** the search provider also admits `media.list` and the bulk deletion `media.destroy`,
    the permissions of the routes one by one (`src/services/admin-search/media.search.ts`,
    `src/services/admin-bulk/media.bulk.ts`).
-6. **Fixed in part (#349):** the state of the scan is in the answer (`scan`, `src/models/media/media-view.ts`). Missing: "scan again".
+6. **Fixed in part (#349):** the state of the scan is in the answer (`scan`, `src/models/media/media-view.ts`). "Check again" is J6.
 7. Missing: titles of the places of use; a page of them.
 8. Missing: rename, join and nest folders; put many into one; who uploaded it, as a filter.
 9. Missing: replace the bytes and keep the file and all its places.
@@ -188,12 +213,13 @@ through the ordinary deletion, each with its audit row (`reason: orphan_purge`)
 
 ## Operations told here
 
-| Operation                      | Journey | Scenario document                                                              |
-| ------------------------------ | ------- | ------------------------------------------------------------------------------ |
-| `GET /admin/media/`            | J1      | [scenario](../../endpoints/scenarios/admin-media/GET_admin_media.md)           |
-| `GET /admin/media/folders`     | J1      | [scenario](../../endpoints/scenarios/admin-media/GET_admin_media_folders.md)   |
-| `GET /admin/media/{id}`        | J1      | [scenario](../../endpoints/scenarios/admin-media/GET_admin_media_id.md)        |
-| `PATCH /admin/media/{id}`      | J2      | [scenario](../../endpoints/scenarios/admin-media/PATCH_admin_media_id.md)      |
-| `GET /admin/media/{id}/usages` | J3      | [scenario](../../endpoints/scenarios/admin-media/GET_admin_media_id_usages.md) |
-| `DELETE /admin/media/{id}`     | J4      | [scenario](../../endpoints/scenarios/admin-media/DELETE_admin_media_id.md)     |
-| `GET /admin/media/orphans`     | J5      | [scenario](../../endpoints/scenarios/admin-media/GET_admin_media_orphans.md)   |
+| Operation                       | Journey | Scenario document                                                               |
+| ------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `GET /admin/media/`             | J1      | [scenario](../../endpoints/scenarios/admin-media/GET_admin_media.md)            |
+| `GET /admin/media/folders`      | J1      | [scenario](../../endpoints/scenarios/admin-media/GET_admin_media_folders.md)    |
+| `GET /admin/media/{id}`         | J1      | [scenario](../../endpoints/scenarios/admin-media/GET_admin_media_id.md)         |
+| `PATCH /admin/media/{id}`       | J2      | [scenario](../../endpoints/scenarios/admin-media/PATCH_admin_media_id.md)       |
+| `GET /admin/media/{id}/usages`  | J3      | [scenario](../../endpoints/scenarios/admin-media/GET_admin_media_id_usages.md)  |
+| `DELETE /admin/media/{id}`      | J4      | [scenario](../../endpoints/scenarios/admin-media/DELETE_admin_media_id.md)      |
+| `GET /admin/media/orphans`      | J5      | [scenario](../../endpoints/scenarios/admin-media/GET_admin_media_orphans.md)    |
+| `POST /admin/media/{id}/rescan` | J6      | [scenario](../../endpoints/scenarios/admin-media/POST_admin_media_id_rescan.md) |

@@ -3830,6 +3830,12 @@
       "in": ["field"]
     },
     {
+      "key": "documents.draft_changed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
       "key": "documents.invalid_version",
       "unit": "kernel",
       "statuses": [422],
@@ -5117,6 +5123,12 @@
       "statuses": [422],
       "codes": ["VALIDATION_FAILED"],
       "in": ["key", "field"]
+    },
+    {
+      "key": "helpdesk.follow_up_not_closed",
+      "unit": "helpdesk",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
     },
     {
       "key": "helpdesk.guest_link_invalid",
@@ -6620,6 +6632,18 @@
     },
     {
       "key": "media.private_on_public_location",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "media.rescan_not_needed",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "media.scanning_off",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]
@@ -10663,6 +10687,12 @@
     },
     {
       "key": "storage.location_holds_objects",
+      "unit": "kernel",
+      "statuses": [409],
+      "codes": ["CONFLICT"]
+    },
+    {
+      "key": "storage.location_in_migration",
       "unit": "kernel",
       "statuses": [409],
       "codes": ["CONFLICT"]

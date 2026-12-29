@@ -506,7 +506,7 @@ describe("the requester, of an agent's answers (D-011 §7.3)", () => {
     expect(sent("helpdesk.chat_agent_replied")).toEqual([]);
   });
 
-  it("asks for nothing for a guest's chat: an unproved address is D3's to rule", async () => {
+  it("asks only for the email for a guest's chat (#340): a guest has no device to push to", async () => {
     const org = await organization();
     const t = await team(org.id);
     const agent = await operator(app, org, ["helpdesk:work"], [t]);
@@ -517,8 +517,10 @@ describe("the requester, of an agent's answers (D-011 §7.3)", () => {
     });
     await liveChat(c, agent.id);
     await answer(agent, c);
-    expect(await jobsOf(), "a guest's chat asked for a notice to an unproved address").toEqual([]);
-    expect(await runRequesterEmail(c.id)).toEqual({ sent: false, reason: "no_address" });
+    expect(
+      (await jobsOf()).map((j) => j.name),
+      "a guest has no device to push to",
+    ).toEqual(["helpdesk.notify-requester"]);
   });
 });
 

@@ -251,8 +251,8 @@ describe("POST /admin/helpdesk/conversations/{id}/assign — give it to somebody
     unavailable(await assign(c.id, agent1.headers, { ...move, assigneeId: null }), "departmentId");
     expect(await owner()).toBe(agent1.id);
     await available(a, agent2.id);
-    // Read from the store: the caller, not on that team, no longer sees it.
-    await assign(c.id, agent1.headers, move);
+    const moved = await assign(c.id, agent1.headers, move);
+    expect(moved.statusCode, moved.body).toBe(200);
     expect(
       await prisma.helpdeskConversation.findUniqueOrThrow({ where: { id: c.id } }),
     ).toMatchObject({ assigneeId: null, departmentId: t2.id });
@@ -280,6 +280,51 @@ describe("POST /admin/helpdesk/conversations/{id}/assign — give it to somebody
       departmentId: t2.id,
       assignee: { id: both.id },
     });
+  });
+
+  it("S16 200 · ownership — moved out of the caller's sight: the move is answered, never a 404", async () => {
+    const { a, t2, agent1, agent2, c } = await serving();
+    await available(a, agent2.id);
+    const res = await assign(c.id, agent1.headers, { departmentId: t2.id, note: "technical" });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toEqual({
+      conversation: null,
+      ticket: null,
+      related: null,
+      session: null,
+      requester: null,
+      moved: { conversationId: c.id, assigneeId: null, departmentId: t2.id },
+    });
+    // The read is as it was: they do not see it, so neither may they try again.
+    expectError(
+      await app.inject({ url: `${DESK}/${c.id}`, headers: agent1.headers }),
+      404,
+      "NOT_FOUND",
+    );
+    expectError(
+      await assign(c.id, agent1.headers, { departmentId: t2.id, note: "again" }),
+      404,
+      "NOT_FOUND",
+    );
+    expect(await auditOf("helpdesk.conversation.assigned")).toHaveLength(1);
+  });
+
+  it("S17 200 · ownership — a dispatcher who oversees nothing sends one to a team they are not on, to a person there", async () => {
+    const { a, t1, t2, agent2, c } = await world();
+    const dispatcher = await operator(app, a, ["helpdesk:work", "helpdesk:assign"], [t1]);
+    const res = await assign(c.id, dispatcher.headers, {
+      assigneeId: agent2.id,
+      departmentId: t2.id,
+      note: "billing",
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({
+      conversation: null,
+      moved: { conversationId: c.id, assigneeId: agent2.id, departmentId: t2.id },
+    });
+    const seen = await conversation(a.id, { departmentId: t1.id });
+    const kept = await assign(seen.id, dispatcher.headers, { assigneeId: dispatcher.id });
+    expect(kept.json()).toMatchObject({ conversation: { id: seen.id }, moved: null });
   });
 
   it("S11 401 · unauth — no session", async () => {

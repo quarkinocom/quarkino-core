@@ -86,6 +86,14 @@ export const subscriberExportQuerySchema = {
   },
 } as const;
 
+/** Why somebody was unsubscribed by an operator: kept in the audit log (#358). */
+export const subscriberUnsubscribeBodySchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["reason"],
+  properties: { reason: { type: "string", minLength: 3, maxLength: 500, pattern: "\\S" } },
+} as const;
+
 export const subscriberSchema = {
   type: "object",
   properties: {

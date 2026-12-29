@@ -14,6 +14,9 @@ import { whereForOrg } from "../../services/authz/scope.js";
  * caller names (their account) or the conversation their link opened.
  */
 
+/** A ticket's `sourceType` when it follows a closed one; `sourceId` is that one's conversation (#340). */
+export const TICKET_SOURCE = "ticket";
+
 /** The reader key of the requester's own place in a conversation (`HelpdeskReadState`). */
 export const REQUESTER_READER = "requester";
 
@@ -24,6 +27,9 @@ export const TICKET_VIEW = {
   lastPublicSeq: true,
   lastMessageAt: true,
   createdAt: true,
+  isOpen: true,
+  closedAt: true,
+  requesterVisitorId: true,
   organization: { select: { key: true, name: true } },
   ticket: {
     select: {
@@ -33,6 +39,8 @@ export const TICKET_VIEW = {
       priority: true,
       solvedAt: true,
       closedAt: true,
+      sourceType: true,
+      sourceId: true,
     },
   },
   readStates: { where: { readerKey: REQUESTER_READER }, select: { readSeq: true } },
@@ -50,21 +58,86 @@ export function findTicketOfUser(userId: string, conversationId: string) {
   });
 }
 
+/** A conversation a guest's link opens: a ticket, or a chat (#340). */
+const GUEST_OPENS: Prisma.HelpdeskConversationWhereInput = {
+  OR: [{ ticket: { isNot: null } }, { chatSessions: { some: {} } }],
+};
+
 /**
- * The ticket a guest link opens: the link names the conversation and its
- * organisation, and the conversation must still be a guest's (no account).
+ * The conversation a guest link opens, a ticket or a chat: the link names it
+ * and its organisation, and it must still be a guest's (no account).
  */
-export function findTicketOfGuest(organizationId: string, conversationId: string) {
+export function findConversationOfGuest(organizationId: string, conversationId: string) {
   return prisma.helpdeskConversation.findFirst({
     where: {
       id: conversationId,
       // The organisation the guest's link names.
       ...whereForOrg("own_org", organizationId),
       requesterUserId: null,
-      ticket: { isNot: null },
+      ...GUEST_OPENS,
     },
     select: TICKET_VIEW,
   });
+}
+
+/** A ticket beside another, as a follow-up link names it. */
+export interface LinkedTicket {
+  conversationId: string;
+  number: number;
+}
+
+/**
+ * The tickets opened from these ones (#340: `source` is `ticket`, the closed
+ * one's id), and those they were opened from, by the id asked about. Only among
+ * the same requester's: the door the ids came through is asked of both ends.
+ */
+export async function findFollowUps(
+  requester: { userId: string } | { guestOf: string },
+  rows: readonly {
+    id: string;
+    ticket: { sourceType: string | null; sourceId: string | null } | null;
+  }[],
+): Promise<{ from: Map<string, LinkedTicket>; next: Map<string, LinkedTicket[]> }> {
+  const from = new Map<string, LinkedTicket>();
+  const next = new Map<string, LinkedTicket[]>();
+  if (rows.length === 0) return { from, next };
+  const theirs: Prisma.HelpdeskConversationWhereInput =
+    "userId" in requester
+      ? { requesterUserId: requester.userId }
+      : { ...whereForOrg("own_org", requester.guestOf), requesterUserId: null };
+  const sources = rows.flatMap((row) =>
+    row.ticket?.sourceType === TICKET_SOURCE && row.ticket.sourceId ? [row.ticket.sourceId] : [],
+  );
+  const select = { conversationId: true, number: true, sourceId: true } as const;
+  const [parents, children] = await Promise.all([
+    sources.length === 0
+      ? []
+      : prisma.helpdeskTicket.findMany({
+          where: { conversationId: { in: sources }, conversation: { is: theirs } },
+          select,
+        }),
+    prisma.helpdeskTicket.findMany({
+      where: {
+        sourceType: TICKET_SOURCE,
+        sourceId: { in: rows.map((row) => row.id) },
+        conversation: { is: theirs },
+      },
+      select,
+      orderBy: { number: "asc" },
+    }),
+  ]);
+  const byId = new Map(parents.map((p) => [p.conversationId, p]));
+  for (const row of rows) {
+    const parent =
+      row.ticket?.sourceType === TICKET_SOURCE ? byId.get(row.ticket.sourceId ?? "") : undefined;
+    if (parent) from.set(row.id, { conversationId: parent.conversationId, number: parent.number });
+  }
+  for (const child of children) {
+    const list = next.get(child.sourceId!) ?? [];
+    list.push({ conversationId: child.conversationId, number: child.number });
+    next.set(child.sourceId!, list);
+  }
+  return { from, next };
 }
 
 /** This account's tickets, newest activity first, across organisations. */
@@ -191,13 +264,21 @@ export async function requesterReadSeq(conversationId: string): Promise<number> 
   return row?.readSeq ?? 0;
 }
 
-/** The guest's conversation as their link email needs it, or null. */
-export function findGuestConversationForLink(conversationId: string) {
+/** The guest's ticket as their link email needs it, or, with `chat`, their chat; else null. */
+export function findGuestConversationForLink(
+  conversationId: string,
+  options: { chat?: boolean } = {},
+) {
   return prisma.helpdeskConversation.findFirst({
-    where: { id: conversationId, requesterUserId: null, ticket: { isNot: null } },
+    where: {
+      id: conversationId,
+      requesterUserId: null,
+      ...(options.chat ? GUEST_OPENS : { ticket: { isNot: null } }),
+    },
     select: {
       id: true,
       organizationId: true,
+      requesterName: true,
       requesterEmail: true,
       requesterLocale: true,
       ticket: { select: { number: true, subject: true } },

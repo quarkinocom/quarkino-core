@@ -500,6 +500,8 @@ describe("admin bulk actions (T30.63)", () => {
         ([resource, a]) => resource === "orders" && a.action === "advance",
       );
       expect(advance![1].params![0]!.values).toContain("shipped");
+      // Every way there asks for a confirmation a batch cannot give (#358).
+      expect(advance![1].params![0]!.values).not.toContain("cancelled");
     });
 
     it("🔴 F-588: the menu's labels are in the request's language, not English constants", async () => {

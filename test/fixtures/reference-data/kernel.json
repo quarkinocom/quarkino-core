@@ -777,6 +777,15 @@
       "label": "Helpdesk chat assigned to you",
       "smsForm": "either"
     },
+    "helpdesk.chat_reply_waiting_guest": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "An agent answered a guest's chat while the guest was away. Emailed after a short delay to the address they left, once until they come back, with a link that opens the conversation and without the words.",
+      "isEnabled": true,
+      "key": "helpdesk.chat_reply_waiting_guest",
+      "label": "Helpdesk chat answer waiting (guest)",
+      "smsForm": "either"
+    },
     "helpdesk.chat_transcript": {
       "audienceAdmin": false,
       "audienceUser": true,
@@ -798,10 +807,10 @@
     "helpdesk.chat_waiting": {
       "audienceAdmin": false,
       "audienceUser": true,
-      "description": "A visitor's chat has waited in the operator's team without being picked up. Sent to the team's online operators only, at most once in 30 seconds each, and never to one who has it open.",
+      "description": "A visitor's chat has waited without being picked up. Sent to its team's online operators only, or, when it has no team, to the online operators who may work such chats; at most once in 30 seconds each, and never to one who has it open.",
       "isEnabled": true,
       "key": "helpdesk.chat_waiting",
-      "label": "Helpdesk chat waiting in your team",
+      "label": "Helpdesk chat waiting",
       "smsForm": "either"
     },
     "helpdesk.guest_purge_notice": {
@@ -865,6 +874,15 @@
       "isEnabled": true,
       "key": "helpdesk.ticket_received",
       "label": "Helpdesk ticket received",
+      "smsForm": "either"
+    },
+    "helpdesk.unrouted_waiting": {
+      "audienceAdmin": false,
+      "audienceUser": true,
+      "description": "A request that no team and nobody holds was opened, or its requester wrote on it: told to whoever may assign conversations in that organisation and sees it. One inbox row for the request, and a push at most once a minute. Never while they have it open.",
+      "isEnabled": true,
+      "key": "helpdesk.unrouted_waiting",
+      "label": "Helpdesk request with no team",
       "smsForm": "either"
     },
     "inventory.back_in_stock": {
@@ -2414,6 +2432,14 @@
       "isEnabled": true,
       "position": 0
     },
+    "helpdesk.chat_reply_waiting_guest:email:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_reply_waiting_guest",
+      "isEnabled": true,
+      "position": 0
+    },
     "helpdesk.chat_transcript:email:USER:0": {
       "audience": "USER",
       "channel": null,
@@ -2507,6 +2533,22 @@
       "channel": null,
       "channelKind": "inbox",
       "eventKey": "helpdesk.ticket_received",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.unrouted_waiting:inbox:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.unrouted_waiting",
+      "isEnabled": true,
+      "position": 0
+    },
+    "helpdesk.unrouted_waiting:push:USER:0": {
+      "audience": "USER",
+      "channel": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.unrouted_waiting",
       "isEnabled": true,
       "position": 0
     },
@@ -5112,6 +5154,30 @@
       "patternRef": null,
       "subject": "یک گفتگو به شما سپرده شد"
     },
+    "helpdesk.chat_reply_waiting_guest:email:USER:en": {
+      "audience": "USER",
+      "body": "<p>We answered you in your support chat.</p><p>To read it and reply, <a href=\"{{chatUrl}}\">open your chat</a>. This link works for {{linkDays}} days and replaces the ones we sent before; don't share it, because anyone who has it can read the conversation.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_reply_waiting_guest",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "New answer in your support chat"
+    },
+    "helpdesk.chat_reply_waiting_guest:email:USER:fa": {
+      "audience": "USER",
+      "body": "<p>در گفتگوی پشتیبانی به شما پاسخ دادیم.</p><p>برای خواندن و پاسخ دادن، <a href=\"{{chatUrl}}\">گفتگوی خود را باز کنید</a>. این پیوند {{linkDays}} روز کار می‌کند و جای پیوندهای پیشین را می‌گیرد؛ آن را به کسی ندهید، چون هر کس آن را داشته باشد می‌تواند گفت‌وگو را بخواند.</p>",
+      "buttons": null,
+      "channelKind": "email",
+      "eventKey": "helpdesk.chat_reply_waiting_guest",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "پاسخ تازه در گفتگوی پشتیبانی شما"
+    },
     "helpdesk.chat_transcript:email:USER:en": {
       "audience": "USER",
       "body": "<p>Here is your chat with {{organizationName}}, as you asked.</p><pre>{{transcript}}</pre>",
@@ -5170,7 +5236,7 @@
       "locale": "en",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "A chat is waiting in your team"
+      "subject": "A chat is waiting"
     },
     "helpdesk.chat_waiting:push:USER:fa": {
       "audience": "USER",
@@ -5182,7 +5248,7 @@
       "locale": "fa",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "گفتگویی در تیم شما در انتظار است"
+      "subject": "گفتگویی در انتظار است"
     },
     "helpdesk.guest_purge_notice:email:ADMIN:en": {
       "audience": "ADMIN",
@@ -5290,7 +5356,7 @@
       "locale": "en",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "The requester answered on #{{ticketNumber}}"
+      "subject": "#{{ticketNumber}} is waiting for an answer"
     },
     "helpdesk.requester_replied:push:USER:fa": {
       "audience": "USER",
@@ -5302,7 +5368,7 @@
       "locale": "fa",
       "patternArgs": [],
       "patternRef": null,
-      "subject": "درخواست‌کننده در شمارهٔ {{ticketNumber}} پاسخ داد"
+      "subject": "درخواست شمارهٔ {{ticketNumber}} منتظر پاسخ است"
     },
     "helpdesk.ticket_auto_solved:email:USER:en": {
       "audience": "USER",
@@ -5399,6 +5465,54 @@
       "patternArgs": [],
       "patternRef": null,
       "subject": "درخواست شمارهٔ {{ticketNumber}} شما دریافت شد"
+    },
+    "helpdesk.unrouted_waiting:inbox:USER:en": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.unrouted_waiting",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Request #{{ticketNumber}} has no team"
+    },
+    "helpdesk.unrouted_waiting:inbox:USER:fa": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "inbox",
+      "eventKey": "helpdesk.unrouted_waiting",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست شمارهٔ {{ticketNumber}} تیمی ندارد"
+    },
+    "helpdesk.unrouted_waiting:push:USER:en": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.unrouted_waiting",
+      "isCustomized": false,
+      "locale": "en",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "Request #{{ticketNumber}} has no team"
+    },
+    "helpdesk.unrouted_waiting:push:USER:fa": {
+      "audience": "USER",
+      "body": "{{subject}}",
+      "buttons": null,
+      "channelKind": "push",
+      "eventKey": "helpdesk.unrouted_waiting",
+      "isCustomized": false,
+      "locale": "fa",
+      "patternArgs": [],
+      "patternRef": null,
+      "subject": "درخواست شمارهٔ {{ticketNumber}} تیمی ندارد"
     },
     "inventory.back_in_stock:email:USER:en": {
       "audience": "USER",

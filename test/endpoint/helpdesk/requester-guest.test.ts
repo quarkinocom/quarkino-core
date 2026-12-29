@@ -410,3 +410,59 @@ describe("the guest link's last use", () => {
     expect(link.lastUsedAt).not.toBeNull();
   });
 });
+
+describe("POST /helpdesk/tickets — from the closed ticket the guest's link opens (#340)", () => {
+  const close = (conversationId: string) =>
+    prisma.helpdeskTicket.update({
+      where: { conversationId },
+      data: { status: "CLOSED", closedAt: new Date() },
+    });
+  const follow = (token: string | undefined, id: string) => {
+    address += 1;
+    return app.inject({
+      method: "POST",
+      url: "/helpdesk/tickets",
+      remoteAddress: `10.9.0.${address % 250}`,
+      headers: asGuestWith(token),
+      payload: {
+        name: "Somebody else",
+        email: "stranger@example.test",
+        subject: "Still broken",
+        body: "It broke again.",
+        source: { type: "ticket", id },
+      },
+    });
+  };
+
+  it("202 — linked, at the address the link was sent to and not the one typed", async () => {
+    const guest = await aGuestTicket();
+    await close(guest.conversationId);
+    const res = await follow(guest.token, guest.conversationId);
+    expect(res.statusCode, res.body).toBe(202);
+    const next = await prisma.helpdeskTicket.findFirstOrThrow({
+      where: { sourceType: "ticket", sourceId: guest.conversationId },
+      include: { conversation: true },
+    });
+    expect(next.conversation).toMatchObject({ requesterEmail: guest.email, requesterName: "Sara" });
+    const view = await app.inject({
+      method: "GET",
+      url: "/helpdesk/guest/tickets/current",
+      headers: asGuestWith(guest.token),
+    });
+    expect(view.json()).toMatchObject({
+      kind: "ticket",
+      followUps: [{ id: next.conversationId, number: next.number }],
+    });
+  });
+
+  it("401 without the link, 404 for another ticket's id, 409 while it is open; nothing opens", async () => {
+    const guest = await aGuestTicket();
+    const other = await aGuestTicket();
+    await close(other.conversationId);
+    expectError(await follow(undefined, other.conversationId), 401);
+    expectError(await follow(guest.token, other.conversationId), 404);
+    const open = await follow(guest.token, guest.conversationId);
+    expect(expectError(open, 409).key).toBe("helpdesk.follow_up_not_closed");
+    expect(await prisma.helpdeskTicket.count()).toBe(2);
+  });
+});

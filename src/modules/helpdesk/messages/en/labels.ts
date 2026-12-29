@@ -18,9 +18,12 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.chat_visitor_message.label": "Helpdesk chat visitor wrote",
   "helpdesk_event.helpdesk.chat_visitor_message.description":
     "When a visitor writes in a chat while its operator is not looking at it. At most once in 30 seconds. Sent to that operator.",
-  "helpdesk_event.helpdesk.chat_waiting.label": "Helpdesk chat waiting in your team",
+  "helpdesk_event.helpdesk.chat_reply_waiting_guest.label": "Helpdesk chat answer waiting (guest)",
+  "helpdesk_event.helpdesk.chat_reply_waiting_guest.description":
+    "When an operator answers a guest's chat while the guest is away. Sent by email a little later to the address they left, once until they come back, with a link to the conversation.",
+  "helpdesk_event.helpdesk.chat_waiting.label": "Helpdesk chat waiting",
   "helpdesk_event.helpdesk.chat_waiting.description":
-    "When a chat waits in a team and nobody has picked it up. At most once in 30 seconds. Sent to the team's operators who are online.",
+    "When a chat waits and nobody has picked it up. At most once in 30 seconds. Sent to its team's operators who are online or, when it has no team, to the online operators who may take it.",
   "helpdesk_event.helpdesk.guest_purge_notice.label": "Open guest conversations to be purged (ops)",
   "helpdesk_event.helpdesk.guest_purge_notice.description":
     "About 30 days before open conversations of guests that have long been silent are deleted. Sent to the operations addresses of the organisation.",
@@ -33,6 +36,9 @@ export const enHelpdeskLabels: Readonly<Record<string, string>> = {
   "helpdesk_event.helpdesk.requester_replied.label": "Helpdesk requester answered",
   "helpdesk_event.helpdesk.requester_replied.description":
     "When a customer writes on a ticket. At most once a minute. Sent to the operator it is assigned to, or to its team while nobody has it.",
+  "helpdesk_event.helpdesk.unrouted_waiting.label": "Helpdesk request with no team",
+  "helpdesk_event.helpdesk.unrouted_waiting.description":
+    "When a request that has no team and no operator is opened, or its customer writes on it. A push at most once a minute. Sent to the operators who may assign conversations.",
   "helpdesk_event.helpdesk.ticket_auto_solved.label":
     "Helpdesk ticket solved for want of an answer",
   "helpdesk_event.helpdesk.ticket_auto_solved.description":

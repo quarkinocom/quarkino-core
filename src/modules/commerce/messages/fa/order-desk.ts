@@ -15,7 +15,7 @@ export const faOrderDesk = {
   "order_desk.reason_required": "دلیلش را بنویسید — ثبت دلیل الزامی است.",
   "order_desk.free_line_negative":
     "ردیف آزاد نمی‌تواند منفی باشد؛ به‌جای آن از تخفیف سفارش استفاده کنید.",
-  "order_desk.tax_class_unknown": "طبقهٔ مالیاتی‌ای با نام {taxClassKey} وجود ندارد.",
+  "order_desk.tax_class_unknown": "کلاس مالیاتی‌ای با نام {taxClassKey} وجود ندارد.",
   "order_desk.tax_class_not_applicable":
     "{taxClassKey} در جایی که این سفارش مشمول مالیات است نرخی ندارد.",
   "order_desk.free_line_over_bound":

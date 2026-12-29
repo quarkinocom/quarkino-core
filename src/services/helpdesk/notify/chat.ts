@@ -11,6 +11,7 @@ import {
   requesterDeliveredSeq,
   type NoticeConversation,
 } from "../../../repositories/helpdesk/notify.repository.js";
+import { findOnlineOperatorIds } from "../../../repositories/helpdesk/chat-routing.repository.js";
 import { notify } from "../../notifications/notify.js";
 import { presentAmong } from "../routing/presence.service.js";
 import {
@@ -40,12 +41,14 @@ import { collapseKeyOf, originOf, reachableOperators } from "./reach.js";
  *   writer yet (D5 assigns), so it is not told.
  * - **A visitor's message** in a chat an agent serves: that agent, after
  *   {@link CHAT_NOTICE_DELAY_MS}.
- * - **A visitor's message** in a chat nobody serves yet: the team's effective
- *   operators (ONLINE, present, allowed to see it), after
- *   {@link CHAT_WAITING_DELAY_MS}, only if nobody took it meanwhile.
+ * - **A visitor's message**, the first included, in a chat nobody serves yet:
+ *   the team's effective operators (ONLINE, present, allowed to see it), or
+ *   with no team the organisation's who may work an unrouted chat (#340),
+ *   after {@link CHAT_WAITING_DELAY_MS}, only if nobody took it meanwhile.
  * - **An agent's answer**: the requester, when they are an account, after
  *   {@link CHAT_NOTICE_DELAY_MS}, unless they have the chat open; the email
- *   follows C10's delay (`requester-email.ts`).
+ *   follows C10's delay (`requester-email.ts`), which is also how a guest who
+ *   left an address is told.
  *
  * ## Decided when sent
  *
@@ -342,10 +345,11 @@ async function toRequester(
  * asks again.
  */
 async function toTeam(conversation: NoticeConversation, now: number): Promise<ChatNoticeOutcome> {
-  if (conversation.assigneeId || !conversation.departmentId) {
-    return { sent: [], reason: "not_here" };
-  }
-  const members = await departmentMemberIds(conversation.organizationId, conversation.departmentId);
+  if (conversation.assigneeId) return { sent: [], reason: "not_here" };
+  // With no team, whoever is ONLINE in the organisation: `reachableOperators` keeps those who see it.
+  const members = conversation.departmentId
+    ? await departmentMemberIds(conversation.organizationId, conversation.departmentId)
+    : await findOnlineOperatorIds(conversation.organizationId);
   const reachable = await reachableOperators(
     members,
     conversation,

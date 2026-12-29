@@ -1,3 +1,4 @@
+import { resolveMessage } from "../../i18n/message-catalog.js";
 import type { Readable } from "node:stream";
 import type { AdminAccess } from "../authz/admin-access.js";
 import { prisma } from "../../database/prisma.js";
@@ -371,11 +372,14 @@ async function runDescribeImage(
 }
 
 /** The catalogue an editor's panel renders. Never the prompts — those are code. */
-export function describeAction(action: AssistActionDefinition) {
+export function describeAction(action: AssistActionDefinition, locale: string) {
+  // In the reader's words (#358); a module's own action with no message keeps what it declared.
+  const words = (what: "label" | "description") =>
+    resolveMessage(`assist.action_${what}.${action.key}`, locale, { fallback: action[what] });
   return {
     key: action.key,
-    label: action.label,
-    description: action.description,
+    label: words("label"),
+    description: words("description"),
     outputField: action.outputField,
     capability: action.capability,
     costClass: action.costClass,

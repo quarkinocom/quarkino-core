@@ -8,7 +8,14 @@ import {
 } from "../../repositories/order/order.repository.js";
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import type { OrgReach } from "../authz/org-reach.js";
-import { gatewayRefundableMinor, moneyByHand, RETURN_BY_HAND_REF } from "./money-by-hand.js";
+import {
+  dueByHandOf,
+  gatewayHeldMinor,
+  moneyByHand,
+  pastTotalOf,
+  RETURN_BY_HAND_REF,
+  wasSettled,
+} from "./money-by-hand.js";
 import {
   parsePaymentDate,
   paymentStatusFor,
@@ -77,7 +84,7 @@ export async function recordPaymentReturned(
     // Asked before anything is written, as a payment asks (#987): a refusal of
     // the move afterwards would leave the money returned and the order paid.
     const { heldMinor } = await moneyByHand(orderId);
-    if (order.paymentStatus === "PAID" && input.amountCents === heldMinor) {
+    if (wasSettled(order) && input.amountCents === heldMinor) {
       const target = await refundedStateFrom(order.stateKey, actor);
       if (target) await assertTransitionPermitted(order.stateKey, target, actor);
     }
@@ -101,14 +108,22 @@ export async function recordPaymentReturned(
     const current = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
       select: {
+        id: true,
         currency: true,
         organizationId: true,
         userId: true,
         paymentStatus: true,
+        paidAt: true,
+        paidCents: true,
+        paymentIntentId: true,
+        totalCents: true,
+        walletAppliedCents: true,
         refundedCents: true,
+        events: { select: { type: true, metadata: true }, orderBy: { createdAt: "asc" } },
       },
     });
-    const { heldMinor } = await moneyByHand(orderId, tx);
+    const hand = await moneyByHand(orderId, tx);
+    const { heldMinor } = hand;
     if (input.amountCents > heldMinor) {
       throw new ValidationError(
         { amountCents: "order_payment.return_exceeds_held" },
@@ -137,7 +152,16 @@ export async function recordPaymentReturned(
     // From an order that was settled this is a refund like a gateway's: in its
     // refunded total, with an attempt that dates it for the reports. A deposit
     // is not: nothing was sold yet, and the order may still be paid in full.
-    if (current.paymentStatus === "PAID" || current.paymentStatus === "REFUNDED") {
+    if (wasSettled(current) || current.paymentStatus === "REFUNDED") {
+      const pastTotalMinor = await pastTotalOf(
+        current,
+        {
+          amountMinor: input.amountCents,
+          heldMinor: heldMinor + (await gatewayHeldMinor(current, hand, tx)),
+          ofSaleMinor: Math.min(input.amountCents, dueByHandOf(current.events)),
+        },
+        tx,
+      );
       await tx.order.update({
         where: { id: orderId },
         data: { refundedCents: { increment: input.amountCents } },
@@ -147,6 +171,7 @@ export async function recordPaymentReturned(
           orderId,
           outcome: "SUCCEEDED",
           amountMinor: input.amountCents,
+          pastTotalMinor,
           currencyCode: current.currency,
           refundedBeforeMinor: current.refundedCents,
           providerKey: input.method,
@@ -194,17 +219,16 @@ async function followTheMoney(
   const order = await findOrderById(orderId);
   if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
 
-  if (order.paymentStatus === "PARTIALLY_PAID") {
+  if (order.paymentStatus === "PARTIALLY_PAID" && !wasSettled(order)) {
     const status = paymentStatusFor(paidCents, order.totalCents - order.walletAppliedCents);
     // Never up to PAID from here: only a payment settles an order.
     if (status === "PENDING") await updateOrder(orderId, { paymentStatus: status });
     return status === "PENDING" ? status : order.paymentStatus;
   }
-  if (order.paymentStatus !== "PAID") return order.paymentStatus;
+  if (!wasSettled(order)) return order.paymentStatus;
 
-  const { heldMinor } = await moneyByHand(orderId);
-  const atGateway = order.paymentIntentId ? gatewayRefundableMinor(order, heldMinor) : 0;
-  if (heldMinor > 0 || atGateway > 0) return order.paymentStatus;
+  const hand = await moneyByHand(orderId);
+  if (hand.heldMinor > 0 || (await gatewayHeldMinor(order, hand)) > 0) return order.paymentStatus;
 
   const target = await refundedStateFrom(order.stateKey, actor);
   if (target) {

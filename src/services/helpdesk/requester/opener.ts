@@ -34,6 +34,8 @@ export interface PortalOpening {
   subject: string;
   body: string;
   clientMessageId: string;
+  /** The closed ticket it follows (#340, `follow-up.ts`); absent, it has no source. */
+  source?: { type: string; id: string };
 }
 
 export type PortalOpened =
@@ -93,6 +95,7 @@ function openInOneTransaction(opening: PortalOpening) {
       conversationId: conversation.id,
       organizationId: opening.conversation.organizationId,
       subject: opening.subject,
+      ...(opening.source ? { source: opening.source } : {}),
     });
     // The requester has read what they wrote.
     await raiseRequesterReadState(conversation.id, message.publicSeq!, tx);

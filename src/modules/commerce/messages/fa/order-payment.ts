@@ -5,8 +5,7 @@ export const faOrderPayment = {
   "order_payment.return_exceeds_held":
     "بیش از {held} (به کوچک‌ترین واحد پول) دستی دریافت و نگه داشته نشده است.",
   "order_payment.order_draft": "این سفارش هنوز پیش‌نویس است. پیش از ثبت پول، آن را نهایی کنید.",
-  "order_payment.order_ended":
-    "این سفارش به پایان رسیده است ({state})، پس دیگر پولی برای آن ثبت نمی‌شود.",
+  "order_payment.order_ended": "این سفارش به پایان رسیده است، پس دیگر پولی برای آن ثبت نمی‌شود.",
   "order_payment.effective_at_future": "پرداخت نمی‌تواند در آینده رسیده باشد.",
   "order_payment.effective_at_too_old":
     "این فروشگاه حداکثر {maxDays} روز عقب‌بردن تاریخ پرداخت را می‌پذیرد.",

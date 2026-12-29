@@ -25,8 +25,17 @@ type Tx = Prisma.TransactionClient;
 
 const FILES = { ownerType: HELPDESK_MESSAGE_OWNER_TYPE, group: HELPDESK_FILES_GROUP } as const;
 
-/** What a helpdesk upload is bound to: `helpdesk_message:<conversationId>`. */
-const intentOf = (conversationId: string) => `${HELPDESK_MESSAGE_OWNER_TYPE}:${conversationId}`;
+/**
+ * Every upload bound to these conversations, sent or not: its intent is
+ * `helpdesk_message:<conversationId>:<upload>` (`attachments.service.ts`), or
+ * the conversation's alone for one accepted before #329.
+ */
+function uploadsFor(tx: Tx, conversationIds: readonly string[]): Promise<{ id: string }[]> {
+  return tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "assets"
+     WHERE "upload_intent" LIKE ${`${HELPDESK_MESSAGE_OWNER_TYPE.replace(/_/g, "\\_")}:%`}
+       AND split_part("upload_intent", ':', 2) = ANY(${[...conversationIds]}::text[])`;
+}
 
 // ---------------------------------------------------------------------------
 // An erasure
@@ -247,10 +256,7 @@ export async function deleteConversationsWithFiles(
       tx,
       messages.map((message) => message.id),
     );
-    const unsent = await tx.asset.findMany({
-      where: { uploadIntent: { in: deleted.map(intentOf) } },
-      select: { id: true },
-    });
+    const unsent = await uploadsFor(tx, deleted);
     await tx.helpdeskConversation.deleteMany({ where: { id: { in: deleted } } });
     return {
       deleted: due,

@@ -247,7 +247,8 @@ export const orderViewProperties = {
       reason: { type: "string" },
     },
   },
-  /** The delivery seat the order holds: its date (`yyyy-mm-dd`) and band (`HH:MM`); null without one. */
+  /** The delivery seat the order holds: its date (`yyyy-mm-dd`) and band (`HH:MM`); null without one.
+   * A draft holds none before it is finalised: its is the one chosen (#358). */
   deliverySlot: {
     type: ["object", "null"],
     required: ["date", "startTime", "endTime"],
@@ -1678,9 +1679,23 @@ export const deliveryListResponseSchema = {
           "slotLabel",
           "methodId",
           "methodTitle",
+          "recipient",
+          "phone",
+          "city",
+          "address",
+          "secondPhone",
+          "latitude",
+          "longitude",
           "order",
         ],
         properties: {
+          /** Whom and where, from the address the order froze; null where it has none (a collection). */
+          recipient: { type: ["string", "null"] },
+          phone: { type: ["string", "null"] },
+          city: { type: ["string", "null"] },
+          address: { type: ["string", "null"] },
+          /** What the courier uses beside them: a second number, and the map pin (#66). */
+          ...addressExtrasProperties,
           date: { type: "string" },
           startTime: { type: "string" },
           endTime: { type: "string" },

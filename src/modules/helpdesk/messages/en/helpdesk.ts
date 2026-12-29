@@ -5,6 +5,7 @@
 export const enHelpdesk: Readonly<Record<string, string>> = {
   // #182 C3: appending a message.
   "helpdesk.conversation_not_found": "Conversation not found.",
+  "helpdesk.follow_up_not_closed": "This request is still open: write your answer on it.",
   "helpdesk.closed_read_only": "This conversation is closed; nothing more can be added to it.",
   "helpdesk.stale_reply":
     "Somebody else replied after the message you answered. Read what is new, then send again.",

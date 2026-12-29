@@ -396,16 +396,95 @@ export const conversationCountsResponseSchema = {
   required: ["mine", "unassigned", "department", "all", "byDepartment", "chatsWaiting"],
 } as const;
 
+const linkedTicketProperties = {
+  conversationId: { type: "string" },
+  number: { type: "integer", description: "The ticket's number in its organisation." },
+} as const;
+
+/** #340: a ticket opened from a closed one, both ways. */
+const relatedSchema = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "The tickets linked to this one, each only where the caller may see it. A closed ticket takes no " +
+    "reply: its requester opens a new one from it.",
+  properties: {
+    followUpOf: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      description: "The closed ticket this one was opened from.",
+      properties: linkedTicketProperties,
+      required: ["conversationId", "number"],
+    },
+    followUps: {
+      type: "array",
+      description: "The tickets opened from this one, by number.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: linkedTicketProperties,
+        required: ["conversationId", "number"],
+      },
+    },
+  },
+  required: ["followUpOf", "followUps"],
+} as const;
+
 export const conversationDetailResponseSchema = {
   type: "object",
   additionalProperties: false,
   properties: {
     conversation: conversationDetailSchema,
     ticket: ticketSchema,
+    related: relatedSchema,
     session: sessionSchema,
     requester: requesterSchema,
   },
-  required: ["conversation", "ticket", "session", "requester"],
+  required: ["conversation", "ticket", "related", "session", "requester"],
+} as const;
+
+/**
+ * What an assignment and a release answer (#333): the conversation as `GET`
+ * reads it, or, when the move took it out of the caller's sight, where it went.
+ */
+export const conversationMovedResponseSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    conversation: {
+      ...conversationDetailSchema,
+      type: ["object", "null"],
+      description:
+        "As `GET` reads it after the move. Null when the caller no longer sees it: the move is " +
+        "done, and `moved` says where it went.",
+    },
+    ticket: ticketSchema,
+    related: {
+      ...relatedSchema,
+      type: ["object", "null"],
+      description: "As `GET` reads it; null exactly when `conversation` is.",
+    },
+    session: sessionSchema,
+    requester: {
+      ...requesterSchema,
+      type: ["object", "null"],
+      description: "As `GET` reads it; null exactly when `conversation` is.",
+    },
+    moved: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      description:
+        "Set exactly when `conversation` is null: where this move put the conversation, under the " +
+        "names a transfer answers with. Null while the caller still sees it.",
+      properties: {
+        conversationId: { type: "string" },
+        assigneeId: { type: ["string", "null"], description: "Who owns it; null: nobody." },
+        departmentId: { type: ["string", "null"], description: "Its team; null: none." },
+      },
+      required: ["conversationId", "assigneeId", "departmentId"],
+    },
+  },
+  required: ["conversation", "ticket", "related", "session", "requester", "moved"],
 } as const;
 
 export const messageListQuerySchema = {
@@ -560,6 +639,16 @@ export const postMessageBodySchema = {
         "#182 C11: the canned reply `body` came from, as the composer left it. Its placeholders " +
         "(`{{requester.name}}`, `{{agent.name}}`, `{{conversation.number}}`) are filled from the " +
         "conversation; a reply the caller cannot use here is 404 `helpdesk.canned_reply_not_found`.",
+    },
+    attachmentIds: {
+      type: "array",
+      maxItems: 5,
+      uniqueItems: true,
+      items: ID,
+      description:
+        "Files the caller uploaded to this conversation (`POST …/attachments`) and has not sent " +
+        "yet, in the order to show them. One that is not theirs, not this conversation's, sent " +
+        "already or found infected is 422 `helpdesk.attachment_not_usable`, and nothing is written.",
     },
   },
   required: ["body", "visibility", "clientMessageId"],

@@ -324,4 +324,76 @@ describe("admin newsletter subscribers (T30.64)", () => {
       expect(res.statusCode).toBe(401);
     });
   });
+
+  describe("POST /admin/newsletter/subscribers/{id}/unsubscribe — somebody asked to be taken off", () => {
+    const leave = (id: string, cookie?: string, payload: object = { reason: "Asked by phone" }) =>
+      app.inject({
+        method: "POST",
+        url: `${LIST}/${id}/unsubscribe`,
+        headers: cookie ? { cookie } : {},
+        payload,
+      });
+
+    it("🔴 S1 S2 200 — the end state of their own link, audited once with who and why", async () => {
+      const cookie = await superAdmin();
+      // An account the row does not name: the consent goes there too, as by the link.
+      const account = await prisma.user.create({
+        data: { email: "leaves@example.com", marketingConsent: true },
+      });
+      const row = await seed("leaves@example.com", {
+        consentStatus: "SUBSCRIBED",
+        unsubscribeToken: "kept",
+      });
+      const res = await leave(row.id, cookie);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json()).toMatchObject({ id: row.id, consentStatus: "UNSUBSCRIBED" });
+      const { unsubscribedAt } = res.json();
+      expect(unsubscribedAt).not.toBeNull();
+      const after = await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { id: row.id } });
+      expect(after.unsubscribeToken, "their own link still answers").toBe("kept");
+      const user = await prisma.user.findUniqueOrThrow({ where: { id: account.id } });
+      expect(user.marketingConsent).toBe(false);
+
+      // Again: as they are, the first time stands, and there is one record of it.
+      const again = await leave(row.id, cookie, { reason: "Pressed twice" });
+      expect(again.json()).toMatchObject({ consentStatus: "UNSUBSCRIBED", unsubscribedAt });
+      const audits = await prisma.auditLog.findMany({
+        where: { action: "newsletter_subscriber.unsubscribe" },
+      });
+      expect(audits.map((a) => [a.targetId, a.metadata])).toEqual([
+        [row.id, { reason: "Asked by phone" }],
+      ]);
+      expect(audits[0]!.actorId).not.toBeNull();
+    });
+
+    it("S3 200 — one who never confirmed is taken off as well", async () => {
+      const row = await seed("pending@example.com");
+      expect((await leave(row.id, await superAdmin())).json()).toMatchObject({
+        consentStatus: "UNSUBSCRIBED",
+      });
+    });
+
+    it("S4 S5 400 404 — a reason is owed, and nobody is made up", async () => {
+      const cookie = await superAdmin();
+      const row = await seed("stays@example.com", { consentStatus: "SUBSCRIBED" });
+      for (const body of [
+        {},
+        { reason: "" },
+        { reason: "    " },
+        { reason: "ok then", email: "x" },
+      ]) {
+        expect((await leave(row.id, cookie, body)).statusCode, JSON.stringify(body)).toBe(400);
+      }
+      expect((await leave("nobody", cookie)).statusCode).toBe(404);
+      const after = await prisma.newsletterSubscriber.findUniqueOrThrow({ where: { id: row.id } });
+      expect(after.consentStatus).toBe("SUBSCRIBED");
+    });
+
+    it("🔒 S6 S7 403 401 — reading the list does not unsubscribe anybody", async () => {
+      const row = await seed("kept@example.com", { consentStatus: "SUBSCRIBED" });
+      const reader = await asAdminWithCapability(app, ["newsletter:view"] as never);
+      expect((await leave(row.id, reader.cookie)).statusCode).toBe(403);
+      expect((await leave(row.id)).statusCode).toBe(401);
+    });
+  });
 });

@@ -1,0 +1,28 @@
+meta {
+  name: Check a file for malware again
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/admin/media/:id/rescan
+  body: json
+  auth: none
+}
+
+params:path {
+  id: replace-me-id
+}
+
+headers {
+  Cookie: access_token={{adminToken}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  POST /admin/media/{id}/rescan
+  Tier: authenticated-write · Auth: admin
+}

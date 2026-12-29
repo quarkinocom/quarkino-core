@@ -402,6 +402,21 @@ describe("DELETE /admin/storage/locations/{name} — S6, removal", () => {
     const inUse = await send(admin.cookie, "DELETE", `${BASE}/locations/archive`);
     expect(inUse.statusCode).toBe(409);
     expect(inUse.json().error.key).toBe("storage.location_in_use");
+    // What it is used as, in words, and as keys in `details` (#358).
+    expect(inUse.json().error.message).toBe(
+      '"archive" is still the target of an upload rule. Choose another location for that first.',
+    );
+    expect(inUse.json().error.details).toEqual({ by: ["upload_policies"] });
+    await prisma.storageConfig.updateMany({
+      data: { privateLocation: "archive", mirrorLocation: "archive" },
+    });
+    const several = await send(admin.cookie, "DELETE", `${BASE}/locations/archive`);
+    expect(several.json().error.message).toContain(
+      "where private files are stored, the mirror, and the target of an upload rule",
+    );
+    await prisma.storageConfig.updateMany({
+      data: { privateLocation: null, mirrorLocation: null },
+    });
     await prisma.uploadPolicy.update({ where: { id: policy.id }, data: { storageTarget: null } });
 
     const asset = await anAsset("archive");
@@ -451,8 +466,8 @@ describe("DELETE and PATCH /admin/storage/locations/{name} — a move that names
         await patch({ isPublicBucket: true }),
       ]) {
         expect(refused.statusCode, refused.body).toBe(409);
-        expect(refused.json().error.key).toBe("storage.location_in_use");
-        expect(refused.json().error.message).toContain("migration");
+        expect(refused.json().error.key).toBe("storage.location_in_migration");
+        expect(refused.json().error.message).toContain("Wait for it to end");
       }
       expect((await patch({ region: "eu-9" })).statusCode).toBe(200);
 

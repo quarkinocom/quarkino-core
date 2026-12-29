@@ -107,3 +107,16 @@ holds the piece until its payment sells it; a paid order buys it at once. Tested
 | Q1  | 🔒 `orders:manage` alone, a price above or below the catalogue's | 403 `order_desk.pricing_not_permitted`; no line                   | authz |
 | Q2  | the same operator, the catalogue's price for this customer       | 201                                                               | happy |
 | Q3  | `order_discounts:manage` as well, any price                      | 201; the audit row has `unitPriceCents` and `cataloguePriceCents` | happy |
+
+## What is paid and owed moves with the total (#79)
+
+Written in the edit's own transaction, under the order's lock. Tested in
+`test/integration/order-edit-settlement.test.ts`.
+
+| #   | Given / When                                                                            | Then                                                                                                                                     | Class      |
+| --- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| M1  | 🔴 a paid order                                                                         | `PARTIALLY_PAID`, the difference owed, the state and `paidAt` as they were; the balance recorded makes it `PAID` with no second settling | round-trip |
+| M2  | 🔴 one paid by card, on the ledger or before it was kept                                | only the difference is owed                                                                                                              | happy      |
+| M3  | 🔴 one with a refund made as a favour                                                   | the refund is not asked back                                                                                                             | happy      |
+| M4  | 🔴 then cancelled                                                                       | the card gets back all it was charged and no more; `REFUNDED`                                                                            | conflict   |
+| M5  | 🔴 a payment of the old balance at the same moment, or a card charged for the old total | settled, and `PARTIALLY_PAID` for the rest                                                                                               | conflict   |

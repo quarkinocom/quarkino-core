@@ -706,6 +706,22 @@ describe("wallet at checkout (T29.17c)", () => {
       lines: [{ title: "Item", unitPriceCents: 10000 }],
     });
 
+    // An overpayment given back was no sale, and takes nothing off it (#79).
+    await prisma.order.update({ where: { id: order.id }, data: { refundedCents: 1000 } });
+    await prisma.orderRefundAttempt.create({
+      data: {
+        orderId: order.id,
+        outcome: "SUCCEEDED",
+        amountMinor: 1000,
+        pastTotalMinor: 1000,
+        currencyCode: "EUR",
+        refundedBeforeMinor: 0,
+        providerKey: "cash",
+        providerRef: "by-hand:test",
+        idempotencyKey: `refund:test:${order.id}`,
+      },
+    });
+
     await transitionOrder(order.id, "delivered", { kind: "system", reason: "test" });
 
     const cashback = await prisma.walletLedgerEntry.findMany({

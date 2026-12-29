@@ -23,7 +23,7 @@ notes: "To a person, a team or both, through the assignment service; a transfer 
 
 An agent's hand-over meets the transfer's own test (`canTakeChat`, `teamCanTakeChat`): the operator named, or somebody on the other team, must be able to take a chat now, else 422 `helpdesk.transfer_target_unavailable` on the field. Without it the assignment was a way round the transfer's refusal. Going past an operator's chat limit is what `helpdesk:assign` allows. Naming nobody is not tested: the chat goes back to its queue, as a release sends it, or stays with the agent on another of their teams.
 
-The answer is the conversation as the caller now sees it: an agent who sends it to a team they are not on gets 404 `helpdesk.conversation_not_found`, though the move is done. The transfer answers `{ transfer }` for that reason.
+The answer is the conversation as the caller now sees it, with `moved: null`. A move to a team they are not on takes it out of their sight and is done all the same (#333): then `conversation`, `ticket`, `session` and `requester` are null, and `moved: { conversationId, assigneeId, departmentId }` says where it went, under the names the transfer's `{ transfer }` uses. A 404 `helpdesk.conversation_not_found` always means nothing was written: the caller did not see it before the call.
 
 The transfer note is the next team's context: it is in the event message, never in the audit metadata (which says `noted: true`).
 
@@ -46,5 +46,7 @@ A team named is read under a share lock in the move's own transaction (#182 C8):
 | S13 | the same colleague under their limit; at it, by a lead                                                             | 200; 200                                                                     | round-trip |
 | S14 | an agent's own live chat, to another team with nobody who can take it, then with somebody; a lead's to such a team | 422 on `departmentId`; moved and unowned; 200                                | validation |
 | S15 | an agent takes their live chat off themselves; moves it to another of their teams                                  | 200, unowned; 200, still theirs                                              | ownership  |
+| S16 | an agent's own live chat, to a team they are not on                                                                | 200; every part null, `moved` set; one audit entry; again: 404               | ownership  |
+| S17 | `helpdesk:assign` without oversee, to a person on a team they are not on; then one they still see                  | 200, `moved` set; 200, `moved` null                                          | ownership  |
 
 **Not applicable.** `conflict`: a lost race is the claim's S9, through the same conditional write. `pii`, `locale`, `list`, `ratelimit`: none.

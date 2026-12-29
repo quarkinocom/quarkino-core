@@ -14,6 +14,7 @@ import {
 } from "../../repositories/order/order.repository.js";
 import { resolveMessage } from "../../i18n/message-catalog.js";
 import { getDefaultLocale, isEnabledLocale } from "../i18n/locale-settings.js";
+import { settleOrderWithNothingToPay } from "./order-payment-settlement.service.js";
 import { lockPlacedOrder, rewriteOrderMoney } from "./order-recompose.js";
 import { resolveOrderState } from "./workflow/workflow.service.js";
 import type { OrderStateShape } from "./workflow/types.js";
@@ -333,6 +334,21 @@ async function customerLocaleOf(order: OrderWithDetail): Promise<string> {
   return getDefaultLocale();
 }
 
+/**
+ * The order after an edit, settled where what has arrived now covers it (#79):
+ * by the same move as a recorded payment, since no payment is left to make it.
+ * One that was settled already was written as it is with its money.
+ */
+async function settledIfCovered(orderId: string): Promise<OrderWithDetail> {
+  const order = await findOrderById(orderId);
+  if (!order) throw new NotFoundError({ messageKey: "order.not_found" });
+  const open = order.paymentStatus === "PENDING" || order.paymentStatus === "PARTIALLY_PAID";
+  if (open && (await settleOrderWithNothingToPay(order, "order.event.paid_after_edit"))) {
+    return (await findOrderById(orderId)) ?? order;
+  }
+  return order;
+}
+
 export interface EditOrderLineInput {
   productEntryId: string;
   /** Which variant, for a product sold in several (M79, #1350). */
@@ -488,8 +504,7 @@ export async function addLineToOrder(
     return line.id;
   });
 
-  const updated = await findOrderById(orderId);
-  if (!updated) throw new NotFoundError({ messageKey: "order.not_found" });
+  const updated = await settledIfCovered(orderId);
   await notifyEdited(
     updated,
     { key: "order_desk.edited_line_added", title: input.title },
@@ -543,8 +558,7 @@ export async function removeLineFromOrder(
     }
   });
 
-  const updated = await findOrderById(orderId);
-  if (!updated) throw new NotFoundError({ messageKey: "order.not_found" });
+  const updated = await settledIfCovered(orderId);
   await notifyEdited(
     updated,
     { key: "order_desk.edited_line_removed", title: line.title },

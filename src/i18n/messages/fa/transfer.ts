@@ -177,7 +177,7 @@ export const faTransfer: Readonly<Record<string, string>> = {
   "transfer.schedule.creator_lacks_right":
     "این زمان‌بندی به نام سازنده‌اش اجرا می‌شود و او دیگر اینجا {permission} را ندارد. کسی که این اجازه را دارد باید زمان‌بندی تازه‌ای بسازد.",
   "transfer.schedule.duplicate":
-    "زمان‌بندی یکسانی از پیش وجود دارد ({schedule}). دو تای آن یک پرونده را دو بار تحویل می‌دهد.",
+    "زمان‌بندی یکسانی از پیش وجود دارد: «{schedule}». دو تای آن یک پرونده را دو بار تحویل می‌دهد.",
 
   // --- one row, at apply (T42.2c) -------------------------------------------
   "transfer.import.row.out_of_scope":

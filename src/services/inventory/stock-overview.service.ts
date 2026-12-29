@@ -25,13 +25,28 @@ export interface StockOverviewQuery extends ListQueryInput {
   q?: string;
   stock?: "low" | "out";
   includeRetired?: boolean;
+  locationId?: string;
 }
 
 /** More matching products than this is not a search, and the operator narrows it. */
 const TITLE_MATCH_MAX = 1000;
 
+/** What a location holds, by unit; one of another organisation, or none, holds nothing. */
+async function heldAt(stockLocationId: string, access: AdminAccess): Promise<Map<string, number>> {
+  const rows = await prisma.stockMovement.groupBy({
+    by: ["productUnitId"],
+    where: {
+      stockLocationId,
+      stockLocation: { is: whereForOrg(access.orgScope, access.organizationId) },
+    },
+    _sum: { quantity: true },
+    having: { quantity: { _sum: { not: 0 } } },
+  });
+  return new Map(rows.map((row) => [row.productUnitId, row._sum.quantity ?? 0]));
+}
+
 export async function listStock(query: StockOverviewQuery, access: AdminAccess) {
-  const { q, stock, includeRetired, ...list } = query;
+  const { q, stock, includeRetired, locationId, ...list } = query;
   const scope = whereForOrg(access.orgScope, access.organizationId);
   const resolved = stockOverviewListContract.resolve(list);
   const and: Prisma.ProductUnitWhereInput[] = [resolved.where, scope];
@@ -62,6 +77,8 @@ export async function listStock(query: StockOverviewQuery, access: AdminAccess) 
     and.push({ quantity: { lte: prisma.productUnit.fields.lowStockThreshold } });
   }
   if (stock === "out") and.push({ tracksQuantity: true, quantity: { lte: 0 } });
+  const held = locationId === undefined ? null : await heldAt(locationId, access);
+  if (held) and.push({ id: { in: [...held.keys()] } });
   const where = { AND: and };
   const [rows, total] = await Promise.all([
     prisma.productUnit.findMany({
@@ -81,6 +98,7 @@ export async function listStock(query: StockOverviewQuery, access: AdminAccess) 
     units: rows.map(({ translationGroupId, ...row }) => ({
       ...toUnitView(row),
       product: products.get(translationGroupId) ?? null,
+      quantityAtLocation: held?.get(row.id) ?? null,
     })),
     ...pageMeta(total, resolved.page),
   };

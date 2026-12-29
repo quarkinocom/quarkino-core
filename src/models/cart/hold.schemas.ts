@@ -8,7 +8,8 @@ import { REPORT_CALENDARS } from "../../services/reports/period.js";
  * `expiresAt` is the only sort that matters and the only one the table is
  * indexed for — `(status, expiresAt)`, there since M5. A list view that sorts
  * by something unindexed is a table scan an operator triggers by clicking a
- * column header, so the contract declares exactly what the index supports.
+ * column header, so the contract declares exactly what the index supports. By
+ * expiry a placed order's hold, which has no end, is last either way (#358).
  */
 export const holdListContract = defineListContract({
   model: "Reservation",

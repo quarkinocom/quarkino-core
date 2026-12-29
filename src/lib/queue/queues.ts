@@ -653,6 +653,10 @@ export const mediaScanQueue = defineQueue(QueueName.MediaScan);
  * `clamd` degrades into timeouts that look exactly like infections.
  */
 export async function scheduleMediaScan(assetId: string): Promise<void> {
+  // A failed job is kept (removeOnFail), and BullMQ ignores an add under an id it
+  // still holds: a file whose check failed could never be checked again.
+  const previous = await mediaScanQueue.getJob(`scan-${assetId}`);
+  if (previous && (await previous.isFailed())) await previous.remove();
   await mediaScanQueue.add(
     "scan",
     { assetId },

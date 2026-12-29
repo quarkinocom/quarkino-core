@@ -84,6 +84,19 @@ Content-Type: application/json
 → 201 the message. A retry with the same `clientMessageId` is answered 200 with the first one,
 never a second message. `GET …/conversations/<id>/messages?afterSeq=<n>` reads the thread.
 
+While the chat is on screen, say how far it was read, and say it again every 30 seconds:
+
+```http
+POST $API/helpdesk/widgets/$KEY/conversations/<id>/receipts
+X-Helpdesk-Visitor: <token>
+Content-Type: application/json
+
+{ "readSeq": 7 }
+```
+
+The repeat raises nothing; it says the visitor is there. Stop when the page is hidden: an answer is then
+pushed, or emailed to a visitor who left an address, once, with a link to the conversation.
+
 ### 4. Live replies
 
 ```http

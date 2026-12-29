@@ -8,7 +8,7 @@ import {
   ServiceUnavailableError,
 } from "../utils/app-error.js";
 import { ProviderError } from "../services/automation/providers/types.js";
-import type { FieldParams } from "../utils/app-error.js";
+import type { FieldParams, MessageTerms } from "../utils/app-error.js";
 import { StoredObjectMissingError } from "../lib/storage/media-storage.js";
 import { ERROR_CODES } from "../i18n/error-codes.js";
 import { resolveErrorMessage } from "../i18n/error-catalog.js";
@@ -76,13 +76,18 @@ function ajvFieldPath(err: AjvError): string {
  */
 function withTerms(
   params: Record<string, string | number> | undefined,
-  terms: Readonly<Record<string, string>> | undefined,
+  terms: MessageTerms | undefined,
   locale: string,
 ): Record<string, string | number> | undefined {
   if (!terms) return params;
   const named: Record<string, string> = {};
-  for (const [name, key] of Object.entries(terms)) {
-    named[name] = resolveMessage(key, locale, { fallback: key.slice(key.lastIndexOf(".") + 1) });
+  const word = (key: string) =>
+    resolveMessage(key, locale, { fallback: key.slice(key.lastIndexOf(".") + 1) });
+  for (const [name, keys] of Object.entries(terms)) {
+    named[name] =
+      typeof keys === "string"
+        ? word(keys)
+        : new Intl.ListFormat(locale, { type: "conjunction" }).format(keys.map(word));
   }
   return { ...params, ...named };
 }

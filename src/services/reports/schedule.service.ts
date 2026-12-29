@@ -268,11 +268,13 @@ export async function createReportSchedule(
   const existing = await findScheduleBySignature(actor.organizationId, signature);
   if (existing) {
     // The documented behaviour AC7 asks for. Naming the existing schedule is
-    // the part that matters: "already exists" without an id leaves the operator
-    // hunting through a list for something they cannot describe.
+    // the part that matters: "already exists" alone leaves the operator
+    // hunting through a list for something they cannot describe. By its name,
+    // and by its id in `details` for a link to it (#358).
     throw new ConflictError({
       messageKey: "report_schedule.duplicate",
-      params: { schedule: existing.id },
+      params: { schedule: existing.name },
+      details: { schedule: { id: existing.id, name: existing.name } },
     });
   }
   // The firing boundary follows the same calendar chain the run itself will
@@ -325,7 +327,8 @@ export async function updateReportSchedule(
   if (clash && clash.id !== current.id) {
     throw new ConflictError({
       messageKey: "report_schedule.duplicate",
-      params: { schedule: clash.id },
+      params: { schedule: clash.name },
+      details: { schedule: { id: clash.id, name: clash.name } },
     });
   }
   const period = await resolvedReportPeriodOptions(input.calendar);

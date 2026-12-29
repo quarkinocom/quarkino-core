@@ -400,7 +400,11 @@ describe("POST /admin/report-schedules/ — binding a report to a cadence and an
     );
 
     expect(res.statusCode).toBe(409);
-    expect(res.json().error.message).toContain(first);
+    // By its name, and by its id where a client links to it, not in the sentence (#358).
+    const { name } = await prisma.reportSchedule.findUniqueOrThrow({ where: { id: first } });
+    expect(res.json().error.message).toContain(`"${name}"`);
+    expect(res.json().error.message).not.toContain(first);
+    expect(res.json().error.details).toEqual({ schedule: { id: first, name } });
     await expect(prisma.reportSchedule.count()).resolves.toBe(1);
   });
 
@@ -723,7 +727,7 @@ describe("PUT /admin/report-schedules/{id} — a rewrite, not a patch", () => {
       scheduleBody([a.id], { name: "Mine" }),
     );
     expect(collide.statusCode).toBe(409);
-    expect(collide.json().error.message).toContain(other);
+    expect(collide.json().error.details.schedule.id).toBe(other);
 
     // Re-saving a schedule unchanged is not a conflict with itself.
     const unchanged = await send(
