@@ -165,3 +165,11 @@ export async function countUsersHoldingProfileValues(keys: string[]): Promise<Ma
      GROUP BY k.key`;
   return new Map(rows.map((row) => [row.key, row.n]));
 }
+
+/** Every field that names where it is asked, switched off or not: its key and those places. */
+export function listPlacedProfileFields(): Promise<{ key: string; surfaces: string[] }[]> {
+  return prisma.profileFieldDefinition.findMany({
+    where: { surfaces: { isEmpty: false } },
+    select: { key: true, surfaces: true },
+  });
+}

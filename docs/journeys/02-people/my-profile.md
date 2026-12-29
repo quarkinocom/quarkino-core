@@ -40,7 +40,7 @@ flowchart TD
 **Where they are.** "My account" of the site.
 
 1. → `GET /me/profile` → id, email, phone, names, what is pending with its end, `preferredLocale` (chosen)
-   and `effectiveLocale` with `direction` (this request), consent, `metadata`, `missingIdentifiers`, and
+   and `effectiveLocale` with `direction` (this request), consent, `metadata` (without the fields asked on the operator's form alone), `missingIdentifiers`, and
    whether a second factor is on or asked for. Nulls, not missing keys.
 2. → `GET /me/profile-fields` ([profile-fields.md](profile-fields.md)) → the questions; the form is drawn.
 3. A line above the form where `missingIdentifiers` is not empty: "Add a phone number".
