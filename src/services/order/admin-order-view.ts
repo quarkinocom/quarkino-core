@@ -2,6 +2,7 @@ import { toOrderDTO } from "../../models/order/order.mappers.js";
 import type { OperatorOrderDTO } from "../../models/order/order.types.js";
 import {
   findBookedSlotsForOrders,
+  findChosenSlots,
   findCouponCodesForOrders,
   listDeliveriesInOrganization,
   type DeliveryRange,
@@ -10,23 +11,28 @@ import {
 import { ValidationError } from "../../utils/app-error.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
 import type { OrgReach } from "../authz/org-reach.js";
+import { wholeName } from "../user/person-reach.js";
 import { moneyByHand } from "./money-by-hand.js";
+import type { AddressSnapshot } from "./order-composition.js";
+import { DRAFT_STATE_KEY } from "./order-desk.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
 
 /**
  * What an operator's reads say of an order beside its own row (#348): the
- * delivery seat it holds and every code on it. One query each for a page.
+ * delivery seat it holds and every code on it. One query each for a page. A draft
+ * holds no seat before it is finalised, so its slot is the one chosen (#358).
  */
 export async function presentOrdersForOperator(
   orders: readonly OrderWithDetail[],
 ): Promise<OperatorOrderDTO[]> {
-  const [slots, codes] = await Promise.all([
+  const [slots, chosen, codes] = await Promise.all([
     findBookedSlotsForOrders(orders.map((order) => order.id)),
+    findChosenSlots(orders.filter((order) => order.stateKey === DRAFT_STATE_KEY)),
     findCouponCodesForOrders(orders),
   ]);
   return orders.map((order) => ({
     ...toOrderDTO(order),
-    deliverySlot: slots.get(order.id) ?? null,
+    deliverySlot: slots.get(order.id) ?? chosen.get(order.id) ?? null,
     couponCodes: codes.get(order.id) ?? [],
   }));
 }
@@ -87,6 +93,7 @@ export async function listDeliveries(range: DeliveryRange & PageRequest, access:
   return {
     deliveries: rows.map(({ slotDate, slot, order }) => ({
       date: slotDate,
+      ...deliveredTo(order.shipTo),
       startTime: slot.startTime,
       endTime: slot.endTime,
       slotId: slot.id,
@@ -101,6 +108,18 @@ export async function listDeliveries(range: DeliveryRange & PageRequest, access:
       },
     })),
     ...pageMeta(total, page),
+  };
+}
+
+/** Whom and where a round goes to, as the order froze it; all null on one with no address. */
+function deliveredTo(shipTo: unknown) {
+  const to = (shipTo ?? {}) as Partial<AddressSnapshot>;
+  const address = [to.address1, to.address2].filter(Boolean).join(", ");
+  return {
+    recipient: wholeName(to),
+    phone: to.phone || null,
+    city: to.city || null,
+    address: address || null,
   };
 }
 

@@ -398,6 +398,30 @@ export async function findBookedSlotsForOrders(
 }
 
 /**
+ * The slot each of `orders` names with its date, by order, whether or not a seat
+ * is booked: a draft's choice (#358). One with no date, or a slot since deleted, is absent.
+ */
+export async function findChosenSlots(
+  orders: readonly Pick<OrderWithDetail, "id" | "deliverySlotId" | "deliveryDate">[],
+): Promise<Map<string, { date: string; startTime: string; endTime: string }>> {
+  const ids = orders.flatMap((order) => order.deliverySlotId ?? []);
+  if (ids.length === 0) return new Map();
+  const slots = await prisma.shippingSlot.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, startTime: true, endTime: true },
+  });
+  const byId = new Map(slots.map(({ id, ...band }) => [id, band]));
+  return new Map(
+    orders.flatMap((order) => {
+      const band = byId.get(order.deliverySlotId ?? "");
+      return band && order.deliveryDate
+        ? [[order.id, { date: order.deliveryDate, ...band }] as const]
+        : [];
+    }),
+  );
+}
+
+/**
  * Every code each of `orders` carries, in the order they were put on: a draft's
  * own list, or a placed order's claims that still stand (#348).
  */
@@ -472,7 +496,15 @@ export async function listDeliveriesInOrganization(
             method: { select: { id: true, title: true } },
           },
         },
-        order: { select: { id: true, orderNumber: true, stateKey: true, paymentStatus: true } },
+        order: {
+          select: {
+            id: true,
+            orderNumber: true,
+            stateKey: true,
+            paymentStatus: true,
+            shipTo: true,
+          },
+        },
       },
     }),
     prisma.slotBooking.count({ where }),

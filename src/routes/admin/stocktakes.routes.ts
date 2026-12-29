@@ -83,7 +83,9 @@ export default function adminStocktakeRoutes(fastify: FastifyInstance) {
     getStocktakes,
   );
 
-  fastify.post<{ Body: { note?: string | null; productUnitIds?: string[] } }>(
+  fastify.post<{
+    Body: { note?: string | null; stockLocationId?: string; productUnitIds?: string[] };
+  }>(
     "/stocktakes",
     {
       onRequest: fastify.requirePermission("stocktake.create", "POST /admin/inventory/stocktakes"),
@@ -92,7 +94,8 @@ export default function adminStocktakeRoutes(fastify: FastifyInstance) {
         summary: "Open a stocktake",
         operationId: "openStocktake",
         description:
-          "Writes down what the system believes is on the shelf, line by line. Stock goes on " +
+          "Writes down what the system believes is on the shelf of one location, line by line: the " +
+          "one named, or the organisation's default. Stock goes on " +
           "moving while the count runs; the close takes what moved into account.",
         body: openStocktakeBodySchema,
         response: { 201: stocktakeResponseSchema, ...errors, 409: errorRef, 422: errorRef },

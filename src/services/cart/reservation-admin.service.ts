@@ -183,8 +183,64 @@ const STATUS_FILTERS: Record<string, { status?: string; expired?: boolean }> = {
   all: {},
 };
 
+/** What a hold's row is read with. */
+const HOLD_ROW = {
+  id: true,
+  productEntryId: true,
+  quantity: true,
+  status: true,
+  expiresAt: true,
+  orderId: true,
+  cartId: true,
+  productEntry: { select: { title: true, data: true } },
+  // Explicit, and deliberately WITHOUT `cart.token`: the token is a
+  // bearer credential for that cart, and an admin list is not where it
+  // belongs.
+  heldSince: true,
+  extensionCount: true,
+  cart: { select: { userId: true, user: { select: HOLDER_ACCOUNT } } },
+  order: {
+    select: {
+      id: true,
+      email: true,
+      phone: true,
+      expiresAt: true,
+      shipTo: true,
+      userId: true,
+      user: { select: HOLDER_ACCOUNT },
+    },
+  },
+} satisfies Prisma.ReservationSelect;
+
 /**
- * A page of holds, newest expiry first by default.
+ * The page's rows. By expiry, the holds that have an end of their own come
+ * first and a placed order's last, in either direction (#358): its row keeps the
+ * date its draft had, which says nothing, and sorted by it stood before the holds
+ * that are about to lapse. No column says which is which, so the two parts are
+ * read one after the other.
+ */
+async function pageOfHolds(
+  where: Prisma.ReservationWhereInput,
+  orderBy: Prisma.ReservationOrderByWithRelationInput[],
+  page: { skip: number; take: number },
+  endlessLast: boolean,
+) {
+  const read = (part: Prisma.ReservationWhereInput, skip: number, take: number) =>
+    prisma.reservation.findMany({ where: part, orderBy, skip, take, select: HOLD_ROW });
+  if (!endlessLast) return read(where, page.skip, page.take);
+  const ending = { AND: [where, { NOT: HELD_BY_A_PLACED_ORDER }] };
+  const rows = await read(ending, page.skip, page.take);
+  if (rows.length === page.take) return rows;
+  const before = await prisma.reservation.count({ where: ending });
+  const endless = { AND: [where, HELD_BY_A_PLACED_ORDER] };
+  return [
+    ...rows,
+    ...(await read(endless, Math.max(0, page.skip - before), page.take - rows.length)),
+  ];
+}
+
+/**
+ * A page of holds, the first to end first by default.
  *
  * The `(status, expiresAt)` index M5 put there is exactly the shape of this
  * query, which is why the filter and the sort are on those two columns and
@@ -222,42 +278,8 @@ export async function listHoldsForAdmin(query: HoldListQuery, scope: HoldScope) 
       holdOrgWhere(scope.orgScope, scope.organizationId),
     ],
   };
-  const [rows, total] = await prisma.$transaction([
-    prisma.reservation.findMany({
-      where,
-      orderBy,
-      skip: page.skip,
-      take: page.take,
-      select: {
-        id: true,
-        productEntryId: true,
-        quantity: true,
-        status: true,
-        expiresAt: true,
-        orderId: true,
-        cartId: true,
-        productEntry: { select: { title: true, data: true } },
-        // Explicit, and deliberately WITHOUT `cart.token`: the token is a
-        // bearer credential for that cart, and an admin list is not where it
-        // belongs.
-        heldSince: true,
-        extensionCount: true,
-        cart: { select: { userId: true, user: { select: HOLDER_ACCOUNT } } },
-        order: {
-          select: {
-            id: true,
-            email: true,
-            phone: true,
-            expiresAt: true,
-            shipTo: true,
-            userId: true,
-            user: { select: HOLDER_ACCOUNT },
-          },
-        },
-      },
-    }),
-    prisma.reservation.count({ where }),
-  ]);
+  const total = await prisma.reservation.count({ where });
+  const rows = await pageOfHolds(where, orderBy, page, (query.sort ?? "expiry").endsWith("expiry"));
 
   const people = await contactsShownTo(
     scope,

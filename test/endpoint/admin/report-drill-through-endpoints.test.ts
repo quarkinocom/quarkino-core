@@ -216,6 +216,10 @@ describe("GET /admin/reports/{key}/drill-through — the records behind one cell
     const body = res.json();
     expect(body.reconstructed, "the querystring did not reach the engine as a cell").toBe(true);
     expect(body.records[0]).toMatchObject({ email: "shopper@example.com" });
+    // Every field of a record is a declared column, so it is titled, and hidden where it is
+    // personal (#358: `phone` was sent undeclared).
+    const declared = body.columns.map((column: { key: string }) => column.key);
+    expect(Object.keys(body.records[0]).filter((key) => !declared.includes(key))).toEqual([]);
   });
 
   it("🔴 a stale `at` refuses with a SENTENCE, which is assembled at the edge", async () => {

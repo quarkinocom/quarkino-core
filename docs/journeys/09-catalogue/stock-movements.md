@@ -59,7 +59,8 @@ Six kinds, fixed in the code, and reasons under each. `GET /admin/inventory/kind
 1. `GET /admin/inventory/units?stock=low` → units at or under their own low-stock threshold, emptiest first, each
    with its product's title. `stock=out` → units that are counted and have none.
 2. They search for a code or part of a title in any language → `q=`. They sort by `quantity`, `code` or
-   `createdAt`, and turn pages.
+   `createdAt`, and turn pages. `locationId=` leaves the units that location holds, each with `quantityAtLocation`,
+   the figure there (#358): what must be moved before a location is retired.
 3. They open one ([variants and units](variants-and-units.md), J1).
 
 **Result.** A list to order from.
@@ -308,8 +309,8 @@ locations then, and may be moved out.
    a new line is `409` `inventory.reason_in_use`, and one that loses to another delete `404`
    `inventory.reason_not_found` (`src/services/inventory/reason-admin.service.ts`).
 5. A unit's own lines are listed (`GET /admin/inventory/units/{id}/movements`, J2), and what each location holds of
-   it (`GET /admin/inventory/units/{id}/locations`, J5). What one location holds of every unit is said only in reports
-   and exports (15-data-support).
+   it (`GET /admin/inventory/units/{id}/locations`, J5). What one location holds of every unit is the stock
+   list with `locationId` (J1).
 6. A movement and a transfer are the writes here where a second press does lasting harm. Both take an optional
    `Idempotency-Key`; a screen that does not send one is unguarded. The expected balance in the body would guard a
    client that forgets.

@@ -37,22 +37,26 @@ stateDiagram-v2
 1. `GET /admin/inventory/stocktakes` → newest first, filtered by `state` or by the days they were opened. An open one
    by a colleague is on top: the screen asks "go on with that one?"
 2. New → whole shop, or a chosen list of units → `POST /admin/inventory/stocktakes`
-   `{note: "back room", productUnitIds: […]}` (up to 500; left out means every counted unit) → `201`, `OPEN`.
-   Each unit's figure is written on its own line at this moment.
+   `{note: "back room", stockLocationId, productUnitIds: […]}` → `201`, `OPEN`, with its `location`. A count is of
+   **one location** (#358), the default one when left out: what is expected, what moved meanwhile and every
+   correction are that place's, and what is held elsewhere is not looked at. `productUnitIds` (up to 500) left out
+   means every counted unit at the default location, and at another the ones it holds; a unit found where none was
+   known is counted by naming it. Each unit's figure there is written on its own line at this moment.
 
 **Result.** A list to walk with.
 
 **If, and else.**
 
-| What is different                                                             | The answer                                                                                                                     | What the person sees                   | What they can do next                           |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | ----------------------------------------------- |
-| nothing to count: no unit of the organisation is counted                      | `422` `productUnitIds`, `inventory.stocktake_nothing_to_count`                                                                 | "switch counting on first"             | [variants and units](variants-and-units.md), J3 |
-| over 5,000 units                                                              | `422` `productUnitIds`, `inventory.stocktake_too_many`                                                                         |                                        | name them, 500 at a time                        |
-| an empty list, 501, one twice                                                 | `400`                                                                                                                          |                                        |                                                 |
-| some of the named are not counted, retired, unknown or another organisation's | `422` `productUnitIds`, `inventory.stocktake_units_not_countable`, `details.productUnitIds` lists them; nothing opened (F-476) | which ones                             | leave them out, or switch counting on           |
-| a unit is already on another open count                                       | `409` `inventory.stocktake_unit_already_counted`; the message names the open count's id (F-094)                                | "already being counted"                | go on with that one, or abandon it (J4)         |
-| lost answer, second click                                                     | the second is the same `409`: its units are on the first                                                                       | looks like a failure, and is a success | load the list                                   |
-| acting with a reach over all organisations                                    | only the acting organisation's units                                                                                           |                                        |                                                 |
+| What is different                                                             | The answer                                                                                                                                                      | What the person sees                   | What they can do next                           |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------- |
+| nothing to count: no unit of the organisation is counted                      | `422` `productUnitIds`, `inventory.stocktake_nothing_to_count`                                                                                                  | "switch counting on first"             | [variants and units](variants-and-units.md), J3 |
+| over 5,000 units                                                              | `422` `productUnitIds`, `inventory.stocktake_too_many`                                                                                                          |                                        | name them, 500 at a time                        |
+| an empty list, 501, one twice                                                 | `400`                                                                                                                                                           |                                        |                                                 |
+| some of the named are not counted, retired, unknown or another organisation's | `422` `productUnitIds`, `inventory.stocktake_units_not_countable`, `details.productUnitIds` lists them; nothing opened (F-476)                                  | which ones                             | leave them out, or switch counting on           |
+| the location is unknown or another organisation's; it is retired (#358)       | `404` `inventory.location_not_found`; `409` `inventory.location_retired`                                                                                        |                                        | choose another                                  |
+| a unit is already on another open count                                       | `409` `inventory.stocktake_unit_already_counted`; the message names the open count's id (F-094). Of the same location: two locations are counted at once (#358) | "already being counted"                | go on with that one, or abandon it (J4)         |
+| lost answer, second click                                                     | the second is the same `409`: its units are on the first                                                                                                        | looks like a failure, and is a success | load the list                                   |
+| acting with a reach over all organisations                                    | only the acting organisation's units                                                                                                                            |                                        |                                                 |
 
 **What else changes.** Audit `StocktakeOpened`. No stock moves and nothing is held back from sale.
 
@@ -170,7 +174,7 @@ must ask.
    (`countMoment`, `src/services/inventory/stocktake.service.ts`).
 5. `reconcileSerial` exists (a piece found that the books say is sold) and has no route and no caller: a stocktake
    counts quantities only.
-6. Missing: take a line back, a location, a blind-count flag, print the list, carry counts over, reopen.
+6. Missing: take a line back, a blind-count flag, print the list, carry counts over, reopen.
 7. **Decided (#97):** `stocktake_review:manage` holds `stocktake.view` as well as `stocktake.process`, and `stocktake.list` since #348.
 8. Counting is off on every new unit, so the first stocktake of most shops answers "nothing to count".
 9. Works well: an uncounted shelf is never emptied; a close is whole or nothing; counts and close cannot cross.

@@ -155,6 +155,38 @@ describe("the operator hold list (M39 T39.4a)", () => {
     expect(await shown("expiring")).toEqual([["REF-DRAFT", "draft", 0]]);
   });
 
+  it("🔴 by expiry a placed order's hold, which has no end, is last either way and on every page (#358)", async () => {
+    const at = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+    const placed = await prisma.order.create({
+      data: {
+        orderNumber: "O-2",
+        email: "o2@x.com",
+        subtotalCents: 100,
+        totalCents: 100,
+        netCents: 100,
+        vatCents: 0,
+        stateKey: "pending_payment",
+        expiresAt: null,
+      },
+    });
+    const [endless, soon, later] = [
+      await makePiece("REF-ENDLESS"),
+      await makePiece("REF-SOON"),
+      await makePiece("REF-LATER"),
+    ];
+    await reserveManyForOrder([endless], placed.id, at(-60));
+    await reserveProduct(soon, null, at(10));
+    await reserveProduct(later, null, at(120));
+    const shown = async (query: string) =>
+      (await list(query)).json().holds.map((h: { reference: string }) => h.reference);
+    expect(await shown("")).toEqual(["REF-SOON", "REF-LATER", "REF-ENDLESS"]);
+    expect(await shown("?sort=-expiry")).toEqual(["REF-LATER", "REF-SOON", "REF-ENDLESS"]);
+    expect(await shown("?pageSize=2")).toEqual(["REF-SOON", "REF-LATER"]);
+    expect(await shown("?pageSize=2&page=2")).toEqual(["REF-ENDLESS"]);
+    expect(await shown("?pageSize=1&page=3")).toEqual(["REF-ENDLESS"]);
+    expect(await shown("?pageSize=1&page=4")).toEqual([]);
+  });
+
   it("AC2 — a guest holder is identified WITHOUT the cart token", async () => {
     const piece = await makePiece("REF-GUEST");
     // An explicit, recognisable token, so the assertion below is about the

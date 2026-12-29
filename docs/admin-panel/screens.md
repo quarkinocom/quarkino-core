@@ -866,11 +866,11 @@ also declares `statusCategory`, `statusLabel`, `lastPayment` and, on a line, `va
 on them.
 
 **When it is due (#348).** The list, the order page and every draft answer fill `deliverySlot` (the booked
-day and hours, null without a seat) and `couponCodes` (every code; `couponCode` is the first). A draft
+day and hours, null without a seat; a draft's is the one chosen, not yet booked, #358) and `couponCodes` (every code; `couponCode` is the first). A draft
 also has what was chosen, to redraw the form: `shippingMethodId`, `shippingMethodKey`, `deliverySlotId`,
 `deliveryDate`; a storefront order has its method as a title and courier only. `deliveryFormAnswers` is on
 the page and the draft, not the list. `GET /admin/orders/deliveries?from=&to=` (at most 92 days,
-`methodId`) is the day's round. **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
+`methodId`) is the day's round, each with `recipient`, `phone`, `city` and `address` (null on an order with no address). **Money to give back by hand:** the page's `moneyByHand.dueCents`; show it
 until it is 0, and prefill the return with it.
 
 - **Whom an order is for.** `email` may be null: then `phone` (E.164) is there, and at least one of the
@@ -921,7 +921,7 @@ until it is 0, and prefill the return with it.
   (settings, a path with `{token}` once) under `storefront_url`; null while the path is empty: say where to set it,
   and offer no copy button. An order paid, or with nothing left to pay, is 409 `checkout.order_not_payable`, an
   ended one 409 `order_payment.order_ended` (#348): offer no link there.
-- **A selection of orders** is never refunded together: a refunded state is not among the bulk move's values, and
+- **A selection of orders** is never refunded together: neither a refunded nor a cancelled state is among the bulk move's values, and
   an order whose move would give money back fails alone with `order.refund_one_at_a_time` (#348). Link to its page.
 - **Refunds.** While a refund attempt is left unanswered, a move that refunds is 409
   `refund_resolution.attempt_unanswered`: link to the attempt ([transactions](#transactions)) to resolve
@@ -996,7 +996,8 @@ still at the gateway is 409 `refund_resolution.attempt_in_flight`.
 **Nav** `commerce.inventory`. Per product: units, movements, thresholds, reasons; find an item by serial. Retire rather than delete.
 Beside a unit's thresholds, "at most per order" (`maxPerOrder`, 1–999, empty for none) on the same
 `PATCH …/units/{id}/thresholds`; each unit row reads it back.
-Stock across every product, and stocktakes: open, count, close, abandon.
+Stock across every product, and stocktakes: open, count, close, abandon. `?locationId=` on the stock list
+leaves what one location holds, with `quantityAtLocation`: show it beside the total (#358).
 
 - **A unit's ledger**: `GET /admin/inventory/units/{id}/movements` (experimental), newest first, each
   with reason, who recorded it (null for the system) and the document; `balance` is the total whatever
@@ -1004,8 +1005,8 @@ Stock across every product, and stocktakes: open, count, close, abandon.
 - **Stock locations** (experimental, `inventory.config`): the list with `?includeRetired=true`, retired ones
   greyed. Add with a key and a name (`POST /admin/inventory/locations`; the key is chosen once: say so),
   rename, retire and bring back (`PATCH …/locations/{id}`). Retiring is 409 for the default one (offer no
-  button), one that holds stock (`inventory.location_holds_stock`, `details.units`: link to the transfer
-  form) and one being counted.
+  button), one that holds stock (`inventory.location_holds_stock`, `details.units`: link to the stock
+  list with its `locationId`) and one being counted.
 - **Move stock between locations**: a form with unit, from, to and quantity, the locations from
   `GET /admin/inventory/locations` (experimental, the default first), narrowed to the unit's `organizationId`.
   With only the default there, offer "Add a location" instead.
@@ -1024,7 +1025,9 @@ Stock across every product, and stocktakes: open, count, close, abandon.
   several organisations is 409 `inventory.serial_in_several_organizations` (act in one).
 - **A piece's warranty**: `GET /admin/inventory/items/{serial}/warranty`, 404
   `inventory.warranty_not_found` when none is registered.
-- **Stocktakes**: a unit on another open count is 409 `inventory.stocktake_unit_already_counted`; units
+- **Stocktakes**: with more than one location, ask which is counted (`stockLocationId`, the default one
+  preselected) and name it on the count's page and list (`location`; null on a count opened before 1.0.0-rc.5,
+  which is of every place, #358). A unit on another open count of the same location is 409 `inventory.stocktake_unit_already_counted`; units
   that cannot be counted are 422 `inventory.stocktake_units_not_countable` (`details.productUnitIds`); a batch
   with counts of units not on this count is 422 `inventory.stocktake_line_not_in_count`, all of them in
   `details.lines`, and none of it is kept (#267). A

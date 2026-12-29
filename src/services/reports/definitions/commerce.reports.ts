@@ -170,6 +170,14 @@ const bestSellers: ReportDefinition = defineReport({
         personal: true,
         source: { model: "Order", column: "email" },
       },
+      {
+        key: "phone",
+        label: "Phone",
+        labelKey: "commerce_report.field.phone",
+        type: "text",
+        personal: true,
+        source: { model: "Order", column: "phone" },
+      },
       { key: "paidAt", label: "Paid", labelKey: "commerce_report.field.paid", type: "date" },
       {
         key: "currency",

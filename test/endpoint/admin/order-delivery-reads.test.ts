@@ -116,10 +116,12 @@ describe("GET /admin/orders/{id} — when it is due, and what is on it (#348)", 
 
   it("🔴 a draft opened again gives back what was chosen, and an answer without its question", async () => {
     const order = await makeOrder();
+    const { slot } = await makeSlot();
     await prisma.order.update({
       where: { id: order.id },
       data: {
         stateKey: "draft",
+        deliverySlotId: slot.id,
         shippingMethodKey: "express",
         deliveryDate: DAY,
         deliveryFormAnswers: { floor: "3" },
@@ -130,7 +132,8 @@ describe("GET /admin/orders/{id} — when it is due, and what is on it (#348)", 
     expect(res.json().order).toMatchObject({
       shippingMethodKey: "express",
       deliveryDate: DAY,
-      deliverySlot: null,
+      // The one chosen: no seat is booked before it is finalised (#358).
+      deliverySlot: { date: DAY, startTime: "09:00", endTime: "20:00" },
       couponCodes: [],
       deliveryFormAnswers: [{ key: "floor", label: null, type: null, value: "3" }],
     });
@@ -257,6 +260,21 @@ describe("GET /admin/orders/deliveries — the seats booked in a range of days (
     const early = await makeOrder();
     const next = await makeOrder();
     const gone = await makeOrder();
+    await prisma.order.update({
+      where: { id: early.id },
+      data: {
+        shipTo: {
+          firstName: "Mina",
+          lastName: "Rossi",
+          address1: "12 Rose St",
+          address2: "Floor 3",
+          city: "Tehran",
+          zip: "1",
+          countryCode: "IR",
+          phone: "+989120000000",
+        },
+      },
+    });
     await book(evening.slot.id, late.id);
     await book(morning.slot.id, early.id);
     await book(morning.slot.id, next.id, "2027-03-06");
@@ -278,6 +296,10 @@ describe("GET /admin/orders/deliveries — the seats booked in a range of days (
         slotLabel: "Band",
         methodId: morning.method.id,
         methodTitle: "Courier",
+        recipient: "Mina Rossi",
+        phone: "+989120000000",
+        city: "Tehran",
+        address: "12 Rose St, Floor 3",
         order: {
           id: early.id,
           orderNumber: early.orderNumber,
@@ -287,6 +309,10 @@ describe("GET /admin/orders/deliveries — the seats booked in a range of days (
       },
       expect.objectContaining({
         startTime: "18:00",
+        recipient: null,
+        phone: null,
+        city: null,
+        address: null,
         order: expect.objectContaining({ id: late.id }),
       }),
     ]);

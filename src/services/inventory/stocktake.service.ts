@@ -46,10 +46,14 @@ import { settleAvailability } from "./stock-adjust.service.js";
 
 export interface OpenStocktakeInput {
   organizationId: string;
+  /** The place counted; the organisation's default location when left out. */
   stockLocationId?: string | null;
   actorId?: string | null;
   note?: string | null;
-  /** Narrow the snapshot. Absent counts every unit the organisation holds. */
+  /**
+   * Narrow the snapshot. Absent counts every unit at the default location, and at
+   * another the units it holds: one it is not known to hold is counted by naming it.
+   */
   productUnitIds?: readonly string[];
 }
 
@@ -80,11 +84,23 @@ const CLOSE_LIMITS = { maxWait: 10_000, timeout: 120_000 } as const;
  * opening.
  */
 export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: string }> {
+  const place = await placeToCount(input);
   const snapshotAt = new Date();
+  const named = input.productUnitIds?.length ? [...new Set(input.productUnitIds)] : null;
+  const heldHere =
+    named === null && place && !place.isDefault
+      ? (await ledgerSums(prisma, { stockLocationId: place.id }))
+          .filter((row) => row.quantity !== 0)
+          .map((row) => row.productUnitId)
+      : null;
+  if (heldHere !== null && heldHere.length > MAX_LINES) {
+    throw new ValidationError({ productUnitIds: "inventory.stocktake_too_many" });
+  }
+  const only = named ?? heldHere;
   const units = await prisma.productUnit.findMany({
     where: {
       organizationId: input.organizationId,
-      ...(input.productUnitIds?.length ? { id: { in: [...input.productUnitIds] } } : {}),
+      ...(only ? { id: { in: only } } : {}),
       // A unit nobody counts is a unit nobody tracks. Counting it would produce
       // a line whose expected figure is meaningless.
       tracksQuantity: true,
@@ -96,9 +112,9 @@ export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: st
   });
   // Ids that cannot be counted are named, not dropped (F-476): unknown here, another
   // organisation's, not tracked by quantity, or retired.
-  if (input.productUnitIds?.length) {
+  if (named) {
     const found = new Set(units.map((unit) => unit.id));
-    const left = [...new Set(input.productUnitIds)].filter((id) => !found.has(id));
+    const left = named.filter((id) => !found.has(id));
     if (left.length > 0) {
       throw new AppError(
         422,
@@ -119,17 +135,35 @@ export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: st
     throw new ValidationError({ productUnitIds: "inventory.stocktake_too_many" });
   }
 
-  // One open count per unit (#8: F-094). Two open counts of one shelf both
+  if (!place) throw new ConflictError({ messageKey: "inventory.no_default_location" });
+  const expected = await balancesAt(prisma, place, units);
+
+  // One open count per unit and place (#8: F-094). Two open counts of one shelf both
   // correct the same difference when the second was taken before the first
-  // closed, so a unit already on an open count is refused here. The lock makes
+  // closed, so a unit already on an open count of the
+  // same place, or of the whole organisation (one opened before counts had a
+  // place), is refused here. The lock makes
   // the check and the write one step for the organisation: two counts opened
   // at once would otherwise both find the other not there yet.
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`stocktake:${input.organizationId}`}))`;
+    if (input.stockLocationId) {
+      // Held while the count is written, so the place is not retired under it (#341).
+      const [open] = await tx.$queryRaw<{ retired: boolean }[]>`
+        SELECT retired_at IS NOT NULL AS retired FROM stock_locations
+        WHERE id = ${place.id} FOR SHARE`;
+      if (!open || open.retired) {
+        throw new ConflictError({ messageKey: "inventory.location_retired" });
+      }
+    }
     const overlap = await tx.stocktakeLine.findFirst({
       where: {
         productUnitId: { in: units.map((unit) => unit.id) },
-        stocktake: { state: "OPEN", organizationId: input.organizationId },
+        stocktake: {
+          state: "OPEN",
+          organizationId: input.organizationId,
+          OR: [{ stockLocationId: place.id }, { stockLocationId: null }],
+        },
       },
       select: { stocktakeId: true },
     });
@@ -142,13 +176,13 @@ export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: st
     return tx.stocktake.create({
       data: {
         organizationId: input.organizationId,
-        stockLocationId: input.stockLocationId ?? null,
+        stockLocationId: place.id,
         openedById: input.actorId ?? null,
         note: input.note ?? null,
         lines: {
           create: units.map((unit) => ({
             productUnitId: unit.id,
-            expectedAtSnapshot: unit.quantity,
+            expectedAtSnapshot: expected.get(unit.id) ?? 0,
             snapshotAt,
           })),
         },
@@ -156,6 +190,67 @@ export async function openStocktake(input: OpenStocktakeInput): Promise<{ id: st
       select: { id: true },
     });
   });
+}
+
+/** A place that is counted. Null, on a count opened before counts had one, is the whole organisation. */
+type Place = { id: string; isDefault: boolean } | null;
+
+/** The place a new count is of: the one named, which must be ours and in use, or the default; null without one. */
+async function placeToCount(input: OpenStocktakeInput): Promise<Place> {
+  const place = await prisma.stockLocation.findFirst({
+    where: {
+      organizationId: input.organizationId,
+      ...(input.stockLocationId ? { id: input.stockLocationId } : { isDefault: true }),
+    },
+    select: { id: true, isDefault: true, retiredAt: true },
+  });
+  if (place && place.retiredAt === null) return place;
+  if (!input.stockLocationId) return null;
+  if (!place) throw new NotFoundError({ messageKey: "inventory.location_not_found" });
+  throw new ConflictError({ messageKey: "inventory.location_retired" });
+}
+
+/** What the movements that match add up to, unit by unit. */
+async function ledgerSums(
+  db: Prisma.TransactionClient,
+  where: Prisma.StockMovementWhereInput,
+): Promise<{ productUnitId: string; quantity: number }[]> {
+  const rows = await db.stockMovement.groupBy({
+    by: ["productUnitId"],
+    where,
+    _sum: { quantity: true },
+  });
+  return rows.map((row) => ({
+    productUnitId: row.productUnitId,
+    quantity: row._sum.quantity ?? 0,
+  }));
+}
+
+/**
+ * What the place holds of each unit. A place's balance is its movements; the
+ * default's is the unit's own balance less every other place's, so the places
+ * always add up to the unit.
+ */
+async function balancesAt(
+  db: Prisma.TransactionClient,
+  place: Place,
+  units: readonly { id: string; quantity: number }[],
+): Promise<Map<string, number>> {
+  if (place === null) return new Map(units.map((unit) => [unit.id, unit.quantity]));
+  const sums = new Map(
+    (
+      await ledgerSums(db, {
+        productUnitId: { in: units.map((unit) => unit.id) },
+        stockLocationId: place.isDefault ? { not: place.id } : place.id,
+      })
+    ).map((row) => [row.productUnitId, row.quantity]),
+  );
+  return new Map(
+    units.map((unit) => {
+      const sum = sums.get(unit.id) ?? 0;
+      return [unit.id, place.isDefault ? unit.quantity - sum : sum];
+    }),
+  );
 }
 
 /** Record what a counter found. Idempotent per line; a recount replaces it. */
@@ -291,7 +386,7 @@ export async function completeStocktake(input: {
   return prisma.$transaction(async (tx) => {
     const stocktake = await tx.stocktake.findUnique({
       where: { id: input.stocktakeId },
-      select: { id: true, stockLocationId: true },
+      select: { id: true, stockLocation: { select: { id: true, isDefault: true } } },
     });
     if (!stocktake) throw new NotFoundError({ messageKey: "inventory.stocktake_not_found" });
 
@@ -311,6 +406,7 @@ export async function completeStocktake(input: {
     if (closed.count === 0) {
       throw new ConflictError({ messageKey: "inventory.stocktake_not_open" });
     }
+    const place = stocktake.stockLocation;
     const lines = await tx.stocktakeLine.findMany({
       where: { stocktakeId: stocktake.id },
       select: {
@@ -336,7 +432,7 @@ export async function completeStocktake(input: {
       if (line.countedQuantity === null) continue;
       linesCounted += 1;
 
-      const movedSince = await movedUntilTheCount(tx, line);
+      const { movedSince, balance } = await movedUntilTheCount(tx, line, place);
       // The one line the whole task turns on. Without `movedSince`, an order
       // shipped at 10:00 becomes a shortfall the counter never saw.
       const adjustment = line.countedQuantity - (line.expectedAtSnapshot + movedSince);
@@ -346,7 +442,7 @@ export async function completeStocktake(input: {
         const movement = await recordMovement(tx, {
           productUnitId: line.productUnitId,
           inventoryItemId: line.inventoryItemId,
-          ...(stocktake.stockLocationId ? { stockLocationId: stocktake.stockLocationId } : {}),
+          ...(place ? { stockLocationId: place.id } : {}),
           quantity: adjustment,
           kind: "adjustment",
           reasonKey,
@@ -373,13 +469,16 @@ export async function completeStocktake(input: {
             retiredAt: true,
           },
         });
-        if (unit.quantity < 0) {
+        // Another place's shelf goes below nought on its own, whatever the unit holds elsewhere.
+        const left =
+          place && !place.isDefault ? Math.min(unit.quantity, balance + adjustment) : unit.quantity;
+        if (left < 0) {
           // Every line that would go below nought is named, so a close of thousands
           // can be corrected in one pass (F-475). The close is refused after the loop.
           belowZero.push({
             lineId: line.id,
             productUnitId: line.productUnitId,
-            quantity: unit.quantity,
+            quantity: left,
           });
           continue;
         }
@@ -431,27 +530,39 @@ interface CountedLine {
  * counted once whichever side of it was read. The unit's row is locked first:
  * a movement is in both figures or in neither.
  *
+ * All of it at the place counted: a sale from another shelf is not this one's.
+ *
  * A serial's line is about one piece, and a unit's balance is not.
  */
 async function movedUntilTheCount(
   tx: Prisma.TransactionClient,
   line: CountedLine,
-): Promise<number> {
+  place: Place,
+): Promise<{ movedSince: number; balance: number }> {
   const until = line.countedAt ?? new Date();
   const sum = async (occurredAt: Prisma.DateTimeFilter) =>
     (
       await tx.stockMovement.aggregate({
-        where: { productUnitId: line.productUnitId, occurredAt },
+        where: {
+          productUnitId: line.productUnitId,
+          occurredAt,
+          ...(place ? { stockLocationId: place.id } : {}),
+        },
         _sum: { quantity: true },
       })
     )._sum.quantity ?? 0;
 
-  if (line.inventoryItemId !== null) return sum({ gt: line.snapshotAt, lte: until });
-
   const [unit] = await tx.$queryRaw<{ quantity: number }[]>`
     SELECT quantity FROM product_units WHERE id = ${line.productUnitId} FOR UPDATE`;
-  if (!unit) return 0;
-  return unit.quantity - (await sum({ gt: until })) - line.expectedAtSnapshot;
+  if (!unit) return { movedSince: 0, balance: 0 };
+  const balance =
+    (await balancesAt(tx, place, [{ id: line.productUnitId, quantity: unit.quantity }])).get(
+      line.productUnitId,
+    ) ?? 0;
+  if (line.inventoryItemId !== null) {
+    return { movedSince: await sum({ gt: line.snapshotAt, lte: until }), balance };
+  }
+  return { movedSince: balance - (await sum({ gt: until })) - line.expectedAtSnapshot, balance };
 }
 
 /** Walk away from a count: nothing is adjusted, and the document stays. */
