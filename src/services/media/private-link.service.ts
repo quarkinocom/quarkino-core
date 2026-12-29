@@ -398,6 +398,8 @@ export interface RedeemedLink {
   ownFile: boolean;
   /** A module's door minted it (#182 C6): not audited either, and asked again here. */
   throughDoor: boolean;
+  /** A person sent it through an upload door, so it is opened on the record or not at all (#356). */
+  personal: boolean;
 }
 
 /**
@@ -420,16 +422,36 @@ export async function redeemPrivateLink(token: string, now = Date.now()): Promis
   if (!isServableToAuthorised(asset)) throw refused();
   const key = keyOf(asset, claims.r);
   if (!key) throw refused();
+  // The mark an upload door leaves, as `ownsPrivateFile` reads it, or the policy
+  // of such a door. A file of the library has neither, whoever uploaded it.
+  const personal =
+    asset.uploadIntent !== "" || Object.hasOwn(CONTENT_PERMISSION, asset.uploadPolicy?.key ?? "");
   if (claims.d !== undefined) {
     // A door's link opens only its own policy's files, and only while the door
     // still says yes: access withdrawn since the mint closes it.
     const door = asset.uploadPolicy?.key === claims.d ? moduleDoorOf(asset) : undefined;
     if (!door || !(await door.mayRead(claims.m, asset.id))) throw refused();
-    return { asset, key, variant: claims.r, mintedBy: claims.m, ownFile: false, throughDoor: true };
+    return {
+      asset,
+      key,
+      variant: claims.r,
+      mintedBy: claims.m,
+      ownFile: false,
+      throughDoor: true,
+      personal,
+    };
   }
   if (hasItsOwnDoor(asset)) throw refused();
   // Read again, like the file: attached to somebody else's record since, it is theirs.
   const ownFile = claims.s === 1;
   if (ownFile && !(await ownsPrivateFile(asset, claims.m))) throw refused();
-  return { asset, key, variant: claims.r, mintedBy: claims.m, ownFile, throughDoor: false };
+  return {
+    asset,
+    key,
+    variant: claims.r,
+    mintedBy: claims.m,
+    ownFile,
+    throughDoor: false,
+    personal,
+  };
 }

@@ -36,6 +36,7 @@ or quarantined since the link was made is refused.
 | L4  | a link to the thumbnail                                                                                   | serves the thumbnail and cannot be made to serve the original                                                                                                      | ownership |
 | L6  | 🔴 the same private file at `/media/{id}`, `/original`, a variant, its key                                | 404, and none of its bytes                                                                                                                                         | ownership |
 | L7  | 🔴 storage does not hold the file                                                                         | 404 `media.media_not_found`, and no audit row (#192)                                                                                                               | notfound  |
+| L9  | 🔴 the audit row cannot be written                                                                        | a file a person sent: 503 `media.private_link_not_recorded` and none of its bytes; a file of the library: 200, and the loss is logged (#356)                       | conflict  |
 | L8  | 🔴 the header that lets another origin embed a file                                                       | `Cross-Origin-Resource-Policy: same-origin`: the link is opened as a page or a download, which the header does not restrict, and no other site may embed it (#192) | ownership |
 
 L7 and L8 are in `test/endpoint/media/public-file.test.ts`.
