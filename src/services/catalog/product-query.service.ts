@@ -12,6 +12,7 @@ import { entryReaderGate, type EntryReaderGate } from "../../modules/content/pub
 import { findPublishedEntrySummaries } from "../../repositories/content/entry.repository.js";
 import { cachedFacets } from "../../lib/cache/catalog-facets-cache.js";
 import { parseIdSet } from "../../utils/list-query.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
 import { BadRequestError } from "../../utils/app-error.js";
 import { catalogFacetFields, catalogFacetKeys, facetKeysOf } from "./facet-fields.js";
 
@@ -135,7 +136,7 @@ export async function searchProducts(
   const reader = await entryReaderGate(userId);
   const filters = pickFilters(input);
   const { rows, total } = await queryProducts({
-    ...(ids ? { ids } : {}),
+    ...(ids ? { ids } : { locale: await getDefaultLocale() }),
     ...filters,
     // Read only when an attribute is asked for: the plain listing is the
     // storefront's busiest request, and without one there is nothing to check.
@@ -200,6 +201,8 @@ export async function getProductFacets(
   // disclosure.
   const reader = await entryReaderGate(userId);
   const filters = pickFilters(input);
+  // The language the grid lists in, not the reader's: `locale` is only the labels'.
+  const shown = await getDefaultLocale();
   const mode: FacetMode = input.facetMode === "disjunctive" ? "disjunctive" : "default";
   // Keyed by everything the answer depends on: the filters, what this reader
   // may see and the shop (#1138). Two readers who may see different pieces
@@ -207,8 +210,8 @@ export async function getProductFacets(
   // The labels are in the answer, so the language is in the key, and the counts
   // depend on the mode, so the mode is too.
   return cachedFacets(
-    { filters, entitlements: [...reader.fingerprint].sort(), storefront, locale, mode },
-    () => computeFacets(filters, reader, storefront, locale, mode),
+    { filters, entitlements: [...reader.fingerprint].sort(), storefront, locale, mode, shown },
+    () => computeFacets(filters, reader, storefront, locale, shown, mode),
   );
 }
 
@@ -226,11 +229,18 @@ async function computeFacets(
   reader: EntryReaderGate,
   storefront: string | null,
   locale: string | null,
+  /** The language of the products counted (#356). */
+  shown: string,
   mode: FacetMode = "default",
 ): Promise<ProductFacets> {
   const fields = await catalogFacetFields(locale ?? undefined);
   const keys = fields.map((field) => field.key);
-  const narrowing = { ...facetKeysOf(fields), readable: reader.sql("entries"), storefront };
+  const narrowing = {
+    ...facetKeysOf(fields),
+    readable: reader.sql("entries"),
+    storefront,
+    locale: shown,
+  };
   const all = { ...filters, ...narrowing };
   const [raw, collectionBuckets, total] = await Promise.all([
     facetProducts(all, keys),

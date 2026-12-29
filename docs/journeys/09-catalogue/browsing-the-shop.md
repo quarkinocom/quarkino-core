@@ -263,10 +263,11 @@ An unknown collection is an ordinary `404`: collections are announced and not wi
    `public, max-age=60`, with `Vary: Cookie, Authorization` on both, so no shared cache serves one customer's price or
    members-only product to the next (`src/routes/catalog/catalog.routes.ts`,
    `src/routes/catalog/catalog-collections.routes.ts`, `setReaderCacheControl` in `src/utils/vary.ts`).
-2. **Found:** [src/repositories/catalog/product-query.repository.ts:144-166 `buildWhere`] the list has no language
-   filter, so each translation of a product is its own card, and facet counts count it twice. A card in a language
-   other than the instance's default leads to `404`, because the product page looks the slug up in the default
-   language only.
+2. **Fixed (#356):** a product with translations is one card, counted once: the grid, the facets, the brands, the
+   collections and the search box list the row in the instance's default language, which is the one a product, brand
+   or collection page opens. A product written only in another language is on none of them, as its page is a `404`.
+   `ids` names rows and still answers each in its own language (`buildWhere` in
+   `src/repositories/catalog/product-query.repository.ts`).
 3. **Fixed (F-257):** the product page, the variant read, and the brand and collection pages look the slug up in the
    instance's default language and no longer in `"en"`, so a shop with no English has product pages
    (`localeOrDefault` in `src/services/content/content-read.service.ts`).

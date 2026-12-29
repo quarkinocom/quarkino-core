@@ -7,6 +7,7 @@ import {
 } from "./product-query.service.js";
 import { firstImage, toProductCard, type ProductCard, type ProductImage } from "./catalog-view.js";
 import { PRODUCT_TYPE_KEY } from "./product-type-key.js";
+import { getDefaultLocale } from "../i18n/locale-settings.js";
 import {
   entryReaderGate,
   getPublishedEntry,
@@ -354,7 +355,8 @@ export async function listCollections(
 ) {
   const { entries, total, page, pageSize } = await listPublishedEntries(
     "collection",
-    paging,
+    // Its page looks the slug up in the default language, so that is the row listed (#356).
+    { ...paging, onlyLocale: await getDefaultLocale() },
     baseUrl,
     "",
     null,
@@ -411,7 +413,8 @@ export async function listBrands(
 ) {
   const { entries, total, page, pageSize } = await listPublishedEntries(
     "brand",
-    paging,
+    // Its page looks the slug up in the default language, so that is the row listed (#356).
+    { ...paging, onlyLocale: await getDefaultLocale() },
     baseUrl,
     "",
     null,
