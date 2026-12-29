@@ -960,7 +960,7 @@ declared frozen for M31.
 
 ## Phases 1–3 — the bundles
 
-**183 bundles · 1088 endpoints · 7 lanes.**
+**185 bundles · 1090 endpoints · 7 lanes.**
 Every bundle inherits § _The bundle contract_ and § _Parallel execution policy_.
 
 | Lane                    | Phase(s) | Bundles | Endpoints |
@@ -969,9 +969,9 @@ Every bundle inherits § _The bundle contract_ and § _Parallel execution policy
 | L2 storefront-commerce  | 1, 2, 3  | 13      | 66        |
 | L3 identity             | 2, 3     | 10      | 60        |
 | L4 member-services      | 2, 3     | 8       | 38        |
-| L5 content-back-office  | 3        | 23      | 151       |
+| L5 content-back-office  | 3        | 24      | 152       |
 | L6 commerce-back-office | 3        | 55      | 337       |
-| L7 platform-back-office | 3        | 65      | 381       |
+| L7 platform-back-office | 3        | 66      | 382       |
 
 ---
 
@@ -1999,7 +1999,7 @@ passes because a fixture happens to be present is worse than no scenario.
 
 ---
 
-## Phase 3 bundles — 162 bundles, 925 endpoints
+## Phase 3 bundles — 164 bundles, 927 endpoints
 
 ### T30.29 — Admin content fields `effort:S` · deps: T30.6
 
@@ -9677,6 +9677,86 @@ repeated here. On top of it, this bundle must show:
 - [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
 - [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
 - [ ] No file outside lane L6 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.262 — Taking a subscriber off who asks an operator `effort:S` · deps: T30.6
+
+**Goal / why:** An operator unsubscribes somebody who asked by phone or letter. The scenario class is ONE END STATE BY TWO WAYS: the row and the account's consent end as the person's own link leaves them, and nothing here subscribes anybody.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security
+
+**Current state:** Phase 3 · lane L7 platform-back-office · 1 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/modules/engagement/newsletter/routes/admin-newsletter.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `POST /admin/newsletter/subscribers/{id}/unsubscribe`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. The row is unsubscribed and the account of its address no longer consents, linked or not.
+2. It is audited once, with who and why; a second request changes and records nothing.
+3. An operator who may only read the list is refused.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L7 was touched (§ _Parallel execution policy_ rule 2).
+
+**Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
+(`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.
+
+**Risks / edge cases:** a 2xx is not proof — every write needs its round-trip; a scenario that only
+passes because a fixture happens to be present is worse than no scenario.
+
+---
+
+### T30.263 — A file is checked for malware again `effort:S` · deps: T30.6
+
+**Goal / why:** A file whose check failed, or was never made, is asked for again. The scenario class is WHAT IS SERVED MEANWHILE: from the request to the verdict it is served to nobody, and with checking off a failed file is never let through as one nobody checked.
+
+**Personas:** 🧪 QA · 🌐 API · 🔒 Security · 🌍 i18n
+
+**Current state:** Phase 3 · lane L5 content-back-office · 1 endpoints. Every one already has a scenario document.
+
+**Target state:** every endpoint below has a scenario document satisfying § _The scenario contract_, a test file under `test/endpoint/`, and either a bench record or a stated `not-benchable` reason.
+
+**Affected files (likely):** `src/routes/admin/media.routes.ts` — plus new files under `test/endpoint/`, `docs/endpoints/scenarios/` and `docs/endpoints/perf/`.
+
+**Sub-tasks:**
+
+- [ ] `POST /admin/media/{id}/rescan`
+
+**Acceptance Criteria (AC):**
+
+The whole of § _The bundle contract_ (B-AC1 … B-AC7) applies to every endpoint above and is not
+repeated here. On top of it, this bundle must show:
+
+1. A failed and a never checked file wait again and one scan is queued; any other state is a 409.
+2. With scanning off it is a 409, and a failed file stays withheld.
+3. Another organisation's file is a 404.
+
+**Definition of Done (DoD):**
+
+- [ ] § _The bundle contract_ B-DoD satisfied: full green gate, branch pushed, MR opened with this issue linked.
+- [ ] Every acceptance criterion above verified by a named test, or skipped with a linked issue.
+- [ ] `npm run gen:inventory` re-run leaves this bundle's rows complete and produces no further diff.
+- [ ] No file outside lane L5 was touched (§ _Parallel execution policy_ rule 2).
 
 **Test notes:** work through § _The scenario contract_ class by class; use the T30.6 kit
 (`asAdmin`, `expectPersisted`, `describeCrud`) rather than re-deriving the setup per file.

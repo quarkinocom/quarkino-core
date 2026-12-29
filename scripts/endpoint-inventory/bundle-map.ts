@@ -4873,4 +4873,42 @@ export const BUNDLES: BundleDef[] = [
       "A day there is none of, a range backwards and one over the limit are the same 422.",
     ],
   },
+  {
+    id: "T30.262",
+    title: "Taking a subscriber off who asks an operator",
+    lane: "L7",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["POST /admin/newsletter/subscribers/{id}/unsubscribe"],
+    routes: ["src/modules/engagement/newsletter/routes/admin-newsletter.routes.ts"],
+    focus:
+      "An operator unsubscribes somebody who asked by phone or letter. The scenario class is ONE END " +
+      "STATE BY TWO WAYS: the row and the account's consent end as the person's own link leaves " +
+      "them, and nothing here subscribes anybody.",
+    extraAcs: [
+      "The row is unsubscribed and the account of its address no longer consents, linked or not.",
+      "It is audited once, with who and why; a second request changes and records nothing.",
+      "An operator who may only read the list is refused.",
+    ],
+  },
+  {
+    id: "T30.263",
+    title: "A file is checked for malware again",
+    lane: "L5",
+    phase: 3,
+    effort: "S",
+    areas: [],
+    ids: ["POST /admin/media/{id}/rescan"],
+    routes: ["src/routes/admin/media.routes.ts"],
+    focus:
+      "A file whose check failed, or was never made, is asked for again. The scenario class is WHAT " +
+      "IS SERVED MEANWHILE: from the request to the verdict it is served to nobody, and with checking " +
+      "off a failed file is never let through as one nobody checked.",
+    extraAcs: [
+      "A failed and a never checked file wait again and one scan is queued; any other state is a 409.",
+      "With scanning off it is a 409, and a failed file stays withheld.",
+      "Another organisation's file is a 404.",
+    ],
+  },
 ];

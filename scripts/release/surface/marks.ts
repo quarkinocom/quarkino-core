@@ -118,6 +118,8 @@ export const EXPERIMENTAL_ENDPOINTS: Readonly<Record<string, string>> = {
   "DELETE /admin/tax/rates/{id}": PANEL_GAPS,
   "DELETE /admin/tax/classes/{id}": PANEL_GAPS,
   "GET /admin/newsletter/subscribers/{id}": PANEL_GAPS,
+  "POST /admin/newsletter/subscribers/{id}/unsubscribe": PANEL_GAPS,
+  "POST /admin/media/{id}/rescan": PANEL_GAPS,
   "GET /admin/inventory/locations": PANEL_GAPS,
   "POST /admin/inventory/locations": PANEL_GAPS,
   "PATCH /admin/inventory/locations/{id}": PANEL_GAPS,
