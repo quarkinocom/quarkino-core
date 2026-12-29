@@ -9,9 +9,10 @@ import {
 import { ConflictError, NotFoundError, ValidationError } from "../../utils/app-error.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import {
-  gatewayRefundableMinor,
-  heldMinorOf,
+  dueByHandOf,
+  gatewayHeldMinor,
   moneyByHand,
+  pastTotalOf,
   RETURN_BY_HAND_REF,
   wasSettled,
 } from "./money-by-hand.js";
@@ -107,15 +108,22 @@ export async function recordPaymentReturned(
     const current = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
       select: {
+        id: true,
         currency: true,
         organizationId: true,
         userId: true,
         paymentStatus: true,
         paidAt: true,
+        paidCents: true,
+        paymentIntentId: true,
+        totalCents: true,
+        walletAppliedCents: true,
         refundedCents: true,
+        events: { select: { type: true, metadata: true }, orderBy: { createdAt: "asc" } },
       },
     });
-    const { heldMinor } = await moneyByHand(orderId, tx);
+    const hand = await moneyByHand(orderId, tx);
+    const { heldMinor } = hand;
     if (input.amountCents > heldMinor) {
       throw new ValidationError(
         { amountCents: "order_payment.return_exceeds_held" },
@@ -145,6 +153,15 @@ export async function recordPaymentReturned(
     // refunded total, with an attempt that dates it for the reports. A deposit
     // is not: nothing was sold yet, and the order may still be paid in full.
     if (wasSettled(current) || current.paymentStatus === "REFUNDED") {
+      const pastTotalMinor = await pastTotalOf(
+        current,
+        {
+          amountMinor: input.amountCents,
+          heldMinor: heldMinor + (await gatewayHeldMinor(current, hand, tx)),
+          ofSaleMinor: Math.min(input.amountCents, dueByHandOf(current.events)),
+        },
+        tx,
+      );
       await tx.order.update({
         where: { id: orderId },
         data: { refundedCents: { increment: input.amountCents } },
@@ -154,6 +171,7 @@ export async function recordPaymentReturned(
           orderId,
           outcome: "SUCCEEDED",
           amountMinor: input.amountCents,
+          pastTotalMinor,
           currencyCode: current.currency,
           refundedBeforeMinor: current.refundedCents,
           providerKey: input.method,
@@ -209,13 +227,8 @@ async function followTheMoney(
   }
   if (!wasSettled(order)) return order.paymentStatus;
 
-  const { heldMinor } = await moneyByHand(orderId);
-  const atGateway = !order.paymentIntentId
-    ? 0
-    : order.paymentStatus === "PAID"
-      ? gatewayRefundableMinor(order, heldMinor)
-      : (await heldMinorOf(order)) - heldMinor;
-  if (heldMinor > 0 || atGateway > 0) return order.paymentStatus;
+  const hand = await moneyByHand(orderId);
+  if (hand.heldMinor > 0 || (await gatewayHeldMinor(order, hand)) > 0) return order.paymentStatus;
 
   const target = await refundedStateFrom(order.stateKey, actor);
   if (target) {

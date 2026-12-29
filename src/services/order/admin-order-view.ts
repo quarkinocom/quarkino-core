@@ -12,7 +12,7 @@ import { ValidationError } from "../../utils/app-error.js";
 import { pageMeta, resolvePage, type PageRequest } from "../../utils/pagination.js";
 import type { OrgReach } from "../authz/org-reach.js";
 import { wholeName } from "../user/person-reach.js";
-import { heldMinorOf, moneyByHand, type HeldFigures } from "./money-by-hand.js";
+import { dueByHandOf, heldMinorOf, moneyByHand, type HeldFigures } from "./money-by-hand.js";
 import type { AddressSnapshot } from "./order-composition.js";
 import { DRAFT_STATE_KEY } from "./order-desk.service.js";
 import { loadOrderWorkflow } from "./workflow/workflow.service.js";
@@ -53,12 +53,7 @@ export async function moneyByHandOf(
   if (category === "CANCELLED" || category === "REFUNDED") {
     return { heldCents: heldMinor, dueCents: heldMinor };
   }
-  let due = 0;
-  for (const event of order.events) {
-    const amount = Number((event.metadata as { amountMinor?: unknown } | null)?.amountMinor ?? 0);
-    if (event.type === "refund_due") due += amount;
-    if (event.type === "payment_returned") due = Math.max(0, due - amount);
-  }
+  const due = dueByHandOf(order.events);
   const over = (await heldMinorOf(order)) - (order.totalCents - order.walletAppliedCents);
   return { heldCents: heldMinor, dueCents: Math.max(0, Math.min(Math.max(due, over), heldMinor)) };
 }

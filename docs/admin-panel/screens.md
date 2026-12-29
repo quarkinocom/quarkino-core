@@ -885,7 +885,8 @@ until it is 0, and prefill the return with it.
   from the order's state: render the move buttons from it, none on a closed order. `payment` is the
   paid attempt, else the latest. `customerUserId` (null for a guest) links the customer, and
   `agreedTerms` (`key`, `version`, `versionId`, or null) opens the terms it was placed under
-  ([documents](#documents)). `refundSupported: false` means the gateway cannot give the money back:
+  ([documents](#documents)). `refundedCents` can pass `totalCents`: a refund gives back the whole charge, an overpayment left by an edit
+  included (#79). `refundSupported: false` means the gateway cannot give the money back:
   offer no gateway refund.
 - **The history.** Each of `events` is `{ type, message, note, createdAt }`. `message` is in the
   reader's language, made when it is read (#312); an event stored before keeps its English sentence.

@@ -97,10 +97,13 @@ export function toReportOrder(row: ReportOrderRow): ReportOrder {
     supplyKind: tax?.supplyKind ?? "PHYSICAL",
     customerGroupKey: snapshot.pricing?.customerGroupKey ?? null,
     components: bucket === "taxable" ? readComponents(row.taxBreakdown) : [],
-    refundedMinor: row.refundedCents,
+    // Less what was held past the total (#79): it was no sale, so its return is
+    // none either.
+    refundedMinor:
+      row.refundedCents - row.refundAttempts.reduce((sum, a) => sum + a.pastTotalMinor, 0),
     refunds: row.refundAttempts.map((attempt) => ({
       at: attempt.claimedAt,
-      amountMinor: attempt.amountMinor,
+      amountMinor: attempt.amountMinor - attempt.pastTotalMinor,
     })),
     // 🔴 What the attempts cannot account for (#963 AC5). Zero for every order
     // refunded since `OrderRefundAttempt` existed — the refund path holds

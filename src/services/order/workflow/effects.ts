@@ -541,9 +541,15 @@ define({
     // Net paid = money that actually came IN (card/cash), never the wallet-paid
     // portion. Paying cashback on spent store credit would mint money on every
     // spend — the exact loop the owner ruled out. Refunds already reduce it too.
+    // Except the part that was held past the total, which was no sale (#79).
+    const past = await ctx.tx.orderRefundAttempt.aggregate({
+      where: { orderId: ctx.order.id, outcome: { not: "FAILED" } },
+      _sum: { pastTotalMinor: true },
+    });
+    const refundedMinor = ctx.order.refundedCents - (past._sum.pastTotalMinor ?? 0);
     const netPaid = Math.max(
       0,
-      ctx.order.totalCents - ctx.order.walletAppliedCents - ctx.order.refundedCents,
+      ctx.order.totalCents - ctx.order.walletAppliedCents - refundedMinor,
     );
     const amountMinor = Math.floor((netPaid * percent) / 100);
     if (amountMinor <= 0) return;

@@ -28,6 +28,15 @@ const { asAdmin } = await import("../helpers/actors.js");
 const { createOrder } = await import("../../src/repositories/order/order.repository.js");
 const { driveOrderToPaid } =
   await import("../../src/services/order/order-payment-settlement.service.js");
+const { recordGatewayRefundNotice, refundOrderPayment } =
+  await import("../../src/services/order/refund-claim.js");
+const { settledOrdersOfCustomer } =
+  await import("../../src/repositories/order/order.repository.js");
+const { loadCustomerValue } =
+  await import("../../src/repositories/reports/people-report.repository.js");
+const { loadPaidOrdersForReport } =
+  await import("../../src/repositories/reports/report.repository.js");
+const { toReportOrder } = await import("../../src/services/reports/tax-report.service.js");
 const { bustWorkflowCache } = await import("../../src/services/order/workflow/workflow.service.js");
 const { ROOT_ORGANIZATION_ID } = await import("../../src/services/organization/constants.js");
 
@@ -350,4 +359,147 @@ it("🔴 an edit and a payment at one moment leave what is paid and owed agreein
     paidCents: 1000,
     totalCents: 1250,
   });
+});
+
+describe("an order overpaid by card, once a line of 400 was taken off its 1,000", () => {
+  const overpaid = async (over: Record<string, unknown> = {}) => {
+    const order = await place(over);
+    await paidByCard(order);
+    expect((await remove(order, "Bag")).settlement).toEqual({
+      owedCents: 0,
+      refundableCents: 400,
+    });
+    return order;
+  };
+  const sent = () =>
+    gateway.refund.mock.calls.map(([call]) => (call as { amountMinor: number }).amountMinor);
+  const attempts = async (order: { id: string }) =>
+    (
+      await prisma.orderRefundAttempt.findMany({
+        where: { orderId: order.id },
+        orderBy: { refundedBeforeMinor: "asc" },
+      })
+    ).map(({ amountMinor, pastTotalMinor }) => [amountMinor, pastTotalMinor]);
+  const window = [new Date(Date.now() - 86_400_000), new Date(Date.now() + 86_400_000)] as const;
+  const scope = {
+    organizationId: ROOT_ORGANIZATION_ID,
+    orgScope: "own_org" as const,
+    recordWhere: {},
+  };
+
+  it.each([
+    ["cancelled", "PATCH", "status", { status: "cancelled", reason: "Asked by phone" }],
+    ["refunded", "POST", "refund", {}],
+  ] as const)(
+    "🔴 %s, gives back all the card was charged",
+    async (state, method, path, payload) => {
+      const order = await overpaid();
+      const res = await app.inject({
+        method,
+        url: `/admin/orders/${order.id}/${path}`,
+        headers: H,
+        payload,
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(sent()).toEqual([1000]);
+      expect(await row(order)).toMatchObject({
+        stateKey: state,
+        paymentStatus: "REFUNDED",
+        refundedCents: 1000,
+      });
+      expect(await attempts(order)).toEqual([[1000, 400]]);
+    },
+  );
+
+  it("🔴 two moves at one moment, and one after them, send the whole of it once", async () => {
+    const order = await overpaid();
+    await Promise.allSettled([refundOrderPayment(order.id), refundOrderPayment(order.id)]);
+    expect(await refundOrderPayment(order.id), "nothing is left to send").toBeNull();
+    expect(sent()).toEqual([1000]);
+  });
+
+  it("🔴 a part refund may reach the whole charge; a return's money is the sale's first", async () => {
+    const order = await overpaid();
+    await refundOrderPayment(order.id, 500);
+    await refundOrderPayment(order.id, 900);
+    expect(sent()).toEqual([500, 500]);
+    expect(await attempts(order)).toEqual([
+      [500, 0],
+      [500, 400],
+    ]);
+  });
+
+  it("🔴 the revenue figures take off the sale and not what was past it", async () => {
+    const user = await prisma.user.create({ data: { email: "buyer@example.test" } });
+    const order = await overpaid({ userId: user.id });
+    await refundOrderPayment(order.id);
+    const [read] = await loadPaidOrdersForReport(...window, scope);
+    expect(toReportOrder(read!)).toMatchObject({
+      grossMinor: 600,
+      refundedMinor: 600,
+      undatedRefundedMinor: 0,
+      refunds: [{ amountMinor: 600 }],
+    });
+    expect(await settledOrdersOfCustomer(user.id, ROOT_ORGANIZATION_ID)).toMatchObject([
+      { totalMinor: 600, refundedMinor: 600 },
+    ]);
+    expect(
+      await loadCustomerValue({ from: window[0], to: window[1], scope, limit: 5 }),
+    ).toMatchObject([{ totalMinor: 600, refundedMinor: 600 }]);
+    const revenue = await app.inject({
+      method: "GET",
+      url: `/admin/reports/commerce.revenue_over_time?from=${window[0].toISOString().slice(0, 10)}&to=${window[1].toISOString().slice(0, 10)}`,
+      headers: H,
+    });
+    expect(revenue.statusCode, revenue.body).toBe(200);
+    expect(revenue.json().rows).toMatchObject([{ refundedMinor: 600, netMinor: 0 }]);
+  });
+
+  it("🔴 a notice of what is over, or of more than the new total, is not the whole", async () => {
+    const order = await overpaid();
+    expect(await recordGatewayRefundNotice(order.id, 400)).toEqual({
+      addedMinor: 400,
+      whole: false,
+    });
+    expect(await recordGatewayRefundNotice(order.id, 700)).toEqual({
+      addedMinor: 300,
+      whole: false,
+    });
+    expect(await recordGatewayRefundNotice(order.id, null)).toEqual({
+      addedMinor: 300,
+      whole: true,
+    });
+    expect(await attempts(order)).toEqual([
+      [400, 400],
+      [300, 0],
+      [300, 0],
+    ]);
+  });
+});
+
+it("🔴 what was over, given back by hand, is no refund of the sale", async () => {
+  const order = await place();
+  await pay(order, 1000);
+  await remove(order, "Bag");
+  const res = await app.inject({
+    method: "POST",
+    url: `/admin/orders/${order.id}/payments/returns`,
+    headers: H,
+    payload: { amountCents: 400, method: "cash", reason: "Paid too much" },
+  });
+  expect(res.statusCode, res.body).toBe(201);
+  expect(await figures(order)).toMatchObject({ paymentStatus: "PAID", paidCents: 600 });
+  expect(await prisma.orderRefundAttempt.findMany()).toMatchObject([
+    { amountMinor: 400, pastTotalMinor: 400 },
+  ]);
+});
+
+it("🔴 older than the ledger and owing, gives back its charge once, less a favour", async () => {
+  const order = await place();
+  await paidByCard(order, false);
+  await prisma.order.update({ where: { id: order.id }, data: { refundedCents: 200 } });
+  await add(order, 250);
+  await refundOrderPayment(order.id);
+  expect(await refundOrderPayment(order.id)).toBeNull();
+  expect(gateway.refund.mock.calls).toMatchObject([[{ amountMinor: 800 }]]);
 });

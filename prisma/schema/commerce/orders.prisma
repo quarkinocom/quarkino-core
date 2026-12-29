@@ -935,6 +935,11 @@ model OrderRefundAttempt {
   amountMinor  Int    @map("amount_minor")
   currencyCode String @map("currency_code")
 
+  /// The part of `amountMinor` that was held past the order's total, because an
+  /// edit had brought the total down (#79). Money of no sale: `refundedCents`
+  /// counts it, the revenue figures do not.
+  pastTotalMinor Int @default(0) @map("past_total_minor")
+
   /// `refundedCents` immediately BEFORE this claim, under the lock. Two facts
   /// in one column: it reconstructs the order of attempts independently of any
   /// timestamp, and it is what the idempotency key is derived from.
