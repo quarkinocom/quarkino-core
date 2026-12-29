@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "bullmq";
 import type { FastifyInstance } from "fastify";
@@ -161,5 +162,48 @@ describe("#210: the install's inbox channel is the operator's afterwards", () =>
     });
     await syncReference(inboxNotificationChannel);
     expect(await inboxChannels()).toHaveLength(1);
+  });
+});
+
+describe("#210: an upgrade sends nothing new by itself", () => {
+  const upgrade = () =>
+    prisma.$executeRawUnsafe(
+      readFileSync(
+        "prisma/migrations/20270219090100_inbox_channel_off_on_upgrade/migration.sql",
+        "utf8",
+      ),
+    );
+
+  it("a new database gets nothing from the migration, and its install switches the inbox on", async () => {
+    await upgrade();
+    expect(await inboxChannels()).toEqual([]);
+    await syncReference(inboxNotificationChannel);
+    expect(await inboxChannels()).toEqual([expect.objectContaining({ isActive: true })]);
+  });
+
+  it("a running instance has the channel switched off, and every later sync leaves it so", async () => {
+    const before = NOTIFICATION_REFERENCE_DATA.filter((d) => d !== inboxNotificationChannel);
+    await syncReference(...before);
+    await upgrade();
+    for (let run = 0; run < 2; run += 1) {
+      await syncReference(...NOTIFICATION_REFERENCE_DATA);
+      expect(await inboxChannels()).toEqual([
+        expect.objectContaining({ name: "In-app inbox", isActive: false }),
+      ]);
+    }
+
+    // What an operator switches on stays on.
+    await prisma.notificationChannel.updateMany({ data: { isActive: true } });
+    await syncReference(...NOTIFICATION_REFERENCE_DATA);
+    expect(await inboxChannels()).toEqual([expect.objectContaining({ isActive: true })]);
+  });
+
+  it("a running instance with a channel of its own keeps that one only", async () => {
+    await syncReference(...NOTIFICATION_REFERENCE_DATA);
+    await prisma.notificationChannel.updateMany({ data: { name: "Ours" } });
+    await upgrade();
+    expect(await inboxChannels()).toEqual([
+      expect.objectContaining({ name: "Ours", isActive: true }),
+    ]);
   });
 });

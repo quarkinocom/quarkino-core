@@ -937,6 +937,10 @@ const INBOX_CHANNEL = "In-app inbox";
  * routed there is recorded as skipped: a fresh install delivered nothing to
  * anybody's inbox, and had no channel to send a broadcast through (#210).
  *
+ * An instance that was running before this channel existed has it switched off,
+ * written by the migration `20270219090100_inbox_channel_off_on_upgrade`: an
+ * upgrade sends nothing new by itself. The row the sync finds there is kept.
+ *
  * An instance that already has one of its own is left with that one: a second
  * would be only its fallback. One the operator renamed or deleted is not made
  * again (the ledger remembers it), and one they switched off stays off.

@@ -1,6 +1,6 @@
 # Channels
 
-A channel is one configured account at one transport: this mail relay, that SMS gateway, the push keys, a chat bot, the inbox. Nothing outside can be told anything until one exists, is active and is proved. The inbox needs no account anywhere, so an install makes its channel ("In-app inbox"); the mail relay's is made where `SMTP_HOST` is set.
+A channel is one configured account at one transport: this mail relay, that SMS gateway, the push keys, a chat bot, the inbox. Nothing outside can be told anything until one exists, is active and is proved. The inbox needs no account anywhere, so an install makes its channel ("In-app inbox"), switched on; an instance upgraded from a release without it gets it switched off, and nothing new is sent until an operator switches it on (#210); the mail relay's is made where `SMTP_HOST` is set.
 
 ## Who, and what must be true first
 
