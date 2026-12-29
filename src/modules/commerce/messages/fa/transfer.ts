@@ -18,6 +18,19 @@ export const faCommerceTransfer: Readonly<Record<string, string>> = {
   "commerce_transfer.export.people_customers.description":
     "حساب‌های مشتریان با وضعیت رضایتشان و جمع سفارش‌هایشان. ستون‌هایی که یک شخص را می‌شناسانند به مجوز افزودهٔ داده‌های شخصی نیاز دارند.",
   "commerce_transfer.export.people_customers.label": "مشتریان",
+  "commerce_transfer.field.address_first_name": "نام گیرنده",
+  "commerce_transfer.field.address_last_name": "نام خانوادگی گیرنده",
+  "commerce_transfer.field.address_country": "کشور نشانی (کد)",
+  "commerce_transfer.field.address_province": "استان نشانی",
+  "commerce_transfer.field.address_city": "شهر نشانی",
+  "commerce_transfer.field.address_place": "جای نشانی (شناسه)",
+  "commerce_transfer.field.address_line_1": "نشانی (سطر اول)",
+  "commerce_transfer.field.address_line_2": "نشانی (سطر دوم)",
+  "commerce_transfer.field.address_zip": "کد پستی نشانی",
+  "commerce_transfer.field.address_phone": "تلفن نشانی",
+  "commerce_transfer.field.address_second_phone": "تلفن دوم نشانی",
+  "commerce_transfer.field.address_latitude": "عرض جغرافیایی نشانی",
+  "commerce_transfer.field.address_longitude": "طول جغرافیایی نشانی",
   "commerce_transfer.field.amount_minor_units": "مبلغ (کوچک‌ترین واحد)",
   "commerce_transfer.field.base_currency": "ارز پایه",
   "commerce_transfer.field.compare_at_minor_units": "قیمت مقایسه (کوچک‌ترین واحد)",
@@ -82,6 +95,6 @@ export const faCommerceTransfer: Readonly<Record<string, string>> = {
     "جابه‌جایی‌های موجودی را با هزینه‌شان از صفحه‌گسترده ثبت کنید. هر ردیف از بررسی‌های خودِ دفتر موجودی می‌گذرد؛ جابه‌جایی‌ای که از پیش ثبت شده نادیده گرفته می‌شود، هرگز تغییر نمی‌کند.",
   "commerce_transfer.import.inventory_stock_movements.label": "جابه‌جایی‌های موجودی",
   "commerce_transfer.import.people_customers.description":
-    "نام، شمارهٔ تلفن و زبان مشتریان را از صفحه‌گسترده اصلاح کنید و مشتریان تازه بیاورید. وضعیت حساب نوشته نمی‌شود: آن را در پنل مسدود یا آزاد کنید. نشانی ایمیل حساب را می‌شناساند و هرگز نوشته نمی‌شود؛ ردیفی بی‌ایمیل با شمارهٔ تلفنش شناخته می‌شود. رضایت خبرنامه در فایل می‌آید و آن هم هرگز نوشته نمی‌شود.",
+    "نام، شمارهٔ تلفن و زبان مشتریان را از صفحه‌گسترده اصلاح کنید و مشتریان تازه بیاورید. وضعیت حساب نوشته نمی‌شود: آن را در پنل مسدود یا آزاد کنید. نشانی ایمیل حساب را می‌شناساند و هرگز نوشته نمی‌شود؛ ردیفی بی‌ایمیل با شمارهٔ تلفنش شناخته می‌شود. رضایت خبرنامه در فایل می‌آید و آن هم هرگز نوشته نمی‌شود. نشانی پیش‌فرض هم می‌تواند در فایل باشد: نشانی‌ای که مشتری تغییر داده دست نمی‌خورد.",
   "commerce_transfer.import.people_customers.label": "مشتریان",
 };

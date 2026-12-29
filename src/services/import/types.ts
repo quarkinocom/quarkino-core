@@ -306,6 +306,13 @@ export interface ImporterDefinition {
   /** Column keys present in the file but never written. See {@link ImportColumn}. */
   readOnly: string[];
   /**
+   * Writable column keys a file may leave out (#66). Without this every writable
+   * column is owed, and a column added to an exporter would refuse the files
+   * people already have. A file without one leaves the stored value alone, as a
+   * blank cell does.
+   */
+  optional?: readonly string[];
+  /**
    * Past how many rows an all-or-nothing apply holds locks that people outside
    * the import wait on, for long enough that it must not happen by accident.
    *

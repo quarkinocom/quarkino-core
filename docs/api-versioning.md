@@ -11489,8 +11489,7 @@ A product filed under several is found once. WooCommerce's `product_cat` query i
 | `POST /checkout`, `POST /checkout/preview`, `PUT /admin/orders/drafts/{id}/address`, `PUT /admin/orders/{id}/address`                                           | additive, new refusal | The address takes the same three, with the same refusals, and the order keeps them in `shipTo`.                                                                                                                                                                                                             |
 | Every answer with an address or an order's `shipTo`: `/me/addresses`, `/admin/users/{id}`, `/admin/users/{id}/addresses`, the desk's address lookup, the orders | additive              | The three fields. On an address they are null when not given; an order placed without them does not have them.                                                                                                                                                                                              |
 
-No map service is called, and the pin is not compared with the text. The customer spreadsheet (`people.customers`) has no
-address columns, so it carries none of these; a person's own data export does.
+No map service is called, and the pin is not compared with the text. A person's own data export carries all three.
 
 ### The best-selling and popular sorts (#65)
 
@@ -11512,3 +11511,11 @@ Shopify's "Best selling" is the number of orders a product is in, over all time,
 keeps last year's product on top of this year's, so the window is a setting, and a returned unit is no sale, as in this
 instance's own best-sellers report. Favourites lead `popular` because they are counted here for every product, and one
 five-star review would otherwise outrank a product a hundred people saved.
+
+### The customers file carries the default address (#66)
+
+| Operation                                                        | Change                | Detail                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /admin/exports` (`people.customers`)                       | additive              | Thirteen columns of the default address, from `addressFirstName` to `addressLongitude`, behind `users.personal.export`.                                                                                                                                                                                                                                           |
+| `POST /admin/imports/people.customers` and its preview and apply | additive, new refusal | Takes the same columns, each optional, so an older file is read as before. A filled one is judged as `/me/addresses` judges it and refused by its cell. An address an import made is updated and never doubled. One the customer made or changed since is kept: the row is skipped with `transfer.import.customer.address_kept`, or writes its other cells alone. |
+| `GET /admin/imports`                                             | additive              | The thirteen columns in the importer's list.                                                                                                                                                                                                                                                                                                                      |

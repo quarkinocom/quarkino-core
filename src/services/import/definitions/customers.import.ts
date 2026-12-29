@@ -11,6 +11,8 @@ import { effectiveFields } from "../../user/profile-fields/effective.js";
 import { validateProfileValues } from "../../user/profile-fields/values.js";
 import { isEnabledLocale } from "../../i18n/locale-settings.js";
 import { defineImporter } from "../define.js";
+import { CUSTOMER_ADDRESS_COLUMNS } from "../../export/definitions/customer-address.columns.js";
+import { ADDRESS_KEPT, addressOutcome, writeAddress } from "./customer-address.js";
 import type { ImportCellError, ImportRunContext, ImportValue, MatchResult } from "../types.js";
 
 /**
@@ -30,7 +32,7 @@ import type { ImportCellError, ImportRunContext, ImportValue, MatchResult } from
  *
  * ## What it may write is a much shorter list than what it can read
  *
- * Twelve columns arrive; five are writable. The seven refusals are each a
+ * Twelve columns arrive beside the default address (`customer-address.ts`); five are writable. The seven refusals are each a
  * decision rather than an omission, and they fall into three groups.
  *
  * **The identity (`email`).** It is the match column, and a writable match
@@ -383,6 +385,14 @@ async function validateCustomerRow(
   const profile = await profileOutcome(values, match.kind === "matched" ? match.id : null, stored);
   errors.push(...profile.errors);
 
+  const address = await addressOutcome(
+    values,
+    match.kind === "matched" ? match.id : null,
+    context,
+    storagePhone,
+  );
+  if (address.kind === "refused") errors.push(...address.errors);
+
   // A row that would CREATE an account is the whole account, so it carries
   // what this instance requires of one (M80 T80.16), whichever of the two it
   // is named by. An existing account is left as it is: a file cannot clear a
@@ -441,7 +451,8 @@ export const customersImport = defineImporter(
       "Correct customer names, phone numbers and language from a spreadsheet, and bring new " +
       "customers in. An account's status is not written: block or unblock it in the panel. The email address identifies the account and is never written; a row " +
       "with no email is identified by its phone number. Newsletter consent is carried in the file " +
-      "and never written either.",
+      "and never written either. The default address may be carried too: one the customer changed is " +
+      "left as it is.",
     descriptionKey: "commerce_transfer.import.people_customers.description",
     exporterKey: "people.customers",
     // The WRITE permission. `users.export` lets an operator take the list out;
@@ -466,6 +477,9 @@ export const customersImport = defineImporter(
       // block and unblock are the way to change it.
       "status",
     ],
+    // The default address (#66). A file from before it, or of a shop that keeps
+    // none, has no such columns and is read as it was.
+    optional: CUSTOMER_ADDRESS_COLUMNS.map((column) => column.key),
     // In precedence order, and `phone` is deliberately not read-only: a row
     // named by its email may still correct the number (see the header).
     // Either names an account, so a file owes one of the two columns and may
@@ -510,7 +524,16 @@ export const customersImport = defineImporter(
           Object.entries(wanted).every(
             ([key, value]) => (current[key as keyof typeof current] ?? "") === value,
           ) && JSON.stringify(merged) === JSON.stringify(stored);
-        if (same) return { action: "skip", recordId: existing.id, model: "User" };
+        const address = await addressOutcome(values, existing.id, context, storagePhone);
+        const addressWritten = await writeAddress(address, existing.id, context);
+        if (same) {
+          return {
+            action: addressWritten ? "update" : "skip",
+            recordId: existing.id,
+            model: "User",
+            ...(address.kind === "kept" ? { reason: ADDRESS_KEPT } : {}),
+          };
+        }
 
         // #253: the verified mark said the owner proved they hold the number. A
         // file that moves the account to another number proves nothing about it,
@@ -552,6 +575,11 @@ export const customersImport = defineImporter(
             : {}),
         },
       });
+      await writeAddress(
+        await addressOutcome(values, null, context, storagePhone),
+        created.id,
+        context,
+      );
       return { action: "create", recordId: created.id, model: "User" };
     },
   },

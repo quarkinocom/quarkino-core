@@ -108,13 +108,59 @@ export type AddressUpdateData = Partial<AddressCreateData>;
  * default" invariant.
  */
 export function createAddress(userId: string, data: AddressCreateData, makeDefault: boolean) {
-  return prisma.$transaction(async (tx) => {
-    await lockAddressBook(tx, userId);
-    if (makeDefault) await clearOtherDefaults(tx, userId);
-    const created = await tx.address.create({ data: { userId, ...data, isDefault: makeDefault } });
-    await captureChange(tx, "address", { before: null, after: created });
-    return created;
+  return prisma.$transaction((tx) => createAddressIn(tx, userId, data, makeDefault));
+}
+
+/** {@link createAddress} inside the caller's transaction: an import's row. */
+export async function createAddressIn(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  data: AddressCreateData,
+  makeDefault: boolean,
+) {
+  await lockAddressBook(tx, userId);
+  if (makeDefault) await clearOtherDefaults(tx, userId);
+  const created = await tx.address.create({ data: { userId, ...data, isDefault: makeDefault } });
+  await captureChange(tx, "address", { before: null, after: created });
+  return created;
+}
+
+/** A person's default address, read and rewritten inside an import's transaction. */
+export function findDefaultAddressIn(tx: Prisma.TransactionClient, userId: string) {
+  return tx.address.findFirst({ where: { userId, isDefault: true } });
+}
+
+export async function updateAddressIn(
+  tx: Prisma.TransactionClient,
+  id: string,
+  userId: string,
+  data: AddressUpdateData,
+) {
+  await lockAddressBook(tx, userId);
+  const before = await tx.address.findUniqueOrThrow({ where: { id } });
+  const after = await tx.address.update({ where: { id }, data });
+  await captureChange(tx, "address", { before, after });
+  return after;
+}
+
+/**
+ * Whether an import made this address and nobody but an import has changed it
+ * since. The history says so: an operator has no other way to write an address,
+ * so a record by an ADMIN is an import's, and any other is the person's. Where
+ * the history no longer reaches the creation, the address counts as the
+ * person's, which is the answer that overwrites nothing.
+ */
+export async function isUntouchedImport(
+  tx: Prisma.TransactionClient,
+  id: string,
+): Promise<boolean> {
+  const records = await tx.changeRecord.findMany({
+    where: { targetType: "address", targetId: id },
+    select: { operation: true, actorKind: true },
   });
+  return (
+    records.some((r) => r.operation === "CREATE") && records.every((r) => r.actorKind === "ADMIN")
+  );
 }
 
 /**

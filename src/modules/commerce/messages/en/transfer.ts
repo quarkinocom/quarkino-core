@@ -18,6 +18,19 @@ export const enCommerceTransfer: Readonly<Record<string, string>> = {
   "commerce_transfer.export.people_customers.description":
     "Customer accounts with their consent state and order aggregates. The columns that identify a person need the additional personal-data permission.",
   "commerce_transfer.export.people_customers.label": "Customers",
+  "commerce_transfer.field.address_first_name": "Address first name",
+  "commerce_transfer.field.address_last_name": "Address last name",
+  "commerce_transfer.field.address_country": "Address country (code)",
+  "commerce_transfer.field.address_province": "Address province",
+  "commerce_transfer.field.address_city": "Address city",
+  "commerce_transfer.field.address_place": "Address place (id)",
+  "commerce_transfer.field.address_line_1": "Address line 1",
+  "commerce_transfer.field.address_line_2": "Address line 2",
+  "commerce_transfer.field.address_zip": "Address postal code",
+  "commerce_transfer.field.address_phone": "Address phone",
+  "commerce_transfer.field.address_second_phone": "Address second phone",
+  "commerce_transfer.field.address_latitude": "Address latitude",
+  "commerce_transfer.field.address_longitude": "Address longitude",
   "commerce_transfer.field.amount_minor_units": "Amount (minor units)",
   "commerce_transfer.field.base_currency": "Base currency",
   "commerce_transfer.field.compare_at_minor_units": "Compare-at (minor units)",
@@ -82,6 +95,6 @@ export const enCommerceTransfer: Readonly<Record<string, string>> = {
     "Record stock movements from a spreadsheet, with their cost. Every row goes through the stock ledger's own checks; a movement already recorded is skipped, never changed.",
   "commerce_transfer.import.inventory_stock_movements.label": "Stock movements",
   "commerce_transfer.import.people_customers.description":
-    "Correct customer names, phone numbers and language from a spreadsheet, and bring new customers in. An account's status is not written: block or unblock it in the panel. The email address identifies the account and is never written; a row with no email is identified by its phone number. Newsletter consent is carried in the file and never written either.",
+    "Correct customer names, phone numbers and language from a spreadsheet, and bring new customers in. An account's status is not written: block or unblock it in the panel. The email address identifies the account and is never written; a row with no email is identified by its phone number. Newsletter consent is carried in the file and never written either. The default address may be carried too: one the customer changed is left as it is.",
   "commerce_transfer.import.people_customers.label": "Customers",
 };

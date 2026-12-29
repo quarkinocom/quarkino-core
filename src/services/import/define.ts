@@ -133,6 +133,13 @@ export function defineImporter(
 
   const exportColumnKeys = new Set(exporter.columns.map((column) => column.key));
   const readOnly = new Set(def.readOnly);
+  for (const key of def.optional ?? []) {
+    if (!exportColumnKeys.has(key) || readOnly.has(key)) {
+      throw new Error(
+        `Importer "${def.key}" calls "${key}" optional, which is not a writable column of its exporter.`,
+      );
+    }
+  }
 
   for (const key of readOnly) {
     if (!exportColumnKeys.has(key)) {
